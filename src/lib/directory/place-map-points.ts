@@ -30,8 +30,8 @@ function placeMeta(p:PlaceSearchItem,en:boolean):string|undefined{
 }
 
 /**
- * Pins of a page of place results for the results map (PlacesMap), ranked like the cards from `startRank` (the rank orders the
- * pins and their labels; it is not drawn). `numbered=false` (mixed-category maps with no list order: explorer, near me) drops it. Shared by
+ * Pins of a page of place results for the results map (PlacesMap), ranked like the cards from `startRank` (the rank is drawn on the
+ * pin, owner 2026-12-21, and orders the pins and their labels). `numbered=false` (mixed-category maps with no list order: explorer, near me) drops it. Shared by
  * the first page (PlacesSectionHome) and the infinite-scroll pages (morePlaces), so the pins loaded later are the same.
  * `active`: the subcategory the page is filtered to (taxonomy step 1): its icon on every pin; without one, every pin shows its
  * section's icon (owner 2026-12-09: all the pins of Restaurantes alike, not a dish here and a chef's hat there).

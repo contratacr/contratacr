@@ -122,7 +122,7 @@ interface SearchMapPanelProps {
   apiKey?: string;
   professionals: MapProfessional[];
   locale?: string;
-  /** proId → card number (1..N) for the current page: the pins' order of precedence (labels, stacking), never drawn. */
+  /** proId → card number (1..N) for the current page: drawn on the pin and its order of precedence (labels, stacking). */
   numbering?: Record<string, number>;
   /** Active location filter. When present, the map centers here instead of fitting all result pins. */
   focusTarget?: MapFocusTarget | null;
@@ -505,14 +505,14 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       if (enCostaRica(pos.lng, pos.lat) || !hayPinEnCostaRica) { bounds.extend([pos.lng, pos.lat]); enMarco++; }
       const proId = pro.proId ?? pro.id;
       const num = numbering?.[proId];
-      // The list order still decides who is drawn on top and whose label wins; the number itself is not on the pin.
+      // The list order decides who is drawn on top and whose label wins, and the pin shows the card's number (owner 2026-12-21).
       const zIndex = num ? 1000 - num : 1;
       const titleName = mapCardName(pro);
       const sub = pro.categoryLabel || (pro.professions ?? []).find(Boolean) || undefined;
       const label = pro.kind === "business"
         ? (en ? `${titleName}, view page` : `${titleName}, ver ficha`)
         : (en ? `${titleName}, view profile` : `${titleName}, ver perfil`);
-      const el = roundPinEl({ label, glyph: glyphFor(pro), name: titleName, sub });
+      const el = roundPinEl({ label: num ? `${num}. ${label}` : label, glyph: glyphFor(pro), num, name: titleName, sub });
       el.dataset.basez = String(zIndex);
       // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
       // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).

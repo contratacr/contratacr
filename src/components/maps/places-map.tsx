@@ -28,7 +28,7 @@ export type PlacesMapPoint = {
   label: string;
   /** When set, the marker is a link to this page. */
   href?: string;
-  /** Result number (1..N) of the list card: the pins' order of precedence (labels, stacking), never drawn on the pin. */
+  /** Result number (1..N) of the list card: drawn on the pin (owner 2026-12-21) and its order of precedence (labels, stacking). */
   rank?: number;
   /** Directory vertical (restaurant, pharmacy…): the pin shows its section icon. */
   verticalId?: string;
@@ -167,7 +167,7 @@ function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): M
   // Every place pin carries its section icon and, underneath, its name and type (pins.ts, owner 2026-12-09).
   const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
   const name = p.name ?? p.label;
-  const el = roundPinEl({ label: name, tag: interactive ? "a" : "button", glyph, name, sub: p.sub });
+  const el = roundPinEl({ label: p.rank != null ? `${p.rank}. ${name}` : name, tag: interactive ? "a" : "button", glyph, num: p.rank, name, sub: p.sub });
   el.title = name;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
   else { el.setAttribute("role", "img"); el.setAttribute("tabindex", "-1"); }

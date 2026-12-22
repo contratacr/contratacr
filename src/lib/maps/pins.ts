@@ -1,6 +1,6 @@
 // ONE map-marker design for every ContrataCR map (professionals results map, places results map, branch map, place
-// mini map). Owner 2026-12-09 (Yelp app): a small ROUND pin in the brand colour with the white icon of what was searched,
-// no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
+// mini map). Owner 2026-12-09 (Yelp app): a small ROUND pin in the brand colour, no tail; since 2026-12-21 it carries the
+// result's list number (the same «1.» as its card, so map and list connect); a pin with no list number keeps the white icon; under it the name (bold) and the category in grey while there is room (layoutPinLabels
 // hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Every result pin looks
 // the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.15x (movimiento 2026-12-16, C6), white with a 2.5px ring and the icon in the
 // ring's colour, a soft shadow, drawn on top; while the phone pin card is open the other pins' circles dim to .78. Grouped places use the same round pin, without a number.
@@ -37,8 +37,8 @@ export const PIN_CSS =
   ".ccr-pin.is-active .ccr-pin-body{transition:transform .3s " + EASE + ";}" +
   ".ccr-pin .glyph{display:flex;align-items:center;justify-content:center;line-height:0;}" +
   ".ccr-pin .glyph svg{display:block;width:15px;height:15px;}" +
-  ".ccr-pin .num{color:inherit;font:800 11.5px/1 Inter,system-ui,sans-serif;}" +
-  ".ccr-pin .num.is-long{font-size:9.5px;}" +
+  ".ccr-pin .num{color:inherit;font:800 12px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}" +
+  ".ccr-pin .num.is-long{font-size:9.5px;letter-spacing:-0.04em;}" +
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
   // Selected (and hover on computers, never a sticky hover after a tap).
   selectedLook(".ccr-pin.is-active", PIN_BASE) +
@@ -90,8 +90,10 @@ export type RoundPinOptions = {
   /** Accessible name (the pin is a real <button>/<a>: keyboard + screen reader). */
   label: string;
   tag?: "button" | "a";
-  /** The searched category's icon (pin-glyphs.ts, drawn in currentColor). */
+  /** The searched category's icon (pin-glyphs.ts, drawn in currentColor): the fallback for a pin with no list number. */
   glyph?: string;
+  /** The result's number in the list («1. KL Servicios Contables»): drawn instead of the icon (owner 2026-12-21, Yelp). */
+  num?: number;
   /** A pin that stands for several places too close to draw apart. It looks like any other; a tap spreads them out. */
   grouped?: boolean;
   /** The label under the pin: name (bold) and category (grey). */
@@ -100,18 +102,21 @@ export type RoundPinOptions = {
 };
 
 /** THE shared marker: a small round pin with the searched category's icon (anchor «center»: the circle's centre is the place). */
-export function roundPinEl({ label, tag = "button", glyph, grouped, name, sub }: RoundPinOptions): HTMLElement {
+export function roundPinEl({ label, tag = "button", glyph, num, grouped, name, sub }: RoundPinOptions): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
   // Every pin looks the same (Yelp): verified / claimed shows on the card and the page, never on the map (owner 2026-12-10).
   el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
-  const inner = glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
+  const numbered = !grouped && typeof num === "number" && Number.isFinite(num) && num > 0;
+  const inner = numbered
+    ? `<span class="num${num >= 100 ? " is-long" : ""}" aria-hidden="true">${Math.floor(num)}</span>`
+    : glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
   const caption = name
     ? `<span class="ccr-pin-label" aria-hidden="true"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`
     : "";
   el.innerHTML = `<span class="ccr-pin-body">${inner}</span>${caption}`;
-  el.dataset.pinKind = grouped ? "cluster" : glyph ? "glyph" : "plain";
+  el.dataset.pinKind = grouped ? "cluster" : numbered ? "number" : glyph ? "glyph" : "plain";
   if (name) el.classList.add("no-label");
   return el;
 }
