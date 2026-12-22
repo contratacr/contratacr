@@ -1,4 +1,5 @@
 "use client";
+import { withPendingResults } from "@/lib/search/results-pending";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -28,7 +29,7 @@ export function WorkHoursChips({ panel = false }: { /** In the filters panel: a 
     next.delete("page");
     const qs = next.toString();
     // scroll: false on purpose: a filter chip changes the list in place (replace), not a new screen.
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    router.replace(withPendingResults(qs ? `${pathname}?${qs}` : pathname), { scroll: false });
   };
   const options = [
     { value: "hoy" as const, hook: "works-today", label: en ? "Available today" : "Atiende hoy" },

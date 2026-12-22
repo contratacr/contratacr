@@ -3241,7 +3241,7 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 
 ## 2026-12-22 · Nombres de categorías como se dicen aquí, íconos alineados y registro
 
-- [ ] Categorías: se leen «Bares y cervecerías», «Supermercados y comida», «Belleza y spa», «Reparaciones y otros servicios», «Deporte y paseos» y «Carros y motos» (antes «Vida nocturna», «Comida», «Belleza y spas», «Servicios locales», «Vida activa» y «Automotriz»). Igual en la portada, el menú de computadora y «Más categorías».
+- [ ] Categorías: se leen «Bares y cervecerías», «Supermercados», «Belleza y spa», «Reparaciones y otros servicios», «Deporte y paseos» y «Carros y motos» (antes «Vida nocturna», «Comida», «Belleza y spas», «Servicios locales», «Vida activa» y «Automotriz»). Igual en la portada, el menú de computadora y «Más categorías».
 - [ ] Dentro de cualquier categoría, todos los íconos están en la misma línea, sin sangrías ni títulos intermedios. Mirar «Deporte y paseos», «Salud y medicina» y «Bares y cervecerías».
 - [ ] Una cuenta que ya es profesional abre `/registro/profesional`: ve solo la carga y pasa a su panel; nunca ve el paso 1. Repetir con mala señal.
 - [ ] Una cuenta de cliente abre `/registro/profesional`: ve el formulario como siempre.
@@ -3249,3 +3249,12 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Registro profesional, «Su servicio principal»: lista en un solo marco, con ícono en cada servicio; dentro de una categoría, el título de arriba es el nombre de esa categoría. Igual al buscar.
 - [ ] Al terminar el registro profesional se abre Mi panel (no la lista de pasos), con «¡Listo! Su cuenta ya está creada» sobre «Le faltan N pasos». Al volver a entrar, el aviso ya no sale.
 - [ ] Lavacar, Talleres y Belleza: entre los que tienen perfil y aún no tienen reseñas, salen primero los que tienen ese oficio como principal y después los que solo lo agregaron.
+
+## 2026-12-22: entrar de inmediato, 20 en 20 y portada por resultados
+
+- [ ] Portada, «Explore nuestras categorías»: las pestañas alternan un servicio y un negocio, de más a menos resultados; ninguna foto abre una lista vacía (Restaurantes muestra sodas, pizza, pollo, hamburguesas o mariscos con resultados).
+- [ ] La pestaña dice «Supermercados»; Cafeterías, panaderías y heladerías están en «Restaurantes».
+- [ ] Al tocar una sección de negocios (portada, Categorías, menú) entra de una vez la pantalla de resultados con espacios de carga; la pantalla tocada no se queda.
+- [ ] Al cambiar un filtro, el orden, el tipo o «Buscar en esta zona», las fichas pasan a espacios de carga y el título, los filtros y el mapa se quedan. Si responde rápido no sale ningún parpadeo.
+- [ ] Toda lista empieza con 20 fichas y agrega 20 al bajar, sin repetir ni saltar números. Con la señal cortada a media lista, vuelve a intentar sola y luego muestra «Volver a intentar».
+- [ ] Buscar un grupo completo («Todos los servicios de…») conserva el grupo después de la ficha 20.

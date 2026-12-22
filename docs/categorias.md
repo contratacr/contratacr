@@ -18,10 +18,10 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 
 | Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |
 | --- | --- | --- | --- | --- | --- |
-| Restaurantes | Restaurants | `restaurantes` | 0 | 0 | 27 |
+| Restaurantes | Restaurants | `restaurantes` | 1 | 0 | 31 |
 | Bares y cervecerías | Nightlife | `vida-nocturna` | 0 | 0 | 2 |
 | Compras | Shopping | `comercios` | 8 | 11 | 35 |
-| Supermercados y comida | Food | `comer` | 1 | 6 | 15 |
+| Supermercados | Food | `comer` | 0 | 6 | 11 |
 | Salud y medicina | Health & Medical | `salud` | 0 | 34 | 1 |
 | Belleza y spa | Beauty & Spas | `belleza` | 3 | 7 | 2 |
 | Servicios para el hogar | Home Services | `hogar` | 0 | 62 | 1 |
@@ -68,6 +68,11 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Francesa · negocios `/restaurantes?cuisine=francesa` · French
 - Española · negocios `/restaurantes?cuisine=espanola` · Spanish
 - Árabe · negocios `/restaurantes?cuisine=arabe` · Arabic
+- Cafeterías · negocios `/cafes?kind=cafe,coffee_shop` (cuentas de `cafeterias`) · Coffee & Tea
+- Panaderías y postres · negocios `/cafes?kind=bakery,pastry,ice_cream` (cuentas de `panaderia`) · Bakeries
+  - Pastelerías · profesionales de `panaderias` y negocios `/cafes?kind=pastry` · Patisserie/Cake Shop
+  - Heladerías · negocios `/cafes?kind=ice_cream` · Ice Cream & Frozen Yogurt
+  - Postres · negocios `/restaurantes?cuisine=postres` · Desserts
 - **Latinoamericana** (solo título) · Latin American
   - Colombiana · negocios `/restaurantes?cuisine=colombiana` · Colombian
 
@@ -133,16 +138,11 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Agroservicios · negocios `/tiendas?kind=agrarian` · Livestock Feed & Supply
 - Maquinaria agrícola · servicio `maquinaria_agricola` · Farming Equipment
 
-## Supermercados y comida
+## Supermercados
 
 - Supermercados · negocios `/supermercados` (cuentas de `supermercados_minisuper`) · Grocery
 - Pulperías y minisúper · negocios `/pulperias` · Convenience Stores
-- Cafeterías · negocios `/cafes?kind=cafe,coffee_shop` (cuentas de `cafeterias`) · Coffee & Tea
 - Café gourmet · servicio `cafe_gourmet` · Coffee & Tea Supplies
-- Panaderías y postres · negocios `/cafes?kind=bakery,pastry,ice_cream` (cuentas de `panaderia`) · Bakeries
-  - Pastelerías · profesionales de `panaderias` y negocios `/cafes?kind=pastry` · Patisserie/Cake Shop
-  - Heladerías · negocios `/cafes?kind=ice_cream` · Ice Cream & Frozen Yogurt
-  - Postres · negocios `/restaurantes?cuisine=postres` · Desserts
 - Mercados y carnicerías · negocios `/mercados-y-carnicerias` (cuentas de `carnicerias_verdulerias`) · sin equivalente en Yelp, junto a Specialty Food
   - Carnicerías · negocios `/mercados-y-carnicerias?kind=butcher` · Meat Shops
   - Verdulerías y fruterías · negocios `/mercados-y-carnicerias?kind=greengrocer` · Fruits & Veggies
@@ -515,6 +515,7 @@ Sin contenido por ahora.
 
 | Categoría | Encabezado | Página | Servicios que incluye |
 | --- | --- | --- | --- |
+| Pastelerías | Restaurantes | `/cafes?kind=pastry` | Pastelería y repostería (`panaderias`) |
 | Joyerías y relojerías | Compras | `/tiendas?kind=jewelry` | Joyería (`joyeria`), Relojería (`relojeria`) |
 | Mueblerías | Compras | `/tiendas?kind=furniture` | Muebles (`muebles`) |
 | Tiendas de colchones | Compras | `/tiendas?kind=mattress` | Colchones y descanso (`colchones_y_descanso`), Camas (`camas`) |
@@ -523,7 +524,6 @@ Sin contenido por ahora.
 | Floristerías | Compras | `/tiendas?kind=florist` | Floristería (`floristeria`) |
 | Tiendas de cosméticos y perfumes | Compras | `/tiendas?kind=cosmetics` | Cosméticos y cuidado personal (`cosmeticos`) |
 | Equipo médico | Compras | `/tiendas?kind=medical_supply` | Venta de equipo médico y dental (`venta_equipo_medico_dental`) |
-| Pastelerías | Supermercados y comida | `/cafes?kind=pastry` | Pastelería y repostería (`panaderias`) |
 | Salones de belleza y barberías | Belleza y spa | `/belleza` | Peluquería y barbería (`peluqueria`), Servicios de belleza (`belleza`) |
 | Centros de estética | Belleza y spa | `/belleza?kind=beauty` | Estética facial (`estetica_facial`) |
 | Masajes | Belleza y spa | `/belleza?kind=massage` | Masajes terapéuticos (`masajes`) |
@@ -558,11 +558,11 @@ Van junto a la más cercana.
 | Fertilizantes | `fertilizantes` | Compras | Nurseries & Gardening |
 | Productos de limpieza | `productos_de_limpieza` | Compras | Kitchen Supplies |
 | Regalos, juguetes y fiestas | `/tiendas?kind=gift,toys,baby,party,crafts` | Compras | Flowers & Gifts |
-| Mercados y carnicerías | `/mercados-y-carnicerias` | Supermercados y comida | Specialty Food |
-| Cacao | `cacao` | Supermercados y comida | Chocolatiers & Shops |
-| Productos agrícolas | `productos_agricolas` | Supermercados y comida | Farmers Market |
-| Huevos | `huevos` | Supermercados y comida | Farmers Market |
-| Preparación de comidas | `preparacion_de_comidas` | Supermercados y comida | Food Delivery Services |
+| Mercados y carnicerías | `/mercados-y-carnicerias` | Supermercados | Specialty Food |
+| Cacao | `cacao` | Supermercados | Chocolatiers & Shops |
+| Productos agrícolas | `productos_agricolas` | Supermercados | Farmers Market |
+| Huevos | `huevos` | Supermercados | Farmers Market |
+| Preparación de comidas | `preparacion_de_comidas` | Supermercados | Food Delivery Services |
 | Cirugía bariátrica | `cirugia_bariatrica` | Salud y medicina | Surgeons |
 | Nutrición pediátrica | `nutricion_pediatrica` | Salud y medicina | Nutritionists |
 | Neuropsicología | `neuropsicologa` | Salud y medicina | Psychologists |

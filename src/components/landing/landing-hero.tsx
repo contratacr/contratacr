@@ -587,7 +587,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   function selectSuggestion(s: HeroSuggestion) {
     if (s.type === "place") {
       setOpenSug(false);
-      startBusqueda(() => router.push(withDirectoryLocation(s.href, ubicacionDeNegocios())));
+      startBusqueda(() => router.push(withBar(withDirectoryLocation(s.href, ubicacionDeNegocios()))));
       return;
     }
     recienElegidoRef.current = true;

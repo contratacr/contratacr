@@ -75,6 +75,13 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     cocina("francesa", "Francesa", "French", "French"),
     cocina("espanola", "Española", "Spanish", "Spanish"),
     cocina("arabe", "Árabe", "Middle Eastern", "Arabic"),
+    // Yelp files these two under Food; here people look for them next to the restaurants, and «Supermercados» stays true to its name (owner 2026-12-22).
+    l("cafes:cafeterias", "Coffee & Tea", { legacy: ["cafeterias"] }),
+    l("cafes:postres", "Bakeries", { legacy: ["panaderia"], children: [
+      k("cafes", "pastry", "Pastelerías", "Pastry shops", "Patisserie/Cake Shop", "cake", { services: ["panaderias"] }),
+      k("cafes", "ice_cream", "Heladerías", "Ice cream shops", "Ice Cream & Frozen Yogurt", "ice-cream-cone"),
+      cocina("postres", "Postres", "Dessert restaurants", "Desserts"),
+    ] }),
     t("latina", "Latinoamericana", "Latin American", "Latin American", [cocina("colombiana", "Colombiana", "Colombian", "Colombian")]),
   ] },
   { id: "vida-nocturna", y: "Nightlife", es: "Bares y cervecerías", en: "Bars and nightlife", children: [
@@ -142,16 +149,10 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     k("tiendas", "agrarian", "Agroservicios", "Farm supply stores", "Livestock Feed & Supply", "tractor"),
     s("maquinaria_agricola", "Farming Equipment"),
   ] },
-  { id: "comer", y: "Food", es: "Supermercados y comida", en: "Groceries and food", children: [
+  { id: "comer", y: "Food", es: "Supermercados", en: "Groceries", children: [
     p("supermercados", "Supermercados", "Supermarkets", "Grocery", { legacy: ["supermercados_minisuper"] }),
     p("pulperias", "Pulperías y minisúper", "Corner stores", "Convenience Stores"),
-    l("cafes:cafeterias", "Coffee & Tea", { legacy: ["cafeterias"] }),
     s("cafe_gourmet", "Coffee & Tea Supplies"),
-    l("cafes:postres", "Bakeries", { legacy: ["panaderia"], children: [
-      k("cafes", "pastry", "Pastelerías", "Pastry shops", "Patisserie/Cake Shop", "cake", { services: ["panaderias"] }),
-      k("cafes", "ice_cream", "Heladerías", "Ice cream shops", "Ice Cream & Frozen Yogurt", "ice-cream-cone"),
-      cocina("postres", "Postres", "Dessert restaurants", "Desserts"),
-    ] }),
     p("mercados-y-carnicerias", "Mercados y carnicerías", "Markets and butchers", "~Specialty Food", { legacy: ["carnicerias_verdulerias"], children: [
       k("mercados-y-carnicerias", "butcher", "Carnicerías", "Butchers", "Meat Shops"),
       k("mercados-y-carnicerias", "greengrocer", "Verdulerías y fruterías", "Greengrocers", "Fruits & Veggies", "apple"),

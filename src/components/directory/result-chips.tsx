@@ -1,4 +1,5 @@
 'use client';
+import { withPendingResults } from "@/lib/search/results-pending";
 import {Children,cloneElement,createContext,isValidElement,useContext,useEffect,useRef,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
@@ -37,7 +38,7 @@ function useParamWriter(){
   p.delete('page');
   const qs=p.toString();
   ask(qs);
-  router.replace(qs?`${pathname}?${qs}`:pathname,{scroll:false});
+  router.replace(withPendingResults(qs?`${pathname}?${qs}`:pathname),{scroll:false});
  };
  return {get,write};
 }

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAVIGATING } from "@/components/layout/tap-feedback";
-import { esRutaDeBusqueda } from "@/lib/buscar-url";
+import { esRutaDeBusqueda, esRutaDeSeccion } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
 
@@ -34,7 +34,10 @@ const LIMITE_MS = 30_000;
  * is in the document, and comes down in the same frame the page replaces it (or at once when there is none: between two
  * searches the router goes straight to the results).
  *
- * Triggers: a tap on a link to a search, and `withBar(href)` for a search started by code (search forms, the native
+ * BUSINESS SECTIONS TOO (owner 2026-12-22): /tiendas, /restaurantes… are the same results screen and have no loading.tsx,
+ * so the tapped screen stayed up to 1.6 s. The same frame goes up from the tap and the page replaces it.
+ *
+ * Triggers: a tap on a link to a search or a section, and `withBar(href)` for a search started by code (search forms, the native
  * search sheet). The tap listener is on `window` in the bubble phase, after the app's own handlers: one that takes the tap
  * over (the tab bar opening the search sheet) stops it there. Filters and chips change the list in place and are left out,
  * as in TapFeedback.
@@ -54,7 +57,7 @@ export function SearchPendingScreen() {
       try { destino = new URL(href, window.location.href); } catch { return; }
       if (destino.origin !== window.location.origin) return;
       if (destino.pathname + destino.search === window.location.pathname + window.location.search) return;
-      if (!esRutaDeBusqueda(destino.pathname, esServicioDelCatalogo)) return;
+      if (!esRutaDeBusqueda(destino.pathname, esServicioDelCatalogo) && !esRutaDeSeccion(destino.pathname)) return;
       setDesde(actualRef.current);
     };
     const alTocar = (evento: MouseEvent) => {

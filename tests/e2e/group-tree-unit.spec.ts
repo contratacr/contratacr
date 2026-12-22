@@ -180,9 +180,11 @@ test("the drawn menu, the page titles and the suggestions use the same names and
 test("«Ver todo» of a heading searches its services only", () => {
   for (const h of CATEGORY_TREE) {
     const ids = treeGroupServiceIds(h.id, CATALOGUE);
+    if (h.id === "restaurantes") continue; // no service row of its own (Panaderías is merged): checked below
     if (servicesOf(MENU.find((m) => m.id === h.id)!).length) expect(ids.length > 0 && !ids.some(isBusinessServiceId), h.id).toBe(true);
   }
-  expect(treeGroupServiceIds("restaurantes", CATALOGUE).every(isBusinessServiceId)).toBe(true);
+  // Restaurants with a profile stay in the heading's search, next to the bakers of its merged row.
+  expect(treeGroupServiceIds("restaurantes", CATALOGUE)).toEqual(expect.arrayContaining(["restaurantes_comida", "panaderias"]));
 });
 
 test("docs/categorias.md is the current tree (node scripts/directory/categorias-doc.mjs)", () => {

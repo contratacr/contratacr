@@ -47,6 +47,7 @@ import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-fl
 // map and pins only on phones (the nearest one open now).
 // Owner 2026-11-27 (Yelp): every section has the card list. The «need it now» sections open on the map first, with the
 // list one swipe up; the rest open on the list.
+const FIRST_CARDS=20;
 const MAP_FIRST_SECTIONS=new Set(['gasolineras','farmacias','parqueos','bancos','transporte']);
 export type PlaceSection='restaurantes'|'farmacias'|'supermercados'|'gasolineras'|'cafes'|'pulperias'|'ferreterias'|'hospedaje'|'salud'|
  'veterinarias'|'talleres'|'belleza'|'gimnasios'|'tours'|'bancos'|'parqueos'|'lavacar'|
@@ -259,6 +260,14 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);
  // Computers (owner 2026-12-11): the title row's «Filtros» opens this same panel, so both sizes offer the same filters.
  const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} phone={phone}/>;
+ // Twenty cards at a time (owner 2026-12-22): accounts beyond the first 20 wait in InfiniteMore, before the next places.
+ const cards=entries.map((e,n)=><Fragment key={e.kind==='place'?e.place.key:e.account.id}>
+           <li className="ccr-search-card-slot min-w-0" data-section-account={e.kind==='account'?e.account.slug:undefined}>{e.kind==='place'?<PlaceCard item={e.place} locale={locale} rank={n+1} extra={extras[e.place.slug]??null}/>
+            // The trade this list is about, not the person's main one («Plomería» read wrong under Llanteras).
+            :<SectionAccountCard account={e.account} rank={n+1} activeCategory={services.find(id=>(e.account.professions??[]).includes(id))} viewerProfileId={viewerId}/>}</li>
+           {/* «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list (owner 2026-12-09; computers too since 2026-12-11). */}
+           {n===Math.min(5,entries.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
+          </Fragment>);
  // With a map area the map stays even without results, so the person can move it and search again.
  const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
@@ -309,15 +318,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
          <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
-          {entries.map((e,n)=><Fragment key={e.kind==='place'?e.place.key:e.account.id}>
-           <li className="ccr-search-card-slot min-w-0" data-section-account={e.kind==='account'?e.account.slug:undefined}>{e.kind==='place'?<PlaceCard item={e.place} locale={locale} rank={n+1} extra={extras[e.place.slug]??null}/>
-            // The trade this list is about, not the person's main one («Plomería» read wrong under Llanteras).
-            :<SectionAccountCard account={e.account} rank={n+1} activeCategory={services.find(id=>(e.account.professions??[]).includes(id))} viewerProfileId={viewerId}/>}</li>
-           {/* «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list (owner 2026-12-09; computers too since 2026-12-11). */}
-           {n===Math.min(5,entries.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
-          </Fragment>)}
+          {cards.slice(0,FIRST_CARDS)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
-          <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={entries.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
+          <InfiniteMore key={JSON.stringify(plainValues)} ready={cards.slice(FIRST_CARDS)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={entries.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
          </ol>}
      </div>
     </SearchResultsLayout>

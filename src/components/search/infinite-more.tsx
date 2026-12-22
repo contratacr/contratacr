@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Grey placeholder rows shown while the next page loads: the shape of a place result (circle, name, address, button). */
@@ -27,39 +28,61 @@ export function ResultSkeleton({ rows = 3 }: { rows?: number }) {
  * a skeleton shows meanwhile. `load(next, startRank)` returns the server-rendered cards and the following cursor and,
  * for place results, their map pins: those go to the results map (PlacesMap) as `ccr:places-map-add`.
  */
-export function InfiniteMore({ initialNext, startRank, load, label }: {
+export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }: {
+  /** Cards the first load already has beyond its first 20: shown 20 at a time before asking for more. */
+  ready?: ReactNode[];
   initialNext: string | null;
   startRank: number;
-  load: (next: string, startRank: number) => Promise<{ items: ReactNode; next: string | null; count: number; points?: unknown[] }>;
+  load: (next: string, startRank: number) => Promise<{ items: ReactNode; next: string | null; count: number; points?: unknown[]; failed?: boolean }>;
   label: string;
 }) {
   const [chunks, setChunks] = useState<ReactNode[]>([]);
   const [next, setNext] = useState(initialNext);
   const [rank, setRank] = useState(startRank);
   const [loading, setLoading] = useState(false);
+  const [shown, setShown] = useState(0);
+  // A batch that fails is asked again by itself (2 s, 5 s) and then with a button: it used to look like the end of the list.
+  const [failures, setFailures] = useState(0);
+  const t = useTranslations("search.pagination");
+  const waiting = shown < ready.length;
   const sentinel = useRef<HTMLLIElement>(null);
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !next) return;
+    if (!el || (!next && !waiting) || failures) return;
     const root = el.closest<HTMLElement>(".ccr-search-sheet-scroll");
     const scrollable = root && getComputedStyle(root).overflowY !== "visible" ? root : null;
     const io = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting) || loading || !next) return;
+      if (!entries.some((e) => e.isIntersecting) || loading) return;
+      if (waiting) { setShown((n) => n + 20); return; }
+      if (!next) return;
       setLoading(true);
       load(next, rank).then((r) => {
+        if (r.failed) throw new Error("batch");
         setChunks((c) => [...c, r.items]);
         setRank((x) => x + r.count);
         setNext(r.next);
         if (r.points?.length) window.dispatchEvent(new CustomEvent("ccr:places-map-add", { detail: { points: r.points } }));
-      }).catch(() => setNext(null)).finally(() => setLoading(false));
+      }).catch(() => setFailures((n) => n + 1)).finally(() => setLoading(false));
     }, { root: scrollable, rootMargin: "600px 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [next, rank, loading, load]);
+  }, [next, rank, loading, load, waiting, failures, shown]);
+  const [retries, setRetries] = useState(0);
+  useEffect(() => {
+    if (!failures || retries >= 2) return;
+    const id = window.setTimeout(() => { setRetries((n) => n + 1); setFailures(0); }, retries ? 5000 : 2000);
+    return () => window.clearTimeout(id);
+  }, [failures, retries]);
   return (
     <>
+      {ready.slice(0, shown)}
       {chunks.map((c, i) => <ChunkFragment key={i}>{c}</ChunkFragment>)}
-      {next && <li ref={sentinel} aria-hidden className="h-px" />}
+      {failures > 0 && retries >= 2 && (
+        <li className="px-4 py-5 text-center">
+          <button type="button" data-more-retry onClick={() => { setRetries(0); setFailures(0); }} className="inline-flex min-h-11 items-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543]">{t("retry")}</button>
+        </li>
+      )}
+      {(next || waiting) && <li ref={sentinel} aria-hidden className="h-px" />}
       {loading && <ResultSkeleton />}
       {loading && <li className="sr-only" role="status">{label}</li>}
     </>

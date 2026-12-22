@@ -14,11 +14,12 @@ import type { PlacesMapPoint } from "@/components/maps/places-map";
  * The next page of a directory section for the infinite results list (owner 2026-11-26: 20 at a time while the person
  * scrolls). Same search, same order, same cards and same pins as the server page; only the cursor changes.
  */
-export async function morePlaces(section: string, values: Record<string, string>, locale: string, cursor: string, startRank: number): Promise<{ items: ReactNode; next: string | null; count: number; points?: PlacesMapPoint[] }> {
+export async function morePlaces(section: string, values: Record<string, string>, locale: string, cursor: string, startRank: number): Promise<{ items: ReactNode; next: string | null; count: number; points?: PlacesMapPoint[]; failed?: boolean }> {
   if (!DIR_ENABLED) return { items: null, next: null, count: 0 };
   const sp: SearchPageParams = { ...values, cursor };
   const page = await loadDirectorySearch(section as SearchVertical, sp, { defaultSort: sectionRatingSort(section) ? "best_rated" : "relevance" });
-  if (!page.ok) return { items: null, next: null, count: 0 };
+  // Not the end of the list: the client asks again.
+  if (!page.ok) return { items: null, next: cursor, count: 0, failed: true };
   const places = page.result.items.flatMap((it) => (it.kind === "place" ? [it] : []));
   const extras = await placeCardExtras(places.map((p) => p.slug));
   const next = page.result.nextCursor ? encodeCursor(page.result.nextCursor) : null;

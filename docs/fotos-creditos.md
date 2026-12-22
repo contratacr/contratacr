@@ -135,3 +135,9 @@ Entra Veterinarias. Para alternar servicio y negocio con ocho diapositivas entra
 |---|---|---|---|---|
 | `cafes` | sección Cafeterías; ficha Cafeterías; diapositiva 8 | Brooke Cagle | https://unsplash.com/photos/UYaBqDP6JoY | `1595475038705-1af15f928681` |
 | `remodelacion` | servicio Remodelación; diapositiva 7 | Annie Gray | https://unsplash.com/photos/WEWTGkPUVT0 | `1505798577917-a65157d3320a` |
+
+## 2026-12-22: Carnicerías
+
+| Clave | Dónde sale | Autor | Página | Foto |
+|---|---|---|---|---|
+| `mercados-y-carnicerias:butcher` | ficha Carnicerías de la portada | Unsplash | https://unsplash.com/photos/3ckIw4LQD0Q | `1601642263169-e6159cd2320e` |

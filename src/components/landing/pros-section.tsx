@@ -5,6 +5,7 @@ import { ServiciosPorSeccion, type SeccionDeServicios } from "@/components/landi
 import { DEMANDA_DE_SERVICIOS } from "@/lib/data/home-categories";
 import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, getAllCategories, getCategoryLabel } from "@/lib/data/categories";
 import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
+import { HOME_PLACE_COUNTS } from "@/lib/data/home-place-counts";
 import { homeTileName } from "@/lib/data/home-tile-names";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
@@ -77,27 +78,40 @@ function rowPhoto(r: MenuRow): { id: string; photo: string; place?: string; blur
 /** The rows of a whole section (Tiendas, Restaurantes) are a listing of everything, not a category: never a home tile (owner 2026-12-22). */
 const WHOLE_SECTION: readonly string[] = ["p-restaurantes", "p-tiendas"];
 
+/** A business category needs this many results to be a home tile. */
+const MIN_TILE_PLACES = 5;
+
 /**
- * Directory on: one tab per heading of the category tree (Yelp's names and order) with four photo tiles, as in production
- * (owner 2026-12-22: the photos stay, only names and order follow Yelp). Businesses first, then services by demand and only
- * with professionals. A heading that cannot fill four different photos has no tab; it is in «Ver todas las categorías».
+ * Directory on: one tab per heading of the category tree with four photo tiles (owner 2026-12-22). Tiles go by results: the
+ * services with more professionals, the businesses with more places (home-place-counts.ts), and none without results. A
+ * heading is of businesses or of services by what most of its categories with a photo are (a tie is businesses); its own
+ * kind fills the tiles first. One that cannot fill four different photos has no tab; it is in «Ver todas las categorías».
+ * The tabs alternate, first a service and then a business, each kind from most to fewest results.
  */
 function directoryTabs(locale: string, oferta: (id: string) => number, orden: (id: string) => number): SeccionDeServicios[] {
   const l = locale === "en" ? "en" : "es";
-  return categoryMenu(getAllCategories(), sitemapSections().map((s) => s.section)).flatMap((h) => {
-    const vistas = new Set<string>();
-    const filas = [
-      ...h.rows.filter((r) => r.type === "place" && !WHOLE_SECTION.includes(r.key)),
-      ...h.rows.filter((r) => r.type === "service" && oferta(r.service) >= 1).sort((a, b) => (a.type === "service" && b.type === "service" ? orden(a.service) - orden(b.service) : 0)),
-    ];
-    const servicios = filas.flatMap((r) => {
+  const tabs = categoryMenu(getAllCategories(), sitemapSections().map((s) => s.section)).flatMap((h) => {
+    const fichas = h.rows.flatMap((r) => {
       const visual = rowPhoto(r);
-      if (!visual || vistas.has(visual.photo) || r.type === "title") return [];
-      vistas.add(visual.photo);
-      return [{ id: visual.id, label: homeTileName(visual.id, r.type === "service" ? getCategoryLabel(r.service, locale) : r.label[l], l === "en"), href: r.type === "service" ? rutaDeBusqueda({ categoria: r.service }) : r.href, place: visual.place, blur: visual.blur }];
-    }).slice(0, 4);
-    return servicios.length === 4 ? [{ id: h.id, label: h.label[l], iconoArbol: h.id, servicios }] : [];
-  });
+      if (!visual || r.type === "title" || WHOLE_SECTION.includes(r.key)) return [];
+      const servicio = r.type === "service";
+      const resultados = servicio ? oferta(r.service) : (HOME_PLACE_COUNTS[r.key] ?? 0);
+      if (resultados < (servicio ? 1 : MIN_TILE_PLACES)) return [];
+      return [{ servicio, resultados, photo: visual.photo, demanda: servicio ? orden(r.service) : 0, ficha: { id: visual.id, label: homeTileName(visual.id, servicio ? getCategoryLabel(r.service, locale) : r.label[l], l === "en"), href: servicio ? rutaDeBusqueda({ categoria: r.service }) : r.href, place: visual.place, blur: visual.blur } }];
+    }).sort((a, b) => b.resultados - a.resultados || a.demanda - b.demanda);
+    const deServicios = fichas.filter((f) => f.servicio).length * 2 > fichas.length;
+    const vistas = new Set<string>();
+    const cuatro = [...fichas.filter((f) => f.servicio === deServicios), ...fichas.filter((f) => f.servicio !== deServicios)]
+      .filter((f) => !vistas.has(f.photo) && vistas.add(f.photo)).slice(0, 4);
+    if (cuatro.length < 4) return [];
+    // Results of the heading: its professionals or its places. A whole section counts once, not again for each of its types.
+    const total = deServicios
+      ? h.rows.reduce((n, r) => n + (r.type === "service" ? oferta(r.service) : 0), 0)
+      : [...new Set(h.rows.flatMap((r) => (r.type === "place" ? [r.section] : [])))].reduce((n, s) => n + (HOME_PLACE_COUNTS[`p-${s}`] ?? h.rows.reduce((m, r) => m + (r.type === "place" && r.section === s ? HOME_PLACE_COUNTS[r.key] ?? 0 : 0), 0)), 0);
+    return [{ deServicios, total, tab: { id: h.id, label: h.label[l], iconoArbol: h.id, servicios: cuatro.map((f) => f.ficha) } }];
+  }).sort((a, b) => b.total - a.total);
+  const servicios = tabs.filter((t) => t.deServicios), negocios = tabs.filter((t) => !t.deServicios);
+  return Array.from({ length: Math.max(servicios.length, negocios.length) }, (_, i) => [servicios[i], negocios[i]]).flat().flatMap((t) => (t ? [t.tab] : []));
 }
 
 /**

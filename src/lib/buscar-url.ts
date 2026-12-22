@@ -67,6 +67,17 @@ export function esRutaDeBusqueda(pathname: string | null | undefined, esServicio
   return Boolean(esServicio?.(idDesdeDireccion(tramo(m[2]))));
 }
 
+/** Business sections (/restaurantes, /tiendas…): the same results screen as the professionals search. Kept here as plain
+ *  paths so the client does not download the section definitions; tests/e2e/section-paths-unit.spec.ts checks the list. */
+export const SECTION_PATHS: readonly string[] = [
+  "restaurantes", "cafes", "gasolineras", "farmacias", "supermercados", "pulperias",
+  "ferreterias", "hospedaje", "salud", "veterinarias", "talleres", "belleza",
+  "gimnasios", "tours", "bancos", "parqueos", "lavacar", "atracciones",
+  "tiendas", "centros-comerciales", "mercados-y-carnicerias", "tramites", "educacion", "transporte",
+];
+const SECTION_ROUTE = new RegExp(`^/(?:(?:es|en)/)?(?:${SECTION_PATHS.join("|")})/?$`);
+export const esRutaDeSeccion = (pathname: string | null | undefined): boolean => SECTION_ROUTE.test((pathname ?? "").split(/[?#]/)[0]);
+
 /** Lo que la ruta bonita dice de la búsqueda, en las claves que la página usa.
  *  En un perfil (/profesionales/juan-perez-k3d9f2a1) devuelve null: por eso
  *  pide `esServicio`, igual que `esRutaDeBusqueda`. */

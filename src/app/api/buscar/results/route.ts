@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cardData, locationDecisions, resolveSearchResults, RESULTS_PER_PAGE, type SearchPageParams } from "@/lib/search/query-core";
 import { redactContactEnListado } from "@/lib/contact/redact";
+import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
 
 // The next slice of a /buscar search, so the list can keep growing as the
@@ -13,7 +14,7 @@ import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
 export const dynamic = "force-dynamic";
 
 const ALLOWED = new Set<keyof SearchPageParams>([
-  "categoria", "provincia", "canton", "sortBy", "q", "aseguradora", "idioma",
+  "categoria", "grupo", "provincia", "canton", "sortBy", "q", "aseguradora", "idioma",
   "precio", "unidadPrecio", "modalidad", "lat", "lng", "ubicacion", "n", "s", "e", "w", "regression", "atiende",
 ]);
 
@@ -33,12 +34,15 @@ export async function GET(request: Request) {
   try {
     // Resolve the viewer's contact channel with the batch, before revealing
     // any cards. Only booleans leave the server, never contact details.
-    const { filters, ordered, workHours } = await resolveSearchResults(params);
+    const { filters, ordered: all, workHours } = await resolveSearchResults(params);
     const decisions = locationDecisions(params, filters);
-    const slice = ordered.slice(offset, offset + limit);
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError && authError.name !== "AuthSessionMissingError") throw authError;
+    // Same list as the page: without the people this viewer blocked, or the cards after the first 20 would repeat or skip.
+    const blocked = await perfilesBloqueadosPor(user?.id);
+    const ordered = blocked.size ? all.filter((professional) => !blocked.has(String(professional.profileId ?? ""))) : all;
+    const slice = ordered.slice(offset, offset + limit);
     const [values, contactos] = await Promise.all([
       user ? contactAvailability(user.id, slice) : Promise.resolve({}),
       contactosDelMes(slice.map((professional) => professional.id)),

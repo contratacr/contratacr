@@ -4,6 +4,8 @@ import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { manageModalFocus } from "@/lib/modal-focus";
 import { useLateResults } from "@/components/search/late-results";
 import { Skeleton } from "@/components/ui/content-loading";
+import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
+import { RESULTS_PENDING } from "@/lib/search/results-pending";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
@@ -373,6 +375,24 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
     const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
     return () => window.cancelAnimationFrame(frame);
+  }, [resetKey]);
+
+  // Card skeletons while a filter's results arrive (results-pending.ts). A 150 ms grace: a fast answer shows none. `resetKey`
+  // is the new list; the limit brings the old cards back if it never arrives.
+  const [pendingFor, setPendingFor] = useState<string | null>(null);
+  const loadingCards = pendingFor !== null && pendingFor === (resetKey ?? "");
+  const pendingTimers = useRef<number[]>([]);
+  useEffect(() => {
+    const clear = () => { pendingTimers.current.forEach((id) => window.clearTimeout(id)); pendingTimers.current = []; };
+    const start = () => {
+      clear();
+      pendingTimers.current = [
+        window.setTimeout(() => { setPendingFor(resetKey ?? ""); listRef.current?.scrollTo({ top: 0, behavior: "instant" }); }, 150),
+        window.setTimeout(() => setPendingFor(null), 20_000),
+      ];
+    };
+    window.addEventListener(RESULTS_PENDING, start);
+    return () => { clear(); window.removeEventListener(RESULTS_PENDING, start); setPendingFor(null); };
   }, [resetKey]);
 
   // «Filtros» (`ccr:open-filters` / `ccr:close-filters`) is handled by HojaDeFiltros below, with its own state.
@@ -809,8 +829,8 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
             {(quickFilters || countLabel || countPending) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countPending && <div data-results-count-pending className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
-                {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
+                {(countPending || loadingCards) && <div data-results-count-pending className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
+                {countLabel && !loadingCards && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
                 {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
                 {quickFilters && <div className={countLabel || countPending ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
@@ -823,7 +843,12 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             {/* En computadora los filtros viven en la fila del título (ver
                 buscar/page.tsx). Aquí ya no se dibujan: quedaban en un renglón
                 propio encima de la lista, que solo empujaba los resultados. */}
-            {children}
+            {loadingCards && (
+              <div data-results-pending aria-busy="true" className="-mx-4 flex w-[calc(100%+2rem)] flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">
+                {[0, 1, 2, 3, 4].map((n) => <ProfessionalCardSkeleton key={n} />)}
+              </div>
+            )}
+            <div className={loadingCards ? "hidden" : "contents"}>{children}</div>
           </div>
         </div>
         {soloMapa && floatingFilters && (

@@ -1,4 +1,5 @@
 'use client';
+import { withPendingResults } from "@/lib/search/results-pending";
 import {FILTER_CHIP,FILTER_CHIP_IDLE,FILTER_CHIP_ON} from '@/components/search/filter-chip-classes';
 import {useSearchParams} from 'next/navigation';
 import {usePendingQuery} from '@/lib/ui/pending-query';
@@ -41,7 +42,7 @@ function goWithLocation(href:string,fail:()=>void,go:Go){
 /** In-place navigation for links and GET forms that point at the current page; anything else navigates normally. */
 function useInPlace(after?:()=>void){
  const router=useRouter();
- const go:Go=href=>{router.replace(href,{scroll:false});after?.();};
+ const go:Go=href=>{router.replace(withPendingResults(href),{scroll:false});after?.();};
  const samePage=(url:URL)=>url.origin===location.origin&&url.pathname===location.pathname;
  const onClick=(e:React.MouseEvent)=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;

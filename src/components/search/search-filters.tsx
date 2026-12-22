@@ -1,4 +1,5 @@
 "use client";
+import { withPendingResults } from "@/lib/search/results-pending";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { resolveSearchSort } from "@/lib/search/sort";
 
@@ -753,7 +754,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       if (atiende === "hoy" || atiende === "ahora") next.set("atiende", atiende);
       // A filter change never adds a history step (owner 2026-12-11): «back» leaves the results, it does not undo
       // filters. In the phone chip row (single) the page also stays where it is, so the sheet keeps its position.
-      router.replace(rutaDeBusqueda(next), single ? { scroll: false } : undefined);
+      router.replace(withPendingResults(rutaDeBusqueda(next)), single ? { scroll: false } : undefined);
     },
     [query, category, province, canton, sortBy, modalities, insurers, languages, params, router, pathname, variant, single]
   );
@@ -1014,7 +1015,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     setQuery(""); setCategory(""); setProvince(""); setCanton(""); setLocationQuery(""); setSortBy("rating"); setModalities([]); setInsurers([]); setLanguages([]);
     setAddressSuggestions([]);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    router.replace("/profesionales");
+    router.replace(withPendingResults("/profesionales"));
   }
 
   // The unified service field (free text OR a picked category) counts as ONE filter - not

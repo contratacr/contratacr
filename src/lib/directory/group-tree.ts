@@ -91,10 +91,13 @@ export function treeGroupOfService(serviceId: string, catalogueGroupId?: string 
  * heading left with nothing else (Restaurantes) keeps them, or its search would lose the filter. */
 export function treeGroupServiceIds(groupId: string, catalogue: readonly CatalogueItem[]): string[] {
   const all = catalogue.filter((x) => treeGroupOfService(x.id, x.groupId) === groupId).map((x) => x.id);
+  // Services with a row of their own. One merged into a business row (Panaderías, in Restaurantes) does not make the heading
+  // a heading of services: its search keeps the restaurants with a profile too.
   const services = all.filter((id) => !isBusinessServiceId(id));
+  const ownRow = services.some((id) => !SERVICE_PLACE.get(DUPLICATE_SERVICE_IDS[id] ?? id)?.category.services?.includes(DUPLICATE_SERVICE_IDS[id] ?? id));
   // A duplicate id follows its live id (it keeps the providers not yet moved by the cleanup in the group's search).
   const order = (id: string) => treeServiceOrder(DUPLICATE_SERVICE_IDS[id] ?? id) + (isDuplicateServiceId(id) ? 0.5 : 0);
-  return [...(services.length ? services : all)].sort((a, b) => order(a) - order(b) || (a < b ? -1 : 1));
+  return [...(ownRow ? services : all)].sort((a, b) => order(a) - order(b) || (a < b ? -1 : 1));
 }
 
 /** Every place section, in tree order (the order sections are listed in). */

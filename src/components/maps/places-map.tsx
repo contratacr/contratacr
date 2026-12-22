@@ -7,6 +7,7 @@
 // one finger keeps scrolling the page on mobile, and the OpenStreetMap /
 // OpenFreeMap attribution comes from the tile source.
 
+import { withPendingResults } from "@/lib/search/results-pending";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
@@ -532,7 +533,7 @@ export function PlacesMap({
     sp.set("bbox", [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].map(fixed).join(","));
     setAreaOffer({ key, searching: true });
     // scroll: false on purpose: «search this area» changes the list in place, the map stays in view.
-    router.replace(`${url.pathname}?${sp.toString().replace(/%2C/g, ",")}`, { scroll: false });
+    router.replace(withPendingResults(`${url.pathname}?${sp.toString().replace(/%2C/g, ",")}`), { scroll: false });
   };
   const searchThisAreaRef = useRef(searchThisArea);
   useEffect(() => { searchThisAreaRef.current = searchThisArea; });
