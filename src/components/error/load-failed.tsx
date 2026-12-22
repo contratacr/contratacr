@@ -14,7 +14,7 @@ export function LoadFailed({ className, what = "info" }: { className?: string; /
   const [retrying, setRetrying] = useState(false);
   return (
     <div role="alert" data-load-failed className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
-      <span className="mb-5 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E6F6FC] text-[#009FD9]" aria-hidden>
+      <span className="ccr-caja-icono ccr-tono-cielo mb-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl" aria-hidden>
         <CloudOff className="h-9 w-9" strokeWidth={1.75} />
       </span>
       <p className="max-w-xs text-balance text-xl font-extrabold leading-tight text-[#162543]">{what === "businesses"

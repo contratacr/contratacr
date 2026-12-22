@@ -22,7 +22,7 @@ Dispositivos y anchos:
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
 Pantalla «No pudimos cargar» (2026-12-22):
-- [ ] En la app y en la web: círculo celeste con nube, título, «Revise su conexión o inténtelo de nuevo en un momento.» y botón «Reintentar» de 48 px (antes se veía aplastado en la búsqueda de la app). Al tocarlo gira el icono y recarga.
+- [ ] En la app y en la web: caja de icono de la app (degradado celeste) con nube, título, «Revise su conexión o inténtelo de nuevo en un momento.» y botón «Reintentar» de 48 px (antes se veía aplastado en la búsqueda de la app). Al tocarlo gira el icono y recarga.
 
 Banderas apagadas (producción debe verse idéntica):
 - [ ] Con directorio apagado: portada, navbar, barra inferior, menú, `/servicios`, perfil profesional, `/registro` iguales a producción.
