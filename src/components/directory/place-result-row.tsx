@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {MapPin} from 'lucide-react';
 import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
 import type {CardExtra} from '@/lib/directory/card-extras';
@@ -39,7 +40,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
  const food=FOOD.has(item.vertical.id);
  const independent=!item.attributes.brand&&!item.attributes.chain&&(item.verificationLevel==='claimed'||item.verificationLevel==='verified'||item.verificationLevel==='license_verified');
  const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
- const tags=[...(food?cuisineLabels(placeCuisines(item.attributes),en).slice(0,2):[]),en?item.vertical.nameEn:item.vertical.nameEs,kind].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,3);
+ const tags=[...(food?cuisineLabels(placeCuisines(item.attributes),en).slice(0,2):[]),verticalName(item.vertical.id,en,item.vertical.nameEs),kind].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,3);
  const amenities=placeAmenities(item.attributes,{verticalId:item.vertical.id}).filter(a=>a.key==='takeaway'||a.key==='delivery').map(a=>en?a.en:a.es);
  const status=extra?.hours?.length?openStatus(extra.hours):null;
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}
@@ -62,7 +63,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
    {statusText&&<PlaceStatusLine status={statusText} className="text-[12.5px]"/>}
    {(area||distance)&&<p data-row-area className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
     <span className="min-w-0 break-words">{area}{area&&distance?' · ':''}{distance}</span></p>}
-   {!statusText&&!area&&!distance&&<p className="text-[12.5px] font-medium text-[#68778d]">{en?item.vertical.nameEn:item.vertical.nameEs}</p>}
+   {!statusText&&!area&&!distance&&<p className="text-[12.5px] font-medium text-[#68778d]">{verticalName(item.vertical.id,en,item.vertical.nameEs)}</p>}
   </div>
   {(independent||amenities.length>0)&&<div className="mt-0.5 flex flex-wrap items-start gap-1.5">
    {independent&&<InfoBadge label={t('Negocio local','Locally owned')} tip={t('Negocio reclamado por su dueño en ContrataCR, sin marca o cadena registrada.','Business claimed by its owner on ContrataCR, with no brand or chain on record.')}/>}

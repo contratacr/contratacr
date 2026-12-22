@@ -6,9 +6,10 @@ import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { isBusinessServiceId } from "@/lib/directory/service-business-sections";
 import { sectionPhotoId } from "@/lib/visuals/section-visuals";
 import { SECTION_PHOTO_BLUR } from "@/lib/visuals/section-photo-blur";
-import { GROUP_TREE, isDuplicateServiceId, serviceShownBySection, treeGroupOfService } from "@/lib/directory/group-tree";
+import { firstLevelPlaces, GROUP_TREE, isDuplicateServiceId, treeGroupOfService } from "@/lib/directory/group-tree";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -47,24 +48,25 @@ export async function ProsSection() {
   // Directory on: one tab per group of the group tree (lib/directory/group-tree.ts): the group's place sections first
   // (their section photo), then its most searched services, four tiles per tab; a tab that cannot fill four tiles is left
   // out, as in production. Order (33c519174): business, service, business, service…, each kind in tree order, with
-  // «Comida y bebida» as the first business tab.
+  // the businesses as the first tab.
   if (conDirectorio) {
     const secciones = directorio.map((s) => s.section);
     const porGrupo = new Map<string, string[]>();
     for (const id of todos) {
-      if (oferta(id) < 1 || !categoryImageUrl(id) || isDuplicateServiceId(id) || serviceShownBySection(id, secciones)) continue;
+      if (oferta(id) < 1 || !categoryImageUrl(id) || isDuplicateServiceId(id) || isBusinessServiceId(id)) continue;
       const grupo = treeGroupOfService(id, categoryGroupId(id));
       porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), id]);
     }
     // First level (owner 2026-12-21): businesses and places are ONE tab of their own, never inside a group tab; the group
-    // tabs are services only. Places in tree order with «Comida y bebida» first, each with its section photo.
+    // tabs are services only. Places in tree order with the food ones first, each with its section photo.
     const grupos = [...GROUP_TREE].sort((a, b) => Number(b.id === "comer") - Number(a.id === "comer"));
-    const lugares = grupos.flatMap((g) => g.categories.flatMap((c) => {
-      const place = c.section ? directorio.find((s) => s.section === c.section) : undefined;
-      const photo = place ? sectionPhotoId(place.section) : null;
+    const lugares = grupos.flatMap((g) => firstLevelPlaces(secciones).filter((p) => p.groupId === g.id)).flatMap((p) => {
+      const place = directorio.find((s) => s.section === p.section);
+      const photo = sectionPhotoId(p.visual);
       // Blurred preview inline (owner 2026-12-12): the tile shows the photo's colours at once, never an empty box.
-      return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id, ...(photo && SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
-    }));
+      // A type without its own photo (Panaderías) is not one of the eight tiles; it is in «Ver todas las categorías».
+      return place && photo ? [{ id: p.visual, label: p.label[locale === "en" ? "en" : "es"], href: p.href, place: place.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
+    });
     const pestanaLugares: SeccionDeServicios[] = lugares.length >= 4
       ? [{ id: "negocios-y-lugares", label: t("placesTab"), iconoArbol: "comer", servicios: lugares.slice(0, 8), maxTiles: 8 }]
       : [];

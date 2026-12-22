@@ -40,6 +40,8 @@ import { OtpVerification } from "@/components/auth/otp-verification";
 import { useAuth } from "@/hooks/use-auth";
 import { Modal } from "@/components/ui/modal";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
+import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
+import { useSiteFeatures } from "@/components/site-features";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
 import { anyVideoConsultCategory, getCategoryLabel, getAllCategories, normalizeText, ALL_CATEGORIES } from "@/lib/data/categories";
 import { refreshCustomCategories, useCustomCategories } from "@/lib/data/use-custom-categories";
@@ -239,15 +241,11 @@ function ServiceCatalogModal({
     );
   }, [excludedIds, query, locale, customCategories]);
 
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const pickerGroups = useMemo<CategoryPickerGroup[]>(() => {
-    const groups: CategoryPickerGroup[] = [];
-    for (const cat of pickerList) {
-      const last = groups[groups.length - 1];
-      if (last && last.id === cat.groupId) last.items.push(cat);
-      else groups.push({ id: cat.groupId, items: [cat] });
-    }
-    return groups;
-  }, [pickerList]);
+    // The same divisions as Categorías; the business types in a group of their own (picker-groups.ts).
+    return groupForPicker(pickerList, directoryOn, locale);
+  }, [pickerList, directoryOn, locale]);
 
   function select(id: string) {
     onSelect(id);

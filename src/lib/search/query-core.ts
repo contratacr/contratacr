@@ -74,7 +74,7 @@ function parseSearchParams(params: SearchPageParams) {
   // Una familia entera: se expande a sus categorías visibles. Si el grupo no
   // existe o quedó sin categorías, se ignora en vez de buscar sin filtro.
   const grupoPedido = !selectedCategory && params.grupo ? params.grupo : undefined;
-  // Directory on: the group is one of the group tree (lib/directory/group-tree.ts): «Dinero y seguros», «Comida y bebida»…
+  // Directory on: the group is one of the group tree (lib/directory/group-tree.ts): «Finanzas y seguros», «Comida y catering»…
   const selectedGroupCategoryIds = grupoPedido
     ? sitemapSections().length > 0 && treeGroup(grupoPedido)
       ? treeGroupServiceIds(grupoPedido, getAllCategories())

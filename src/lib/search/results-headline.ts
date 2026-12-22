@@ -22,6 +22,7 @@ export const SECTION_NOUNS: Readonly<Record<string, Bi>> = {
   talleres: n("taller", "talleres", "auto repair shop", "auto repair shops"),
   hospedaje: n("hospedaje", "hospedajes", "place to stay", "places to stay"),
   tours: n("tour", "tours", "tour", "tours"),
+  belleza: n("salón o barbería", "salones y barberías", "salon or barber", "salons and barbers"),
   gimnasios: n("gimnasio", "gimnasios", "gym", "gyms"),
   veterinarias: n("veterinaria", "veterinarias", "vet or pet shop", "vets and pet shops"),
   salud: n("establecimiento de salud", "establecimientos de salud", "health facility", "health facilities"),

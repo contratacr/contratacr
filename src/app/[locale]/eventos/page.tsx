@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -49,7 +50,7 @@ export default async function EventsRoute({params,searchParams}:{params:Promise<
      <option value="">{t('Todas','All')}</option>{PROVINCES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
    <label className="space-y-1 text-sm font-semibold">{t('Sección','Section')}
     <select name="seccion" defaultValue={validSection??''} className={`min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base ${SELECT_CLASS}`} style={SELECT_STYLE}>
-     <option value="">{t('Todas','All')}</option>{PLACE_SECTIONS.filter(s=>s.id!=='banking').map(s=><option key={s.id} value={s.id}>{en?s.nameEn:s.nameEs}</option>)}</select></label>
+     <option value="">{t('Todas','All')}</option>{PLACE_SECTIONS.filter(s=>s.id!=='banking').map(s=><option key={s.id} value={s.id}>{verticalName(s.id,en)}</option>)}</select></label>
    <div className="flex items-end"><button type="submit" className={`inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#162543] px-5 font-semibold text-white ${ring}`}>{t('Filtrar','Filter')}</button></div>
   </form>
   {!data?<p role="alert">{t('No se pudieron cargar los eventos. Intente de nuevo.','Could not load the events. Please try again.')}</p>

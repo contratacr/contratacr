@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {PROPERTY_OPERATIONS,PROPERTY_TYPES,VEHICLE_FUELS,VEHICLE_TRANSMISSIONS,VEHICLE_TYPES,isListingVertical,placePriceMode,
  type DirectoryFacets,type FacetValue,type SearchSort,type SearchVertical} from '@/lib/directory/search-schemas';
 import {PLACE_SECTIONS,placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
@@ -23,7 +24,7 @@ const OPTION_LABELS:Record<string,{es:string;en:string}>={
  restaurant:L('Restaurantes','Restaurants'),fuel:L('Gasolineras','Fuel stations'),pharmacy:L('Farmacias','Pharmacies'),grocery:L('Supermercados','Supermarkets'),
  vehicle_dealer:L('Agencias de vehículos','Vehicle dealers'),real_estate:L('Inmobiliarias','Real estate agencies'),
  // 2026-11-17 sections (dir_verticals ids); their `kind` values are labelled from place-verticals.ts.
- ...Object.fromEntries(PLACE_SECTIONS.filter(x=>x.added).map(x=>[x.id,L(x.nameEs,x.nameEn)])),
+ ...Object.fromEntries(PLACE_SECTIONS.filter(x=>x.added).map(x=>[x.id,L(verticalName(x.id,false),verticalName(x.id,true))])),
 };
 /** Example product per product-price section (the placeholder text of the «Producto» field). */
 const PRODUCT_EXAMPLE:Partial<Record<SearchVertical,[string,string]>>={farmacias:['arroz 1 kg, acetaminofén','rice 1 kg, paracetamol'],supermercados:['arroz 1 kg, acetaminofén','rice 1 kg, paracetamol'],

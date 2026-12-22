@@ -3073,3 +3073,15 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Las seis vistas (Resumen, Contactos, Negocios, Adquisición, Web y apps, Actividad detallada) muestran sus números; volver a entrar antes de 5 minutos abre más rápido y puede mostrar los mismos números de la visita anterior.
 - [ ] Si un bloque no carga: solo ese bloque dice «No pudimos cargar …» con «Reintentar», los demás quedan con sus números; nunca un 0 en lugar de un dato desconocido. «Reintentar» lee de nuevo solo lo que falló.
 - [ ] `/admin` (Resumen) y Actividad del panel: mismos números de siempre.
+
+## 2026-12-21 · Orden de categorías (lista completa en `docs/categorias.md`)
+- [ ] `/servicios` en el teléfono: primero las divisiones de servicios (Hogar y jardín, Vehículos y transporte, Belleza…), después "Negocios y lugares" con cada tipo de negocio; un toque en Restaurantes, Gasolineras o Farmacias abre sus resultados.
+- [ ] Vehículos y transporte → aparece "Mecánica automotriz" y el lavado de vehículos (servicios), y en "Negocios y lugares" también "Talleres mecánicos" y "Lavacar" (negocios). Salud y bienestar → aparece el entrenamiento personal; "Gimnasios" está en negocios.
+- [ ] Computadora, menú "Categorías": mismas divisiones, mismos servicios (uno por fila) y mismos negocios, con los mismos nombres que `/servicios`.
+- [ ] Portada, bloque de categorías: la primera pestaña son negocios; las demás, solo servicios.
+- [ ] `/restaurantes`, `/farmacias`, `/veterinarias`, `/hospedaje`, `/cafes?kind=bakery,pastry,ice_cream` y `/salud?kind=optician`: si hay cuentas de ese tipo con perfil profesional, bloque aparte arriba de la lista ("Restaurantes con perfil en ContrataCR"); con provincia o cantón, solo las de esa zona; con "Abierto ahora" u otro filtro que la cuenta no responde, el bloque no sale; una cuenta que ya es un negocio de la lista no se repite.
+- [ ] `/cafes?kind=bar,pub`: no aparece ninguna panadería en ese bloque.
+- [ ] Registro profesional, "Mis servicios" y publicar solicitud: el selector usa las mismas divisiones y nombres; en registro y "Mis servicios" los tipos de negocio van en su propio grupo "Negocios y lugares".
+- [ ] Un negocio de belleza dice "Salones de belleza y barberías" en su ficha, en el menú, en el buscador y en el título de su sección (antes "Belleza" en unas pantallas).
+- [ ] Enlaces antiguos `/profesionales?grupo=comercios` y `?grupo=comer`: siguen filtrando, nunca muestran a todos.
+- Prueba: `tests/e2e/group-tree-unit.spec.ts`. Al aprobar una categoría nueva: `node scripts/directory/categorias-doc.mjs --catalogo` y ubicarla en `group-tree.ts`.

@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {dirDbError,dirEnabledOnly,dirOk} from '@/lib/directory/public-route';
@@ -47,6 +48,6 @@ export async function GET(req:Request){
  }
  const en=sp.get('locale')==='en';
  return dirOk({items:rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,
-  section:optica?(en?'Opticians':'Ópticas'):s?(en?s.nameEn:s.nameEs):'',area:[p.locality??p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),
+  section:optica?(en?'Opticians':'Ópticas'):s?verticalName(s.id,en):'',area:[p.locality??p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),
   verticalId:p.vertical_id,address:p.address_line??null,claimable:p.claim_status==='unclaimed',photo:photos.get(p.id)??null};})});
 }

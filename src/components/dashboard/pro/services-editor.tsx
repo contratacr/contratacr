@@ -14,11 +14,13 @@ import { PriceInput } from "@/components/ui/price-input";
 import { Modal } from "@/components/ui/modal";
 import { refreshCustomCategories } from "@/lib/data/use-custom-categories";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
+import { pickerGroupLabel, pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
+import { useSiteFeatures } from "@/components/site-features";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import { anyVideoConsultCategory, getAllCategories, getCategoryGroupLabel, getCategoryLabel, normalizeText } from "@/lib/data/categories";
+import { anyVideoConsultCategory, getAllCategories, getCategoryLabel, normalizeText } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { TAX_INCLUDED_SUFFIX, formatServicePrice, splitPricingLabel, unidadParaCategoria, unidadesDeTarifa, type PricingType } from "@/lib/pricing";
 import { useReportSaveStatus } from "@/components/dashboard/save-status-context";
@@ -663,16 +665,11 @@ export function ServicesEditor({
     );
   }, [allCategories, editCategory, pickerMode, pickerQuery, professions, locale]);
 
-  // Group the picker list by category GROUP (Hogar, Salud, Belleza…) with section headers.
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const pickerGroups = useMemo<CategoryPickerGroup[]>(() => {
-    const groups: CategoryPickerGroup[] = [];
-    for (const cat of pickerList) {
-      const last = groups[groups.length - 1];
-      if (last && last.id === cat.groupId) last.items.push(cat);
-      else groups.push({ id: cat.groupId, items: [cat] });
-    }
-    return groups;
-  }, [pickerList]);
+    // The same divisions as Categorías; the business types in a group of their own (picker-groups.ts).
+    return groupForPicker(pickerList, directoryOn, locale);
+  }, [pickerList, directoryOn, locale]);
 
   // ── The elegant, single list-level "Agregar servicio" action (opens the catalog). ──
   function cancelListChanges() {
@@ -1059,7 +1056,7 @@ export function ServicesEditor({
           // en el listado, la flecha vuelve al formulario del servicio (al agregar
           // uno nuevo no hay nada detrás, así que ahí la equis es fiel).
           title={activePickerGroupId
-            ? getCategoryGroupLabel(activePickerGroupId, locale)
+            ? pickerGroupLabel(activePickerGroupId, locale, directoryOn)
             : pickerMode === "change" ? t("changeServiceTitle") : t("pickerTitle")}
           closeLabel={t("cancel")}
           backLabel={activePickerGroupId || pickerMode === "change" ? t("pickerBack") : undefined}

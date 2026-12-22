@@ -1,7 +1,7 @@
 'use client';
+import { verticalName } from "@/lib/directory/section-name";
 import {useEffect,useState} from 'react';
 import {Link} from '@/i18n/navigation';
-import {placeSectionById} from '@/lib/directory/place-verticals';
 
 // 2026-12-21: «Buscar negocio» in /admin/directorio. Finds a business by name (GET /api/admin/directorio?queue=places)
 // and shows its section, status, claim, verification and active managers, with links to the public page
@@ -46,7 +46,7 @@ export function AdminPlaceSearch(){
      const where=[p.locality,p.admin_area_2,p.admin_area_1].filter(Boolean).join(', ');
      return <li key={p.id} className="space-y-1 py-3 text-sm" data-admin-place-row>
       <a href={`/negocios/${p.slug}`} target="_blank" rel="noopener noreferrer" className={`break-words font-semibold underline underline-offset-2 ${ring}`}>{p.name}</a>
-      <p className="break-words text-slate-700">{[placeSectionById(p.vertical_id)?.nameEs??p.vertical_id,where].filter(Boolean).join(' · ')}</p>
+      <p className="break-words text-slate-700">{[verticalName(p.vertical_id,false,p.vertical_id),where].filter(Boolean).join(' · ')}</p>
       <p className="break-words text-slate-700">{[STATUS[p.status]??p.status,CLAIM[p.claim_status]??p.claim_status,VERIFICATION[p.verification_level]??p.verification_level,
        p.rating_count>0?`${Number(p.rating_avg).toFixed(1)} ★ (${p.rating_count} ${p.rating_count===1?'reseña':'reseñas'})`:'Sin reseñas'].join(' · ')}</p>
       {p.managers.length>0&&<p className="break-words text-slate-700">Administra: {p.managers.map((m,i)=><span key={m.userId}>{i>0?', ':''}<Link href={`/admin/usuarios/${m.userId}`} className={`underline underline-offset-2 ${ring}`}>{m.name||m.email||'Cuenta sin nombre'}</Link>{m.role==='owner'?' (dueño)':' (encargado)'}</span>)}</p>}

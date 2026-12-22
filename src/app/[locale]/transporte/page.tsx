@@ -11,7 +11,7 @@ export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
  const {locale}=await params,en=locale==='en',path='/transporte';
- const title=en?'Transport in Costa Rica':'Transporte en Costa Rica',description=en?'Bus stations, airports, ferry terminals and car rental in Costa Rica on the map.':'Terminales de buses, aeropuertos, ferris y alquiler de carros de Costa Rica en el mapa.';
+ const title=en?'Transport and terminals in Costa Rica':'Transporte y terminales en Costa Rica',description=en?'Bus stations, airports, ferry terminals and car rental in Costa Rica on the map.':'Terminales de buses, aeropuertos, ferris y alquiler de carros de Costa Rica en el mapa.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(await searchParams).length>0;
  return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};

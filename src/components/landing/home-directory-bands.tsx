@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import { getLocale, getTranslations } from "next-intl/server";
 import { MapPin, Star } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -48,7 +49,7 @@ export async function HomeFeaturedPlaces() {
               <li key={p.key}>
                 <Link href={`/negocios/${p.slug}`} className="flex h-full flex-col gap-1 rounded-2xl border border-[#e5e9ee] bg-white p-3 shadow-sm transition-colors hover:border-[#009FD9] sm:p-4">
                   <span className="text-[15px] font-extrabold leading-snug text-[#1A2744] break-words">{p.name}</span>
-                  <span className="text-[12px] font-semibold text-[#5b6b82]">{l === "en" ? p.vertical.nameEn : p.vertical.nameEs}</span>
+                  <span className="text-[12px] font-semibold text-[#5b6b82]">{verticalName(p.vertical.id, l === "en", p.vertical.nameEs)}</span>
                   {area && <span className="flex items-center gap-1 text-[13px] text-[#5b6b82]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />{area}</span>}
                   {p.rating.count > 0 && p.rating.average != null && (
                     <span className="flex items-center gap-1 text-[13px] font-semibold text-[#1A2744]"><Star className="h-3.5 w-3.5 fill-[#f5b301] text-[#f5b301]" aria-hidden />{Number(p.rating.average).toFixed(1)} ({p.rating.count})</span>

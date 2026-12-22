@@ -13,6 +13,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { matchProvinceCanton, PROVINCES } from "@/lib/data/cr-geography";
 import { AnchoredDropdown } from "@/components/ui/anchored-dropdown";
+import { useSiteFeatures } from "@/components/site-features";
+import { treeGroupLabel } from "@/lib/directory/group-tree";
 import { getCategoryGroupLabel, getCategoryLabel, isHealthCategory, searchCategories, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { resolveLocation, searchLocations, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
 import { INSURERS } from "@/lib/data/insurers";
@@ -447,9 +449,10 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // Llegar por una familia ("Todos los servicios de Tecnología") también tiene
   // que verse en el campo: si no, la búsqueda filtra pero el campo se ve vacío
   // y parece que no se buscó nada.
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const etiquetaDeGrupo = useCallback(
-    (id: string) => (id ? getCategoryGroupLabel(id, locale) : ""),
-    [locale],
+    (id: string) => (id ? (directoryOn && treeGroupLabel(id, locale)) || getCategoryGroupLabel(id, locale) : ""),
+    [locale, directoryOn],
   );
   const initialGroup = initialParam("grupo");
   const [query, setQuery] = useState(

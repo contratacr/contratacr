@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {VERIFICATION_LABELS,type VerificationLevel} from '@/lib/directory/types';
 import type {PlaceSearchItem,PlaceSearchPrice,RankingReason} from '@/lib/directory/search-schemas';
 import {crDay,money,sourceLine} from '@/lib/directory/price-compare';
@@ -107,7 +108,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  // No reviews at all for public offices, malls, schools and terminals (owner 2026-11-26): no rating, no «Reseñar».
  const reviews=reviewsOn(item.vertical.id,item.attributes.kind);
  const rated=reviews&&item.rating.count>0&&item.rating.average!=null;
- const tags=[en?item.vertical.nameEn:item.vertical.nameEs,kind,brand].filter(Boolean) as string[];
+ const tags=[verticalName(item.vertical.id,en,item.vertical.nameEs),kind,brand].filter(Boolean) as string[];
  // Maps-like status line (owner 2026-11-26): «Abierto · cierra a las 21:00», «Abierto 24 horas», «Cerrado · abre mañana…».
  const status=extra?.hours?.length?openStatus(extra.hours):null;
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}

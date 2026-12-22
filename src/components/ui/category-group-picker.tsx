@@ -5,12 +5,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 import { getCategoryGroupLabel, getCategoryLabel, normalizeCategoryGroupId, sortCategoryGroups, type CategoryItem } from "@/lib/data/categories";
-import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
+import { treeGroupIcon } from "@/lib/visuals/section-visuals";
 import { rowIconTono } from "@/lib/visuals/row-icon";
 
 export type CategoryPickerGroup = {
   id: string;
   label?: string;
+  sortOrder?: number;
   items: (CategoryItem & { groupId?: string; groupLabel?: string })[];
 };
 
@@ -100,7 +101,7 @@ export function CategoryGroupPicker({
   return (
     <div className={cn("grid grid-cols-1", className)}>
       {normalizedGroups.map((group) => {
-        const IconoFamilia = getCategoryGroupIcon(group.id);
+        const IconoFamilia = treeGroupIcon(group.id);
         return (
         <button
           key={group.id}
@@ -116,7 +117,7 @@ export function CategoryGroupPicker({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-[#162543] [overflow-wrap:anywhere]">
-              {getCategoryGroupLabel(group.id, locale)}
+              {group.label ?? getCategoryGroupLabel(group.id, locale)}
             </span>
             <span className="mt-0.5 block text-xs text-[#68778d]">
               {countLabel ? countLabel(group.items.length) : `${group.items.length}`}

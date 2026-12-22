@@ -6,55 +6,36 @@ import { ArrowLeft, Briefcase, ChevronRight, FileText, LayoutGrid, Megaphone, ty
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
 import { pick, type Bilingual } from "@/lib/directory/directory-groups";
-import { GROUP_TREE, isTreeView, treeLinkHref, treeLinkSection, type TreeCategory } from "@/lib/directory/group-tree";
-import { getAllCategories } from "@/lib/data/categories";
+import { firstLevelPlaces, PLACES_GROUP_LABEL, serviceDivisions } from "@/lib/directory/group-tree";
+import { getAllCategories, getCategoryGroupLabel, getCategoryLabel } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { treeCategoryIcon } from "@/lib/visuals/category-tree-icons";
+import { treeServiceIcon } from "@/lib/visuals/category-tree-icons";
+import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { IconBadge } from "@/lib/visuals/section-icon";
 
 /**
  * "Más categorías" (Yelp "More Categories" model, our own colours and icons). ONE component for the sheet opened by the
- * "Más" tile of the home and for /categorias. The groups and rows are the group tree (lib/directory/group-tree.ts): one row
- * per category, with its icon, linking to a route that already exists — its place section (/restaurantes), its filtered
- * view (/cafes?kind=bar,pub, /salud?kind=optician) or the professional search of its first service. A category whose place
- * section is off and that has no visible service is left out; an empty group is hidden.
+ * "Más" tile of the home and for /categorias. Rows come from the group tree (lib/directory/group-tree.ts): one per service
+ * inside its division, then one per business type (/restaurantes, /cafes?kind=bar,pub, /salud?kind=optician).
  */
 export type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string; id?: string };
 export type Group = { id: string; label: Bilingual; rows: Row[] };
 
-/** FIRST LEVEL (owner 2026-12-21): a category that is a business section or a place view opens its results in ONE tap, so it
- * is listed here, once, in tree order, outside every division. Only services keep the group > category divisions. This
- * is the single source of the navbar menus, the Categorías page, «Más categorías» and the home block. */
-export function placeHref(c: TreeCategory, enabled: readonly string[], linkShown?: (link: string) => boolean): string | null {
-  const linkSection = c.link ? treeLinkSection(c.link) : null;
-  if (c.link && linkSection && ((isTreeView(c.link) && enabled.length > 0) || enabled.includes(linkSection)) && (!linkShown || isTreeView(c.link) || linkShown(c.link))) return treeLinkHref(c.link);
-  if (c.section && enabled.includes(c.section)) return `/${c.section}`;
-  return null;
+/** The first-level businesses (group-tree.ts firstLevelPlaces) with their icon. */
+export function placeRows(enabled: readonly string[], linkShown?: (link: string) => boolean): Row[] {
+  return firstLevelPlaces(enabled, linkShown).map((p) => ({ key: p.key, label: p.label, icon: sectionIcon(p.visual), href: p.href, id: p.id }));
 }
 
-export const PLACES_GROUP_LABEL: Bilingual = { es: "Negocios y lugares", en: "Businesses and places" };
-
-export function firstLevelPlaces(enabled: readonly string[], linkShown?: (link: string) => boolean): Row[] {
-  return GROUP_TREE.flatMap((g) => g.categories.flatMap((c): Row[] => {
-    const href = placeHref(c, enabled, linkShown);
-    if (!href) return [];
-    // `id` is the "lugar:" id the Categorías page already uses for places.
-    return [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href, id: `lugar:${c.link && href !== `/${c.section}` ? c.link : c.section}` }];
+/** The service divisions (group-tree.ts serviceDivisions): one row per SERVICE, so each one is reachable from every menu. */
+export function treeGroups(): Group[] {
+  const catalogue = getAllCategories();
+  const groupOf = new Map(catalogue.map((c) => [c.id, c.groupId]));
+  return serviceDivisions(catalogue).map((d) => ({
+    id: d.id,
+    label: d.label ?? { es: getCategoryGroupLabel(d.id, "es"), en: getCategoryGroupLabel(d.id, "en") },
+    rows: d.services.map((id) => ({ key: id, label: { es: getCategoryLabel(id, "es"), en: getCategoryLabel(id, "en") }, icon: treeServiceIcon(id, groupOf.get(id)), href: rutaDeBusqueda({ categoria: id }) })),
   }));
-}
-
-/** The service divisions: group > category, services only (places are first level, see firstLevelPlaces). */
-export function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): Group[] {
-  return GROUP_TREE.map((g) => ({
-    id: g.id,
-    label: { es: g.es, en: g.en },
-    rows: g.categories.flatMap((c): Row[] => {
-      if (placeHref(c, enabled)) return [];
-      const service = (c.services ?? []).find((id) => visible.has(id));
-      return service ? [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href: rutaDeBusqueda({ categoria: service }) }] : [];
-    }),
-  })).filter((g) => g.rows.length > 0);
 }
 
 const MORE_IN_APP: Group = { id: "mas", label: { es: "Más en ContrataCR", en: "More on ContrataCR" }, rows: [
@@ -71,7 +52,6 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   const { directorySections } = useSiteFeatures();
   const enabled = directorySections as readonly string[];
   useCustomCategories();
-  const visible = new Set(getAllCategories().map((c) => c.id));
 
   useEffect(() => {
     if (variant !== "sheet") return;
@@ -82,8 +62,8 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
   }, [variant, onClose]);
 
-  const lugares = firstLevelPlaces(enabled);
-  const groups = [...treeGroups(enabled, visible), ...(lugares.length ? [{ id: "lugares", label: PLACES_GROUP_LABEL, rows: lugares }] : []), MORE_IN_APP];
+  const lugares = placeRows(enabled);
+  const groups = [...treeGroups(), ...(lugares.length ? [{ id: "lugares", label: PLACES_GROUP_LABEL, rows: lugares }] : []), MORE_IN_APP];
 
   const body = (
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">

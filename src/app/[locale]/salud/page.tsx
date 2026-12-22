@@ -19,7 +19,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
   const title=en?'Opticians in Costa Rica':'Ópticas en Costa Rica',description=en?'Opticians in Costa Rica with location and hours.':'Ópticas de Costa Rica con ubicación y horario.';
   return {title:`${title} | ContrataCR`,description,robots:{index:false,follow:true}};
  }
- const title=en?'Health facilities in Costa Rica':'Establecimientos de salud en Costa Rica',description=en?'Clinics, practices, laboratories and opticians in Costa Rica with location and hours. No medical advice.':'Clínicas, consultorios, laboratorios y ópticas de Costa Rica con ubicación y horario. Sin consejo médico.';
+ const title=en?'Clinics and practices in Costa Rica':'Clínicas y consultorios en Costa Rica',description=en?'Clinics, practices, laboratories and opticians in Costa Rica with location and hours. No medical advice.':'Clínicas, consultorios, laboratorios y ópticas de Costa Rica con ubicación y horario. Sin consejo médico.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(sp).length>0;
  return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};

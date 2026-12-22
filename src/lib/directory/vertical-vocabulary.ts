@@ -193,6 +193,7 @@ export const VERTICAL_VOCABULARY: Record<DirectoryVertical, readonly string[]> =
     "la muni", "cedula", "sacar la cedula", "ccss", "la caja", "ice", "aya", "ins", "marchamo", "cosevi", "oficinas publicas",
   ],
   educacion: [
+    "education",
     "universidad", "universidades", "colegio", "colegios", "escuela", "escuelas", "kinder", "guarderia", "guarderias",
     "escuela de idiomas", "escuela de manejo", "academia de musica", "university", "school", "schools", "daycare", "language school", "driving school",
     // 2026-12-10

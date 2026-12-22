@@ -10,7 +10,7 @@ export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
  const {locale}=await params,en=locale==='en',path='/belleza';
- const title=en?'Beauty in Costa Rica':'Belleza en Costa Rica',description=en?'Hair salons, barbers, beauty salons, spas and nail salons in Costa Rica with hours and location.':'Peluquerías, barberías, estéticas, spas y uñas en Costa Rica con horario y ubicación.';
+ const title=en?'Beauty salons and barbers in Costa Rica':'Salones de belleza y barberías en Costa Rica',description=en?'Hair salons, barbers, beauty salons, spas and nail salons in Costa Rica with hours and location.':'Peluquerías, barberías, estéticas, spas y uñas en Costa Rica con horario y ubicación.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(await searchParams).length>0;
  return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};

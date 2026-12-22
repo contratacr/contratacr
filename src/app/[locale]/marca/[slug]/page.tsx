@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {notFound,redirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -57,7 +58,7 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
  const shown=province?b.branches.filter(x=>x.province===province):b.branches;
  const extras=await placeCardExtras(shown.slice(0,40).map(x=>x.slug));
  const pts=shown.flatMap((x,n)=>x.lat!=null&&x.lng!=null?[{id:x.slug,lat:x.lat,lng:x.lng,label:`${n+1}. ${x.name}${x.area?` · ${x.area}`:''}`,href:`${prefix}/negocios/${x.slug}`,rank:n+1,name:x.name,sub:x.area||undefined,rating:x.rating,ratingCount:x.ratingCount}]:[]);
- const sections=[...new Set(b.branches.map(x=>x.vertical))].map(v=>placeSectionById(v)).filter(Boolean).map(s=>en?s!.nameEn:s!.nameEs);
+ const sections=[...new Set(b.branches.map(x=>x.vertical))].map(v=>placeSectionById(v)).filter(Boolean).map(s=>verticalName(s!.id,en));
  const desc=en?b.descriptionEn:b.descriptionEs,base=`${prefix}/marca/${b.slug}`;
  const firstVertical=b.branches[0]?.vertical??'grocery';
  // Phones (owner 2026-11-27): a detail screen, so the bar is «← <brand>» (server-painted, no jump; owner 2026-12-21: the

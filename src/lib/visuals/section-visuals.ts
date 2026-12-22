@@ -119,7 +119,7 @@ export function sectionPhotoForVertical(verticalId: string, width = 700): string
 
 /** Icon of a group of the group tree (lib/directory/group-tree.ts, directory on): the production icon of the service group,
  * and its own icon for the three groups that exist only in the tree. */
-const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = { comer: Utensils, dinero: Landmark, "servicios-publicos": ScrollText };
+const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = { comer: Utensils, dinero: Landmark, "servicios-publicos": ScrollText, lugares: Store };
 export function treeGroupIcon(groupId: string): LucideIcon {
   return TREE_ONLY_GROUP_ICONS[groupId] ?? getCategoryGroupIcon(groupId);
 }

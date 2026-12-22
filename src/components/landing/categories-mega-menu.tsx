@@ -4,17 +4,17 @@ import { useLocale } from "next-intl";
 import { ChevronDown, ChevronRight, Compass } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
-import { getAllCategories } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { pick } from "@/lib/directory/directory-groups";
 import { IconBadge } from "@/lib/visuals/icon-badge";
-import { firstLevelPlaces, PLACES_GROUP_LABEL, treeGroups } from "@/components/directory/more-categories";
+import { placeRows, treeGroups } from "@/components/directory/more-categories";
+import { PLACES_GROUP_LABEL } from "@/lib/directory/group-tree";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { cn } from "@/lib/utils";
 
 /**
- * Computers (owner 2026-12-11): the header's «Categorías ▾» opens ONE mega-menu with every group of the tree and its
- * categories (treeGroups: the same groups, order, icons and links as the Categorías page). Two panes: the groups on the
+ * Computers (owner 2026-12-11): the header's «Categorías ▾» opens ONE mega-menu with every division and its services,
+ * then every business type (treeGroups and placeRows: the same names, order, icons and links as the Categorías page). Two panes: the groups on the
  * left, the categories of the group under the pointer (or keyboard focus) on the right, «Ver todas las categorías» at the
  * bottom. Replaces the row of group menus that sat under the header.
  *
@@ -37,9 +37,9 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
   const search = useParametrosDeBusqueda();
   const { directorySections } = useSiteFeatures();
   useCustomCategories();
-  const visible = new Set(getAllCategories().map((c) => c.id));
-  const groups = treeGroups(directorySections as readonly string[], visible);
-  const lugares = firstLevelPlaces(directorySections as readonly string[]);
+  // No division menu while the directory is off (production catalogue).
+  const groups = directorySections.length ? treeGroups() : [];
+  const lugares = placeRows(directorySections as readonly string[]);
 
   const [active, setActive] = useState<string | null>(null);
   const [box, setBox] = useState<{ left: number; width: number; origin: number } | null>(null);

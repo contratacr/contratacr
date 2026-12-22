@@ -19,6 +19,8 @@ export type PlaceSubcategory = {
   kinds?: readonly string[];
   cuisines?: readonly string[];
   soda?: true;
+  /** Other words people type for it (search suggestions only, never shown). */
+  aliases?: readonly string[];
 };
 
 const tienda = (v: string, es: string, en: string, kinds: string[]): PlaceSubcategory => ({ key: `tiendas:${v}`, section: "tiendas", es, en, kinds });
@@ -52,7 +54,7 @@ export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
   tienda("deportes", "Deportes y bicicletas", "Sports and bicycles", ["sports", "outdoor", "bicycle"]),
   tienda("libros", "Libros y papelería", "Books and stationery", ["books", "stationery", "copyshop"]),
   tienda("regalos", "Regalos, juguetes y fiestas", "Gifts, toys and parties", ["gift", "toys", "baby", "party", "crafts"]),
-  tienda("floristerias", "Floristerías", "Florists", ["florist"]),
+  { ...tienda("floristerias", "Tiendas de flores", "Flower shops", ["florist"]), aliases: ["Floristerías", "Florists"] },
   tienda("departamentos", "Tiendas por departamentos y bazares", "Department and variety stores", ["department_store", "variety_store"]),
 ];
 

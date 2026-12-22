@@ -17,6 +17,8 @@ import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
+import {accountsNotListed,loadSectionAccounts} from '@/lib/directory/section-accounts';
+import {SectionAccounts} from './section-accounts';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
@@ -59,10 +61,10 @@ const COPY:Record<PlaceSection,Copy>={
  pulperias:{title:['Pulperías y minisúper en Costa Rica','Corner stores in Costa Rica']},
  ferreterias:{title:['Ferreterías en Costa Rica','Hardware stores in Costa Rica']},
  hospedaje:{title:['Hospedaje en Costa Rica','Lodging in Costa Rica']},
- salud:{title:['Establecimientos de salud en Costa Rica','Health facilities in Costa Rica']},
+ salud:{title:['Clínicas y consultorios en Costa Rica','Clinics and practices in Costa Rica']},
  veterinarias:{title:['Veterinarias y tiendas de mascotas en Costa Rica','Vets and pet shops in Costa Rica']},
- talleres:{title:['Talleres y servicios para vehículos en Costa Rica','Car services in Costa Rica']},
- belleza:{title:['Belleza en Costa Rica','Beauty in Costa Rica']},
+ talleres:{title:['Talleres mecánicos en Costa Rica','Auto repair in Costa Rica']},
+ belleza:{title:['Salones de belleza y barberías en Costa Rica','Beauty salons and barbers in Costa Rica']},
  gimnasios:{title:['Gimnasios en Costa Rica','Gyms in Costa Rica']},
  tours:{title:['Tours y museos en Costa Rica','Tours and museums in Costa Rica']},
  bancos:{title:['Bancos y cajeros en Costa Rica','Banks and ATMs in Costa Rica']},
@@ -72,9 +74,9 @@ const COPY:Record<PlaceSection,Copy>={
  tiendas:{title:['Tiendas en Costa Rica','Stores in Costa Rica']},
  'centros-comerciales':{title:['Centros comerciales en Costa Rica','Shopping centers in Costa Rica']},
  'mercados-y-carnicerias':{title:['Mercados y carnicerías en Costa Rica','Markets and butchers in Costa Rica']},
- tramites:{title:['Trámites y oficinas públicas en Costa Rica','Public offices in Costa Rica']},
- educacion:{title:['Educación en Costa Rica','Education in Costa Rica']},
- transporte:{title:['Transporte en Costa Rica','Transport in Costa Rica']},
+ tramites:{title:['Oficinas públicas en Costa Rica','Public offices in Costa Rica']},
+ educacion:{title:['Centros educativos en Costa Rica','Schools and universities in Costa Rica']},
+ transporte:{title:['Transporte y terminales en Costa Rica','Transport and terminals in Costa Rica']},
 };
 const fmt=fmtCount;
 // bbox («Buscar en esta zona») is where the person looks, not a filter of the panel: it does not count on «Filtros».
@@ -108,6 +110,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const facets=page.ok?page.facets:null;
  // 2026-11-27 (owner «aplica tus recomendaciones», migration 546): section chips with data only. Value lists come from
  // the section's places (count order, ≥ MIN_VALUE_PLACES each); «Abierto ahora» only where enough places have hours.
+ // The accounts of this kind of business with a professional profile (section-accounts.ts): read beside the page's other data.
+ const accountsPromise=loadSectionAccounts(section,values as Record<string,string|undefined>);
  const extra=sectionExtraFilters(section),stats=await loadSectionFilterStats(section);
  const sodaInCuisine=section==='restaurantes'&&extra.includes('soda')&&((stats?.soda??0)>=MIN_VALUE_PLACES||on('soda'));
  const listMenu=(key:'cuisine'|'brand',label:string,all:string,list:{value:string;label:string;count:number}[]):ChipMenu|null=>{
@@ -209,7 +213,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
  // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
- const extras=await placeCardExtras(places.map(p=>p.slug));
+ const [extras,allAccounts]=await Promise.all([placeCardExtras(places.map(p=>p.slug)),accountsPromise]);
+ const accounts=accountsNotListed(allAccounts,places);
  const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
  // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
@@ -283,6 +288,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {picker}
+      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??cafesTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}

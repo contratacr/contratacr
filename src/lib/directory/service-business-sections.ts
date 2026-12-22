@@ -1,3 +1,4 @@
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 // Owner decision 2026-12-03: under a service category (/servicios/plomeria) the businesses that offer that service appear in
 // the SAME list as the professionals. Businesses carry no service tag, so the link is this small, reviewed map:
 //  - direct: the category IS what the section lists (a barber shop, a vet, a workshop): the section's businesses qualify, with
@@ -58,6 +59,22 @@ export const LEGACY_BUSINESS_CATEGORIES: Readonly<Record<string, LegacyBusinessC
 /** The business category of a provider: its MAIN category when it is a business (other professions never count), or null. */
 export function legacyBusinessCategory(categoryId: string | null | undefined): string | null {
   return categoryId && LEGACY_BUSINESS_CATEGORIES[categoryId] ? categoryId : null;
+}
+
+/** The service id IS a business type (a restaurant, a vet), itself or through its live id (alquiler_vacacional → airbnb). */
+export const isBusinessServiceId = (id: string): boolean => !!(LEGACY_BUSINESS_CATEGORIES[id] ?? LEGACY_BUSINESS_CATEGORIES[canonicalServiceId(id)]);
+
+/**
+ * The business ids listed by a section page with these filters: all of the section's without a type filter; with one, only
+ * those of that type (/cafes?kind=bakery → panaderia). A type the old id does not say (a restaurant's cuisine) never matches.
+ */
+export function businessIdsForView(section: string, filters: { kind?: string; cuisine?: string; soda?: string } = {}): string[] {
+  const list = (v?: string) => (v ?? "").split(",").filter(Boolean);
+  const kinds = list(filters.kind), cuisines = list(filters.cuisine);
+  if (filters.soda === "1" || filters.soda === "true") return [];
+  return Object.entries(LEGACY_BUSINESS_CATEGORIES)
+    .filter(([, v]) => v.section === section && (!kinds.length || (!!v.kind && kinds.includes(v.kind))) && (!cuisines.length || (!!v.filter?.cuisine && cuisines.includes(v.filter.cuisine))))
+    .map(([id]) => id);
 }
 
 /** Old-model categories whose providers are listed inside a section ("veterinarias" → veterinaria, tiendas_mascotas). */

@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { useAnchoredPosition } from "@/components/ui/anchored-dropdown";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
+import { pickerGroupId, pickerGroupLabel, pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
+import { useSiteFeatures } from "@/components/site-features";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import {
@@ -119,6 +121,7 @@ export function CategorySearch({
     return () => cancelAnimationFrame(id);
   }, [open]);
 
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const results = onlyRequestable ? searchCategories(query).filter((c) => acceptsRequests(c.id)) : searchCategories(query);
   const allCategories = onlyRequestable ? getAllCategories().filter((c) => acceptsRequests(c.id)) : getAllCategories();
   const allGroups = onlyRequestable
@@ -131,7 +134,7 @@ export function CategorySearch({
   const grouped = query
     ? Object.entries(
         results.reduce<Record<string, typeof results>>((acc, item) => {
-          const key = item.groupLabel;
+          const key = directoryOn ? pickerGroupId(item, true) : item.groupLabel;
           acc[key] = acc[key] ?? [];
           acc[key].push(item);
           return acc;
@@ -140,7 +143,7 @@ export function CategorySearch({
     : [
         ...allGroups.map((g) => [g.label, allCategories.filter((item) => item.groupId === g.id)] as [string, typeof results]),
       ];
-  const browseGroups: CategoryPickerGroup[] = allGroups.map((g) => ({
+  const browseGroups: CategoryPickerGroup[] = directoryOn ? groupForPicker(allCategories, true, locale) : allGroups.map((g) => ({
     id: g.id,
     label: g.label,
     items: allCategories.filter((item) => item.groupId === g.id),
@@ -267,7 +270,7 @@ export function CategorySearch({
               query ? grouped.map(([groupLabel, items]) => (
                 <div key={groupLabel} className="px-2 py-1.5">
                   <p className="px-1.5 pb-1.5 pt-1 text-[10px] font-bold text-[#68778d] uppercase tracking-widest">
-                    {items[0]?.groupId ? getCategoryGroupLabel(items[0].groupId, locale) : groupLabel}
+                    {directoryOn ? pickerGroupLabel(groupLabel, locale, true) : items[0]?.groupId ? getCategoryGroupLabel(items[0].groupId, locale) : groupLabel}
                   </p>
                   <div className="grid grid-cols-1 gap-1.5">
                   {items.map((item) => (

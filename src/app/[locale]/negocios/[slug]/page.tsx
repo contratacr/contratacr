@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {cache,Suspense} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
@@ -120,7 +121,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,place=await load(slug),en=locale==='en';
  if(!place)return {title:en?'Place not available':'Lugar no disponible',robots:{index:false,follow:false}};
  const path='/negocios/'+slug,area=[place.address.locality,place.address.adminArea1].filter(Boolean).join(', ');
- const vertical=en?place.vertical.nameEn:place.vertical.nameEs,description=`${vertical}${area?' · '+area:''}`;
+ const vertical=verticalName(place.vertical.id,en,place.vertical.nameEs),description=`${vertical}${area?' · '+area:''}`;
  // Indexing rule (feature-flags.ts placeIndexable, DIR_INDEX_IMPORTED): claimed/verified places are indexed; imported
  // unclaimed ones only with a phone, opening hours or a website. Permanently closed places stay out of the index.
  const index=place.status==='published'&&placeIndexable({verificationLevel:place.verificationLevel,hasPhone:!!place.phone,hasHours:place.hours.length>0,hasWebsite:!!place.website});
@@ -261,7 +262,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    // Streamed below the fold (its own Suspense): the section search and its card extras never hold the first byte.
    similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} searchVertical={searchVertical} loc={loc}
     // Owner 2026-12-10: named after the section («Más restaurantes cerca»), not the generic «Negocios similares».
-    title={loc?similarTitle(en?place.vertical.nameEn:place.vertical.nameEs,en):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
+    title={loc?similarTitle(verticalName(place.vertical.id,en,place.vertical.nameEs),en):(en?`More in ${verticalName(place.vertical.id,true,place.vertical.nameEn)}`:`Más en ${verticalName(place.vertical.id,false,place.vertical.nameEs)}`)}
     moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/></Suspense>:null,
   }}/>{published&&!managesHere&&<><PlaceActivityBeacon slug={slug}/><PlaceContactNudge/></>}</DirectoryShell>;
 }

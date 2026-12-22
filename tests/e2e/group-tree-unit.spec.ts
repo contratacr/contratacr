@@ -1,39 +1,26 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES } from "../../src/lib/data/categories";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
+import { PICKER_BUSINESS_GROUP, pickerGroups } from "../../src/lib/directory/picker-groups";
+import { businessIdsForView, isBusinessServiceId, LEGACY_BUSINESS_CATEGORIES } from "../../src/lib/directory/service-business-sections";
+import { verticalName } from "../../src/lib/directory/section-name";
+import { DIRECTORY_SECTION_LABELS } from "../../src/lib/search/directory-search";
 import { PLACE_SECTIONS } from "../../src/lib/directory/place-verticals";
-import { DUPLICATE_SERVICE_IDS, GROUP_TREE, TREE_VIEWS, treeServicePlace, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeSectionPlace } from "../../src/lib/directory/group-tree";
+import { DUPLICATE_SERVICE_IDS, firstLevelPlaces, GROUP_TREE, SECTION_LABELS, serviceDivisions, TREE_VIEWS, treeServicePlace, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeSectionPlace } from "../../src/lib/directory/group-tree";
 
 // Group tree (taxonomy study 2026-12-09, rollout step 2; src/lib/directory/group-tree.ts). No browser: every service id
 // (code catalogue + the admin categories of the database), every place section and every place subcategory lands EXACTLY
 // ONCE, links resolve and the owner decisions of 2026-12-09 hold.
 
-// Admin categories of the database (public catalogue /api/categories/approved on test, 2026-12-09; hidden ids excluded:
-// they are aliases of a live id). A category approved later lands in its database group (treeGroupOfService fallback).
-const DB_SERVICE_IDS: readonly string[] = [
-  "accesorios_para_bicicletas", "airbnb", "aire_acondicionado_automotriz", "alquiler_de_maquinaria_y_equipo",
-  "animacion_de_eventos", "ascensores_y_escaleras_electricas", "asesoria_en_huertas", "audiologia", "cabina", "cacao",
-  "cafe_gourmet", "cafeteria", "camas", "capacitacion_en_manipulacion_de_alimento",
-  "captacion_y_reuso_de_agua_de_lluvia", "casa_de_empenos", "cesped_sintetico", "cimarrona", "cirugia_bariatrica",
-  "cirugia_general", "cirugia_plastica", "closets", "colchones_y_descanso", "comida_asiatica", "comida_rapida",
-  "construccion_de_gaviones", "consultoria_en_lactancia_materna", "cosmeticos", "dermatologia",
-  "drenajes_y_alcantarillados", "elaboracion_de_curriculum", "electricidad_industrial", "energia_solar_instalaciones",
-  "entrenamiento_canino", "farmacia", "fertilizantes", "fotografia_y_video_con_drones", "gasolinera",
-  "gestion_de_proyectos", "gimnasio", "ginecologia", "hostel", "hotel", "huevos", "ingenieria_industrial",
-  "inspeccion_de_propiedades", "instalacion_de_adoquin_y_colocacion_de_a", "instalacion_de_canoas",
-  "instalacion_y_certificacion_de_red_de_gl", "instalaciones_y_armado_de_muebles", "invitaciones_digitales",
-  "limpieza_de_tanques_septicos", "mantenimiento_de_extintores", "maquinaria_agricola", "mariscos",
-  "mecanica_de_motos", "medicina_estetetica", "microcemento", "miel", "muebles", "muebles_de_oficina", "muralismo",
-  "neumologia", "neurologia", "neuropsicologa", "nutricion_pediatrica", "ortopedia", "osteopatia",
-  "pavimentacion_asfaltica", "pergolas", "pizzeria", "portones_electricos", "preparacion_de_comidas",
-  "preparacion_para_examenes_de_admision", "productos_agricolas", "productos_de_limpieza", "pulido_de_concreto",
-  "quiropodia", "radios_de_comunicacion", "recoleccion_de_chatarra", "refrigeracion", "reparacion_de_televisores",
-  "restauracion_de_piezas_decorativas", "rotulacion", "semillas", "servicio_de_rastreo_por_gps", "sistemas_de_riego",
-  "sistemas_de_seguridad", "sublimacion_y_personalizacion", "sublimaciones", "suscripciones_y_licencias",
-  "tramitacion_de_pasaportes_y_visados", "transmisiones_automaticas", "urologia", "velas",
-  "venta_repuestos_automotris", "viveros", "yoga",
-
-];
+// The visible service catalogue of production (public GET /api/categories/approved, 2026-12-21): refresh it with
+// `node scripts/directory/categorias-doc.mjs --catalogo` when the admin approves a category, and place the new id in the tree.
+const CATALOGUE: readonly { id: string; label: string; labelEn: string; groupId: string }[] = JSON.parse(readFileSync(path.join(__dirname, "../fixtures/catalogo-servicios.json"), "utf8"));
+const DB_SERVICE_IDS: readonly string[] = [...CATALOGUE.map((c) => c.id), ...Object.keys(DUPLICATE_SERVICE_IDS)];
+const SECTIONS = PLACE_SECTIONS.map((s) => s.section as string);
+/** As served today: every section but Salud (its opticians view stays). */
+const PUBLIC_SECTIONS = SECTIONS.filter((s) => s !== "salud");
 
 const counts = (list: readonly string[]) => list.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 function once(label: string, expected: readonly string[], listed: readonly string[]) {
@@ -94,4 +81,75 @@ test("an admin category outside the tree keeps its database group (aliases resol
   expect(treeGroupOfService("nuevo_servicio_x", "hogar")).toBe("hogar");
   expect(treeGroupOfService("nuevo_servicio_x", "bienestar")).toBe("salud");
   expect(treeGroupServiceIds("salud", [{ id: "nuevo_servicio_x", groupId: "bienestar" }, { id: "psicologia" }])).toEqual(["psicologia", "nuevo_servicio_x"]);
+});
+
+// ─── Owner rule 2026-12-21: a business type is one first-level category, a service lives in a division, never one list. ───
+
+const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).map((w) => w.replace(/(es|s)$/, "")).join(" ");
+const viewOf = (href: string) => { const [p, q = ""] = href.split("?"); return { section: p.slice(1), filters: Object.fromEntries(new URLSearchParams(q)) as Record<string, string> }; };
+
+test("every visible service is in exactly one division of every menu, also when its category has a business section", () => {
+  const services = CATALOGUE.map((c) => c.id).filter((id) => !isBusinessServiceId(id));
+  once("division", services, serviceDivisions(CATALOGUE).flatMap((d) => d.services));
+  // The services a business section used to hide.
+  const listed = new Set(serviceDivisions(CATALOGUE).flatMap((d) => d.services));
+  for (const id of ["mecanica", "entrenamiento_personal", "lavado_vehiculos", "transporte_privado", "detailing", "muebles", "peluqueria", "yoga"]) expect(listed.has(id), id).toBe(true);
+  // Placed by hand, not by the fallback of an admin category approved later.
+  expect(services.filter((id) => !treeServicePlace(id)), "services without a category in the tree").toEqual([]);
+  for (const d of serviceDivisions(CATALOGUE)) { expect(d.label, d.id).not.toBeNull(); expect(d.services.length, `${d.id} has one service: fold it`).toBeGreaterThan(1); }
+});
+
+test("every business section and view is one first-level category", () => {
+  const places = firstLevelPlaces(PUBLIC_SECTIONS);
+  expect(new Set(places.map((p) => p.href)).size).toBe(places.length);
+  const sections = new Set(places.map((p) => p.section));
+  expect(PUBLIC_SECTIONS.filter((s) => !sections.has(s))).toEqual([]);
+  expect(places.map((p) => p.href)).toContain("/salud?kind=optician");
+  expect(firstLevelPlaces([])).toEqual([]);
+});
+
+test("accounts of a business type are listed by a first-level category: their section page has them (section-accounts.ts)", () => {
+  const views = firstLevelPlaces(PUBLIC_SECTIONS).map((p) => viewOf(p.href));
+  const covered = new Set(views.flatMap((v) => businessIdsForView(v.section, v.filters)));
+  expect(Object.keys(LEGACY_BUSINESS_CATEGORIES).filter((id) => !covered.has(id))).toEqual([]);
+  // A type filter lists only its own type.
+  expect(businessIdsForView("cafes", { kind: "bar,pub" })).toEqual([]);
+  expect(businessIdsForView("cafes", { kind: "bakery,pastry,ice_cream" })).toEqual(["panaderia"]);
+  expect(businessIdsForView("restaurantes", { cuisine: "mariscos" })).toEqual(["mariscos"]);
+});
+
+test("service pickers: the same divisions, the business types in a group of their own, nothing dropped", () => {
+  const groups = pickerGroups(CATALOGUE, true, "es");
+  once("picker", CATALOGUE.map((c) => c.id), groups.flatMap((g) => g.items.map((i) => i.id)));
+  const own = serviceDivisions(CATALOGUE);
+  expect(groups.filter((g) => g.id !== PICKER_BUSINESS_GROUP).map((g) => [g.id, g.label, g.items.map((i) => i.id)])).toEqual(own.map((d) => [d.id, d.label!.es, d.services]));
+  expect(groups.at(-1)!.id).toBe(PICKER_BUSINESS_GROUP);
+  expect(groups.at(-1)!.items.every((i) => isBusinessServiceId(i.id))).toBe(true);
+});
+
+test("one name per category, and no business named like a service or a division", () => {
+  expect(DIRECTORY_SECTION_LABELS).toBe(SECTION_LABELS);
+  for (const s of PLACE_SECTIONS) expect(verticalName(s.id, false), s.section).toBe(SECTION_LABELS[s.section].es);
+  for (const c of categories) {
+    if (c.link) expect(treeLinkLabel(c.link), c.link).toEqual({ es: c.es, en: c.en });
+    else if (c.section) expect(SECTION_LABELS[c.section], c.section).toEqual({ es: c.es, en: c.en });
+  }
+  const places = firstLevelPlaces(SECTIONS);
+  for (const l of ["es", "en"] as const) {
+    const names = places.map((p) => p.label[l]);
+    expect(new Set(names).size, l).toBe(names.length);
+    const taken = new Set([...GROUP_TREE.filter((g) => g.id !== "comercios").map((g) => plain(g[l])), ...CATALOGUE.filter((c) => !isBusinessServiceId(c.id)).map((c) => plain(l === "es" ? c.label : c.labelEn))]);
+    expect(names.filter((n) => taken.has(plain(n))), l).toEqual([]);
+  }
+});
+
+test("«Ver todo» of a division searches its services only; an old ?grupo= link never loses its filter", () => {
+  for (const g of GROUP_TREE) expect(treeGroupServiceIds(g.id, CATALOGUE).length, g.id).toBeGreaterThan(0);
+  expect(treeGroupServiceIds("comer", CATALOGUE).filter(isBusinessServiceId)).toEqual([]);
+});
+
+test("docs/categorias.md is the current order (node scripts/directory/categorias-doc.mjs)", () => {
+  const doc = readFileSync(path.join(__dirname, "../../docs/categorias.md"), "utf8");
+  for (const d of serviceDivisions(CATALOGUE)) expect(doc).toContain(`### ${d.label!.es} (${d.services.length})`);
+  for (const p of firstLevelPlaces(PUBLIC_SECTIONS)) expect(doc).toContain(`| ${p.label.es} | \`${p.href}\` |`);
 });

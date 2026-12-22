@@ -1,9 +1,9 @@
 import {
   Activity, Ambulance, Aperture, Apple, Axe, Bike, BookA, Brain, Brush, BrushCleaning, Bug, Cake, Calculator, Camera, Cctv,
   Code, Cog, CookingPot, Dog, DoorOpen, Disc3, Eye, Fence, FileCheck, FlameKindling, FlaskConical, Flower2, Hand, HandCoins,
-  HardHat, HeartHandshake, House, HousePlus, KeyRound, Languages, Layers, Leaf, Megaphone, MonitorCog, Music, Network,
+  HardHat, Headset, HeartHandshake, House, HousePlus, KeyRound, Languages, Layers, Leaf, Megaphone, MonitorCog, Music, Network,
   NotebookPen, Package, PaintRoller, PartyPopper, PenTool, PlugZap, Ruler, Scale, Shield, ShieldCheck, ShowerHead, Smile,
-  SmilePlus, Snowflake, Speaker, Spool, Sprout, Stethoscope, TrafficCone, Tractor, Trash2, TriangleAlert, Users,
+  SmilePlus, Snowflake, Sofa, Speaker, Spool, Sprout, Stethoscope, TrafficCone, Tractor, Trash2, TriangleAlert, Users,
   UtensilsCrossed, WashingMachine, Wheat, Zap, Briefcase, type LucideIcon,
 } from "lucide-react";
 import { CATEGORY_ICONS } from "@/lib/data/category-icons";
@@ -21,7 +21,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   brain: Brain, brush: Brush, "brush-cleaning": BrushCleaning, bug: Bug, cake: Cake, calculator: Calculator, camera: Camera,
   cctv: Cctv, code: Code, cog: Cog, "cooking-pot": CookingPot, dog: Dog, "door-open": DoorOpen, "disc-3": Disc3, eye: Eye,
   fence: Fence, "file-check": FileCheck, "flame-kindling": FlameKindling, "flask-conical": FlaskConical, "flower-2": Flower2,
-  hand: Hand, "hand-coins": HandCoins, "hard-hat": HardHat, "heart-handshake": HeartHandshake, house: House,
+  hand: Hand, "hand-coins": HandCoins, "hard-hat": HardHat, headset: Headset, sofa: Sofa, "heart-handshake": HeartHandshake, house: House,
   "house-plus": HousePlus, "key-round": KeyRound, languages: Languages, layers: Layers, leaf: Leaf, megaphone: Megaphone,
   "monitor-cog": MonitorCog, music: Music, network: Network, "notebook-pen": NotebookPen, package: Package,
   "paint-roller": PaintRoller, "party-popper": PartyPopper, "pen-tool": PenTool, "plug-zap": PlugZap, ruler: Ruler,

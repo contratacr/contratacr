@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import { resolveSearchSort } from "@/lib/search/sort";
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import { nearbyContext, nearbyRank } from "@/lib/search/nearby";
@@ -594,7 +595,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           lat: item.location.lat, lng: item.location.lng,
           kind: "business", href: rutaConIdioma(locale, `/negocios/${item.slug}`),
           // Pin label + phone pin card: category, «distance • zone», open now; claimed/verified → the navy star pin.
-          categoryLabel: [appEnglish ? item.vertical.nameEn : item.vertical.nameEs, placeKindLabel(item.vertical.id, item.attributes?.kind, appEnglish)].filter(Boolean).join(" · "),
+          categoryLabel: [verticalName(item.vertical.id, appEnglish, item.vertical.nameEs), placeKindLabel(item.vertical.id, item.attributes?.kind, appEnglish)].filter(Boolean).join(" · "),
           zone: [km != null && Number.isFinite(km) ? `${km < 1 ? Math.round(km * 1000) + " m" : km.toLocaleString(appEnglish ? "en-US" : "es-CR", { maximumFractionDigits: 1 }) + " km"}` : "", zone].filter(Boolean).join(" • ") || undefined,
           featured: ["claimed", "verified", "license_verified"].includes(item.verificationLevel),
           openLabel: item.openNow === true ? (appEnglish ? "Open now" : "Abierto ahora") : item.openNow === false ? (appEnglish ? "Closed now" : "Cerrado ahora") : undefined,

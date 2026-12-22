@@ -1,4 +1,5 @@
 'use client';
+import { verticalName } from "@/lib/directory/section-name";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import {ChevronLeft,ChevronRight,MapPin,Search,Store} from 'lucide-react';
@@ -191,7 +192,7 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
     <label className={`${label} sm:col-span-2`}>{t('Sección','Section')}
      <select name="vertical" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={vertical} onChange={e=>{dirty();setVertical(e.target.value);}}>
       <option value="">{t('Elija una sección','Choose a section')}</option>
-      {sections.map(s=><option key={s.id} value={s.id}>{en?s.nameEn:s.nameEs}</option>)}
+      {sections.map(s=><option key={s.id} value={s.id}>{verticalName(s.id,en)}</option>)}
       {/* Ópticas (owner 2026-12-09): opticians can be created while Salud is off (health + kind optician); no other health kind. */}
       {!sections.some(s=>s.id==='health')&&<option value={OPTICA_VALUE}>{t('Ópticas','Opticians')}</option>}
      </select></label>

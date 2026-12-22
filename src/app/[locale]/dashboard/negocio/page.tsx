@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
 import {placeSectionById} from '@/lib/directory/place-verticals';
@@ -42,7 +43,7 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
    return <li key={p.id} data-business-place={p.slug} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
      <h2 className="text-lg font-bold">{p.name}</h2>
-     <p className="text-sm text-[#52627a]">{s?(en?s.nameEn:s.nameEs):''} · {p.role==='owner'?t('Dueño','Owner'):t('Administrador','Manager')}</p>
+     <p className="text-sm text-[#52627a]">{s?verticalName(s.id,en):''} · {p.role==='owner'?t('Dueño','Owner'):t('Administrador','Manager')}</p>
     </div>
     {p.status==='draft'&&<PendingVerificationBanner placeId={p.id} locale={locale} smsEnabled={DIR_CLAIM_SMS_ENABLED}/>}
     <ul className="grid gap-2 sm:grid-cols-2">

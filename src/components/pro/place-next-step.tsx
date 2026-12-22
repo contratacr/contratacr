@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {EDITION_COPY,editionSettingsPath,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 
@@ -20,7 +21,7 @@ export function ClaimPlaceNextStep({locale,sections,intro,edition}:{locale:strin
  return <div data-place-claim-next className="space-y-3 rounded-2xl bg-slate-50 p-5">
   <p>{en?intro.en:intro.es}</p>
   <p className="text-sm text-[#52627a]">{en?'Find your business in the directory, open its page and press "Is this your business? Claim it for free".':'Busque su negocio en el directorio, abra su ficha y pulse "¿Es su negocio? Reclámelo gratis".'}</p>
-  <ul className="flex flex-wrap gap-2">{list.map(s=><li key={s.section}><a data-place-claim-section={s.section} className={list.length===1?primary:chip} href={`${prefix}/${s.section}`}>{list.length===1?(en?`Find my business in ${s.nameEn}`:`Buscar mi negocio en ${s.nameEs}`):(en?s.nameEn:s.nameEs)}</a></li>)}</ul>
+  <ul className="flex flex-wrap gap-2">{list.map(s=><li key={s.section}><a data-place-claim-section={s.section} className={list.length===1?primary:chip} href={`${prefix}/${s.section}`}>{list.length===1?(en?`Find my business in ${verticalName(s.id,true)}`:`Buscar mi negocio en ${verticalName(s.id,false)}`):verticalName(s.id,en)}</a></li>)}</ul>
   {edition&&<p className="text-sm text-[#52627a]">{en?'Is your Pro edition the right one for this business? ':'¿Su edición de Pro es la adecuada para este negocio? '}<a data-place-claim-edition className="font-semibold text-[#162543] underline" href={editionSettingsPath(locale,edition==='any'?undefined:edition)}>{en?'See Pro editions':'Ver ediciones de Pro'}</a></p>}
  </div>;
 }

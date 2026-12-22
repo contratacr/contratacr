@@ -2,7 +2,7 @@ import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, stripSearchNo
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { PLACE_SUBCATEGORIES } from "@/lib/directory/place-subcategories";
-import { TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
+import { SECTION_LABELS, TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
 
 // ONE SEARCH FOR EVERYTHING (owner, 2026-11-19, Yelp style): the header/home
 // search finds professional services AND the place directory. Client-safe (no
@@ -10,33 +10,8 @@ import { TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
 // useSiteFeatures().directorySections — empty while DIR_ENABLED is off, so the
 // directory never shows where it is disabled.
 
-/** Short section names (menu, home band and search suggestions). */
-export const DIRECTORY_SECTION_LABELS: Record<string, { es: string; en: string }> = {
-  restaurantes: { es: "Restaurantes", en: "Restaurants" },
-  cafes: { es: "Cafeterías y bares", en: "Coffee shops and bars" },
-  supermercados: { es: "Supermercados", en: "Supermarkets" },
-  pulperias: { es: "Pulperías", en: "Corner stores" },
-  farmacias: { es: "Farmacias", en: "Pharmacies" },
-  ferreterias: { es: "Ferreterías", en: "Hardware stores" },
-  gasolineras: { es: "Gasolineras", en: "Fuel stations" },
-  talleres: { es: "Talleres", en: "Auto repair" },
-  hospedaje: { es: "Hospedaje", en: "Lodging" },
-  tours: { es: "Tours", en: "Tours" },
-  belleza: { es: "Belleza", en: "Beauty" },
-  gimnasios: { es: "Gimnasios", en: "Gyms" },
-  veterinarias: { es: "Veterinarias", en: "Vets and pets" },
-  salud: { es: "Salud", en: "Health" },
-  bancos: { es: "Bancos y cajeros", en: "Banks and ATMs" },
-  parqueos: { es: "Parqueos", en: "Parking" },
-  lavacar: { es: "Lavacar", en: "Car washes" },
-  atracciones: { es: "Atracciones", en: "Attractions" },
-  tiendas: { es: "Tiendas", en: "Stores" },
-  "centros-comerciales": { es: "Centros comerciales", en: "Shopping centers" },
-  "mercados-y-carnicerias": { es: "Mercados y carnicerías", en: "Markets and butchers" },
-  tramites: { es: "Trámites", en: "Public offices" },
-  educacion: { es: "Educación", en: "Education" },
-  transporte: { es: "Transporte", en: "Transport" },
-};
+/** The one name of each section (menus, home, cards, forms and suggestions), from the group tree. */
+export const DIRECTORY_SECTION_LABELS: Readonly<Record<string, { es: string; en: string }>> = SECTION_LABELS;
 
 export function directorySectionLabel(section: string, locale: string): string {
   const label = DIRECTORY_SECTION_LABELS[section];
@@ -154,7 +129,7 @@ function sharedStem(a: string, b: string): number {
   while (i < a.length && i < b.length && a[i] === b[i]) i++;
   return i;
 }
-const LINK_WORDS_IGNORED = new Set(["y", "and", "de", "del", "la", "el", "los", "las", "por", "para", "otra", "otro"]);
+const LINK_WORDS_IGNORED = new Set(["y", "and", "de", "del", "la", "el", "los", "las", "por", "para", "otra", "otro", "tienda", "tiendas", "shop", "shops"]);
 /** How well the typed words name a subcategory or view label (0: not at all). */
 function linkScore(typedWords: string[], typed: string, labels: string[]): number {
   let score = 0;
@@ -188,7 +163,7 @@ export function suggestDirectoryPlaces(text: string, enabled: readonly string[],
   const links: (DirectoryPlaceSuggestion & { score: number })[] = [];
   for (const sub of PLACE_SUBCATEGORIES) {
     if (!enabled.includes(sub.section)) continue;
-    const score = linkScore(typedWords, typed, [sub.es, sub.en]);
+    const score = linkScore(typedWords, typed, [sub.es, sub.en, ...(sub.aliases ?? [])]);
     const href = treeLinkHref(sub.key);
     if (score > 0 && href) links.push({ key: sub.key, label: sub[l], href, score });
   }

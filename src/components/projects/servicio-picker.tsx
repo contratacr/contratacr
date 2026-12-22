@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Check, ChevronRight, Search, X } from "lucide-react";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
+import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
+import { useSiteFeatures } from "@/components/site-features";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, searchCategories } from "@/lib/data/categories";
@@ -32,16 +34,20 @@ export function ServicioPicker({ value, onPick, onAdvance, error }: {
   const custom = useCustomCategories();
   const [query, setQuery] = useState("");
 
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const { pool, populares, grupos } = useMemo(() => {
     void custom;
     const pool = getAllCategories().filter((c) => acceptsRequests(c.id));
     const ids = new Set(pool.map((c) => c.id));
     const populares = MAS_PEDIDOS.filter((id) => ids.has(id));
-    const grupos = getAllCategoryGroups()
-      .map((g) => ({ id: g.id, items: pool.filter((c) => c.groupId === g.id).map((c) => c.id) }))
-      .filter((g) => g.items.length > 0);
+    // Directory on: the divisions of Categorías; off: the catalogue groups in their own order.
+    const grupos = directoryOn
+      ? groupForPicker(pool, true, locale).map((g) => ({ id: g.id, nombre: g.label, items: g.items.map((c) => c.id) }))
+      : getAllCategoryGroups()
+        .map((g) => ({ id: g.id, nombre: getCategoryGroupLabel(g.id, locale), items: pool.filter((c) => c.groupId === g.id).map((c) => c.id) }))
+        .filter((g) => g.items.length > 0);
     return { pool, populares, grupos };
-  }, [custom]);
+  }, [custom, directoryOn, locale]);
 
   const resultados = useMemo(() => {
     if (!query.trim()) return [];
@@ -122,7 +128,7 @@ export function ServicioPicker({ value, onPick, onAdvance, error }: {
             </section>
           )}
           {grupos.map((g) => {
-            const nombre = getCategoryGroupLabel(g.id, locale);
+            const nombre = g.nombre;
             return (
               <section key={g.id} data-servicio-grupo={g.id}>
                 <h3 className={titulo}>{nombre}</h3>

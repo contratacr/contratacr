@@ -1,4 +1,5 @@
 'use client';
+import { verticalName } from "@/lib/directory/section-name";
 import {useMemo,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
@@ -64,7 +65,7 @@ export function AdminPlaceCreate({locale,sections}:{locale:string;sections:reado
   <div className="grid gap-4 sm:grid-cols-2">
    <label className={label}>{t('section')}
     <select name="vertical" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={vertical} onChange={e=>{dirty();setVertical(e.target.value);setKind('');}}>
-     {options.map(s=><option key={s.id} value={s.id}>{en?s.nameEn:s.nameEs}</option>)}
+     {options.map(s=><option key={s.id} value={s.id}>{verticalName(s.id,en)}</option>)}
     </select></label>
    {section&&section.kinds.length>0&&<label className={label}>{t('kind')}
     <select name="kind" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={kind} onChange={e=>{dirty();setKind(e.target.value);}}>

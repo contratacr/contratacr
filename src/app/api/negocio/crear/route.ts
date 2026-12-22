@@ -1,3 +1,4 @@
+import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -41,7 +42,7 @@ export async function POST(req:Request){
  // Health places other than the public kinds stay out while Salud is off (filtered here: the query already has its own OR).
  const rows=((dup.data??[]) as Row[]).filter(p=>p.vertical_id!=='health'||healthKindPublic(p.kind)).slice(0,6);
  const en=new URL(req.url).searchParams.get('locale')==='en';
- const items=rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,section:optica?(en?'Opticians':'Ópticas'):s?(en?s.nameEn:s.nameEs):'',
+ const items=rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,section:optica?(en?'Opticians':'Ópticas'):s?(verticalName(s.id,en)):'',
   area:[p.locality??p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),exact:normName(p.name)===normName(name)};});
  if(items.some(i=>i.exact))return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
  if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});

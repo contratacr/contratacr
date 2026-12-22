@@ -31,8 +31,8 @@ import {
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { firstLevelPlaces, PLACES_GROUP_LABEL } from "@/components/directory/more-categories";
-import { GROUP_TREE, serviceShownBySection, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeServicePlace } from "@/lib/directory/group-tree";
+import { placeRows } from "@/components/directory/more-categories";
+import { PLACES_GROUP_LABEL, serviceDivisions, treeLinkHref, treeLinkLabel } from "@/lib/directory/group-tree";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
@@ -43,12 +43,8 @@ import { ROW_ICON_SM, rowIconTono } from "@/lib/visuals/row-icon";
 import "./servicios-movimiento.css";
 
 /**
- * Services first (owner 2026-12-02). Directory on: the groups and their rows are the group tree
- * (lib/directory/group-tree.ts, taxonomy study 2026-12-09): service trades first, then the groups that are mostly places.
- * Inside a group the rows follow its categories: the place section ("lugar:<section>", opens /restaurantes...), its
- * subcategories and filtered views ("lugar:cafes:bares", "lugar:salud:opticas"), then the services, each row with its
- * category's icon. A service whose providers are listed inside an enabled section (LEGACY_BUSINESS_CATEGORIES) is that
- * section's row. Production (directory off) keeps its catalogue groups exactly as they are. Nothing is ordered by payment.
+ * Services first (owner 2026-12-02). Directory on: the group tree (lib/directory/group-tree.ts): the service divisions
+ * with every service (serviceDivisions), then the business types, first level ("lugar:<section>", "lugar:cafes:bares"). Production (directory off) keeps its catalogue groups exactly as they are. Nothing is ordered by payment.
  */
 const LUGAR = "lugar:";
 const esLugar = (id: string) => id.startsWith(LUGAR);
@@ -115,7 +111,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   const places = useMemo(() => {
     if (!dirOn) return [];
     const on = directorySections as readonly string[];
-    return firstLevelPlaces(on, (key) => { const sub = subcategoryByKey(key); return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts); });
+    return placeRows(on, (key) => { const sub = subcategoryByKey(key); return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts); });
   }, [dirOn, directorySections, subcategoryCounts]);
   const placeById = useMemo(() => new Map(places.map((p) => [p.id as string, p])), [places]);
   const vinculo = (id: string) => (esLugar(id) && id.includes(":", LUGAR.length) ? id.slice(LUGAR.length) : null);
@@ -150,29 +146,16 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
         ids: idsByGroup.get(group.id) ?? [],
       })).filter((group) => group.ids.length > 0);
     }
-    const on = directorySections as readonly string[];
-    const servicio = (id: string) => !serviceShownBySection(id, on);
-    const tree = GROUP_TREE.map((g) => {
-      const visibles = new Set(treeGroupServiceIds(g.id, categories));
-      const ids: string[] = [];
-      for (const c of g.categories) {
-        for (const id of c.services ?? []) if (visibles.has(id) && servicio(id)) ids.push(id);
-      }
-      // Admin categories approved after the tree was written: at the end of the group their catalogue group maps to.
-      for (const id of visibles) if (!treeServicePlace(id) && servicio(id)) ids.push(id);
-      return { key: g.id, Icon: treeGroupIcon(g.id), label: locale === "en" ? g.en : g.es, ids };
-    });
+    const divisiones = serviceDivisions(categories).map((d) => ({
+      key: d.id,
+      Icon: d.label ? treeGroupIcon(d.id) : serviceGroupIcon(d.id),
+      label: d.label ? d.label[en ? "en" : "es"] : getCategoryGroupLabel(d.id, locale),
+      ids: d.services,
+    }));
     // First level (owner 2026-12-21): every business section and place view, one tap to its results, never inside a division.
     const lugares = { key: LUGARES_KEY, Icon: treeGroupIcon("comer"), label: PLACES_GROUP_LABEL[en ? "en" : "es"], ids: places.map((p) => p.id as string) };
-    // A catalogue group that is not in the tree (a new database group): after the tree, as the catalogue names it.
-    const otros = new Map<string, string[]>();
-    for (const category of categories) {
-      const groupId = treeGroupOfService(category.id, category.groupId);
-      if (!treeGroup(groupId) && servicio(category.id)) otros.set(groupId, [...(otros.get(groupId) ?? []), category.id]);
-    }
-    const sueltos = [...otros].map(([groupId, ids]) => ({ key: groupId, Icon: serviceGroupIcon(groupId), label: getCategoryGroupLabel(groupId, locale), ids }));
-    return [...tree, ...sueltos, lugares].filter((group) => group.ids.length > 0);
-  }, [categoryCatalogVersion, dirOn, directorySections, locale, places, en]);
+    return [...divisiones, lugares].filter((group) => group.ids.length > 0);
+  }, [categoryCatalogVersion, dirOn, locale, places, en]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;

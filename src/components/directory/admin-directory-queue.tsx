@@ -1,4 +1,5 @@
 'use client';
+import { verticalName } from "@/lib/directory/section-name";
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {CLAIM_DOCUMENT_LABELS,REVIEW_FLAG_LABELS,type StaffQueue} from '@/lib/directory/moderation-schemas';
@@ -19,7 +20,7 @@ const METHOD:Record<string,[string,string]>={hacienda_juridica:['Cédula jurídi
 const REPORT_KIND:Record<string,[string,string]>={wrong_info:['Información incorrecta','Wrong information'],closed:['Cerró','Closed'],duplicate:['Duplicado','Duplicate'],removal_request:['Pide el retiro','Removal request'],abuse:['Abuso','Abuse'],other:['Otro','Other']};
 const VERTICALS:[string,string,string][]=[['restaurant','Restaurante','Restaurant'],['fuel','Gasolinera','Fuel station'],['pharmacy','Farmacia','Pharmacy'],['grocery','Supermercado','Supermarket'],['vehicle_dealer','Agencia de vehículos','Vehicle dealer'],['real_estate','Inmobiliaria','Real estate agency'],
  // 2026-11-17 sections (place-verticals.ts).
- ...PLACE_SECTIONS.filter(v=>v.added).map(v=>[v.id,v.nameEs,v.nameEn] as [string,string,string])];
+ ...PLACE_SECTIONS.filter(v=>v.added).map(v=>[v.id,verticalName(v.id,false),verticalName(v.id,true)] as [string,string,string])];
 const PLACE_STATUS:Record<string,[string,string]>={draft:['Borrador','Draft'],published:['Publicado','Published'],hidden:['Oculto','Hidden'],closed_permanently:['Cerrado definitivamente','Permanently closed'],removed:['Retirado','Removed']};
 const DECISION:Record<string,[string,string]>={approve:['aprobado','approved'],reject:['rechazado','rejected'],hide:['ocultado','hidden'],restore:['restaurado','restored'],dismiss:['reportes cerrados','reports closed'],publish:['publicado','published'],fix:['datos corregidos','data fixed'],close:['marcado cerrado','marked closed'],remove:['retirado','removed'],recategorize:['cambio de sección','section changed'],verify_permit:['permiso verificado','permit verified'],merge:['marcas unidas','brands merged'],split:['marca separada','brand split'],create:['creado','created']};
 const LOG_KIND:Record<string,[string,string]>={claim:['Reclamo','Claim'],review:['Reseña','Review'],reply:['Respuesta','Reply'],price:['Precio','Price'],report:['Reporte','Report'],permit:['Permiso','Permit'],

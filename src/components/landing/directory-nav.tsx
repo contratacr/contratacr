@@ -8,10 +8,10 @@ import { cn } from "@/lib/utils";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
-import { GROUP_TREE, isDuplicateServiceId, serviceShownBySection, treeGroupServiceIds } from "@/lib/directory/group-tree";
+import { firstLevelPlaces, PLACES_GROUP_LABEL, serviceDivisions } from "@/lib/directory/group-tree";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { SectionIcon } from "@/lib/visuals/section-icon";
-import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
+import { getAllCategories, getCategoryGroupLabel, getCategoryLabel } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { BrandMenuMark, toggleBrandMenu } from "@/components/layout/brand-menu-mark";
@@ -64,28 +64,22 @@ export function CategoriesPlaceRows({ groupId, locale, onNavigate }: { groupId: 
   );
 }
 
-/** The themes (the groups of the group tree, lib/directory/group-tree.ts), each with the rows shown in menus: places first,
- * then services (at most THEME_SERVICE_ROWS; a service listed inside an enabled section is that section's row). */
+/** The themes of the menus: the service divisions (at most THEME_SERVICE_ROWS rows each, the rest in «Ver todas las
+ * categorías»), then every business type as one theme of its own. Professionals and businesses never share a list. */
 export type ThemeRow = { key: string; label: string; href: string };
 export type Theme = { id: string; label: string; count: number; rows: ThemeRow[] };
 const THEME_SERVICE_ROWS = 10;
 export function useThemes(locale: string): Theme[] {
   const { directorySections } = useSiteFeatures();
   useCustomCategories();
-  const all = getAllCategories();
-  return GROUP_TREE.map((g) => {
-    const places = groupPlaces(g.id, directorySections);
-    const services = treeGroupServiceIds(g.id, all).filter((id) => !isDuplicateServiceId(id) && !serviceShownBySection(id, directorySections));
-    return {
-      id: g.id,
-      label: locale === "en" ? g.en : g.es,
-      count: services.length + places.length,
-      rows: [
-        ...places.map(({ section, label }) => ({ key: `p-${section}`, label: pick(label, locale), href: `/${section}` })),
-        ...services.slice(0, THEME_SERVICE_ROWS).map((id) => ({ key: id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
-      ],
-    };
-  }).filter((t) => t.rows.length > 0);
+  const divisions = serviceDivisions(getAllCategories()).map((d) => ({
+    id: d.id,
+    label: d.label ? pick(d.label, locale) : getCategoryGroupLabel(d.id, locale),
+    count: d.services.length,
+    rows: d.services.slice(0, THEME_SERVICE_ROWS).map((id) => ({ key: id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
+  }));
+  const places = firstLevelPlaces(directorySections as readonly string[]);
+  return [...divisions, ...(places.length ? [{ id: "lugares", label: pick(PLACES_GROUP_LABEL, locale), count: places.length, rows: places.map((p) => ({ key: `p-${p.key}`, label: pick(p.label, locale), href: p.href })) }] : [])];
 }
 
 /** Footer row of the Categorías menu with the directory on. */
@@ -141,14 +135,13 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
   );
 }
 
-/** Footer column "Categorías": one representative entry per top theme (its first place, else its first service; themes have
- * no page of their own), then all categories and price comparison. Same accordion on phones as the other footer columns.
+/** Footer column "Categorías": a few business types and the first service of two divisions, then all categories and price comparison. Same accordion on phones as the other footer columns.
  * Renders nothing while the directory is off (the flag-off footer has no such column). */
-export const FOOTER_THEMES: readonly string[] = ["comer", "comercios", "hogar", "salud", "automotriz", "belleza", "turismo", "mascotas", "profesional"];
+export const FOOTER_ROWS: readonly string[] = ["p-restaurantes", "p-tiendas", "plomeria", "p-farmacias", "p-talleres", "p-peluquerias", "p-hospedaje", "p-veterinarias", "legal"];
 export function FooterPlacesColumn({ locale, heading, open, onToggle, interactive }: { locale: string; heading: string; open: boolean; onToggle: () => void; interactive: boolean }) {
   const themes = useThemes(locale);
   const { directorySections, prices } = useSiteFeatures();
-  const entries = FOOTER_THEMES.map((id) => themes.find((t) => t.id === id)?.rows[0]).filter((r): r is ThemeRow => !!r);
+  const entries = FOOTER_ROWS.map((key) => themes.flatMap((t) => t.rows).find((r) => r.key === key)).filter((r): r is ThemeRow => !!r);
   if (!directorySections.length || !entries.length) return null;
   const linkClass = "inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors";
   return (
