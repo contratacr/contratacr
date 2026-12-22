@@ -145,3 +145,27 @@ do $$ declare t text; begin
   if to_regclass('public.admin_chat_reviewers') is not null then grant insert,delete on public.admin_chat_reviewers to service_role; end if;
   if to_regclass('public.admin_staff_permissions') is not null then grant insert,update,delete on public.admin_staff_permissions to service_role; end if;
 end $$;
+
+-- Column permissions of migrations 780 and 781 (same lists): the blanket grant above would undo them.
+revoke insert, update, delete, truncate, references, trigger on table public.professionals, public.profiles from anon, authenticated;
+grant update (
+  bio, business_name, public_business_name_only, account_type, category_id, professions, services, pricing, hourly_rate,
+  years_experience, languages, certifications, cv_profile, affiliations, insurance_networks, social_links,
+  portfolio_urls, portfolio_items, whatsapp, call_phone, allow_phone_call, contact_email, contact_preference,
+  provincia_id, canton_id, address, formatted_address, lat, lng, service_radius_km, service_type, workplaces,
+  coverage_areas, coverage_provincias, coverage_country, search_provincias, search_cantones, videoconsulta,
+  is_available, availability, availability_public
+) on table public.professionals to authenticated;
+grant update (full_name, avatar_url, phone, cedula, confirmaciones_de_lectura) on table public.profiles to authenticated;
+grant select (is_provider) on table public.profiles to anon, authenticated;
+revoke all on table public.reviews, public.provincias, public.cantones, public.category_groups from anon, authenticated;
+grant select (id, professional_id, client_id, rating, comment, created_at, edited_at, job_title, project_id,
+  whatsapp_contact_id, moderation_status) on table public.reviews to anon, authenticated;
+grant select on table public.provincias, public.cantones, public.category_groups to anon, authenticated;
+do $$ declare v_columns text; begin
+  select string_agg(quote_ident(column_name), ', ') into v_columns from information_schema.columns
+   where table_schema = 'public' and table_name = 'professionals'
+     and column_name not in ('whatsapp', 'call_phone', 'contact_email', 'banned_reason', 'verification_reason', 'id_document_note');
+  revoke select on table public.professionals from anon, authenticated;
+  execute format('grant select (%s) on table public.professionals to anon, authenticated', v_columns);
+end $$;

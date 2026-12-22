@@ -8,7 +8,7 @@
     "handlers": 479,
     "components": 867,
     "hooks": 31,
-    "specs": 716
+    "specs": 718
   },
   "dashboardTabs": [
     "pro_tools",
@@ -93497,6 +93497,39 @@
       ]
     },
     {
+      "file": "tests/e2e/account-column-permissions.spec.ts",
+      "cases": [
+        {
+          "line": 25,
+          "title": "\"account state columns are written by the server only\""
+        },
+        {
+          "line": 39,
+          "title": "\"the owner still saves every field of their forms\""
+        },
+        {
+          "line": 52,
+          "title": "\"identity number: entered once, then only through verification; a verified name stays\""
+        },
+        {
+          "line": 63,
+          "title": "\"account type of a new account is one of the two public types\""
+        },
+        {
+          "line": 78,
+          "title": "\"reviews: published content is public, the rest stays on the server\""
+        },
+        {
+          "line": 90,
+          "title": "\"a published review changes the average of the professional\""
+        },
+        {
+          "line": 100,
+          "title": "\"catalogue tables are read-only from the browser\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/account-lifecycle.spec.ts",
       "cases": [
         {
@@ -104500,6 +104533,23 @@
         {
           "line": 220,
           "title": "\"guest API inventory keeps protected and disabled product surfaces closed\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/professional-contact-columns.spec.ts",
+      "cases": [
+        {
+          "line": 18,
+          "title": "\"only the owner reads them, through their own function\""
+        },
+        {
+          "line": 34,
+          "title": "\"the panel and the offer form still show the owner's own number\""
+        },
+        {
+          "line": 44,
+          "title": "\"a client creates and edits a review through the API\""
         }
       ]
     },

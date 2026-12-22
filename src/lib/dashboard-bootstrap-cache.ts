@@ -24,7 +24,7 @@ async function loadDashboardBootstrap(userId: string, force = false) {
     async () => {
       const supabase = createClient();
       const [professionalResult, profileResult] = await Promise.all([
-        supabase.from("professionals").select("*").eq("profile_id", userId).maybeSingle(),
+        supabase.rpc("get_my_professional").maybeSingle(),
         supabase.rpc("get_my_profile"),
       ]);
       if (professionalResult.error) throw professionalResult.error;
@@ -38,7 +38,7 @@ async function loadDashboardBootstrap(userId: string, force = false) {
       // no hay nada que guardar.
       if (!profileResult.data) throw new Error("dashboard-bootstrap-sin-sesion");
       return {
-        pro: professionalResult.data,
+        pro: professionalResult.data as Record<string, unknown> | null,
         profile: profileResult.data as DashboardProfileData | null,
       };
     },

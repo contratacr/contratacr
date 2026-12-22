@@ -243,7 +243,7 @@ export async function POST(req: NextRequest) {
                  (user.user_metadata?.full_name as string) ||
                  (user.user_metadata?.name as string) ||
                  user.email?.split("@")[0] || "",
-      role: existingProfile?.role || (user.user_metadata?.role as string) || "client",
+      role: existingProfile?.role || (user.user_metadata?.role === "professional" ? "professional" : "client"),
       onboarding_completed: true,
       ...(cedulaGuardada ? { cedula: cedulaGuardada } : {}),
       client_identity_status: clientIdentityStatus,

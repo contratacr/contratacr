@@ -164,8 +164,8 @@ export function BasicProfileSection({
       // Legacy/professional-first accounts may have the number only on the
       // professional profile; prefill it here and sync on the next valid save.
       if (!hasPhoneNumber(phone)) {
-        const { data: pro } = await supabase.from("professionals").select("whatsapp").eq("profile_id", user.id).maybeSingle();
-        const wa = (pro?.whatsapp as string | undefined) ?? "";
+        const { data: pro } = await supabase.rpc("get_my_professional").maybeSingle();
+        const wa = (pro as { whatsapp?: string | null } | null)?.whatsapp ?? "";
         if (hasPhoneNumber(wa)) {
           phone = wa;
         }

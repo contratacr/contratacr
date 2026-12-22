@@ -211,17 +211,14 @@ export async function POST(req: NextRequest) {
     .limit(1)
     .maybeSingle();
 
+  // Reviews are written by the server only (migration 781), always with the signed-in person as author.
+  const writer = createAdminClient();
   if (existing) {
-    let { error } = await supabase
+    const { error } = await writer
       .from("reviews")
-      .update({ rating, comment: cleanComment, edited_at: new Date().toISOString() })
-      .eq("id", existing.id);
-    if (error && /edited_at|column|schema cache|PGRST204/i.test(error.message)) {
-      ({ error } = await supabase
-        .from("reviews")
-        .update({ rating, comment: cleanComment })
-        .eq("id", existing.id));
-    }
+      .update({ rating: r, comment: cleanComment, edited_at: new Date().toISOString() })
+      .eq("id", existing.id)
+      .eq("client_id", user.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     await auditUserAction(createAdminClient(), req, {
@@ -247,25 +244,14 @@ export async function POST(req: NextRequest) {
     client_id: user.id,
     client_name_snapshot: profile?.full_name ?? (user.user_metadata?.full_name as string) ?? null,
     client_email_snapshot: profile?.email ?? user.email ?? null,
-    rating,
+    rating: r,
     comment: cleanComment,
     ...writeSourceColumns(req),
   };
   if (reviewContactId) row.whatsapp_contact_id = reviewContactId;
   if (jobTitle) row.job_title = jobTitle;
 
-  let { data: insertedReview, error } = await supabase.from("reviews").insert(row).select("id").single();
-  if (
-    !reviewContactId &&
-    error &&
-    /client_.*snapshot|created_source|created_app|created_supabase|project_id|job_title|column|schema cache|PGRST204/i.test(error.message)
-  ) {
-    ({ data: insertedReview, error } = await supabase
-      .from("reviews")
-      .insert({ professional_id: professionalId, client_id: user.id, rating, comment: cleanComment })
-      .select("id")
-      .single());
-  }
+  const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
   if (reviewContactId) {

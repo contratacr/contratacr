@@ -3208,3 +3208,17 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Con la base lenta, `/negocios/<slug>` abre con nombre, dirección, teléfono y horario aunque no carguen marca, ofertas, precios o reseñas; no sale «Tenemos un problema temporal».
 - [ ] Al normalizarse la base, los bloques que faltaban vuelven al recargar.
 - Pruebas: `tests/e2e/supabase-breaker-rules.spec.ts`.
+
+## 2026-12-22 — Permisos por columna en cuentas, perfiles y reseñas (migraciones 780 y 781)
+
+Regla: el navegador escribe solo lo que la persona edita en sus formularios y lee solo lo que muestra una página pública; el estado de la cuenta, la verificación, las calificaciones y los catálogos los escribe el servidor. Specs: `account-column-permissions`, `professional-contact-columns`. Reversión: `docs/infra/rollback/780_*.sql` y `781_*.sql`.
+
+- [ ] Registro de cliente, de profesional y con Google o Apple: la cuenta queda creada y llega a su panel.
+- [ ] Mi perfil (profesional): guardar nombre comercial, descripción, zonas, WhatsApp, llamadas, redes, certificaciones y formación; recargar y comprobar que siguen ahí.
+- [ ] Servicios y fotos del profesional: agregar, editar, pausar y quitar.
+- [ ] Mi cuenta: nombre, teléfono y foto se guardan; con identidad verificada el nombre sigue bloqueado.
+- [ ] Completar perfil: la cédula se guarda la primera vez; para corregirla se usa Verificación.
+- [ ] Reseñas: crear, editar y ver el promedio actualizado en el perfil; ocultar y restaurar desde el panel de administración.
+- [ ] Administración: verificar, rechazar, suspender y reactivar a un profesional.
+- [ ] Perfil público: el WhatsApp y el teléfono salen igual que antes (con sesión y sin sesión); `/buscar`, provincias, cantones y secciones de servicios cargan normal.
+- [ ] Publicar un empleo o una promoción: el WhatsApp de la cuenta sigue apareciendo ya escrito.

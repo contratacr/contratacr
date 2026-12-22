@@ -300,7 +300,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
   useEffect(() => {
     if (initialOffer?.contact_whatsapp || !professionalId) return;
     let vivo = true;
-    void createClient().from("professionals").select("whatsapp").eq("id", professionalId).maybeSingle().then(({ data }) => {
+    void createClient().rpc("get_my_professional").maybeSingle().then(({ data }) => {
       const guardado = String((data as { whatsapp?: string | null } | null)?.whatsapp ?? "").trim();
       if (vivo && guardado) queueMicrotask(() => setWhatsapp(guardado));
     });

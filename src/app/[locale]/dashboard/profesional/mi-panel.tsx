@@ -1124,7 +1124,7 @@ export default function DashboardPage() {
       if (requestSequence !== proFetchSequenceRef.current) return null;
       try {
         const respuesta = await withPromiseTimeout(
-          supabase.from("professionals").select("*").eq("profile_id", user.id).maybeSingle(),
+          supabase.rpc("get_my_professional").maybeSingle(),
           8_000,
           "dashboard-professional-timeout",
         );

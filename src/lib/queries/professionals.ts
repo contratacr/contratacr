@@ -10,6 +10,7 @@ import { cldThumb } from "@/lib/cloudinary";
 import { r2Thumb } from "@/lib/r2-image-url";
 import type { ProfessionalCardData, Certification } from "@/components/professionals/professional-card";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { deriveDisplayPricing, type PricingType } from "@/lib/pricing";
 import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { serviceIdsFor } from "@/lib/data/service-id-aliases";
@@ -949,11 +950,10 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
     try {
       const { createClient } = await import("@/lib/supabase/server");
       const supabase = await createClient();
-      // This only skips impossible anonymous reads; RLS still authorizes
-      // the query with the real token. No identity is trusted from getSession.
+      // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the column.
       const { data: session } = await supabase.auth.getSession();
-      if (!session.session) return null;
-      const { data } = await supabase
+      if (!session.session || !(await safeGetUser(supabase))) return null;
+      const { data } = await createAdminClient()
         .from("professionals")
         .select("contact_email")
         .eq("id", pro.id)
@@ -1015,7 +1015,7 @@ async function getProfessionalBySlugUncached(
       // Keep the author relationship explicit or PostgREST rejects the whole
       // professional query as ambiguous and the UI falls back to "not found".
       const detailSelect = (withBusinessNameOnly: boolean) => `id, profile_id, slug, hourly_rate, is_verified, is_featured, is_available,
-           rating_avg, review_count, bio, whatsapp, years_experience, portfolio_urls,
+           rating_avg, review_count, bio, years_experience, portfolio_urls,
            category_id, professions, pricing, services, languages, business_name${withBusinessNameOnly ? ", public_business_name_only" : ""}, workplaces, verification_status, insurance_networks, lat, lng, service_type, videoconsulta,
            profiles(full_name, avatar_url),
            provincias(id, name),
@@ -1094,9 +1094,15 @@ async function getProfessionalBySlugUncached(
 
       // These are public columns. One read on a cold profile instead of five
       // single-column round trips; keep the old-schema fallback only on error.
-      const extras = await supabase.from("professionals")
-        .select("portfolio_items, allow_phone_call, coverage_areas, coverage_provincias, coverage_country, certifications, cv_profile, call_phone, social_links")
-        .eq("id", proRow.id).maybeSingle();
+      // Contact columns are read by the server only (migration 781); the callers decide what each viewer receives.
+      const [extras, contactResult] = await Promise.all([
+        supabase.from("professionals")
+          .select("portfolio_items, allow_phone_call, coverage_areas, coverage_provincias, coverage_country, certifications, cv_profile, social_links")
+          .eq("id", proRow.id).maybeSingle(),
+        createAdminClient().from("professionals").select("whatsapp, call_phone").eq("id", proRow.id).maybeSingle(),
+      ]);
+      if (contactResult.error) throw contactResult.error;
+      const contactRow = contactResult.data as { whatsapp?: string | null; call_phone?: string | null } | null;
       async function profileExtras(columns: string) {
         if (!extras.error) return { data: extras.data };
         return supabase.from("professionals").select(columns).eq("id", proRow.id).maybeSingle();
@@ -1130,11 +1136,7 @@ async function getProfessionalBySlugUncached(
       } catch { /* column not migrated yet */ }
       const { data: cvRow } = await profileExtras("cv_profile");
       const cvProfile = normalizeCv((cvRow as { cv_profile?: unknown } | null)?.cv_profile);
-      let callPhone: string | undefined;
-      try {
-        const { data: cpRow } = await profileExtras("call_phone");
-        callPhone = (cpRow as { call_phone?: string } | null)?.call_phone ?? undefined;
-      } catch { /* column not migrated yet */ }
+      const callPhone = contactRow?.call_phone ?? undefined;
       // Optional social links (URLs only). Best-effort so an unmigrated DB doesn't 500.
       let socialLinks: SocialLinks | undefined;
       try {
@@ -1206,7 +1208,7 @@ async function getProfessionalBySlugUncached(
         // Price derived from Servicios (single source), legacy fields as fallback.
         pricing: deriveDisplayPricing(visibleServices, proRow.pricing as ProfessionalCardData["pricing"], proRow.hourly_rate),
         bio: proRow.bio,
-        whatsapp: proRow.whatsapp,
+        whatsapp: contactRow?.whatsapp ?? "",
         provinceName: (proRow.provincias as any)?.name ?? "",
         cantonName: (proRow.cantones as any)?.name ?? "",
         // The summary never disagrees with the list (owner 2026-12-11: «1 reseña» over «Aún no hay reseñas»): when the
