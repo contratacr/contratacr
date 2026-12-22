@@ -738,10 +738,10 @@ export default function RegisterProfessionalPage() {
 
   // Quien llegó aquí para publicar algo (o para reservar) vuelve a eso al
   // terminar; sin destino guardado, al panel profesional de siempre.
-  function destinoTrasCrear(sufijo = ""): string {
+  function destinoTrasCrear(): string {
     const quoteTarget=quoteReturnRef.current;
     if(quoteTarget&&quoteTarget.account===currentUser?.id)return quoteTarget.path;
-    if(quoteFlowRef.current)return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
+    if(quoteFlowRef.current)return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`;
     // A picked directory place: straight to its existing claim page (signed in by now), never claimed here.
     if (claimPlace && placeSlugSchema.safeParse(claimPlace.slug).success) return rutaConIdioma(locale, `/negocios/${claimPlace.slug}/reclamar`);
     const guardado = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
@@ -749,7 +749,7 @@ export default function RegisterProfessionalPage() {
     if (guardado?.startsWith("/") && rutaInternaSegura(guardado)) {
       return /^\/(es|en)(\/|$)/.test(guardado) ? guardado : rutaConIdioma(locale, guardado);
     }
-    return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
+    return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`;
   }
 
   function handlePhotoSelect(file: File) {
@@ -1102,19 +1102,14 @@ export default function RegisterProfessionalPage() {
         content_name: "professional_registration",
         status: "professional",
       });
-      // Recién creado el perfil es cuando la persona está más dispuesta: se cae
-      // directo en los pasos que faltan, en vez de dejarlos para un aviso que
-      // nadie vuelve a abrir. Medido en producción sobre 289 profesionales: con
-      // foto 249, con descripción del servicio 102, con trabajos publicados 29.
-      // Cada paso se puede omitir de a uno.
-      const welcomeParams = "&tab=completion";
-      // The steps screen opens by saying that the account is ready and offers to leave them for later.
+      // To the panel (owner 2026-12-22): someone who has just finished a registration should not land on another list of
+      // things to do. The panel says that the account is ready and already shows how many steps are left.
       markNewAccount();
       // The pixel sends its beacon asynchronously; a hard navigation on the very
       // next tick could cancel it, and the registration would never reach Meta.
       // The loader is already on screen, so the pause is invisible.
       window.setTimeout(() => {
-        window.location.href = destinoTrasCrear(welcomeParams);
+        window.location.href = destinoTrasCrear();
       }, 300);
       return;
     } catch (err: unknown) {

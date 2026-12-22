@@ -34,15 +34,12 @@ export function ProfileCompletion({
   variant = "header",
   onViewSteps,
   onComplete,
-  onLater,
 }: {
   pro: ProRecord;
   onGo: (tab: string, field?: string) => void;
   variant?: "header" | "summary" | "details";
   onViewSteps?: () => void;
   onComplete?: () => void;
-  /** «Ahora no» of someone who has just registered: leaves the steps for later. */
-  onLater?: () => void;
 }) {
   const t = useTranslations("proPanel.completion");
   const tKit = useTranslations("shareKit");
@@ -78,10 +75,14 @@ export function ProfileCompletion({
     }
   });
 
-  // Someone who has just registered (owner 2026-12-22): first that the account is ready, then the three steps that matter most.
-  const [welcome] = useState(() => variant === "details" && isNewAccount());
-  const [allSteps, setAllSteps] = useState(false);
-  useEffect(() => { if (welcome) clearNewAccount(); }, [welcome]);
+  // Someone who has just registered (owner 2026-12-22) lands on the panel, not on another list of things to do: one line says the
+  // account is ready, right above the strip of pending steps. Cleared a little later, so a remount while the panel loads keeps it.
+  const [justRegistered] = useState(() => variant === "header" && isNewAccount());
+  useEffect(() => {
+    if (!justRegistered) return;
+    const timer = window.setTimeout(clearNewAccount, 5_000);
+    return () => window.clearTimeout(timer);
+  }, [justRegistered]);
 
   const ignoredSet = new Set(ignored);
   const missing = items.filter((item) => !item.done && !ignoredSet.has(item.key) && (item.key !== "reviews" || enlaceResenas));
@@ -114,6 +115,13 @@ export function ProfileCompletion({
     // Reseñas y precio viven SOLO dentro de la lista (9-oct-2026, Isaac): una
     // tarjeta afuera repetía el primer paso; el empujón va por notificación.
     return (
+      <>
+      {justRegistered && (
+        <p role="status" data-new-account className="mt-3 flex items-center gap-2.5 rounded-xl bg-[#eef9fd] px-3 py-2.5 text-sm font-bold leading-snug text-[#162543]">
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#009FD9] text-white"><Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} /></span>
+          <span className="min-w-0 break-words">{t("newTitle")}</span>
+        </p>
+      )}
       <button
         type="button"
         onClick={openSteps}
@@ -129,6 +137,7 @@ export function ProfileCompletion({
           <ChevronRight className="h-4 w-4 shrink-0 text-[#8aa0b4]" />
         </span>
       </button>
+      </>
     );
   }
 
@@ -178,7 +187,7 @@ export function ProfileCompletion({
 
   // The header card jumps straight to the highest-impact missing step.
   const next = missing[0];
-  const visibleSteps = welcome && !allSteps ? missing.slice(0, 3) : missing;
+  const visibleSteps = missing;
 
   /** Bajar un paso de la lista. Se guarda en el navegador, como «ignoreAll». */
   function omitir(key: string) {
@@ -210,21 +219,6 @@ export function ProfileCompletion({
     // una caja dentro de otra.
     <section className="w-full max-lg:overflow-hidden max-lg:rounded-2xl max-lg:border max-lg:border-[#e5e7eb] max-lg:bg-white max-lg:px-4 max-lg:py-4 max-lg:shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)] max-lg:sm:px-5 max-lg:sm:py-5">
       <div className="w-full">
-        {welcome && (
-          <div data-new-account className="mb-5 border-b border-[#eef2f6] pb-5">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#009FD9] text-white"><Check aria-hidden="true" className="h-5 w-5" strokeWidth={2.5} /></span>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-[19px] font-extrabold leading-tight text-[#162543]">{t("newTitle")}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[#526277]">{t("newText")}</p>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {slug && <a href={enlacePerfil(slug)} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d6dde5] bg-white px-4 text-sm font-bold text-[#162543]">{t("newView")}</a>}
-              {onLater && <button type="button" onClick={onLater} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d6dde5] bg-white px-4 text-sm font-bold text-[#162543]">{t("newLater")}</button>}
-            </div>
-          </div>
-        )}
         <button
           type="button"
           onClick={() => irAlPaso(next)}
@@ -295,12 +289,7 @@ export function ProfileCompletion({
             cabecera (teléfono) o el menú del panel (computadora), y cada paso
             trae su «Omitir». Era un botón a todo el ancho que competía con los
             pasos para hacer lo mismo que la flecha. */}
-        {visibleSteps.length < missing.length && (
-          <button type="button" data-all-steps onClick={() => setAllSteps(true)} className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm font-bold text-[#007fae]">
-            {t("newAll", { count: missing.length - visibleSteps.length })}
-          </button>
-        )}
-        {optionalMissing.length > 0 && visibleSteps.length === missing.length && (
+        {optionalMissing.length > 0 && (
           <button
             type="button"
             onClick={ignoreAll}

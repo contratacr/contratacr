@@ -206,5 +206,8 @@ for (const ambiente of ["web", "app"] as const) {
       return (data ?? []).length;
     }, { timeout: 30_000 }).toBeGreaterThan(0);
     await exigirPanelConSesion(page);
+    // To the panel, with the notice, never to the list of steps (owner 2026-12-22).
+    await expect(page).not.toHaveURL(/tab=completion/);
+    await expect(page.locator("[data-new-account]").first()).toBeVisible({ timeout: 30_000 });
   });
 }

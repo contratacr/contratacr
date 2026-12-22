@@ -1277,10 +1277,6 @@
     },
     "completion": {
       "newTitle": "Done! Your account is ready",
-      "newText": "These steps help you get more clients. You can do them now or later.",
-      "newView": "View my profile",
-      "newLater": "Not now",
-      "newAll": "{count, plural, one {See # more step} other {See # more steps}}",
       "completeTitle": "Your profile is complete!",
       "title": "Complete your profile",
       "completeSubtitle": "Your profile is ready to receive clients.",

@@ -1585,10 +1585,6 @@
     },
     "completion": {
       "newTitle": "¡Listo! Su cuenta ya está creada",
-      "newText": "Estos pasos le ayudan a recibir más clientes. Puede hacerlos ahora o después.",
-      "newView": "Ver mi perfil",
-      "newLater": "Ahora no",
-      "newAll": "{count, plural, one {Ver # paso más} other {Ver otros # pasos}}",
       "completeTitle": "¡Su perfil está completo!",
       "title": "Complete su perfil",
       "completeSubtitle": "Su perfil ya está listo para recibir clientes.",

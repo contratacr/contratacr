@@ -3247,5 +3247,5 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Una cuenta de cliente abre `/registro/profesional`: ve el formulario como siempre.
 - [ ] Registro profesional, «Nombre comercial»: elegir un negocio de la lista y tocar «Ver negocio»: se ve su página encima del formulario; al volver, todo lo escrito sigue ahí. «No es mi negocio» deja el campo como estaba antes de elegir y ese negocio ya no se ofrece.
 - [ ] Registro profesional, «Su servicio principal»: lista en un solo marco, con ícono en cada servicio; dentro de una categoría, el título de arriba es el nombre de esa categoría. Igual al buscar.
-- [ ] Al terminar el registro: primero «¡Listo! Su cuenta ya está creada», con «Ver mi perfil» y «Ahora no», y solo 3 pasos; «Ver otros pasos» muestra el resto. Al volver otro día no sale ese aviso.
+- [ ] Al terminar el registro profesional se abre Mi panel (no la lista de pasos), con «¡Listo! Su cuenta ya está creada» sobre «Le faltan N pasos». Al volver a entrar, el aviso ya no sale.
 - [ ] Lavacar, Talleres y Belleza: entre los que tienen perfil y aún no tienen reseñas, salen primero los que tienen ese oficio como principal y después los que solo lo agregaron.
