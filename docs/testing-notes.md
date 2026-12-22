@@ -2824,7 +2824,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 
 ## 2026-12-21 · Pantallas de mantenimiento y de sitio caído
 
-- [ ] App, «Más categorías» (2026-12-22): arriba van cuatro listas cortas de tres filas (Popular; Bebidas y antojos; Spas y salones; Servicios para el carro), luego «Todas las categorías» con los 21 encabezados. Cada fila abre sus resultados.
+- [ ] App, «Más categorías» (2026-12-22): arriba van cuatro listas cortas de tres filas (Popular, con los servicios más buscados en ContrataCR: Electricidad, Reparación de electrodomésticos y Pintura; Bebidas y antojos; Spas y salones; Servicios para el carro), luego «Todas las categorías» con los 21 encabezados. Cada fila abre sus resultados.
 - [ ] Secciones de negocios (2026-12-22): la lista se guarda media hora («Abierto ahora» y ofertas, 1 minuto). «Negocios similares» de una ficha busca a 3 km y, si hay menos de 4, a 25 km. «Abierto ahora» nunca se muestra con un dato de más de 10 minutos.
 - [ ] Contador de mensajes (2026-12-22): con sesión iniciada, al ocultar la pestaña o guardar la app se cierra su conexión en vivo; al volver se abre de nuevo y el número queda al día. Con la pestaña a la vista, un mensaje nuevo sigue subiendo el número al momento.
 - [ ] Caída detectada sola (2026-12-22): si la base no responde en 3 revisiones seguidas (una por minuto), el sitio y la app muestran la página de mantenimiento sin tocar nada; con 2 revisiones buenas seguidas vuelve solo y la página recarga. Un fallo suelto no la activa. `/api/health` dice `mantenimiento: true` y `caidaDetectada: true` mientras dura. El enlace de abajo abre instagram.com/contratacr.

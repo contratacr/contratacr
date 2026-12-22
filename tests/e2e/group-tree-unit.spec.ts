@@ -4,6 +4,7 @@ import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES, normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
 import { CATEGORY_SHORTCUTS, CATEGORY_TREE, HOME_FIRST_HEADINGS, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
 import { menuGroups } from "../../src/lib/directory/category-menu";
+import { DEMANDA_DE_SERVICIOS } from "../../src/lib/data/home-categories";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
 import { pickerGroups } from "../../src/lib/directory/picker-groups";
 import { businessIdsForView, isBusinessServiceId, LEGACY_BUSINESS_CATEGORIES } from "../../src/lib/directory/service-business-sections";
@@ -47,6 +48,7 @@ test("the 21 headings of Yelp, each once, all shown even when empty", () => {
 
 test("the headings follow the order of Yelp's «All Categories», and the short lists open real rows", () => {
   expect(CATEGORY_TREE.map((h) => h.y)).toEqual(["Restaurants", "Nightlife", "Shopping", "Food", "Health & Medical", "Beauty & Spas", "Home Services", "Local Services", "Event Planning & Services", "Arts & Entertainment", "Active Life", "Professional Services", "Automotive", "Hotels & Travel", "Education", "Pets", "Financial Services", "Local Flavor", "Public Services & Government", "Mass Media", "Religious Organizations"]);
+  expect(CATEGORY_SHORTCUTS[0].rows).toEqual(DEMANDA_DE_SERVICIOS.slice(0, 3));
   const listed = new Map(MENU.flatMap((h) => h.rows).map((r) => [r.key, r.type]));
   for (const s of CATEGORY_SHORTCUTS) { expect(s.rows, s.id).toHaveLength(3); for (const key of s.rows) expect(["place", "service"], key).toContain(listed.get(key)); }
 });

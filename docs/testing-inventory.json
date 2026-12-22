@@ -96556,63 +96556,63 @@
       "file": "tests/e2e/group-tree-unit.spec.ts",
       "cases": [
         {
-          "line": 39,
+          "line": 40,
           "title": "\"the 21 headings of Yelp, each once, all shown even when empty\""
         },
         {
-          "line": 48,
+          "line": 49,
           "title": "\"the headings follow the order of Yelp's «All Categories», and the short lists open real rows\""
         },
         {
-          "line": 54,
+          "line": 56,
           "title": "\"every live service id has its place exactly once; duplicates resolve to their live id\""
         },
         {
-          "line": 64,
+          "line": 66,
           "title": "\"every section, place subcategory and kind has its place; every address resolves and is listed once\""
         },
         {
-          "line": 79,
+          "line": 81,
           "title": "\"everything is reachable from the menu: every visible service, every section that is on\""
         },
         {
-          "line": 96,
+          "line": 98,
           "title": "\"one row per intent: no two rows are the same Yelp category\""
         },
         {
-          "line": 101,
+          "line": 103,
           "title": "\"a merged row keeps every service reachable: its page lists the professionals of each one next to the businesses\""
         },
         {
-          "line": 120,
+          "line": 122,
           "title": "\"a child takes its parent's level when the parent is hidden\""
         },
         {
-          "line": 126,
+          "line": 128,
           "title": "\"Yelp parents: a sample of each kind\""
         },
         {
-          "line": 131,
+          "line": 133,
           "title": "\"an admin category outside the tree is never lost: the heading of its database group\""
         },
         {
-          "line": 141,
+          "line": 143,
           "title": "\"service pickers: the same headings, names and order, nothing dropped\""
         },
         {
-          "line": 154,
+          "line": 156,
           "title": "\"names: one per section, none repeated, both languages\""
         },
         {
-          "line": 165,
+          "line": 167,
           "title": "\"the drawn menu, the page titles and the suggestions use the same names and addresses\""
         },
         {
-          "line": 177,
+          "line": 179,
           "title": "\"«Ver todo» of a heading searches its services only\""
         },
         {
-          "line": 185,
+          "line": 187,
           "title": "\"docs/categorias.md is the current tree (node scripts/directory/categorias-doc.mjs)\""
         }
       ]

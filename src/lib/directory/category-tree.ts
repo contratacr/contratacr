@@ -437,9 +437,9 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
 export const HOME_FIRST_HEADINGS = 11;
 
 /** Short lists over the headings in «Más categorías», like Yelp's «More Categories» (owner's screenshots, 2026-12-22): rows
- * of the tree by key, in this order (we have no Handyman category: Plomería is in its place). A row that is off (its section is closed) is left out. */
+ * of the tree by key, in this order («Popular» = the three services most searched on ContrataCR, the head of DEMANDA_DE_SERVICIOS, not Yelp's). A row that is off (its section is closed) is left out. */
 export const CATEGORY_SHORTCUTS: readonly { id: string; es: string; en: string; rows: readonly string[] }[] = [
-  { id: "popular", es: "Popular", en: "Popular", rows: ["contabilidad", "plomeria", "electricidad"] },
+  { id: "popular", es: "Popular", en: "Popular", rows: ["electricidad", "reparacion_electrodomesticos", "pintura"] },
   { id: "bebidas", es: "Bebidas y antojos", en: "Snacks & drinks", rows: ["p-cafes:cafeterias", "p-cafes:bares", "p-cafes:postres"] },
   { id: "spas", es: "Spas y salones", en: "Spas & salons", rows: ["p-belleza", "p-belleza-massage", "spa"] },
   { id: "carro", es: "Servicios para el carro", en: "Auto services", rows: ["p-lavacar", "p-talleres", "p-gasolineras"] },
