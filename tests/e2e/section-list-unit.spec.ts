@@ -1,5 +1,5 @@
 import { expect, test } from "playwright/test";
-import { sectionList } from "../../src/lib/directory/section-list";
+import { mainTradeFirst, sectionList } from "../../src/lib/directory/section-list";
 
 // One list per category (owner 2026-12-22): reviewed first, then the ones with their profile in ContrataCR, then the rest.
 const place = (id: string, count = 0, average: number | null = null, verificationLevel = "none") => ({ id, rating: { count, average }, verificationLevel });
@@ -16,4 +16,8 @@ test("another order leaves the places as asked and closes with the accounts", ()
 test("nobody is lost when one side is empty", () => {
   expect(ids(sectionList([], [account("x"), account("y", 2, 4)]))).toEqual(["y", "x"]);
   expect(ids(sectionList([place("a")], []))).toEqual(["a"]);
+});
+test("whoever has the category as main trade goes before whoever only adds it", () => {
+  const list = mainTradeFirst([{ id: "garden", trade: "jardineria" }, { id: "wash-a", trade: "lavacar" }, { id: "wash-b", trade: "lavacar" }], (a) => a.trade === "lavacar");
+  expect(list.map((a) => a.id)).toEqual(["wash-a", "wash-b", "garden"]);
 });

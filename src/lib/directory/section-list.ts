@@ -29,3 +29,9 @@ export function sectionList<P extends PlaceLike, A extends AccountLike>(places: 
   list.splice(at < 0 ? list.length : at, 0, ...close(accounts.filter((a) => !reviews(a))));
   return list;
 }
+
+/** The accounts whose MAIN trade is this category before the ones that only add it to another one (a gardener who also washes
+ * cars, in Lavacar; owner 2026-12-22). The order inside each half does not change. */
+export function mainTradeFirst<A>(accounts: readonly A[], isMain: (a: A) => boolean): A[] {
+  return [...accounts.filter(isMain), ...accounts.filter((a) => !isMain(a))];
+}

@@ -9,6 +9,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { confirmedLegacyLinks } from "./legacy-links-server";
 import { DIRECTORY_READ_DEADLINE_MS } from "./read-deadline";
+import { mainTradeFirst } from "./section-list";
 import { withoutDuplicatePros } from "./section-merge";
 import type { PlaceSearchItem } from "./search-schemas";
 import { businessIdsForView } from "./service-business-sections";
@@ -41,7 +42,7 @@ export async function loadSectionAccounts(section: string, values: Record<string
     // A trade counts wherever the person lists it; a business type only as the main category.
     const own = !services.length ? pros.filter(main) : pros.filter((p) => main(p) || (p.professions ?? []).some((id) => services.includes(id)));
     const linked = await confirmedLegacyLinks(own.map((p) => p.id));
-    return own.filter((p) => !linked.has(p.id));
+    return mainTradeFirst(own.filter((p) => !linked.has(p.id)), (p) => main(p) || services.includes(canonicalServiceId(p.categoryId)));
   })();
   // Too slow or failed: the page goes on without the block and is marked as degraded, so that copy is never cached.
   return Promise.race([
