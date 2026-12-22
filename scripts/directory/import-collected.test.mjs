@@ -89,6 +89,9 @@ test('plan fills only empty fields and reports phone conflicts',()=>{
  assert.equal(planPlace(withHours,{...live(),hoursCount:2},review).fields.hours,undefined);
  assert.equal(planPlace(rec,{...live(),logoRows:1},review).images.some(i=>i.kind==='logo'),false);
  assert.equal(websiteOf({google:{website:'http://www.facebook.com/x'}}),null);
+ assert.equal(websiteOf({google:{website:'https://www.google.co.cr/search?q=hotel'}}),null);
+ assert.equal(websiteOf({google:{website:'https://x.cr/?a='+'b'.repeat(500)}}),null);
+ assert.equal(websiteOf({google:{website:'https://sites.google.com/view/x'}}),'https://sites.google.com/view/x');
  assert.equal(websiteOf({google:{website:'https://x.cr',websiteIsSocial:true}}),null);
  assert.ok(estimateDbBytes(p,live().place)>0);
 });

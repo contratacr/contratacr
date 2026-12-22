@@ -236,9 +236,11 @@ function reviewedImages(rec,review){
 
 // ── Plan per place ─────────────────────────────────────────────────────────────────────────────────────────
 const isSocial=u=>/(^|\.)(facebook\.com|fb\.com|instagram\.com|tiktok\.com|wa\.me|whatsapp\.com|linktr\.ee|x\.com|twitter\.com)$/i.test((()=>{try{return new URL(u).hostname;}catch{return '';}})());
+// Not the business's own site: search results, document shares and sign-in pages. dir_places also refuses more than 500 characters.
+const NOT_OWN_SITE=/(^|\.)(www\.google\.(com|co\.cr|[a-z]{2})|sharepoint\.com|microsoftonline\.com)$/i;
 export function websiteOf(rec){
  const w=rec.google?.website;if(!w||rec.google?.websiteIsSocial||isSocial(w))return null;
- try{const u=new URL(w);if(!/^https?:$/.test(u.protocol))return null;return u.href;}catch{return null;}
+ try{const u=new URL(w);if(!/^https?:$/.test(u.protocol)||NOT_OWN_SITE.test(u.hostname))return null;return u.href.length<=500?u.href:null;}catch{return null;}
 }
 const closedStatus=rec=>/cerrado permanentemente/i.test(rec.google?.status??'')||/cerrado permanentemente/i.test(rec.review?.note??'');
 /**
