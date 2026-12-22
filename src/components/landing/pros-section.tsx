@@ -66,10 +66,11 @@ export async function ProsSection() {
 function rowPhoto(r: MenuRow): { id: string; photo: string; place?: string; blur?: string } | null {
   if (r.type === "service") return categoryImageUrl(r.service) ? { id: r.service, photo: categoryImageUrl(r.service)! } : null;
   if (r.type !== "place") return null;
+  // A subcategory shows its own photo or none: never the one of the whole section (Ópticas had a vaccination photo).
   const filter = r.row.kind ?? r.row.cuisine;
-  const id = [r.row.link, filter ? `${r.section}:${filter}` : r.section].find((v) => v && sectionPhotoId(v));
-  const photo = id ? sectionPhotoId(id) : null;
-  return id && photo ? { id, photo, place: PLACE_SECTIONS.find((p) => p.section === r.section)?.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) } : null;
+  const id = r.row.link ?? (filter ? `${r.section}:${filter}` : r.section);
+  const photo = sectionPhotoId(id);
+  return photo ? { id, photo, place: PLACE_SECTIONS.find((p) => p.section === r.section)?.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) } : null;
 }
 
 /**

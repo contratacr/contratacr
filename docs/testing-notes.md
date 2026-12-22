@@ -3033,7 +3033,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Buscar una provincia sin categoría (`/profesionales/todos/san-jose`): primero los profesionales; después, en su propio bloque «Negocios», hasta 8 de la zona.
 - [ ] `/zona/san-jose` y `/zona/san-jose?canton=escazu` (existieron un día) llevan a esas búsquedas.
 - [ ] Portada, «Los mejor calificados»: una sola fila con los 10 mejores de toda la app, profesionales y negocios juntos (máximo 2 por categoría). Un negocio entra cuando tiene foto y reseñas suficientes.
-- [ ] Portada, «Explore nuestras categorías»: pestañas con cuatro fotos, con los nombres y el orden de los grupos de Yelp. Un grupo sin cuatro fotos distintas no tiene pestaña; está en «Ver todas las categorías».
+- [ ] Portada, «Explore nuestras categorías»: pestañas con cuatro fotos, con los nombres y el orden de los grupos de Yelp. Un grupo sin cuatro fotos distintas no tiene pestaña; está en «Ver todas las categorías». La primera es Restaurantes. La foto corresponde siempre a lo que dice la tarjeta.
 - [ ] Medios de comunicación, Organizaciones religiosas y Sabor local no salen en los menús hasta que tengan negocios (se ven 18 grupos).
 - [ ] Ficha de negocio: «Negocios similares» muestra hasta 10 del mismo tipo, del más cercano al más lejano. Un negocio sin ubicación no muestra ese bloque.
 - [ ] Sección filtrada por provincia (`/restaurantes?province=Alajuela`): desde la segunda visita abre en menos de 2 segundos.

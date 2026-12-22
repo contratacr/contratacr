@@ -35,17 +35,17 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "cafes:cafeterias": { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres» */,
-  // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
+  // Restaurant types (?cuisine= / ?soda=1). Photos of the home tabs (2026-12-22); the rest are icon only.
   "restaurantes:sodas": { photo: null, icon: ChefHat },
-  "restaurantes:pizza": { photo: null, icon: Pizza },
-  "restaurantes:pollo": { photo: null, icon: Drumstick },
-  "restaurantes:hamburguesas": { photo: null, icon: Hamburger },
-  "restaurantes:mariscos": { photo: null, icon: Fish },
-  "restaurantes:mexicana": { photo: null, icon: Flame },
+  "restaurantes:pizza": { photo: "1513104890138-7c749659a591", icon: Pizza },
+  "restaurantes:pollo": { photo: "1626645738196-c2a7c87a8f58", icon: Drumstick },
+  "restaurantes:hamburguesas": { photo: "1568901346375-23c9450c58cd", icon: Hamburger },
+  "restaurantes:mariscos": { photo: "1565680018434-b513d5e5fd47", icon: Fish },
+  "restaurantes:mexicana": { photo: "1565299585323-38d6b0865b47", icon: Flame },
   "restaurantes:china": { photo: null, icon: Soup },
   "restaurantes:italiana": { photo: null, icon: Wine },
-  "restaurantes:japonesa": { photo: null, icon: FishSymbol },
-  "restaurantes:carnes": { photo: null, icon: Ham },
+  "restaurantes:japonesa": { photo: "1579871494447-9811cf80d66c", icon: FishSymbol },
+  "restaurantes:carnes": { photo: "1600891964092-4316c288032e", icon: Ham },
   "restaurantes:sandwiches": { photo: null, icon: Sandwich },
   "restaurantes:asiatica": { photo: null, icon: CookingPot },
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
@@ -69,14 +69,14 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   lavacar: { photo: "1704796141009-5ed5cc8ca5f3", icon: Droplets },
   atracciones: { photo: "1705351978871-2b3316c25e6d", icon: Mountain },
   tiendas: { photo: "1441984904996-e0b6ba687e04", icon: ShoppingBag },
-  // Store categories (?kind=, existing attributes.kind values). Icon only.
+  // Store categories (?kind=, existing attributes.kind values).
   "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
-  "tiendas:tecnologia": { photo: null, icon: Smartphone },
+  "tiendas:tecnologia": { photo: "1511707171634-5f897ff02aa9", icon: Smartphone },
   "tiendas:hogar": { photo: null, icon: Lamp }, // 2026-12-11: the sofa is the service «Muebles», the next row
   "tiendas:deportes": { photo: null, icon: Volleyball },
-  "tiendas:libros": { photo: null, icon: Library },
+  "tiendas:libros": { photo: "1507842217343-583bb7270b66", icon: Library },
   "tiendas:regalos": { photo: null, icon: Gift },
-  "tiendas:floristerias": { photo: null, icon: Flower },
+  "tiendas:floristerias": { photo: "1487530811176-3780de880c2d", icon: Flower },
   "tiendas:departamentos": { photo: null, icon: ShoppingBasket },
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
   "mercados-y-carnicerias": { photo: "1757609907613-57c5ad21f12a", icon: Beef },
