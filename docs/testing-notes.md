@@ -72,6 +72,14 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Los íconos van en el círculo "mejorado" de producción, el de la fila Profesionales · Negocios · Solicitudes · Promociones · Empleos: degradado celeste suave `.ccr-caja-icono` con dibujo azul marino; el elegido, degradado azul con dibujo blanco. Cambia el tamaño, nunca el dibujo.
 - [ ] `node scripts/verify-section-visuals.mjs` pasa: sin URLs de Unsplash ni mapas de íconos por pantalla, y ningún nombre con dos fotos o dos íconos.
 
+## Mi panel inmediato, pasos del perfil y flechas (2026-12-22)
+- [ ] Tocar el nombre en el menú abre Mi panel al instante con nombre, foto y filas; solo la franja «Le faltan N pasos» puede llegar después. Nada cambia de lugar. Un profesional nunca ve «Ofrecer mis servicios», ni un instante.
+- [ ] Complete su perfil: esenciales = foto, servicios, ubicación, contacto, información del servicio (una sola ventana: descripción, precio, desde cuándo), descripción, fotos de trabajos, reseñas. Opcionales = verificación, horario, imagen del servicio, enlaces, credencial, formación. Quitado: idiomas y los tres pasos sueltos del servicio.
+- [ ] Cada paso abierto desde la lista vuelve a la lista: con la flecha, con el gesto o el botón atrás del teléfono, y al cerrar la ventana del servicio (completion-steps-return.spec.ts).
+- [ ] La flecha de Publicar empleo, Publicar promoción, Guías y Nueva cotización vuelve a la pantalla de la que se vino. Abiertas por enlace directo van a su lista.
+- [ ] Publicar empleo y Publicar promoción muestran su título y su flecha apenas se tocan.
+- Prueba vencida: native-edge-back.spec.ts («service picker») busca un campo del formulario viejo de solicitudes.
+
 ## 0. Servicios primero (decisión del dueño, 2026-12-02, corregida el mismo día)
 
 ContrataCR es "busco quién me haga este trabajo". Todo lo que agregó el directorio (restaurantes, parqueos, farmacias, gasolineras, hospedaje, tiendas...) vive como CATEGORÍAS dentro de la única sección Servicios (`/servicios`). No hay sección ni menú aparte de "Negocios y lugares". Esta sección REEMPLAZA lo que digan §1 a §4 cuando se contradigan.

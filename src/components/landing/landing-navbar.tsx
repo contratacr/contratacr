@@ -1,4 +1,5 @@
 "use client";
+import { guardarCapacidad, leerCapacidadGuardada, type CapacidadGuardada } from "@/lib/account-capability";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
@@ -590,24 +591,6 @@ function contextoDeDirectorioDesdeUrl(pathname: string | null | undefined, param
 /** A search with no place means the whole country: the sheet shows it instead of an empty field. */
 const TODO_EL_PAIS = "Costa Rica";
 
-type CapacidadGuardada = { userId: string; role: string | null; hasProfessionalProfile: boolean; capabilityKnown: boolean; businessName: string };
-const CLAVE_CAPACIDAD = "ccr:capacidad-cuenta:";
-
-function leerCapacidadGuardada(userId: string): CapacidadGuardada | null {
-  try {
-    const crudo = window.localStorage.getItem(CLAVE_CAPACIDAD + userId);
-    if (!crudo) return null;
-    const dato = JSON.parse(crudo) as CapacidadGuardada;
-    return dato?.userId === userId ? dato : null;
-  } catch {
-    return null;
-  }
-}
-
-function guardarCapacidad(capacidad: CapacidadGuardada) {
-  try { window.localStorage.setItem(CLAVE_CAPACIDAD + capacidad.userId, JSON.stringify(capacidad)); } catch { /* sin almacenamiento */ }
-}
-
 // Se enciende la primera vez que un encabezado termina de hidratar (ver
 // `hydrated` en LandingNavbar).
 let encabezadoYaHidratado = false;
@@ -1125,7 +1108,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       // se precarga la búsqueda en cada pantalla. En la web sí se entra a ella.
       if (!nativeApp) precargarUnaVez(router, "/profesionales");
       if (user && !pathname.startsWith("/dashboard/profesional")) {
-        precargarUnaVez(router, primaryPanelHref);
+        precargarUnaVez(router, primaryPanelHref, true);
+        precargarUnaVez(router, "/mensajes", true);
         prefetchDashboardBootstrap(user.id);
       }
     }, nativeApp ? 0 : 120);
@@ -1134,8 +1118,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   useEffect(() => {
     if (authRoute || !nativeApp || !user) return;
-    precargarUnaVez(router, "/mensajes");
-    precargarUnaVez(router, primaryPanelHref);
+    precargarUnaVez(router, "/mensajes", true);
+    precargarUnaVez(router, primaryPanelHref, true);
     prefetchDashboardBootstrap(user.id);
     void prefetchConversations();
   }, [authRoute, nativeApp, primaryPanelHref, router, user]);

@@ -117,7 +117,7 @@ test("completion steps open their target without painting the profile menu", asy
       expect(frames.every(Boolean), `No intermediate profile menu for ${field}`).toBe(true);
       await expectNoHorizontalOverflow(page);
     }
-    for (const field of ["servicePrice", "serviceDescription", "serviceExperience"]) {
+    for (const field of ["serviceInfo", "serviceImage"]) {
       await gotoOK(page, "/dashboard/profesional?tab=completion");
       await page.evaluate(() => {
         const state = { stopped: false, frames: [] as boolean[] };

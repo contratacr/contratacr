@@ -68,6 +68,8 @@ interface ServicesEditorProps {
   onSaved?: (intent?: "section" | "internal") => void;
   focusField?: string | null;
   focusKey?: number;
+  /** The window opened by a pending step was closed without saving. */
+  onFocusClosed?: () => void;
 }
 
 function genId() {
@@ -191,6 +193,7 @@ export function ServicesEditor({
   onSaved,
   focusField,
   focusKey,
+  onFocusClosed,
 }: ServicesEditorProps) {
   const locale = useLocale();
   const requestParams = useSearchParams();
@@ -532,6 +535,7 @@ export function ServicesEditor({
     setForm(EMPTY_FORM);
     setFormError(null);
     setPendingNewCategory(null);
+    if (focusField?.startsWith("service")) onFocusClosed?.();
   }
 
   function cancelForm() {
@@ -1050,7 +1054,7 @@ export function ServicesEditor({
       {/* ── Service picker (same catalog for add + change) ─────────────── */}
       {pickerMode && (
         <Modal
-          onClose={closePicker}
+          onClose={() => { closePicker(); if (focusField?.startsWith("service")) onFocusClosed?.(); }}
           // La barra de arriba dice en qué nivel estás, como en la app: dentro de
           // una categoría el título es la categoría y la flecha sube al listado;
           // en el listado, la flecha vuelve al formulario del servicio (al agregar

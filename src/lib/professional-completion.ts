@@ -6,6 +6,8 @@ type ProRecord = Record<string, unknown>;
 
 export type CompletionItem = {
   key: string;
+  /** The exact part to open, when the step covers several (defaults to the key). */
+  field?: string;
   done: boolean;
   tab: string;
   optional?: boolean;
@@ -83,9 +85,6 @@ export function computeCompletion(pro: ProRecord): {
   );
   const links = socialLinks(pro.social_links);
   const hasPublicLinks = hasAnyText(links.website, links.instagram, links.facebook, links.tiktok, links.linkedin);
-  // An empty legacy value means the platform default: Spanish.
-  const hasLanguages = !Array.isArray(pro.languages) || pro.languages.length === 0 ||
-    pro.languages.some((language) => hasText(language));
   const hasEducation = hasLen(pro.certifications) || hasLen(firstObject(pro.cv_profile).education);
   const hasPortfolio =
     countCases(
@@ -101,28 +100,28 @@ export function computeCompletion(pro: ProRecord): {
     hasText(service.professionalCredentialNumber)
   );
   const hasVerification = pro.verification_status === "verified";
-  // Core steps in IMPACT order: what most affects getting hired goes first.
+  // The list (owner 2026-12-22): few steps, in the order a customer decides. Description, price and «since when» of a service live
+  // in ONE window, so they are one step that opens at the part still missing. Photos of finished jobs are essential. Reviews go
+  // last: they are asked for once the profile is worth sending. Languages are not a step: Spanish is already there.
+  const serviceInfoField = !hasServicePrice ? "servicePrice" : !hasServiceDescription ? "serviceDescription" : "serviceExperience";
   const items: CompletionItem[] = [
     { key: "photo", done: hasProfilePhoto, tab: "profile" },
-    { key: "whatsapp", done: hasText(pro.whatsapp), tab: "profile" },
     { key: "services", done: hasSelectedServices, tab: "services" },
-    { key: "reviews", done: hasReviews, tab: "reviews" },
-    { key: "servicePrice", done: hasServicePrice, tab: "services" },
-    { key: "serviceDescription", done: hasServiceDescription, tab: "services" },
-    { key: "serviceExperience", done: hasServiceExperience, tab: "services" },
     { key: "location", done: hasLocation, tab: "profile" },
+    { key: "whatsapp", done: hasText(pro.whatsapp), tab: "profile" },
+    { key: "serviceInfo", field: serviceInfoField, done: hasServicePrice && hasServiceDescription && hasServiceExperience, tab: "services" },
     { key: "bio", done: hasBio, tab: "profile" },
-    // One more step like the others, not a card of its own (owner 2026-12-11). `undefined` = the row has no hours column.
-    { key: "hours", done: pro.work_hours !== null, tab: "profile" },
-    { key: "languages", done: hasLanguages, tab: "profile", optional: true },
-    { key: "publicLinks", done: hasPublicLinks, tab: "profile", optional: true },
-    { key: "education", done: hasEducation, tab: "profile", optional: true },
+    { key: "portfolio", done: hasPortfolio, tab: "photos" },
+    { key: "reviews", done: hasReviews, tab: "reviews" },
     { key: "verification", done: hasVerification, tab: "profile", optional: true },
+    // `undefined` = the row has no hours column.
+    { key: "hours", done: pro.work_hours !== null, tab: "profile", optional: true },
     { key: "serviceImage", done: hasServiceImage, tab: "services", optional: true },
+    { key: "publicLinks", done: hasPublicLinks, tab: "profile", optional: true },
     ...(credentialServices.length > 0
       ? [{ key: "serviceCredential", done: hasServiceCredential, tab: "services", optional: true }]
       : []),
-    { key: "portfolio", done: hasPortfolio, tab: "photos", optional: true },
+    { key: "education", done: hasEducation, tab: "profile", optional: true },
   ];
 
   const coreItems = items.filter((item) => !item.optional);

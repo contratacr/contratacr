@@ -7,7 +7,7 @@ import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 import "@/lib/popstate-first";
 import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { esSeccionPrincipal } from "@/lib/secciones-principales";
-import { anotarCambioDeRuta, anotarPosicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { anotarCambioDeRuta, anotarPosicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 
 // Volver o avanzar con el historial (flecha del navegador, gesto de iOS o una
 // flecha de la app que vuelve a la pantalla anterior) repone la altura en vez
@@ -36,7 +36,8 @@ if (typeof window !== "undefined") {
     if (enlace.hasAttribute("data-volver-directo")) return;
     const esVolver = !!enlace.querySelector("svg.lucide-arrow-left, svg.lucide-chevron-left") || /^(volver|back)/i.test(enlace.getAttribute("aria-label") ?? "");
     if (!esVolver) return;
-    if (volverSiEsLaAnterior(enlace.pathname + enlace.search)) {
+    const deCabecera = enlace.hasAttribute("data-native-back") || enlace.hasAttribute("data-manager-back");
+    if (volverSiEsLaAnterior(enlace.pathname + enlace.search) || (deCabecera && volverPorFlechaDeCabecera())) {
       evento.preventDefault();
       evento.stopImmediatePropagation();
     }

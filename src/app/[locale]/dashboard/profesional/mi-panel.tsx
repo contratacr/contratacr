@@ -12,6 +12,7 @@ import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { anotarLlegadaAlPanel, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
+import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
 import { ProSectionLoading } from "@/components/pro/pro-section-loading";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
@@ -600,7 +601,7 @@ const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/compone
 const cargarCotizaciones = () => loadQuotesModule().then((m) => m.cargarCotizaciones());
 
 export default function DashboardPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, accountName, avatarUrl: accountAvatar } = useAuth();
   useEffect(()=>{setProNavigationAccount(user?.id??null);return()=>setProNavigationAccount(null);},[user?.id]);
   const {enabled:proEnabled,ready:proAccessReady,error:proAccessError,retry:retryProAccess}=useLocalProAccess(user?.id);
   const simpleCopy=useTranslations("ProSimple");
@@ -624,6 +625,8 @@ export default function DashboardPage() {
   const guiasAbiertas = guiasAbiertasManualmente || guiasPorDireccion;
   function cerrarGuias() {
     setGuiasAbiertas(false);
+    // Opened by a link from another screen: closing it returns there.
+    if (guiasPorDireccion && volverAlOrigenDelPanel()) return;
     if (guiasPorDireccion) {
       const params = new URLSearchParams(searchParams.toString());
       params.set("tab", "home");
@@ -833,7 +836,12 @@ export default function DashboardPage() {
     legacyVerificationTab && esProfesional ? "offer" : requestedOfferOnlyTab && esProfesional ? "offer" : requestedTab && USE_ONLY.has(requestedTab) ? "use" : urlModeParam;
   // Un solo panel: la cuenta profesional SIEMPRE ve el suyo. ?mode=use sigue
   // llegando en enlaces viejos y avisos ya enviados; se acepta y se ignora.
-  const mode: Mode = esProfesional ? "offer" : "use";
+  // INSTANT PANEL (owner 2026-12-22: «que entre inmediatamente»). The list of Mi panel does not depend on the database: with the
+  // session known (name, photo, professional or not) it paints at once, and only the strip of pending steps waits for the record.
+  // It decides nothing about permissions: a section opened meanwhile still waits for the real record.
+  const panelAlInstante = !authLoading && !!user && !proLoadError && !pro && canOffer(user) && preferMobileMenuDefault
+    && (visibleRequestedTab === null || visibleRequestedTab === "home") && noProTries === 0;
+  const mode: Mode = esProfesional || panelAlInstante ? "offer" : "use";
   // Citas salieron del menú: el panel abre en lo que sí se usa —Oportunidades
   // para el profesional, Mis proyectos para el cliente.
   // En computadora no existe «Inicio»: la portada del panel ES el menú de la
@@ -1513,6 +1521,43 @@ export default function DashboardPage() {
     scrollDashboardToPageTop();
   }
 
+  // A step opened from «Complete su perfil» marks its history entry: the list is right behind it, so the arrow, the phone's
+  // back gesture and closing the step all step back to it instead of stopping at Mi perfil or Servicios (owner 2026-12-22).
+  function markStepFromChecklist() {
+    if (activeTab !== "completion") return;
+    window.history.replaceState({ ...(window.history.state ?? {}), ccrDesdePasos: true }, "", window.location.href);
+  }
+  /** Steps back in the history to the list the step was opened from; false when this entry was not opened from it. */
+  function stepBackToChecklist(): boolean {
+    const state = window.history.state;
+    // The unsaved-changes notice owns the history while its entry is on top.
+    if (!state?.ccrDesdePasos || state.ccrUnsavedGuard) return false;
+    if (state.ccrPasoInterno) {
+      const { ccrPasoInterno: _token, ...rest } = state;
+      void _token;
+      window.history.replaceState(rest, "", window.location.href);
+    }
+    flushSync(() => {
+      setPendingPanelTab({ from: rawRequestedTab, tab: "completion" });
+      setMobileProfileSectionTitle(null);
+      setProfileFocus(null);
+      setServiceFocus(null);
+      clearCompletionFlow();
+      setMode("offer");
+    });
+    let left = 4;
+    const again = () => {
+      left -= 1;
+      if (left <= 0 || !window.history.state?.ccrDesdePasos) { window.removeEventListener("popstate", again); return; }
+      window.history.back();
+    };
+    window.addEventListener("popstate", again);
+    window.history.back();
+    scrollDashboardToPageTop();
+    return true;
+  }
+  useEffect(() => { stepBackRef.current = stepBackToChecklist; });
+
   function openCompletionTarget(tab: string, field?: string, { track = true }: { track?: boolean } = {}) {
     if (track) {
       const completionField = field ?? tab;
@@ -1521,6 +1566,7 @@ export default function DashboardPage() {
     }
     if (tab === "verificacion" || field === "verification") {
       openProfileVerification();
+      if (track) markStepFromChecklist();
       return;
     }
     if (tab === "profile") {
@@ -1528,6 +1574,7 @@ export default function DashboardPage() {
       setMobilePanelOpen(false);
       if (field) flushSync(() => setProfileFocus({ field, key: nextFocusKey() }));
       if(proEnabled)pushProPath(`${window.location.pathname}?tab=profile&mode=offer`);else window.history.pushState(null, "", `${window.location.pathname}?tab=profile&mode=offer`);
+      if (track) markStepFromChecklist();
       scrollDashboardToPageTop();
       return;
     }
@@ -1535,6 +1582,7 @@ export default function DashboardPage() {
       flushSync(() => setServiceFocus({ field, key: nextFocusKey() }));
     }
     setTab(tab as Tab, true);
+    if (track) markStepFromChecklist();
     if (field && tab === "services") {
       return;
     }
@@ -1548,6 +1596,7 @@ export default function DashboardPage() {
   }
 
   function goToCompletionChecklist({ clearFlow = true }: { clearFlow?: boolean } = {}) {
+    if (clearFlow && stepBackToChecklist()) return;
     const checklistUrl = typeof window !== "undefined" ? `${window.location.pathname}?tab=completion&mode=offer` : "";
     // Leaving a phone step (Datos básicos…) by the arrow: the step left a history sentinel (pasoInternoAbierto) and,
     // closing, its cleanup calls history.back() to remove it. Pushing the checklist on top made that back() land on
@@ -1694,6 +1743,7 @@ export default function DashboardPage() {
     ? t("panelHeading")
     : (supportThreadTitle ?? mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab)));
   const sectionBackRef = useRef<(() => void) | null>(null);
+  const stepBackRef = useRef<(() => boolean) | null>(null);
   // EL GESTO DE VOLVER (deslizar en iOS, el botón físico de Android, el atrás
   // del navegador) usa el HISTORIAL, que no sabe nada de los pasos que se abren
   // DENTRO de una pestaña. Desde «Datos básicos» el gesto saltaba dos pantallas
@@ -1726,6 +1776,8 @@ export default function DashboardPage() {
       // Ni cuando ese aviso está RETIRANDO su centinela porque ya no hay
       // cambios: es limpieza del historial, no alguien queriendo volver.
       if ((window as unknown as { __ccrRetirandoCentinela?: boolean }).__ccrRetirandoCentinela) return;
+      // A profile step opened from the list of pending steps: the gesture goes to that list, like the arrow.
+      if (activeTab === "profile" && stepBackRef.current?.()) return;
       window.dispatchEvent(new Event(cierre));
     }
     window.addEventListener("popstate", alVolver);
@@ -1771,12 +1823,12 @@ export default function DashboardPage() {
   // route behind the loading guard while fetchPro retries, then the effect
   // below sends the account straight to professional registration.
   const professionalRecordResolving = providerRecordPending;
-  const panelCargando = authLoading || loading || !user || professionalRecordResolving;
+  const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
   const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
   const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />;
   if (isSigningOut()) return null;
-  if (panelCargando) {
+  if (panelCargando || !user) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
         en el servidor y romper la hidratación rehacía toda la página. */}
       {esqueletoDelPanel}</>;
@@ -1790,10 +1842,11 @@ export default function DashboardPage() {
       : typeof user.user_metadata?.cedula === "string"
         ? user.user_metadata.cedula.trim()
         : null;
-  const businessName = typeof pro?.business_name === "string" ? pro.business_name.trim() : "";
+  const businessName = typeof pro?.business_name === "string" ? pro.business_name.trim() : panelAlInstante ? leerCapacidadGuardada(user.id)?.businessName?.trim() ?? "" : "";
   const personalDisplayName =
     profile?.full_name ||
     proProfile?.full_name ||
+    (panelAlInstante ? accountName : null) ||
     (user.user_metadata?.full_name as string) ||
     user.email?.split("@")[0] ||
     "";
@@ -1804,7 +1857,7 @@ export default function DashboardPage() {
   const mobileHeaderName = mode === "offer"
     ? getProfessionalDisplayName(personalDisplayName, businessName).primaryMobile
     : formatPersonDisplayName(personalDisplayName, "mobile");
-  const headerAvatar = profile?.avatar_url || proProfile?.avatar_url || null;
+  const headerAvatar = profile?.avatar_url || proProfile?.avatar_url || (panelAlInstante ? accountAvatar : null) || null;
   const proForCompletion = pro && headerAvatar && !proProfile?.avatar_url
     ? { ...pro, profiles: { ...(proProfile ?? {}), avatar_url: headerAvatar } }
     : pro;
@@ -2080,7 +2133,7 @@ export default function DashboardPage() {
    * en el menú hamburguesa, y entonces esta fila es la única puerta visible.
    */
   function ofrecerServiciosCard() {
-    if (esProfesional) return null;
+    if (esProfesional || panelAlInstante) return null;
     return (
       <Link
         href="/registro/profesional"
@@ -2313,6 +2366,19 @@ export default function DashboardPage() {
                   >
                     {pc("share")}
                   </button>
+                </div>
+              )}
+              {panelAlInstante && (
+                <div data-panel-instant aria-busy="true" className="w-full sm:hidden">
+                  <div className="mt-1 grid w-full grid-cols-2 gap-2">
+                    {[pc("viewProfile"), pc("share")].map((label) => (
+                      <span key={label} aria-disabled="true" className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[13px] font-bold text-[#162543]">{label}</span>
+                    ))}
+                  </div>
+                  <div className="mt-6 border-t border-[#eef2f6] pt-3">
+                    <span className="block h-1.5 rounded-full bg-[#edf4f8]" />
+                    <span className="mt-1.5 block h-4" />
+                  </div>
                 </div>
               )}
               {showProfileCompletion && proForCompletion && (
@@ -2621,6 +2687,7 @@ export default function DashboardPage() {
                             onSaved={(intent) => handleSaved(intent ?? "section")}
                             focusField={serviceFocus?.field ?? null}
                             focusKey={serviceFocus?.key}
+                            onFocusClosed={() => { if (hasActiveCompletionFlow()) goToCompletionChecklist(); }}
                           />
                         )}
                         {activeTab === "photos" && pro && (

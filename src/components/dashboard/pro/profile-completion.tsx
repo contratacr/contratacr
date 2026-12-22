@@ -17,11 +17,9 @@ const STEP_HINTS: Record<string, string> = {
   photo: "photoBenefit",
   whatsapp: "whatsappBenefit",
   services: "servicesBenefit",
-  // Una ayuda propia por paso: las tres repetían «Agrega precio y experiencia».
   reviews: "reviewsBenefit",
-  servicePrice: "servicePriceBenefit",
-  serviceDescription: "serviceDescriptionBenefit",
-  serviceExperience: "serviceExperienceBenefit",
+  serviceInfo: "serviceInfoBenefit",
+  portfolio: "portfolioBenefit",
   location: "locationBenefit",
   bio: "bioBenefit",
   hours: "hoursBenefit",
@@ -52,7 +50,7 @@ export function ProfileCompletion({
     : null;
   const irAlPaso = (item: CompletionItem) => {
     if (item.key === "reviews" && enlaceResenas) window.open(enlaceResenas, "_blank", "noopener,noreferrer");
-    else onGo(item.tab, item.key);
+    else onGo(item.tab, item.field ?? item.key);
   };
   const proId = typeof pro.id === "string" ? pro.id : "profile";
   const storageKey = `contratacr_completion_dismissed_${proId}`;

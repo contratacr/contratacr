@@ -42,7 +42,9 @@ function readStoredCache<T>(key: string): CacheEntry<T> | null {
       window.sessionStorage.removeItem(storageKey(key));
       return null;
     }
-    if (!key.startsWith(SESSION_KEY_PREFIX) && Date.now() - parsed.updatedAt > STORAGE_TTL_MS) {
+    // Mi panel's own record too: it paints from here and is always read again behind (mi-panel.tsx), so five minutes away
+    // from the panel must not bring its loading frame back (owner 2026-12-22).
+    if (!key.startsWith(SESSION_KEY_PREFIX) && !key.startsWith("dashboard:bootstrap:") && Date.now() - parsed.updatedAt > STORAGE_TTL_MS) {
       window.sessionStorage.removeItem(storageKey(key));
       return null;
     }

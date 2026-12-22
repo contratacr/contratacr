@@ -49,8 +49,8 @@ for (const locale of ['es', 'en'] as const) {
       });
       expect(panels.length).toBeGreaterThan(0);
       expect(panels.every(panel => panel === 'completion')).toBe(true);
-      const step = page.locator('[data-completion-step="servicePrice"]');
-      await expect(step).toContainText((locale === 'es' ? es : en).proPanel.completion.servicePriceBenefit);
+      const step = page.locator('[data-completion-step="serviceInfo"]');
+      await expect(step).toContainText((locale === 'es' ? es : en).proPanel.completion.serviceInfoBenefit);
       await step.click();
       const field = page.locator('[data-service-price-field]');
       await expect(field).toBeVisible();

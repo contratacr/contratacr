@@ -1,3 +1,5 @@
+import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
+
 /**
  * Precarga de rutas UNA vez por sesión (cada cinco minutos como mucho, lo que dura el armazón en el caché del
  * enrutador: `staleTimes.dynamic` en next.config.ts).
@@ -19,8 +21,12 @@ export function marcarPrecargada(ruta: string) {
   precargadas.set(ruta, Date.now());
 }
 
-export function precargarUnaVez(router: { prefetch: (href: string) => void }, ruta: string) {
+type Precargador = { prefetch: (href: string, options?: { kind: PrefetchKind }) => void };
+
+/** `completa`: the whole screen and its code, not only its frame. For Mi panel, which must open at once (owner 2026-12-22). */
+export function precargarUnaVez(router: Precargador, ruta: string, completa = false) {
   if (yaPrecargada(ruta)) return;
   precargadas.set(ruta, Date.now());
-  router.prefetch(ruta);
+  if (completa) router.prefetch(ruta, { kind: PrefetchKind.FULL });
+  else router.prefetch(ruta);
 }
