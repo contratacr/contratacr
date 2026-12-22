@@ -15,8 +15,8 @@ test("una búsqueda que nombra una sección de negocios lista solo negocios", as
     await expect(page.locator("[data-app-place-results] [data-place-row]").first()).toBeVisible();
     return;
   }
-  const lista = page.locator(".ccr-search-results-list").first();
-  await expect(lista.locator("[data-business-card]").first()).toBeVisible();
+  // Computers render two result lists (one per layout); the visible one carries the cards.
+  await expect(page.locator(".ccr-search-results-list [data-business-card]:visible").first()).toBeVisible();
   // Ningún profesional que solo coincide con el texto va debajo de los negocios: la lista de profesionales está vacía.
   const api = await page.request.get("/api/buscar/results?q=farmacias");
   if (api.ok()) expect((await api.json()).total).toBe(0);
