@@ -167,6 +167,8 @@ test('menú de categorías de la computadora: nunca los resultados anteriores', 
   const disparador = page.locator('[data-nav-categorias]').filter({ visible: true }).first();
   test.skip(!(await disparador.count()), 'Sin menú de categorías en este entorno.');
   await disparador.click();
+  // El primer encabezado (Restaurantes) solo tiene negocios: se pasa a uno con servicios.
+  await page.locator('[data-mega-menu] [data-mega-group="hogar"]').hover();
   const fila = page.locator('[data-mega-menu] a[href^="/profesionales/"]').filter({ visible: true }).first();
   await expect(fila).toBeVisible();
   const destino = await fila.getAttribute('href');
