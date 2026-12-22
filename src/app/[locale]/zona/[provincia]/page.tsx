@@ -14,7 +14,7 @@ import { PlaceCard } from "@/components/directory/place-card";
 import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/components/search/professional-card-loading";
 import { loadZoneBusinessMix } from "@/components/search/businesses-block";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
-import { getProvinceBySlugOrId, type Province } from "@/lib/data/cr-geography";
+import { getCantonBySlugOrId, getProvinceBySlugOrId, nombreDeLugar, type Canton, type Province } from "@/lib/data/cr-geography";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { cardData, resolveSearchResults } from "@/lib/search/query-core";
 import { redactContactEnListado } from "@/lib/contact/redact";
@@ -33,27 +33,41 @@ import { directorySectionHref, directorySectionLabel } from "@/lib/search/direct
  * Carga: la página pinta de inmediato su encabezado y un esqueleto por sección (las mismas filas de la búsqueda); cada
  * sección llega por su cuenta (Suspense), así una sección lenta no detiene a la otra. Ninguna sección cambia de alto
  * al llegar más que lo que ocupan sus filas reales.
+ *
+ * `?canton=<slug|id>` (2026-12-21): lo mismo para un cantón de la provincia (los cantones de «Busque por zona» de la
+ * portada). Un cantón que no es de la provincia se ignora (queda la provincia).
  */
 export const dynamic = "force-dynamic";
 
 const SHOWN = 6;
 
 type Params = Promise<{ locale: string; provincia: string }>;
+type Query = Promise<{ canton?: string | string[] }>;
 
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { locale, provincia } = await params;
+/** The zone of the URL: a province and, optionally, one of its cantons. */
+function zoneOf(provincia: string, canton: string | string[] | undefined) {
   const province = getProvinceBySlugOrId(decodeURIComponent(provincia).toLowerCase());
-  if (!province) return {};
-  const t = await getTranslations({ locale, namespace: "landing.zones" });
-  return { title: `${t("pageTitle", { province: province.name })} | ContrataCR`, description: t("pageDesc", { province: province.name }) };
+  if (!province) return null;
+  const cantonValue = Array.isArray(canton) ? canton[0] : canton;
+  const cantonFound = cantonValue ? getCantonBySlugOrId(province, cantonValue) : undefined;
+  return { province, canton: cantonFound, name: nombreDeLugar(cantonFound, province) };
 }
 
-export default async function ZonePage({ params }: { params: Params }) {
-  const { locale, provincia } = await params;
-  const province = getProvinceBySlugOrId(decodeURIComponent(provincia).toLowerCase());
-  if (!province) notFound();
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: Query }): Promise<Metadata> {
+  const [{ locale, provincia }, { canton }] = await Promise.all([params, searchParams]);
+  const zone = zoneOf(provincia, canton);
+  if (!zone) return {};
   const t = await getTranslations({ locale, namespace: "landing.zones" });
-  const title = t("pageTitle", { province: province.name });
+  return { title: `${t("pageTitle", { province: zone.name })} | ContrataCR`, description: t("pageDesc", { province: zone.name }) };
+}
+
+export default async function ZonePage({ params, searchParams }: { params: Params; searchParams: Query }) {
+  const [{ locale, provincia }, { canton: cantonParam }] = await Promise.all([params, searchParams]);
+  const zone = zoneOf(provincia, cantonParam);
+  if (!zone) notFound();
+  const { province, canton } = zone;
+  const t = await getTranslations({ locale, namespace: "landing.zones" });
+  const title = t("pageTitle", { province: zone.name });
   const sections = sitemapSections().map((s) => s.section as string);
 
   return (
@@ -61,21 +75,21 @@ export default async function ZonePage({ params }: { params: Params }) {
       <LandingNavbar seccionInicial={{ title }} />
       <SectionHeaderTitle title={title} fallbackHref="/" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
-      <main id="contenido" data-zone-page={province.id} className="mx-auto w-full max-w-3xl flex-1 pb-12 pt-4 lg:pt-8">
+      <main id="contenido" data-zone-page={province.id} data-zone-canton={canton?.id} className="mx-auto w-full max-w-3xl flex-1 pb-12 pt-4 lg:pt-8">
         <h1 className="hidden px-4 text-2xl font-extrabold text-[#1A2744] lg:block">{title}</h1>
 
         <section data-zone-section="pros" aria-labelledby="zona-profesionales" className="mt-2 lg:mt-6">
-          <h2 id="zona-profesionales" className="px-4 text-lg font-extrabold text-[#1A2744]">{t("prosIn", { province: province.name })}</h2>
+          <h2 id="zona-profesionales" className="px-4 text-lg font-extrabold text-[#1A2744]">{t("prosIn", { province: zone.name })}</h2>
           <Suspense fallback={<SectionSkeleton />}>
-            <ProsSection province={province} locale={locale} />
+            <ProsSection province={province} canton={canton} locale={locale} />
           </Suspense>
         </section>
 
         {sections.length > 0 && (
           <section data-zone-section="businesses" aria-labelledby="zona-negocios" className="mt-8 border-t-4 border-[#f6f8fb] pt-6 lg:border-t-0">
-            <h2 id="zona-negocios" className="px-4 text-lg font-extrabold text-[#1A2744]">{t("companiesIn", { province: province.name })}</h2>
+            <h2 id="zona-negocios" className="px-4 text-lg font-extrabold text-[#1A2744]">{t("companiesIn", { province: zone.name })}</h2>
             <Suspense fallback={<SectionSkeleton withCount={false} />}>
-              <BusinessesSection province={province} locale={locale} sections={sections} />
+              <BusinessesSection province={province} canton={canton} locale={locale} sections={sections} />
             </Suspense>
             {/* There is no single search of every business: the way to all of them is their categories, filtered by the province. */}
             <div className="px-4 pt-4">
@@ -83,7 +97,7 @@ export default async function ZonePage({ params }: { params: Params }) {
               <ul className="mt-2 flex flex-wrap gap-2">
                 {sections.map((section) => (
                   <li key={section}>
-                    <Link href={directorySectionHref(section, "", { provinceId: province.id })} className="inline-flex min-h-10 items-center rounded-full border border-[#d7e2ea] bg-white px-4 text-sm font-semibold text-[#1A2744] transition-colors hover:border-[#009FD9] hover:text-[#007fae]">
+                    <Link href={directorySectionHref(section, "", { provinceId: province.id, cantonId: canton?.id })} className="inline-flex min-h-10 items-center rounded-full border border-[#d7e2ea] bg-white px-4 text-sm font-semibold text-[#1A2744] transition-colors hover:border-[#009FD9] hover:text-[#007fae]">
                       {directorySectionLabel(section, locale)}
                     </Link>
                   </li>
@@ -114,18 +128,19 @@ function CountLine({ text }: { text: string }) {
   return <p className="h-5 px-4 pt-1 text-sm leading-5 text-[#526277]">{text}</p>;
 }
 
-async function ProsSection({ province, locale }: { province: Province; locale: string }) {
+async function ProsSection({ province, canton, locale }: { province: Province; canton?: Canton; locale: string }) {
+  const zoneName = nombreDeLugar(canton, province);
   const t = await getTranslations({ locale, namespace: "landing.zones" });
   const viewerPromise = createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
-  const [viewer, resolved] = await Promise.all([viewerPromise, resolveSearchResults({ provincia: province.id }).catch(() => null)]);
+  const [viewer, resolved] = await Promise.all([viewerPromise, resolveSearchResults({ provincia: province.id, ...(canton ? { canton: canton.id } : {}) }).catch(() => null)]);
   if (!resolved) return <LoadFailed className="justify-start px-4 py-8" />;
   const blocked = await perfilesBloqueadosPor(viewer?.id).catch(() => new Set<string>());
   const all = blocked.size ? resolved.ordered.filter((pro) => !blocked.has(String(pro.profileId ?? ""))) : resolved.ordered;
   const shown = all.slice(0, SHOWN);
   const viewerProfileId = viewer?.id;
-  const searchHref = rutaDeBusqueda({ provincia: province.id });
-  const searchedPlace = { provinceId: province.id, provinceName: province.name };
-  if (shown.length === 0) return <CountLine text={t("noProsYetIn", { province: province.name })} />;
+  const searchHref = rutaDeBusqueda({ provincia: province.id, ...(canton ? { canton: canton.id } : {}) });
+  const searchedPlace = { provinceId: province.id, provinceName: province.name, ...(canton ? { cantonId: canton.id, cantonName: canton.name } : {}) };
+  if (shown.length === 0) return <CountLine text={t("noProsYetIn", { province: zoneName })} />;
   return (
     <>
       <CountLine text={t("prosCount", { count: all.length })} />
@@ -141,7 +156,7 @@ async function ProsSection({ province, locale }: { province: Province; locale: s
                     viewerProfileId={viewerProfileId}
                     rank={i + 1}
                     searchedPlace={searchedPlace}
-                    searchReturnHref={`/zona/${province.slug}`}
+                    searchReturnHref={`/zona/${province.slug}${canton ? `?canton=${canton.slug ?? canton.id}` : ""}`}
                   />
                 </SaveableCard>
               </SearchCardContactBoundary>
@@ -154,8 +169,8 @@ async function ProsSection({ province, locale }: { province: Province; locale: s
   );
 }
 
-async function BusinessesSection({ province, locale, sections }: { province: Province; locale: string; sections: string[] }) {
-  const mix = await loadZoneBusinessMix(sections, locale, { provinceId: province.id });
+async function BusinessesSection({ province, canton, locale, sections }: { province: Province; canton?: Canton; locale: string; sections: string[] }) {
+  const mix = await loadZoneBusinessMix(sections, locale, { provinceId: province.id, cantonId: canton?.id });
   // null is a failed or late read (every province has businesses): not «0 negocios», the section links below stay.
   if (!mix) return <LoadFailed className="justify-start px-4 py-6" />;
   const shown = mix.items.slice(0, SHOWN);

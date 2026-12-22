@@ -360,7 +360,9 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
     const id = legacyBusinessCategory(pro.categoryId);
     return !!id && sectionCategories.has(id);
   };
-  const ordered = sectionCategories.size ? all.filter((pro) => !isBusiness(pro)) : all;
+  // Owner 2026-12-21: professionals and businesses are never one list. A search about a business section lists only the
+  // section (its places and these providers): the professionals that merely match the text are not shown with them.
+  const ordered = businessSection ? [] : all;
   const businessCandidates = sectionCategories.size ? all.filter(isBusiness) : [];
   const linked = await confirmedLegacyLinks(businessCandidates.map((pro) => pro.id));
   const businessPros = businessCandidates.filter((pro) => !linked.has(pro.id));

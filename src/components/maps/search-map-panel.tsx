@@ -512,7 +512,8 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const label = pro.kind === "business"
         ? (en ? `${titleName}, view page` : `${titleName}, ver ficha`)
         : (en ? `${titleName}, view profile` : `${titleName}, ver perfil`);
-      const el = roundPinEl({ label: num ? `${num}. ${label}` : label, glyph: glyphFor(pro), num, name: titleName, sub });
+      // Yelp (owner 2026-12-21): a place carries its list number; a professional/service the ContrataCR mark (the card keeps the number).
+      const el = roundPinEl({ label: num ? `${num}. ${label}` : label, glyph: glyphFor(pro), num, mark: pro.kind !== "business", name: titleName, sub });
       el.dataset.basez = String(zIndex);
       // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
       // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).

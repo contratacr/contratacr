@@ -42,7 +42,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
-import { loadCategoryBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
+import { matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery } from "@/lib/search/directory-search";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
@@ -274,11 +274,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const viewerProfileId = viewer?.id;
 
   const businessSection = resolvedSearch.businessSection;
-  // Businesses named by the search (e.g. "farmacias") are mixed into the SAME list and map (page 1 only):
-  // one business after every two professionals, never ordered by payment.
-  const mixLocation = { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng };
-  const mixSections = sitemapSections().map((s) => s.section);
-  const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
   // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
   // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
   const appEnglish = locale === "en";
@@ -294,14 +289,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     ...(sectionFilterForCategory(params.categoria) ?? {}),
   };
   const cargarMezcla = (pagina1: boolean) => {
-    // Owner 2026-12-03: a service category page lists professionals AND the businesses that offer that service together.
-    // A business section (a business category or a typed section) is one list instead (sectionEntries below).
-    const businessMixPromise = pagina1 && serviceCategory && !businessSection
-      ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
-      // «Ver todo en {provincia}»: only a zone, no service and no text → professionals and everyday businesses together.
-      : pagina1 && !serviceCategory && !businessSection && !params.q && selectedProvinceId && mixSections.length
-        ? loadZoneBusinessMix(mixSections, locale, mixLocation)
-        : Promise.resolve(null);
+    // Owner 2026-12-21: professionals and businesses are never mixed in one list. The service-category businesses
+    // (2026-12-03) and the zone businesses (2026-12-10) are no longer interleaved here: a zone has /zona/<provincia>
+    // with two separate blocks, and a business section is one list of places (sectionEntries below).
+    const businessMixPromise: Promise<BusinessMix | null> = Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
       ? Promise.race([

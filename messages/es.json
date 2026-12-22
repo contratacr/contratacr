@@ -3213,6 +3213,8 @@
     },
     "bestRated": {
       "title": "Los mejor calificados",
+      "prosTitle": "Profesionales mejor calificados",
+      "placesTitle": "Negocios mejor calificados",
       "review": "reseña",
       "reviews": "reseñas",
       "seeMore": "Ver más"

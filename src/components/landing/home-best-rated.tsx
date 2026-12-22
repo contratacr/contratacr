@@ -16,32 +16,41 @@ type Item = { key: string; kind: "pro" | "place"; group: string; href: string; n
 const SECTIONS = ["restaurantes", "cafes", "farmacias", "supermercados", "belleza", "talleres"];
 const MAX_ITEMS = 10;
 const MAX_PER_GROUP = 2;
+const MIN_ROW = 4;
 
 /** Best rated first: the average pulled toward 4.0 as if it had five more reviews, ties to more reviews. */
 const score = (i: Item) => (i.avg * i.count + 20) / (i.count + 5);
 
-function pick(pros: Item[], places: Item[], minRating: number, minCount: number): Item[] {
-  const sorted = (list: Item[]) => list.filter((i) => i.avg >= minRating && i.count >= minCount).sort((a, b) => score(b) - score(a) || b.count - a.count);
-  const queues = [sorted(pros), sorted(places)];
+/** The top of ONE kind (owner 2026-12-21: professionals and businesses are never one list); a category shown twice is skipped. */
+function pick(list: Item[], minRating: number, minCount: number): Item[] {
+  const sorted = list.filter((i) => i.avg >= minRating && i.count >= minCount).sort((a, b) => score(b) - score(a) || b.count - a.count);
   const used = new Map<string, number>();
   const out: Item[] = [];
-  // Alternate professional / business; a category already shown twice is skipped.
-  for (let turn = 0; out.length < MAX_ITEMS && queues.some((q) => q.length); turn++) {
-    const q = queues[turn % 2];
-    while (q.length) {
-      const next = q.shift()!;
-      if ((used.get(next.group) ?? 0) >= MAX_PER_GROUP) continue;
-      used.set(next.group, (used.get(next.group) ?? 0) + 1);
-      out.push(next);
-      break;
-    }
+  for (const next of sorted) {
+    if (out.length >= MAX_ITEMS) break;
+    if ((used.get(next.group) ?? 0) >= MAX_PER_GROUP) continue;
+    used.set(next.group, (used.get(next.group) ?? 0) + 1);
+    out.push(next);
   }
   return out;
 }
 
+/** Fewest reviews accepted only when needed: with few reviews in the whole app (prod 2026-12-12: 3 accounts with 3+),
+ * a row of 1-review accounts beats a hidden one. The score above still ranks more reviews first. */
+function pickRow(list: Item[]): Item[] {
+  const strict = pick(list, 4.5, 5);
+  if (strict.length >= MAX_ITEMS) return strict;
+  const three = pick(list, 4.5, 3);
+  const items = three.length >= 8 ? three : pick(list, 4.5, 1);
+  // A row of fewer than 4 is not shown (HomeBestRated).
+  return items.length >= MIN_ROW ? items : [];
+}
+
+type Rows = { pros: Item[]; places: Item[] };
+
 // Same list for every visitor: kept 30 minutes so the first paint already has its final content.
 const loadBestRated = cleanCache(
-  async (locale: string): Promise<Item[]> => {
+  async (locale: string): Promise<Rows> => {
     const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
     const [pros, ...places] = await Promise.all([
       Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-best-rated")]).catch(() => [] as ProfessionalCardData[]),
@@ -53,39 +62,47 @@ const loadBestRated = cleanCache(
     const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
       ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
       : []);
-    // Fewest reviews accepted only when needed: with few reviews in the whole app (prod 2026-12-12: 3 accounts with 3+),
-    // a section of 1-review accounts beats a hidden one. The score above still ranks more reviews first.
-    const strict = pick(proItems, placeItems, 4.5, 5);
-    if (strict.length >= 12) return strict;
-    const three = pick(proItems, placeItems, 4.5, 3);
-    const items = three.length >= 8 ? three : pick(proItems, placeItems, 4.5, 1);
+    const rows = { pros: pickRow(proItems), places: pickRow(placeItems) };
     // A slow search (2.5 s cut) returned [] and that short list stayed cached 30 minutes: the section vanished from
-    // the home (owner 2026-12-12). A short list is an error now, so it is not cached and the next visit tries again.
-    if (items.length < 4) throw new Error("home-best-rated: short list");
-    return items;
+    // the home (owner 2026-12-12). A missing row is an error now, so it is not cached and the next visit tries again
+    // (the page then shows the last good rows, or the one row it has).
+    if (!rows.pros.length || !rows.places.length) throw Object.assign(new Error("home-best-rated: short list"), { rows });
+    return rows;
   },
-  ["home-best-rated-v4"],
+  ["home-best-rated-v5"],
   { revalidate: 1800, tags: ["public-professionals"] },
 );
 
 /**
  * Directory on only: replaces the brands strip under the hero. A static row (ScrollRow, no drift or autoplay since 2026-12-21) of the
- * best-rated professionals and businesses, real photos only: swipe on phones, arrows on computers.
+ * best-rated professionals and businesses, real photos only: swipe on phones, arrows on computers. Owner 2026-12-21:
+ * never one mixed list: the professionals' row first, then the businesses' row.
  */
-const lastGood = new Map<string, Item[]>();
+const lastGood = new Map<string, Rows>();
 
 export async function HomeBestRated() {
   const locale = await getLocale();
   const t = await getTranslations("landing.bestRated");
   // A slow or failed load (the database busy with a bulk import, 2026-12-14) must not make the section disappear: keep the last
   // good list of this Worker instance and show it until a fresh one loads.
-  const items = await loadBestRated(locale).then((list) => { lastGood.set(locale, list); return list; }).catch(() => lastGood.get(locale) ?? ([] as Item[]));
-  if (items.length < 4) return null;
+  const rows = await loadBestRated(locale).then((r) => { lastGood.set(locale, r); return r; })
+    .catch((error: { rows?: Rows }) => lastGood.get(locale) ?? error?.rows ?? { pros: [], places: [] });
+  if (!rows.pros.length && !rows.places.length) return null;
   const tRow = await getTranslations("landing.topRated");
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-21 (prod review: the drift looked laggy): STATIC, no drift and no autoplay; swipe on phones, arrows on computers.
+  // Owner 2026-12-21 (later): professionals and businesses never in one list: two rows, professionals first.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow center title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+      {rows.pros.length > 0 && <BestRatedRow kind="pros" title={t("prosTitle")} items={rows.pros} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
+      {rows.places.length > 0 && <BestRatedRow kind="places" title={t("placesTitle")} items={rows.places} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
+    </section>
+  );
+}
+
+function BestRatedRow({ kind, title, items, reviewLabel, prevLabel, nextLabel }: { kind: "pros" | "places"; title: string; items: Item[]; reviewLabel: (count: number) => string; prevLabel: string; nextLabel: string }) {
+  return (
+    <div data-home-best-rated-row={kind} className={kind === "places" ? "mt-6" : undefined}>
+      <ScrollRow center title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{title}</h2>} prevLabel={prevLabel} nextLabel={nextLabel}>
         {items.slice(0, MAX_ITEMS).map((i, n) => (
           <li key={i.key} {...(n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className="w-[72%] max-w-[260px] shrink-0 snap-start">
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
@@ -99,7 +116,7 @@ export async function HomeBestRated() {
               </span>
               <span className="flex flex-col gap-1 p-3.5">
                 <span className="break-words text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{i.name}</span>
-                <span className="flex items-center gap-1 text-[12.5px] text-[#68778d]"><Star aria-hidden className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]" /><span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>({i.count} {t(i.count === 1 ? "review" : "reviews")})</span>
+                <span className="flex items-center gap-1 text-[12.5px] text-[#68778d]"><Star aria-hidden className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]" /><span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>({i.count} {reviewLabel(i.count)})</span>
                 {i.category && <span className="text-[12.5px] font-semibold text-[#6b7280]">{i.category}</span>}
                 {i.area && <span className="flex min-w-0 items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" /><span>{i.area}</span></span>}
               </span>
@@ -108,6 +125,6 @@ export async function HomeBestRated() {
         ))}
         {/* Owner 2026-12-21 (later): only the top 10, no «Ver todos» card (that list mixed professionals and businesses). */}
       </ScrollRow>
-    </section>
+    </div>
   );
 }

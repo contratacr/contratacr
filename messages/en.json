@@ -3213,6 +3213,8 @@
     },
     "bestRated": {
       "title": "Best rated",
+      "prosTitle": "Best-rated professionals",
+      "placesTitle": "Best-rated businesses",
       "review": "review",
       "reviews": "reviews",
       "seeMore": "See more"

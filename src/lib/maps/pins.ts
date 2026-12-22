@@ -37,6 +37,7 @@ export const PIN_CSS =
   ".ccr-pin.is-active .ccr-pin-body{transition:transform .3s " + EASE + ";}" +
   ".ccr-pin .glyph{display:flex;align-items:center;justify-content:center;line-height:0;}" +
   ".ccr-pin .glyph svg{display:block;width:15px;height:15px;}" +
+  ".ccr-pin .glyph.mark svg{width:16px;height:16px;}" +
   ".ccr-pin .num{color:inherit;font:800 12px/1 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}" +
   ".ccr-pin .num.is-long{font-size:9.5px;letter-spacing:-0.04em;}" +
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
@@ -86,6 +87,10 @@ export const PIN_CSS =
   ".ccr-map .maplibregl-ctrl-attrib a,.ccr-pmap .maplibregl-ctrl-attrib a{color:#334155;}";
 
 
+/** The ContrataCR mark (the logo's «C», one colour, currentColor): white on the blue pin, blue on the selected one. The
+ * pin of a professional/service in the results (owner 2026-12-21, Yelp): places carry their list number instead. */
+export const CONTRATACR_MARK_SVG = '<svg viewBox="180 180 910 890" aria-hidden="true"><path fill="currentColor" d="m 628.67574,1011.925 c -19.02832,-1.0755 -43.17303,-4.17 -62.17574,-7.9688 C 426.87918,976.04469 304.5222,875.40106 253.49895,746.5 239.92852,712.21676 231.96825,680.40899 227.34657,642 c -2.4737,-20.55804 -2.4681,-66.12528 0.0105,-85.5 C 238.36065,470.48805 275.87377,394.57921 337.5,333.62279 402.72629,269.10543 489.50257,230.68265 581.75723,225.47061 l 12.25722,-0.69248 -0.25722,65.83854 -0.25723,65.83855 -11.61971,1.14969 c -54.72914,5.41505 -112.97027,33.98665 -153.88998,75.49445 -66.82401,67.78438 -90.73973,167.20005 -61.92106,257.40064 13.36192,41.82195 34.98014,76.70501 66.68678,107.60548 18.9439,18.46224 38.07186,32.47549 60.91845,44.62919 24.18138,12.86377 53.6732,22.64345 80.82552,26.80228 6.05,0.92665 11.9,1.84414 13,2.03885 1.54611,0.27367 9.89856,16.19151 36.80358,70.13911 19.14196,38.3818 34.77946,70.03059 34.75,70.33059 -0.0839,0.8537 -14.12772,0.798 -30.37784,-0.1205 z M 838.98402,1000.25 C 833.78377,993.2375 790.03499,934.72159 741.76451,870.21465 693.49403,805.70771 654,752.72021 654,752.46465 654,752.20909 674.4186,752 699.37467,752 c 41.5108,0 46.4285,-0.17894 57.75,-2.10129 70.09992,-11.90272 122.37797,-67.98508 133.3249,-143.02705 2.01885,-13.83939 2.01715,-40.45664 -0.004,-54.94417 C 877.26502,457.42344 798.09301,379.26135 696.58164,360.53601 689.38674,359.2088 679.9,357.84793 675.5,357.51187 c -4.4,-0.33607 -9.4625,-0.83411 -11.25,-1.10677 L 661,355.90937 v -65.60709 -65.60709 l 12.75,0.67685 C 782.85529,231.16402 884.68266,284.43786 952.10264,371 c 55.51146,71.27252 82.78226,162.12554 74.44716,248.02198 -5.142,52.99078 -22.388,101.568 -51.22706,144.29262 -21.56372,31.94631 -52.24264,61.56872 -84.0983,81.20213 -6.35354,3.91585 -8.99208,6.07376 -8.37572,6.85001 0.49491,0.62329 9.58653,12.83326 20.2036,27.13326 10.61707,14.3 27.0146,36.35 36.43896,49 28.20847,37.86329 62.50872,84.5194 62.50872,85.0261 0,0.2606 -34.55122,0.4739 -76.78049,0.4739 h -76.78049 z"/></svg>';
+
 export type RoundPinOptions = {
   /** Accessible name (the pin is a real <button>/<a>: keyboard + screen reader). */
   label: string;
@@ -94,6 +99,8 @@ export type RoundPinOptions = {
   glyph?: string;
   /** The result's number in the list («1. KL Servicios Contables»): drawn instead of the icon (owner 2026-12-21, Yelp). */
   num?: number;
+  /** Professionals/services: the ContrataCR mark instead of a number or icon (owner 2026-12-21). */
+  mark?: boolean;
   /** A pin that stands for several places too close to draw apart. It looks like any other; a tap spreads them out. */
   grouped?: boolean;
   /** The label under the pin: name (bold) and category (grey). */
@@ -102,21 +109,24 @@ export type RoundPinOptions = {
 };
 
 /** THE shared marker: a small round pin with the searched category's icon (anchor «center»: the circle's centre is the place). */
-export function roundPinEl({ label, tag = "button", glyph, num, grouped, name, sub }: RoundPinOptions): HTMLElement {
+export function roundPinEl({ label, tag = "button", glyph, num, mark, grouped, name, sub }: RoundPinOptions): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
   // Every pin looks the same (Yelp): verified / claimed shows on the card and the page, never on the map (owner 2026-12-10).
   el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
-  const numbered = !grouped && typeof num === "number" && Number.isFinite(num) && num > 0;
-  const inner = numbered
+  const marked = !grouped && !!mark;
+  const numbered = !marked && !grouped && typeof num === "number" && Number.isFinite(num) && num > 0;
+  const inner = marked
+    ? `<span class="glyph mark" aria-hidden="true">${CONTRATACR_MARK_SVG}</span>`
+    : numbered
     ? `<span class="num${num >= 100 ? " is-long" : ""}" aria-hidden="true">${Math.floor(num)}</span>`
     : glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
   const caption = name
     ? `<span class="ccr-pin-label" aria-hidden="true"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`
     : "";
   el.innerHTML = `<span class="ccr-pin-body">${inner}</span>${caption}`;
-  el.dataset.pinKind = grouped ? "cluster" : numbered ? "number" : glyph ? "glyph" : "plain";
+  el.dataset.pinKind = grouped ? "cluster" : marked ? "mark" : numbered ? "number" : glyph ? "glyph" : "plain";
   if (name) el.classList.add("no-label");
   return el;
 }
