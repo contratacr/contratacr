@@ -16,6 +16,7 @@ import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { effectiveOfferStatus, formatOfferPrice, type ProfessionalOffer } from "@/lib/offers";
+import { etiquetaServicioDeOferta } from "@/lib/offers-display";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { PanelEmptyState } from "@/components/ui/content-loading";
@@ -229,7 +230,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
                         pestana «Inactivas» ya lo dice y solo hay «Cerrar». */}
                     <h2 className="mt-0.5 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{offer.title}</h2>
                     {offer.service_label && (
-                      <p className="mt-1 text-xs font-bold leading-4 text-[#008fc3]" title={offer.service_label}>{offer.service_label}</p>
+                      <p className="mt-1 text-xs font-bold leading-4 text-[#008fc3]">{etiquetaServicioDeOferta(offer, locale)}</p>
                     )}
                     <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#65758c]">
                       <span className="min-w-0 whitespace-nowrap">{offerTypeLabel(offer.offer_type, locale)}</span>

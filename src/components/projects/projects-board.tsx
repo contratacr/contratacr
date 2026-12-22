@@ -33,7 +33,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { MarketplaceClearFilters, MarketplaceFilterChip, MarketplaceNavbarPortal, MarketplaceSearch } from "@/components/marketplace/marketplace-controls";
 import { ScrollRail } from "@/components/ui/scroll-rail";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 import { safeMarketplaceReturnHref } from "@/lib/navigation/marketplace-return";
 import { PanelEmptyState } from "@/components/ui/content-loading";
@@ -309,12 +309,6 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
  * cuenta es la misma. Sin foto van sus iniciales —no el ícono del rubro: es una
  * persona, no una categoría—, y sin nombre queda el ícono del rubro como antes.
  */
-function iniciales(nombre: string): string {
-  const partes = nombre.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return "";
-  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
-}
-
 function FotoDeQuienPublica({ proyecto, grande = false }: { proyecto: ProyectoPublico; grande?: boolean }) {
   const medida = grande ? "h-14 w-14" : "h-11 w-11 sm:h-12 sm:w-12";
   if (proyecto.client_avatar_url) {
@@ -322,7 +316,8 @@ function FotoDeQuienPublica({ proyecto, grande = false }: { proyecto: ProyectoPu
       <ProfilePhotoPreview src={proyecto.client_avatar_url} name={proyecto.client_name} className={medida} />
     );
   }
-  const letras = iniciales(proyecto.client_name);
+  // Las mismas iniciales que en Mensajes y reseñas: nombre y primer apellido.
+  const letras = getInitials(proyecto.client_name.trim().replace(/\s+/g, " "));
   if (letras) {
     return (
       <span aria-hidden className={cn("ccr-caja-icono grid shrink-0 place-items-center rounded-full font-extrabold", medida, grande ? "text-lg" : "text-base")}>

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { DOC_KINDS, IMAGE_KINDS, MIME_FOR, validateUpload } from "@/lib/upload-validation";
+import { DOC_KINDS, IMAGE_KINDS, MIME_FOR, rechazoEnIngles, validateUpload } from "@/lib/upload-validation";
 import { cleanImageUpload } from "@/lib/media/clean-image-upload";
 import { mensajeDeError } from "@/lib/api-errors";
 
@@ -40,15 +40,15 @@ export async function POST(req: Request) {
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Inicie sesion para adjuntar archivos." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
 
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file") as File | null;
   const conversationId = String(formData?.get("conversationId") ?? "");
-  if (!conversationId) return NextResponse.json({ error: "Conversacion requerida." }, { status: 400 });
-  if (!file) return NextResponse.json({ error: "No se recibio ningun archivo." }, { status: 400 });
-  if (file.size <= 0) return NextResponse.json({ error: "El archivo esta vacio." }, { status: 400 });
-  if (file.size > MAX_BYTES) return NextResponse.json({ error: "El archivo debe pesar 4 MB o menos." }, { status: 400 });
+  if (!conversationId) return NextResponse.json({ error: mensajeDeError(req, { es: "Falta la conversación.", en: "The conversation is missing." }) }, { status: 400 });
+  if (!file) return NextResponse.json({ error: mensajeDeError(req, { es: "No se recibió ningún archivo.", en: "No file was received." }) }, { status: 400 });
+  if (file.size <= 0) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo está vacío.", en: "The file is empty." }) }, { status: 400 });
+  if (file.size > MAX_BYTES) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo debe pesar 4 MB o menos.", en: "The file must be 4 MB or less." }) }, { status: 400 });
 
   const db = createAdminClient();
   const { data: conversation, error: conversationError } = await db
@@ -58,10 +58,10 @@ export async function POST(req: Request) {
     .maybeSingle();
   if (conversationError) return NextResponse.json({ error: conversationError.message }, { status: 500 });
   if (!conversation || !participant(conversation as ConversationRow, user.id)) {
-    return NextResponse.json({ error: "Conversacion no encontrada." }, { status: 404 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada.", en: "Conversation not found." }) }, { status: 404 });
   }
   if ((conversation as ConversationRow).status === "blocked") {
-    return NextResponse.json({ error: "Esta conversacion esta bloqueada." }, { status: 403 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     maxBytes: MAX_BYTES,
     allowLabel: "JPG, PNG, WEBP, AVIF, HEIC/HEIF, GIF o PDF",
   });
-  if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+  if (!check.ok) return NextResponse.json({ error: mensajeDeError(req, { es: check.error, en: rechazoEnIngles(check.motivo, MAX_BYTES, "JPG, PNG, WEBP, AVIF, HEIC/HEIF, GIF or PDF") }) }, { status: 400 });
   try { await scanUpload(buffer); } catch(e) { return NextResponse.json({error:e instanceof Error?e.message:"Análisis no disponible."},{status:422}); }
   const mime = MIME_FOR[check.kind];
   // Privacy: strip EXIF/GPS/XMP from images before storing (fail closed). PDFs untouched.

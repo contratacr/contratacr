@@ -3,6 +3,7 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
@@ -14,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 //  - logged out → /login
 export function VerificationCta({ className }: { className?: string }) {
   const { user, loading } = useAuth();
+  const t = useTranslations("verificationBadge");
   const router = useRouter();
   const [hasPro, setHasPro] = useState<boolean | null>(null);
 
@@ -41,7 +43,7 @@ export function VerificationCta({ className }: { className?: string }) {
 
   return (
     <button onClick={go} className={className}>
-      <VerifiedSeal className="h-4 w-4" /> Solicitar mi verificación
+      <VerifiedSeal className="h-4 w-4" /> {t("requestMine")}
     </button>
   );
 }

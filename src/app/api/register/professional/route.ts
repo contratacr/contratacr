@@ -5,6 +5,7 @@ import { recordProfessionalReady } from "@/lib/analytics/professional-growth";
 import { NextResponse } from "next/server";
 import { notifyVerificationOutreach } from "@/lib/verification-notify";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { mensajeDeError } from "@/lib/api-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
@@ -136,7 +137,7 @@ export async function POST(req: Request) {
 
     // Bio is optional. A province and base canton are required below.
     if (!category || !whatsapp) {
-      return NextResponse.json({ error: "Faltan campos requeridos" }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Faltan campos requeridos", en: "Required fields are missing." }) }, { status: 400 });
     }
     const safeBio = limitTrimmedText(bio, PROFILE_BIO_MAX_LENGTH);
     const businessName = limitTrimmedText(bodyBusinessName, NAME_MAX_LENGTH) || null;
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
     // — fixed-location pins (single source of truth). Coverage = travel areas.
     const workplaces = Array.isArray(bodyWorkplaces) ? bodyWorkplaces : [];
     if (!hasBaseCanton(workplaces)) {
-      return NextResponse.json({ error: "Elija una provincia y un cantón de base.", code: "base_canton_required" }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Elija una provincia y un cantón de base.", en: "Choose a base province and canton." }), code: "base_canton_required" }, { status: 400 });
     }
     const rawCoverageAreas = Array.isArray(bodyCoverage) ? bodyCoverage : [];
     const searchProvincias = Array.isArray(bodySearchProv) ? bodySearchProv : [];
@@ -213,7 +214,7 @@ export async function POST(req: Request) {
       const bodyUserId: string | undefined = body.userId;
       if (!bodyUserId) {
         return NextResponse.json(
-          { error: "Usuario inválido. Intente de nuevo." },
+          { error: mensajeDeError(req, { es: "Usuario inválido. Intente de nuevo.", en: "Invalid user. Try again." }) },
           { status: 401 }
         );
       }
@@ -221,7 +222,7 @@ export async function POST(req: Request) {
         await supabase.auth.admin.getUserById(bodyUserId);
       if (adminError || !adminLookup.user) {
         return NextResponse.json(
-          { error: "Este correo ya está registrado. Inicie sesión.", code: "email_taken" },
+          { error: mensajeDeError(req, { es: mensajeDeError(req, { es: "Este correo ya está registrado. Inicie sesión.", en: "That email is already registered. Sign in." }), en: "That email is already registered. Sign in." }), code: "email_taken" },
           { status: 409 }
         );
       }
@@ -252,7 +253,7 @@ export async function POST(req: Request) {
       if (existingCedula) {
         await rollbackFreshSignup(supabase, userId, freshSignup);
         return NextResponse.json(
-          { error: "Esta identificación ya está registrada. Inicie sesión o recupera su cuenta.", code: "cedula_taken" },
+          { error: mensajeDeError(req, { es: "Esta identificación ya está registrada. Inicie sesión o recupere su cuenta.", en: "That ID is already registered. Sign in or recover your account." }), code: "cedula_taken" },
           { status: 409 }
         );
       }
@@ -295,10 +296,10 @@ export async function POST(req: Request) {
       await rollbackFreshSignup(supabase, userId, freshSignup);
       const dupEmail = /profiles_email_key|idx_profiles_email_unique/i.test(profileError.message);
       const friendly = dupEmail
-        ? "Este correo ya está registrado. Inicie sesión."
+        ? mensajeDeError(req, { es: "Este correo ya está registrado. Inicie sesión.", en: "That email is already registered. Sign in." })
         : /duplicate key|cedula/i.test(profileError.message)
-          ? "Esta identificación ya está registrada. Inicie sesión o recupera su cuenta."
-          : "No pudimos crear su cuenta. Intente de nuevo en unos minutos.";
+          ? mensajeDeError(req, { es: "Esta identificación ya está registrada. Inicie sesión o recupere su cuenta.", en: "That ID is already registered. Sign in or recover your account." })
+          : mensajeDeError(req, { es: "No pudimos crear su cuenta. Intente de nuevo en unos minutos.", en: "We could not create your account. Try again in a few minutes." });
       return NextResponse.json({ error: friendly, ...(dupEmail ? { code: "email_taken" } : {}) }, { status: dupEmail ? 409 : 500 });
     }
 
@@ -345,7 +346,7 @@ export async function POST(req: Request) {
       if (updErr) {
         console.error("[register/professional] update error:", updErr);
         await rollbackFreshSignup(supabase, userId, freshSignup);
-        return NextResponse.json({ error: "No pudimos actualizar su perfil. Intente de nuevo." }, { status: 500 });
+        return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos actualizar su perfil. Intente de nuevo.", en: "We could not update your profile. Try again." }) }, { status: 500 });
       }
       // Fire automatic identity verification (best-effort; never blocks).
       // Registration → in-app notification only (no email); re-saves notify only
@@ -421,7 +422,7 @@ export async function POST(req: Request) {
       await rollbackFreshSignup(supabase, userId, freshSignup);
       const friendly =
         /duplicate key|already exists/i.test(proError.message)
-          ? "Ya existe un perfil profesional para esta cuenta."
+          ? mensajeDeError(req, { es: "Ya existe un perfil profesional para esta cuenta.", en: "This account already has a professional profile." })
           : "No pudimos crear su perfil profesional. Revise sus datos e intente de nuevo.";
       return NextResponse.json({ error: friendly }, { status: 500 });
     }

@@ -85,3 +85,10 @@ export function validateUpload(
   }
   return { ok: true, kind };
 }
+
+/** English text of a rejection (`error` is Spanish). */
+export function rechazoEnIngles(motivo: MotivoRechazo, maxBytes: number, allowLabel: string): string {
+  if (motivo === "vacio") return "The file is empty.";
+  if (motivo === "muy_grande") return `The file is over the ${Math.round(maxBytes / (1024 * 1024))} MB limit.`;
+  return `Format not allowed. Use ${allowLabel}.`;
+}

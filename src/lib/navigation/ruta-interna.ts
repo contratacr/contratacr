@@ -15,7 +15,6 @@ export function rutaInternaSegura(valor: string | null | undefined): string | nu
   try { ruta = decodeURIComponent(valor); } catch { ruta = valor; }
   if (!ruta.startsWith("/") || ruta.startsWith("//") || ruta.includes("\\") || /^\/[^/]*:/.test(ruta)) return null;
   const camino = ruta.split(/[?#]/, 1)[0]!;
-  // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(camino)) return null;
   // Última palabra: la que diría el navegador al seguirla.
   try { if (new URL(ruta, ORIGEN_DE_PRUEBA).origin !== ORIGEN_DE_PRUEBA) return null; } catch { return null; }

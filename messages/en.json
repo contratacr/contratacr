@@ -3381,6 +3381,7 @@
     "unread": "Unread",
     "markAsRead": "Mark as read",
     "markAsUnread": "Mark as unread",
+    "loadErrorHint": "Check your connection and try again. Your conversations are safe.",
     "loadErrorTitle": "We could not load your messages",
     "retry": "Try again",
     "emptyTitle": "No conversations yet",
@@ -3881,6 +3882,7 @@
     "newCase": "Open a support case"
   },
   "verificationBadge": {
+    "requestMine": "Request my verification",
     "clientScope": "This badge only confirms that identification details were checked. It does not guarantee payments or hiring.",
     "title": "Identity verified",
     "action": "Identity verified: see what was checked",
@@ -3927,6 +3929,7 @@
     "aiConsentRequired": "Permission is required before using external AI."
   },
   "serviceRequests": {
+    "suggestError": "The suggestion could not be sent. Try again.",
     "title": "The service you suggested is now available",
     "body": "\"{service}\" is now on ContrataCR. You can complete its details and add it to your profile.",
     "complete": "Complete service",
@@ -4444,8 +4447,30 @@
     "searchArea": "Search this area",
     "centerOnMe": "Center on my location"
   },
+  "pageTitles": {
+    "forgotPassword": "Reset password",
+    "messages": "Messages",
+    "notifications": "Notifications",
+    "dashboard": "My dashboard",
+    "business": "My business"
+  },
+  "workTracking": {
+    "title": "Job tracking",
+    "busy": "There are too many requests right now. Try again in a minute.",
+    "hello": "Hello, {name}.",
+    "received": "Received",
+    "promised": "Promised date",
+    "balance": "Balance due",
+    "details": "Diagnosis or description",
+    "updates": "Updates",
+    "write": "Message on WhatsApp",
+    "client": "your client",
+    "message": "Hello. This is {name}, writing about the job \"{service}\"."
+  },
   "aiAssistantApi": {
-    "openDirectory": "Open the directory"
+    "openDirectory": "Open the directory",
+    "closeRequest": "To close a request you posted, open My requests in your panel, expand the request, tap the three dots and choose \"Close request\". It stops showing on the board and you can publish it again later.",
+    "closeRequestCta": "See my requests"
   },
   "asistenteApi": {
     "vacio": "Tell me what you need and I will help.",

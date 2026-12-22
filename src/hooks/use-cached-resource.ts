@@ -76,7 +76,6 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
   const refresh = useCallback(async ({ esperandoNuevo = false } = {}): Promise<T | undefined> => {
     if (!key) return undefined;
     if (esperandoNuevo) olvidarDashboardCache(key);
-    setFailedKey(null);
     // A soft unmount may leave another consumer awaiting this shared promise.
     // Keep it alive until completion; only document departure cancels the read.
     const controller = cancelOnDocumentLeave ? new AbortController() : null;
@@ -86,12 +85,14 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
       window.addEventListener("pagehide", cancel);
     }
     try {
-      return await loadDashboardCache<T>(key, async () => {
+      const value = await loadDashboardCache<T>(key, async () => {
         const value = await loaderRef.current(controller?.signal);
         // A loader that ignored its signal must not commit after cancellation.
         if (controller?.signal.aborted) throw new DOMException("Document left", "AbortError");
         return value;
       }, { force: true });
+      setFailedKey(null);
+      return value;
     } catch (error) {
       if (!controller?.signal.aborted) {
         console.error(`[cached-resource] ${key} failed:`, error);
@@ -106,6 +107,9 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
     }
   }, [key, cancelOnDocumentLeave]);
 
+  /** «Reintentar» after a failure: back to the skeleton while it is asked again. */
+  const retry = useCallback(() => { setFailedKey(null); return refresh(); }, [refresh]);
+
   const setData = useCallback((next: T | ((previous: T) => T)) => {
     if (!key) return;
     const previous = getDashboardCache<T>(key) ?? fallbackRef.current;
@@ -115,6 +119,8 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
 
   // Always revalidate on arrival; the cached rows stay on screen meanwhile.
   useEffect(() => {
+    // `refresh` only sets state after the network answers, never while this effect runs.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (key) void refresh();
   }, [key, refresh]);
 
@@ -159,5 +165,5 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
     };
   }, [key, refreshOn, refresh]);
 
-  return { data, loading, failed, refresh, setData };
+  return { data, loading, failed, refresh, retry, setData };
 }

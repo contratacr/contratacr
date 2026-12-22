@@ -9,6 +9,7 @@ import {
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { CATEGORY_ICONS } from "@/lib/data/category-icons";
 import { placeSectionById } from "@/lib/directory/place-verticals";
 
@@ -135,7 +136,9 @@ export function categoryPhoto(categoryId: string, width = 1100): string | null {
 /** Icon of a professional service: its own icon (lib/data/category-icons.ts, owner 2026-12-10: Electricidad is a bolt, not the
  * sofa of Hogar); a service without one (a custom admin category) uses its group's icon. */
 export function categoryIcon(categoryId: string): LucideIcon {
-  return CATEGORY_ICONS[categoryId] ?? getCategoryGroupIcon(getCategoryGroupId(categoryId));
+  // A duplicate id ("fontaneria") shows the icon of its live service, as its label already does.
+  const live = canonicalServiceId(categoryId);
+  return CATEGORY_ICONS[categoryId] ?? CATEGORY_ICONS[live] ?? getCategoryGroupIcon(getCategoryGroupId(categoryId) ?? getCategoryGroupId(live));
 }
 
 /** Icon of a professional service group (production data: lib/data/category-group-visuals.ts). */

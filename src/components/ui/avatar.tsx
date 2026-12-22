@@ -34,7 +34,8 @@ const taparIniciales = (img: HTMLImageElement) => {
 const AvatarImage = React.forwardRef<
   HTMLImageElement,
   React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image>
->(({ className, src, onLoad, ...props }, ref) => {
+>(({ className, src, alt = "", onLoad, ...props }, ref) => {
+  // The name is written next to it (or in the fallback): without an explicit text the photo is decorative.
   const setRef = React.useCallback((node: HTMLImageElement | null) => {
     if (node) taparIniciales(node);
     if (typeof ref === "function") ref(node);
@@ -47,6 +48,7 @@ const AvatarImage = React.forwardRef<
       ref={setRef}
       onLoad={(event) => { taparIniciales(event.currentTarget); (onLoad as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
       src={typeof src === "string" ? src : undefined}
+      alt={alt}
       loading="lazy"
       decoding="async"
       className={cn(

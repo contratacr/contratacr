@@ -6,7 +6,7 @@ import { correoValido, escaparHtml } from "@/lib/email/escape";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { validateUpload, IMAGE_KINDS, DOC_KINDS } from "@/lib/upload-validation";
+import { rechazoEnIngles, validateUpload, IMAGE_KINDS, DOC_KINDS } from "@/lib/upload-validation";
 import { cleanImageUpload } from "@/lib/media/clean-image-upload";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
 import { notifyUserTicketCreated, supportTicketCreatedAutoMessage } from "@/lib/support-notify";
@@ -224,7 +224,7 @@ export async function POST(req: NextRequest) {
     const { name, email } = await resolveRequester({ name: parsed.name, email: parsed.email });
 
     if (!email || !subject || !message) {
-      return NextResponse.json({ error: "Faltan campos requeridos" }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Faltan campos requeridos", en: "Required fields are missing." }) }, { status: 400 });
     }
 
     const totalAttachmentBytes = fileAttachments.reduce((total, file) => total + file.content.length, 0);
@@ -241,7 +241,7 @@ export async function POST(req: NextRequest) {
         allowLabel: "JPG, PNG, WEBP, AVIF, HEIC/HEIF, GIF o PDF",
       });
       if (!check.ok) {
-        return NextResponse.json({ ok: false, error: check.error }, { status: 400 });
+        return NextResponse.json({ ok: false, error: mensajeDeError(req, { es: check.error, en: rechazoEnIngles(check.motivo, 4 * 1024 * 1024, "JPG, PNG, WEBP, AVIF, HEIC/HEIF, GIF or PDF") }) }, { status: 400 });
       }
       // Privacy: strip EXIF/GPS/XMP from image attachments before they are emailed (fail closed). PDFs untouched.
       const cleaned = cleanImageUpload(check.kind, f.content);
@@ -273,7 +273,7 @@ export async function POST(req: NextRequest) {
     if (!ticketSaved && !sent) {
       return NextResponse.json({
         ok: false,
-        error: "No pudimos registrar su mensaje. Intente de nuevo en unos minutos.",
+        error: mensajeDeError(req, { es: "No pudimos registrar su mensaje. Intente de nuevo en unos minutos.", en: "We could not save your message. Try again in a few minutes." }),
       }, { status: 503 });
     }
 
@@ -282,7 +282,7 @@ export async function POST(req: NextRequest) {
     console.error("[contact] error:", err);
     return NextResponse.json({
       ok: false,
-      error: "Error al enviar el mensaje. Intente de nuevo en unos minutos.",
+      error: mensajeDeError(req, { es: "Error al enviar el mensaje. Intente de nuevo en unos minutos.", en: "The message could not be sent. Try again in a few minutes." }),
     }, { status: 500 });
   }
 }

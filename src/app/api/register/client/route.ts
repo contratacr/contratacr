@@ -109,13 +109,13 @@ export async function POST(req: Request) {
       if (isDupCedula(profileError.message)) {
         return NextResponse.json({ error: mensajeDeError(req, { es: "Esta cédula ya está registrada.", en: "That ID is already registered." }), code: "cedula_taken" }, { status: 409 });
       }
-      return NextResponse.json({ error: "No pudimos crear su cuenta. Intente de nuevo en unos minutos." }, { status: 500 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos crear su cuenta. Intente de nuevo en unos minutos.", en: "We could not create your account. Try again in a few minutes." }) }, { status: 500 });
     }
 
     const { error: completionError } = await supabase.auth.admin.updateUserById(userId, {
       user_metadata: { ...(sessionUser?.user_metadata ?? {}), role: "client", onboarding_completed: true, intended_role: null },
     });
-    if (completionError) return NextResponse.json({ error: "No pudimos completar su cuenta. Intente de nuevo." }, { status: 500 });
+    if (completionError) return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos completar su cuenta. Intente de nuevo.", en: "We could not finish setting up your account. Try again." }) }, { status: 500 });
 
     await auditUserAction(supabase, req, {
       actorUserId: userId,
@@ -145,8 +145,8 @@ export async function POST(req: Request) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Error interno del servidor";
     const friendly = /profiles_cedula_key|duplicate key/i.test(message)
-      ? "Esta cédula ya está registrada."
-      : "Ocurrió un error. Intente de nuevo.";
+      ? mensajeDeError(req, { es: "Esta cédula ya está registrada.", en: "That ID is already registered." })
+      : mensajeDeError(req, { es: "Ocurrió un error. Intente de nuevo.", en: "Something went wrong. Try again." });
     return NextResponse.json({ error: friendly }, { status: 500 });
   }
 }

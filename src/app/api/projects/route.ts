@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     }
     // Category is required: it routes the project to matching professionals.
     if (!categoryId) {
-      return NextResponse.json({ error: "Elija una categoria para su solicitud." }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Elija una categoría para su solicitud.", en: "Choose a category for your request." }) }, { status: 400 });
     }
     // Yelp model: only categories where a provider does a job for the client take requests (not restaurants, shops...).
     if (!acceptsRequests(categoryId)) {
@@ -123,12 +123,12 @@ export async function POST(req: NextRequest) {
       : deriveTitle(getCategoryLabel(categoryId), cleanDescription);
     const finalTitle = cleanTitle || derivedTitle;
     if (cedula && !isValidId(cedula)) {
-      return NextResponse.json({ error: "Ingrese un numero de identificacion valido." }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Ingrese un número de identificación válido.", en: "Enter a valid ID number." }) }, { status: 400 });
     }
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
     const uid = user.id;
     const admin = createAdminClient();
@@ -138,10 +138,10 @@ export async function POST(req: NextRequest) {
     const beneficiaryDob = forSomeoneElse ? requestedBeneficiaryDob : "";
 
     if (forSomeoneElse && !beneficiaryName) {
-      return NextResponse.json({ error: "Ingrese el nombre de la persona." }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Ingrese el nombre de la persona.", en: "Enter the person's name." }) }, { status: 400 });
     }
     if (forSomeoneElse && !beneficiaryDob) {
-      return NextResponse.json({ error: "Ingrese la fecha de nacimiento de la persona." }, { status: 400 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Ingrese la fecha de nacimiento de la persona.", en: "Enter the person's date of birth." }) }, { status: 400 });
     }
 
     if (cedula) {
@@ -152,7 +152,7 @@ export async function POST(req: NextRequest) {
         .neq("id", uid)
         .maybeSingle();
       if (dupe) {
-        return NextResponse.json({ error: "Esta identificacion ya esta registrada en ContrataCR." }, { status: 409 });
+        return NextResponse.json({ error: mensajeDeError(req, { es: "Esta identificación ya está registrada en ContrataCR.", en: "That ID is already registered on ContrataCR." }) }, { status: 409 });
       }
     }
 
@@ -339,7 +339,7 @@ export async function POST(req: NextRequest) {
     }
     const projectId = data?.id;
     if (!projectId) {
-      return NextResponse.json({ error: "No se pudo crear la solicitud." }, { status: 500 });
+      return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo crear la solicitud.", en: "The request could not be created. Try again." }) }, { status: 500 });
     }
     const projectCreatedAt = data?.created_at ?? null;
     // ¿Quedó como solicitud con propuestas? Solo si entró el primer intento (el que lleva las columnas de 650).
@@ -446,7 +446,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ id: projectId, notifiedCount, success: true, clientIdentityStatus, identidad, metaConversion, conPropuestas });
   } catch (err) {
     console.error("[POST /api/projects] Unexpected error:", err);
-    return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Ocurrió un error. Intente de nuevo.", en: "Something went wrong. Try again." }) }, { status: 500 });
   }
 }
 
@@ -471,10 +471,10 @@ async function crearSolicitudDirecta(
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
-  if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+  if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   const { data: pro } = await admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name)").eq("id", professionalId).maybeSingle();
   const proRow = pro as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null } | null;
-  if (!proRow || proRow.is_banned) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+  if (!proRow || proRow.is_banned) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
 
   const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
@@ -549,11 +549,11 @@ export async function GET(req: NextRequest) {
     try {
       const recipients = await projectRecipients(categoryId,user?.id,searchParams.get("province"),searchParams.get("canton"));
       return NextResponse.json({ total: recipients.length });
-    } catch { return NextResponse.json({ error: "No se pudo comprobar a quién corresponde el aviso." },{ status: 503 }); }
+    } catch { return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo comprobar a quién corresponde el aviso.", en: "We could not check who the notice is for." }) },{ status: 503 }); }
 
   }
 
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   if (role === "client") {
     // Use the admin client (scoped to this client's id) so a freshly created
@@ -677,11 +677,11 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
 export async function PATCH(req: NextRequest) {
   const body = await req.json();
   const { id, status, action } = body;
-  if (!id) return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Datos inválidos", en: "Invalid data." }) }, { status: 400 });
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const uid = user.id;
   const admin = createAdminClient();
@@ -702,11 +702,11 @@ export async function PATCH(req: NextRequest) {
       .select("client_id, status, title, description, category_id, provincia_id, canton_id")
       .eq("id", id)
       .maybeSingle();
-    if (!project || project.client_id !== uid) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+    if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
 
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
-    if (!categoryId) return NextResponse.json({ error: "Elija el servicio que necesita." }, { status: 400 });
+    if (!categoryId) return NextResponse.json({ error: mensajeDeError(req, { es: "Elija el servicio que necesita.", en: "Choose the service you need." }) }, { status: 400 });
     // Una solicitud guiada (650) ya dice qué hay que hacer con sus respuestas: ahí la descripción es "algo más".
     const { data: modo } = await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
     const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
@@ -745,8 +745,8 @@ export async function PATCH(req: NextRequest) {
   // botón. Solo lo enciende quien lo publicó, y solo si sigue abierto.
   if (action === "publicar_en_tablero") {
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
-    if (!project || project.client_id !== uid) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
-    if (project.status !== "open") return NextResponse.json({ error: "Solo una solicitud abierta sale al tablero." }, { status: 409 });
+    if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+    if (project.status !== "open") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo una solicitud abierta sale al tablero.", en: "Only an open request can show on the board." }) }, { status: 409 });
     const { error } = await admin.from("projects").update({ allow_direct_contact: true }).eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     await auditUserAction(admin, req, {
@@ -764,8 +764,8 @@ export async function PATCH(req: NextRequest) {
 
   if (action === "archive") {
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
-    if (!project || project.client_id !== uid) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
-    if (project.status !== "cancelled") return NextResponse.json({ error: "Solo puede archivar solicitudes canceladas." }, { status: 409 });
+    if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
+    if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
     const { error } = await admin.from("projects").update({ archived_by_client: true }).eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     await auditUserAction(admin, req, {
@@ -795,19 +795,19 @@ export async function PATCH(req: NextRequest) {
   // ── Client status changes (cancel / reopen) ─────────────────────────────
   const allowed = ["open", "cancelled"];
   if (!allowed.includes(status)) {
-    return NextResponse.json({ error: "Estado inválido" }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Estado inválido", en: "Invalid status." }) }, { status: 400 });
   }
   // Authorize against the row, then persist with the service-role client (an
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
-  if (!ownRow || ownRow.client_id !== uid) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+  if (!ownRow || ownRow.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
   // CERRADO ES CERRADO, venga de donde venga. Antes solo se podia volver a
   // publicar un proyecto «cancelado»: los «completed» de la epoca de las
   // propuestas se quedaban sin salida y su fila del panel sin menu, mientras
   // un empleo cerrado siempre se puede republicar. Ahora las tres secciones se
   // comportan igual.
   if (status === "open" && ownRow.status !== "cancelled" && ownRow.status !== "completed") {
-    return NextResponse.json({ error: "Esta solicitud ya está publicada." }, { status: 409 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya está publicada.", en: "This request is already published." }) }, { status: 409 });
   }
   if (status === "open") {
     // Las propuestas viejas no vuelven con el proyecto: se respondieron en otra
@@ -845,23 +845,23 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const id = searchParams.get("id");
-  if (!id) return NextResponse.json({ error: "Falta el id" }, { status: 400 });
+  if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Falta el id", en: "The id is missing." }) }, { status: 400 });
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const admin = createAdminClient();
   // Authorize against the row, then delete with the service-role client — the
   // RLS-bound delete could silently affect 0 rows (same class as the bookings bug).
   const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
   if (!ownRow) return NextResponse.json({ success: true }); // already gone
-  if (ownRow.client_id !== user.id) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+  if (ownRow.client_id !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
   // Igual que en Empleos y Promociones: se borra lo que ya esta cerrado, sea
   // porque se cerro o porque se dio por terminado en su dia. Lo publicado no,
   // que para eso esta «Cerrar proyecto».
   if (ownRow.status !== "cancelled" && ownRow.status !== "completed") {
-    return NextResponse.json({ error: "Primero cierra la solicitud." }, { status: 409 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Primero cierre la solicitud.", en: "Close the request first." }) }, { status: 409 });
   }
 
   // Las propuestas historicas se van con el proyecto (por si la FK no fuera

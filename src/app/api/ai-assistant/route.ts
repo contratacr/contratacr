@@ -1,4 +1,5 @@
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
+import { pideCerrarSolicitud } from "@/lib/asistente/cerrar-solicitud";
 import { assistantExternalTopics } from "@/lib/privacy/assistant-topics";
 import { NextResponse } from "next/server";
 import { getTranslations } from "next-intl/server";
@@ -2135,6 +2136,18 @@ export async function POST(req: Request) {
       return NextResponse.json({
         answer: locale === "en" ? "Tell me what you need and I will help." : "Indíqueme qué necesita y le ayudo.",
         action: "answer",
+      });
+    }
+
+    // The text as typed: the spelling repair can turn «cancelo» into a service name.
+    if (pideCerrarSolicitud(typedMessage)) {
+      const copia = await getTranslations({ locale, namespace: "aiAssistantApi" });
+      return NextResponse.json({
+        answer: copia("closeRequest"),
+        action: "open_dashboard",
+        searchHref: `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=sent_projects`,
+        ctaLabel: copia("closeRequestCta"),
+        understood: true,
       });
     }
 

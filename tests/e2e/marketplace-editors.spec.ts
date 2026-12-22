@@ -271,7 +271,7 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     await page.locator('input[name="title"]').fill(jobTitle);
     // El empleo dice a qué oficio pertenece: de ahí sale a quién se le avisa.
     // Mismo buscador que «Servicio que necesitas» al publicar un proyecto.
-    await page.locator("text=/plomería, electricista|plumbing, electrician/").first().click();
+    await page.locator("text=/Ej\\.: plomería|E\\.g\\. plumbing/").first().click();
     await page.getByPlaceholder(/Buscar servicio|Search service/).fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
     // Antes de publicar se ve a cuántos les llegará el aviso y de qué servicio:
@@ -336,7 +336,7 @@ test.describe("@seeded marketplace editors through the real screens", () => {
     await page.locator('input[name="title"]').fill(titulo);
     // El servicio TAMBIÉN es obligatorio: de ahí sale a quién se le avisa la
     // vacante. Esta prueba llenaba el camino mínimo de antes, sin él.
-    await page.locator("text=/plomería, electricista|plumbing, electrician/").first().click();
+    await page.locator("text=/Ej\\.: plomería|E\\.g\\. plumbing/").first().click();
     await page.getByPlaceholder(/Buscar servicio|Search service/).fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
     await pickSelectMenu(page, /^Presencial$/, /^Remoto$/);

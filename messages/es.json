@@ -476,7 +476,7 @@
     "submitNew": "Enviar reseña",
     "skip": "Omitir por ahora",
     "errRating": "Por favor, seleccione una calificación.",
-    "errComment": "Por favor escribe un comentario.",
+    "errComment": "Por favor escriba un comentario.",
     "errName": "Escriba su nombre para publicar la reseña.",
     "nameLabel": "Su nombre",
     "namePlaceholder": "¿Cómo se llama?",
@@ -3381,6 +3381,7 @@
     "unread": "No leído",
     "markAsRead": "Marcar como leído",
     "markAsUnread": "Marcar como no leído",
+    "loadErrorHint": "Revise su conexión y vuelva a intentarlo. Sus conversaciones están a salvo.",
     "loadErrorTitle": "No pudimos cargar sus mensajes",
     "retry": "Reintentar",
     "emptyTitle": "No hay conversaciones todavía",
@@ -3881,6 +3882,7 @@
     "newCase": "Abrir un caso de soporte"
   },
   "verificationBadge": {
+    "requestMine": "Solicitar mi verificación",
     "clientScope": "Esta insignia confirma únicamente la verificación de los datos de identificación. No garantiza pagos ni contrataciones.",
     "title": "Identidad verificada",
     "action": "Identidad verificada: ver qué se comprobó",
@@ -3927,6 +3929,7 @@
     "aiConsentRequired": "Se requiere permiso antes de usar IA externa."
   },
   "serviceRequests": {
+    "suggestError": "No se pudo enviar la sugerencia. Intente de nuevo.",
     "title": "El servicio que sugirió ya está disponible",
     "body": "\"{service}\" ya está en ContrataCR. Puede completar sus datos y agregarlo a su perfil.",
     "complete": "Completar servicio",
@@ -4254,7 +4257,7 @@
     "itemSaved": "Artículo guardado."
   },
   "ClientSurfaceCopy": {
-    "idTaken": "Esta identificacion ya esta registrada. Inicie sesion.",
+    "idTaken": "Esta identificación ya está registrada. Inicie sesión.",
     "emailPlaceholder": "nombre@correo.com",
     "activityError": "No se pudo completar la acción",
     "receivedQuotes": "Cotizaciones recibidas",
@@ -4444,8 +4447,30 @@
     "searchArea": "Buscar en esta zona",
     "centerOnMe": "Centrar en mi ubicación"
   },
+  "pageTitles": {
+    "forgotPassword": "Recuperar contraseña",
+    "messages": "Mensajes",
+    "notifications": "Notificaciones",
+    "dashboard": "Mi panel",
+    "business": "Mi negocio"
+  },
+  "workTracking": {
+    "title": "Seguimiento del trabajo",
+    "busy": "Hay demasiadas consultas en este momento. Intente de nuevo en un minuto.",
+    "hello": "Hola, {name}.",
+    "received": "Recibido",
+    "promised": "Fecha prometida",
+    "balance": "Saldo pendiente",
+    "details": "Diagnóstico o descripción",
+    "updates": "Avances",
+    "write": "Escribir por WhatsApp",
+    "client": "su cliente",
+    "message": "Buen día. Le escribe {name} sobre el trabajo \"{service}\"."
+  },
   "aiAssistantApi": {
-    "openDirectory": "Abrir el directorio"
+    "openDirectory": "Abrir el directorio",
+    "closeRequest": "Para cerrar una solicitud que ya publicó, abra Mis solicitudes en su panel, despliegue la solicitud, toque los tres puntos y elija \"Cerrar solicitud\". Deja de salir en el tablero y después puede volver a publicarla.",
+    "closeRequestCta": "Ver mis solicitudes"
   },
   "asistenteApi": {
     "vacio": "Indíqueme qué necesita y le ayudo.",

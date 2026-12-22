@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { mensajeDeError } from "@/lib/api-errors";
 import { resolveReportTarget,type ReportKind } from "@/lib/moderation/report-target";
 import { REPORT_DETAIL_MAX_LENGTH, REPORT_DETAIL_MIN_LENGTH } from "@/lib/text-limits";
 // El detalle es obligatorio: un "Estafa" sin contexto no le deja nada que revisar
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
  const parsed=schema.safeParse(await req.json().catch(()=>null));
  if(!parsed.success){
   const sinDetalle=parsed.error.issues.some(i=>i.path[0]==="detail");
-  return NextResponse.json({error:sinDetalle?`Cuéntenos qué pasó en al menos ${REPORT_DETAIL_MIN_LENGTH} caracteres.`:"Indique el contenido y un motivo de 5–2000 caracteres."},{status:400});
+  return NextResponse.json({error:mensajeDeError(req,sinDetalle?{es:`Cuéntenos qué pasó en al menos ${REPORT_DETAIL_MIN_LENGTH} caracteres.`,en:`Tell us what happened in at least ${REPORT_DETAIL_MIN_LENGTH} characters.`}:{es:"Indique el contenido y un motivo de 5–2000 caracteres.",en:"Enter the content and a reason of 5–2000 characters."})},{status:400});
  }
  const p=parsed.data,db=createAdminClient();
  const {data:{user}}=await (await createClient()).auth.getUser();
@@ -25,10 +26,10 @@ export async function POST(req: Request) {
   else if(context){kind=context[1].toLowerCase()==="empleo"?"job":context[1].toLowerCase()==="proyecto"?"project":"offer";id=context[2];}
   else {const {data}=await db.from("professionals").select("id").eq("slug",p.professionalSlug).maybeSingle();id=data?.id;}
  }
- if(!id)return NextResponse.json({error:"Contenido no encontrado."},{status:404});
- const target=await resolveReportTarget(db,kind,id);if(!target)return NextResponse.json({error:"Contenido no encontrado."},{status:404});
+ if(!id)return NextResponse.json({error: mensajeDeError(req, { es: "Contenido no encontrado.", en: "Content not found." })},{status:404});
+ const target=await resolveReportTarget(db,kind,id);if(!target)return NextResponse.json({error: mensajeDeError(req, { es: "Contenido no encontrado.", en: "Content not found." })},{status:404});
  const priority=/suplantaci[oó]n|estafa|fraude/i.test(p.reason)?"high":"normal";
  const {error}=await db.from("reports").insert({...target,reason:p.reason,reporter_id:user?.id??null,reporter_email:user?.email??null,priority,status:"open"});
- if(error)return NextResponse.json({error:"No se pudo guardar el reporte. Intente de nuevo o contacte soporte."},{status:503});
+ if(error)return NextResponse.json({error: mensajeDeError(req, { es: "No se pudo guardar el reporte. Intente de nuevo o contacte soporte.", en: "The report could not be saved. Try again or contact support." })},{status:503});
  return NextResponse.json({ok:true});
 }

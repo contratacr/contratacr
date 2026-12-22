@@ -93,7 +93,7 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
     setVerifying(false);
 
     if (otpError) {
-      setError(isEn ? "Incorrect or expired code. Request a new one." : "Codigo incorrecto o expirado. Solicite uno nuevo.");
+      setError(isEn ? "Incorrect or expired code. Request a new one." : "Código incorrecto o expirado. Solicite uno nuevo.");
       setDigits(["", "", "", "", "", ""]);
       setTimeout(() => inputRefs.current[0]?.focus({ preventScroll: true }), 50);
       return;

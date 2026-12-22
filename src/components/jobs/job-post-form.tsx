@@ -72,7 +72,7 @@ const JOB_POST_COPY = {
     position: "Puesto",
     service: "Servicio del empleo",
     avisaremos: (n: number, servicio: string) => `Se le avisará a ${n} ${n === 1 ? "profesional" : "profesionales"} de ${servicio}.`,
-    selectService: "Ej.: plomería, electricista, pintura…",
+    selectService: "Ej.: plomería",
     searchService: "Buscar servicio",
     noService: "Ningún servicio coincide",
     serviceError: "Elija el servicio al que pertenece la vacante.",
@@ -169,7 +169,7 @@ const JOB_POST_COPY = {
     position: "Job title",
     service: "Service for this job",
     avisaremos: (n: number, servicio: string) => `${n} ${n === 1 ? "professional" : "professionals"} in ${servicio} will be notified.`,
-    selectService: "E.g. plumbing, electrician, painting…",
+    selectService: "E.g. plumbing",
     searchService: "Search service",
     noService: "No service matches",
     serviceError: "Choose the service this job belongs to.",
@@ -753,7 +753,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 dentro de una etiqueta (la X, «Usar») se reenvía al primero, que
                 abre el selector de servicios. */}
             <div className="block" data-campo-con-error={fieldErrors.service ? "" : undefined}>
-              <span className="text-sm font-semibold"><RequiredLabel>{copy.service}</RequiredLabel></span>
+              <span className="text-sm font-medium text-[#374151]"><RequiredLabel>{copy.service}</RequiredLabel></span>
               <div className="mt-1.5">
                 <CategorySearch
                   value={servicio}
@@ -803,7 +803,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
             )}
             {workplaceType !== "remote" && (
               <div className="sm:col-span-2">
-                <span className="text-sm font-semibold"><RequiredLabel>{copy.location}</RequiredLabel></span>
+                <span className="text-sm font-medium text-[#374151]"><RequiredLabel>{copy.location}</RequiredLabel></span>
                 <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
                   <SelectMenu
                     value={locationProvince}

@@ -1,4 +1,5 @@
 "use client";
+import { etiquetaServicioDeOferta, lugarDeOferta } from "@/lib/offers-display";
 import { LoadFailed } from "@/components/error/load-failed";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useSiteFeatures } from "@/components/site-features";
@@ -842,8 +843,8 @@ function OfferRow({
                 vigente que la de ayer. */}
             <p className="hidden break-words text-xs leading-4 text-[#68778d] lg:block" data-offer-meta-desktop>
               {offerTypeLabel(offer.offer_type, locale)}
-              {offer.service_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span><span className="font-semibold text-[#008fc3]">{offer.service_label}</span></>}
-              {offer.location_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{offer.location_label}</>}
+              {offer.service_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span><span className="font-semibold text-[#008fc3]">{etiquetaServicioDeOferta(offer, locale)}</span></>}
+              {offer.location_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{lugarDeOferta(offer.location_label, locale)}</>}
               {cuandoSePublico(offer.created_at, locale === "en") && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{cuandoSePublico(offer.created_at, locale === "en")}</>}
             </p>
             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 sm:text-xs lg:hidden">
@@ -856,14 +857,14 @@ function OfferRow({
                     ·
                   </span>
                   <span className="min-w-0 break-words font-semibold text-[#008fc3]">
-                    {offer.service_label}
+                    {etiquetaServicioDeOferta(offer, locale)}
                   </span>
                 </>
               )}
             </div>
             {(offer.location_label || cuandoSePublico(offer.created_at, locale === "en")) && (
               <p className="break-words text-[11px] leading-4 text-[#68778d] sm:text-xs lg:hidden">
-                {offer.location_label}
+                {lugarDeOferta(offer.location_label, locale)}
                 {offer.location_label && cuandoSePublico(offer.created_at, locale === "en") && <span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>}
                 {cuandoSePublico(offer.created_at, locale === "en")}
               </p>
@@ -944,7 +945,7 @@ function OfferPreview({
               <>
                 <span aria-hidden="true" className="text-[#c0cad5]">·</span>
                 {/* Salía en azul de enlace y no hacía nada. Ahora filtra. */}
-                <button type="button" onClick={() => onFiltrarServicio?.(offer.service_label ?? "")} className="font-semibold text-[#008fc3] hover:underline">{offer.service_label}</button>
+                <button type="button" onClick={() => onFiltrarServicio?.(offer.service_label ?? "")} className="font-semibold text-[#008fc3] hover:underline">{etiquetaServicioDeOferta(offer, locale)}</button>
               </>
             )}
           </p>
@@ -987,7 +988,7 @@ function OfferPreview({
             {offer.location_label && (
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-[#009fd9]" />
-                {offer.location_label}
+                {lugarDeOferta(offer.location_label, locale)}
               </span>
             )}
             <span className="inline-flex items-center gap-1.5">

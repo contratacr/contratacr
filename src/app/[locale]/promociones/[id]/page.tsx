@@ -1,4 +1,5 @@
 import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
+import { etiquetaServicioDeOferta, lugarDeOferta } from "@/lib/offers-display";
 import { ServerContactAvailability } from "@/components/professionals/server-contact-availability";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 import { PromotionHistory } from "@/components/pro/promotion-history";
@@ -220,8 +221,8 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const before = formatOfferBeforePrice(offer, locale);
   const filasDeDatos: Array<[string, string]> = ([
     [copy.rowType, offerTypeLabel(offer.offer_type, locale)] as [string, string],
-    ...(offer.service_label ? [[sitemapSections().length > 0 ? copy.rowCategory : copy.rowService, offer.service_label] as [string, string]] : []),
-    [copy.rowLocation, offer.location_label || copy.wholeCountry],
+    ...(offer.service_label ? [[sitemapSections().length > 0 ? copy.rowCategory : copy.rowService, etiquetaServicioDeOferta(offer, locale) ?? offer.service_label] as [string, string]] : []),
+    [copy.rowLocation, lugarDeOferta(offer.location_label, locale) || copy.wholeCountry],
     [copy.rowValid, offer.valid_until ? new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${offer.valid_until}T12:00:00`)) : copy.untilSoldOut] as [string, string],
     ...(offer.quantity_available != null ? [[copy.rowAvailable, `${offer.quantity_available}`] as [string, string]] : []),
   ] as Array<[string, string]>).filter(([, valor]) => Boolean(valor));
@@ -336,7 +337,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
               {offer.service_label && (
                 <>
                   <span aria-hidden="true" className="text-[#c0cad5]">·</span>
-                  <span className="font-semibold text-[#008fc3]">{offer.service_label}</span>
+                  <span className="font-semibold text-[#008fc3]">{etiquetaServicioDeOferta(offer, locale)}</span>
                 </>
               )}
             </p>

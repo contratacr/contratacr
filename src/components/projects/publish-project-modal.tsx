@@ -475,13 +475,13 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       <SelectMenu
         value={form.provinciaId}
         onChange={(v) => update("provinciaId", v)}
-        options={[{ value: "", label: t("allF") }, ...PROVINCES.map((p) => ({ value: p.id, label: p.name }))]}
+        options={[{ value: "", label: t("provincia") }, ...PROVINCES.map((p) => ({ value: p.id, label: p.name }))]}
       />
       <SelectMenu
         value={form.cantonId}
         onChange={(v) => update("cantonId", v)}
         disabled={!form.provinciaId}
-        options={[{ value: "", label: t("allM") }, ...cantons.map((c) => ({ value: c.id, label: c.name }))]}
+        options={[{ value: "", label: t("canton") }, ...cantons.map((c) => ({ value: c.id, label: c.name }))]}
       />
     </div>
   );

@@ -23,6 +23,7 @@
 // Tests: only under `next dev` (NODE_ENV=development) a request may send
 // `x-ccr-rate-limit-namespace` to use its own buckets (re-runs do not inherit the
 // previous run's counters). It is ignored in production builds; it never skips a limit.
+import { idiomaDeLaPeticion } from "@/lib/api-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FAIL_OPEN_BUCKETS = new Set([
@@ -101,24 +102,24 @@ function testNamespace(req: Request): string {
 
 const noStore = { "Content-Type": "application/json", "Cache-Control": "no-store, private" };
 
-function tooMany(retryAfter: number): Response {
+function tooMany(retryAfter: number, en: boolean): Response {
   // no-store: a cached 429 must never be served to another client or replayed later.
   return new Response(
-    JSON.stringify({ error: "Demasiadas solicitudes. Espere un momento e intente de nuevo." }),
+    JSON.stringify({ error: en ? "Too many requests. Wait a moment and try again." : "Demasiadas solicitudes. Espere un momento e intente de nuevo." }),
     { status: 429, headers: { ...noStore, "Retry-After": String(Math.max(1, retryAfter)) } }
   );
 }
 
-function unavailable(): Response {
+function unavailable(en: boolean): Response {
   return new Response(
-    JSON.stringify({ error: "El servicio no está disponible en este momento. Intente de nuevo en unos segundos.", reason: "rate_limit_unavailable" }),
+    JSON.stringify({ error: en ? "The service is not available right now. Try again in a few seconds." : "El servicio no está disponible en este momento. Intente de nuevo en unos segundos.", reason: "rate_limit_unavailable" }),
     { status: 503, headers: { ...noStore, "Retry-After": "5" } }
   );
 }
 
-function answer(verdict: Verdict, failOpen: boolean): Response | null {
-  if (verdict.unavailable) return failOpen ? null : unavailable();
-  return verdict.ok ? null : tooMany(verdict.retryAfter);
+function answer(verdict: Verdict, failOpen: boolean, en = false): Response | null {
+  if (verdict.unavailable) return failOpen ? null : unavailable(en);
+  return verdict.ok ? null : tooMany(verdict.retryAfter, en);
 }
 
 /** Enforce a limit for `bucket` keyed by client IP. Resolves to a 429 (or 503 when
@@ -130,7 +131,7 @@ export async function enforceRateLimit(
   windowMs: number
 ): Promise<Response | null> {
   const verdict = await take(`${testNamespace(req)}${bucket}:${clientIp(req)}`, limit, windowMs);
-  return answer(verdict, rateLimitFailsOpen(bucket));
+  return answer(verdict, rateLimitFailsOpen(bucket), idiomaDeLaPeticion(req) === "en");
 }
 
 /** Same limit with an explicit key chosen by the caller (for example a digest of a

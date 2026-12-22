@@ -11,6 +11,7 @@ import {proBannedFlag} from '@/lib/pro/access';
 import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/registry';
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
+import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
@@ -153,6 +154,12 @@ export async function POST(req:Request){
   const {deterministicFirst}=chooseModel(group,modelEnv);
   const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
   const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content,serviceId:item.serviceId??null}))};
+
+  // «¿Cómo cancelo una solicitud?»: pregunta del producto con respuesta propia; no es una búsqueda ni una solicitud nueva.
+  if(contexto==='publico'&&pideCerrarSolicitud(text)){
+   const respuesta=await guiada(req,legacyBody,locale);
+   if(respuesta)return Response.json({replies:respuesta.replies,group:'buscar'},{headers});
+  }
 
   // Buscar: primero el plan determinístico de las herramientas (entender.ts, 0 neuronas). Si su confianza es baja, una
   // respuesta corta («Heredia») se prueba junto con lo último que pidió la persona.

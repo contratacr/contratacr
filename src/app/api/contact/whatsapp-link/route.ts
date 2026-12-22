@@ -189,7 +189,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!phone) {
-    return NextResponse.json({ error: locale === "en" ? "No WhatsApp number is available." : "No hay un numero de WhatsApp disponible." }, { status: 404 });
+    return NextResponse.json({ error: locale === "en" ? "No WhatsApp number is available." : "No hay un número de WhatsApp disponible." }, { status: 404 });
   }
 
   if (body.offerId) {

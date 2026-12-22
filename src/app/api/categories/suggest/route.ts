@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { slugifyCategory } from "@/lib/data/categories";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     };
 
     const clean = normalizeServiceDisplayName(typeof name === "string" ? name : "");
-    if (!clean) return NextResponse.json({ error: "Nombre requerido" }, { status: 400 });
+    if (!clean) return NextResponse.json({ error: mensajeDeError(req, { es: "Escriba el nombre del servicio.", en: "Enter the service name." }, typeof locale === "string" ? locale : null) }, { status: 400 });
 
     const submittedFromEnglish = locale === "en";
     const labelEs = submittedFromEnglish ? await suggestSpanishServiceLabel(clean) : clean;
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
       });
       if (error) {
         console.error("[categories/suggest] create failed", error);
-        return NextResponse.json({ error: "No se pudo enviar la sugerencia" }, { status: 500 });
+        return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la sugerencia. Intente de nuevo.", en: "The suggestion could not be sent. Try again." }, typeof locale === "string" ? locale : null) }, { status: 500 });
       }
     } else {
       const wasPending = isPendingSuggestion(existingSuggestion);
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
           .eq("id", id);
         if (updateError) {
           console.error("[categories/suggest] couldn't refresh pending suggestion", updateError);
-          return NextResponse.json({ error: "No se pudo enviar la sugerencia" }, { status: 500 });
+          return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la sugerencia. Intente de nuevo.", en: "The suggestion could not be sent. Try again." }, typeof locale === "string" ? locale : null) }, { status: 500 });
         }
       } else if (wasRejected) {
         auditAction = "category_suggestion.reopen";
@@ -139,7 +140,7 @@ export async function POST(req: NextRequest) {
           .eq("id", id);
         if (reopenError) {
           console.error("[categories/suggest] couldn't reopen rejected suggestion", reopenError);
-          return NextResponse.json({ error: "No se pudo enviar la sugerencia" }, { status: 500 });
+          return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la sugerencia. Intente de nuevo.", en: "The suggestion could not be sent. Try again." }, typeof locale === "string" ? locale : null) }, { status: 500 });
         }
       }
     }

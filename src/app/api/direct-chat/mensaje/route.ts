@@ -1,3 +1,4 @@
+import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,6 @@ import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensaje
 // persona pudo leer el texto original. Lo que sí se corrige es lo que vive en
 // la app: la vista previa de la bandeja y el aviso de la campana sin leer.
 
-const TEXTO_ELIMINADO = "Se eliminó este mensaje";
 const ATTACHMENT_BUCKET = "direct-message-attachments";
 
 type Conversacion = {

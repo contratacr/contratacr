@@ -87,7 +87,7 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     // El buscador de servicio solo abre ya hidratada la página: se reintenta.
     const buscador = page.getByPlaceholder(/Buscar servicio|Search service/);
     await expect(async () => {
-      await page.locator("text=/plomería, electricista|plumbing, electrician/").first().click();
+      await page.locator("text=/Ej\\.: plomería|E\\.g\\. plumbing/").first().click();
       await expect(buscador).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
     await buscador.fill("Desarrollo web");

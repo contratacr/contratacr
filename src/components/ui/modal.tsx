@@ -240,7 +240,7 @@ export function Modal({
         ref={dialogRef}
         tabIndex={manageFocus?-1:undefined}
         role="dialog"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? (typeof title === "string" ? title : undefined)}
         aria-modal="true"
         onPointerDown={hojaMovil ? arrastrar : undefined}
         // Hay contenido escondido debajo. Muchos formularios dibujan su propio

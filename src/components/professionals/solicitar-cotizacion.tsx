@@ -243,6 +243,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
 
   return (
     <Modal
+      manageFocus
       open
       onClose={onClose}
       title={t.titulo}

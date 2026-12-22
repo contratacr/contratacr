@@ -108,7 +108,7 @@ const OFFER_FORM_COPY = {
     availableUntil: "Disponible hasta",
     availabilityHelp: "La promoción se ocultará automáticamente después de esta fecha.",
     untilSoldOut: "Hasta agotar existencias",
-    untilSoldOutHelp: "Sin fecha de cierre: la pausas o la marcas agotada cuando se termine.",
+    untilSoldOutHelp: "Sin fecha de cierre: la pausa o la marca como agotada cuando se termine.",
     dateRequired: "Elija hasta qué fecha vale la promoción o active Hasta agotar existencias.",
     location: "Ubicación",
     province: "Provincia",
@@ -692,7 +692,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             )}
             </GrupoDePaso>
             <GrupoDePaso activo={porPasos} paso={1} actual={paso} className={GRUPO}>
-            <div className="relative flex min-w-0 flex-col gap-1 text-xs font-medium text-[#6b7280]">
+            <div className="relative flex min-w-0 flex-col gap-1.5 text-sm font-medium text-[#374151]">
               <label htmlFor="offer-service"><RequiredLabel>{copy.service}</RequiredLabel></label>
               <div className="relative">
                 <button
@@ -860,7 +860,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
               onChange={(valor) => { setHastaAgotar(valor); setError(""); }}
             />
             {!hastaAgotar && (
-              <div className="text-sm font-semibold">
+              <div className="text-sm font-medium text-[#374151]">
                 {copy.availableUntil}
                 <div className="mt-1.5"><FutureDatePicker value={validUntil} onChange={setValidUntil} /></div>
                 <p className="mt-1.5 text-xs font-normal text-[#68778d]">{copy.availabilityHelp}</p>
@@ -869,7 +869,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             </GrupoDePaso>
             <GrupoDePaso activo={porPasos} paso={6} actual={paso} className={GRUPO}>
             <div className="sm:col-span-2">
-              <span className="text-sm font-semibold">{copy.location} <span className="font-normal text-[#68778d]">({copy.optional})</span></span>
+              <span className="text-sm font-medium text-[#374151]">{copy.location} <span className="font-normal text-[#68778d]">({copy.optional})</span></span>
               <input type="hidden" name="location_label_fallback" value={initialOffer?.location_label ?? ""} />
               <div className="mt-1.5 grid gap-3 sm:grid-cols-2">
                 <SelectMenu

@@ -4,6 +4,7 @@ import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
 
 import { useImageSwipeDismiss } from "@/hooks/use-image-swipe-dismiss";
+import { TEXTO_MENSAJE_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
 import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-chat/message-dates";
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
@@ -1513,9 +1514,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       plano
       icon={MessageSquareMore}
       title={tChat("loadErrorTitle")}
-      description={isEn
-        ? "Check your connection and try again. Your conversations are safe."
-        : "Revise su conexión y vuelva a intentarlo. Sus conversaciones están a salvo."}
+      description={tChat("loadErrorHint")}
       action={(
         <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("retry")}
@@ -1625,9 +1624,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       plano
       icon={MessageSquareMore}
       title={tChat("loadErrorTitle")}
-      description={isEn
-        ? "Check your connection and try again. Your conversations are safe."
-        : "Revise su conexión y vuelva a intentarlo. Sus conversaciones están a salvo."}
+      description={tChat("loadErrorHint")}
       action={(
         <button type="button" onClick={() => void loadConversations()} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("retry")}
@@ -1666,7 +1663,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const filaDeChat = (item: Conversation) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
             <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
               <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [

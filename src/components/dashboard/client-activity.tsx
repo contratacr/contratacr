@@ -320,7 +320,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
         icon={FolderOpen}
         title={t("pLoadError")}
         description={t("pLoadErrorSub")}
-        action={<Button size="crear" onClick={() => void refreshProjectRows()}>{t("retry")}</Button>}
+        action={<Button size="crear" onClick={() => void projectsResource.retry()}>{t("retry")}</Button>}
       />
     );
   }
