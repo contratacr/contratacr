@@ -10,6 +10,7 @@ import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProN
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
+import { anotarLlegadaAlPanel, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { conTransicion } from "@/lib/motion/transiciones";
 import { ProSectionLoading } from "@/components/pro/pro-section-loading";
@@ -689,6 +690,8 @@ export default function DashboardPage() {
   const requestedMode = searchParams.get("mode");
   const urlModeParam: Mode | null = requestedMode === "use" || requestedMode === "offer" ? requestedMode : null;
   const requestedReturnTo = searchParams.get("returnTo");
+  // The entry the panel was opened on: its arrow goes back to the screen the person came from.
+  useEffect(() => { anotarLlegadaAlPanel(); }, []);
   const externalReturnTo = requestedReturnTo === "/promociones" || requestedReturnTo === "/empleos" || requestedReturnTo === "/solicitudes" || requestedReturnTo === "/notificaciones"
     ? requestedReturnTo
     : requestedReturnTo?.startsWith("/mensajes") && !requestedReturnTo.startsWith("//") && !requestedReturnTo.includes("\\")
@@ -1929,6 +1932,8 @@ export default function DashboardPage() {
   const tabActiva = (tab: Tab) => activeTab === tab || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
+  // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
+  const esAdmin = user?.user_metadata?.role === "admin" || (profile as { role?: string } | null)?.role === "admin";
   function panelRowLabel(label: string) {
     return <span className={"min-w-0 flex-1 break-words"}>{label}</span>;
   }
@@ -1987,6 +1992,7 @@ export default function DashboardPage() {
       window.dispatchEvent(new Event("ccr:support-close-thread"));
       return;
     }
+    if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
     // A business section goes up to its group's screen and a group's screen to the panel list (owner
     // 2026-12-12); when that screen is the one it was opened from, it is a step back in the history.
     // A business screen, even before the Pro access check answers (an early tap used to land on the panel list).
@@ -2046,6 +2052,12 @@ export default function DashboardPage() {
                     {grupo.map(desktopSidebarButton)}
                   </div>
                 ))}
+                {esAdmin && (
+                  <Link href="/admin" prefetch={false} data-panel-admin className="relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd] hover:text-[#009FD9]">
+                    <span className={cn("relative", rowIcon("brand", "sm"))}><ShieldCheck /></span>
+                    {panelRowLabel(pc("adminPanel"))}
+                  </Link>
+                )}
               </nav>
             </div>
           </div>
@@ -2474,6 +2486,13 @@ export default function DashboardPage() {
                                         {grupo.map(mobileSectionButton)}
                                       </div>
                                     ))}
+                                    {esAdmin && (
+                                      <Link href="/admin" prefetch={false} data-panel-admin className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]">
+                                        <span className={rowIconTono("hielo")}><ShieldCheck /></span>
+                                        {panelRowLabel(pc("adminPanel"))}
+                                        <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
+                                      </Link>
+                                    )}
                                   </div>
                                   {/* Signing out is not one more section: centred and quiet, apart from the list (owner 2026-12-11). */}
                                   <div className="flex justify-center pt-5">

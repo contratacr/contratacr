@@ -3264,3 +3264,6 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] En un perfil, las pestañas (Información, Servicios, Fotos, Currículum, Reseñas) no cambian de renglón al bajar.
 - [ ] Las fotos de las fichas usan una versión pequeña (400 px). Si una foto no la tiene, sale la original; nunca un cuadro vacío.
 - [ ] En Mi panel, la foto lleva un lápiz: al tocarla abre «Mi perfil» para editar todo. La foto se cambia o se quita ahí, ya no desde el panel.
+- [ ] Promociones y Empleos: si la base de datos no responde un momento, salen las últimas publicaciones guardadas; y si aparece la pantalla de error, se recupera sola.
+- [ ] La flecha de una sección de Mi panel vuelve a la pantalla desde la que se abrió (por ejemplo, la solicitud donde se tocó «Preparar cotización»).
+- [ ] «Panel admin» está dentro de Mi panel y ya no en el menú de arriba.

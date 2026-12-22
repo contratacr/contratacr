@@ -395,12 +395,6 @@ function AccountMenu({
           </div>
 
           <div className="pt-1">
-            {isAdmin && (
-              <Link href="/admin" onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Shield /></span>
-                {t("adminPanel")}
-              </Link>
-            )}
             <Link
               href={isPro ? professionalPanelHref : clientPanelHref}
               onClick={() => setOpen(false)}
@@ -3025,12 +3019,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {/* El Asistente es lo único que el cajón aporta de nuevo en la
                     app: una ayuda que se abre encima y se cierra, no un destino.
                     Va para todos, con sesión o sin ella. */}
-                {user && isAdminUser && (
-                  <Link href="/admin" onClick={cerrarCajon} className={mobileDrawerItemClass}>
-                    <DrawerIcon><Shield /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Admin panel" : "Panel admin"}</span>
-                  </Link>
-                )}
 
                 <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 

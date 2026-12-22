@@ -314,3 +314,20 @@ export function salirDelFlujoDeEntrada(objetivo: string | null): boolean {
   window.history.back();
   return true;
 }
+
+// MI PANEL OPENED FROM ANOTHER SCREEN (owner 2026-12-22: «Preparar cotización» in a request, then «←», did not return to
+// the request). The panel's arrow only knew its own sections. The entry the panel was opened on is noted by its depth: on
+// that entry the arrow is a step back to where the person was. Sections opened later inside the panel sit deeper and keep
+// their own way up. Forms that end in the panel and the sign-in steps are never a place to return to.
+const RUTA_SIN_REGRESO = /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil|verificacion|cotizar|publicar-solicitud|dashboard)(?:[/?]|$)|\/(?:publicar|editar)(?:[/?]|$)/;
+let llegadaAlPanel: number | null = null;
+export function anotarLlegadaAlPanel(): void {
+  const n = nDeEstaEntrada(), antes = rutaAnterior();
+  llegadaAlPanel = n !== null && n > 0 && !!antes && !RUTA_SIN_REGRESO.test(antes) ? n : null;
+}
+/** Goes back to the screen Mi panel was opened from; false when this is not the entry it was opened on. */
+export function volverAlOrigenDelPanel(): boolean {
+  if (llegadaAlPanel === null || nDeEstaEntrada() !== llegadaAlPanel || !hayPantallaAnterior()) return false;
+  volverHastaSalir();
+  return true;
+}

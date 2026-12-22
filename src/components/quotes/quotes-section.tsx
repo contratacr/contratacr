@@ -1,7 +1,7 @@
 "use client";
 
 import {ConnectedQuotes} from "@/components/pro/connected-quotes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
@@ -11,6 +11,7 @@ import { ChevronRight, Plus, ReceiptText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatColones } from "@/lib/pricing";
 import { isQuoteExpired, type Quote } from "@/lib/quotes";
+import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes/quote-editor-modal";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
@@ -67,6 +68,8 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // lo que se escribió antes de entrar.
   const searchParams = useSearchParams();
   const [editor, setEditor] = useState(() => searchParams.get("nueva") === "1" && searchParams.get("borrador") !== "1");
+  // Opened by a link (a request, «Crear»): closing the editor returns to that screen, not to this list.
+  const abiertoPorEnlace = useRef(editor || searchParams.get("nueva") === "1");
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -211,7 +214,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (

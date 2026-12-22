@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CloudOff, RotateCw } from "lucide-react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
+
+// The phone keeps a visited screen for 5 minutes, and with it a failure that lasted a second (Promociones, owner
+// 2026-12-22: it worked only after «Reintentar»). The screen asks again by itself, at most twice a minute per address.
+const intentos = new Map<string, number[]>();
 
 /**
  * A query that failed or timed out is not «there is nothing» (2026-12-11): the screen says it could not load, never
@@ -12,6 +17,17 @@ import { cn } from "@/lib/utils";
 export function LoadFailed({ className, what = "info" }: { className?: string; /** What did not load, named in the message. */ what?: "info" | "businesses" }) {
   const en = useLocale() === "en";
   const [retrying, setRetrying] = useState(false);
+  const router = useRouter();
+  useEffect(() => {
+    const timers = [1500, 6000].map((ms) => setTimeout(() => {
+      const ruta = window.location.pathname + window.location.search, ahora = Date.now();
+      const recientes = (intentos.get(ruta) ?? []).filter((t) => ahora - t < 60_000);
+      if (recientes.length >= 2 || document.visibilityState !== "visible") return;
+      intentos.set(ruta, [...recientes, ahora]);
+      router.refresh();
+    }, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [router]);
   return (
     <div role="alert" data-load-failed className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
       <span className="ccr-caja-icono ccr-tono-cielo mb-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-3xl" aria-hidden>
