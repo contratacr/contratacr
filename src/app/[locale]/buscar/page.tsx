@@ -43,6 +43,8 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
+import { despuesDeResponder } from "@/lib/after-response";
+import { orLate } from "@/lib/directory/business-mix-core";
 import { loadCategoryBusinessMix, loadNameBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery } from "@/lib/search/directory-search";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
@@ -305,10 +307,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
-      ? Promise.race([
-          loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), DIRECTORY_READ_DEADLINE_MS)),
-        ])
+      ? orLate(loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
+          () => null, DIRECTORY_READ_DEADLINE_MS, (work) => despuesDeResponder(work, "section places"))
       : Promise.resolve(null);
     return { businessMixPromise, placeResultsPromise };
   };
@@ -657,7 +657,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       : mixedWhat;
     const subtitle = orderedResults.length === 0 && !hasSectionList && businessMix && businessMix.section !== "nombre" ? pageTitle : headlineFor(listTotal, desktopWhat);
     const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
-    return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
+    return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
   };
   type Derived = ReturnType<typeof derive>;
   const filterInitialValues = {
@@ -792,7 +792,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <h2 id="busqueda-negocios" className="px-4 text-lg font-extrabold text-[#1A2744] lg:px-0">{tDir("businessesLabel")}</h2>
       {mix.section !== "nombre" && <p data-businesses-section-label className="px-4 text-sm text-[#526277] lg:px-0">{mix.label}</p>}
       <div className="pb-2" />
-      {mix.failed ? <LoadFailed className="justify-start px-4 py-6 lg:px-0" /> : (
+      {mix.failed ? <LoadFailed what="businesses" className="justify-start px-4 py-6 lg:px-0" /> : (
         <div className="flex flex-col gap-1.5 lg:gap-3">
           {mix.items.map((item, i) => <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={mix.extras[item.slug] ?? null} locale={locale} rank={i + 1} />)}
         </div>
@@ -808,6 +808,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   );
   const renderColumn = (dc: Derived, mixSlot?: ReactNode) => (
           <>
+            {/* The section's places did not load but there is something else to list: say it, never just leave them out. */}
+            {dc.placesFailed && !dc.nothingLoaded && <div data-places-failed className={dc.placeResults && !dc.hasSectionList ? "hidden lg:block" : undefined}><LoadFailed what="businesses" className="px-4 py-6 lg:px-0" /></div>}
             {/* Phones, place search: the Yelp-style list of places (the mixed list below stays for lg and up). */}
             {dc.placeResults && (
               <div className="lg:hidden" data-app-place-results>
@@ -833,7 +835,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     </Link>
                   </p>
                 )}
-                {dc.nothingLoaded ? <LoadFailed className="justify-start py-8" /> : <>
+                {dc.nothingLoaded ? <LoadFailed what="businesses" className="justify-start py-8" /> : <>
                 <SearchEmptyState
                   // A service with no professionals here yet but with related businesses (owner 2026-12-21): say that
                   // plainly, then the businesses as their own block, never «0 resultados» above them.

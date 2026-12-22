@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
-import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
+import type {SearchPageParams} from '@/lib/directory/search-server';
+import {startSectionPage} from '@/lib/directory/section-page-data';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6, development only like /negocios): section page /atracciones (2026-11-26, OSM import, migration 537; place-verticals.ts). dir_search with the section
@@ -18,6 +19,6 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,sp=await searchParams,en=locale==='en',basePath=(en?'/en':'')+'/atracciones';
- const page=await loadDirectorySearch('atracciones',sp,{defaultSort:'best_rated'});
- return <PlacesSectionHome section="atracciones" locale={locale} page={page} basePath={basePath}/>;
+ const data=startSectionPage('atracciones',sp,{defaultSort:'best_rated'});
+ return <PlacesSectionHome section="atracciones" locale={locale} data={data} basePath={basePath}/>;
 }

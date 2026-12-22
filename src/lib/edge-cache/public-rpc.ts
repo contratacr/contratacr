@@ -1,8 +1,9 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
+import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {despuesDeResponder} from '@/lib/after-response';
-import {peekThroughCache,readThroughCache,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
+import {peekThroughCache,readThroughCache,type LastGoodStore,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
 
 // Supabase IO budget (2026-11-29, docs/infra/supabase-io-budget.md): the public directory readers (dir_search,
 // dir_facets, dir_section_filter_stats) are identical for every viewer and expensive (a section search reads every
@@ -16,9 +17,30 @@ import {peekThroughCache,readThroughCache,type PublicRpcOptions,type RpcSource} 
 // Outside the Worker (next dev, next start in CI) there is no caches.default and every call goes to the database.
 export type {CachedRpc,EdgeCacheState} from '@/lib/edge-cache/public-rpc-core';
 
+// The last good answers of the few calls that ask for it (`lastGoodSeconds`, 2026-12-22): caches.default is per data center and
+// a quiet night empties it, so the first visitor waited for the whole cold database (11 s on /gasolineras in production).
+// They live in the R2 bucket of the data cache (free tier; at most one write per call every 10 minutes, public-rpc-core.ts),
+// outside the per-build prefix, so a deploy does not empty them.
+type R2={get(key:string):Promise<{text():Promise<string>}|null>;head(key:string):Promise<{uploaded:Date}|null>;put(key:string,value:string):Promise<unknown>;delete(key:string):Promise<unknown>};
+async function lastGood():Promise<LastGoodStore|null>{
+ try{
+  const {getCloudflareContext}=await import('@opennextjs/cloudflare');
+  const r2=(getCloudflareContext().env as {NEXT_INC_CACHE_R2_BUCKET?:R2}).NEXT_INC_CACHE_R2_BUCKET;
+  if(!r2)return null;
+  return {
+   get:async key=>withPromiseTimeout(r2.get(key).then(o=>o?o.text():null),1_500,'last good answer: read timeout'),
+   writtenAt:async key=>(await r2.head(key))?.uploaded.getTime()??null,
+   put:(key,value)=>r2.put(key,value),
+   delete:key=>r2.delete(key),
+  };
+ }catch{return null;/* next dev, next start: no Worker */}
+}
+
+const SECTION_READERS=new Set(['dir_search','dir_facets','dir_section_filter_stats']);
 const source:RpcSource={
+ lastGood,
  async call(name,args){
-  const r=await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,args);
+  const r=await createAdminClient(SECTION_READERS.has(name)?{directory:true}:{timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,args);
   return {data:r.data??null,error:r.error??null};
  },
  later:despuesDeResponder,
@@ -30,3 +52,12 @@ export const peekPublicRpc=<T>(name:string,args:Record<string,unknown>,opts:Publ
 
 /** supabase.rpc(name,args) through the edge cache. Same {data,error} shape plus the cache state. */
 export const publicRpc=<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions)=>readThroughCache<T>(source,name,args,opts);
+
+/** The same cache for a public answer computed from several reads (`name` is its key, unique and versioned). `read` throws when
+ * any of them failed, so a partial answer is never kept. Throws when there is neither a new answer nor a kept one. */
+export async function publicValue<T>(name:string,read:()=>Promise<T>,opts:PublicRpcOptions):Promise<T>{
+ const own:RpcSource={...source,call:async()=>{try{return {data:await read(),error:null};}catch(e){return {data:null,error:{message:e instanceof Error?e.message:'read failed'}};}}};
+ const r=await readThroughCache<T>(own,name,{},opts);
+ if(r.error||r.data==null)throw new Error(r.error?.message??name);
+ return r.data;
+}

@@ -3085,3 +3085,12 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Un negocio de belleza dice "Salones de belleza y barberías" en su ficha, en el menú, en el buscador y en el título de su sección (antes "Belleza" en unas pantallas).
 - [ ] Enlaces antiguos `/profesionales?grupo=comercios` y `?grupo=comer`: siguen filtrando, nunca muestran a todos.
 - Prueba: `tests/e2e/group-tree-unit.spec.ts`. Al aprobar una categoría nueva: `node scripts/directory/categorias-doc.mjs --catalogo` y ubicarla en `group-tree.ts`.
+
+## 2026-12-22 · Cargas en frío y bloque «Negocios» que no cargó
+- Causa: la página de una sección hacía sus lecturas una detrás de otra (lista y conteos, precio del combustible, datos de los filtros, cuentas, fotos y horarios) y, sin copia en ese centro de datos, cada espera de una base fría se sumaba a la anterior. Ahora salen juntas y la última lista buena (hasta 24 h, guardada en R2) se muestra de inmediato mientras se actualiza por detrás. En test, el encabezado `X-CCR-Reads` dice cada lectura con su inicio y duración.
+- [ ] `/gasolineras`, `/restaurantes`, `/farmacias` sin haber entrado en horas (o después de un despliegue): abren sin esperar varios segundos; mismos resultados, mismo orden, mismos filtros y conteo de siempre. `/gasolineras` sigue mostrando el precio nacional.
+- [ ] «Abierto ahora» / «Cerrado» de las tarjetas y del mapa es el de este momento, también en la primera visita después de horas; con el filtro «Abierto ahora» la lista no viene de una copia vieja.
+- [ ] Un negocio retirado no queda en la lista después de recargar.
+- [ ] `/profesionales/peluqueria-canina`: el bloque «Negocios» sale siempre que haya negocios. Si la lectura falla o pasa de 6 s, dice «No pudimos cargar los negocios.» con «Reintentar» (vuelve a cargar la página); nunca desaparece sin aviso. Un servicio sin negocios relacionados: no hay bloque.
+- [ ] Mismo mensaje en `/zona/<provincia>`, en una sección (`/farmacias`) y en la búsqueda de una sección cuando los negocios no cargan pero sí hay profesionales. En inglés: «We couldn't load the businesses.» / «Retry».
+- Pruebas: `tests/e2e/businesses-block-rules.spec.ts` (falla, tarde, cero verdadero) y `tests/e2e/edge-page-cache-rules.spec.ts` (última copia buena; una falla nunca se guarda).

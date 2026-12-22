@@ -171,8 +171,9 @@ async function ProsSection({ province, canton, locale }: { province: Province; c
 
 async function BusinessesSection({ province, canton, locale, sections }: { province: Province; canton?: Canton; locale: string; sections: string[] }) {
   const mix = await loadZoneBusinessMix(sections, locale, { provinceId: province.id, cantonId: canton?.id });
-  // null is a failed or late read (every province has businesses): not «0 negocios», the section links below stay.
-  if (!mix) return <LoadFailed className="justify-start px-4 py-6" />;
+  // A failed or late read is not «0 negocios»; a zone with none shows nothing. The section links stay in both.
+  if (!mix) return null;
+  if (mix.failed) return <LoadFailed what="businesses" className="justify-start px-4 py-6" />;
   const shown = mix.items.slice(0, SHOWN);
   return (
     <div className="mt-2 flex flex-col gap-1.5 lg:gap-3">

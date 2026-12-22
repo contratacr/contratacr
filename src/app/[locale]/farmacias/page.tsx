@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
-import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
+import type {SearchPageParams} from '@/lib/directory/search-server';
+import {startSectionPage} from '@/lib/directory/section-page-data';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6, development only like /negocios): section page /farmacias. dir_search with the section
@@ -18,6 +19,6 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,sp=await searchParams,en=locale==='en',basePath=(en?'/en':'')+'/farmacias';
- const page=await loadDirectorySearch('farmacias',sp,{defaultSort:'best_rated'});
- return <PlacesSectionHome section="farmacias" locale={locale} page={page} basePath={basePath}/>;
+ const data=startSectionPage('farmacias',sp,{defaultSort:'best_rated'});
+ return <PlacesSectionHome section="farmacias" locale={locale} data={data} basePath={basePath}/>;
 }

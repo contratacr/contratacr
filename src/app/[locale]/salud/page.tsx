@@ -1,7 +1,8 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
-import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
+import type {SearchPageParams} from '@/lib/directory/search-server';
+import {startSectionPage} from '@/lib/directory/section-page-data';
 import {DIR_HEALTH_ENABLED,DIR_ENABLED,healthSearchAllowed} from '@/lib/directory/feature-flags';
 
 /** Ópticas (group tree, owner 2026-12-09): with the section off, only the opticians view (?kind=optician) is served. */
@@ -28,6 +29,6 @@ export default async function SectionRoute({params,searchParams}:{params:Promise
  const sp=await searchParams;
  if(!DIR_ENABLED||!served(sp))notFound();
  const {locale}=await params,en=locale==='en',basePath=(en?'/en':'')+'/salud';
- const page=await loadDirectorySearch('salud',sp,{defaultSort:'best_rated'});
- return <PlacesSectionHome section="salud" locale={locale} page={page} basePath={basePath}/>;
+ const data=startSectionPage('salud',sp,{defaultSort:'best_rated'});
+ return <PlacesSectionHome section="salud" locale={locale} data={data} basePath={basePath}/>;
 }

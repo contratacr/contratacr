@@ -2,8 +2,9 @@ import 'server-only';
 import type {SearchSort} from './search-schemas';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
-import {markDegradedRender,DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
+import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
+import {SECTION_LAST_GOOD} from './read-deadline';
 import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6): server-side search for the section pages (/restaurantes, /vehiculos, …).
@@ -11,15 +12,26 @@ import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,wi
 // the page, never taken from the URL. Public data only; order never depends on payment (see /como-ordenamos).
 export type SearchPageParams=Record<string,string|string[]|undefined>;
 export type DirectorySearchPage=
- |{ok:true;values:Record<string,string|undefined>;result:DirectorySearchResult;facets:DirectoryFacets|null;/** «Buscar en esta zona» found nothing: the reach was widened to this many km around the map's centre. */widenedKm?:number}
+ |{ok:true;values:Record<string,string|undefined>;result:DirectorySearchResult;facets:DirectoryFacets|null;/** «Buscar en esta zona» found nothing: the reach was widened to this many km around the map's centre. */widenedKm?:number;/** An answer kept for more than 10 minutes: use freshPlaces (open-now.ts). */stale?:boolean}
  |{ok:false;values:Record<string,string|undefined>;reason:SearchParseError['reason']|'unavailable'};
+
+/** An answer that depends on the clock (open now, today's offers) or on a page cursor keeps the short window; only the plain
+ * first page (no text, no filter) is also kept outside the data center: a fixed, small number of objects. */
+function lastGoodOptions(values:Record<string,string|undefined>,cursor:boolean,opts?:DirectorySearchOptions){
+ if(!opts?.lastGood||cursor||values.openNow||values.offers)return {};
+ const plain=Object.keys(values).every(k=>k==='limit'||(k==='q'&&!!opts.knownText));
+ return plain?SECTION_LAST_GOOD:{maxStaleSeconds:SECTION_LAST_GOOD.maxStaleSeconds};
+}
 
 /** URL values the form and the «Ver más» link keep (single values only; `vertical`/`locale` are set by the page). */
 export function searchValues(sp:SearchPageParams):Record<string,string|undefined>{
  return Object.fromEntries(Object.entries(sp).flatMap(([k,v])=>typeof v==='string'&&v!==''&&k!=='vertical'&&k!=='locale'?[[k,v]]:[]));
 }
 
-export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageParams,opts?:{defaultSort?:SearchSort}):Promise<DirectorySearchPage>{
+/** `lastGood`: a plain answer older than 10 minutes may be shown while it is refreshed behind (section pages and the
+ * businesses block, which compute «Abierto ahora» again and drop places that are gone). `noFacets`: the list only. */
+export type DirectorySearchOptions={defaultSort?:SearchSort;lastGood?:boolean;/** With `lastGood`: the text is one of our own service names (a fixed set), so its answer may be kept outside too. */knownText?:boolean;noFacets?:boolean};
+function readParams(vertical:SearchVertical,sp:SearchPageParams,opts?:DirectorySearchOptions){
  const raw=searchValues(sp),params=new URLSearchParams(raw as Record<string,string>);
  params.set('vertical',vertical);
  // Section pages open on «Mejor calificados» like the professionals search (owner 2026-11-26); `values` keeps no sort.
@@ -28,6 +40,13 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  // «Ver más» keep only what was used.
  const {parsed,kept}=parseSectionParams(params);
  const values=Object.fromEntries(Object.entries(raw).filter(([k,v])=>kept.get(k)===v));
+ return {parsed,values};
+}
+/** The values the section page keeps, without waiting for its search. */
+export const sectionValues=(vertical:SearchVertical,sp:SearchPageParams,opts?:DirectorySearchOptions)=>readParams(vertical,sp,opts).values;
+
+export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageParams,opts?:DirectorySearchOptions):Promise<DirectorySearchPage>{
+ const {parsed,values}=readParams(vertical,sp,opts);
  if(!parsed.ok)return {ok:false,values,reason:parsed.reason};
  // Launch flag: the health section is off (feature-flags.ts) → the page itself answers 404; never query it here. Only the
  // public kinds (Ópticas, ?kind=optician) are served then.
@@ -37,11 +56,13 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
  // IO budget (2026-11-29): same answer for every viewer → edge cache (public-rpc.ts). A search near the person's own
  // location (lat/lng in the URL) or in a map area (bbox, which sets the same centre) is not shared: straight to the database.
- const db=createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}),near=parsed.lat!=null;
+ const db=createAdminClient({directory:true}),near=parsed.lat!=null;
+ const old=lastGoodOptions(values,parsed.cursor!=null,opts);
  const [search,facets]=await Promise.all([
-  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:60}),
-  near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:120}),
+  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:60,...old}),
+  opts?.noFacets?{data:null,error:null}:near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:120,...old}),
  ]);
+ const stale=((search as {ageSeconds?:number}).ageSeconds??0)>600;
  if(search.error){
   if((search.error as {code?:string}).code==='22023')return {ok:false,values,reason:'invalid'};
   console.error('[directorio] search failed',(search.error as {code?:string}).code);
@@ -66,8 +87,9 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
   }
  }
  // A map area (bbox) measures from the centre of the map, not from the person: no «a 2 km» on the cards then.
- const items=withoutDisabledVerticals(result.items).map(it=>parsed.area?{...it,distanceKm:null}:it);
- return {ok:true,values,result:{...result,items},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null,...(widenedKm?{widenedKm}:{})};
+ const items=withoutDisabledVerticals(result.items).map(it=>parsed.area?{...it,distanceKm:null}:it)
+  .map(it=>stale&&it.kind==='place'?{...it,openNow:null}:it);
+ return {ok:true,values,result:{...result,items},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null,...(widenedKm?{widenedKm}:{}),...(stale?{stale}:{})};
 }
 
 /** ES/EN text for a search that could not run (bad filters, stale cursor, database down). */
@@ -91,7 +113,7 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   if(!parsed.ok)return null;
   if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
-  const {data,error}=parsed.lat!=null?await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
+  const {data,error}=parsed.lat!=null?await createAdminClient({directory:true}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;
   const total=(data as DirectoryFacets|null)?.total;
   return typeof total==='number'?total:null;

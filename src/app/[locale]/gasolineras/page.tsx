@@ -2,9 +2,11 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import {NationalFuelPrices} from '@/components/directory/place-prices';
-import {createAdminClient} from '@/lib/supabase/admin';
+import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import type {PublicPriceCurrent} from '@/lib/directory/price-schemas';
-import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
+import type {SearchPageParams} from '@/lib/directory/search-server';
+import {SECTION_LAST_GOOD} from '@/lib/directory/read-deadline';
+import {startSectionPage} from '@/lib/directory/section-page-data';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6, development only like /negocios): section page /gasolineras. dir_search with the section
@@ -21,9 +23,10 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,sp=await searchParams,en=locale==='en',basePath=(en?'/en':'')+'/gasolineras';
- const page=await loadDirectorySearch('gasolineras',sp,{defaultSort:'best_rated'});
+ const data=startSectionPage('gasolineras',sp,{defaultSort:'best_rated'});
  // Fuel prices are national (ARESEP): one banner instead of a price per station.
- const national=await createAdminClient().rpc('public_price_current',{p_place_slug:null,p_item_slug:null});
- const banner=national.error||!national.data?null:<NationalFuelPrices prices={national.data as PublicPriceCurrent} locale={locale}/>;
- return <PlacesSectionHome section="gasolineras" locale={locale} page={page} basePath={basePath} banner={banner}/>;
+ // Read beside the list (2026-12-22); the last good answer is shown while it is refreshed. It changes about once a month and says its date.
+ const national=await publicRpc<PublicPriceCurrent>('public_price_current',{p_place_slug:null,p_item_slug:null},{freshSeconds:600,...SECTION_LAST_GOOD});
+ const banner=national.error||!national.data?null:<NationalFuelPrices prices={national.data} locale={locale}/>;
+ return <PlacesSectionHome section="gasolineras" locale={locale} data={data} basePath={basePath} banner={banner}/>;
 }

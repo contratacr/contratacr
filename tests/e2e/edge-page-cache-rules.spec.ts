@@ -357,7 +357,7 @@ test("without a copy: 503 for a 500 and for a 404 during a failure; a clean 404 
   over();
   expect((await ask(() => html("no", { status: 404 }))).status).toBe(404);
   const en = await ask(error500, "https://test.example/en/negocios/pan-e-vino");
-  expect(en.text).toContain("Service temporarily unavailable"); expect(en.text).toContain('lang="en"');
+  expect(en.text).toContain("We have a temporary problem"); expect(en.text).toContain('lang="en"');
   expect(en.headers.get("x-ccr-origin-status")).toBe("500");
 });
 
@@ -509,4 +509,70 @@ test("a value read while Supabase failed is not kept across requests: request B 
     database = 503;
     expect((await ask(home, SITE + "/")).state).toBe("HIT"); // the good page
   } finally { globalThis.fetch = realFetch; resetSupabaseBreaker(); }
+});
+
+// 2026-12-22: the last good answer outside the data center. A quiet night empties caches.default, and the first visitor of
+// /gasolineras waited 11 s for a cold database.
+const kept = () => {
+  const objects = new Map<string, { value: string; at: number }>();
+  return {
+    objects,
+    store: {
+      get: async (k: string) => objects.get(k)?.value ?? null,
+      writtenAt: async (k: string) => objects.get(k)?.at ?? null,
+      put: async (k: string, value: string) => { objects.set(k, { value, at: Date.now() }); },
+      delete: async (k: string) => { objects.delete(k); },
+    },
+  };
+};
+const LAST_GOOD = { freshSeconds: 60, maxStaleSeconds: 21_600, lastGoodSeconds: 86_400 };
+const sourceOf = (answer: () => unknown, r2: ReturnType<typeof kept>) => {
+  const calls: string[] = [];
+  const source: RpcSource = {
+    call: async (name) => { calls.push(name); const data = await answer(); if (data instanceof Error) return { data: null, error: { message: data.message } }; return { data, error: null }; },
+    later: (work) => { pending.push(work); },
+    lastGood: async () => r2.store,
+  };
+  return { source, calls };
+};
+const settle = async () => { while (pending.length) await Promise.all(pending.splice(0)); };
+
+test("an empty data center answers with the last good copy at once and refreshes behind", async () => {
+  const r2 = kept();
+  const first = sourceOf(() => "old list", r2);
+  expect(await readThroughCache(first.source, "dir_search", { a: 1 }, LAST_GOOD)).toMatchObject({ data: "old list", cache: "MISS" });
+  await settle();
+  expect(r2.objects.size).toBe(1);
+  // The quiet night: nothing left in the data center, the copy is 12 h old and the database takes for ever.
+  stored.clear();
+  for (const k of [...r2.objects.keys()]) r2.objects.set(k, { value: JSON.stringify({ at: Date.now() - 12 * 3_600_000, data: "old list" }), at: Date.now() - 12 * 3_600_000 });
+  let answer: (v: string) => void = () => undefined;
+  const cold = sourceOf(() => new Promise((resolve) => { answer = resolve; }), r2);
+  const seen = await readThroughCache(cold.source, "dir_search", { a: 1 }, LAST_GOOD);
+  expect(seen).toMatchObject({ data: "old list", cache: "STALE" });
+  expect(seen.ageSeconds).toBeGreaterThan(40_000);
+  // The next visitor of this data center, while the database is still thinking, does not wait either.
+  expect(await readThroughCache(cold.source, "dir_search", { a: 1 }, LAST_GOOD)).toMatchObject({ data: "old list", cache: "STALE" });
+  expect(cold.calls).toHaveLength(1);
+  answer("new list"); await settle();
+  expect(await readThroughCache(cold.source, "dir_search", { a: 1 }, LAST_GOOD)).toMatchObject({ data: "new list", cache: "HIT" });
+  expect([...r2.objects.values()][0]!.value).toContain("new list");
+});
+
+test("a failed read is never kept as the last good answer, and one too old is not used", async () => {
+  const r2 = kept();
+  const down = sourceOf(() => new Error("supabase-timeout"), r2);
+  expect((await readThroughCache(down.source, "dir_search", { a: 2 }, LAST_GOOD)).error).toBeTruthy();
+  await settle();
+  expect(r2.objects.size).toBe(0);
+  const good = sourceOf(() => "list", r2);
+  await readThroughCache(good.source, "dir_search", { a: 2 }, LAST_GOOD); await settle();
+  stored.clear();
+  for (const k of r2.objects.keys()) r2.objects.set(k, { value: JSON.stringify({ at: Date.now() - 90_000_000, data: "ancient" }), at: 0 });
+  expect(await readThroughCache(good.source, "dir_search", { a: 2 }, LAST_GOOD)).toMatchObject({ data: "list", cache: "MISS" });
+  await settle();
+  // Without `lastGoodSeconds` nothing is written outside the data center.
+  const plain = kept();
+  await readThroughCache(sourceOf(() => "x", plain).source, "dir_search", { a: 3 }, { freshSeconds: 60 }); await settle();
+  expect(plain.objects.size).toBe(0);
 });

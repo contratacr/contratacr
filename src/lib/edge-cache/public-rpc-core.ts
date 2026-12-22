@@ -4,17 +4,27 @@ import {notePlaceGone} from './gone-marks';
 // The cache rules of public-rpc.ts (header there), without the server-only database client: tests load this file.
 export type EdgeCacheState='HIT'|'STALE'|'MISS'|'BYPASS';
 export type RpcError={code?:string;message?:string}|null;
-export type CachedRpc<T>={data:T|null;error:RpcError;cache:EdgeCacheState};
-export type PublicRpcOptions={freshSeconds:number;maxStaleSeconds?:number;/** How old an answer may be used when the database fails (default 6 h). */maxErrorSeconds?:number};
+/** `ageSeconds`: how old the answer is (0 when it was just read). */
+export type CachedRpc<T>={data:T|null;error:RpcError;cache:EdgeCacheState;ageSeconds?:number};
+export type PublicRpcOptions={freshSeconds:number;maxStaleSeconds?:number;/** How old an answer may be used when the database fails (default 6 h). */maxErrorSeconds?:number;
+ /** Also keep the last good answer outside the data center (R2), and serve it, at most this old, when this data center has none:
+  * nobody waits for a cold database, and one refresh runs behind. Only for a few fixed calls (one object per call). */lastGoodSeconds?:number};
+
+/** Where the last good answers live between data centers and deploys (R2; null when there is none, as in development). */
+export type LastGoodStore={get(key:string):Promise<string|null>;/** When the kept answer was written, ms; null = none. */writtenAt(key:string):Promise<number|null>;put(key:string,value:string):Promise<unknown>;delete(key:string):Promise<unknown>};
 
 /** What the cache needs from the server: the database call and work that outlives the answer. */
-export type RpcSource={call(name:string,args:Record<string,unknown>):Promise<{data:unknown;error:RpcError}>;later(work:Promise<unknown>,label:string):void};
+export type RpcSource={call(name:string,args:Record<string,unknown>):Promise<{data:unknown;error:RpcError}>;later(work:Promise<unknown>,label:string):void;lastGood?():Promise<LastGoodStore|null>};
 
 const VERSION='v1';
-const KEEP_SECONDS=21_600;
+const KEEP_SECONDS=86_400;// as long as the longest lastGoodSeconds
+const ERROR_SECONDS=21_600;
 const STORED_AT='x-ccr-stored-at';
 const GONE_SECONDS=2*KEEP_SECONDS;
 const goneKey=(key:Request)=>new Request(key.url+'/gone');
+// The object outside the data center is rewritten at most this often: every data center refreshes the same call.
+const LAST_GOOD_REWRITE_MS=600_000;
+const lastGoodKey=(key:Request)=>'public-rpc'+new URL(key.url).pathname.replace(/^\/__ccr-edge-cache/,'');
 const refreshing=new Map<string,Promise<unknown>>();
 
 function edgeCache():Cache|null{
@@ -67,10 +77,35 @@ async function alive(cache:Cache,key:Request,storedAt:number):Promise<boolean>{
  }catch{return false;}
 }
 
-function refreshInBackground(source:RpcSource,cache:Cache,key:Request,name:string,args:Record<string,unknown>){
+/** A copy from outside the data center is kept here with its own age: it stays as usable as it was there, until its refresh ends. */
+const maxStale=(opts:PublicRpcOptions)=>Math.max(opts.maxStaleSeconds??opts.freshSeconds*10,opts.lastGoodSeconds??0);
+
+/** Only good answers get here. Its own failure never matters to the page. */
+async function keepLastGood(source:RpcSource,key:Request,data:unknown,startedAt:number){
+ try{
+  const kept=await source.lastGood?.();if(!kept)return;
+  const at=await kept.writtenAt(lastGoodKey(key));
+  if(at!=null&&Date.now()-at<LAST_GOOD_REWRITE_MS)return;
+  await kept.put(lastGoodKey(key),JSON.stringify({at:startedAt,data}));
+ }catch(e){console.warn('[public-rpc] last good answer not kept',e instanceof Error?e.message:e);}
+}
+
+async function readLastGood(source:RpcSource,key:Request,maxSeconds:number):Promise<{data:unknown;ageSeconds:number;storedAt:number}|null>{
+ try{
+  const kept=await source.lastGood?.();const text=kept?await kept.get(lastGoodKey(key)):null;if(!text)return null;
+  const {at,data}=JSON.parse(text) as {at:number;data:unknown},ageSeconds=(Date.now()-at)/1000;
+  return data!=null&&Number.isFinite(ageSeconds)&&ageSeconds<maxSeconds?{data,ageSeconds,storedAt:at}:null;
+ }catch{return null;}
+}
+
+function refreshInBackground(source:RpcSource,cache:Cache,key:Request,name:string,args:Record<string,unknown>,opts:PublicRpcOptions){
  if(refreshing.has(key.url))return;
  const startedAt=Date.now()-1;
- const work=source.call(name,args).then(r=>{if(!r.error)return r.data!=null?store(cache,key,r.data,startedAt):noteGone(cache,key);}).finally(()=>refreshing.delete(key.url));
+ const work=source.call(name,args).then(r=>{
+  if(r.error)return;
+  if(r.data==null)return Promise.all([noteGone(cache,key),opts.lastGoodSeconds?source.lastGood?.().then(k=>k?.delete(lastGoodKey(key))):undefined]);
+  return Promise.all([store(cache,key,r.data,startedAt),opts.lastGoodSeconds?keepLastGood(source,key,r.data,startedAt):undefined]);
+ }).finally(()=>refreshing.delete(key.url));
  refreshing.set(key.url,work);
  source.later(work,'edge-cache refresh '+name);
 }
@@ -90,7 +125,7 @@ export async function peekThroughCache<T>(source:RpcSource,name:string,args:Reco
  const key=await cacheKey(name,args),found=await lookup(cache,key);
  if(!found)return null;
  if(found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
- if(found.ageSeconds<(opts.maxStaleSeconds??opts.freshSeconds*10)){refreshInBackground(source,cache,key,name,args);return {data:found.data as T,error:null,cache:'STALE'};}
+ if(found.ageSeconds<maxStale(opts)){refreshInBackground(source,cache,key,name,args,opts);return {data:found.data as T,error:null,cache:'STALE',ageSeconds:found.ageSeconds};}
  return null;
 }
 
@@ -100,21 +135,31 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
  if(!cache)return {...await call<T>(source,name,args),cache:'BYPASS'};
  const key=await cacheKey(name,args),found=await lookup(cache,key);
  if(found&&found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
- if(found&&found.ageSeconds<(opts.maxStaleSeconds??opts.freshSeconds*10)){refreshInBackground(source,cache,key,name,args);return {data:found.data as T,error:null,cache:'STALE'};}
+ if(found&&found.ageSeconds<maxStale(opts)){refreshInBackground(source,cache,key,name,args,opts);return {data:found.data as T,error:null,cache:'STALE',ageSeconds:found.ageSeconds};}
+ if(opts.lastGoodSeconds&&!found){
+  const good=await readLastGood(source,key,opts.lastGoodSeconds);
+  if(good&&await alive(cache,key,good.storedAt)){
+   // Kept here with its own age, so the next visitors of this data center do not read it again.
+   try{await store(cache,key,good.data,good.storedAt);}catch{/* the answer is still good */}
+   refreshInBackground(source,cache,key,name,args,opts);
+   return {data:good.data as T,error:null,cache:'STALE',ageSeconds:good.ageSeconds};
+  }
+ }
  const startedAt=Date.now()-1;
  const fresh=await call<T>(source,name,args).catch(e=>({data:null,error:{message:e instanceof Error?e.message:'fetch failed'}}));
  if(!fresh.error&&fresh.data!=null){
   try{await store(cache,key,fresh.data,startedAt);}catch{/* the answer is still good */}
+  if(opts.lastGoodSeconds)source.later(keepLastGood(source,key,fresh.data,startedAt),'edge-cache last good '+name);
   return {...fresh,cache:'MISS'};
  }
  // A clean «there is nothing» (place removed or hidden): an earlier answer must not come back in the next outage.
  if(!fresh.error){try{await noteGone(cache,key);if(name==='dir_place_public')await notePlaceGone(String(args.p_slug));}catch(e){console.error('[public-rpc] a removal could not be noted',name,e);}return {...fresh,cache:'MISS'};}
  // Database failing (IO budget, PGRST002, timeouts): an old good answer beats an error page. The page it goes into is not
  // one to keep (page-cache.ts), whatever kind of error it was.
- if(found&&found.ageSeconds<(opts.maxErrorSeconds??KEEP_SECONDS)&&await alive(cache,key,found.storedAt)){
+ if(found&&found.ageSeconds<(opts.maxErrorSeconds??ERROR_SECONDS)&&await alive(cache,key,found.storedAt)){
   markDegradedRender(`kept:${name}`);
   console.warn('[public-rpc] database failing, kept answer used',name,fresh.error?.message);
-  return {data:found.data as T,error:null,cache:'STALE'};
+  return {data:found.data as T,error:null,cache:'STALE',ageSeconds:found.ageSeconds};
  }
  return {...fresh,cache:'MISS'};
 }

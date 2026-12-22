@@ -3,7 +3,7 @@ import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
 import {encodeCursor,parseBbox,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
-import {searchProblemText,type DirectorySearchPage} from '@/lib/directory/search-server';
+import {searchProblemText} from '@/lib/directory/search-server';
 import {LoadFailed} from '@/components/error/load-failed';
 import {LandingNavbar} from '@/components/landing/landing-navbar';
 import {LandingFooter} from '@/components/landing/landing-footer';
@@ -18,14 +18,14 @@ import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
 import {firstLevelPlaces} from '@/lib/directory/group-tree';
-import {accountsNotListed,loadSectionAccounts} from '@/lib/directory/section-accounts';
+import {accountsNotListed} from '@/lib/directory/section-accounts';
 import {SectionAccounts} from './section-accounts';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
-import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
-import {sectionHasProductPrices} from '@/lib/directory/price-availability-server';
+import {freshPlaces} from '@/lib/directory/open-now';
+import type {SectionPageData} from '@/lib/directory/section-page-data';
 import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
 import {SubcategoryPicker} from './subcategory-picker';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
@@ -83,7 +83,8 @@ const fmt=fmtCount;
 // bbox («Buscar en esta zona») is where the person looks, not a filter of the panel: it does not count on «Filtros».
 const NOT_FILTERS=['q','sort','cursor','page','lat','lng','bbox'];
 
-export async function PlacesSectionHome({section,locale,page,basePath,banner}:{section:PlaceSection;locale:string;page:DirectorySearchPage;basePath:string;banner?:ReactNode}){
+export async function PlacesSectionHome({section,locale,data,basePath,banner}:{section:PlaceSection;locale:string;/** The page's reads, already under way (section-page-data.ts). */data:SectionPageData;basePath:string;banner?:ReactNode}){
+ const page=await data.page;
  const en=locale==='en',i=en?1:0,t=(es:string,english:string)=>en?english:es;
  // Ópticas (group tree, owner 2026-12-09): with Salud off only the opticians view is served, so it offers only that kind and
  // carries its own title (no «Todos los tipos»: every other kind answers 404).
@@ -111,9 +112,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const facets=page.ok?page.facets:null;
  // 2026-11-27 (owner «aplica tus recomendaciones», migration 546): section chips with data only. Value lists come from
  // the section's places (count order, ≥ MIN_VALUE_PLACES each); «Abierto ahora» only where enough places have hours.
- // The accounts of this kind of business with a professional profile (section-accounts.ts): read beside the page's other data.
- const accountsPromise=loadSectionAccounts(section,values as Record<string,string|undefined>);
- const extra=sectionExtraFilters(section),stats=await loadSectionFilterStats(section);
+ const extra=sectionExtraFilters(section),stats=await data.stats;
  const sodaInCuisine=section==='restaurantes'&&extra.includes('soda')&&((stats?.soda??0)>=MIN_VALUE_PLACES||on('soda'));
  const listMenu=(key:'cuisine'|'brand',label:string,all:string,list:{value:string;label:string;count:number}[]):ChipMenu|null=>{
   const current=values[key],shown=list.filter(x=>x.count>=MIN_VALUE_PLACES||x.value===current);
@@ -212,9 +211,12 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
- const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
+ const listed=items.flatMap(it=>it.kind==='place'?[it]:[]);
  // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
- const [extras,allAccounts]=await Promise.all([placeCardExtras(places.map(p=>p.slug)),accountsPromise]);
+ // The accounts of this kind of business with a professional profile: section-accounts.ts.
+ const gone=new Set<string>();
+ const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
+ const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
  // The block's title: the first-level category of this view (Panaderías y postres, Bares…).
  const cafesView=section==='cafes'&&values.kind?firstLevelPlaces([section]).find(p=>p.href.endsWith(`?kind=${values.kind}`))?.label:null;
  const accounts=await accountsNotListed(allAccounts,places);
@@ -251,7 +253,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   ...(()=>{const rest=toggles.filter(x=>x.key!=='open-now'&&x.key!=='open-24h');return rest.length?[{key:'options',title:t('Servicios y facilidades','Services and amenities'),toggles:rest}]:[];})(),
  ].sort((a,b)=>PANEL_ORDER.indexOf(a.key)-PANEL_ORDER.indexOf(b.key));
  // Phones offer «Precio de un producto» only once the section has current prices in enough places (or while it is on).
- const productPrices=priceMode==='product'&&(!!(values.product||values.priceMin||values.priceMax)||await sectionHasProductPrices(section));
+ const productPrices=priceMode==='product'&&(!!(values.product||values.priceMin||values.priceMax)||await data.productPrices);
  const phone={groups:panelGroups,
   priceRange:priceMode&&productPrices?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
   seeLabel:total==null?t('Ver resultados','Show results'):t(`Ver ${fmt(total,en)} ${total===1?'resultado':'resultados'}`,`Show ${fmt(total,en)} ${total===1?'result':'results'}`)};
@@ -299,7 +301,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
       {page.ok&&!page.result.priceProduct&&values.product&&priceMode==='product'&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product-missing>
        {t(`No encontramos "${values.product}" en el catálogo de precios. Pruebe con otro nombre o con el código de barras.`,`We did not find "${values.product}" in the price catalog. Try another name or the barcode.`)}</p>}
       {!page.ok
-       ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
+       ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed what="businesses"/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
        :items.length===0
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>

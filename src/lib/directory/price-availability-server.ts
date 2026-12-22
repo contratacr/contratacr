@@ -1,6 +1,8 @@
 import 'server-only';
 import { cleanCache } from '@/lib/edge-cache/clean-cache';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {publicValue} from '@/lib/edge-cache/public-rpc';
+import {SECTION_LAST_GOOD} from './read-deadline';
 import {DIR_ENABLED} from './feature-flags';
 
 // Price UI appears by itself only where there is data (owner 2026-12-10). Both checks are cached 10 minutes and answer
@@ -28,7 +30,7 @@ const comparable=cleanCache(async():Promise<boolean>=>{
  const now=new Date().toISOString();
  const web=await createAdminClient({timeoutMs:1500}).from('price_offers_current').select('item_id,price_items!inner(price_catalog!inner(item_id))')
   .gt('stale_after',now).order('item_id').limit(1000);
- if(web.error)return false;
+ if(web.error)throw new Error('price_offers_current');// unknown, not «no»: never kept
  const ids=(web.data as {item_id:string}[]).map(r=>r.item_id);
  return ids.some((id,i)=>i>0&&ids[i-1]===id);
 },['price-comparable-v2'],{revalidate:600});
@@ -37,7 +39,9 @@ const comparable=cleanCache(async():Promise<boolean>=>{
  *  prices do not count (they are the same everywhere; /gasolineras shows them). */
 export async function pricesComparable():Promise<boolean>{
  if(!DIR_ENABLED)return false;
- return guarded(()=>comparable(),false);
+ // Every page's layout waits for this before anything else: after a deploy or a quiet night it cost up to 3 s of cold reads
+ // (2026-12-22). The last good answer (R2, public-rpc.ts) is used at once and refreshed behind.
+ return guarded(()=>publicValue('price-comparable-v2',()=>comparable(),{freshSeconds:600,...SECTION_LAST_GOOD}),false);
 }
 
 const pricedPlaces=cleanCache(async(vertical:string):Promise<number>=>{
@@ -52,5 +56,5 @@ const pricedPlaces=cleanCache(async(vertical:string):Promise<number>=>{
 export async function sectionHasProductPrices(section:string):Promise<boolean>{
  const vertical=PRODUCT_VERTICAL[section];
  if(!vertical)return false;
- return await guarded(()=>pricedPlaces(vertical),0)>=MIN_PRICED_PLACES;
+ return await guarded(()=>publicValue(`price-places-v1-${vertical}`,()=>pricedPlaces(vertical),{freshSeconds:600,...SECTION_LAST_GOOD}),0)>=MIN_PRICED_PLACES;
 }

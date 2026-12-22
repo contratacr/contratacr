@@ -35,11 +35,16 @@ export function createSupabaseBreaker(): SupabaseBreaker {
 // The isolate's breaker: sessions, public pages, everything that does not ask for its own. Admin reports bring their own
 // (report-fetch.ts): a slow report says nothing about whether the database answers a session check.
 const shared = createSupabaseBreaker();
+// The directory's section readers (2026-12-22): a section page starts three or four of them together, so on a cold database one
+// page could be the «three failures» that block sessions and every search for 30 s. They stop only one another.
+const directory = createSupabaseBreaker();
+export const directorySupabaseFetch = (timeoutMs = DIRECTORY_READER_TIMEOUT_MS) => boundedSupabaseFetch(timeoutMs, directory);
 const PROBE_MARGIN_MS = 1_000;
 
 /** Tests only: back to a closed breaker. */
 export function resetSupabaseBreaker() {
   Object.assign(shared, createSupabaseBreaker());
+  Object.assign(directory, createSupabaseBreaker());
 }
 /** Tests and diagnostics: the shared breaker's state now. */
 export function supabaseBreakerState(): BreakerState {

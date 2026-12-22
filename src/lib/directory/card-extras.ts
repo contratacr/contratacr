@@ -16,13 +16,16 @@ export type CardExtra={photo:string|null;photos:string[];snippet:string|null;/**
 /** Result cards swipe through every photo past 3 (owner 2026-12-09); capped for the payload. */
 const MAX_PHOTOS=12;
 const CARD_WEBSITE=new Set(['lodging','education']);
-export async function placeCardExtras(slugs:string[]):Promise<Record<string,CardExtra>>{
+/** `gone`: filled with the slugs that are no longer published (only when that read worked). */
+export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<Record<string,CardExtra>>{
  const out:Record<string,CardExtra>={};
  const list=[...new Set(slugs)].slice(0,40);if(!list.length)return out;
  try{
   const db=createAdminClient();
   const places=await db.from('dir_places').select('id,slug,vertical_id,website').in('slug',list).in('status',['published','closed_permanently']);
-  if(places.error||!places.data?.length)return out;
+  if(places.error)return out;
+  if(gone){const found=new Set(places.data?.map(p=>p.slug as string));for(const s of list)if(!found.has(s))gone.add(s);}
+  if(!places.data?.length)return out;
   const bySlug=new Map(places.data.map(p=>[p.id as string,p.slug as string]));const ids=[...bySlug.keys()];
   const [media,reviews,hours,reservations,orders,streets,logos]=await Promise.all([
    db.from('dir_place_media').select('place_id,url,sort,created_at,category').in('place_id',ids).eq('kind','photo').eq('status','active').neq('origin','seed')

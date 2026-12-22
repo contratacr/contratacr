@@ -4,3 +4,6 @@
  * Espera máxima del servidor para lecturas del directorio; pasado este tiempo la página sigue sin ese bloque.
  */
 export const DIRECTORY_READ_DEADLINE_MS = 6000;
+/** Section pages (2026-12-22): how old an answer may be served while it is refreshed behind, in the data center and from R2.
+ * Only for calls without «open now» or offers filters; what depends on the clock is computed again (open-now.ts). */
+export const SECTION_LAST_GOOD={maxStaleSeconds:21_600,lastGoodSeconds:86_400} as const;
