@@ -3,7 +3,7 @@ import {
   Hotel, House, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Headings of the category tree without a production service group (lib/directory/category-tree.ts).
-  Church, Handshake, MapPinned, Martini, Palette, Radio, Trophy,
+  Church, MapPinned, Truck, Martini, Palette, Radio, Trophy,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
   ChefHat, CookingPot, Croissant, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Lamp, Library, Pizza, Shirt,
   ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
@@ -124,7 +124,7 @@ export function sectionPhotoForVertical(verticalId: string, width = 700): string
 /** Icon of a group of the group tree (lib/directory/group-tree.ts, directory on): the production icon of the service group,
  * and its own icon for the headings that exist only in the tree. */
 const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = {
-  comer: ShoppingCart, dinero: Landmark, "servicios-publicos": ScrollText, "servicios-locales": Handshake, "vida-nocturna": Martini,
+  comer: ShoppingCart, dinero: Landmark, "servicios-publicos": ScrollText, "servicios-locales": Wrench, "mudanzas-y-envios": Truck, "vida-nocturna": Martini,
   "vida-activa": Trophy, arte: Palette, medios: Radio, "organizaciones-religiosas": Church, "sabor-local": MapPinned,
 };
 export function treeGroupIcon(groupId: string): LucideIcon {

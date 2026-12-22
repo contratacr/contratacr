@@ -33,7 +33,7 @@ const ALL_ROWS: Readonly<Record<string, Bilingual>> = {
 const DB_GROUP_ALIASES: Readonly<Record<string, string>> = {
   bienestar: "salud", cuidado: "salud", jardin: "hogar", hogar_y_muebles: "hogar", construccion_ingenieria: "hogar", limpieza: "hogar", seguridad: "hogar",
   transporte: "automotriz", autos: "automotriz", restaurantes_comida: "restaurantes", agricultura: "comer", agricultura_y_agroindustria: "comer",
-  compras: "comercios", viajes: "turismo", moda_y_cuidado_personal: "servicios-locales", tecnologia: "servicios-locales", creatividad: "profesional",
+  compras: "comercios", viajes: "turismo", moda_y_cuidado_personal: "servicios-locales", creatividad: "profesional",
 };
 
 /** Duplicate service ids → their live id (taxonomy study 1.5; mirrors SERVICE_ID_ALIASES of the catalogue cleanup,
@@ -78,12 +78,12 @@ export const treeGroupLabel = (id: string, locale: string): string | null => {
 export const treeServicePlace = (serviceId: string) => SERVICE_PLACE.get(serviceId) ?? null;
 
 /** Heading of a service: its place in the tree, else the group the catalogue gives it (database group id, aliased). A group
- * the tree does not know goes to Servicios locales: no service is ever left out of the menus. */
+ * the tree does not know goes to Servicios profesionales: no service is ever left out of the menus. */
 export function treeGroupOfService(serviceId: string, catalogueGroupId?: string | null): string {
   const placed = SERVICE_PLACE.get(serviceId);
   if (placed) return placed.group.id;
   const id = DB_GROUP_ALIASES[catalogueGroupId ?? ""] ?? catalogueGroupId ?? "";
-  return HEADING_BY_ID.has(id) ? id : "servicios-locales";
+  return HEADING_BY_ID.has(id) ? id : "profesional";
 }
 
 /** The service ids of the catalogue that belong to a heading, in tree order (then the unlisted ones, alphabetically). Services

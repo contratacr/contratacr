@@ -72,6 +72,12 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Los íconos van en el círculo "mejorado" de producción, el de la fila Profesionales · Negocios · Solicitudes · Promociones · Empleos: degradado celeste suave `.ccr-caja-icono` con dibujo azul marino; el elegido, degradado azul con dibujo blanco. Cambia el tamaño, nunca el dibujo.
 - [ ] `node scripts/verify-section-visuals.mjs` pasa: sin URLs de Unsplash ni mapas de íconos por pantalla, y ningún nombre con dos fotos o dos íconos.
 
+## Categorías mejor divididas (2026-12-22)
+- [ ] «Reparaciones y otros servicios» ya no existe: ahora son Reparaciones, Tecnología y Mudanzas y envíos; lo demás pasó a Servicios para el hogar y Servicios profesionales. Ningún servicio se perdió (group-tree-unit.spec.ts). El enlace viejo ?grupo=servicios-locales abre Reparaciones.
+- [ ] «Servicios públicos y gobierno» se llama Gobierno y trámites.
+- [ ] El título de cada grupo sale en UNA línea en 320 y 390 px, sin chocar con la flecha ni con «Ver todo».
+- [ ] Al buscar dentro de Categorías, cada resultado lleva el ícono con círculo celeste, igual que las listas.
+
 ## Mi panel inmediato, pasos del perfil y flechas (2026-12-22)
 - [ ] Tocar el nombre en el menú abre Mi panel al instante con nombre, foto y filas; solo la franja «Le faltan N pasos» puede llegar después. Nada cambia de lugar. Un profesional nunca ve «Ofrecer mis servicios», ni un instante.
 - [ ] Complete su perfil: esenciales = foto, servicios, ubicación, contacto, información del servicio (una sola ventana: descripción, precio, desde cuándo), descripción, fotos de trabajos, reseñas. Opcionales = verificación, horario, imagen del servicio, enlaces, credencial, formación. Quitado: idiomas y los tres pasos sueltos del servicio.

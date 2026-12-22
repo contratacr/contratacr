@@ -273,7 +273,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         <section data-services-mobile="" className="mx-auto min-h-[100dvh] w-full bg-[#f4f7fa] pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
           <header ref={cabeceraRef} className={cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
             {mobileGroup ? (
-              <div className={CABECERA_FILA_CENTRADA}>
+              <div className={cn(CABECERA_FILA_CENTRADA, tieneServicios(mobileGroup.ids) && "pr-[88px]")}>
                 <button
                   type="button"
                   // Opened from another screen (a heading of the home): back is that screen; without one, the list of headings.
@@ -284,7 +284,12 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 >
                   <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
                 </button>
-                <h1 className={cn(CABECERA_TITULO, "px-10 text-center")}>{mobileGroup.label}</h1>
+                {/* One line always (owner 2026-12-22): the size follows the length of the name and the width of the phone. */}
+                <h1
+                  data-group-title
+                  className={cn(CABECERA_TITULO, "whitespace-nowrap text-center")}
+                  style={{ fontSize: `min(19px, calc((100vw - ${tieneServicios(mobileGroup.ids) ? 148 : 116}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
+                >{mobileGroup.label}</h1>
                 {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
                     the group name. Only for a group with trades: a heading made only of places has no professional search. */}
                 {tieneServicios(mobileGroup.ids) && (
@@ -369,7 +374,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 const IconoFamilia = icono(id);
                 return (
                 <Link key={id} href={enlace(id)} className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
-                  <IconoFamilia className="h-5 w-5 shrink-0 text-[#64748b]" />
+                  <span className={ROW_ICON_SM}><IconoFamilia aria-hidden /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
                       {etiqueta(id)}

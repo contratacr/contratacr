@@ -14,7 +14,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 8. En una página de resultados, profesionales y negocios siguen en bloques separados.
 9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR). La portada muestra undefined y "Más" abre el resto.
 
-## Resumen: 21 encabezados, 26 categorías con negocios y profesionales, 235 solo de servicios y 134 solo de negocios
+## Resumen: 23 encabezados, 26 categorías con negocios y profesionales, 235 solo de servicios y 134 solo de negocios
 
 | Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |
 | --- | --- | --- | --- | --- | --- |
@@ -24,19 +24,21 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 | Supermercados | Food | `comer` | 0 | 6 | 11 |
 | Salud y medicina | Health & Medical | `salud` | 0 | 34 | 1 |
 | Belleza y spa | Beauty & Spas | `belleza` | 3 | 7 | 2 |
-| Servicios para el hogar | Home Services | `hogar` | 0 | 62 | 1 |
-| Reparaciones y otros servicios | Local Services | `servicios-locales` | 1 | 35 | 0 |
+| Servicios para el hogar | Home Services | `hogar` | 0 | 72 | 1 |
+| Reparaciones | Local Services | `servicios-locales` | 0 | 9 | 0 |
+| Tecnología | ~Local Services | `tecnologia` | 0 | 8 | 0 |
+| Mudanzas y envíos | ~Local Services | `mudanzas-y-envios` | 0 | 4 | 0 |
 | Eventos | Event Planning & Services | `eventos` | 0 | 15 | 1 |
 | Arte y entretenimiento | Arts & Entertainment | `arte` | 0 | 2 | 2 |
 | Deporte y paseos | Active Life | `vida-activa` | 2 | 2 | 15 |
-| Servicios profesionales | Professional Services | `profesional` | 0 | 31 | 0 |
+| Servicios profesionales | Professional Services | `profesional` | 1 | 35 | 0 |
 | Carros y motos | Automotive | `automotriz` | 5 | 10 | 3 |
 | Hoteles y viajes | Hotels & Travel | `turismo` | 3 | 3 | 12 |
 | Educación | Education | `educacion` | 2 | 11 | 6 |
 | Mascotas | Pets | `mascotas` | 1 | 3 | 3 |
 | Servicios financieros | Financial Services | `dinero` | 0 | 3 | 2 |
 | Sabor local | Local Flavor | `sabor-local` | 0 | 0 | 0 |
-| Servicios públicos y gobierno | Public Services & Government | `servicios-publicos` | 0 | 0 | 7 |
+| Gobierno y trámites | Public Services & Government | `servicios-publicos` | 0 | 0 | 7 |
 | Medios de comunicación | Mass Media | `medios` | 0 | 0 | 0 |
 | Organizaciones religiosas | Religious Organizations | `organizaciones-religiosas` | 0 | 0 | 0 |
 
@@ -224,6 +226,8 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Instalación de redes de glp · servicio `instalacion_y_certificacion_de_red_de_gl` · sin equivalente en Yelp, junto a Plumbing
   - Captación y reúso de agua de lluvia · servicio `captacion_y_reuso_de_agua_de_lluvia` · sin equivalente en Yelp, junto a Plumbing
 - Calentadores de agua · servicio `calentadores` · Water Heater Installation/Repair
+- Cilindro de gas · servicio `servicio_gas` · Propane
+- Limpieza de tanques sépticos · servicio `limpieza_de_tanques_septicos` · Septic Services
 - Pintura · servicio `pintura` · Painters
 - Construcción · servicio `construccion` · General Contractors
   - Maestro de obras · servicio `maestro_obras` · sin equivalente en Yelp, junto a General Contractors
@@ -233,15 +237,20 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Limpieza del hogar · servicio `limpieza` · Home Cleaning
   - Limpieza post-construcción · servicio `limpieza_post_construccion` · sin equivalente en Yelp, junto a Home Cleaning
   - Desinfección y sanitización · servicio `desinfeccion` · sin equivalente en Yelp, junto a Home Cleaning
+- Lavado de alfombras y tapetes · servicio `lavado_alfombras` · Carpet Cleaning
+  - Lavado de muebles · servicio `lavado_muebles` · sin equivalente en Yelp, junto a Carpet Cleaning
+- Lavandería · servicio `lavanderia` · Laundry Services
+- Fumigación · servicio `fumigacion` · Pest Control
 - Hidrolavado · servicio `hidro_lavado_de_paredes_y_techos` · Pressure Washers
 - Limpieza de piscinas · servicio `limpieza_piscinas` · Pool Cleaners
-- Mudanzas · servicio `mudanzas` · Movers
-  - Fletes y carga · servicio `fletes` · sin equivalente en Yelp, junto a Movers
 - Carpintería · servicio `carpinteria` · Carpenters
 - Ebanistería · servicio `ebanisteria` · Cabinetry
   - Closets · servicio `closets` · sin equivalente en Yelp, junto a Cabinetry
 - Instalaciones y armado de muebles · servicio `instalaciones_y_armado_de_muebles` · Furniture Assembly
 - Cerrajería · servicio `cerrajeria` · Keys & Locksmiths
+- Soldadura · servicio `soldadura` · Metal Fabricators
+  - Herrería · servicio `herreria` · sin equivalente en Yelp, junto a Metal Fabricators
+- Cuidado infantil y niñera · servicio `cuidado_infantil` · Nanny Services
 - Jardinería · servicio `jardineria` · Gardeners
   - Asesoría en huertas · servicio `asesoria_en_huertas` · sin equivalente en Yelp, junto a Gardeners
 - Paisajismo · servicio `paisajismo` · Landscaping
@@ -276,49 +285,43 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Domótica y smart home · servicio `domotica` · Home Automation
 - Redes e internet · servicio `redes_internet` · Home Network Installation
 - Agencias de telefonía e internet · negocios `/tiendas?kind=telecom` · Internet Service Providers
+- Alquiler de maquinaria y equipo · servicio `alquiler_de_maquinaria_y_equipo` · Machine & Tool Rental
+- Recolección de chatarra · servicio `recoleccion_de_chatarra` · Junk Removal & Hauling
+- Ascensores y escaleras eléctricas · servicio `ascensores_y_escaleras_electricas` · Elevator Services
 - Inspección de propiedades · servicio `inspeccion_de_propiedades` · Home Inspectors
 - Ingeniería civil · servicio `ingenieria_civil` · Structural Engineers
 - Bienes raíces · servicio `bienes_raices` · Real Estate
   - Topografía · servicio `topografia` · Land Surveying
 
-## Reparaciones y otros servicios
+## Reparaciones
 
 - Reparación de electrodomésticos · servicio `reparacion_electrodomesticos` · Appliances & Repair
-- Servicios de TI · servicio `tecnologia` · IT Services & Computer Repair
-  - Reparación de computadoras · servicio `reparacion_computadoras` · sin equivalente en Yelp, junto a IT Services & Computer Repair
-  - Reparación de celulares · servicio `reparacion_celulares` · Mobile Phone Repair
-  - Soporte técnico · servicio `soporte_tecnico` · sin equivalente en Yelp, junto a IT Services & Computer Repair
-  - Reparación de impresoras · servicio `reparacion_impresoras` · sin equivalente en Yelp, junto a IT Services & Computer Repair
-  - Consultoría TI · servicio `consultoria_ti` · sin equivalente en Yelp, junto a IT Services & Computer Repair
-  - Ciberseguridad · servicio `ciberseguridad` · sin equivalente en Yelp, junto a IT Services & Computer Repair
 - Reparación de televisores · servicio `reparacion_de_televisores` · Electronics Repair
-  - Mantenimiento de equipo médico · servicio `mantenimiento_equipo_medico` · sin equivalente en Yelp, junto a Electronics Repair
-- Fumigación · servicio `fumigacion` · Pest Control
-- Lavandería · servicio `lavanderia` · Laundry Services
-- Lavado de alfombras y tapetes · servicio `lavado_alfombras` · Carpet Cleaning
-  - Lavado de muebles · servicio `lavado_muebles` · sin equivalente en Yelp, junto a Carpet Cleaning
 - Costura y arreglos de ropa · servicio `costura_y_arreglos_de_ropa` · Sewing & Alterations
 - Zapatería · servicio `zapateria` · Shoe Repair
+- Tapicería de muebles · servicio `tapiceria` · Furniture Reupholstery
+- Mecánica de bicicletas · servicio `mecanica_bicicletas` · Bike Repair/Maintenance
+- Reparación de plantas eléctricas · servicio `reparacion_de_plantas_electricas` · Generator Installation/Repair
+- Restauración de piezas decorativas · servicio `restauracion_de_piezas_decorativas` · Art Restoration
+- Mantenimiento de equipo médico · servicio `mantenimiento_equipo_medico` · sin equivalente en Yelp, junto a Electronics Repair
+
+## Tecnología
+
+- Reparación de celulares · servicio `reparacion_celulares` · Mobile Phone Repair
+- Reparación de computadoras · servicio `reparacion_computadoras` · sin equivalente en Yelp, junto a IT Services & Computer Repair
+- Reparación de impresoras · servicio `reparacion_impresoras` · sin equivalente en Yelp, junto a IT Services & Computer Repair
+- Soporte técnico · servicio `soporte_tecnico` · sin equivalente en Yelp, junto a IT Services & Computer Repair
+- Servicios de TI · servicio `tecnologia` · IT Services & Computer Repair
+  - Consultoría TI · servicio `consultoria_ti` · sin equivalente en Yelp, junto a IT Services & Computer Repair
+  - Ciberseguridad · servicio `ciberseguridad` · sin equivalente en Yelp, junto a IT Services & Computer Repair
+- Impresión 3D · servicio `impresion_3d` · 3D Printing
+
+## Mudanzas y envíos
+
+- Mudanzas · servicio `mudanzas` · Movers
+- Fletes y carga · servicio `fletes` · sin equivalente en Yelp, junto a Movers
 - Mensajería y delivery · servicio `mensajeria` · Couriers & Delivery Services
   - Logística y distribución · servicio `logistica_y_distribucion` · sin equivalente en Yelp, junto a Couriers & Delivery Services
-- Notaría · servicio `notaria` · Notaries
-- Gestoría de trámites · servicio `gestoria_tramites` · Gestorias
-- Cuidado infantil y niñera · servicio `cuidado_infantil` · Nanny Services
-- Centros de copiado e impresión · profesionales de `imprenta` y negocios `/tiendas?kind=copyshop` · Printing Services
-- Impresión 3D · servicio `impresion_3d` · 3D Printing
-- Soldadura · servicio `soldadura` · Metal Fabricators
-  - Herrería · servicio `herreria` · sin equivalente en Yelp, junto a Metal Fabricators
-- Manufactura industrial · servicio `manufactura` · Machine Shops
-- Alquiler de maquinaria y equipo · servicio `alquiler_de_maquinaria_y_equipo` · Machine & Tool Rental
-- Reparación de plantas eléctricas · servicio `reparacion_de_plantas_electricas` · Generator Installation/Repair
-- Cilindro de gas · servicio `servicio_gas` · Propane
-- Limpieza de tanques sépticos · servicio `limpieza_de_tanques_septicos` · Septic Services
-- Recolección de chatarra · servicio `recoleccion_de_chatarra` · Junk Removal & Hauling
-- Mecánica de bicicletas · servicio `mecanica_bicicletas` · Bike Repair/Maintenance
-- Tapicería de muebles · servicio `tapiceria` · Furniture Reupholstery
-- Restauración de piezas decorativas · servicio `restauracion_de_piezas_decorativas` · Art Restoration
-- Ascensores y escaleras eléctricas · servicio `ascensores_y_escaleras_electricas` · Elevator Services
-- Avalúos · servicio `avaluos` · Appraisal Services
 
 ## Eventos
 
@@ -372,8 +375,11 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 ## Servicios profesionales
 
 - Abogados y servicios legales · servicio `legal` · Lawyers
+- Notaría · servicio `notaria` · Notaries
 - Contabilidad y finanzas · servicio `contabilidad` · Accountants
   - Auditoría · servicio `auditoria` · sin equivalente en Yelp, junto a Accountants
+- Gestoría de trámites · servicio `gestoria_tramites` · Gestorias
+- Avalúos · servicio `avaluos` · Appraisal Services
 - Arquitectura · servicio `arquitectura` · Architects
   - Ingeniería eléctrica · servicio `ingenieria_electrica` · sin equivalente en Yelp, junto a Architects
   - Ingeniería mecánica · servicio `ingenieria_mecanica` · sin equivalente en Yelp, junto a Architects
@@ -388,6 +394,8 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Vendedor · servicio `vendedor` · sin equivalente en Yelp, junto a Marketing
 - Publicidad · servicio `publicidad` · Advertising
 - Rotulación · servicio `rotulacion` · Signmaking
+- Centros de copiado e impresión · profesionales de `imprenta` y negocios `/tiendas?kind=copyshop` · Printing Services
+- Manufactura industrial · servicio `manufactura` · Machine Shops
 - Producción de video · servicio `produccion_video` · Video/Film Production
 - Redacción de contenido · servicio `redaccion_contenido` · Editorial Services
 - Consultoría empresarial · servicio `consultoria` · Business Consulting
@@ -493,7 +501,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 
 Sin contenido por ahora.
 
-## Servicios públicos y gobierno
+## Gobierno y trámites
 
 - Oficinas públicas · negocios `/tramites` · sin equivalente en Yelp, junto a Public Services & Government
 - Municipalidades · negocios `/tramites?kind=municipality` · Municipality
@@ -527,9 +535,9 @@ Sin contenido por ahora.
 | Salones de belleza y barberías | Belleza y spa | `/belleza` | Peluquería y barbería (`peluqueria`), Servicios de belleza (`belleza`) |
 | Centros de estética | Belleza y spa | `/belleza?kind=beauty` | Estética facial (`estetica_facial`) |
 | Masajes | Belleza y spa | `/belleza?kind=massage` | Masajes terapéuticos (`masajes`) |
-| Centros de copiado e impresión | Reparaciones y otros servicios | `/tiendas?kind=copyshop` | Impresión y fotocopias (`imprenta`) |
 | Yoga | Deporte y paseos | `/gimnasios?kind=yoga` | Yoga (`yoga`) |
 | Academias y clases de baile | Deporte y paseos | `/gimnasios?kind=dance` | Clases de baile (`clases_baile`) |
+| Centros de copiado e impresión | Servicios profesionales | `/tiendas?kind=copyshop` | Impresión y fotocopias (`imprenta`) |
 | Talleres mecánicos | Carros y motos | `/talleres` | Mecánica automotriz (`mecanica`) |
 | Tiendas de repuestos | Carros y motos | `/talleres?kind=parts` | Repuestos automotrices (`venta_repuestos_automotris`) |
 | Llanteras | Carros y motos | `/talleres?kind=tyres` | Llantas y aros (`cambio_llantas`) |
@@ -578,8 +586,9 @@ Van junto a la más cercana.
 | Refrigeración | `refrigeracion` | Servicios para el hogar | Heating & Air Conditioning/HVAC |
 | Limpieza post-construcción | `limpieza_post_construccion` | Servicios para el hogar | Home Cleaning |
 | Desinfección y sanitización | `desinfeccion` | Servicios para el hogar | Home Cleaning |
-| Fletes y carga | `fletes` | Servicios para el hogar | Movers |
+| Lavado de muebles | `lavado_muebles` | Servicios para el hogar | Carpet Cleaning |
 | Closets | `closets` | Servicios para el hogar | Cabinetry |
+| Herrería | `herreria` | Servicios para el hogar | Metal Fabricators |
 | Asesoría en huertas | `asesoria_en_huertas` | Servicios para el hogar | Gardeners |
 | Microcemento | `microcemento` | Servicios para el hogar | Flooring |
 | Pulido de concreto | `pulido_de_concreto` | Servicios para el hogar | Flooring |
@@ -591,15 +600,14 @@ Van junto a la más cercana.
 | Monitoreo de alarmas | `monitoreo_alarmas` | Servicios para el hogar | Security Systems |
 | Control de acceso | `control_acceso` | Servicios para el hogar | Security Systems |
 | Mantenimiento de extintores | `mantenimiento_de_extintores` | Servicios para el hogar | Fire Protection Services |
-| Reparación de computadoras | `reparacion_computadoras` | Reparaciones y otros servicios | IT Services & Computer Repair |
-| Soporte técnico | `soporte_tecnico` | Reparaciones y otros servicios | IT Services & Computer Repair |
-| Reparación de impresoras | `reparacion_impresoras` | Reparaciones y otros servicios | IT Services & Computer Repair |
-| Consultoría TI | `consultoria_ti` | Reparaciones y otros servicios | IT Services & Computer Repair |
-| Ciberseguridad | `ciberseguridad` | Reparaciones y otros servicios | IT Services & Computer Repair |
-| Mantenimiento de equipo médico | `mantenimiento_equipo_medico` | Reparaciones y otros servicios | Electronics Repair |
-| Lavado de muebles | `lavado_muebles` | Reparaciones y otros servicios | Carpet Cleaning |
-| Logística y distribución | `logistica_y_distribucion` | Reparaciones y otros servicios | Couriers & Delivery Services |
-| Herrería | `herreria` | Reparaciones y otros servicios | Metal Fabricators |
+| Mantenimiento de equipo médico | `mantenimiento_equipo_medico` | Reparaciones | Electronics Repair |
+| Reparación de computadoras | `reparacion_computadoras` | Tecnología | IT Services & Computer Repair |
+| Reparación de impresoras | `reparacion_impresoras` | Tecnología | IT Services & Computer Repair |
+| Soporte técnico | `soporte_tecnico` | Tecnología | IT Services & Computer Repair |
+| Consultoría TI | `consultoria_ti` | Tecnología | IT Services & Computer Repair |
+| Ciberseguridad | `ciberseguridad` | Tecnología | IT Services & Computer Repair |
+| Fletes y carga | `fletes` | Mudanzas y envíos | Movers |
+| Logística y distribución | `logistica_y_distribucion` | Mudanzas y envíos | Couriers & Delivery Services |
 | Animación de eventos | `animacion_de_eventos` | Eventos | Party & Event Planning |
 | Decoración | `decoracion` | Eventos | Party & Event Planning |
 | Fotografía y video con drones | `fotografia_y_video_con_drones` | Eventos | Photographers |
@@ -640,7 +648,7 @@ Van junto a la más cercana.
 | Academias y clases de música | `/educacion?kind=music_school` | Educación | Specialty Schools |
 | Clases de doblaje | `clases_de_doblaje` | Educación | Drama Schools |
 | Veterinarias y tiendas de mascotas | `/veterinarias` | Mascotas | Pets |
-| Oficinas públicas | `/tramites` | Servicios públicos y gobierno | Public Services & Government |
-| Instituciones públicas | `/tramites?kind=institution` | Servicios públicos y gobierno | Civic Center |
+| Oficinas públicas | `/tramites` | Gobierno y trámites | Public Services & Government |
+| Instituciones públicas | `/tramites?kind=institution` | Gobierno y trámites | Civic Center |
 
 "Clínicas y consultorios" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto se ven los servicios (Odontología, Fisioterapia...) y las ópticas, en Compras.

@@ -37,15 +37,15 @@ function once(label: string, expected: readonly string[], listed: readonly strin
 const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).map((w) => w.replace(/(es|s)$/, "")).join(" ");
 const viewOf = (href: string) => { const [p, q = ""] = href.split("?"); return { section: p.slice(1), filters: Object.fromEntries(new URLSearchParams(q)) as Record<string, string> }; };
 
-test("the 21 headings of Yelp, each once, all shown even when empty", () => {
-  expect(CATEGORY_TREE.map((h) => h.y).sort()).toEqual(["Active Life", "Arts & Entertainment", "Automotive", "Beauty & Spas", "Education", "Event Planning & Services", "Financial Services", "Food", "Health & Medical", "Home Services", "Hotels & Travel", "Local Flavor", "Local Services", "Mass Media", "Nightlife", "Pets", "Professional Services", "Public Services & Government", "Religious Organizations", "Restaurants", "Shopping"]);
-  expect(new Set(TREE_GROUP_IDS).size).toBe(21);
+test("the 21 headings of Yelp, each once, plus the two that divide Local Services, all shown even when empty", () => {
+  expect(CATEGORY_TREE.map((h) => h.y).filter((y) => !y.startsWith("~")).sort()).toEqual(["Active Life", "Arts & Entertainment", "Automotive", "Beauty & Spas", "Education", "Event Planning & Services", "Financial Services", "Food", "Health & Medical", "Home Services", "Hotels & Travel", "Local Flavor", "Local Services", "Mass Media", "Nightlife", "Pets", "Professional Services", "Public Services & Government", "Religious Organizations", "Restaurants", "Shopping"]);
+  expect(new Set(TREE_GROUP_IDS).size).toBe(23);
   expect(MENU.map((h) => h.id)).toEqual(TREE_GROUP_IDS);
-  expect(categoryMenu([], []).map((h) => h.rows.length)).toEqual(Array(21).fill(0));
+  expect(categoryMenu([], []).map((h) => h.rows.length)).toEqual(Array(23).fill(0));
 });
 
 test("the headings follow the order of Yelp's «All Categories», and the short lists open real rows", () => {
-  expect(CATEGORY_TREE.map((h) => h.y)).toEqual(["Restaurants", "Nightlife", "Shopping", "Food", "Health & Medical", "Beauty & Spas", "Home Services", "Local Services", "Event Planning & Services", "Arts & Entertainment", "Active Life", "Professional Services", "Automotive", "Hotels & Travel", "Education", "Pets", "Financial Services", "Local Flavor", "Public Services & Government", "Mass Media", "Religious Organizations"]);
+  expect(CATEGORY_TREE.map((h) => h.y).filter((y) => !y.startsWith("~"))).toEqual(["Restaurants", "Nightlife", "Shopping", "Food", "Health & Medical", "Beauty & Spas", "Home Services", "Local Services", "Event Planning & Services", "Arts & Entertainment", "Active Life", "Professional Services", "Automotive", "Hotels & Travel", "Education", "Pets", "Financial Services", "Local Flavor", "Public Services & Government", "Mass Media", "Religious Organizations"]);
   expect(CATEGORY_SHORTCUTS[0].rows).toEqual(DEMANDA_DE_SERVICIOS.slice(0, 3));
   const listed = new Map(MENU.flatMap((h) => h.rows).map((r) => [r.key, r.type]));
   for (const s of CATEGORY_SHORTCUTS) { expect(s.rows, s.id).toHaveLength(3); for (const key of s.rows) expect(["place", "service"], key).toContain(listed.get(key)); }
@@ -132,7 +132,7 @@ test("an admin category outside the tree is never lost: the heading of its datab
   expect(treeGroupOfService("nuevo_servicio_x", "hogar")).toBe("hogar");
   expect(treeGroupOfService("nuevo_servicio_x", "bienestar")).toBe("salud");
   expect(treeGroupOfService("nuevo_servicio_x", "limpieza")).toBe("hogar");
-  expect(treeGroupOfService("nuevo_servicio_x", "grupo_desconocido")).toBe("servicios-locales");
+  expect(treeGroupOfService("nuevo_servicio_x", "grupo_desconocido")).toBe("profesional");
   for (const c of [...ALL_CATEGORIES, ...CATALOGUE]) expect(treeGroup(treeGroupOfService("nuevo_servicio_x", c.groupId)), c.groupId).not.toBeNull();
   expect(treeGroupServiceIds("salud", [{ id: "nuevo_servicio_x", groupId: "bienestar" }, { id: "psicologia" }])).toEqual(["psicologia", "nuevo_servicio_x"]);
   expect(categoryMenu([{ id: "nuevo_servicio_x", groupId: "bienestar" }], []).find((h) => h.id === "salud")!.rows.map((r) => r.key)).toEqual(["nuevo_servicio_x"]);
@@ -170,7 +170,7 @@ test("the drawn menu, the page titles and the suggestions use the same names and
   expect(drawn.map((g) => g.id)).toEqual(TREE_GROUP_IDS.filter((id) => !empty.includes(id)));
   for (const g of drawn) for (const i of g.items) expect(!!i.href === !!i.icon && !!i.label, i.key).toBe(true);
   for (const words of ["mecanica", "lavado_vehiculos"]) expect(drawn.flatMap((g) => g.items).filter((i) => i.services?.includes(words)), words).toHaveLength(1);
-  expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(18);
+  expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(20);
   expect(placeViewLabel("atracciones", { kind: "beach" })?.es).toBe("Playas");
   expect(placeViewLabel("tiendas", {})).toBeNull();
   expect(placeViewLabel("atracciones", { kind: "beach,cave" })).toBeNull();
