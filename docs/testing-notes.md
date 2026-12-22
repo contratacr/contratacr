@@ -2997,3 +2997,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - `src/components/profile-page/spy-tabs.tsx`: en el teléfono las pestañas usan 14 px y menos relleno, así «Información · Servicios · Fotos · Currículum · Reseñas» caben en una fila en 390 y 412 px (antes «Reseñas» quedaba sola abajo y la barra fija medía ~96 px). En 360 px siguen partiéndose en dos filas, nunca cortadas; computadora sin cambios.
 - Prueba: `tests/e2e/perfil-volver-a-resultados.spec.ts` («390/412 px: las pestañas del perfil caben en una fila»).
 - [ ] iPhone 13/14 y Pixel 7: un perfil con las cinco pestañas: una sola fila, ninguna cortada; al tocar cada una baja a su sección y el subrayado queda bajo la palabra.
+
+## 2026-12-21 · Mapa en el teléfono: tarjetas del carrusel con la misma altura
+- `src/components/maps/map-result-carousel.tsx`: las tarjetas del carrusel sobre el mapa se estiran a la más alta (`items-stretch` + `flex-col`) y la fila de botones baja al fondo (`mt-auto`); los nombres largos siguen en varias líneas, nunca cortados. Botones sin cambios (Cotizar donde aplica, WhatsApp si no, Llamar).
+- [ ] Teléfono, «Profesionales Costa Rica» en vista de mapa: tocar un pin y deslizar entre «Soluciones Administrativas RC Empresariales» (3 líneas + precio) y una tarjeta corta (p. ej. «Ariana Rivera · Consultar precio»): todas miden igual y los botones quedan a la misma altura; lo mismo en el mapa de negocios (lugares).

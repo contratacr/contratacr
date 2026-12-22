@@ -285,7 +285,9 @@ export function MapResultCarousel({
         aria-hidden={away || undefined}
         data-map-carousel
       >
-        <div ref={scrollerRef} onScroll={onScroll} className="ccr-mcards flex snap-x snap-mandatory items-end gap-2 overflow-x-auto px-6" style={{ paddingTop: SHADOW_PAD, paddingBottom: SHADOW_PAD }}>
+        {/* Every card as tall as the tallest one (items-stretch), its buttons pinned to the bottom (mt-auto): the buttons row
+            sits at the same height on every card; long names wrap, never cut (owner 2026-12-21). */}
+        <div ref={scrollerRef} onScroll={onScroll} className="ccr-mcards flex snap-x snap-mandatory items-stretch gap-2 overflow-x-auto px-6" style={{ paddingTop: SHADOW_PAD, paddingBottom: SHADOW_PAD }}>
           {items.map((item) => {
             const rating = item.rating != null && (item.reviewCount ?? 0) > 0 ? item.rating : null;
             const full = rating != null ? Math.round(rating) : 0;
@@ -296,7 +298,7 @@ export function MapResultCarousel({
                 data-map-cover
                 aria-current={item.id === activeId ? "true" : undefined}
                 onClick={() => onOpen(item)}
-                className="w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer snap-center rounded-2xl bg-white px-3 pb-3 pt-2.5 text-left shadow-lg"
+                className="flex w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer flex-col snap-center rounded-2xl bg-white px-3 pb-3 pt-2.5 text-left shadow-lg"
               >
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
@@ -338,7 +340,7 @@ export function MapResultCarousel({
                   )}
                 </div>
                 {item.cta && (
-                  <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
+                  <div className="mt-auto pt-2.5" onClick={(e) => e.stopPropagation()}>
                     {item.cta}
                   </div>
                 )}
