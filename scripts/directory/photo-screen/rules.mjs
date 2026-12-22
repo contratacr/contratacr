@@ -1,6 +1,6 @@
 // Accept/reject rules of the local photo screener (2026-12-22), over the signals of filtro.swift. Pure functions, no I/O.
 // In doubt the answer is no. Calibrated by looking at contact sheets; a new rule only needs «node filtro.mjs decidir».
-export const RULES_VERSION=3;
+export const RULES_VERSION=4;
 const fold=t=>String(t??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 // Places where a face is never shown, whatever its size. School words come first: there not even bodies are.
 const SCHOOL=/\b(escuela|colegio|liceo|kinder\w*|jardin de ninos|guarderia|preescolar|maternal|cen ?cinai|cinai|cecudi|instituto educativo|centro educativo|centro infantil|daycare|school|montessori|academia|universidad|campus|ctp|telesecundaria|biblioteca infantil|hogar|albergue|orfanato|pani|scout\w*)\b/;
@@ -38,7 +38,7 @@ export function decide(r,ctx={}){
  if(L('baby')>=.05||L('child')>=.1||L('teen')>=.1||(L('child')>=.05&&people>=.4)||L('graduation')>=.2)return no('posible-menor');
  // 2 · schools, churches, clinics
  if(ctx.school&&(r.faces.length||people>=.2||(body>0&&people>=.1)))return no('persona-en-lugar-sensible');
- if(ctx.school&&(people>=.06||L('child')>=.02))return no('persona-en-lugar-sensible');// small children behind a gate: no face or body is found, only the label moves
+ if(ctx.school&&ctx.kind!=='logo'&&people>=.02)return no('persona-en-lugar-sensible');// small or distant pupils: no face or body is found, only this label moves
  if(ctx.private&&(r.faces.length||people>=.6||(people>=.3&&body>=.25)))return no('persona-en-lugar-sensible');
  // 3 · a person who can be recognised or who is the subject
  if(face>=.025)return no('cara-visible');

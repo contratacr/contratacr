@@ -112,8 +112,9 @@ test('rules: any face is out in schools, churches and clinics; a failed scan is 
  for(const [name,vertical] of [['Escuela El Malinche','education'],['Kinder Arcoíris','retail'],['Parroquia San José','attraction'],['Clínica Dental Sol','retail'],['Dra. Mora','health']])
   assert.equal(why(tiny,contextOf({name,vertical},'x')),'persona-en-lugar-sensible',name);
  assert.equal(why({labels:{people:.3}},contextOf({name:'Colegio X',vertical:'education'},'x')),'persona-en-lugar-sensible');
- for(const labels of [{people:.18},{people:.05,child:.03}]){assert.equal(why({labels},{...shop,school:true}),'persona-en-lugar-sensible','small children behind a gate');assert.equal(why({labels}),'ok');}
- assert.equal(why({labels:{people:.03}},{...shop,school:true}),'ok','an empty school');
+ for(const labels of [{people:.18},{people:.021}]){assert.equal(why({labels},{...shop,school:true}),'persona-en-lugar-sensible','small children behind a gate');assert.equal(why({labels}),'ok');}
+ assert.equal(why({labels:{people:.09}},{...shop,school:true,kind:'logo'}),'ok','a drawn crest');
+ assert.equal(why({labels:{people:.01}},{...shop,school:true}),'ok','an empty school');
  assert.equal(decide({k:'k',err:'unreadable'},shop).ok,false);assert.equal(decide({k:'k',sha:A,w:1,h:1},shop).ok,false);assert.equal(decide(null,shop).ok,false);
  assert.equal(why({text:{chars:900,vocab:[]},labels:{document:.9}},{...shop,kind:'logo'}),'ok','a logo is text by nature');
 });
