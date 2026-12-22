@@ -1582,7 +1582,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               const priced = items.find((s) => s.priceAmount || s.price || (s as { priceType?: string }).priceType === "a_convenir");
                               const priceLabel = priced
                                 ? formatServicePrice(priced.priceAmount, priced.priceType, locale)
-                                  ?? (priced.price ? addTaxIncludedToPriceLabel(priced.price.replaceAll("/hora", t("perHour")).replaceAll("Precio a consultar", t("priceConsult")).replaceAll("Consultar precio", t("priceConsult"))) : t("priceConsult"))
+                                  ?? (priced.price ? addTaxIncludedToPriceLabel(priced.price.replaceAll("/hora", t("perHour")).replaceAll("Precio a consultar", t("priceConsult")).replaceAll("Consultar precio", t("priceConsult")), locale) : t("priceConsult"))
                                 : t("priceConsult");
                               const title = getCategoryLabel(cat, locale);
                               const description = rep?.description?.trim() ?? "";

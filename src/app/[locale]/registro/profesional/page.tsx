@@ -727,8 +727,9 @@ export default function RegisterProfessionalPage() {
     if(quoteFlowRef.current)return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
     // A picked directory place: straight to its existing claim page (signed in by now), never claimed here.
     if (claimPlace && placeSlugSchema.safeParse(claimPlace.slug).success) return rutaConIdioma(locale, `/negocios/${claimPlace.slug}/reclamar`);
-    const guardado = typeof window === "undefined" ? null : rutaInternaSegura(new URLSearchParams(window.location.search).get("redirect"));
-    if (guardado) {
+    const guardado = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
+    // Only checked, not rewritten: the helper returns it decoded once more, and a draft with «&» in its text would be cut there.
+    if (guardado?.startsWith("/") && rutaInternaSegura(guardado)) {
       return /^\/(es|en)(\/|$)/.test(guardado) ? guardado : rutaConIdioma(locale, guardado);
     }
     return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
