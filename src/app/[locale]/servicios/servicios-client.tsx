@@ -547,7 +547,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
-                                {tp("optionsCount", { count: opciones(group.ids) })}
+                                {(!dirOn || group.ids.length > 0) && tp("optionsCount", { count: opciones(group.ids) })}
                               </span>
                             </span>
                             <ChevronRight className={`h-4 w-4 shrink-0 ${active ? "text-[#009FD9]" : "text-[#cbd5e1]"}`} />
@@ -566,7 +566,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                           {activeGroup.label}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
-                          {tp("optionsCount", { count: opciones(activeGroup.ids) })}
+                          {(!dirOn || activeGroup.ids.length > 0) && tp("optionsCount", { count: opciones(activeGroup.ids) })}
                         </p>
                       </div>
                       {/* «Ver todo», as on the phone group bar (parity audit 2026-12-11): only for a group with trades. */}
@@ -614,7 +614,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                       <PanelEmptyState
                         plano
                         tamano="compacto"
-                        icon={Wrench}
+                        icon={dirOn ? activeGroup.Icon : Wrench}
                         title={dirOn ? tp("emptyHeading") : locale === "en" ? "This section does not have published services yet." : "Esta sección todavía no tiene servicios publicados."}
                         className="min-h-[9rem]"
                       />
