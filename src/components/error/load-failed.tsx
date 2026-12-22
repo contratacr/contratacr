@@ -1,6 +1,7 @@
 "use client";
 
-import { RotateCw, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import { CloudOff, RotateCw } from "lucide-react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 
@@ -10,15 +11,22 @@ import { cn } from "@/lib/utils";
  */
 export function LoadFailed({ className, what = "info" }: { className?: string; /** What did not load, named in the message. */ what?: "info" | "businesses" }) {
   const en = useLocale() === "en";
+  const [retrying, setRetrying] = useState(false);
   return (
-    <div role="alert" data-load-failed className={cn("flex flex-col items-center justify-center gap-3 px-6 py-12 text-center", className)}>
-      <TriangleAlert className="h-8 w-8 text-[#009FD9]" aria-hidden />
-      <p className="text-base font-bold text-[#162543]">{what === "businesses"
-        ? en ? "We couldn't load the businesses." : "No pudimos cargar los negocios."
-        : en ? "We couldn't load this information." : "No pudimos cargar esta información."}</p>
-      <button type="button" onClick={() => window.location.reload()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]">
-        <RotateCw className="h-4 w-4" aria-hidden />
-        {en ? "Retry" : "Reintentar"}
+    <div role="alert" data-load-failed className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
+      <span className="mb-5 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#E6F6FC] text-[#009FD9]" aria-hidden>
+        <CloudOff className="h-9 w-9" strokeWidth={1.75} />
+      </span>
+      <p className="max-w-xs text-balance text-xl font-extrabold leading-tight text-[#162543]">{what === "businesses"
+        ? en ? "We couldn't load the businesses" : "No pudimos cargar los negocios"
+        : en ? "We couldn't load this information" : "No pudimos cargar esta información"}</p>
+      <p className="mt-2 max-w-xs text-balance text-[15px] leading-relaxed text-[#4b5a70]">{en
+        ? "Check your connection or try again in a moment."
+        : "Revise su conexión o inténtelo de nuevo en un momento."}</p>
+      {/* The height comes from the padding: in the app, the search screen sets min-height 0 on every button. */}
+      <button type="button" disabled={retrying} onClick={() => { setRetrying(true); window.location.reload(); }} className="mt-6 inline-flex min-w-[200px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-7 py-3.5 text-base font-bold leading-5 text-white transition hover:bg-[#0089bb] active:scale-[0.98] disabled:opacity-80">
+        <RotateCw className={cn("h-[18px] w-[18px]", retrying && "motion-safe:animate-spin")} aria-hidden />
+        {en ? "Try again" : "Reintentar"}
       </button>
     </div>
   );

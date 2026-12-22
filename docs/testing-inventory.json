@@ -35265,10 +35265,10 @@
       "methods": [],
       "controls": [
         {
-          "line": 19,
+          "line": 27,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => window.location.reload()}",
+          "handler": "{() => { setRetrying(true); window.location.reload(); }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
