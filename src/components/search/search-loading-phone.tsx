@@ -1,0 +1,95 @@
+"use client";
+
+import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { usePathname } from "next/navigation";
+import { Skeleton } from "@/components/ui/content-loading";
+import { esRutaDeSeccion, filtrosDeRuta } from "@/lib/buscar-url";
+import { esServicioDelCatalogo, getCategoryLabel } from "@/lib/data/categories";
+import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
+import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
+
+/** What the floating card of the results will say, when the address alone tells it; null keeps a grey line there. */
+export function tituloDelDestino(destino: string, locale: string): { titulo: string | null; zona: string; seccion: boolean } {
+  const url = new URL(destino, "https://contratacr.com");
+  const ruta = url.pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
+  if (esRutaDeSeccion(ruta)) {
+    // A kind or a food type has its own name («Pizza»): not guessed here.
+    const label = [...url.searchParams.keys()].some((k) => k === "kind" || k === "cuisine") ? undefined : DIRECTORY_SECTION_LABELS[ruta.split("/")[1]];
+    return { titulo: label ? label[locale === "en" ? "en" : "es"] : null, zona: "Costa Rica", seccion: true };
+  }
+  const f = filtrosDeRuta(ruta, esServicioDelCatalogo);
+  const provincia = f?.provincia ? getProvinceById(f.provincia) : undefined;
+  const canton = provincia && f?.canton ? getCantonById(f.canton) : undefined;
+  return { titulo: f?.categoria ? getCategoryLabel(f.categoria, locale) : null, zona: canton?.name ?? provincia?.name ?? "Costa Rica", seccion: false };
+}
+
+/** A result card on phones: photo, name and rating, the row of photos, place and price, the button. */
+function FichaDelTelefono() {
+  return (
+    <div className="w-full bg-white px-4 py-3" aria-hidden>
+      <div className="flex items-start gap-3">
+        <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <Skeleton immediate className="h-4 w-2/3 rounded" />
+          <Skeleton immediate className="h-3 w-1/2 rounded" />
+          <Skeleton immediate className="h-3 w-1/3 rounded" />
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
+        {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-[4/5] rounded-xl" />)}
+      </div>
+      <div className="mt-6 flex items-center justify-between gap-4">
+        <Skeleton immediate className="h-3 w-1/3 rounded" />
+        <Skeleton immediate className="h-3 w-1/4 rounded" />
+      </div>
+      <Skeleton immediate className="mt-3 h-11 w-full rounded-full" />
+    </div>
+  );
+}
+
+/**
+ * The phone results screen while it loads: the SAME boxes as DirectoryQuickNav (floating card) and SearchResultsLayout
+ * (sheet, handle, count row, divider), with the same classes, so nothing changes size or place when the results arrive.
+ * If one of those changes, change it here: tests/e2e/search-frame-same-boxes.spec.ts compares both.
+ */
+export function MarcoDelTelefono({ destino }: { destino?: string }) {
+  const locale = useLocale();
+  const t = useTranslations("search");
+  const pathname = usePathname();
+  const { titulo, zona, seccion } = tituloDelDestino(destino ?? pathname ?? "/", locale);
+  return (
+    <>
+      <div data-quick-nav-floating="" data-marco-busqueda="" data-marco-seccion={seccion ? "" : undefined} aria-hidden
+        className="fixed left-4 right-4 top-[calc(env(safe-area-inset-top)+12px)] z-[60] lg:hidden">
+        <div data-ccr-menu-row className="ccr-floating-card flex items-center gap-2 rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md">
+          <span className="grid h-9 w-10 shrink-0 place-items-center text-[#162543]"><ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} /></span>
+          <span className="flex min-h-9 min-w-0 flex-1 items-center py-1 pl-1 pr-3 text-[14px] leading-snug text-[#162543]">
+            {titulo ? <span className="min-w-0 break-words"><span className="font-extrabold">{titulo}</span><span className="ml-1.5 font-medium text-[#6b7a8f]">{zona}</span></span> : <Skeleton immediate className="h-4 w-40 rounded-full" />}
+          </span>
+          <span className="relative grid h-9 w-10 shrink-0 place-items-center text-[#162543]">
+            <LayoutList className="ccr-card-icon-list col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} />
+            <MapIcon className="ccr-card-icon-map col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} />
+          </span>
+        </div>
+      </div>
+      <div className="ccr-search-bottom-sheet ccr-marco-hoja fixed inset-x-0 bottom-0 z-30 flex flex-col overflow-hidden rounded-t-[20px] border-x border-t border-[#e5e7eb] bg-white shadow-[0_-12px_36px_-14px_rgba(15,23,42,0.32)] lg:hidden">
+        <div className="shrink-0">
+          <div className="flex h-8 items-start justify-center pt-2"><span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" /></div>
+          <div data-marco-cuenta="" className="flex items-center gap-3 px-4 pb-2 pt-1">
+            <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>
+            <div className="shrink-0" data-chip-row="marco">
+              <span data-chip="filters" className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-bold text-[#162543] shadow-sm">
+                <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden /><span>{t("filters.title")}</span>
+              </span>
+            </div>
+          </div>
+          <div aria-hidden className="ccr-search-results-divider" />
+        </div>
+        <div className="ccr-delayed-loading flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden bg-white">
+          {[0, 1, 2].map((n) => <FichaDelTelefono key={n} />)}
+        </div>
+      </div>
+    </>
+  );
+}

@@ -53,3 +53,15 @@ export function r2Large(url: string, max = 1280): string {
   if (!url) return url;
   return isCloudinary(url) ? cldLarge(url, max) : url;
 }
+
+/** Photos stored before the pairs existed have a 400 px copy beside them, `<photo>.sm.webp` (backfill 2026-12-22, 708 photos:
+ *  a card downloaded the whole original, up to 500 KB, for a 115 px box). Only for <SafeImg> and <ProgressiveImage>: they go
+ *  back to the original when a photo has no copy (originalDeMiniatura). */
+const VIEJA = /^https:\/\/assets\.contratacr\.com\/contratacr\/(?:profiles|portfolio)\/[^?#]+\.(?:jpe?g|png|webp)$/i;
+export function fotoDeFicha(url: string): string {
+  const mini = r2Thumb(url, R2_THUMB_SIZE);
+  return mini === url && VIEJA.test(url) && !/\.sm\.(?:webp|jpg)$/.test(url) ? `${url}.sm.webp` : mini;
+}
+export function originalDeMiniatura(src: string): string | null {
+  return /\.(?:jpe?g|png|webp)\.sm\.webp$/i.test(src) ? src.slice(0, -".sm.webp".length) : null;
+}

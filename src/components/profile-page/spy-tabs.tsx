@@ -108,9 +108,11 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
       narrower screens (360 px) still wrap, never cut. */}
   <div ref={rail} className="flex flex-wrap px-1 min-[400px]:px-2 sm:gap-x-1 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
-    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-1.5 text-[14px] min-[400px]:px-[7px] sm:px-3 sm:text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
+    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-[clamp(3px,1.3vw,6px)] text-[clamp(12px,3.5vw,14px)] sm:px-3 sm:text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-1.5 bottom-0 min-[400px]:inset-x-[7px] sm:inset-x-3 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    {/* The bold copy reserves the active width: the bar never re-wraps while the page scrolls (owner 2026-12-22, «Reseñas»
+        jumped to a second row and back). */}
+    <span className="grid"><span aria-hidden="true" className="invisible col-start-1 row-start-1 font-extrabold">{tab.label}</span><span className="col-start-1 row-start-1">{tab.label}</span></span><span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-[clamp(3px,1.3vw,6px)] bottom-0 sm:inset-x-3 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
   {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute max-sm:hidden inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}

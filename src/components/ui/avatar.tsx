@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
+import { fotoDeFicha, originalDeMiniatura } from "@/lib/r2-image-url";
 import { cn } from "@/lib/utils";
 
 const Avatar = React.forwardRef<
@@ -31,13 +32,19 @@ const taparIniciales = (img: HTMLImageElement) => {
   if (img.complete && img.naturalWidth > 0) img.style.backgroundColor = "#fff";
 };
 
+// An avatar never downloads the original photo (2026-12-22): its small copy, and the original only when there is no copy.
+const volverAlOriginal = (img: HTMLImageElement) => {
+  const original = originalDeMiniatura(img.src);
+  if (original) img.src = original;
+};
+
 const AvatarImage = React.forwardRef<
   HTMLImageElement,
   React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image>
->(({ className, src, alt = "", onLoad, ...props }, ref) => {
+>(({ className, src, alt = "", onLoad, onError, ...props }, ref) => {
   // The name is written next to it (or in the fallback): without an explicit text the photo is decorative.
   const setRef = React.useCallback((node: HTMLImageElement | null) => {
-    if (node) taparIniciales(node);
+    if (node) { taparIniciales(node); if (node.complete && node.currentSrc && node.naturalWidth === 0) volverAlOriginal(node); }
     if (typeof ref === "function") ref(node);
     else if (ref) ref.current = node;
   }, [ref]);
@@ -47,7 +54,8 @@ const AvatarImage = React.forwardRef<
     <img
       ref={setRef}
       onLoad={(event) => { taparIniciales(event.currentTarget); (onLoad as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
-      src={typeof src === "string" ? src : undefined}
+      onError={(event) => { volverAlOriginal(event.currentTarget); (onError as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
+      src={typeof src === "string" ? fotoDeFicha(src) : undefined}
       alt={alt}
       loading="lazy"
       decoding="async"

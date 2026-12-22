@@ -15,7 +15,6 @@ import { conTransicion } from "@/lib/motion/transiciones";
 import { ProSectionLoading } from "@/components/pro/pro-section-loading";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
 
-import { AvatarFileInput } from "@/components/ui/avatar-file-input";
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useAppDialog } from "@/hooks/use-app-dialog";
@@ -33,7 +32,7 @@ import { isSigningOut, signOutToHome } from "@/lib/auth/sign-out";
 import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
   User, Award, Wrench,
-  ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Camera, Eye, Trash2, Loader2,
+  ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
   BriefcaseBusiness, Store, Star, ReceiptText, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
   } from "lucide-react";
@@ -79,7 +78,6 @@ import { createClient } from "@/lib/supabase/client";
 import { getInitials } from "@/lib/utils";
 import { canOffer } from "@/lib/auth/capabilities";
 import { useMode, type Mode } from "@/hooks/use-mode";
-import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
 import { notificationContext } from "@/lib/notification-link";
 import { Link, useRouter } from "@/i18n/navigation";
 import { openInNewTabOnDesktop } from "@/lib/desktop-new-tab";
@@ -100,8 +98,6 @@ import {
   type DashboardBootstrap,
   type DashboardProfileData,
 } from "@/lib/dashboard-bootstrap-cache";
-import { PROFILE_IMAGE_OPTIONS, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
-import { deleteOwnedMediaUrl } from "@/lib/client-media-cleanup";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
@@ -779,17 +775,12 @@ export default function DashboardPage() {
   );
   const contentRef = useRef<HTMLDivElement>(null);
   const menuLateralRef = useRef<HTMLDivElement>(null);
-  const headerPhotoInputRef = useRef<HTMLInputElement>(null);
-  const headerPhotoMenuRef = useRef<HTMLDivElement>(null);
-  const [headerPhotoMenuOpen, setHeaderPhotoMenuOpen] = useState(false);
   // Guarda en QUÉ sección se abrió: "Cotizar" y el panel son la misma página con
   // otro `tab`, así que al volver el componente no se remonta y la ventana
   // reaparecía. Atado al tab, se cierra sola al cambiar de sección.
   const [shareKitTab, setShareKitTab] = useState<string | null>(null);
   const [shareKitInitialView, setShareKitInitialView] = useState<"menu" | "reviews">("menu");
   const reviewShareLinkHandled = useRef(false);
-  const [headerPhotoPreviewOpen, setHeaderPhotoPreviewOpen] = useState(false);
-  const [headerPhotoUploading, setHeaderPhotoUploading] = useState(false);
   const proFetchSequenceRef = useRef(0);
   // Lo último que se logró cargar: si ya hay panel en pantalla, un fallo de red
   // se reintenta en silencio en vez de sustituirlo por una pantalla de error.
@@ -919,27 +910,6 @@ export default function DashboardPage() {
       return () => cancelAnimationFrame(frame);
     }
   }, [activeTab, supportThreadTitle]);
-
-  useEffect(() => {
-    if (!headerPhotoMenuOpen) return;
-
-    function closePhotoMenuOnOutsidePress(event: PointerEvent) {
-      if (!headerPhotoMenuRef.current?.contains(event.target as Node)) {
-        setHeaderPhotoMenuOpen(false);
-      }
-    }
-
-    function closePhotoMenuOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setHeaderPhotoMenuOpen(false);
-    }
-
-    document.addEventListener("pointerdown", closePhotoMenuOnOutsidePress);
-    document.addEventListener("keydown", closePhotoMenuOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closePhotoMenuOnOutsidePress);
-      document.removeEventListener("keydown", closePhotoMenuOnEscape);
-    };
-  }, [headerPhotoMenuOpen]);
 
   useEffect(() => {
     if (activeTab !== "profile") {
@@ -1693,81 +1663,6 @@ export default function DashboardPage() {
     void refreshDashboardAfterSave().then(returnAfterSectionSave);
   }
 
-  async function updateHeaderAvatar(nextAvatarUrl: string | null) {
-    if (!user) return;
-    const supabase = createClient();
-    const { error: profileError } = await supabase
-      .from("profiles")
-      .update({ avatar_url: nextAvatarUrl })
-      .eq("id", user.id);
-    if (profileError) throw profileError;
-    await supabase.auth.updateUser({ data: { avatar_url: nextAvatarUrl } });
-    setProfile((current) => current ? { ...current, avatar_url: nextAvatarUrl ?? undefined } : current);
-    setPro((current) => {
-      if (!current) return current;
-      const currentProfile = Array.isArray(current.profiles) ? current.profiles[0] : current.profiles;
-      return {
-        ...current,
-        profiles: {
-          ...(currentProfile ?? {}),
-          avatar_url: nextAvatarUrl,
-        },
-      };
-    });
-    cacheDashboardBootstrap({
-      profile: profile ? { ...profile, avatar_url: nextAvatarUrl ?? undefined } : profile,
-      pro: pro ? {
-        ...pro,
-        profiles: {
-          ...((Array.isArray(pro.profiles) ? pro.profiles[0] : pro.profiles) ?? {}),
-          avatar_url: nextAvatarUrl,
-        },
-      } : pro,
-    });
-    window.dispatchEvent(new Event("ccr:profile-updated"));
-  }
-
-  async function handleHeaderPhotoUpload(file: File) {
-    setHeaderPhotoUploading(true);
-    setHeaderPhotoMenuOpen(false);
-    try {
-      const preparedFile = await prepareImageForUpload(file, PROFILE_IMAGE_OPTIONS);
-      const fd = new FormData();
-      fd.append("file", preparedFile);
-      fd.append("type", "avatar");
-      const upload = await uploadPhotoFormDataWithRetry(fd);
-      if (!upload.ok || !upload.data.url) throw new Error(upload.data.error || "No se pudo subir la foto.");
-      const previousAvatarUrl = profile?.avatar_url || proProfile?.avatar_url || null;
-      await updateHeaderAvatar(upload.data.url);
-      if (previousAvatarUrl !== upload.data.url) {
-        await deleteOwnedMediaUrl(previousAvatarUrl).catch(() => false);
-      }
-      handleSaved("internal");
-    } catch (error) {
-      console.error("[dashboard] avatar upload failed", error);
-      await avisoDelPanel.showMessage({ title: t("fotoTitulo"), description: t("fotoErrorGuardar") });
-    } finally {
-      setHeaderPhotoUploading(false);
-    }
-  }
-
-  async function handleHeaderPhotoRemove() {
-    setHeaderPhotoUploading(true);
-    setHeaderPhotoMenuOpen(false);
-    try {
-      const previousAvatarUrl = profile?.avatar_url || proProfile?.avatar_url || null;
-      await updateHeaderAvatar(null);
-      await deleteOwnedMediaUrl(previousAvatarUrl).catch(() => false);
-      handleSaved("internal");
-    } catch (error) {
-      console.error("[dashboard] avatar remove failed", error);
-      await avisoDelPanel.showMessage({ title: t("fotoTitulo"), description: t("fotoErrorEliminar") });
-    } finally {
-      setHeaderPhotoUploading(false);
-    }
-  }
-
-
   // Una sola barra superior: dentro de una sección, la barra de la app muestra
   // "← Título" en vez del logo. El panel publica el título y atiende el atrás;
   // si la barra no confirma (ack), la cabecera propia sigue apareciendo.
@@ -2285,14 +2180,15 @@ export default function DashboardPage() {
                 nombre quedaba en el centro de la tarjeta—. En el teléfono el
                 contenedor es flex y esta plantilla no aplica. */}
             <div style={{ gridTemplateColumns: "auto minmax(0, 1fr)" }} className="flex min-w-0 flex-col flex-wrap items-start gap-x-2 gap-y-3 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-x-3 sm:grid sm:items-center sm:gap-5">
-              <div ref={headerPhotoMenuRef} className={`relative shrink-0 sm:self-center ${profileIdentityAvatarClass}`}>
+              <div className={`relative shrink-0 sm:self-center ${profileIdentityAvatarClass}`}>
+                {/* Owner 2026-12-22: the pencil opens «Mi perfil» to edit all of it; the photo is changed there, in one place. */}
                 <button
                   type="button"
-                  onClick={() => setHeaderPhotoMenuOpen((open) => !open)}
-                  disabled={headerPhotoUploading}
-                  className={`relative block rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 disabled:opacity-70 ${profileIdentityAvatarClass}`}
+                  onClick={() => openPanelDestination("profile")}
+                  className={`relative block rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 ${profileIdentityAvatarClass}`}
                   data-profile-identity-avatar
-                  aria-label={pc("photoOptions")}
+                  data-panel-edit-profile
+                  aria-label={pc("editProfile")}
                 >
                   <Avatar className={`bg-transparent ${profileIdentityAvatarClass}`}>
                     <AvatarImage src={headerAvatar ?? undefined} />
@@ -2300,41 +2196,10 @@ export default function DashboardPage() {
                       {getInitials(compactHeaderName || displayName || "?")}
                     </AvatarFallback>
                   </Avatar>
-                  {mode === "offer" && (
-                    <span className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#009FD9] text-white shadow-sm">
-                      {headerPhotoUploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" strokeWidth={2.4} />}
-                    </span>
-                  )}
+                  <span aria-hidden className="absolute bottom-0 right-0 z-20 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-[#009FD9] text-white shadow-sm">
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={2.4} />
+                  </span>
                 </button>
-                {headerPhotoMenuOpen && (
-                  <div className="absolute left-0 top-[calc(100%+0.5rem)] z-40 w-56 overflow-hidden rounded-xl border border-[#dbe7ef] bg-white py-1 shadow-xl">
-                    {headerAvatar && (
-                      <button type="button" onClick={() => { setHeaderPhotoMenuOpen(false); setHeaderPhotoPreviewOpen(true); }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-[#162543] transition-colors hover:bg-[#f8fafc]">
-                        <Eye className="h-4 w-4 text-[#009FD9]" />
-                        {pc("viewPhoto")}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => { setHeaderPhotoMenuOpen(false); headerPhotoInputRef.current?.click(); }}
-                      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-[#162543] transition-colors hover:bg-[#f8fafc]"
-                    >
-                      <Camera className="h-4 w-4 text-[#009FD9]" />
-                      {headerAvatar ? pc("changePhoto") : pc("addPhoto")}
-                    </button>
-                    {headerAvatar && (
-                      <button
-                        type="button"
-                        onClick={() => void handleHeaderPhotoRemove()}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        {pc("removePhoto")}
-                      </button>
-                    )}
-                  </div>
-                )}
-                <AvatarFileInput ref={headerPhotoInputRef} className="hidden" onFile={handleHeaderPhotoUpload} />
                 {publicProfileHref && (
                   <ShareKit
                     key={shareKitInitialView}
@@ -2350,13 +2215,6 @@ export default function DashboardPage() {
                     reviewCount={Number(pro?.review_count ?? 0)}
                   />
                 )}
-                <ImagePreviewDialog
-                  src={headerAvatar}
-                  alt={pc("profilePhoto")}
-                  closeLabel={pc("close")}
-                  open={headerPhotoPreviewOpen}
-                  onOpenChange={setHeaderPhotoPreviewOpen}
-                />
               </div>
               <div className="flex w-full min-w-0 flex-1 flex-col items-start gap-1.5 text-left min-[360px]:w-auto sm:block sm:w-auto sm:flex-none sm:self-center sm:py-0">
                 <div className="flex min-w-0 max-w-full items-center gap-0 sm:hidden">

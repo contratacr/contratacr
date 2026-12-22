@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type SyntheticEvent } from "react";
 import { cldPreview } from "@/lib/cloudinary";
+import { originalDeMiniatura } from "@/lib/r2-image-url";
 import { cn } from "@/lib/utils";
 
 // One way to show a picture everywhere in the product: something sensible is on
@@ -44,7 +45,7 @@ type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onLoad" | "onErr
 };
 
 export function ProgressiveImage({
-  src,
+  src: pedida,
   alt,
   fit = "cover",
   priority = false,
@@ -60,6 +61,9 @@ export function ProgressiveImage({
   const ref = useRef<HTMLImageElement | null>(null);
   const [phase, setPhase] = useState<Fase>(faseInicial);
   const [failed, setFailed] = useState<string | null>(null);
+  // A small copy that does not exist: the original instead.
+  const original = originalDeMiniatura(pedida);
+  const src = original && failed === pedida ? original : pedida;
   const previewUrl = preview ? cldPreview(src) ?? unsplashPreview(src) : null;
 
   useEffect(() => {
@@ -90,7 +94,7 @@ export function ProgressiveImage({
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         data-ccr-fundido=""
-        onLoad={(event) => { setFailed(null); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
+        onLoad={(event) => { if (src === pedida) setFailed(null); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
         onError={(event) => { setFailed(src); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onError?.(event); }}
         className={cn("h-full w-full", fit === "cover" ? "object-cover" : "object-contain", className)}
         style={{

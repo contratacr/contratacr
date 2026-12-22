@@ -2722,6 +2722,12 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
   html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
+  /* The loading frame's sheet (search-loading-phone.tsx) rests where the real one will: 56 % of the screen, and in the app
+     the professionals open with the sheet up (hojaAbiertaAlInicio in buscar/page.tsx). Same formula as ALTO_EXTENDIDO. */
+  .ccr-marco-hoja { --ccr-marco-alto: calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
+    height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - 56dvh)), 0); }
+  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { transform: none; }
+  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) { --ccr-card-p: 1; }
   .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); } /* el alto no se anima (reglas 2026-12-16); los íconos sí se funden */
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }
   .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s var(--ease-ccr); }
@@ -2859,7 +2865,7 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 
 /* «Filtros» (owner 2026-12-10): in the results line it is the same scale as the count; with filters applied «Limpiar»
    joins that line and the button keeps only its icon and number, so everything fits in one row. */
-[data-results-count-row] [data-chip="filters"] { height: 36px; padding-inline: 12px; gap: 6px; font-size: 13.5px; box-shadow: none; }
+[data-results-count-row] [data-chip="filters"], [data-marco-cuenta] [data-chip="filters"] { height: 36px; padding-inline: 12px; gap: 6px; font-size: 13.5px; box-shadow: none; }
 [data-results-count-row]:has([data-count-clear]) [data-filters-label] { display: none; }
 [data-chip="filters"] { transition: background-color .15s var(--ease-ccr), border-color .15s var(--ease-ccr), transform .1s var(--ease-ccr); }
 [data-chip="filters"]:active { transform: scale(.95); background-color: #EBF5FB; border-color: #009FD9; }

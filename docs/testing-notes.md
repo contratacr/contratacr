@@ -3259,3 +3259,8 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Toda lista empieza con 20 fichas y agrega 20 al bajar, sin repetir ni saltar números. Con la señal cortada a media lista, vuelve a intentar sola y luego muestra «Volver a intentar».
 - [ ] Buscar un grupo completo («Todos los servicios de…») conserva el grupo después de la ficha 20.
 - [ ] En la portada, la foto de aire acondicionado dice «Aire acondicionado» (antes «Climatización»), en una línea también en teléfonos de 320 y 360 de ancho; al tocarla abre Aire acondicionado.
+- [ ] Al abrir una búsqueda o sección en el teléfono, el marco de carga tiene la misma tarjeta de arriba, la misma altura del panel y la misma fila de «Filtros» que la pantalla final: nada salta ni cambia de tamaño (app y web).
+- [ ] Una sección del menú o de la barra (Mi panel, Servicios, Empleos…) siempre abre desde arriba, también con la flecha de volver y después de cerrar una ventana. De un perfil a la lista de resultados sí se conserva el lugar.
+- [ ] En un perfil, las pestañas (Información, Servicios, Fotos, Currículum, Reseñas) no cambian de renglón al bajar.
+- [ ] Las fotos de las fichas usan una versión pequeña (400 px). Si una foto no la tiene, sale la original; nunca un cuadro vacío.
+- [ ] En Mi panel, la foto lleva un lápiz: al tocarla abre «Mi perfil» para editar todo. La foto se cambia o se quita ahí, ya no desde el panel.

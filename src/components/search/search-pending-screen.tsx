@@ -50,6 +50,7 @@ export function SearchPendingScreen() {
   useEffect(() => { actualRef.current = actual; }, [actual]);
   // The router address when the trip started: the frame stays only while the router is still there.
   const [desde, setDesde] = useState<string | null>(null);
+  const [destinoAbierto, setDestinoAbierto] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const empezar = (href: string) => {
@@ -58,6 +59,7 @@ export function SearchPendingScreen() {
       if (destino.origin !== window.location.origin) return;
       if (destino.pathname + destino.search === window.location.pathname + window.location.search) return;
       if (!esRutaDeBusqueda(destino.pathname, esServicioDelCatalogo) && !esRutaDeSeccion(destino.pathname)) return;
+      setDestinoAbierto(destino.pathname + destino.search);
       setDesde(actualRef.current);
     };
     const alTocar = (evento: MouseEvent) => {
@@ -116,7 +118,7 @@ export function SearchPendingScreen() {
   // itself. The tab bar is raised over it in globals.css: it is the same on the results.
   return (
     <div data-search-pending="" className="fixed inset-0 z-[10040] overflow-hidden bg-white">
-      <SearchLoadingFrame sobrePantalla />
+      <SearchLoadingFrame sobrePantalla destino={destinoAbierto} />
     </div>
   );
 }
