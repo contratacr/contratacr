@@ -85,7 +85,12 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 ## Tarjetas de resultados en computadora (2026-12-22)
 - [ ] La foto de perfil o el logo sale en TODAS las tarjetas en el mismo lugar y tamaño (cuadro de 168 px, 208 px en pantallas anchas), con foto, con logo o con iniciales. Las flechas pasan a las fotos de trabajos.
 - [ ] El nombre empieza en la misma línea vertical en todas. Orden fijo: nombre, estrellas, zona, dirección, precio, fotos pequeñas, servicios y, debajo a la derecha, los botones.
+- [ ] En computadora se ven los años de experiencia, dos líneas de la descripción con «más» y, en profesiones con colegio, el número que el profesional registró, sin sello de verificado.
 - [ ] En teléfono no cambia nada.
+
+## Panel de administración: «Acceso restringido» y lista vacía falsos (2026-12-22)
+- [ ] Si la base falla al leer la cuenta, se pregunta otra vez; si sigue fallando nadie entra, pero dice que hay un problema temporal, no «Acceso restringido».
+- [ ] Si la lista de usuarios no carga, dice «No pudimos cargar los usuarios» con Reintentar, nunca «No hay usuarios».
 
 ## Una sola pantalla de carga (2026-12-22)
 - [ ] Toda espera de pantalla completa muestra el mismo símbolo grande sobre fondo claro que la apertura del app: comprobar la sesión, abrir desde un enlace, entrar y cerrar sesión. Nunca el logo pequeño con un circulito.

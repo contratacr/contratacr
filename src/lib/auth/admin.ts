@@ -8,6 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeGetUser } from "@/lib/supabase/get-user";
 
+/** The database did not answer who this account is. Access stays denied. */
+export class AdminCheckUnavailable extends Error { constructor() { super("Admin check unavailable"); } }
+
 export type AdminUser = {
   id: string;
   email: string;
@@ -30,11 +33,19 @@ export const getAdminAccess = cache(async (): Promise<{ authenticated: boolean; 
   if (!user) return { authenticated: false, admin: null, mfaRequired: false, enrolled: false };
 
   const admin = createAdminClient();
-  const { data: profile } = await admin
+  const readProfile = () => admin
     .from("profiles")
     .select("role, full_name, email, is_disabled")
     .eq("id", user.id)
     .maybeSingle();
+  let { data: profile, error: profileError } = await readProfile();
+  // A read that failed says nothing about the role: it told a signed-in administrator «Acceso restringido» (2026-12-22). Ask
+  // once more; if it fails again nobody gets in, and the caller says «could not check» instead of «not an administrator».
+  if (profileError) {
+    await new Promise((done) => setTimeout(done, 400));
+    ({ data: profile, error: profileError } = await readProfile());
+  }
+  if (profileError) throw new AdminCheckUnavailable();
 
   if (!profile || profile.role !== "admin" || profile.is_disabled) return { authenticated: true, admin: null, mfaRequired: false, enrolled: false };
 
@@ -79,5 +90,8 @@ export async function requireAdmin(): Promise<AdminUser> {
  * server for EVERY admin endpoint — never trust the client.
  */
 export async function getApiAdmin(): Promise<AdminUser | null> {
-  return getAdminUser();
+  try { return await getAdminUser(); } catch (error) {
+    if (error instanceof AdminCheckUnavailable) return null;
+    throw error;
+  }
 }

@@ -11,6 +11,7 @@ import {PlaceSaveBookmark} from './place-save-bookmark';
 import {BusinessAvatar} from './business-avatar';
 import {SEAL_BESIDE_NAME,VerifiedSeal} from '@/components/ui/verified-seal';
 import {BIZ,RatingLine,Stars,reviewsLabel} from './biz-ui';
+import {snippetCut} from '@/lib/text/snippet-cut';
 import {RESULT_MEDIA_SLOT,ResultSquarePhoto,ResultThumbRow} from '@/components/search/result-square-photo';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
 import {placePriceLevel} from '@/lib/directory/place-amenities';
@@ -68,13 +69,6 @@ export function PlacePriceLine({price,en}:{price:PlaceSearchPrice;en:boolean}){
 }
 
 const VERIFIED=new Set(['verified','license_verified']);
-/** Review snippet of a computer card: cut at a word boundary (never mid-word, no ellipsis); `cut` says whether «más» goes after it. */
-export function snippetCut(text:string,max=150){
- const clean=text.replace(/\s+/g,' ').trim();
- if(clean.length<=max)return {text:clean,cut:false};
- const head=clean.slice(0,max+1),at=head.lastIndexOf(' ');
- return {text:(at>40?head.slice(0,at):clean.slice(0,max)).replace(/[\s,;:.\-–—]+$/,''),cut:true};
-}
 // Quick action chip on result cards (Google Maps style): outline, icon + one word, 32px.
 export const CHIP='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#eaf7fd] px-3 text-[12.5px] font-bold text-[#0083b0] transition-colors hover:bg-[#d9f0fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]';
 /** Maps-like status line shared by the card and the place page: «Abierto · cierra a las 21:00», «Cerrado · abre…». */

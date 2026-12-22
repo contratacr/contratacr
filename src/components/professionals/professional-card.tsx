@@ -2,7 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useSiteFeatures } from "@/components/site-features";
-import { Star } from "lucide-react";
+import { IdCard, Star } from "lucide-react";
+import { snippetCut } from "@/lib/text/snippet-cut";
 import { ProfessionalSchedule, type SearchedPlace } from "@/components/professionals/professional-schedule";
 import { Link } from "@/i18n/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -89,6 +90,9 @@ export type ProfessionalCardData = {
     active?: boolean;
     category?: string;
     modalities?: Array<"in_person" | "at_home" | "video">;
+    professionalCredentialLabel?: string;
+    professionalCredentialNumber?: string;
+    professionalCredentialIssuer?: string;
   }>;
   /** Opt-in: the pro chose to expose phone-call contact (Disponibilidad). */
   allowPhoneCall?: boolean;
@@ -485,13 +489,30 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
   // the big one is the profile photo); the last says «Ver portafolio» when there are more.
   const thumbPhotos = profilePhoto ? casePhotos.slice(0, 4) : casePhotos.slice(1, 5);
   const thumbTotal = Math.max(portfolioCount, casePhotos.length) - (profilePhoto ? 0 : 1);
-  const desktopAfterLocation = (workStatus || desktopPrice || thumbPhotos.length > 0) ? (
+  // What a person compares before writing (Yelp's card, owner 2026-12-22): years, what the professional says of the work and, in
+  // the professions with a college, the number they registered. That number is the professional's own statement: no check mark.
+  const licensed = (candidateExperienceServices ?? []).find((service) => service.professionalCredentialNumber?.trim());
+  const aboutText = professional.bio?.trim() ? snippetCut(professional.bio) : null;
+  const showYears = yearsExperience > 0 && highlightMetric !== "experience";
+  const desktopAfterLocation = (workStatus || desktopPrice || showYears || licensed || aboutText || thumbPhotos.length > 0) ? (
     <>
-      {(workStatus || desktopPrice) && (
+      {licensed && (
+        <p data-card-credential className="flex min-w-0 items-start gap-1.5 text-[12.5px] leading-snug text-[#526277]">
+          <IdCard className="mt-px h-3.5 w-3.5 shrink-0 text-[#68778d]" aria-hidden />
+          <span className="min-w-0 break-words"><span className="font-semibold text-[#162543]">{licensed.professionalCredentialLabel?.trim() || tCard("credentialNumber")}: {licensed.professionalCredentialNumber?.trim()}</span>{licensed.professionalCredentialIssuer?.trim() && ` · ${licensed.professionalCredentialIssuer.trim()}`}</span>
+        </p>
+      )}
+      {(workStatus || desktopPrice || showYears) && (
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           {workStatus && <WorkStatusLine status={workStatus} />}
+          {showYears && <span data-card-years className="text-[12.5px] font-medium text-[#526277]">{yearsExperience} {yearsExperience === 1 ? tCard("yearExperience") : tCard("yearsExperience")}</span>}
           {desktopPrice}
         </div>
+      )}
+      {aboutText && (
+        <p data-card-about className="break-words text-[13px] leading-snug text-[#526277]">
+          {aboutText.text}{aboutText.cut && <>{" "}<Link href={profileHref} tabIndex={-1} className="relative z-10 font-semibold text-[#007fae] hover:underline">{tCard("aboutMore")}</Link></>}
+        </p>
       )}
       {thumbPhotos.length > 0 && (
         <ResultThumbRow

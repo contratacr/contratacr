@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1593,
-    "controls": 7098,
+    "controls": 7099,
     "pages": 161,
     "handlers": 479,
     "components": 869,
@@ -22172,7 +22172,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 177,
+          "line": 176,
           "tag": "input",
           "label": "\"Nombre, nombre comercial, correo, teléfono o identificación\"",
           "handler": "{(event) => setQ(event.target.value)}",
@@ -22180,7 +22180,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 185,
+          "line": 184,
           "tag": "select",
           "label": "\"Estado de verificación\"",
           "handler": "{(event) => { setVerification(event.target.value); setFilter(\"professional\"); setPage(1); }}",
@@ -22188,7 +22188,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 203,
+          "line": 202,
           "tag": "AdminFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{changeFilter}",
@@ -22196,7 +22196,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 219,
+          "line": 220,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22204,7 +22204,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 272,
+          "line": 273,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setPage((current) => Math.max(1, current - 1))}",
@@ -22212,7 +22212,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 284,
+          "line": 285,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setPage((current) => Math.min(pagination.pages, current + 1))}",
@@ -30892,14 +30892,13 @@
       "exports": [
         "formatDistance",
         "PlacePriceLine",
-        "snippetCut",
         "PlaceStatusLine",
         "PlaceCard"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 166,
+          "line": 160,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85564,7 +85563,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 220,
+          "line": 224,
           "tag": "Link",
           "label": "{casesLabel}",
           "handler": "",
@@ -85572,7 +85571,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 247,
+          "line": 251,
           "tag": "Link",
           "label": "{tCard(\"reviewsCount\", { count: professional.reviewCount })}",
           "handler": "",
@@ -85580,7 +85579,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 285,
+          "line": 289,
           "tag": "Link",
           "label": "{casesLabel}",
           "handler": "",
@@ -85588,7 +85587,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 302,
+          "line": 306,
           "tag": "Link",
           "label": "{tCard(\"reviewsCount\", { count: professional.reviewCount })}",
           "handler": "",
@@ -85596,7 +85595,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 374,
+          "line": 378,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85604,7 +85603,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 479,
+          "line": 483,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85612,7 +85611,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 515,
+          "line": 514,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85620,7 +85619,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 551,
+          "line": 536,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{profileHref}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 572,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -93915,10 +93922,14 @@
         },
         {
           "line": 36,
+          "title": "\"a failed read of the account is asked again, and never admits anyone while it fails\""
+        },
+        {
+          "line": 43,
           "title": "\"opening the panel again does not expire the session second factor after 15 minutes\""
         },
         {
-          "line": 38,
+          "line": 45,
           "title": "\"password checks isolate their temporary session and never downgrade the current AAL2 session\""
         }
       ]

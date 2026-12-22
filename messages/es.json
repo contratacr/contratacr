@@ -405,8 +405,10 @@
     "seeSuccessStories": "Ver casos de éxito",
     "successStory": "caso de éxito",
     "successStories": "casos de éxito",
-    "yearExperience": "año experiencia",
-    "yearsExperience": "años experiencia",
+    "yearExperience": "año de experiencia",
+    "yearsExperience": "años de experiencia",
+    "aboutMore": "más",
+    "credentialNumber": "Número de colegiado",
     "follower": "seguidor",
     "followers": "seguidores",
     "priceOnRequest": "Consultar precio"

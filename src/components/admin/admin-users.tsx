@@ -9,6 +9,7 @@ import { AdminFilterTabs } from "@/components/admin/admin-filter-tabs";
 import { formatId } from "@/lib/cedula";
 import { getInitials } from "@/lib/utils";
 import { verificationLabel, verificationPillClasses, type VerificationStatus } from "@/lib/verification";
+import { LoadFailed } from "@/components/admin/load-failed";
 import { useAdminAutoRefresh } from "@/hooks/use-admin-auto-refresh";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { cn } from "@/lib/utils";
@@ -104,20 +105,18 @@ export function AdminUsers() {
     if (verification !== "all") params.set("verification", verification);
     return params.toString();
   }, [debouncedQ, filter, page, verification]);
-  const { data: listing, loading, refresh } = useCachedResource<Listing>(
+  const { data: listing, loading, failed, refresh, retry } = useCachedResource<Listing>(
     `admin:users:${listQuery}`,
     async () => {
-      try {
-        const res = await fetch(`/api/admin/users?${listQuery}`, { cache: "no-store" });
-        const data = await res.json();
-        return {
-          items: data.users ?? [],
-          counts: data.counts ?? {},
-          pagination: data.pagination ?? { page, pageSize: 25, total: 0, pages: 1 },
-        };
-      } catch {
-        return { items: [], counts: {}, pagination: { page, pageSize: 25, total: 0, pages: 1 } };
-      }
+      // A failed read is not «there are no users» (2026-12-22): it throws, and the panel says it could not load.
+      const res = await fetch(`/api/admin/users?${listQuery}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`users ${res.status}`);
+      const data = await res.json();
+      return {
+        items: data.users ?? [],
+        counts: data.counts ?? {},
+        pagination: data.pagination ?? { page, pageSize: 25, total: 0, pages: 1 },
+      };
     },
     EMPTY_LISTING,
   );
@@ -203,7 +202,9 @@ export function AdminUsers() {
       <AdminFilterTabs tabs={FILTERS} value={filter} onChange={changeFilter} counts={filterCounts} />
 
       <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">
-        {loading ? (
+        {failed ? (
+          <div className="p-4"><LoadFailed what="los usuarios" onRetry={() => void retry()} /></div>
+        ) : loading ? (
           <div className="flex justify-center py-16">
             <Loader2 className="h-7 w-7 animate-spin text-[#009FD9]" />
           </div>
