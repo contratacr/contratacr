@@ -17,6 +17,7 @@ export function ErrorScreen({
   message,
   icon,
   iconFramed = true,
+  homeHref = "/",
   children,
 }: {
   code?: string;
@@ -25,12 +26,14 @@ export function ErrorScreen({
   icon?: ReactNode;
   /** false: `icon` brings its own circle (the 404's moving icon, icono-404.tsx). */
   iconFramed?: boolean;
+  /** The home of the language being read (/en in English). A prop: this screen also shows without the intl provider. */
+  homeHref?: string;
   children?: ReactNode;
 }) {
   return (
     <main className="ccr-error-screen min-h-screen flex flex-col items-center justify-center bg-white px-4 py-12 text-center">
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/" aria-label="ContrataCR" className="mb-8 sm:mb-10">
+      <a href={homeHref} aria-label="ContrataCR" className="mb-8 sm:mb-10">
         <ContrataCRLogo />
       </a>
 

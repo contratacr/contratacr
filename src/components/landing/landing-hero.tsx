@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect, useRef, useTransition, type RefObject, type CSSProperties } from "react";
+import { useState, useEffect, useId, useLayoutEffect, useRef, useTransition, type RefObject, type CSSProperties } from "react";
 import { createPortal, preload } from "react-dom";
 import { Loader2, Search, MapPin } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -232,12 +232,14 @@ function abrirBuscadorCompleto(campo: "servicio" | "ubicacion"): boolean {
 
 /* ─── Autocomplete dropdown (service/profession) — PORTALED to <body> ─── */
 function SuggestionsDropdown({
+  id,
   anchorRef,
   open,
   suggestions,
   activeIdx,
   onPick,
 }: {
+  id: string;
   anchorRef: RefObject<HTMLElement | null>;
   open: boolean;
   suggestions: HeroSuggestion[];
@@ -254,17 +256,21 @@ function SuggestionsDropdown({
   // la página (el gesto mueve la vista, no la lista). Se muestran solo las que
   // CABEN, ya ordenadas por relevancia: nada que desplazar. Cada fila mide ~40 px.
   const caben = Math.max(2, Math.floor((pos.maxH - 8) / 40));
-  const visibles = suggestions.slice(0, caben);
+  // Arrowing past them still draws (and shows) the marked one.
+  const visibles = suggestions.slice(0, Math.max(caben, activeIdx + 1));
   return createPortal(
     <div
       style={{ position: "absolute", left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxH, zIndex: 9999 }}
       className="bg-white border border-gray-200 rounded-xl shadow-xl overflow-y-auto overscroll-contain py-1 text-left"
+      id={id}
       role="listbox"
     >
       {visibles.map((s, i) => (
         <button
           key={`${s.type === "place" ? "p" : "c"}-${s.id}`}
           type="button"
+          id={`${id}-${i}`}
+          ref={i === activeIdx && i >= caben ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
           role="option"
           aria-selected={i === activeIdx}
           // Prevent the input's blur from firing before the click is handled
@@ -291,6 +297,7 @@ function SuggestionsDropdown({
 
 /* ─── Location autocomplete dropdown (provinces + cantones + Google addresses) — PORTALED ─── */
 function LocationDropdown({
+  id,
   anchorRef,
   open,
   suggestions,
@@ -302,6 +309,7 @@ function LocationDropdown({
   nearMeLabel,
   geoLoading,
 }: {
+  id: string;
   anchorRef: RefObject<HTMLElement | null>;
   open: boolean;
   suggestions: LocationSuggestion[];
@@ -321,6 +329,7 @@ function LocationDropdown({
     <div
       style={{ position: "absolute", left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxH, zIndex: 9999 }}
       className="bg-white border border-gray-200 rounded-xl shadow-xl overflow-y-auto overscroll-contain py-1 text-left"
+      id={id}
       role="listbox"
     >
       <button
@@ -339,6 +348,7 @@ function LocationDropdown({
         <button
           key={locationSuggestionKey(s)}
           type="button"
+          id={`${id}-${i}`}
           role="option"
           aria-selected={i === activeIdx}
           onMouseDown={(e) => e.preventDefault()}
@@ -406,6 +416,9 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   const conSlides = !!slides?.length;
   const rotacion = useHeroSlides(slides ?? [], sectionRef);
   const [service, setService] = useState("");
+  // The lists live in <body>: these ids tell a screen reader which list belongs to each field and which option is marked.
+  const idServicios = useId();
+  const idLugares = useId();
   // Qué campo se está usando: ese crece (con transición) y el otro se achica.
   const [foco, setFoco] = useState<"svc" | "loc" | null>(null);
   const [esTelefono, setEsTelefono] = useState(false);
@@ -851,7 +864,9 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                   aria-label={t("searchPlaceholderShort")}
                   className="min-w-0 flex-1 bg-transparent text-[16px] text-[#162543] placeholder:text-[#6b7686] focus:outline-none sm:text-lg"
                   role="combobox"
-                  aria-expanded={openSug}
+                  aria-expanded={openSug && listaSugerencias.length > 0}
+                  aria-controls={idServicios}
+                  aria-activedescendant={openSug && activeIdx >= 0 && activeIdx < listaSugerencias.length ? `${idServicios}-${activeIdx}` : undefined}
                   aria-autocomplete="list"
                 />
                 {/* «Busca» FIJO Y EL SERVICIO SUBE (3-oct-2026), como las búsquedas
@@ -865,7 +880,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                 {!service && <RodilloDeEjemplos quieto={!!service} {...(conSlides ? { palabras: slides!.map((x) => x.title), claves: slides!.map((x) => x.key), indice: rotacion.current, anterior: rotacion.previous } : {})}
                   // «Busque técnicos de redes» is the longest slide word: under 360 px it gets 13 px so it is never cut.
                   className={cn("pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg", conSlides && "max-[359px]:text-[13px]")} />}
-                <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
+                <SuggestionsDropdown id={idServicios} anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
               </div>
               {/* Divider + location autocomplete */}
               {/* EN EL TELÉFONO, UNA SOLA LÍNEA (3-oct-2026): tocarla abre el
@@ -886,10 +901,13 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                   placeholder={t("location")}
                   className="w-full min-w-0 flex-1 bg-transparent text-[16px] text-[#162543] placeholder:text-[#6b7686] focus:outline-none sm:text-lg"
                   role="combobox"
+                  aria-label={t("location")}
                   aria-expanded={openLoc}
+                  aria-controls={idLugares}
+                  aria-activedescendant={openLoc && locActive >= 0 && locActive < locSug.length ? `${idLugares}-${locActive}` : undefined}
                   aria-autocomplete="list"
                 />
-                <LocationDropdown anchorRef={pildoraRef} open={openLoc && location.trim().length >= 2} suggestions={locSug} addresses={addrSug} activeIdx={locActive} onPick={(s) => selectLocation(s)} onPickAddress={selectAddress} onNearMe={requestNearMe} nearMeLabel={t("nearMe")} geoLoading={geoLoading} />
+                <LocationDropdown id={idLugares} anchorRef={pildoraRef} open={openLoc && location.trim().length >= 2} suggestions={locSug} addresses={addrSug} activeIdx={locActive} onPick={(s) => selectLocation(s)} onPickAddress={selectAddress} onNearMe={requestNearMe} nearMeLabel={t("nearMe")} geoLoading={geoLoading} />
               </div>
               {/* En computadora, la lupa que busca (como Angi). En el teléfono no:
                   se confirma desde el teclado tras completar ambos campos. */}

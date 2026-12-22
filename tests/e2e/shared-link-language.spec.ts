@@ -33,6 +33,16 @@ test('explicit English profile keeps English metadata routing', async () => {
   expect(response.status).toBe(200);
 });
 
+// QA 2026-12-22: an English search is served by an internal rewrite, which did not carry the language the root layout reads:
+// the HTML said <html lang="es"> over English content.
+for (const [path, locale] of [['/en/profesionales/electricidad', 'en'], ['/en/profesionales', 'en'], ['/profesionales/electricidad', 'es']] as const) {
+  test(`rewritten search ${path} is served marked as ${locale}`, async () => {
+    const response = await middleware(new NextRequest(`https://contratacr.com${path}`));
+    expect(response.headers.get('x-middleware-rewrite')).toContain(`/${locale}/buscar`);
+    expect(response.headers.get('x-middleware-request-x-ccr-locale')).toBe(locale);
+  });
+}
+
 // Launch fixes (2026-11-17): the URL locale wins. An English visit cookie no longer sends
 // unprefixed (Spanish) addresses to /en/…; the document navigation renders Spanish and
 // rewrites the visit cookie to Spanish.

@@ -3159,3 +3159,22 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F69 · Publicar solicitud, zona: los selectores dicen "Provincia" y "Cantón" si no se ha elegido.
 - [ ] F82 · `/mensajes`: las fotos sin texto propio llevan `alt=""`.
 - Prueba: `tests/e2e/cuentas-formularios-unit.spec.ts`.
+
+## 2026-12-22 · Revisión del equipo QA: portada, textos y piezas compartidas
+- [ ] F87 · `/api/media/canvas` solo entrega fotos (JPG, PNG, WebP, AVIF, GIF) de nuestros sitios y de nuestra cuenta de Cloudinary, hasta 10 MB: un SVG o la cuenta "demo" de Cloudinary responde error. La tarjeta con QR (Compartir mi perfil) y la imagen de una cotización siguen saliendo con la foto. Prueba: `canvas-proxy.spec.ts`.
+- [ ] F16 · Teléfono lento: tocar el menú (☰ o el símbolo con flecha) apenas se ve la página lo abre una sola vez cuando la página responde; si después se tocó otra cosa, no se abre solo. El peso del JavaScript común sigue pendiente. Prueba: `early-menu-tap.spec.ts`.
+- [ ] F18 · Portada sin copia en caché (`/` con sesión y `/en`): "Explore nuestras categorías" reserva su lugar con un esqueleto del mismo alto y "Así funciona" no salta.
+- [ ] F21 · Segunda visita: los archivos de `/_next/static/` salen de la caché del navegador (`max-age=31536000, immutable`) sin volver a consultarse.
+- [ ] F41 · Portada con una sola fila de "Mejor calificados" (en test falta la de negocios): el resultado se guarda y no se busca otra vez en cada visita; la fila que faltaba aparece en unos 5 minutos cuando ya hay datos.
+- [ ] F48 · En inglés los precios de profesionales dicen "₡120,000 VAT included"; en español siguen "₡120.000 I.V.A.I.". Las cotizaciones no cambian.
+- [ ] F50 · En una página inglesa que no existe (o con error), el logo lleva a `/en`; en español, a `/`.
+- [ ] F51 · En inglés, un lector de pantalla oye en inglés: fotos de una promoción, flechas de las filas, mostrar contraseña, país del teléfono, cerrar un filtro o un aviso, y "N selected". El campo de teléfono en inglés también muestra los países en inglés.
+- [ ] F71 · `sitemap.xml` (solo producción): sin `/profesionales` a secas; con cada servicio y servicio + provincia que tenga 3 o más profesionales, en los dos idiomas.
+- [ ] F75 · El HTML de `/en/profesionales`, `/en/profesionales/electricidad` y los perfiles en inglés llega con `lang="en"`. Prueba: `shared-link-language.spec.ts`.
+- [ ] F77 · Términos, Privacidad, Verificación de identidad y `/zona/<provincia>` (también con `?canton=`) llevan canonical, hreflang y su propio título al compartir. El texto legal no cambió.
+- [ ] F10 · Buscador de la barra en computadora a 1280 px: "Buscar promoción", "Buscar solicitud" y "Buscar empleo" se leen completos (reemplaza a "¿Qué promoción busca?", "¿Qué solicitud busca?" y "¿Qué empleo busca?", también en el teléfono).
+- [ ] F35 · La barra azul de carga no sale al abrir el buscador con la lupa de la barra de abajo ni con el primer toque a un pin en el teléfono; sí sale al abrir la tarjeta del pin y con cualquier enlace que cambia de pantalla. Prueba: `tap-feedback.spec.ts`.
+- [ ] F62 · Asistente: después de "Busco un plomero en Limón", un mensaje sin sentido ("asdkjh qwe") pide una aclaración y no repite la lista; "en Heredia" sí sigue la búsqueda.
+- [ ] F79 · Computadora: Escape cierra Explorar y Sobre ContrataCR y el foco vuelve a su botón.
+- [ ] F80 · Buscador de la portada con lector de pantalla: anuncia la sugerencia marcada con las flechas (también las que no caben, que ahora se desplazan a la vista) y el campo Ubicación dice su nombre.
+- [ ] F81 · Categorías (teléfono) y Mensajes tienen un título principal para lectores de pantalla; a la vista no cambia nada.

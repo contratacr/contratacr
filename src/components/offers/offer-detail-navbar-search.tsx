@@ -8,7 +8,7 @@ import { marketplaceLocale } from "@/lib/marketplace-copy";
 
 const COPY = {
   es: {
-    placeholder: "¿Qué promoción busca?",
+    placeholder: "Buscar promoción",
   },
   en: {
     placeholder: "What promotion are you looking for?",

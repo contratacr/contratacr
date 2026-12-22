@@ -46,11 +46,13 @@ function pickRow(list: Item[]): Item[] {
   return items.length >= MIN_ROW ? items : [];
 }
 
-type Rows = { pros: Item[]; places: Item[] };
+type Rows = { pros: Item[]; places: Item[]; /** When it was computed (ms). */ at: number };
 
 // Same list for every visitor: kept 30 minutes so the first paint already has its final content.
 const loadBestRated = cleanCache(
-  async (locale: string): Promise<Rows> => {
+  // `slot` only separates cache entries (loadRows).
+  async (locale: string, slot: string): Promise<Rows> => {
+    void slot;
     const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
     const [pros, ...places] = await Promise.all([
       Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-best-rated")]).catch(() => [] as ProfessionalCardData[]),
@@ -62,31 +64,42 @@ const loadBestRated = cleanCache(
     const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
       ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
       : []);
-    const rows = { pros: pickRow(proItems), places: pickRow(placeItems) };
-    // A slow search (2.5 s cut) returned [] and that short list stayed cached 30 minutes: the section vanished from
-    // the home (owner 2026-12-12). A missing row is an error now, so it is not cached and the next visit tries again
-    // (the page then shows the last good rows, or the one row it has).
-    if (!rows.pros.length || !rows.places.length) throw Object.assign(new Error("home-best-rated: short list"), { rows });
+    const rows = { pros: pickRow(proItems), places: pickRow(placeItems), at: Date.now() };
+    // Nothing at all is an error, so it is not kept and the next visit tries again. One missing row is kept: it can be real
+    // (a base with fewer than 4 businesses that qualify), and throwing here repeated the search on every render of the home.
+    // A row missing because its read failed or was cut at 2.5 s is not kept either: outOfTime and the reads mark the
+    // request as degraded and cleanCache does not store it (clean-cache-core.ts).
+    if (!rows.pros.length && !rows.places.length) throw new Error("home-best-rated: empty");
     return rows;
   },
-  ["home-best-rated-v5"],
+  ["home-best-rated-v6"],
   { revalidate: 1800, tags: ["public-professionals"] },
 );
+
+/** A list with only one of the two rows is good for 5 minutes, not 30: the missing row shows soon after it exists. */
+const PARTIAL_MS = 5 * 60_000;
+async function loadRows(locale: string): Promise<Rows> {
+  const rows = await loadBestRated(locale, "");
+  if ((rows.pros.length && rows.places.length) || Date.now() - rows.at < PARTIAL_MS) return rows;
+  return loadBestRated(locale, String(Math.floor(Date.now() / PARTIAL_MS))).catch(() => rows);
+}
 
 /**
  * Directory on only: replaces the brands strip under the hero. A static row (ScrollRow, no drift or autoplay since 2026-12-21) of the
  * best-rated professionals and businesses, real photos only: swipe on phones, arrows on computers. Owner 2026-12-21:
  * never one mixed list: the professionals' row first, then the businesses' row.
  */
-const lastGood = new Map<string, Rows>();
+const lastGood = new Map<string, Pick<Rows, "pros" | "places">>();
 
 export async function HomeBestRated() {
   const locale = await getLocale();
   const t = await getTranslations("landing.bestRated");
   // A slow or failed load (the database busy with a bulk import, 2026-12-14) must not make the section disappear: keep the last
   // good list of this Worker instance and show it until a fresh one loads.
-  const rows = await loadBestRated(locale).then((r) => { lastGood.set(locale, r); return r; })
-    .catch((error: { rows?: Rows }) => lastGood.get(locale) ?? error?.rows ?? { pros: [], places: [] });
+  const last = lastGood.get(locale);
+  const loaded = await loadRows(locale).catch(() => null);
+  const rows = { pros: loaded?.pros.length ? loaded.pros : last?.pros ?? [], places: loaded?.places.length ? loaded.places : last?.places ?? [] };
+  lastGood.set(locale, rows);
   if (!rows.pros.length && !rows.places.length) return null;
   const tRow = await getTranslations("landing.topRated");
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-21 (prod review: the drift looked laggy): STATIC, no drift and no autoplay; swipe on phones, arrows on computers.

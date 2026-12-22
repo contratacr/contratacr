@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { r2Large, r2Thumb } from "@/lib/r2-image-url";
 import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,9 +18,8 @@ type OfferImageGalleryProps = {
   priority?: boolean;
 };
 
-const verEnGrande = "Ver la foto en grande";
-
 export function OfferImageGallery({ images, title, className, priority = true }: OfferImageGalleryProps) {
+  const t = useTranslations("uiControls");
   const safeImages = images.filter(Boolean).slice(0, 8);
   const [activeIndex, setActiveIndex] = useState(0);
   const [enGrande, setEnGrande] = useState(false);
@@ -51,7 +51,7 @@ export function OfferImageGallery({ images, title, className, priority = true }:
         <button
           type="button"
           onClick={() => setEnGrande(true)}
-          aria-label={verEnGrande}
+          aria-label={t("viewPhotoLarge")}
           className="group block w-full cursor-zoom-in"
         >
           <ProgressiveImage
@@ -73,7 +73,7 @@ export function OfferImageGallery({ images, title, className, priority = true }:
           <>
             <button
               type="button"
-              aria-label="Ver imagen anterior"
+              aria-label={t("previousPhoto")}
               onClick={() => goTo(activeIndex - 1)}
               className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-sm transition hover:bg-white"
             >
@@ -81,7 +81,7 @@ export function OfferImageGallery({ images, title, className, priority = true }:
             </button>
             <button
               type="button"
-              aria-label="Ver siguiente imagen"
+              aria-label={t("nextPhoto")}
               onClick={() => goTo(activeIndex + 1)}
               className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-sm transition hover:bg-white"
             >
@@ -100,7 +100,7 @@ export function OfferImageGallery({ images, title, className, priority = true }:
             <button
               key={`${url}-${index}`}
               type="button"
-              aria-label={`Ver imagen ${index + 1}`}
+              aria-label={t("viewPhoto", { n: index + 1 })}
               onClick={() => setActiveIndex(index)}
               className={cn(
                 "h-16 w-20 shrink-0 overflow-hidden rounded-lg border bg-white transition",

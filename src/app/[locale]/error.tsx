@@ -100,6 +100,7 @@ export default function LocaleError({
   if (errorKind === "offline") {
     return (
       <ErrorScreen
+        homeHref={prefijoDeIdioma(lang) || "/"}
         icon={<WifiOff className="h-7 w-7" />}
         title={t.offlineTitle}
         message={t.offlineMessage}
@@ -125,6 +126,7 @@ export default function LocaleError({
 
   return (
     <ErrorScreen
+      homeHref={prefijoDeIdioma(lang) || "/"}
       icon={<AlertTriangle className="h-7 w-7" />}
       title={t.errorTitle}
       message={t.errorMessage}

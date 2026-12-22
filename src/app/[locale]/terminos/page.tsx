@@ -1,7 +1,7 @@
 import { LEGAL_DATE } from "@/lib/privacy/legal-version";
 import { Link } from "@/i18n/navigation";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
-import { imagenSocial } from "@/lib/seo/imagen-social";
+import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 // Owner 2026-11-27 («que nadie pueda robar fotos de nuestra app»): with the directory on, section 10 also covers the
@@ -704,7 +704,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const base = locale === "en"
     ? { title: "Terms and Conditions - ContrataCR", description: "Terms governing use of ContrataCR." }
     : { title: "Términos y Condiciones - ContrataCR", description: "Condiciones que regulan el uso de ContrataCR." };
-  return { ...base, ...imagenSocial(locale) };
+  return metadatosDePantalla({ locale, ruta: "/terminos", titulo: base.title, descripcion: base.description });
 }
 
 export default async function TerminosPage({ params }: { params: Promise<{ locale: string }> }) {

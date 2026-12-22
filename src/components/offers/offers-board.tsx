@@ -82,7 +82,7 @@ const MARKETPLACE_LIST_CLASS =
 const OFFERS_COPY = {
   es: {
     location: "Ubicación",
-    searchPlaceholder: "¿Qué promoción busca?",
+    searchPlaceholder: "Buscar promoción",
     service: "Servicio",
     servicePlaceholder: "Servicio",
     date: "Fecha",

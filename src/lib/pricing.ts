@@ -15,6 +15,8 @@ export type PricingTier = {
 };
 
 export const TAX_INCLUDED_SUFFIX = "I.V.A.I.";
+/** «I.V.A.I.» is a Costa Rican abbreviation nobody reads in English. */
+const TAX_INCLUDED_SUFFIX_EN = "VAT included";
 
 export const PRICING_TYPES: { value: PricingType; label: string; suffix: string }[] = [
   { value: "por_hora", label: "Por hora", suffix: "/hora" },
@@ -78,17 +80,22 @@ export function agruparMiles(amount: number, separador = "."): string {
   return amount < 0 ? `-${agrupado}` : agrupado;
 }
 
-export function formatColones(amount: number): string {
-  return `₡${agruparMiles(amount)}`;
+/** Without a locale the amount is the Spanish one: ₡120.000. In English the separator is a comma, as in jobs and promotions. */
+export function formatColones(amount: number, locale?: string): string {
+  return `₡${agruparMiles(amount, pricingLocale(locale) === "en" ? "," : ".")}`;
 }
 
-function formatColonesTaxIncluded(amount: number): string {
-  return `${formatColones(amount)} ${TAX_INCLUDED_SUFFIX}`;
+function taxIncludedSuffix(locale?: string): string {
+  return pricingLocale(locale) === "en" ? TAX_INCLUDED_SUFFIX_EN : TAX_INCLUDED_SUFFIX;
 }
 
-export function addTaxIncludedToPriceLabel(label: string): string {
-  if (!label.includes("₡") || label.includes(TAX_INCLUDED_SUFFIX)) return label;
-  return `${label} ${TAX_INCLUDED_SUFFIX}`;
+function taxSuffixOf(label: string): string {
+  return [TAX_INCLUDED_SUFFIX, TAX_INCLUDED_SUFFIX_EN].find((suffix) => label.includes(suffix)) ?? "";
+}
+
+export function addTaxIncludedToPriceLabel(label: string, locale?: string): string {
+  if (!label.includes("₡") || taxSuffixOf(label)) return label;
+  return `${label} ${taxIncludedSuffix(locale)}`;
 }
 
 export function splitPricingLabel(label: string): {
@@ -97,8 +104,8 @@ export function splitPricingLabel(label: string): {
   taxSuffix: string;
   isColones: boolean;
 } {
-  const taxSuffix = label.includes(TAX_INCLUDED_SUFFIX) ? TAX_INCLUDED_SUFFIX : "";
-  const clean = taxSuffix ? label.replace(TAX_INCLUDED_SUFFIX, "").trim() : label;
+  const taxSuffix = taxSuffixOf(label);
+  const clean = taxSuffix ? label.replace(taxSuffix, "").trim() : label;
   const slash = clean.indexOf("/");
   return {
     amount: slash >= 0 ? clean.slice(0, slash).trim() : clean,
@@ -131,10 +138,8 @@ function pricingLocale(locale?: string): "es" | "en" {
   return locale?.startsWith("en") ? "en" : "es";
 }
 
-function formatAmountWithUnit(amount: number, suffix: string): string {
-  return suffix
-    ? `${formatColones(amount)} ${suffix} ${TAX_INCLUDED_SUFFIX}`
-    : formatColonesTaxIncluded(amount);
+function formatAmountWithUnit(amount: number, suffix: string, locale?: string): string {
+  return [formatColones(amount, locale), suffix, taxIncludedSuffix(locale)].filter(Boolean).join(" ");
 }
 
 /** Human-readable single tier, e.g. "₡15,000 /hora I.V.A.I." or "Consultar precio". */
@@ -142,7 +147,7 @@ function formatPricingTier(tier: PricingTier, locale?: string): string {
   const copy = PRICING_COPY[pricingLocale(locale)][tier.type];
   if (tier.type === "a_convenir") return copy.fallback;
   const suffix = copy.suffix;
-  return tier.amount != null ? formatAmountWithUnit(tier.amount, suffix) : copy.fallback;
+  return tier.amount != null ? formatAmountWithUnit(tier.amount, suffix, locale) : copy.fallback;
 }
 
 /** Format a single service's price from its amount + type, e.g. "₡15,000 /hora I.V.A.I.". */
@@ -188,6 +193,6 @@ export function primaryPricingLabel(
     return pricing[0].type !== "a_convenir" && typeof pricing[0].amount === "number" && pricing[0].amount > 0
       ? `${pricingLocale(locale) === "en" ? "From" : "Desde"} ${label}` : label;
   }
-  if (hourlyRate) return `${pricingLocale(locale) === "en" ? "From" : "Desde"} ${formatAmountWithUnit(hourlyRate, pricingLocale(locale) === "en" ? "/hour" : "/hora")}`;
+  if (hourlyRate) return `${pricingLocale(locale) === "en" ? "From" : "Desde"} ${formatAmountWithUnit(hourlyRate, pricingLocale(locale) === "en" ? "/hour" : "/hora", locale)}`;
   return pricingLocale(locale) === "en" ? "Ask for price" : "Consultar precio";
 }

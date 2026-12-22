@@ -32,6 +32,7 @@ export default async function NotFound() {
     <>
     <CampaignAppLinks />
     <ErrorScreen
+      homeHref={en ? "/en" : "/"}
       code="404"
       icon={<Icono404><Compass className="h-7 w-7" /></Icono404>}
       iconFramed={false}

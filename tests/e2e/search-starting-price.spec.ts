@@ -5,7 +5,7 @@ test("@contract search prices show a localized minimum while consultation remain
   expect(primaryPricingLabel([{ id: "p", type: "por_proyecto", amount: 25000 }], null, "es"))
     .toBe("Desde ₡25.000 I.V.A.I.");
   expect(primaryPricingLabel([{ id: "p", type: "por_hora", amount: 15000 }], null, "en"))
-    .toBe("From ₡15.000 /hour I.V.A.I.");
+    .toBe("From ₡15,000 /hour VAT included");
   expect(primaryPricingLabel([{ id: "p", type: "a_convenir" }], null, "es")).toBe("Consultar precio");
   expect(primaryPricingLabel([], null, "en")).toBe("Ask for price");
   expect(primaryPricingLabel([], 15000, "es")).toBe("Desde ₡15.000 /hora I.V.A.I.");
@@ -15,6 +15,9 @@ test("@contract search prices show a localized minimum while consultation remain
   expect(formatServicePrice(25000, "por_dia", "es")).toBe("₡25.000 I.V.A.I.");
   expect(formatServicePrice(20000, "por_consulta", "es")).toBe("₡20.000 /consulta I.V.A.I.");
   expect(splitPricingLabel(primaryPricingLabel([], 15000, "es"))).toMatchObject({ amount: "Desde ₡15.000", unit: "/hora" });
+  // English: comma separator, readable tax note, and both survive the split the cards do.
+  expect(primaryPricingLabel([], 120000, "en")).toBe("From ₡120,000 /hour VAT included");
+  expect(splitPricingLabel(primaryPricingLabel([], 120000, "en"))).toEqual({ amount: "From ₡120,000", unit: "/hour", taxSuffix: "VAT included", isColones: true });
 });
 
 test("@contract only two price units are offered, suggested by service", () => {

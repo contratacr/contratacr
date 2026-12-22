@@ -18,6 +18,7 @@ import { getCantonBySlugOrId, getProvinceBySlugOrId, nombreDeLugar, type Canton,
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { cardData, resolveSearchResults } from "@/lib/search/query-core";
 import { redactContactEnListado } from "@/lib/contact/redact";
+import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
@@ -58,7 +59,13 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const zone = zoneOf(provincia, canton);
   if (!zone) return {};
   const t = await getTranslations({ locale, namespace: "landing.zones" });
-  return { title: `${t("pageTitle", { province: zone.name })} | ContrataCR`, description: t("pageDesc", { province: zone.name }) };
+  const cantonQuery = zone.canton ? `?canton=${zone.canton.slug ?? zone.canton.id}` : "";
+  return metadatosDePantalla({
+    locale,
+    ruta: `/zona/${zone.province.slug}${cantonQuery}`,
+    titulo: `${t("pageTitle", { province: zone.name })} | ContrataCR`,
+    descripcion: t("pageDesc", { province: zone.name }),
+  });
 }
 
 export default async function ZonePage({ params, searchParams }: { params: Params; searchParams: Query }) {

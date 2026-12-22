@@ -1,5 +1,6 @@
 "use client";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
+import { withBar } from "@/components/layout/tap-feedback";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { sinBarraDeAbajo } from "@/lib/rutas-sin-barra";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
@@ -174,6 +175,7 @@ export function NativeBottomNav() {
         const yaAhi = [...objetivo.entries()].every(([clave, valor]) => searchParams.get(clave) === valor);
         if (masAdentro || !yaAhi) {
           prepare(href);
+          if (base === "/profesionales") withBar(rutaConIdioma(locale, href)); // its link does not start the bar (data-no-tap-bar)
           router.push(href);
           return;
         }
@@ -182,9 +184,10 @@ export function NativeBottomNav() {
         return;
       }
       prepare(href);
+      if (base === "/profesionales") withBar(rutaConIdioma(locale, href));
       router.push(href);
     },
-    [asistenteAbierto, nativeApp, pathname, prepare, router, searchParams],
+    [asistenteAbierto, locale, nativeApp, pathname, prepare, router, searchParams],
   );
 
   // El alto real de la barra es lo que el contenido reserva por debajo.
@@ -437,7 +440,7 @@ export function NativeBottomNav() {
           style={{ left: `calc(0.25rem + (100% - 0.5rem) / 5 * ${Math.max(indice, 0)} + ((100% - 0.5rem) / 5 - 3.5rem) / 2)`, opacity: indice < 0 ? 0 : 1 }}
         />
 
-        <Link href="/profesionales" prefetch={false} aria-label={tNav("searchAria")} onClick={(event) => irA(event, "/profesionales")} className={celda(indice === 0)}>
+        <Link href="/profesionales" prefetch={false} data-no-tap-bar="" aria-label={tNav("searchAria")} onClick={(event) => irA(event, "/profesionales")} className={celda(indice === 0)}>
           <Search className="h-6 w-6" strokeWidth={trazo(indice === 0)} />
         </Link>
 

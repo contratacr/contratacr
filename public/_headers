@@ -16,3 +16,10 @@
 /map-fonts/*
   Content-Type: application/x-protobuf
   Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+# Build files: the name carries a hash of the content, so a copy never goes stale. /_pro is the Pro Worker's build.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/_pro/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -2,7 +2,7 @@ const PRIVACY_DATE = { es: "29 de octubre de 2026", en: "October 29, 2026" };
 import { AdvertisingPreferences } from "@/components/privacy/advertising-preferences";
 import { Link } from "@/i18n/navigation";
 import { LegalDocument, type LegalSection } from "@/components/legal/legal-document";
-import { imagenSocial } from "@/lib/seo/imagen-social";
+import { metadatosDePantalla } from "@/lib/seo/alternates";
 
 const ES_SECTIONS: LegalSection[] = [
   {
@@ -600,7 +600,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const base = locale === "en"
     ? { title: "Privacy Policy - ContrataCR", description: "How ContrataCR processes and protects personal data." }
     : { title: "Política de Privacidad - ContrataCR", description: "Cómo ContrataCR trata y protege sus datos personales." };
-  return { ...base, ...imagenSocial(locale) };
+  return metadatosDePantalla({ locale, ruta: "/privacidad", titulo: base.title, descripcion: base.description });
 }
 
 export default async function PrivacidadPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -5,6 +5,7 @@ import { HomeRecoveryLink } from "@/components/error/home-recovery-link";
 import { getRuntimeErrorKind } from "@/lib/errors/runtime-error-kind";
 import { reportClientError } from "@/lib/report-client-error";
 import { CONTRATACR_LOGO_SVG } from "@/lib/maintenance";
+import { idiomaDeRuta, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 
 // Publishing a new version while a page is loading (seen twice on test, 2026-12-16, each within a minute of a deploy
 // cutover): the open page asks the new Worker for pieces of the old build and the root layout throws ~1 s after load,
@@ -36,6 +37,8 @@ export default function GlobalError({
   const [offline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
   // Decided once, on the first render: reload now (offline excluded, a reload would not help there).
   const [recargando] = useState(() => !offline && recargarUnaVez());
+  // Both ways home keep the language of the address.
+  const [home] = useState(() => typeof window === "undefined" ? "/" : rutaConIdioma(idiomaDeRuta(window.location.pathname), "/"));
   const retry = unstable_retry ?? reset ?? (() => window.location.reload());
   const kind = getRuntimeErrorKind(error, offline);
   // Servidor caído o que no responde (no mantenimiento): un mensaje tranquilo y de la casa, el mismo del 503 del Worker.
@@ -58,7 +61,7 @@ export default function GlobalError({
       <body style={{ margin: 0, fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", background: "#ffffff" }}>
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "48px 16px", textAlign: "center", boxSizing: "border-box" }}>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" aria-label="ContrataCR" style={{ display: "inline-flex", alignItems: "center", gap: 0, marginBottom: 36, textDecoration: "none" }}>
+          <a href={home} aria-label="ContrataCR" style={{ display: "inline-flex", alignItems: "center", gap: 0, marginBottom: 36, textDecoration: "none" }}>
             {/* SVG en línea: si el sitio está caído, las imágenes del logo tampoco cargarían. Texto fijo, sin datos. */}
             <span aria-hidden style={{ display: "inline-flex", alignItems: "center" }} dangerouslySetInnerHTML={{ __html: CONTRATACR_LOGO_SVG }} />
           </a>
@@ -79,7 +82,7 @@ export default function GlobalError({
             </button>
             <HomeRecoveryLink
               documentNavigation
-              href="/"
+              href={home}
               style={{ border: "1px solid #e5e7eb", color: "#374151", background: "white", borderRadius: 12, padding: "12px 44px", fontWeight: 700, fontSize: 14, textDecoration: "none" }}
             >
               Ir al inicio

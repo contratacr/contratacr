@@ -57,7 +57,7 @@ test('home streams its main content while coverage and service data are still pe
   test.setTimeout(20_000);
   const modules:Record<string,string>={
     '@/lib/queries/professionals':`export const getZoneCoverage=()=>new Promise(resolve=>{globalThis.__releaseCoverage=()=>resolve({byProvince:{},countryWide:false})});`,
-    '@/components/landing/pros-section':`import React from 'react';export async function ProsSection(){await new Promise(resolve=>{globalThis.__releaseSupply=resolve});return React.createElement('section',null,'Ready services')}`,
+    '@/components/landing/pros-section':`import React from 'react';export async function ProsSection(){await new Promise(resolve=>{globalThis.__releaseSupply=resolve});return React.createElement('section',null,'Ready services')};export const ProsSectionSkeleton=()=>null;`,
     '@/components/landing/find-by-zone':`import React from 'react';export const FindByZone=()=>React.createElement('section',null,'Ready coverage');`,
     'next-intl/server':`export const getTranslations=async()=>key=>key;`,
     // Directory pieces of the home (DIR_ENABLED): off in this harness, as in the regression build.
@@ -73,6 +73,8 @@ test('home streams its main content while coverage and service data are still pe
     '@/components/landing/home-hero-slides':`export const HomeHeroSlides=()=>null;`,
     // Slide photo list (2026-11-29, self-hosted hero photos): only read when the directory is on.
     '@/components/landing/home-hero-photos':`export const HOME_HERO_SLIDE_PHOTOS=[];export const HOME_HERO_SLIDES=[];`,
+    '@/components/landing/portada-movimiento.css':'',
+    '@/components/landing/nieve-navidena':`export const NieveNavidena=()=>null;`,
     '@/components/landing/home-best-rated':`export const HomeBestRated=()=>null;`,
   };
   const names:Record<string,string>={'app-download':'AppDownloadSection','landing-navbar':'LandingNavbar','landing-hero':'LandingHero','featured-brands':'FeaturedBrands','why-contratacr':'WhyContratacr','landing-footer':'LandingFooter','fade-in-up':'FadeInUp'};
@@ -80,7 +82,7 @@ test('home streams its main content while coverage and service data are still pe
     b.onResolve({filter:/^(?:next-intl\/server|@\/lib\/queries\/professionals|@\/components\/landing\/|@\/components\/directory\/app-home(?:-data)?$)/},a=>({path:a.path,namespace:'mock'}));
     b.onLoad({filter:/.*/,namespace:'mock'},a=>{
       let contents=modules[a.path];
-      if(!contents){const name=names[a.path.split('/').at(-1)!];if(!name)throw Error('Missing module '+a.path);contents=`import React from 'react';export function ${name}({children}){return React.createElement('${name==='LandingHero'?'h1':'div'}',null,children??'${name==='LandingHero'?'Home hero':name}')}`;}
+      if(contents===undefined){const name=names[a.path.split('/').at(-1)!];if(!name)throw Error('Missing module '+a.path);contents=`import React from 'react';export function ${name}({children}){return React.createElement('${name==='LandingHero'?'h1':'div'}',null,children??'${name==='LandingHero'?'Home hero':name}')}`;}
       return {contents,resolveDir:process.cwd(),loader:'tsx'};
     });
   }}]});

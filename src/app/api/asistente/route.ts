@@ -163,11 +163,15 @@ export async function POST(req:Request){
 
   // Buscar: primero el plan determinístico de las herramientas (entender.ts, 0 neuronas). Si su confianza es baja, una
   // respuesta corta («Heredia») se prueba junto con lo último que pidió la persona.
+  let sinAporte=false;
   if(group==='buscar'){
-   const {planBusqueda}=await import('@/lib/asistente/tools/buscar/entender');
+   const {planBusqueda,planConAnterior}=await import('@/lib/asistente/tools/buscar/entender');
    let plan=planBusqueda(text,locale);
    const anterior=history.filter(item=>item.role==='user').at(-1)?.content;
-   if(plan.confianza==='baja'&&anterior&&text.length<60){const junto=planBusqueda(`${anterior} ${text}`,locale);if(junto.confianza==='alta')plan=junto;}
+   if(plan.confianza==='baja'&&anterior&&text.length<60){
+    const junto=planConAnterior(text,anterior,locale);
+    if(junto.plan.confianza==='alta'){if(junto.aporta)plan=junto.plan;else sinAporte=true;}
+   }
    const tool=getTool(plan.tool);
    if(plan.confianza==='alta'&&tool&&tool.status==='live'){
     const tablero=await limiteDeTableros(req,[plan.tool]);if(tablero)return tablero;
@@ -195,7 +199,8 @@ export async function POST(req:Request){
   }
   // Presupuesto por petición: el texto ya viene recortado; aquí se fija el tope de salida pase lo que pase.
   const run:AiRunner=(model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_SALIDA)});
-  const modelText=history.length&&text.length<60
+  // Un texto que no aporta nada va solo: con lo anterior al lado, el modelo repetía la búsqueda ya respondida.
+  const modelText=history.length&&text.length<60&&!sinAporte
    ?`${text}\n\n(Lo anterior que dijo la persona: ${history.filter(item=>item.role==='user').slice(-2).map(item=>item.content).join(' / ')})`
    :text;
   const outcome=await routeAndExtract(modelText,ctx,run,{group,env:modelEnv,tools:[...herramientas,...toolsFor(ctx,[group]).filter(tool=>tool.group==='general')]});

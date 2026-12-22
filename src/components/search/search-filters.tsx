@@ -101,6 +101,7 @@ function FilterSheet({
   /** Caja del filtro que abrió: en computadora el panel cuelga de él. */
   ancla?: DOMRect | null;
 }) {
+  const tControl = useTranslations("uiControls");
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -120,7 +121,7 @@ function FilterSheet({
   return (
     <ViewportPortal>
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
-      <button type="button" aria-label="Cerrar" className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
+      <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section
         role="dialog"
         aria-modal="true"
@@ -133,7 +134,7 @@ function FilterSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={tControl("close")}
             className="inline-flex h-9 w-9 items-center justify-center text-[#162543]"
           >
             <X className="h-6 w-6" />
@@ -207,6 +208,7 @@ function MultiFilterSheetContent({
   ancla,
 }: Omit<React.ComponentProps<typeof MultiFilterSheet>, "open">) {
   const t = useTranslations("search");
+  const tControl = useTranslations("uiControls");
   const [draftValues, setDraftValues] = useState(values);
 
   useEffect(() => {
@@ -225,15 +227,15 @@ function MultiFilterSheetContent({
   return (
     <ViewportPortal>
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
-      <button type="button" aria-label="Cerrar" className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
+      <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section role="dialog" aria-modal="true" aria-label={title} style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}
         className={cn("relative z-10 w-full max-w-xl overflow-hidden rounded-t-[22px] bg-white shadow-2xl lg:rounded-[18px]", ancla && "ccr-filtro-anclado")}>
         <div className="flex items-center justify-between border-b border-[#eef2f6] px-5 py-4">
           <div>
             <h2 className={CABECERA_TITULO}>{title}</h2>
-            {draftValues.length > 0 && <p className="mt-0.5 text-xs font-semibold text-[#64748b]">{draftValues.length} seleccionadas</p>}
+            {draftValues.length > 0 && <p className="mt-0.5 text-xs font-semibold text-[#64748b]">{tControl("selectedCount", { count: draftValues.length })}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="inline-flex h-9 w-9 items-center justify-center text-[#162543]">
+          <button type="button" onClick={onClose} aria-label={tControl("close")} className="inline-flex h-9 w-9 items-center justify-center text-[#162543]">
             <X className="h-6 w-6" />
           </button>
         </div>

@@ -10,7 +10,7 @@ import { categoryIcon, sectionIcon } from "@/lib/visuals/section-visuals";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
 import { HomeBestRated } from "@/components/landing/home-best-rated";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
-import { ProsSection } from "@/components/landing/pros-section";
+import { ProsSection, ProsSectionSkeleton } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
 import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -145,7 +145,7 @@ export default async function HomePage({
         {DIR_ENABLED ? <FadeInUp className="ccr-b3"><HomeBestRated /></FadeInUp> : <FeaturedBrands />}
         {/* Services carousel. */}
         <FadeInUp className="ccr-b3">
-          <Suspense fallback={null}><ProsSection /></Suspense>
+          <Suspense fallback={<ProsSectionSkeleton />}><ProsSection /></Suspense>
         </FadeInUp>
 
         {/* How it works + trust, merged into one sticky-phone story. */}

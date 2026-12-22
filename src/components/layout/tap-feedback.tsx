@@ -51,6 +51,11 @@ export function TapFeedback() {
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       // Filters are not a trip to another screen: they only tick (owner 2026-12-10: no shrinking or bar).
       if (a.hasAttribute("data-chip") || a.closest("[data-filter-group]")) return;
+      // A link that opens something here instead of travelling (the app's Profesionales tab opens the search panel): no
+      // address change would ever turn the bar off. preventDefault is no sign of it: every <Link> calls it.
+      if (a.hasAttribute("data-no-tap-bar")) return;
+      // A map pin without a mouse opens its mini-card; the card starts the bar itself when it travels (places-map.tsx).
+      if (a.classList.contains("ccr-pin") && !window.matchMedia("(hover: hover)").matches) return;
       const to = new URL(a.href, window.location.href);
       // Only another screen of this site: not a phone/WhatsApp link, not an anchor or the same page.
       if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) return;

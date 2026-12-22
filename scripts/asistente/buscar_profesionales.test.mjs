@@ -22,3 +22,11 @@ test('lugar y servicio sueltos (lo que extrae el modelo) se entienden igual',()=
  assert.equal(E.categoriaDe('fontanero')?.id,'plomeria');
  assert.equal(E.planBusqueda('librería en Liberia').lugar?.cantonId,'gu-li');
 });
+
+test('un mensaje sin sentido no repite la búsqueda anterior; una zona o un servicio nuevos sí la siguen',()=>{
+ const antes='Busco un plomero en Limón';
+ assert.equal(E.planConAnterior('asdkjh qwe',antes).aporta,false);
+ const zona=E.planConAnterior('en Heredia','Busco un electricista');
+ assert.equal(zona.aporta,true);assert.equal(zona.plan.input.lugar,'Heredia');
+ assert.equal(E.planConAnterior('para hoy',antes).aporta,true);
+});

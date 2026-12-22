@@ -60,7 +60,7 @@ const COPY = {
     // Cada tablero pregunta por lo suyo: aquí se buscan PROYECTOS, no
     // profesionales. «¿Qué servicio estás buscando?» es la frase de /buscar, y
     // repetida aquí parecía que la pantalla buscaba a quién contratar.
-    buscar: "¿Qué solicitud busca?",
+    buscar: "Buscar solicitud",
     abrirMenu: "Abrir menú",
     notificaciones: "Notificaciones",
     publicar: "Publicar una solicitud",

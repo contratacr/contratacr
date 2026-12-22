@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -12,6 +13,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, leftIcon, rightIcon, type, id, onChange, value, ...props }, ref) => {
+    const t = useTranslations("uiControls");
     const inputId = id ?? (typeof label === "string" ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
 
     // Password fields get a show/hide eye automatically (unless the caller supplies its
@@ -35,7 +37,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           type="button"
           tabIndex={-1}
           onClick={() => setReveal((v) => !v)}
-          aria-label={reveal ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-label={t(reveal ? "hidePassword" : "showPassword")}
           className="text-[#162543] hover:text-[#374151] transition-colors"
         >
           {reveal ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}

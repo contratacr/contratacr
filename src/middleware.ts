@@ -75,6 +75,8 @@ function reescribirConIdioma(request: NextRequest, destino: URL) {
   const idioma = /^\/(en|es)(?=\/|$)/.exec(destino.pathname)?.[1] ?? "es";
   const encabezados = new Headers(request.headers);
   encabezados.set("X-NEXT-INTL-LOCALE", idioma);
+  // What the root layout reads for <html lang>: without it /en/profesionales was served marked as Spanish.
+  encabezados.set("x-ccr-locale", idioma);
   return NextResponse.rewrite(destino, { request: { headers: encabezados } });
 }
 

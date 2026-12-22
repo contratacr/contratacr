@@ -5,7 +5,7 @@ import { suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, X } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationActionHref, notificationInMode, notificationsCenterHref } from "@/lib/notification-link";
@@ -84,6 +84,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
   const router = useRouter();
   const pathname = usePathname();
   const locale = useLocale();
+  const tControl = useTranslations("uiControls");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [postLoginUnreadCount, setPostLoginUnreadCount] = useState<number | null>(null);
   const lastSeenIdRef = useRef<string | null>(null);
@@ -361,7 +362,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
             type="button"
             onClick={cerrarResumen}
             className="absolute right-2 top-2 rounded-full p-1 text-[#68778d] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-            aria-label="Cerrar"
+            aria-label={tControl("close")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -419,7 +420,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
           type="button"
           onClick={() => setToast(null)}
           className="absolute right-2 top-2 rounded-full p-1 text-[#68778d] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-          aria-label="Cerrar"
+          aria-label={tControl("close")}
         >
           <X className="h-3.5 w-3.5" />
         </button>

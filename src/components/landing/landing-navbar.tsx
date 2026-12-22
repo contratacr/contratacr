@@ -2,6 +2,7 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
+import { replayEarlyMenuTap } from "@/lib/early-menu-tap";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { ContrataCRLogo, ContrataCRMark } from "@/components/brand/brand-logo";
 import { DesktopAppMenu } from "./desktop-app-menu";
@@ -494,7 +495,7 @@ function GemeloDelBuscador({ pathname }: { pathname: string | null }) {
       : "ofertas";
   return (
     <div aria-hidden data-gemelo-buscador="" className="pointer-events-none absolute inset-0 flex items-center">
-      <div className="flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4">
+      <div className="flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 lg:gap-2 min-[1360px]:gap-3">
         <Search className="h-5 w-5 shrink-0 text-[#162543]" />
         <div className="relative min-w-0 flex-[1.85]">
           {/* Recorta, sin puntos suspensivos: así recorta un <input> su texto de
@@ -1331,6 +1332,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   useEffect(() => {
     const handleExternalMenuOpen = () => openMobileMenu();
     window.addEventListener("ccr:open-mobile-menu", handleExternalMenuOpen);
+    replayEarlyMenuTap();
     return () => window.removeEventListener("ccr:open-mobile-menu", handleExternalMenuOpen);
   }, [openMobileMenu]);
 
@@ -1462,8 +1464,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       if (openMenu === "app" && appMenuRef.current?.contains(target)) return;
       setOpenMenu(null);
     };
+    // Escape closes Explorar and Sobre ContrataCR and the focus goes back to their button. Categorías and the app menu
+    // have their own (categories-mega-menu.tsx, desktop-app-menu.tsx).
+    const onKeyDown = (event: KeyboardEvent) => {
+      const menu = openMenu === "explorar" ? exploreMenuRef.current : openMenu === "recursos" ? resourcesMenuRef.current : null;
+      if (event.key !== "Escape" || !menu) return;
+      setOpenMenu(null);
+      menu.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
+    };
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
   }, [openMenu]);
 
   // Build params from current state and navigate. Runs ONLY on Buscar/Enter.

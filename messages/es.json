@@ -55,6 +55,18 @@
     "clickShort": "clics WhatsApp",
     "profileFilter": "Perfil"
   },
+  "uiControls": {
+    "viewPhotoLarge": "Ver la foto en grande",
+    "previousPhoto": "Ver imagen anterior",
+    "nextPhoto": "Ver siguiente imagen",
+    "viewPhoto": "Ver imagen {n}",
+    "moreOptions": "Ver más opciones",
+    "previousOptions": "Ver opciones anteriores",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "close": "Cerrar",
+    "selectedCount": "{count, plural, one {# seleccionada} other {# seleccionadas}}"
+  },
   "loading": {
     "generic": "Cargando…",
     "panel": "Cargando su panel…",
@@ -3718,9 +3730,9 @@
     "backToResults": "Volver a resultados"
   },
   "tableroBuscador": {
-    "empleos": "¿Qué empleo busca?",
-    "ofertas": "¿Qué promoción busca?",
-    "proyectos": "¿Qué solicitud busca?",
+    "empleos": "Buscar empleo",
+    "ofertas": "Buscar promoción",
+    "proyectos": "Buscar solicitud",
     "ubicacion": "Ubicación"
   },
   "empleoCerrado": {

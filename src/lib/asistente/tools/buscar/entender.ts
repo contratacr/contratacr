@@ -272,6 +272,13 @@ export function planBusqueda(text:string,locale:'es'|'en'='es'):PlanBusqueda{
  return {tool:'buscar_profesionales',input:{servicio:servicio||fold(text),lugar:lugarTxt,cuando},confianza:categoria?'alta':'baja',categoria,lugar};
 }
 
+/** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda
+ *  («asdkjh qwe») y lo junto sería la búsqueda anterior tal cual; no se repite. */
+export function planConAnterior(text:string,anterior:string,locale:'es'|'en'='es'):{plan:PlanBusqueda;aporta:boolean}{
+ const plan=planBusqueda(`${anterior} ${text}`,locale),solo=planBusqueda(anterior,locale);
+ return {plan,aporta:plan.tool!==solo.tool||JSON.stringify(plan.input)!==JSON.stringify(solo.input)};
+}
+
 // ------------------------------------------------------------------ respuesta
 export type Item={title:string;subtitle?:string;href:string};
 export const prefijo=(locale:'es'|'en')=>prefijoDeIdioma(locale);

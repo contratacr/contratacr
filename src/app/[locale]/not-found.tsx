@@ -11,6 +11,7 @@ export default async function NotFound() {
 
   return (
     <ErrorScreen
+      homeHref={rutaConIdioma(locale, "/")}
       code={t("code")}
       icon={<Compass className="h-7 w-7" />}
       title={t("title")}

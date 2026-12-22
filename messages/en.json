@@ -55,6 +55,18 @@
     "clickShort": "WhatsApp clicks",
     "profileFilter": "Profile"
   },
+  "uiControls": {
+    "viewPhotoLarge": "View the photo full size",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "viewPhoto": "View photo {n}",
+    "moreOptions": "See more options",
+    "previousOptions": "See previous options",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "close": "Close",
+    "selectedCount": "{count} selected"
+  },
   "loading": {
     "generic": "Loading…",
     "panel": "Loading your panel…",

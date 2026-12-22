@@ -4,6 +4,10 @@ import { tramoFicha } from "@/lib/marketplace-url";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { cargarProyectosPublicos } from "@/lib/queries/proyectos-publicos";
 import { sinOcultos } from "@/lib/queries/sin-ocultos";
+import { getSupplyCounts, MIN_SUPPLY_FOR_LANDING } from "@/lib/queries/supply";
+import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { getAllCategories } from "@/lib/data/categories";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com";
@@ -13,8 +17,8 @@ const IDIOMAS = ["es", "en"] as const;
 
 /**
  * Antes /sitemap.xml devolvía la página de inicio: Google no tenía mapa del
- * sitio. Lista el home, los tableros y los perfiles públicos (las páginas por
- * servicio se borraron el 3-oct-2026: redirigen a la búsqueda).
+ * sitio. Lista el home, los tableros, las búsquedas por servicio con oferta y
+ * los perfiles públicos.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fuera de producción no hay mapa que ofrecer: armarlo recorre categorías,
@@ -49,8 +53,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const crudo = (data as { updated_at?: string } | null)?.updated_at;
     if (crudo) ultimoCambio = new Date(crudo);
   } catch { /* sin fecha es mejor que una fecha falsa */ }
-  const fijos = ["", "/profesionales", "/servicios", "/promociones", "/empleos", "/solicitudes", "/como-funciona", "/ayuda", "/mejorar-mi-perfil", "/verificacion-de-identidad", "/terminos", "/privacidad"];
+  const fijos = ["", "/servicios", "/promociones", "/empleos", "/solicitudes", "/como-funciona", "/ayuda", "/mejorar-mi-perfil", "/verificacion-de-identidad", "/terminos", "/privacidad"];
   for (const p of fijos) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, `${p}` || "/")}`, lastModified: ultimoCambio, changeFrequency: "daily", priority: p === "" ? 1 : 0.8 });
+
+  // /profesionales a secas no va: responde noindex. Sí sus páginas por servicio y por servicio y provincia, solo donde hay
+  // oferta real: la misma cuenta que ya está en caché para toda la app (supply.ts), sin una consulta más por página.
+  const oferta = await getSupplyCounts();
+  const servicios = new Set(getAllCategories().map((c) => c.id));
+  const conOferta = (cuenta: Record<string, number>) => Object.entries(cuenta).filter(([, n]) => n >= MIN_SUPPLY_FOR_LANDING).map(([clave]) => clave.split("|"));
+  const paginas = [...conOferta(oferta.byCategory), ...conOferta(oferta.byCategoryProvince)]
+    // A duplicate id redirects to its live service: only the live one is listed.
+    .filter(([categoria]) => servicios.has(categoria) && canonicalServiceId(categoria) === categoria)
+    .map(([categoria, provincia]) => rutaDeBusqueda({ categoria, provincia }));
+  for (const ruta of new Set(paginas)) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, ruta)}`, lastModified: ultimoCambio, changeFrequency: "daily", priority: 0.7 });
 
   // Directorio (2026-11-18): las páginas de sección (/restaurantes, /cafes…) mientras DIR_ENABLED esté encendido, sin
   // Salud con DIR_HEALTH_ENABLED apagado. Las fichas van en /sitemap-directorio/sitemap/<sección>.xml (robots.ts las

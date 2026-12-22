@@ -335,7 +335,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                 >
                   <Menu className="h-5 w-5" strokeWidth={2.5} />
                 </button>
-                <SectionBrand title={servicesTitle} as="p" compact={PHONE_DIRECTORY_HEADER && directorySections.length > 0} />
+                <SectionBrand title={servicesTitle} compact={PHONE_DIRECTORY_HEADER && directorySections.length > 0} />
                 {PHONE_DIRECTORY_HEADER && directorySections.length > 0 && <div data-section-header-search className="min-w-0 flex-1">{renderServiciosSearch(true)}</div>}
                 {/* El icono de Mensajes es de la barra de la APP: en la web se
                     llega desde el menú y desde el panel. */}

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Activity, AlertTriangle } from "lucide-react";
 import { ErrorScreen } from "@/components/error/error-screen";
+import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { SERVICE_UNAVAILABLE_COPY } from "@/lib/errors/service-unavailable-copy";
 
 const COPY = {
@@ -33,6 +34,7 @@ export function ServiceUnavailableScreen({
 
   return (
     <ErrorScreen
+      homeHref={rutaConIdioma(locale, "/")}
       code={t.code}
       icon={<AlertTriangle className="h-7 w-7" />}
       title={t.title}
@@ -53,6 +55,7 @@ export function MaintenanceScreen({
 
   return (
     <ErrorScreen
+      homeHref={rutaConIdioma(locale, "/")}
       code={t.maintenanceCode}
       icon={<Activity className="h-7 w-7" />}
       title={t.maintenanceTitle}

@@ -20,7 +20,7 @@ test.describe('mobile 390',()=>{
   await page.goto('/solicitudes');await accept(page);
   await expect(page.getByRole('heading',{level:1,name:'Solicitudes'})).toBeVisible();
   await expect(page.locator('[data-projects-hub]')).toHaveCount(0);
-  await expect(page.getByRole('textbox',{name:'¿Qué solicitud busca?'})).toBeVisible();
+  await expect(page.getByRole('textbox',{name:'Buscar solicitud'})).toBeVisible();
   const post=page.locator('[data-solicitudes-publicar]').filter({visible:true}).first();
   await expect(post).toHaveText('Publicar una solicitud');
   await expect(post).toHaveAttribute('href',/\/publicar-solicitud\?desde=proyectos$/);

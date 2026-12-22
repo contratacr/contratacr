@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
@@ -27,6 +28,7 @@ export function FlechasDeCarril({ carril, enMargen = false }: {
   /** En computadora la flecha vive en un margen propio del contenedor, no sobre el carril. */
   enMargen?: boolean;
 }) {
+  const t = useTranslations("uiControls");
   const [puede, setPuede] = useState({ izquierda: false, derecha: false });
   const [centro, setCentro] = useState<number | null>(null);
 
@@ -83,7 +85,7 @@ export function FlechasDeCarril({ carril, enMargen = false }: {
           // Marca compartida: «este botón no es una opción del filtro», que es
           // como las pruebas cuentan las opciones de verdad.
           data-rail-hint=""
-          aria-label={lado === "derecha" ? "Ver más opciones" : "Ver opciones anteriores"}
+          aria-label={lado === "derecha" ? t("moreOptions") : t("previousOptions")}
           onClick={(e) => { e.stopPropagation(); desplazar(lado); }}
           // La posición va en `style`: es geometría que tiene que estar bien
           // aunque la hoja de utilidades llegue tarde.

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { Skeleton } from "@/components/ui/content-loading";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ServiciosPorSeccion, type SeccionDeServicios } from "@/components/landing/servicios-por-seccion";
 import { DEMANDA_DE_SERVICIOS } from "@/lib/data/home-categories";
@@ -92,14 +94,50 @@ export async function ProsSection() {
   return <ServiciosLayout titulo={[t("titlePre"), t("titleHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
 }
 
+/**
+ * What holds the place of ProsSection while its data arrives, with the same measures: without it «Así funciona» was painted
+ * here first and then pushed out of the screen (QA 2026-12-22, CLS 0.479). Title, tab row, the tiles of the first tab
+ * (eight with the directory on, four without) and the «Ver todas» line.
+ */
+export async function ProsSectionSkeleton() {
+  const t = await getTranslations("landing.carousel");
+  const directory = sitemapSections().length > 0;
+  return (
+    <ServiciosMarco titulo={directory ? [t("titleDirectoryPre"), t("titleDirectoryHighlight")] : [t("titlePre"), t("titleHighlight")]}>
+      <div data-home-services-skeleton="" aria-hidden>
+        <div className="flex gap-1 overflow-hidden border-b border-[#e3e9ef] lg:gap-2">
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <div key={n} className="flex min-w-[84px] shrink-0 flex-col items-center gap-1.5 px-3 pb-3 pt-1 text-[14px] sm:min-w-[96px] sm:text-[15px] lg:min-w-[120px] lg:gap-2.5 lg:px-5 lg:pb-4 lg:text-[17px]">
+              <Skeleton className="h-6 w-6 rounded-lg lg:h-7 lg:w-7" />
+              <span className="flex w-full items-center">&nbsp;<Skeleton className="h-3 w-full rounded-full" /></span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-4 lg:grid-cols-4">
+          {Array.from({ length: directory ? 8 : 4 }, (_, n) => <Skeleton key={n} className="aspect-[4/5] rounded-2xl lg:aspect-[4/5.2]" />)}
+        </div>
+        <div className="mt-5 text-[14px] leading-6">&nbsp;</div>
+      </div>
+    </ServiciosMarco>
+  );
+}
+
 function ServiciosLayout({ titulo, pestanas, verTodos, masSecciones }: { titulo: [string, string]; pestanas: SeccionDeServicios[]; verTodos: string; masSecciones: string }) {
+  return (
+    <ServiciosMarco titulo={titulo}>
+      <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: verTodos }} masSecciones={masSecciones} />
+    </ServiciosMarco>
+  );
+}
+
+function ServiciosMarco({ titulo, children }: { titulo: [string, string]; children: ReactNode }) {
   return (
     <section className="ccr-home-services-section bg-white pb-5 pt-5 sm:pb-7 sm:pt-7">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 data-b3 className={`mb-4 whitespace-nowrap text-[clamp(1.15rem,6.3vw,2.25rem)] font-extrabold leading-tight text-[#1a2744] sm:mb-8 sm:text-center sm:text-4xl`}>
           {titulo[0]} <span className="text-[#009FD9]">{titulo[1]}</span>
         </h2>
-        <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: verTodos }} masSecciones={masSecciones} />
+        {children}
       </div>
     </section>
   );

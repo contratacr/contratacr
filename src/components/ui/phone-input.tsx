@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
 
@@ -72,6 +73,7 @@ interface PhoneInputProps {
   optional?: boolean;
   id?: string;
   className?: string;
+  /** Only to force one; without it the field speaks the language of the page. */
   language?: string;
 }
 
@@ -80,7 +82,9 @@ function formatCRNational(digits: string): string {
   return d.length > 4 ? `${d.slice(0, 4)}-${d.slice(4)}` : d;
 }
 
-export function PhoneInput({ value, onChange, label, error, required, optional, id, className, language = "es" }: PhoneInputProps) {
+export function PhoneInput({ value, onChange, label, error, required, optional, id, className, language: fixedLanguage }: PhoneInputProps) {
+  const locale = useLocale();
+  const language = fixedLanguage ?? locale;
   // Sin id propio la etiqueta no apuntaba al campo y el número quedaba sin nombre.
   const idPropio = useId();
   const idCampo = id ?? idPropio;
