@@ -114,7 +114,8 @@ p{font-size:16px;line-height:1.55;margin:0;color:#4b5a70;max-width:26em;overflow
 .btn:hover{background:#008cc0}
 .btn:focus-visible,.red:focus-visible{outline:3px solid #162543;outline-offset:3px}
 .nota{font-size:14px;color:#68778d}
-.red{color:#162543;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.red{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 8px;color:#162543;font-weight:600;font-size:15px;text-decoration:none}
+.red:hover{text-decoration:underline;text-underline-offset:3px}
 @media(min-width:640px){h1{font-size:32px}p{font-size:17px}.ilus{width:240px}}
 @media(prefers-reduced-motion:reduce){.g1,.g2,.nube{animation:none}}
 </style>
@@ -135,7 +136,7 @@ ${CONTRATACR_LOGO_SVG}
 <div class="acciones">
 <a class="btn" href="">Reintentar</a>
 <span class="nota">La página se actualizará sola cuando estemos de vuelta.</span>
-<a class="red" href="${INSTAGRAM_URL}" rel="noopener noreferrer" target="_blank">Síganos en Instagram</a>
+<a class="red" href="${INSTAGRAM_URL}" rel="noopener noreferrer" target="_blank" aria-label="Novedades en Instagram, @contratacr"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>Novedades en @contratacr</span></a>
 </div>
 </main>
 <script>${MAINTENANCE_SCRIPT}</script>
