@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthenticationLoading } from "@/components/auth/authentication-loading";
 import { AdminMfa } from "@/components/admin/admin-mfa";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, WifiOff, Wrench } from "lucide-react";
+import { AlertTriangle, Loader2, WifiOff } from "lucide-react";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { useRouter, usePathname } from "@/i18n/navigation";
 
@@ -100,13 +100,14 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
   const yaVerificado = () => { try { return !!user && sessionStorage.getItem(CLEARED_KEY) === user.id; } catch { return false; } };
   const pendingContent = () => authenticationForm ? content(null, true) : yaVerificado() ? content() : <AuthenticationLoading />;
   if (!user) return content();
-  const FailureIcon = failureKind === "maintenance" ? Wrench : failureKind === "server" ? AlertTriangle : WifiOff;
+  // 2026-12-21 (Isaac): maintenance shows only the logo, no extra icon; problems keep their icon.
+  const FailureIcon = failureKind === "server" ? AlertTriangle : WifiOff;
   const failureTitle = failureKind === "maintenance" ? "maintenanceTitle" : failureKind === "server" ? "serverTitle" : failureKind === "connection" ? "connectionTitle" : "title";
   const failureText = failureKind === "maintenance" ? "maintenanceDescription" : failureKind === "server" ? "serverDescription" : "description";
   if (error) return content(<main data-session-recovery={failureKind} className="flex min-h-dvh items-center justify-center bg-white px-6 py-[max(2rem,env(safe-area-inset-top))]">
     <div className="w-full max-w-sm text-center">
       <div className="mb-10 flex justify-center"><ContrataCRLogo /></div>
-      <FailureIcon className={`mx-auto mb-5 h-8 w-8 ${failureKind === "maintenance" ? "text-[#009FD9]" : "text-[#68778d]"}`} aria-hidden />
+      {failureKind === "maintenance" ? null : <FailureIcon className="mx-auto mb-5 h-8 w-8 text-[#68778d]" aria-hidden />}
       <h1 className="text-xl font-bold text-[#162543]">{t(failureTitle)}</h1>
       <p role="alert" className="mt-3 text-sm leading-6 text-[#68778d]">{t(failureText)}</p>
       <button type="button" disabled={checking} aria-busy={checking} onClick={() => { void check().catch(() => {}); }} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 font-semibold text-white disabled:opacity-60">
