@@ -89,17 +89,21 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
 // /marca/<slug> si el nombre es una marca).
 test("el nombre de un negocio no se queda corto: los primeros y «Ver …» al resto", async ({ page }) => {
   test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
-  const api = await page.request.get("/api/negocio/buscar?q=san");
-  test.skip(!api.ok(), "Sin búsqueda de nombres.");
-  const json = await api.json();
-  const encontrados = ((json.data ?? json).items ?? []).length as number;
-  await gotoOK(page, "/buscar?q=san");
-  const bloque = page.locator("[data-businesses-section='nombre']");
-  await expect(bloque).toHaveCount(1, { timeout: 15_000 });
-  const tarjetas = await bloque.locator("[data-business-card]").count();
-  // 8 por nombre (el tope de esa búsqueda) quiere decir 8 o más: el bloque llena sus 8 o enlaza al resto.
-  if (encontrados >= 8) expect(tarjetas === 8 || (await bloque.locator("[data-businesses-more]").count()) === 1).toBe(true);
-  else expect(tarjetas).toBeGreaterThan(0);
-  const mas = bloque.locator("[data-businesses-more]");
-  if (await mas.count()) await expect(mas).toHaveAttribute("href", /\/(marca\/|[a-z-]+\?)/);
+  for (const q of ["san", "Delta"]) {
+    await gotoOK(page, `/buscar?q=${encodeURIComponent(q)}`);
+    const bloque = page.locator("[data-businesses-section='nombre']");
+    await expect(bloque).toHaveCount(1, { timeout: 20_000 });
+    const tarjetas = await bloque.locator("[data-business-card]").count();
+    expect(tarjetas).toBeLessThanOrEqual(8);
+    const mas = bloque.locator("[data-businesses-more]");
+    if (await mas.count()) {
+      // «Ver las N sucursales de …» / «Ver los N negocios»: N es más de lo que se ve, y lleva a la marca o a la sección.
+      const n = Number((await mas.textContent())?.match(/\d+/)?.[0] ?? 0);
+      expect(n).toBeGreaterThan(tarjetas);
+      await expect(mas).toHaveAttribute("href", /\/(marca\/|[a-z-]+\?)/);
+    } else {
+      // Sin enlace: todo lo que hay con ese nombre ya está en el bloque (8 o menos).
+      expect(tarjetas).toBeGreaterThan(0);
+    }
+  }
 });

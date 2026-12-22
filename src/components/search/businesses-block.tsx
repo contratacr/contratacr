@@ -138,12 +138,14 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
   }));
   // Only the businesses whose name has every word: the section reader also matches descriptions and kinds.
   const seen=new Set<string>();
-  const items=pages.flat().filter(i=>{const n=nameWords(i.name).join(' ');if(seen.has(i.slug)||!words.every(w=>n.includes(w)))return false;seen.add(i.slug);return true;}).slice(0,SHOWN);
+  const named=pages.flat().filter(i=>{const n=nameWords(i.name).join(' ');if(seen.has(i.slug)||!words.every(w=>n.includes(w)))return false;seen.add(i.slug);return true;});
+  const items=named.slice(0,SHOWN);
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
   const brand=await brandPromise;
   const href=brand?`/marca/${brand.slug}`:picked.length===1?directorySectionHref(picked[0]!,text,location):'';
-  return {section:'nombre',label:await label(),href,brand,total:Math.max(matchedTotal,items.length),items,extras};
+  // A chain counts every branch with that name (the name lookup); otherwise what the sections' readers confirmed.
+  return {section:'nombre',label:await label(),href,brand,total:brand?Math.max(matchedTotal,named.length):named.length,items,extras};
  })().catch(()=>failed());
  return Promise.race([work,new Promise<BusinessMix>(r=>setTimeout(()=>{void failed().then(r);},DIRECTORY_READ_DEADLINE_MS))]);
 }
