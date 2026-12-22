@@ -70,7 +70,7 @@ test("the 503 page is self-contained Spanish, noindex, with Retry-After and no c
   assert.doesNotMatch(MAINTENANCE_HTML, /src=["']?(?:https?:)?\/\//, "no external assets");
   // The only absolute link is the official Facebook page; no stylesheet, font or image is fetched.
   const links = [...MAINTENANCE_HTML.matchAll(/href=["']((?:https?:)?\/\/[^"']+)/g)].map(m => m[1]);
-  assert.deepEqual(links, ["https://www.facebook.com/contratacr"]);
+  assert.deepEqual(links, ["https://www.instagram.com/contratacr"]);
   assert.doesNotMatch(MAINTENANCE_HTML, /<link\b|@import|url\(/);
   assert.ok(Number(MAINTENANCE_HEADERS["Retry-After"]) > 0);
   assert.match(MAINTENANCE_HEADERS["X-Robots-Tag"], /noindex/);

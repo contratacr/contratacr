@@ -59,8 +59,8 @@ export const MAINTENANCE_TITLE = "Estamos mejorando ContrataCR";
 export const MAINTENANCE_MESSAGE = "Volvemos en unos minutos. Gracias por su paciencia.";
 /** Marca de la respuesta 503 de mantenimiento: la app la distingue así de un 503 de servidor caído. */
 export const MAINTENANCE_MARKER_HEADER = "x-ccr-mantenimiento";
-/** Página oficial (la misma de src/app/[locale]/page.tsx). No hay un WhatsApp oficial en el código. */
-const FACEBOOK_URL = "https://www.facebook.com/contratacr";
+/** Instagram oficial (el mismo del pie del sitio). No hay un WhatsApp oficial en el código. */
+const INSTAGRAM_URL = "https://www.instagram.com/contratacr";
 
 // Único script de la página (sin datos de nadie). Cada 60 s, con la pestaña visible, pregunta a /api/health (sigue
 // respondiendo 200 en mantenimiento y dice `mantenimiento: true`); recarga solo cuando el sitio volvió de verdad.
@@ -112,9 +112,9 @@ p{font-size:16px;line-height:1.55;margin:0;color:#4b5a70;max-width:26em;overflow
 .acciones{margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:16px;width:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:200px;padding:12px 28px;border-radius:999px;background:#009FD9;color:#fff;font-size:16px;font-weight:700;text-decoration:none}
 .btn:hover{background:#008cc0}
-.btn:focus-visible,.fb:focus-visible{outline:3px solid #162543;outline-offset:3px}
+.btn:focus-visible,.red:focus-visible{outline:3px solid #162543;outline-offset:3px}
 .nota{font-size:14px;color:#68778d}
-.fb{color:#162543;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.red{color:#162543;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 @media(min-width:640px){h1{font-size:32px}p{font-size:17px}.ilus{width:240px}}
 @media(prefers-reduced-motion:reduce){.g1,.g2,.nube{animation:none}}
 </style>
@@ -135,7 +135,7 @@ ${CONTRATACR_LOGO_SVG}
 <div class="acciones">
 <a class="btn" href="">Reintentar</a>
 <span class="nota">La página se actualizará sola cuando estemos de vuelta.</span>
-<a class="fb" href="${FACEBOOK_URL}" rel="noopener noreferrer" target="_blank">Novedades en Facebook</a>
+<a class="red" href="${INSTAGRAM_URL}" rel="noopener noreferrer" target="_blank">Síganos en Instagram</a>
 </div>
 </main>
 <script>${MAINTENANCE_SCRIPT}</script>

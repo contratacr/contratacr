@@ -3,7 +3,8 @@ import { runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
-import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance } from "./src/lib/maintenance";
+import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance, isMaintenanceExemptPath } from "./src/lib/maintenance";
+import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
@@ -38,10 +39,10 @@ function cookieValue(header, name) {
   return undefined;
 }
 // null = carry on (bypass cookie, health check or static file); otherwise the 503 page or the bypass redirect.
-function maintenanceGate(request, env) {
+function maintenanceGate(request, env, flag = env.MAINTENANCE) {
   const url = new URL(request.url);
   const decision = decideMaintenance({
-    flag: env.MAINTENANCE,
+    flag,
     secret: env.MAINTENANCE_BYPASS,
     pathname: url.pathname,
     cookie: cookieValue(request.headers.get("cookie"), MAINTENANCE_BYPASS_COOKIE),
@@ -56,15 +57,32 @@ function maintenanceGate(request, env) {
   }
   return new Response(MAINTENANCE_HTML, { status: 503, headers: MAINTENANCE_HEADERS });
 }
+// Database outage noticed by the every-minute cron (src/lib/outage-watch.ts): same page and bypass as MAINTENANCE=1.
+async function outageGate(request, env, ctx, pathname) {
+  const health = pathname === "/api/health";
+  if (!health && isMaintenanceExemptPath(pathname)) return null;
+  if (!(await outageActive(env, ctx))) return null;
+  if (!health) return maintenanceGate(request, env, "1");
+  // The page asks here every 60 s and reloads only when this turns false.
+  const response = await handler.fetch(request, env, ctx);
+  const body = await response.json();
+  const headers = new Headers(response.headers);
+  headers.set("x-ccr-mantenimiento", "1");
+  headers.delete("content-length");
+  return new Response(JSON.stringify({ ...body, mantenimiento: true, caidaDetectada: true }), { status: response.status, headers });
+}
 const worker = {
   // Supabase IO budget (2026-11-29): anonymous directory pages come from the edge cache (src/lib/edge-cache/page-cache.ts).
-  fetch(request, env, ctx) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     // Maintenance mode (src/lib/maintenance.ts), before the Pro/aux forwarding: those Workers never see this Worker's
     // middleware, so the gate lives here too and one MAINTENANCE secret on this Worker covers every path.
     if (env?.MAINTENANCE === "1") {
       const blocked = maintenanceGate(request, env);
       if (blocked) return blocked;
+    } else {
+      const closed = await outageGate(request, env, ctx, pathname).catch(() => null);
+      if (closed) return closed;
     }
     if (env?.PRO_WORKER && PRO_PATH.test(pathname)) return env.PRO_WORKER.fetch(request);
     if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
@@ -96,6 +114,8 @@ const worker = {
     });
   },
   async scheduled(event, env, ctx) {
+    // The other jobs read the database: with it down they would only add load, and they catch up when it is back.
+    if (await runOutageWatch(env).catch(() => false)) return;
     await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
     await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
     await runScheduledPushDrain(handler.fetch, env, ctx);
