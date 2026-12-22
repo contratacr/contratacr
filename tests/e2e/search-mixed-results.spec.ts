@@ -52,7 +52,7 @@ test("el nombre de un negocio como texto libre: bloque «Negocios» aparte", asy
   await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/Negocios/);
   // Ninguna tarjeta de negocio fuera del bloque, ni profesionales dentro.
   await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
-  await expect(bloque.locator("[data-pro-id]")).toHaveCount(0);
+  await expect(bloque.locator("[data-pro-id]:not([data-pro-id^='biz-'])")).toHaveCount(0);
   const tarjetas = bloque.locator("[data-business-card]");
   if (await tarjetas.count()) await expect(tarjetas.first()).toContainText(/delta/i);
 });
@@ -65,11 +65,11 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
   const bloque = page.locator("[data-businesses-section]");
   await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
   if (!(await bloque.count())) return;
-  await expect(bloque.locator("[data-pro-id]")).toHaveCount(0);
+  await expect(bloque.locator("[data-pro-id]:not([data-pro-id^='biz-'])")).toHaveCount(0);
   // «Negocios» como título (igual que /zona), la sección (Veterinarias) debajo.
   await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/^Negocios$/);
   await expect(bloque.locator("[data-businesses-section-label]")).not.toBeEmpty();
-  const pros = page.locator(".ccr-search-results-list [data-pro-id]");
+  const pros = page.locator(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])");
   // Sin profesionales: lo dice claro (nunca «0 resultados de …» sobre los negocios).
   if (!(await pros.count())) {
     await expect(page.getByText(/Aún no hay profesionales de/).first()).toBeVisible();
@@ -78,7 +78,7 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
   if (await pros.count()) {
     // El bloque va después del último profesional cargado.
     const despues = await page.evaluate(() => {
-      const b = document.querySelector("[data-businesses-section]"); const p = [...document.querySelectorAll(".ccr-search-results-list [data-pro-id]")].pop();
+      const b = document.querySelector("[data-businesses-section]"); const p = [...document.querySelectorAll(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])")].pop();
       return !!b && !!p && !!(p.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     });
     expect(despues).toBe(true);

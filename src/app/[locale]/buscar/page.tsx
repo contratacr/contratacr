@@ -29,7 +29,7 @@ import { ProfessionalCard } from "@/components/professionals/professional-card";
 import { SaveableCard } from "@/components/professionals/save-button";
 import type { ProService } from "@/lib/queries/professionals";
 import { primaryPricingLabel } from "@/lib/pricing";
-import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, resolveCategoryIntent, supportsVideoConsultCategory } from "@/lib/data/categories";
+import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
@@ -300,7 +300,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const freeText = (params.q ?? "").trim();
     const businessMixPromise: Promise<BusinessMix | null> = !pagina1 || businessSection || !mixSections.length ? Promise.resolve(null)
       : serviceCategory ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
-        : !selectedGroupId && freeText.length >= 2 && !resolveCategoryIntent(freeText, locale) ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
+        : !selectedGroupId && freeText.length >= 2 ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
@@ -836,6 +836,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 <SearchEmptyState
                   // A service with no professionals here yet but with related businesses (owner 2026-12-21): say that
                   // plainly, then the businesses as their own block, never «0 resultados» above them.
+                  compact={!!dc.businessMix}
                   title={dc.businessMix ? t("noProsYet", { service: pageTitle, place: typeof areaName === "string" && areaName ? areaName : "Costa Rica" }) : t("noResults.title")}
                   description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}
                   cta={sinSolicitudes ? undefined : t("noResults.publishCta")}

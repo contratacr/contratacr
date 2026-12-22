@@ -15,14 +15,14 @@ import { PanelEmptyState } from "@/components/ui/content-loading";
 // SIN «LIMPIAR FILTROS» AQUÍ. La fila de pastillas de arriba ya lo tiene
 // siempre a la vista, y repetido abajo eran dos botones para lo mismo en la
 // misma pantalla: el vacío ofrece UNA salida, publicar lo que se necesita.
-export function SearchEmptyState({ title, description, cta, href }: { title: string; description: string; cta?: string; href?: string }) {
+export function SearchEmptyState({ title, description, cta, href, compact = false }: { title: string; description: string; cta?: string; href?: string; /** Something follows it (the «Negocios» block, 2026-12-21): its own height, not the column's. */ compact?: boolean }) {
   return (
     // EN COMPUTADORA LLENA LA COLUMNA. El mapa de al lado mide
     // `calc(100vh-104px)`; la tarjeta del vacío medía 20rem y debajo quedaba
     // media pantalla gris, como si la página se hubiera cortado. Con la misma
     // altura del mapa, el vacío se lee como una sección entera y el contenido
     // queda centrado en ella.
-    <div data-search-empty-state className="-mx-4 flex w-[calc(100%+2rem)] flex-col bg-white lg:mx-0 lg:min-h-[calc(100vh-104px)] lg:w-full lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:shadow-sm">
+    <div data-search-empty-state className={`-mx-4 flex w-[calc(100%+2rem)] flex-col bg-white lg:mx-0 ${compact ? "" : "lg:min-h-[calc(100vh-104px)]"} lg:w-full lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:shadow-sm`}>
       <PanelEmptyState
         plano
         icon={Search}
