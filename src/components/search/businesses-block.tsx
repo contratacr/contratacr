@@ -6,6 +6,8 @@ import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
 import {getTranslations} from 'next-intl/server';
+import {createAdminClient} from '@/lib/supabase/admin';
+import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 
 /**
  * Businesses mixed into the professionals' list of a SERVICE category (owner 2026-11-22 / 2026-12-03): same cards and
@@ -19,7 +21,7 @@ export function matchedBusinessSections(q:string|undefined,sections:readonly str
  return suggestDirectorySections(text,sections,locale,1);
 }
 
-export type BusinessMix={section:string;label:string;href:string;total:number;items:PlaceSearchItem[];extras:Awaited<ReturnType<typeof placeCardExtras>>};
+export type BusinessMix={/** The read failed or ran out of time: the block says «No pudimos cargar», never «no hay». */failed?:boolean;section:string;label:string;href:string;total:number;items:PlaceSearchItem[];extras:Awaited<ReturnType<typeof placeCardExtras>>};
 
 /**
  * Businesses that offer the service of a category page (owner 2026-12-03), mixed into the professionals' list.
@@ -77,4 +79,50 @@ export async function loadZoneBusinessMix(sections:readonly string[],locale:stri
   return {section:'zona',label:(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel'),href:'',total:items.length,items,extras};
  })().catch(()=>null);
  return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),DIRECTORY_READ_DEADLINE_MS))]);
+}
+
+/**
+ * A free-text search that names no service and no place section («Delta», «Musmanni»): the businesses whose NAME has
+ * every word (owner 2026-12-21, Yelp), shown as their own block after the professionals, never mixed with them.
+ * The same name lookup as /api/negocio/buscar (dir_places.name_normalized) finds the sections those businesses are in;
+ * each section's ranked reader (dir_search with the text and the zone) then gives their cards. Null: nothing by that
+ * name. `failed`: the read failed or passed DIRECTORY_READ_DEADLINE_MS.
+ */
+const nameWords=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w.length>=2).slice(0,5);
+export async function loadNameBusinessMix(text:string,sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
+ const words=nameWords(text);
+ if(!words.length||!sections.length)return null;
+ const label=async()=>(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel');
+ const failed=async():Promise<BusinessMix>=>({failed:true,section:'nombre',label:await label(),href:'',total:0,items:[],extras:{}});
+ const work=(async():Promise<BusinessMix|null>=>{
+  let query=createAdminClient().from('dir_places').select('vertical_id').eq('status','published');
+  for(const w of words)query=query.like('name_normalized',`%${w}%`);
+  const r=await query.limit(40);
+  if(r.error)throw r.error;
+  const counts=new Map<string,number>();
+  for(const row of (r.data??[]) as {vertical_id:string}[]){
+   const section=PLACE_SECTIONS.find(x=>x.id===row.vertical_id)?.section;
+   if(section&&sections.includes(section))counts.set(section,(counts.get(section)??0)+1);
+  }
+  const picked=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([section])=>section);
+  if(!picked.length)return null;
+  const pages=await Promise.all(picked.map(async section=>{
+   const base=directorySectionHref(section,'',location);
+   const params=new URLSearchParams(base.split('?')[1]??'');
+   params.set('vertical',section);params.set('limit',String(SHOWN));
+   const {parsed}=parseSectionParams(params);
+   if(!parsed.ok)return [] as PlaceSearchItem[];
+   const res=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:text,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
+    p_radius_km:parsed.radiusKm,p_sort:'relevance',p_cursor:null,p_limit:SHOWN},{freshSeconds:600});
+   if(res.error)throw res.error;
+   return ((res.data as DirectorySearchResult|null)?.items??[]).filter((i):i is PlaceSearchItem=>i.kind==='place');
+  }));
+  // Only the businesses whose name has every word: the section reader also matches descriptions and kinds.
+  const seen=new Set<string>();
+  const items=pages.flat().filter(i=>{const n=nameWords(i.name).join(' ');if(seen.has(i.slug)||!words.every(w=>n.includes(w)))return false;seen.add(i.slug);return true;}).slice(0,SHOWN);
+  if(!items.length)return null;
+  const extras=await placeCardExtras(items.map(i=>i.slug));
+  return {section:'nombre',label:await label(),href:'',total:items.length,items,extras};
+ })().catch(()=>failed());
+ return Promise.race([work,new Promise<BusinessMix>(r=>setTimeout(()=>{void failed().then(r);},DIRECTORY_READ_DEADLINE_MS))]);
 }

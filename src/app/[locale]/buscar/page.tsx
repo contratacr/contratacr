@@ -29,7 +29,7 @@ import { ProfessionalCard } from "@/components/professionals/professional-card";
 import { SaveableCard } from "@/components/professionals/save-button";
 import type { ProService } from "@/lib/queries/professionals";
 import { primaryPricingLabel } from "@/lib/pricing";
-import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
+import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, resolveCategoryIntent, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
@@ -42,7 +42,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
-import { matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
+import { loadCategoryBusinessMix, loadNameBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery } from "@/lib/search/directory-search";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
@@ -289,10 +289,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     ...(sectionFilterForCategory(params.categoria) ?? {}),
   };
   const cargarMezcla = (pagina1: boolean) => {
-    // Owner 2026-12-21: professionals and businesses are never mixed in one list. The service-category businesses
-    // (2026-12-03) and the zone businesses (2026-12-10) are no longer interleaved here: a zone has /zona/<provincia>
-    // with two separate blocks, and a business section is one list of places (sectionEntries below).
-    const businessMixPromise: Promise<BusinessMix | null> = Promise.resolve(null);
+    // Owner 2026-12-21: professionals and businesses are never mixed in one list. The businesses of the search are ONE
+    // separate «Negocios» block after the professionals (businessBlock below), never interleaved and not in their count:
+    // a service category's related businesses (2026-12-03), or, for free text that names no service and no section
+    // («Delta»), the businesses with that name. A zone has /zona/<provincia>; a business section is one list of places.
+    const mixLocation = { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng };
+    const mixSections = sitemapSections().map((s) => s.section as string);
+    const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
+    const freeText = (params.q ?? "").trim();
+    const businessMixPromise: Promise<BusinessMix | null> = !pagina1 || businessSection || !mixSections.length ? Promise.resolve(null)
+      : serviceCategory ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
+        : !selectedGroupId && freeText.length >= 2 && !resolveCategoryIntent(freeText, locale) ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
+          : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
       ? Promise.race([
@@ -604,19 +612,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const sectionOffset = hasSectionList ? sectionEntries.length : 0;
     const mixItems = businessMix?.items ?? [];
     type PageEntry = { kind: "pro"; pro: (typeof results)[number] } | { kind: "biz"; item: PlaceSearchItem };
-    // `mixAsBlock`: the businesses arrived after the professionals were painted (streamed), so they go after this page's
-    // professionals instead of between them: nothing already on screen moves.
-    const pageEntries: PageEntry[] = mixAsBlock
-      ? [...results.map((pro): PageEntry => ({ kind: "pro", pro })), ...mixItems.map((item): PageEntry => ({ kind: "biz", item }))]
-      : results.flatMap((pro, i): PageEntry[] => [
-        ...(i % 2 === 0 && mixItems[i / 2] ? [{ kind: "biz" as const, item: mixItems[i / 2]! }] : []),
-        { kind: "pro" as const, pro },
-      ]).concat(mixItems.slice(Math.ceil(results.length / 2)).map((item) => ({ kind: "biz" as const, item })));
+    // Owner 2026-12-21: this page's professionals only. The businesses are their own block after them (businessBlock),
+    // numbered 1..N on their own (their pins carry those numbers; the professionals' pins carry the ContrataCR mark).
+    void mixAsBlock;
+    const pageEntries: PageEntry[] = results.map((pro): PageEntry => ({ kind: "pro", pro }));
+    mixItems.forEach((item, i) => { numbering[`biz-${item.slug}`] = i + 1; });
     const shownMix = pageEntries.filter((e) => e.kind === "biz").length;
     // Professionals not on this page (the infinite list, other pages): after everything this page shows.
     orderedResults.forEach((pro, index) => { numbering[pro.id] = sectionOffset + shownMix + index + 1; });
     sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
-    pageEntries.forEach((e, i) => { numbering[e.kind === "biz" ? `biz-${e.item.slug}` : e.pro.id] = sectionOffset + resultOffset + i + 1; });
+    pageEntries.forEach((e, i) => { if (e.kind === "pro") numbering[e.pro.id] = sectionOffset + resultOffset + i + 1; });
     // The header count is the TOTAL of cards this list shows (owner 2026-12-09), computed here on the server so the first
     // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
     // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
@@ -624,7 +629,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // The section list shows its first places and links to the rest ("Ver los N resultados"): it counts the section's total,
     // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
     const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
-    const listTotal = sectionTotal + orderedResults.length + shownMix;
+    const nameMix = businessMix?.section === "nombre" ? mixItems.length : 0;
+    const listTotal = sectionTotal + orderedResults.length + nameMix;
     // «¿Ofrece este servicio?» card (owner 2026-12-09): pure professional lists, page 1 only; also on computers since the
     // parity audit of 2026-12-11 (place lists already showed it there).
     const showProAddCard = currentPage === 1 && !placeResults && !hasSectionList;
@@ -634,7 +640,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const baseWhat: HeadlineWhat = activeCategoryId ? categoryWhat(activeCategoryId, catLabel(activeCategoryId))
       : selectedGroupId ? { kind: "label", label: pageTitle }
         : queryText ? { kind: "query", q: queryText } : { kind: "pros" };
-    const mixedWhat: HeadlineWhat = sectionTotal === 0 && shownMix === 0 ? baseWhat
+    const mixedWhat: HeadlineWhat = sectionTotal === 0 && nameMix === 0 ? baseWhat
       : baseWhat.kind === "pros" ? { kind: "results" }
         : baseWhat.kind === "noun" ? { kind: "label", label: pageTitle } : baseWhat;
     const placeWhat: HeadlineWhat | null = placeResults
@@ -776,6 +782,25 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // The results column (phones: the place list or the cards; computers: the cards). Rendered by the page, or by the
   // streamed block below when the businesses of the search arrive late.
+  // «Negocios» (owner 2026-12-21): the search's businesses as their own block, never among the professionals. A failed or
+  // late read says «No pudimos cargar», never «no hay»; no businesses → no block.
+  const businessBlock = (mix: BusinessMix | null, afterPros: boolean) => !mix ? null : (
+    <section data-businesses-section={mix.section} aria-labelledby="busqueda-negocios" className={afterPros ? "mt-6 border-t-4 border-[#f6f8fb] pt-4 lg:border-t-0" : "pt-2"}>
+      <h2 id="busqueda-negocios" className="px-4 pb-2 text-lg font-extrabold text-[#1A2744] lg:px-0">{mix.label}</h2>
+      {mix.failed ? <LoadFailed className="justify-start px-4 py-6 lg:px-0" /> : (
+        <div className="flex flex-col gap-1.5 lg:gap-3">
+          {mix.items.map((item, i) => <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={mix.extras[item.slug] ?? null} locale={locale} rank={i + 1} />)}
+        </div>
+      )}
+      {mix.href && !mix.failed && mix.total > mix.items.length && (
+        <p className="px-4 py-2 lg:px-0">
+          <Link href={mix.href} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
+            {t("moreSectionResults")}<ChevronRight aria-hidden className="h-4 w-4" />
+          </Link>
+        </p>
+      )}
+    </section>
+  );
   const renderColumn = (dc: Derived, mixSlot?: ReactNode) => (
           <>
             {/* Phones, place search: the Yelp-style list of places (the mixed list below stays for lg and up). */}
@@ -845,8 +870,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                         )}
                       </Fragment>
                     ))}
-                    {/* The businesses of the service when they arrived after the first paint: after this page's professionals. */}
-                    {mixSlot}
                     {/* From here the list grows on its own as the person scrolls. */}
                     {/* `key` con la búsqueda: al buscar otra cosa sin recargar (la
                         barra de arriba navega dentro de la app), React reusaba el
@@ -873,6 +896,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       retryLabel={t("pagination.retry")}
                     />
                     </ContactAvailabilityProvider>
+                    {/* The search's businesses: their own block after the professionals (owner 2026-12-21), in time or streamed. */}
+                    {mixSlot ?? businessBlock(dc.businessMix, results.length > 0)}
                     {/* Al final de los resultados: quien no se decidió puede pedir que
                         le escriban (4-oct-2026). Solo en la última página. Va DENTRO
                         de la lista: puesta debajo, subía 332 px en computadora cuando
@@ -1002,9 +1027,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <Streamed promise={mezcla.businessMixPromise} render={(mix) => {
         const dl = derive(mix, null, true);
         return <>
-          {dl.pageEntries.map((entry, i) => entry.kind === "biz"
-            ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={dl.businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={dl.sectionOffset + resultOffset + i + 1} />
-            : null)}
+          {businessBlock(dl.businessMix, results.length > 0)}
           {registrar(dl)}
         </>;
       }} />
