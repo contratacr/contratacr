@@ -3140,7 +3140,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F86 · Un empleo cuya descripción tenga `</script>`: la ficha se ve normal y en el HTML el JSON-LD lleva `\u003c`.
 - [ ] F57 · Profesional de prueba, "Mi perfil": cambiar la descripción y guardar; queda guardado aunque una certificación tenga el año como número. Si algo falla, el aviso es una frase clara, no un error de programación.
 - [ ] F59 · Con `/api/projects?role=client` o `/api/direct-chat` en error y sin copia guardada: "No pudimos cargar..." con "Reintentar", nunca "Todavía no ha pedido..." ni "No hay conversaciones". Lo mismo en Archivados.
-- [ ] F91 · `/login?redirect=%2F%09%2Fexample.com%2Fphish`: después de entrar queda dentro de ContrataCR. Un `redirect` interno con borrador de mensaje sigue funcionando.
+- [ ] F91 · `/login?redirect=%2F%09%2Fexample.com%2Fphish`: después de entrar queda dentro de ContrataCR; lo mismo al terminar `/registro/profesional?redirect=...`. Un `redirect` interno con borrador de mensaje sigue funcionando.
 - [ ] F92 · Un ticket de invitado de `juan.perez@` no aparece en la cuenta `juan_perez@`; el del mismo correo (mayúsculas o no) sí, al abrir Soporte y al entrar.
 - [ ] F93 · Topes por cuenta e IP: chat 60 por minuto, cotizaciones y promociones 40 por hora, empleos 30 por hora. El uso normal no los nota; pasado el tope, aviso de esperar.
 - [ ] F115 · Promoción pausada sin precio, "Volver a publicar": pide el precio y lleva a editar; no se publica como "A convenir".
@@ -3153,7 +3153,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F55 · `/en/seguimiento/<token>` (Pro): etiquetas, fechas y mensaje de WhatsApp en inglés.
 - [ ] F56 · Título de la pestaña propio en olvidé mi contraseña, mensajes, notificaciones, "Mi panel" y "Mi negocio", sin indexar.
 - [ ] F61 · Asistente: "¿Cómo cancelo una solicitud?" y "¿Cómo cierro una solicitud que ya publiqué?" explican los pasos y llevan a Mis solicitudes.
-- [ ] F73 · Con teclado: "Cotizar" e "Identidad verificada" abren con el foco adentro, Tab no sale de la ventana y Escape devuelve el foco al botón. En el teléfono no se abre el teclado al entrar. Las demás ventanas ya tienen nombre accesible, pero todavía no toman el foco.
+- [ ] F73 · Con teclado: "Cotizar" e "Identidad verificada" abren con el foco adentro, Tab no sale de la ventana y Escape devuelve el foco al botón. En el teléfono no se abre el teclado al entrar. Las demás ventanas ya tienen nombre accesible, pero todavía no toman el foco. El mensaje rápido abierto desde "Cotizar" ya no pone el cursor solo en el texto.
 - [ ] F11 · Publicar empleo en teléfono: "Ej.: plomería" en un renglón; todas las etiquetas de empleo y promoción iguales.
 - [ ] F12 · Solicitudes: iniciales de nombre y primer apellido; una solicitud guardada como `fontaneria` lleva el ícono de Plomería.
 - [ ] F69 · Publicar solicitud, zona: los selectores dicen "Provincia" y "Cantón" si no se ha elegido.

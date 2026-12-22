@@ -1,5 +1,6 @@
 "use client";
 
+import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import {parseQuoteProfileReturn} from "@/lib/pro/manual-lead-quote-capability";
 import { signupLegalAcceptance } from "@/lib/privacy/legal-version";
 
@@ -726,8 +727,8 @@ export default function RegisterProfessionalPage() {
     if(quoteFlowRef.current)return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
     // A picked directory place: straight to its existing claim page (signed in by now), never claimed here.
     if (claimPlace && placeSlugSchema.safeParse(claimPlace.slug).success) return rutaConIdioma(locale, `/negocios/${claimPlace.slug}/reclamar`);
-    const guardado = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
-    if (guardado && guardado.startsWith("/") && !guardado.startsWith("//")) {
+    const guardado = typeof window === "undefined" ? null : rutaInternaSegura(new URLSearchParams(window.location.search).get("redirect"));
+    if (guardado) {
       return /^\/(es|en)(\/|$)/.test(guardado) ? guardado : rutaConIdioma(locale, guardado);
     }
     return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;

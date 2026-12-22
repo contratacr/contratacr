@@ -175,7 +175,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, suggestionId: id });
   } catch (err) {
     console.error("[categories/suggest] unexpected:", err);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la sugerencia. Intente de nuevo.", en: "The suggestion could not be sent. Try again." }) }, { status: 500 });
   }
 }
 

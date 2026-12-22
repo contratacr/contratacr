@@ -87,11 +87,13 @@ Window is fixed from the first hit.
 | `/api/contact/reveal` | `contact-reveal` | IP | 15 | 1 h | closed |
 | `/api/contact/whatsapp-link` | `contacto-whatsapp` | IP | 15 | 1 h | closed |
 | `/api/contact` | `contact` | IP | 5 | 1 min | closed |
+| `/api/direct-chat` | `direct-chat-<user>` | IP | 60 | 1 min | open |
 | `/api/direct-chat/attachments` | `direct-chat-attachment` | IP | 18 | 1 min | closed |
 | `/api/directorio/facets` | `dir-facets:<key>` | explicit key | 600 | 1 min | closed |
 | `/api/directorio/facets` | `dir-facets` | IP | 30 | 1 min | closed |
 | `/api/directorio/search` | `dir-search:<key>` | explicit key | 1200 | 1 min | closed |
 | `/api/directorio/search` | `dir-search` | IP | 60 | 1 min | closed |
+| `/api/jobs/posts` | `job-posts-<user>` | IP | 30 | 1 h | open |
 | `/api/listas` | `dir-lists-read` | IP | 60 | 1 min | closed |
 | `/api/listas` | `dir-lists` | IP | 30 | 1 min | closed |
 | `/api/lugar/[slug]/contacto` | `dir-contact` | IP | 30 | 1 min | closed |
@@ -255,6 +257,8 @@ Window is fixed from the first hit.
 | `/api/pro/work-tasks` | `work-tasks-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/work-timers` | `work-timers-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/work-updates` | `work-updates-<user>` | IP | 60 | 1 min | open |
+| `/api/offers` | `offers-<user>` | IP | 40 | 1 h | open |
+| `/api/quotes` | `quotes-<user>` | IP | 40 | 1 h | open |
 | `/api/reclamos/[id]/buzon-prueba` | `dir-claim-mailbox` | IP | 30 | 1 min | closed |
 | `/api/reclamos/[id]/codigo` | `dir-claim-code` | IP | 10 | 1 min | closed |
 | `/api/reclamos/[id]/verificar` | `dir-claim-verify` | IP | 20 | 1 min | closed |

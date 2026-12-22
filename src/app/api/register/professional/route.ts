@@ -423,7 +423,7 @@ export async function POST(req: Request) {
       const friendly =
         /duplicate key|already exists/i.test(proError.message)
           ? mensajeDeError(req, { es: "Ya existe un perfil profesional para esta cuenta.", en: "This account already has a professional profile." })
-          : "No pudimos crear su perfil profesional. Revise sus datos e intente de nuevo.";
+          : mensajeDeError(req, { es: "No pudimos crear su perfil profesional. Revise sus datos e intente de nuevo.", en: "We could not create your professional profile. Check your details and try again." });
       return NextResponse.json({ error: friendly }, { status: 500 });
     }
 
@@ -480,7 +480,7 @@ export async function POST(req: Request) {
     const metaConversion = await recordProfessionalReady(req,userId);
     return NextResponse.json({ ok: true, slug, metaConversion });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Error interno del servidor";
-    return NextResponse.json({ error: message }, { status: 500 });
+    console.error("[register/professional] unexpected error:", err);
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Ocurrió un error. Intente de nuevo.", en: "Something went wrong. Try again." }) }, { status: 500 });
   }
 }
