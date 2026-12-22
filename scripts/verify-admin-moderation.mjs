@@ -127,7 +127,9 @@ await db.query("update admin_chat_access_log set accessed_at=now()-interval '400
 await db.exec('select purge_closed_moderation_history()');
 await ok((await db.query("select count(*)::int n from admin_chat_access_log where reason='Expired unrelated synthetic audit'")).rows[0].n===0,'Retention purges old closed/unrelated access metadata');
 await ok((await db.query('select count(*)::int n from admin_chat_access_log where report_id=$1',[report])).rows[0].n>0,'Open case audit is retained');
-const bootstrap=fs.readFileSync(new URL('../scripts/ci/grant-local-regression-service-role.sql',import.meta.url),'utf8');await db.exec(bootstrap.slice(bootstrap.indexOf('-- Moderation/chat records never')));
+const bootstrap=fs.readFileSync(new URL('../scripts/ci/grant-local-regression-service-role.sql',import.meta.url),'utf8');// Only the moderation block: the column permissions after it need the full schema and have their own check.
+const moderationGrants=bootstrap.slice(bootstrap.indexOf('-- Moderation/chat records never'),bootstrap.indexOf('-- Column permissions of migrations 780'));
+await ok(moderationGrants.includes('moderation_actions'),'The moderation grants block was found');await db.exec(moderationGrants);
 await actor(client);await reject('select * from admin_chat_reviewers');await reject('select * from moderation_actions');
 await db.exec('reset role');await db.exec('set role service_role');await reject('delete from admin_chat_access_log');await reject('update moderation_actions set reason=\'forged\'');await db.exec('reset role');
 await db.exec('reset role');await db.query('update profiles set is_disabled=true where id=$1',[admin]);await actor(admin);await reject('select admin_chat_waiting()');
