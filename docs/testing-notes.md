@@ -3037,3 +3037,17 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Servicios (Categorías) → tocar una categoría; portada → una categoría o un oficio: un solo marco gris continuo, nunca la lista tocada ni resultados anteriores.
 - [ ] Resultados de «Electricidad» → buscar «Plomería» desde la barra: nunca se ven las tarjetas de Electricidad después de elegir; las primeras filas nuevas suben una vez, sin destello previo.
 - [ ] Atrás desde los resultados: vuelve al instante sin marco gris (caché del router).
+## 2026-12-21 · Flechas de «volver»: siempre a la pantalla anterior
+- Causa: la flecha de arriba decidía con una pila en sessionStorage que solo se anotaba al cambiar la ruta. Si la dirección cambiaba en la misma pantalla (filtros, `?conversacion=`, la dirección corta del perfil), si un enlace de página completa llegaba sin «referrer» (WKWebView) o si la página volvía del caché de atrás/adelante, la pila quedaba desfasada y la flecha mandaba a la portada («/») en vez de volver.
+- `src/lib/volver-por-historial.ts`: cada entrada del historial lleva su propio «hay una pantalla de la app detrás» (`history.state.ccrN`), que el navegador guarda por entrada (también entre documentos y en el caché de atrás/adelante). `hayPantallaAnterior()` lo usa; la pila queda solo para entradas viejas. Nuevo `volverAPantallaAnterior()` para todas las flechas.
+- Usan esa misma lógica: la flecha de la barra (`SectionHeaderTitle`: marca, negocio, menú, eventos, ayuda, soporte, notificaciones, legales, inmuebles, vehículos, etc.), la del perfil profesional, las de inicio de sesión, la flecha de resultados/mapa (`directory-nav`), el asistente, la cabecera del directorio y la carga de «Publicar solicitud».
+- `/servicios` en el teléfono: el grupo abierto («Hogar»…) se guarda en su entrada del historial; volver desde los resultados de una categoría regresa al mismo grupo.
+- Prueba: `tests/e2e/flecha-volver-pantalla-anterior.spec.ts`.
+- [ ] App iPhone: Restaurantes → un negocio de cadena (p. ej. Burger King) → «Ver las N sucursales» → flecha: vuelve a ESE negocio; flecha otra vez: vuelve a Restaurantes.
+- [ ] App iPhone: en la marca, tocar una sucursal → flecha vuelve a la marca → flecha vuelve al negocio de origen.
+- [ ] App: buscar «electricista» → abrir un perfil → flecha: mismos resultados, misma búsqueda y altura.
+- [ ] App: Servicios → Hogar → una categoría → flecha: vuelve a Servicios con «Hogar» abierto; la flecha del grupo vuelve a la lista de grupos.
+- [ ] App: un negocio → mapa grande / fotos (#fotos) → cerrar → flecha: sale del negocio a la pantalla anterior (no se queda en el mismo negocio).
+- [ ] Abrir directo un enlace de una marca o negocio (WhatsApp, Google): la flecha lleva a la portada (no sale del sitio).
+- [ ] Web en teléfono: las mismas rutas con la flecha de la barra; la flecha del navegador sigue igual.
+- [ ] Inicio de sesión desde una página pública: la X sigue volviendo a esa página.

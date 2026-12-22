@@ -1,4 +1,5 @@
 "use client";
+import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
@@ -270,11 +271,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
         {/* Search and map screens (owner 2026-11-26): ← goes back to wherever the person was; straight in, to the home. */}
         {floating ? (
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
-            onClick={() => {
-              const desdeLaApp = typeof document !== "undefined" && !!document.referrer && new URL(document.referrer).origin === window.location.origin;
-              if (window.history.length > 1 && (desdeLaApp || window.history.state?.__NA || window.history.state?.__PRIVATE_NEXTJS_INTERNALS_TREE)) window.history.back();
-              else router.push("/");
-            }}
+            onClick={() => volverAPantallaAnterior(() => router.push("/"))}
             className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
             <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
           </button>

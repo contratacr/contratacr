@@ -2,7 +2,7 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { SectionBrand } from "@/components/layout/section-brand";
 
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Carril } from "@/components/ui/carril";
 import { useDesvanecidoVertical } from "@/hooks/use-desvanecido-vertical";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -83,6 +83,22 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   // Entering a group (and coming back to the groups) is a new view: it opens from the top, never at the height the
   // previous list had been scrolled to (owner 2026-12-21). The app scrolls <main>, not the window.
   useScrollTopOnViewChange(mobileGroupKey);
+  // The open group lives in its history entry: back from a category's results returns to that group, the screen the
+  // person left, not to the list of groups (owner 2026-12-21: the arrow must land on the previous screen).
+  const grupoRepuesto = useRef(false);
+  useLayoutEffect(() => {
+    const guardado = (window.history.state as { ccrGrupoServicios?: unknown } | null)?.ccrGrupoServicios;
+    // Read once from the history entry (not available on the server), before the first paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (typeof guardado === "string") setMobileGroupKey(guardado);
+    grupoRepuesto.current = true;
+  }, []);
+  useEffect(() => {
+    if (!grupoRepuesto.current) return;
+    const estado = (window.history.state ?? {}) as Record<string, unknown>;
+    if ((estado.ccrGrupoServicios ?? null) === mobileGroupKey) return;
+    window.history.replaceState({ ...estado, ccrGrupoServicios: mobileGroupKey }, "");
+  }, [mobileGroupKey]);
   // La línea bajo el buscador solo cuando hay contenido pasando por debajo:
   // en reposo el encabezado y la página son un mismo blanco y la raya era un
   // corte sin trabajo que hacer.

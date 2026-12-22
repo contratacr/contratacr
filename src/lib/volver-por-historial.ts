@@ -124,11 +124,115 @@ export function renombrarPantallaActual(anterior: string): void {
   } catch { /* sin almacenamiento */ }
 }
 
+// HOW MANY IN-APP SCREENS ARE BEHIND THIS ENTRY (owner 2026-12-21, iPhone app: «casi todas las flechas de atrás se
+// portan mal»; the brand page's arrow jumped to the home page instead of the business it was opened from). The trail
+// above lives in sessionStorage and is only noted when the PATHNAME changes, so it drifted from the real history: a
+// query written in place (filters, ?conversacion=, results syncing the map), a page restored from the back/forward
+// cache or a full-page link whose document arrived without a same-origin referrer (WKWebView) left its last screen
+// different from the current address, and every arrow then took its fallback ("/") instead of going back. The answer
+// now travels WITH each history entry (history.state.ccrN), which the browser keeps per entry across documents,
+// reloads and the back/forward cache: 0 = opened from outside, n > 0 = an in-app entry is behind.
+const ESTADO_N = "ccrN";
+const CLAVE_N = "ccr:n-actual";
+let nActual: number | null = null;
+let claveActual: string | null = null;
+
+function nDelEstado(estado: unknown): number | null {
+  const n = estado && typeof estado === "object" ? (estado as Record<string, unknown>)[ESTADO_N] : undefined;
+  return typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : null;
+}
+function recordar(n: number | null): void {
+  nActual = n;
+  claveActual = claveDeRuta();
+  try { if (n === null) sessionStorage.removeItem(CLAVE_N); else sessionStorage.setItem(CLAVE_N, String(n)); } catch { /* sin almacenamiento */ }
+}
+/** The depth of the entry on screen, or null when it is unknown (an entry written before this existed). */
+function nDeEstaEntrada(): number | null {
+  return nDelEstado(window.history.state) ?? (claveActual === claveDeRuta() ? nActual : null);
+}
+function esAppNativa(): boolean {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return !!cap?.isNativePlatform?.() || document.documentElement.classList.contains("ccr-native-app") || !!document.body?.classList.contains("ccr-native-app");
+}
+
+let instalado = false;
+/**
+ * Called once per document, before Next's router hydrates (RouteScrollReset's module). Every history write keeps the
+ * entry's depth: a push to another address is one more screen, a push to the same address (#fotos, the big map) and
+ * every replace keep it. Only state objects are tagged: an entry without Next's marker would make Next reload on it.
+ */
+export function instalarProfundidadDelHistorial(): void {
+  if (typeof window === "undefined" || instalado) return;
+  instalado = true;
+  try {
+    const propia = nDelEstado(window.history.state);
+    if (propia !== null) recordar(propia);
+    else {
+      const nav = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+      // Reload or back/forward to an entry written before this existed: unknown, the old trail decides.
+      if ((nav?.type ?? "navigate") === "navigate") {
+        let origen: "aqui" | "fuera" | "nada" = "nada";
+        try { if (document.referrer) origen = new URL(document.referrer).origin === window.location.origin ? "aqui" : "fuera"; } catch { origen = "fuera"; }
+        let previa: number | null = null;
+        try { const v = sessionStorage.getItem(CLAVE_N); previa = v === null ? null : Number(v); } catch { /* sin almacenamiento */ }
+        // A same-origin full-page link (the brand page, a branch) continues the trail; the app has no address bar, so
+        // a link without referrer there is one too. A typed URL, a bookmark or another site starts a new one.
+        const sigue = window.history.length > 1 && (origen === "aqui" || (origen === "nada" && esAppNativa() && previa !== null));
+        recordar(sigue ? (Number.isFinite(previa) ? (previa as number) : 0) + 1 : 0);
+        if (window.history.state && typeof window.history.state === "object") window.history.replaceState({ ...window.history.state, [ESTADO_N]: nActual }, "");
+      }
+    }
+  } catch { /* sin almacenamiento: queda la pila */ }
+  const push = window.history.pushState;
+  const replace = window.history.replaceState;
+  window.history.pushState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
+    const antes = claveDeRuta(), rutaAntes = window.location.pathname;
+    const base = nDeEstaEntrada();
+    let despues = antes;
+    try { if (url != null) despues = claveDeRuta(new URL(String(url), window.location.href).href); } catch { /* dirección rara: misma pantalla */ }
+    // Pushing from the current in-app entry always leaves an in-app entry behind.
+    const n = despues === antes ? (base ?? 0) : (base ?? 0) + 1;
+    const datos = data && typeof data === "object" ? { ...(data as Record<string, unknown>), [ESTADO_N]: n } : data;
+    const r = push.call(this, datos, unused, url);
+    recordar(n);
+    if (window.location.pathname === rutaAntes && despues !== antes) renombrarPantallaActual(antes);
+    return r;
+  };
+  window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
+    const antes = claveDeRuta(), rutaAntes = window.location.pathname;
+    const n = nDeEstaEntrada();
+    const datos = n !== null && data && typeof data === "object" ? { ...(data as Record<string, unknown>), [ESTADO_N]: n } : data;
+    const r = replace.call(this, datos, unused, url);
+    if (n !== null) recordar(n); else claveActual = claveDeRuta();
+    // An address synced in place (filters, the profile's short URL) is the same screen under a new name.
+    if (window.location.pathname === rutaAntes && claveDeRuta() !== antes) renombrarPantallaActual(antes);
+    return r;
+  };
+  const alRecorrer = () => {
+    const propia = nDelEstado(window.history.state);
+    // A hash entry (#fotos) has no state of its own: same screen, same depth. Another untagged entry is unknown.
+    if (propia !== null) recordar(propia);
+    else if (claveActual !== claveDeRuta()) recordar(null);
+  };
+  window.addEventListener("popstate", alRecorrer);
+  window.addEventListener("hashchange", alRecorrer);
+  // Back to a page kept in the back/forward cache: no route change runs, so the trail is told here.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) { alRecorrer(); anotarCambioDeRuta(); } });
+}
+
 /** True when an in-app screen is behind the current one in this tab's history. */
 export function hayPantallaAnterior(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || window.history.length < 2) return false;
+  const n = nDeEstaEntrada();
+  if (n !== null) return n > 0;
   const pila = leerPila();
-  return pila.length >= 2 && pila[pila.length - 1] === claveDeRuta() && window.history.length > 1;
+  return pila.length >= 2 && pila[pila.length - 1] === claveDeRuta();
+}
+
+/** The header arrow everywhere: the previous in-app screen by the history, else `alternativa` (opened directly). */
+export function volverAPantallaAnterior(alternativa: () => void): void {
+  if (hayPantallaAnterior()) volverHastaSalir();
+  else alternativa();
 }
 
 let saliendo: (() => void) | null = null;

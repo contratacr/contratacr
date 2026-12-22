@@ -1,5 +1,6 @@
 "use client";
 
+import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { withBar } from "@/components/layout/tap-feedback";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
@@ -147,8 +148,7 @@ function AssistantScreenContent() {
   }
 
   function cerrar() {
-    if (window.history.length > 1) router.back();
-    else router.push(rutaConIdioma(lang, ""));
+    volverAPantallaAnterior(() => router.push(rutaConIdioma(lang, "")));
   }
 
   function nuevaConversacion() {

@@ -6,7 +6,7 @@ import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 // Registers the shared early popstate listener while the page hydrates, before Next's router listener.
 import "@/lib/popstate-first";
 import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, noInsistirArriba } from "@/lib/ir-al-inicio";
-import { anotarCambioDeRuta, anotarPosicion, posicionAnotada, reponer, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { anotarCambioDeRuta, anotarPosicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 
 // Volver o avanzar con el historial (flecha del navegador, gesto de iOS o una
 // flecha de la app que vuelve a la pantalla anterior) repone la altura en vez
@@ -16,6 +16,8 @@ let reponiendo = false;
 // The first route of this document (its initial load), as opposed to later client-side route changes.
 let primeraRuta = true;
 if (typeof window !== "undefined") {
+  // Before Next's router hydrates and writes its first history entry: every entry carries its own «screen behind?».
+  instalarProfundidadDelHistorial();
   window.addEventListener("popstate", () => { porHistorial = true; });
   // LAS FLECHAS DE «VOLVER» de toda la app (enlaces con la flecha ← o rotulados
   // «Volver…»): si llevan a la pantalla de la que se vino, se vuelve por el
