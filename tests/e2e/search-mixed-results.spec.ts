@@ -66,7 +66,15 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
   await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
   if (!(await bloque.count())) return;
   await expect(bloque.locator("[data-pro-id]")).toHaveCount(0);
+  // «Negocios» como título (igual que /zona), la sección (Veterinarias) debajo.
+  await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/^Negocios$/);
+  await expect(bloque.locator("[data-businesses-section-label]")).not.toBeEmpty();
   const pros = page.locator(".ccr-search-results-list [data-pro-id]");
+  // Sin profesionales: lo dice claro (nunca «0 resultados de …» sobre los negocios).
+  if (!(await pros.count())) {
+    await expect(page.getByText(/Aún no hay profesionales de/).first()).toBeVisible();
+    await expect(page.locator("[data-results-headline]").first()).not.toContainText(/^0 /);
+  }
   if (await pros.count()) {
     // El bloque va después del último profesional cargado.
     const despues = await page.evaluate(() => {
@@ -75,4 +83,23 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
     });
     expect(despues).toBe(true);
   }
+});
+
+// Una cadena o un nombre con muchos negocios no se corta: el bloque muestra los primeros y un enlace al resto (la página
+// /marca/<slug> si el nombre es una marca).
+test("el nombre de un negocio no se queda corto: los primeros y «Ver …» al resto", async ({ page }) => {
+  test.skip(!(await directoryEnabled(page.request)), "Directorio apagado.");
+  const api = await page.request.get("/api/negocio/buscar?q=san");
+  test.skip(!api.ok(), "Sin búsqueda de nombres.");
+  const json = await api.json();
+  const encontrados = ((json.data ?? json).items ?? []).length as number;
+  await gotoOK(page, "/buscar?q=san");
+  const bloque = page.locator("[data-businesses-section='nombre']");
+  await expect(bloque).toHaveCount(1, { timeout: 15_000 });
+  const tarjetas = await bloque.locator("[data-business-card]").count();
+  // 8 por nombre (el tope de esa búsqueda) quiere decir 8 o más: el bloque llena sus 8 o enlaza al resto.
+  if (encontrados >= 8) expect(tarjetas === 8 || (await bloque.locator("[data-businesses-more]").count()) === 1).toBe(true);
+  else expect(tarjetas).toBeGreaterThan(0);
+  const mas = bloque.locator("[data-businesses-more]");
+  if (await mas.count()) await expect(mas).toHaveAttribute("href", /\/(marca\/|[a-z-]+\?)/);
 });

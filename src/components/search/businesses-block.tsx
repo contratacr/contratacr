@@ -21,7 +21,7 @@ export function matchedBusinessSections(q:string|undefined,sections:readonly str
  return suggestDirectorySections(text,sections,locale,1);
 }
 
-export type BusinessMix={/** The read failed or ran out of time: the block says «No pudimos cargar», never «no hay». */failed?:boolean;section:string;label:string;href:string;total:number;items:PlaceSearchItem[];extras:Awaited<ReturnType<typeof placeCardExtras>>};
+export type BusinessMix={/** The read failed or ran out of time: the block says «No pudimos cargar», never «no hay». */failed?:boolean;/** A name search that is a chain: «Ver las N sucursales» goes to its /marca page. */brand?:{slug:string;name:string};section:string;label:string;href:string;total:number;items:PlaceSearchItem[];extras:Awaited<ReturnType<typeof placeCardExtras>>};
 
 /**
  * Businesses that offer the service of a category page (owner 2026-12-03), mixed into the professionals' list.
@@ -95,10 +95,28 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
  const label=async()=>(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel');
  const failed=async():Promise<BusinessMix>=>({failed:true,section:'nombre',label:await label(),href:'',total:0,items:[],extras:{}});
  const work=(async():Promise<BusinessMix|null>=>{
-  let query=createAdminClient().from('dir_places').select('vertical_id').eq('status','published');
+  const admin=createAdminClient();
+  let query=admin.from('dir_places').select('id,vertical_id',{count:'exact'}).eq('status','published');
   for(const w of words)query=query.like('name_normalized',`%${w}%`);
   const r=await query.limit(40);
   if(r.error)throw r.error;
+  // Every business with that name counts (a chain has dozens of branches): the block shows the first few and links to
+  // the rest, the chain's /marca page when the name is a brand.
+  const matchedTotal=r.count??(r.data?.length??0);
+  const brandOf=async():Promise<{slug:string;name:string}|undefined>=>{
+   const ids=((r.data??[]) as {id:string}[]).map(x=>x.id);
+   if(!ids.length)return undefined;
+   const links=await admin.from('dir_place_brands').select('brand_id').in('place_id',ids);
+   const byBrand=new Map<string,number>();
+   for(const l of (links.data??[]) as {brand_id:string}[])byBrand.set(l.brand_id,(byBrand.get(l.brand_id)??0)+1);
+   const top=[...byBrand.entries()].sort((a,b)=>b[1]-a[1])[0];
+   if(!top)return undefined;
+   const b=await admin.from('dir_brands').select('slug,name,status').eq('id',top[0]).maybeSingle();
+   const row=b.data as {slug:string;name:string;status:string}|null;
+   // Only a brand that IS the typed name («Delta»), not one that merely shares a word with it.
+   return row&&row.status==='active'&&words.every(w=>nameWords(row.name).join(' ').includes(w))?{slug:row.slug,name:row.name}:undefined;
+  };
+  const brandPromise=brandOf().catch(()=>undefined);
   const counts=new Map<string,number>();
   for(const row of (r.data??[]) as {vertical_id:string}[]){
    const section=PLACE_SECTIONS.find(x=>x.id===row.vertical_id)?.section;
@@ -109,11 +127,12 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
   const pages=await Promise.all(picked.map(async section=>{
    const base=directorySectionHref(section,'',location);
    const params=new URLSearchParams(base.split('?')[1]??'');
-   params.set('vertical',section);params.set('limit',String(SHOWN));
+   // 50 (the reader's maximum): the text also matches descriptions and kinds, and only names are kept below.
+   params.set('vertical',section);params.set('limit','50');
    const {parsed}=parseSectionParams(params);
    if(!parsed.ok)return [] as PlaceSearchItem[];
    const res=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:text,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
-    p_radius_km:parsed.radiusKm,p_sort:'relevance',p_cursor:null,p_limit:SHOWN},{freshSeconds:600});
+    p_radius_km:parsed.radiusKm,p_sort:'relevance',p_cursor:null,p_limit:50},{freshSeconds:600});
    if(res.error)throw res.error;
    return ((res.data as DirectorySearchResult|null)?.items??[]).filter((i):i is PlaceSearchItem=>i.kind==='place');
   }));
@@ -122,7 +141,9 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
   const items=pages.flat().filter(i=>{const n=nameWords(i.name).join(' ');if(seen.has(i.slug)||!words.every(w=>n.includes(w)))return false;seen.add(i.slug);return true;}).slice(0,SHOWN);
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
-  return {section:'nombre',label:await label(),href:'',total:items.length,items,extras};
+  const brand=await brandPromise;
+  const href=brand?`/marca/${brand.slug}`:picked.length===1?directorySectionHref(picked[0]!,text,location):'';
+  return {section:'nombre',label:await label(),href,brand,total:Math.max(matchedTotal,items.length),items,extras};
  })().catch(()=>failed());
  return Promise.race([work,new Promise<BusinessMix>(r=>setTimeout(()=>{void failed().then(r);},DIRECTORY_READ_DEADLINE_MS))]);
 }

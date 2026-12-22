@@ -215,6 +215,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // el navegador después, se vería el mapa un instante y luego el salto.
   const enLaApp = (await cookies()).get("ccr_platform")?.value === "native";
   const t = await getTranslations("search");
+  const tDir = await getTranslations("directoryRoutes");
   const locale = await getLocale();
   const catLabel = (id?: string | null) => id ? getCategoryLabel(id, locale) : "";
   const modalities = parseMultiParam(params.modalidad).filter(isModality);
@@ -653,7 +654,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const desktopWhat: HeadlineWhat = placeWhat
       ? (orderedResults.length === 0 && shownMix === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
       : mixedWhat;
-    const subtitle = headlineFor(listTotal, desktopWhat);
+    const subtitle = orderedResults.length === 0 && !hasSectionList && businessMix && businessMix.section !== "nombre" ? pageTitle : headlineFor(listTotal, desktopWhat);
     const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
     return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
   };
@@ -786,7 +787,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // late read says «No pudimos cargar», never «no hay»; no businesses → no block.
   const businessBlock = (mix: BusinessMix | null, afterPros: boolean) => !mix ? null : (
     <section data-businesses-section={mix.section} aria-labelledby="busqueda-negocios" className={afterPros ? "mt-6 border-t-4 border-[#f6f8fb] pt-4 lg:border-t-0" : "pt-2"}>
-      <h2 id="busqueda-negocios" className="px-4 pb-2 text-lg font-extrabold text-[#1A2744] lg:px-0">{mix.label}</h2>
+      {/* «Negocios», as on /zona; a service's related section (Veterinarias) is the line under it. */}
+      <h2 id="busqueda-negocios" className="px-4 text-lg font-extrabold text-[#1A2744] lg:px-0">{tDir("businessesLabel")}</h2>
+      {mix.section !== "nombre" && <p data-businesses-section-label className="px-4 text-sm text-[#526277] lg:px-0">{mix.label}</p>}
+      <div className="pb-2" />
       {mix.failed ? <LoadFailed className="justify-start px-4 py-6 lg:px-0" /> : (
         <div className="flex flex-col gap-1.5 lg:gap-3">
           {mix.items.map((item, i) => <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={mix.extras[item.slug] ?? null} locale={locale} rank={i + 1} />)}
@@ -794,8 +798,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       )}
       {mix.href && !mix.failed && mix.total > mix.items.length && (
         <p className="px-4 py-2 lg:px-0">
-          <Link href={mix.href} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
-            {t("moreSectionResults")}<ChevronRight aria-hidden className="h-4 w-4" />
+          <Link href={mix.href} data-businesses-more className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
+            {mix.brand ? t("brandAll", { count: mix.total, brand: mix.brand.name }) : mix.section === "nombre" ? t("businessesAll", { count: mix.total }) : t("sectionAll", { section: mix.label })}<ChevronRight aria-hidden className="h-4 w-4" />
           </Link>
         </p>
       )}
@@ -814,7 +818,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             )}
             {/* Results list */}
             <div className={dc.placeResults ? "hidden min-w-0 lg:block" : "min-w-0"}>
-              {allResults.length === 0 && !dc.businessMix && !dc.hasSectionList ? (
+              {allResults.length === 0 && !dc.hasSectionList && (!dc.businessMix || dc.businessMix.section !== "nombre") ? (
                 // Tres cosas y en este orden: qué pasó, qué hacer, y la salida,
                 // con el MISMO dibujo que el resto del app en su tamaño
                 // compacto. Sobre el mapa el alto es caro: con el mosaico de
@@ -830,13 +834,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 )}
                 {dc.nothingLoaded ? <LoadFailed className="justify-start py-8" /> : <>
                 <SearchEmptyState
-                  title={t("noResults.title")}
+                  // A service with no professionals here yet but with related businesses (owner 2026-12-21): say that
+                  // plainly, then the businesses as their own block, never «0 resultados» above them.
+                  title={dc.businessMix ? t("noProsYet", { service: pageTitle, place: typeof areaName === "string" && areaName ? areaName : "Costa Rica" }) : t("noResults.title")}
                   description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}
                   cta={sinSolicitudes ? undefined : t("noResults.publishCta")}
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
                 {!dc.placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:mx-auto lg:mb-6 lg:max-w-xl" />}
                 </>}
+                {businessBlock(dc.businessMix, true)}
                 </>
               ) : (
                 <>
