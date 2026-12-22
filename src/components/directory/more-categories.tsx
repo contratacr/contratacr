@@ -23,8 +23,8 @@ export type Row = { key: string; label: Bilingual; icon: LucideIcon; href: strin
 export type Group = { id: string; label: Bilingual; rows: Row[] };
 
 /** The first-level businesses (group-tree.ts firstLevelPlaces) with their icon. */
-export function placeRows(enabled: readonly string[], linkShown?: (link: string) => boolean): Row[] {
-  return firstLevelPlaces(enabled, linkShown).map((p) => ({ key: p.key, label: p.label, icon: sectionIcon(p.visual), href: p.href, id: p.id }));
+export function placeRows(enabled: readonly string[]): Row[] {
+  return firstLevelPlaces(enabled).map((p) => ({ key: p.key, label: p.label, icon: sectionIcon(p.visual), href: p.href, id: p.id }));
 }
 
 /** The service divisions (group-tree.ts serviceDivisions): one row per SERVICE, so each one is reachable from every menu. */

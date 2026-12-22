@@ -324,10 +324,10 @@ export function serviceDivisions(catalogue: readonly { id: string; groupId?: str
 }
 
 /** Route of a category's businesses: its filtered view, its section, or null when that section is off. */
-export function placeHref(category: TreeCategory, enabled: readonly string[], linkShown?: (link: string) => boolean): string | null {
+export function placeHref(category: TreeCategory, enabled: readonly string[]): string | null {
   const { link, section } = category;
   const linkSection = link ? treeLinkSection(link) : null;
-  if (link && linkSection && ((isTreeView(link) && enabled.length > 0) || enabled.includes(linkSection)) && (!linkShown || isTreeView(link) || linkShown(link))) return treeLinkHref(link);
+  if (link && linkSection && ((isTreeView(link) && enabled.length > 0) || enabled.includes(linkSection))) return treeLinkHref(link);
   return section && enabled.includes(section) ? `/${section}` : null;
 }
 
@@ -337,9 +337,9 @@ export const PLACES_GROUP_LABEL: Bilingual = { es: "Negocios y lugares", en: "Bu
 export type FirstLevelPlace = { key: string; id: string; label: Bilingual; href: string; visual: string; section: string; groupId: string };
 
 /** FIRST LEVEL (owner 2026-12-21): every business type, one tap to its results, in tree order, outside every division. */
-export function firstLevelPlaces(enabled: readonly string[], linkShown?: (link: string) => boolean): FirstLevelPlace[] {
+export function firstLevelPlaces(enabled: readonly string[]): FirstLevelPlace[] {
   return GROUP_TREE.flatMap((g) => g.categories.flatMap((cat): FirstLevelPlace[] => {
-    const href = placeHref(cat, enabled, linkShown);
+    const href = placeHref(cat, enabled);
     if (!href) return [];
     const visual = cat.link && href !== `/${cat.section}` ? cat.link : cat.section!;
     return [{ key: cat.key, id: `lugar:${visual}`, label: { es: cat.es, en: cat.en }, href, visual, section: visual.split(":")[0], groupId: g.id }];

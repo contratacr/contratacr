@@ -37,7 +37,6 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
-import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { ROW_ICON_SM, rowIconTono } from "@/lib/visuals/row-icon";
 import "./servicios-movimiento.css";
@@ -51,7 +50,7 @@ const esLugar = (id: string) => id.startsWith(LUGAR);
 /** The first-level list of businesses and places: not a division, it never opens a group step. */
 const LUGARES_KEY = "lugares";
 
-export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: { catalogoInicial: string | null; subcategoryCounts?: SubcategoryCounts | null }) {
+export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -103,16 +102,15 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   // Every directory section that is ON is a category here, with or without places yet (owner 2026-12-07): a section with
   // no listings still leads to its page, which shows the calm empty state. Built from static data only, so the first paint
   // is the final list (no counts from the database, nothing appears after hydration). Sections that are OFF (health
-  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404. Subcategories with
-  // fewer than 5 places are already left out (counts came with the page, from the server).
+  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404. The same
+  // list as the menu: no business type is left out for having few places (owner 2026-12-21).
   const dirOn = directorySections.length > 0;
   const en = locale === "en";
   // A place row is a section ("lugar:tiendas") or a link of the tree ("lugar:tiendas:moda", "lugar:salud:opticas").
   const places = useMemo(() => {
     if (!dirOn) return [];
-    const on = directorySections as readonly string[];
-    return placeRows(on, (key) => { const sub = subcategoryByKey(key); return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts); });
-  }, [dirOn, directorySections, subcategoryCounts]);
+    return placeRows(directorySections as readonly string[]);
+  }, [dirOn, directorySections]);
   const placeById = useMemo(() => new Map(places.map((p) => [p.id as string, p])), [places]);
   const vinculo = (id: string) => (esLugar(id) && id.includes(":", LUGAR.length) ? id.slice(LUGAR.length) : null);
   const etiqueta = (id: string) => {
