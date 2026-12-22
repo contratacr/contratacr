@@ -8,7 +8,7 @@ async function mount(page:Page,component:string,route:(url:URL,body:Record<strin
  const bundle=result.outputFiles[0].text;
  await page.route('**/*',async r=>{
   const url=new URL(r.request().url());
-  if(url.pathname==='/__admin-test')return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font:16px system-ui;margin:16px;color:#162543}input,textarea{max-width:100%}article,section{padding:12px;margin:12px 0;border:1px solid #ddd}label{display:block;margin:8px 0}button,select,input,textarea{font:inherit;padding:8px}p{overflow-wrap:anywhere}</style></head><body><div id="root"></div><script>${bundle.replace(/<\/script/gi,'<\\/script')}</script></body></html>`});
+  if(url.pathname==='/__admin-test')return r.fulfill({contentType:'text/html; charset=utf-8',body:`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font:16px system-ui;margin:16px;color:#162543}input,textarea{max-width:100%}article,section{padding:12px;margin:12px 0;border:1px solid #ddd}label{display:block;margin:8px 0}button,select,input,textarea{font:inherit;padding:8px}p{overflow-wrap:anywhere}</style></head><body><div id="root"></div><script>${bundle.replace(/<\/script/gi,'<\\/script')}</script></body></html>`});
   if(url.pathname.startsWith('/api/')){
    let body:Record<string,unknown>|null=null;try{body=r.request().postDataJSON();}catch{}
    const data=await route(url,body);
