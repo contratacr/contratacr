@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { RotateCcw } from "lucide-react";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,6 +32,8 @@ const COPIA = {
     boton: "Volver a publicar",
     publicando: "Publicando…",
     error: "No se pudo volver a publicar. Intente de nuevo.",
+    sinPrecio: "Agregue el precio de la promoción para volver a publicarla.",
+    agregarPrecio: "Agregar precio",
   },
   en: {
     proyecto: "This request is closed: it no longer shows on the board and professionals can't see it.",
@@ -40,6 +42,8 @@ const COPIA = {
     boton: "Publish again",
     publicando: "Publishing…",
     error: "It couldn't be published again. Try again.",
+    sinPrecio: "Add the promotion's price to publish it again.",
+    agregarPrecio: "Add price",
   },
 } as const;
 
@@ -48,7 +52,7 @@ export function VolverAPublicar({ tipo, id, className }: { tipo: Tipo; id: strin
   const copia = COPIA[en ? "en" : "es"];
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<false | "general" | "precio">(false);
 
   async function publicar() {
     setEnviando(true);
@@ -59,10 +63,15 @@ export function VolverAPublicar({ tipo, id, className }: { tipo: Tipo; id: strin
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: API[tipo].estado }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        const data = await res.json().catch(() => null) as { code?: string } | null;
+        setError(data?.code === "price_required" ? "precio" : "general");
+        setEnviando(false);
+        return;
+      }
       router.refresh();
     } catch {
-      setError(true);
+      setError("general");
       setEnviando(false);
     }
   }
@@ -79,7 +88,7 @@ export function VolverAPublicar({ tipo, id, className }: { tipo: Tipo; id: strin
         <RotateCcw className="h-4 w-4" />
         {enviando ? copia.publicando : copia.boton}
       </button>
-      {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#b42318]">{copia.error}</p>}
+      {error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#b42318]">{error === "precio" ? <>{copia.sinPrecio}{" "}<Link href={`/promociones/${id}/editar`} className="underline underline-offset-2">{copia.agregarPrecio}</Link></> : copia.error}</p>}
     </div>
   );
 }

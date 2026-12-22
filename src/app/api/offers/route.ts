@@ -2,6 +2,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditUserAction } from "@/lib/audit/user-action";
@@ -36,6 +37,8 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
+    const limited = await enforceRateLimit(req, `offers-${user.id}`, 40, 3_600_000);
+    if (limited) return limited;
 
     const professionalId = typeof body.professional_id === "string" ? body.professional_id : "";
     const { data: professional } = await supabase.from("professionals").select("id").eq("id", professionalId).eq("profile_id", user.id).maybeSingle();
@@ -126,9 +129,14 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, valid_until, title, service_category_id, professionals!inner(profile_id)").eq("id", id).maybeSingle();
+    const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals!inner(profile_id)").eq("id", id).maybeSingle();
     const owner = offer?.professionals as unknown as { profile_id?: string } | null;
     if (!offer || owner?.profile_id !== user.id) return NextResponse.json({ error: "No tiene permiso para modificar esta oferta." }, { status: 403 });
+    // Same rule as publishing: without a price it would come back as «A convenir» (2026-12-21). The code tells the screen to
+    // open the editor.
+    if (status === "published" && !(Number((offer as { price_now?: number | null }).price_now) > 0)) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Agregue el precio de la promoción para volver a publicarla.", en: "Add the promotion's price to publish it again." }), code: "price_required" }, { status: 400 });
+    }
     // Volver a publicar una promoción con la vigencia ya pasada la dejaba
     // «publicada» y aun así fuera del tablero, que filtra por fecha: el botón
     // decía una cosa y pasaba otra. Al republicar se le quita la fecha de

@@ -8,6 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
+import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos, firmarAdjuntos } from "@/lib/support/adjuntos";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
@@ -16,7 +17,7 @@ import { adjuntosValidos, firmarAdjuntos } from "@/lib/support/adjuntos";
 // someone else's tickets.
 async function claimGuestTickets(db: SupabaseClient, user: User) {
   if (!user.email || !user.email_confirmed_at) return;
-  await db.from("support_tickets").update({ user_id: user.id }).is("user_id", null).ilike("email", user.email);
+  await claimGuestTicketsByEmail(db, user.id, user.email);
 }
 
 async function getCanonicalProfileContact(db: SupabaseClient, user: User) {
@@ -50,7 +51,7 @@ export async function GET(req: Request) {
     await claimGuestTickets(db, user);
     const contact = await getCanonicalProfileContact(db, user);
     if (contact.email && contact.email !== user.email) {
-      await db.from("support_tickets").update({ user_id: user.id }).is("user_id", null).ilike("email", contact.email);
+      await claimGuestTicketsByEmail(db, user.id, contact.email);
     }
     await syncUserTicketEmail(db, user, contact.email);
     const { data: ticket } = await db.from("support_tickets").select("*").eq("id", id).eq("user_id", user.id).single();
@@ -80,7 +81,7 @@ export async function GET(req: Request) {
   await claimGuestTickets(db, user);
   const contact = await getCanonicalProfileContact(db, user);
   if (contact.email && contact.email !== user.email) {
-    await db.from("support_tickets").update({ user_id: user.id }).is("user_id", null).ilike("email", contact.email);
+    await claimGuestTicketsByEmail(db, user.id, contact.email);
   }
   await syncUserTicketEmail(db, user, contact.email);
 

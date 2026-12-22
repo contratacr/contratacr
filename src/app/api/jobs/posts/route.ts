@@ -2,6 +2,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { avisarVacanteAProfesionales, destinatariosDeVacante } from "@/lib/jobs/aviso-de-vacante";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,6 +49,9 @@ export async function POST(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
+    // Each published job notifies the professionals of its service: bounded per account.
+    const limited = await enforceRateLimit(req, `job-posts-${user.id}`, 30, 3_600_000);
+    if (limited) return limited;
     const employerId = typeof body.employer_id === "string" ? body.employer_id : "";
     // Sin employer_id publica un CLIENTE con su perfil de empleador (migración
     // 775). Un profesional siempre publica como profesional.

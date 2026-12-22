@@ -4,6 +4,7 @@ import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/d
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -330,6 +331,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para usar el chat.", en: "Sign in to use chat." }) }, { status: 401 });
+  // Per account and generous: a fast conversation never reaches it, a loop does.
+  const limited = await enforceRateLimit(req, `direct-chat-${user.id}`, 60, 60_000);
+  if (limited) return limited;
   const body = await req.json().catch(() => ({}));
   const professionalId = String(body.professionalId ?? "");
   const conversationId = String(body.conversationId ?? "");

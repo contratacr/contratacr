@@ -2,7 +2,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/contact-followup";
+import { contactCookieValue, hashContactToken, setContactCookie, tieneCookieDeContacto } from "@/lib/contact-followup";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 const FOLLOW_UP_DELAY_MS = 3 * DIA_MS;
@@ -27,12 +27,15 @@ async function currentUserId() {
 }
 
 export async function GET(request: NextRequest) {
+  const conHuella = tieneCookieDeContacto(request);
   const token = contactCookieValue(request);
   const tokenHash = hashContactToken(token);
   const userId = await currentUserId();
+  // Sin sesión y sin la cookie de haber contactado a alguien no hay nada que buscar: no se consulta la base.
+  if (!userId && !conHuella) return NextResponse.json({ followUp: null, pendingCount: 0, authenticated: false });
   const db = createAdminClient();
 
-  if (userId) {
+  if (userId && conHuella) {
     await db
       .from("whatsapp_contact_followups")
       .update({ client_id: userId, updated_at: new Date().toISOString() })
@@ -51,7 +54,11 @@ export async function GET(request: NextRequest) {
 
   query = userId ? query.eq("client_id", userId) : query.eq("anonymous_token_hash", tokenHash).is("client_id", null);
   const { data, error, count } = await query.maybeSingle();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) {
+    // La pregunta de seguimiento es un extra: si no se pudo leer, esta visita no pregunta y la siguiente sí.
+    console.error("[contact/follow-up] read failed:", error.message);
+    return NextResponse.json({ followUp: null, pendingCount: 0, authenticated: Boolean(userId), unavailable: true });
+  }
 
   const response = NextResponse.json({
     followUp: data ?? null,

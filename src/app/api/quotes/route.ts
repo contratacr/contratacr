@@ -5,6 +5,7 @@ import { formatFullPersonName, getProfessionalDisplayName } from "@/lib/display-
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
@@ -117,6 +118,8 @@ export async function POST(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
   if (!me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo los profesionales envían cotizaciones.", en: "Only professionals send quotes." }) }, { status: 403 });
+  const limited = await enforceRateLimit(req, `quotes-${me.user.id}`, 40, 3_600_000);
+  if (limited) return limited;
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const items = sanitizeQuoteItems(body.items);
   if (items.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Agregue al menos un renglón con descripción y precio.", en: "Add at least one line with a description and a price." }) }, { status: 400 });

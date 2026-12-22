@@ -37,7 +37,7 @@ const OFFERS_MANAGER_COPY = {
     view: "Ver promoción",
     edit: "Editar",
     more: "Más opciones",
-    close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar",
+    close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", priceRequired: "Falta el precio", priceRequiredHelp: "Agregue el precio de la promoción y después vuelva a publicarla.",
     emptyTitle: "Todavía no ha publicado promociones",
     emptyBody: "Cree una promoción para impulsar sus ventas.",
     publishTitle: "Publicar promoción",
@@ -53,7 +53,7 @@ const OFFERS_MANAGER_COPY = {
     view: "View promotion",
     edit: "Edit",
     more: "More options",
-    close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete",
+    close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", priceRequired: "The price is missing", priceRequiredHelp: "Add the promotion's price, then publish it again.",
     emptyTitle: "You have not published any promotions yet",
     emptyBody: "Create a promotion to help grow your sales.",
     publishTitle: "Publish promotion",
@@ -136,6 +136,12 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
   }
 
   async function updateStatus(id: string, status: ProfessionalOffer["status"]) {
+    // A promotion saved without a price (before it was required) needs one first: say so and open its editor.
+    if (status === "published" && !(Number(offers.find((offer) => offer.id === id)?.price_now) > 0)) {
+      await showMessage({ title: copy.priceRequired, description: copy.priceRequiredHelp });
+      router.push(`/promociones/${id}/editar?from=panel`);
+      return;
+    }
     // Se guarda en el momento, así que se confirma a la vista (ver AutoSaveHint).
     await aviso.correr(async () => {
       const response = await fetch("/api/offers", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status }) });

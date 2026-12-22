@@ -2,6 +2,7 @@ import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/regist
 import { androidOAuthReturnResponse } from "@/lib/auth/android-oauth-return";
 import { LAST_SIGN_IN_COOKIE, signInMethod } from "@/lib/auth/last-sign-in";
 import { NextRequest, NextResponse } from "next/server";
+import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { createServerClient } from "@supabase/ssr";
 import type { EmailOtpType, SupabaseClient, User } from "@supabase/supabase-js";
@@ -98,7 +99,7 @@ async function finishSignedIn(
   if (user.email && user.email_confirmed_at) {
     try {
       const admin = createAdminClient();
-      await admin.from("support_tickets").update({ user_id: user.id }).is("user_id", null).ilike("email", user.email);
+      await claimGuestTicketsByEmail(admin, user.id, user.email);
     } catch { /* best-effort */ }
   }
 
