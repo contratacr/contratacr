@@ -208,7 +208,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','coffee shop','coffee shops'):kindNoun('bar','bares','bar','bars'))
   :opticasOnly?kindNoun('óptica','ópticas','optician','opticians')
   :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
- const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
+ const dirT=await getTranslations({locale,namespace:'directoryRoutes'});
+ const headline=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
   :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
@@ -219,6 +220,10 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
  const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
  const accounts=await accountsNotListed(allAccounts,places),services=servicesOfView(section,values);
+ // Both blocks on the page (one category per intent, owner 2026-12-22). With professionals but no place yet, «0 resultados»
+ // over a list of people is wrong: the heading names the category and the place, and «Negocios» says it has none.
+ const bothBlocks=accounts.length>0&&services.length>0,onlyPeople=bothBlocks&&total===0;
+ const count=onlyPeople&&!widenedKm?dirT('categoryIn',{category:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],place:where??'Costa Rica'}):headline;
  const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: its categories at the top of the results, all of them and in the order of the category tree (owner 2026-12-22:
  // the same list everywhere). Restaurantes has no row of types above the list (owner 2026-12-10): they live in
@@ -289,7 +294,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
       {picker}
       <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]} services={services} place={{provincia:values.province,canton:values.canton}}/>
       {/* Two titled blocks, never one mixed list (owner 2026-12-21). */}
-      {accounts.length>0&&services.length>0&&<h2 data-section-businesses className="pb-1 pt-3 text-[16px] font-extrabold leading-snug text-[#162543] lg:pt-1">{(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel')}</h2>}
+      {bothBlocks&&<h2 data-section-businesses className="pb-1 pt-3 text-[16px] font-extrabold leading-snug text-[#162543] lg:pt-1">{dirT('businessesLabel')}</h2>}
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}
@@ -300,7 +305,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
        ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed what="businesses"/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
        :items.length===0
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
-          <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
+          <p className="text-base font-bold">{onlyPeople?dirT('noBusinessesYet'):t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
           {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
           {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}

@@ -10,7 +10,9 @@
     "requestPropertyTitle": "Request about this property",
     "professionalsLabel": "Professionals",
     "seeAllProfessionals": "See all {count} in {service}",
-    "businessesLabel": "Businesses"
+    "businessesLabel": "Businesses",
+    "categoryIn": "{category} in {place}",
+    "noBusinessesYet": "No businesses found in this category."
   },
   "moderation": {
     "reportReview": "Report review",

@@ -10,7 +10,9 @@
     "requestPropertyTitle": "Solicitud sobre este inmueble",
     "professionalsLabel": "Profesionales",
     "seeAllProfessionals": "Ver los {count} de {service}",
-    "businessesLabel": "Negocios"
+    "businessesLabel": "Negocios",
+    "categoryIn": "{category} en {place}",
+    "noBusinessesYet": "No encontramos negocios de esta categoría."
   },
   "moderation": {
     "reportReview": "Reportar reseña",

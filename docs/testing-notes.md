@@ -3184,6 +3184,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] La página de una fila unida (`/talleres`, `/belleza`, `/gimnasios?kind=yoga`) tiene dos bloques con título: "Profesionales" (hasta 8 y "Ver los N de ...") y "Negocios". Nunca una lista mezclada. Con un filtro que el profesional no responde (abierto ahora, precio) el bloque de profesionales no sale.
 - [ ] `/profesionales/<servicio>` de un servicio unido sigue abriendo a sus profesionales y, debajo, los negocios de su tipo exacto (Llantas y aros → llanteras).
 - [ ] Buscar "mecánico" o "llantas" (portada y Categorías): una sola sugerencia por intención. Los selectores de registro, "Mis servicios" y publicar solicitud siguen con los servicios de siempre.
+- [ ] `/talleres?kind=tyres` sin negocios: el título dice "Llanteras en Costa Rica" (no "0 resultados"), "Profesionales" muestra el oficio de la página ("Llantas y aros", no el principal de la persona) y "Negocios" dice que no hay de esta categoría.
 - [ ] "Rastreo GPS" y "GLP" en mayúsculas. "Sándwiches" y "Desayunos" son dos filas distintas.
 - [ ] Comida → Supermercados, Pulperías, Cafeterías. Vida nocturna → Bares.
 - [ ] Portada: 11 encabezados y "Más", que muestra los 21 en el mismo lugar sin que se mueva lo de arriba; "Menos" los recoge. Un encabezado abre `/servicios?grupo=<id>` ya en sus categorías, sin pasar por la lista; la flecha vuelve a la portada.

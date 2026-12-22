@@ -29,6 +29,8 @@ export async function SectionAccounts({ accounts: all, label, locale, services =
       <ul className="scrollbar-none mt-2.5 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
         {accounts.map((a) => {
           const name = nombreVisible(a.fullName, a.businessName);
+          // The trade this page is about, not the person's main one («Plomería» read wrong under Llanteras).
+          const trade = services.find((id) => (a.professions ?? []).includes(id)) ?? a.categoryId;
           const area = [a.cantonName, a.provinceName].filter(Boolean).join(", ");
           return (
             <li key={a.id} className={accounts.length === 1 ? "w-full" : "w-[82%] max-w-[300px] shrink-0 snap-start lg:w-auto lg:max-w-none"}>
@@ -40,7 +42,7 @@ export async function SectionAccounts({ accounts: all, label, locale, services =
                 </Avatar>
                 <span className="flex min-w-0 flex-col gap-0.5 text-[12.5px] text-[#68778d]">
                   <span className="text-[15px] font-bold leading-snug text-[#111827] [overflow-wrap:anywhere]">{name}</span>
-                  <span className="font-semibold">{getCategoryLabel(a.categoryId, locale)}</span>
+                  <span className="font-semibold">{getCategoryLabel(trade, locale)}</span>
                   {a.reviewCount > 0 && <span className="flex items-center gap-1"><Star aria-hidden className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]" /><span className="font-bold text-[#162543]">{a.ratingAvg.toFixed(1)}</span>({a.reviewCount})</span>}
                   {area && <span className="flex items-start gap-1"><MapPin aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />{area}</span>}
                 </span>
