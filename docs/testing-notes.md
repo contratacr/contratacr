@@ -3020,3 +3020,11 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] iPhone, perfil de una gasolinera Delta → «Ver todas las sucursales»: la barra dice «Delta»; no hay barra fija bajo la cabecera y nada asoma cortado al desplazarse; «Sucursales (54)» aparece una sola vez.
 - [ ] Los chips «Todo el país 54», «Alajuela 11»… caben en una fila que se desliza de lado, del mismo tamaño que los chips de los resultados; tocar «Alajuela» filtra lista y mapa y deja la fila a la vista.
 - [ ] Las filas se ven como en /buscar (1., 2., 3.… igual que los pines del mapa); tocar la fila abre la sucursal; «Cómo llegar» abre el mapa. Nombres largos se ajustan en varias líneas, nunca con «…». En computadora la lista va en un recuadro con líneas finas junto al mapa.
+
+## 2026-12-21 · «Ver todo en {provincia}» abre la página de la zona (`/zona/<provincia>`)
+- [ ] Portada, «Busque por zona»: elegir San José y tocar «Ver todo en San José» abre `/zona/san-jose` (antes: la búsqueda de profesionales `/profesionales/todos/san-jose` con unos pocos negocios intercalados). Los cantones siguen abriendo la búsqueda de profesionales por cantón.
+- [ ] La página muestra, en este orden: «Profesionales en San José» (cuenta «N profesionales», las primeras 6 tarjetas iguales a las de la búsqueda, y «Ver todos los profesionales» → `/profesionales/todos/san-jose`) y «Negocios en San José» (las primeras 6 filas de negocios iguales a las de la búsqueda, y «Ver todos los negocios por categoría» con una píldora por sección que abre esa sección filtrada por San José).
+- [ ] Carga: encabezado y títulos de sección al instante; cada sección muestra un solo esqueleto (6 filas) hasta que llega; si los negocios tardan, los profesionales ya se ven (y al revés). Nada salta de lugar al llegar.
+- [ ] Sin profesionales en la provincia: «Todavía no hay profesionales en …». Si los negocios no se pudieron leer (error o más de 6 s): «No pudimos cargar» y las píldoras de secciones siguen; nunca «no hay negocios». Con el directorio apagado no aparece la sección de negocios.
+- [ ] App: barra con «← Todo en San José»; la flecha vuelve a la portada. Textos completos (sin «…») a 360 px. Inglés: `/en/zona/san-jose` con «Everything in San José».
+- [ ] Dirección inválida (`/zona/xyz`) da 404.

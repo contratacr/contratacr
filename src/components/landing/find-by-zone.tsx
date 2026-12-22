@@ -39,8 +39,9 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
     return hasCoverage(id) ? "#bfe3f5" : "#dbe4ee";
   }
 
+  // «Ver todo en {provincia}» (owner 2026-12-21): the zone page lists its professionals AND its businesses (/zona/…).
   function goToProvince() {
-    router.push(withBar(rutaDeBusqueda({ provincia: activeId })));
+    router.push(withBar(`/zona/${province.slug}`));
   }
 
   function useMyLocation() {
