@@ -60,6 +60,9 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       // cleanCache (edge-cache/clean-cache.ts) is unstable_cache that refuses values computed during a Supabase failure of
       // the request; outside a request there is no store, so it is exactly the memo.
       if (name === '@/lib/edge-cache/clean-cache') return { cleanCache: memo };
+      // A copy kept for when the database fails: search only, not the profile-detail queries exercised here.
+      if (name === '@/lib/edge-cache/live-or-kept') return { liveOrKept: (_key, read) => read() };
+      if (name === '@/lib/edge-cache/public-rpc-core') return { stableJson: value => JSON.stringify(value) };
       if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
       if (name === '@/lib/supabase/admin') return { createAdminClient: () => ({ from: table => from(table, 'server') }) };

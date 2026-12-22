@@ -971,7 +971,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
                   className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-2 text-xs font-semibold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] sm:gap-2 sm:px-3 sm:text-sm"
                 >
                   <ImageIcon className="h-4 w-4 text-[#008fc3]" />
-                  {locale === "en" ? "Change cover" : "Cambiar portada"}
+                  {t("changeCover")}
                 </button>
               )}
             </div>

@@ -16,7 +16,7 @@ export function tituloDelDestino(destino: string, locale: string): { titulo: str
   if (esRutaDeSeccion(ruta)) {
     // A kind or a food type has its own name («Pizza»): not guessed here.
     const label = [...url.searchParams.keys()].some((k) => k === "kind" || k === "cuisine") ? undefined : DIRECTORY_SECTION_LABELS[ruta.split("/")[1]];
-    return { titulo: label ? label[locale === "en" ? "en" : "es"] : null, zona: "Costa Rica", seccion: true };
+    return { titulo: label ? label[locale as "es" | "en"] ?? label.es : null, zona: "Costa Rica", seccion: true };
   }
   const f = filtrosDeRuta(ruta, esServicioDelCatalogo);
   const provincia = f?.provincia ? getProvinceById(f.provincia) : undefined;

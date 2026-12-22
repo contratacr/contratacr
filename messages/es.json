@@ -1817,6 +1817,7 @@
     "requestLoadError": "No pudimos abrir su servicio. Intente nuevamente."
   },
   "profileEditor": {
+    "changeCover": "Cambiar portada",
     "localNotSaved": "Falta guardar su local: toque \"Guardar lugar\" primero.",
     "secBasic": "Datos básicos",
     "secBasicDesc": "Foto, nombre y descripción",

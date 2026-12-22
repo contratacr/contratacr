@@ -1753,7 +1753,7 @@ const COSTA_RICAN_NAMES: Readonly<Record<string, string>> = {
 };
 function repairCategoryLabel(label: string, locale?: string): string {
   const text = repairVisibleText(label).replace(ACRONYMS, (x) => x.toUpperCase());
-  return locale === "en" ? text : COSTA_RICAN_NAMES[text] ?? text;
+  return locale !== "en" && COSTA_RICAN_NAMES[text] ? COSTA_RICAN_NAMES[text] : text;
 }
 
 /* ─── La familia a la que pertenece un servicio ─── */
