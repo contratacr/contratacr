@@ -7,7 +7,7 @@ import { cargarProyectosPublicosConAutor } from "@/lib/queries/proyectos-publico
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { contactFlagsFor } from "@/lib/contact-flags";
-import { publicValue } from "@/lib/edge-cache/public-rpc";
+import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
 import { crTodayISO } from "@/lib/time-cr";
 import { paginateFeed, type FeedFilters, type FeedItem, type FeedSection } from "./feed";
 import type { ProfessionalOffer } from "@/lib/offers";
@@ -20,18 +20,8 @@ const OFFER_COLUMNS="id,professional_id,service_category_id,title,description,of
 const JOB_COLUMNS="id,employer_id,service_category_id,duration_label,experience_level,title,description,responsibilities,requirements,benefits,employment_type,workplace_type,provincia_id,canton_id,location_label,salary_min,salary_max,salary_period,currency,show_salary,openings,application_deadline,status,created_at,contact_whatsapp";
 type Owner={profile_id?:string;is_banned?:boolean;slug?:string;business_name?:string;verification_status?:string;profiles?:{full_name?:string;avatar_url?:string|null}|null};
 
-/** Live rows; a failed read is tried once more and then the last good rows (up to 6 h, renewed each minute) stand in, so one slow
- * second of the database is never an error screen. The kept copy has no phone numbers and no hidden salaries. */
-async function rowsOrKept(key:string,read:()=>Promise<Array<Record<string,unknown>>>){
-  const kept={freshSeconds:60,maxStaleSeconds:60,maxErrorSeconds:21_600};
-  try{
-    const rows=await read().catch(async()=>{await new Promise(done=>setTimeout(done,250));return read();});
-    await publicValue(key,async()=>rows.map(({contact_whatsapp:_phone,...row})=>{void _phone;return "show_salary" in row&&!row.show_salary?{...row,salary_min:null,salary_max:null}:row;}),kept).catch(()=>null);
-    return rows;
-  }catch(error){
-    return publicValue<Array<Record<string,unknown>>>(key,async()=>{throw error;},kept);
-  }
-}
+/** The kept copy has no phone numbers and no hidden salaries. */
+const publicRows=(rows:Array<Record<string,unknown>>)=>rows.map(({contact_whatsapp:_phone,...row})=>{void _phone;return "show_salary" in row&&!row.show_salary?{...row,salary_min:null,salary_max:null}:row;});
 
 /** Filtering covers the entire catalogue; only twenty public DTOs are serialized.
  * Reads use bounded DB ranges, with no historic 100-row ceiling. No persistent
@@ -47,7 +37,7 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   const embedCliente=section==="empleos"?await embedEmpleadorCliente():"";
   for(let offset=0;;offset+=200){
     if(section==="proyectos"){
-      const batch=await cargarProyectosPublicosConAutor(200,locale,offset);
+      const batch=await liveOrKept(`feed-proyectos-v1-${locale}-${offset}`,()=>cargarProyectosPublicosConAutor(200,locale,offset));
       for(const {client_id,...item} of batch)if(!blocked.has(client_id))items.push(item);
       if(batch.length<200)break;
     }else{
@@ -56,11 +46,11 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
       let query=db.from(offers?"professional_offers":"job_posts").select(columns)
         .eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+199);
       if(offers)query=query.or(`valid_until.is.null,valid_until.gte.${crTodayISO()}`);
-      const batch=await rowsOrKept(`feed-${section}-v1-${offset}`,async()=>{
+      const batch=await liveOrKept(`feed-${section}-v1-${offset}`,async()=>{
         const {data,error}=await query;
         if(error)throw new Error(`marketplace-unavailable: ${error.code}`);
         return (data??[]) as unknown as Array<Record<string,unknown>>;
-      });
+      },{toKeep:publicRows});
       for(const row of batch){
         // Un empleo de cliente (migración 775) no tiene profesional: su dueño es el perfil de empleador.
         const cliente=offers?null:primero(row.employer_profiles as {profile_id?:string;display_name?:string}|{profile_id?:string;display_name?:string}[]|null);

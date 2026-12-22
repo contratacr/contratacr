@@ -8,7 +8,7 @@
     "handlers": 479,
     "components": 867,
     "hooks": 31,
-    "specs": 725
+    "specs": 726
   },
   "dashboardTabs": [
     "pro_tools",
@@ -97026,6 +97026,19 @@
         {
           "line": 59,
           "title": "\"starting-price copy retains the existing campaign identity and historical opt-outs\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/live-or-kept.spec.ts",
+      "cases": [
+        {
+          "line": 18,
+          "title": "'a failed or slow read shows the last good list; the live one wins when it arrives'"
+        },
+        {
+          "line": 27,
+          "title": "'with nothing kept it tries once more, and only then fails'"
         }
       ]
     },

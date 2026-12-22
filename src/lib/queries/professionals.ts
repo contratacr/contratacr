@@ -4,6 +4,8 @@ import { professionalRevision } from "@/lib/cache/professional-revision";
 import { cache } from "react";
 import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
+import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
+import { stableJson } from "@/lib/edge-cache/public-rpc-core";
 import { cldThumb } from "@/lib/cloudinary";
 // Avatars stay on cldThumb here (not r2Thumb): the share card (opengraph-image.tsx, Satori) reads this URL and
 // cannot decode the WebP thumbnail; components apply r2Thumb themselves.
@@ -366,9 +368,11 @@ async function searchProfessionalsOrThrow(
   // durante cinco minutos. Solo `fresh` —el asistente rescatando una ficha
   // recién publicada— se salta el guardado.
   const revision = options.fresh ? null : await professionalRevision();
-  const results = options.fresh || revision === null
-    ? await searchProfessionalsUncached(normalized)
-    : await searchProfessionalsCached(normalized, revision!);
+  const buscar = (f: SearchFilters) => options.fresh
+    ? searchProfessionalsUncached(f)
+    // The last good list of this same search (at most an hour old) stands in for a slow or failing database.
+    : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => revision === null ? searchProfessionalsUncached(f) : searchProfessionalsCached(f, revision), { renewSeconds: 300, maxAgeSeconds: 3600 });
+  const results = await buscar(normalized);
 
   const shouldRecoverNationwideVideoRead =
     results.length === 0
@@ -392,9 +396,7 @@ async function searchProfessionalsOrThrow(
     nearLng: undefined,
     bounds: undefined,
   };
-  const nationwide = options.fresh || revision === null
-    ? await searchProfessionalsUncached(sinUbicacion)
-    : await searchProfessionalsCached(sinUbicacion, revision!);
+  const nationwide = await buscar(sinUbicacion);
   return nationwide.filter((professional) => professional.videoconsulta || professional.coverage?.country);
 }
 

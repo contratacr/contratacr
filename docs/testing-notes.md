@@ -3269,3 +3269,4 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] «Panel admin» está dentro de Mi panel y ya no en el menú de arriba.
 - [ ] En las búsquedas las fichas salen directo; las fichas grises de carga aparecen solo si la espera pasa de 0,6 segundos.
 - [ ] En Mi perfil, junto a la foto, «Cambiar portada» abre la selección de portada (la foto de sus casos de éxito que sale arriba en su perfil); la flecha vuelve a Mi perfil.
+- [ ] Justo después de publicar una versión, Profesionales, Empleos, Solicitudes y Promociones muestran la última lista buena en vez de «No pudimos cargar esta información».
