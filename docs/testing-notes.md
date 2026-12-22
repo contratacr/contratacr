@@ -3010,3 +3010,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Alejar el mapa de negocios hasta que se agrupen: el grupo mantiene el ícono, al tocarlo se separa y cada pin vuelve a mostrar su número. «Buscar en esta zona» renumera desde 1. El carrusel del teléfono sigue igual.
 
 - [ ] /gasolineras: el precio nacional de combustibles es una tarjeta blanca compacta como las de la lista: «Diésel / Gasolina regular / Gasolina súper — ₡… / L», una línea pequeña «Regulado por ARESEP · igual en todo el país · desde el …». Sin «(RON 91)» ni número de resolución visible.
+
+- [ ] «+» de abajo como cliente: aparece «Empleo · Busque personal» (2x2 con Solicitud, Cotizar, Ofrecer servicios) y abre /empleos/publicar. En «Publicar solicitud», arriba solo una línea: «¿Busca contratar personal? Publique un empleo».

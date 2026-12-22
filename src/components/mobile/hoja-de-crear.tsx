@@ -50,6 +50,8 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
     : [
         { href: "/publicar-solicitud", titulo: t("tileProjectPost"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList },
         { href: "/cotizar", titulo: t("tileQuote"), linea: t("tileQuoteSub"), mosaico: "ccr-mosaico-cliente", Icono: ReceiptText, Loader2 },
+        // 2026-12-21: clients can post jobs too (migration 775); «Empleo» here instead of a notice inside the request form.
+        ...(EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-cliente", Icono: Briefcase }] : []),
         { href: "/registro/profesional", titulo: t("tileOffer"), linea: t("tileOfferSub"), mosaico: "ccr-mosaico-pro", Icono: BriefcaseBusiness },
       ];
 

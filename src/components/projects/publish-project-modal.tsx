@@ -452,16 +452,13 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       </Link>
     </div>
   ) : null;
-  // Solicitudes piden un servicio; contratar personal es un empleo (gratis en /empleos). Aviso fijo arriba y,
+  // Solicitudes piden un servicio; contratar personal es un empleo (gratis en /empleos). Una línea arriba (2026-12-21, Isaac: el aviso largo pesaba; el «+» ya ofrece «Empleo») y,
   // si el texto suena a vacante, un segundo aviso suave junto al campo. Nada bloquea el envío.
   const avisoEmpleoArriba = editar ? null : (
-    <div data-solicitud-aviso-empleo className="flex flex-col gap-2 rounded-xl border border-[#cfe3ee] bg-[#f4f9fc] px-3.5 py-3 text-[13px] leading-relaxed text-[#32465f]">
-      <p className="font-semibold text-[#162543]">{t("avisoEmpleoTitulo")}</p>
-      <p>{t("avisoEmpleoTexto")}</p>
-      <Link href="/empleos/publicar" className="inline-flex min-h-9 w-fit items-center rounded-full border border-[#009FD9] bg-white px-3.5 text-[13px] font-bold text-[#007fae] transition-colors hover:bg-[#eef5f9]">
-        {t("avisoEmpleoCta")}
-      </Link>
-    </div>
+    <p data-solicitud-aviso-empleo className="text-[13px] leading-relaxed text-[#526277]">
+      {t("avisoEmpleoTitulo")}{" "}
+      <Link href="/empleos/publicar" className="font-bold text-[#007fae] underline-offset-2 hover:underline">{t("avisoEmpleoCta")}</Link>
+    </p>
   );
   const avisoParecEmpleo = pareceEmpleo(form.description) ? (
     <div role="status" data-solicitud-parece-empleo className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-3 text-[13px] leading-relaxed text-[#92400e]">
