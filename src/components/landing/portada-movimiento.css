@@ -1,7 +1,7 @@
 /* Portada, movimiento H1 «Calm reveal» (2026-12-16). Zona de la portada: no va en globals.css.
    Gana por especificidad, no por orden de carga (Next no garantiza el orden de los trozos de CSS).
 
-   B3 · Cascada al llegar a cada sección blanca (Mejor calificados, Categorías, Así funciona, Busque por zona):
+   B3 · Cascada al llegar a cada sección blanca (Mejor calificados, Categorías, Así funciona):
    cada pieza marcada con [data-b3] sube 24 px y aparece, 60 ms detrás de la anterior (índice en --b3, máx. 5).
    Solo debajo de la primera pantalla: lo que ya se ve al abrir lo marca visible el script del final de page.tsx
    antes del primer cuadro. Contenido visible sin JS, en la app y con «reducir movimiento».

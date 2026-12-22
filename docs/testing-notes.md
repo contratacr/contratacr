@@ -1262,7 +1262,6 @@ Pruebas e2e a actualizar (no se editaron):
 - search-results.spec.ts 309 (`mobile-language-filter`): en el teléfono abrir «Filtros» y usar el selector «Idioma» del panel; en computadora sigue la pastilla.
 - Computadora: «Abierto 24 horas» sale solo dentro de Filtros > Horario. Ya no aparece como chip en la fila del título.
 
-- Portada, sección por zona: el título dice «Busque por zona» (en una línea). El botón ahora es «Ver todo en {provincia}» y los textos hablan de negocios y profesionales.
 
 - «Ver todo en {provincia}» (búsqueda por provincia sin servicio): ahora mezcla los profesionales con los negocios mejor calificados de esa provincia (restaurantes, farmacias, supermercados, cafés, talleres y belleza; hasta 3 de cada uno).
 
@@ -2522,11 +2521,10 @@ Seguimiento del trabajo (enlace público):
 - [ ] Producción: con Pro solo para administradores (PRO_ACCESS), una cuenta normal no ve la fila «Mi negocio» de Pro. Rutas, `data-*` y `tab=pro_tools` no cambiaron.
 
 ## 2026-12-16 · Movimiento por página: portada (H1 «Calm reveal»), /servicios, menú, 404
-- [ ] Portada: al bajar, «Los mejor calificados» (si no se ve al abrir), Categorías, «Así funciona» y «Busque por zona» aparecen por partes: título, luego las piezas, 60 ms una tras otra, subiendo 24 px. Lo que ya se ve al abrir NO se anima. En la app no hay aparición. Nota: reglas.md §8 pide 24–40 ms por escalón; aquí van 60 ms por pedido del catálogo (B3).
+- [ ] Portada: al bajar, «Los mejor calificados» (si no se ve al abrir), Categorías y «Así funciona» aparecen por partes: título, luego las piezas, 60 ms una tras otra, subiendo 24 px. Lo que ya se ve al abrir NO se anima. En la app no hay aparición. Nota: reglas.md §8 pide 24–40 ms por escalón; aquí van 60 ms por pedido del catálogo (B3).
 - [ ] Portada, Categorías: al cambiar de pestaña las fichas nuevas aparecen sin cascada; tocar una ficha o una tarjeta de «Los mejor calificados» la hunde un poco. Las fotos ya no se agrandan al pasar el ratón ni al tocar (la foto queda quieta, se mueve el marco).
 - [ ] Portada, «Los mejor calificados»: el número de puesto sobre la foto ya no lleva desenfoque detrás (sigue legible); la fila sigue deslizándose sola.
 - [ ] Portada, «Así funciona»: al llegar a la guía, la caja del paso activo se llena de azul con un fundido y las de los otros pasos quedan un poco más tenues; al cambiar de paso (solo o tocando) el azul pasa de una a otra. Sin líneas nuevas; la barra del video sigue igual. Teléfono y computadora.
-- [ ] Portada, «Busque por zona»: las provincias y los cantones se hunden al tocarlos. En la app el final de la portada conserva su espacio para la barra.
 - [ ] /servicios teléfono: tocar un grupo abre su lista creciendo desde la fila tocada (escala, sin recorte). Computadora: elegir un grupo a la izquierda hace crecer la lista de la derecha desde ese grupo. La primera carga no se anima.
 - [ ] Menú del teléfono: al abrir, el ☰ se vuelve X cuando la cortina ya llegó y las opciones entran en escalera (30 ms); al cerrar, la X vuelve a ☰. La X sigue cerrando el menú (44 px).
 - [ ] Computadora: Explorar, Categorías, Recursos, el menú de la cuenta y «Descargar app» se abren creciendo desde su botón (180 ms).
@@ -3030,8 +3028,9 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Los chips «Todo el país 54», «Alajuela 11»… caben en una fila que se desliza de lado, del mismo tamaño que los chips de los resultados; tocar «Alajuela» filtra lista y mapa y deja la fila a la vista.
 - [ ] Las filas se ven como en /buscar (1., 2., 3.… igual que los pines del mapa); tocar la fila abre la sucursal; «Cómo llegar» abre el mapa. Nombres largos se ajustan en varias líneas, nunca con «…». En computadora la lista va en un recuadro con líneas finas junto al mapa.
 
-## 2026-12-22 · «Ver todo en {provincia}» abre la búsqueda normal (sin página propia)
-- [ ] Portada, «Busque por zona»: «Ver todo en San José» abre `/profesionales/todos/san-jose` y un cantón, `/profesionales/todos/san-jose/escazu`. Primero los profesionales; después, en su propio bloque «Negocios», hasta 8 negocios de la zona. Nunca intercalados.
+## 2026-12-22 · Portada más simple y fichas livianas
+- [ ] La portada ya no tiene «Busque por zona» (mapa de provincias): termina en «Así funciona ContrataCR». La zona se elige en el buscador.
+- [ ] Buscar una provincia sin categoría (`/profesionales/todos/san-jose`): primero los profesionales; después, en su propio bloque «Negocios», hasta 8 de la zona.
 - [ ] `/zona/san-jose` y `/zona/san-jose?canton=escazu` (existieron un día) llevan a esas búsquedas.
 - [ ] Portada, «Los mejor calificados»: una sola fila con los 10 mejores de toda la app, profesionales y negocios juntos (máximo 2 por categoría). Un negocio entra cuando tiene foto y reseñas suficientes.
 - [ ] Portada, «Explore nuestras categorías»: pestañas con cuatro fotos, con los nombres y el orden de los grupos de Yelp. Un grupo sin cuatro fotos distintas no tiene pestaña; está en «Ver todas las categorías».

@@ -12,12 +12,10 @@ import { HomeBestRated } from "@/components/landing/home-best-rated";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { ProsSection, ProsSectionSkeleton } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
-import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
 import "@/components/landing/portada-movimiento.css";
 import { NieveNavidena } from "@/components/landing/nieve-navidena";
-import { getZoneCoverage } from "@/lib/queries/professionals";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
@@ -93,11 +91,6 @@ function homeHeroSlides(locale: string) {
   });
 }
 
-async function HomeZoneCoverage() {
-  const coverage = await getZoneCoverage();
-  return <FindByZone coverage={coverage} />;
-}
-
 export default async function HomePage({
   searchParams,
   params,
@@ -108,7 +101,6 @@ export default async function HomePage({
   const { locale } = await params;
   // Services first (owner 2026-12-02): the home is the production one with the directory flag on or off. Businesses and
   // places live on the second level (Negocios y lugares), never on the home.
-  // Real zone coverage, without fabricated canton counts, for the find-by-zone band.
   const [query, t] = await Promise.all([
     searchParams,
     getTranslations("home.accountDeletion"),
@@ -149,14 +141,10 @@ export default async function HomePage({
         </FadeInUp>
 
         {/* How it works + trust, merged into one sticky-phone story. */}
-        <FadeInUp className="ccr-b3">
-          <WhyContratacr />
-        </FadeInUp>
-
-        {/* Zones: find professionals by province using real coverage. */}
+        {/* The province map («Busque por zona») left the home on 2026-12-22 (owner): every search already takes a place. */}
         {/* The wrapper itself carries ccr-fin-de-portada: the app's end-of-page padding needs `.ccr-fin-de-portada > section`. */}
         <FadeInUp className="ccr-fin-de-portada ccr-b3">
-          <Suspense fallback={null}><HomeZoneCoverage /></Suspense>
+          <WhyContratacr />
         </FadeInUp>
         {/* Lo que ya cabe en la primera pantalla se marca visible antes del
             primer cuadro: el aparecer solo es para lo que llega al desplazar. */}

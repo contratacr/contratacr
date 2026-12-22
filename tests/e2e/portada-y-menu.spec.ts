@@ -176,11 +176,10 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
 
   test("las secciones de abajo de la portada se ven al bajar", async ({ page }) => {
     await gotoOK(page, "/");
-    // 2026-12-10: the area section is titled «Busque por zona» / «Search by area» (was «Encuentre servicios cerca de usted»).
-    const titulo = /Busque por zona|Search by area/;
-    const zona = page.locator("h2", { hasText: titulo });
-    await zona.scrollIntoViewIfNeeded();
-    await expect.poll(() => zona.evaluate((e) => Number(getComputedStyle(e.closest("section") ?? e).opacity))).toBe(1);
+    // 2026-12-22: the province map left the home; «Así funciona» is its last section.
+    const ultima = page.locator("#asi-se-usa");
+    await ultima.scrollIntoViewIfNeeded();
+    await expect.poll(() => ultima.evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1);
   });
 
   test("la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir", async ({ page }) => {

@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1587,
-    "controls": 7103,
+    "files": 1586,
+    "controls": 7098,
     "pages": 161,
     "handlers": 479,
-    "components": 866,
+    "components": 865,
     "hooks": 31,
     "specs": 718
   },
@@ -37251,71 +37251,6 @@
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
-      "file": "src/components/landing/find-by-zone.tsx",
-      "kind": "Componente",
-      "group": "Marca, portada y footer",
-      "route": null,
-      "exports": [
-        "FindByZone"
-      ],
-      "methods": [],
-      "controls": [
-        {
-          "line": 83,
-          "tag": "path",
-          "label": "{p.name}",
-          "handler": "{() => setActiveId(p.id)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 108,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setActiveId(p.id)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 145,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{goToProvince}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 163,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => router.push(withBar(rutaDeBusqueda({ provincia: activeId, canton: c.id })))}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 186,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{useMyLocation}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
-      "testIds": [],
-      "relatedSpecs": [
-        "tests/e2e/public-smoke.spec.ts",
-        "tests/e2e/navbar-brand-consistency.spec.ts",
-        "tests/e2e/portada-y-menu.spec.ts"
-      ],
-      "directReferences": [
-        "tests/e2e/home-return-performance.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -96710,10 +96645,10 @@
         },
         {
           "line": 56,
-          "title": "'home streams its main content while coverage and service data are still pending'"
+          "title": "'home streams its main content while service data is still pending'"
         },
         {
-          "line": 106,
+          "line": 104,
           "title": "'root error home recovery works even when the app stylesheet failed'"
         }
       ]
@@ -98027,51 +97962,51 @@
           "title": "\"las secciones de abajo de la portada se ven al bajar\""
         },
         {
-          "line": 186,
+          "line": 185,
           "title": "\"la foto del inicio empieza bajo la cabecera y no cambia de tamaño al abrir\""
         },
         {
-          "line": 187,
+          "line": 186,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 210,
+          "line": 209,
           "title": "\"el menú se abre y se cierra deslizando, siempre opaco\""
         },
         {
-          "line": 211,
+          "line": 210,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 238,
+          "line": 237,
           "title": "\"con el teclado abierto, la hoja de búsqueda llega justo hasta el teclado\""
         },
         {
-          "line": 239,
+          "line": 238,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 265,
+          "line": 264,
           "title": "\"los logos de la cinta están cargados desde el principio (ninguno en blanco)\""
         },
         {
-          "line": 273,
+          "line": 272,
           "title": "\"al tocar un enlace del menú no se ve el inicio entre medio: el menú se queda hasta que llega la sección\""
         },
         {
-          "line": 274,
+          "line": 273,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 300,
+          "line": 299,
           "title": "\"en la app, tocar Notificaciones nada más llegar a Proyectos la abre (2-oct-2026)\""
         },
         {
-          "line": 304,
+          "line": 303,
           "title": "!isMobileProject(test.info())"
         },
         {
-          "line": 305,
+          "line": 304,
           "title": "!process.env.E2E_TEST_PASSWORD"
         }
       ]

@@ -16,7 +16,6 @@ import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoC
 import { serviceIdsFor } from "@/lib/data/service-id-aliases";
 import { getProvinceById, PROVINCES, haversineKm } from "@/lib/data/cr-geography";
 import { languageSearchValues } from "@/lib/data/languages";
-import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { compareByRating } from "@/lib/search/ranking";
 
@@ -787,119 +786,6 @@ async function searchProfessionalsUncached(
 
   // No fake/seed fallback - only real professionals are ever listed.
   return [];
-}
-
-// ---------------------------------------------------------------------------
-// Real zone coverage (home "Encuentra profesionales en tu zona")
-// ---------------------------------------------------------------------------
-// Returns, per province id, the set of cantón ids that GENUINELY have at least
-// one listed professional - mirroring /buscar search semantics so a clicked
-// zone never lands on an empty result. NO fabricated counts: a province with no
-// professionals returns an empty list, and the UI then hides the count / shows
-// an honest empty state. Best-effort + column-fallback so it never breaks home.
-export type ZoneCoverage = {
-  /** province id -> covered cantón ids (deduped). Empty array = no coverage yet. */
-  byProvince: Record<string, string[]>;
-  /** True if ANY professional covers the whole country (every zone then matches). */
-  countryWide: boolean;
-  /** The query failed or timed out: nothing is known, which is not the same as no coverage. */
-  failed?: boolean;
-};
-const NO_COVERAGE = "cobertura vacía";
-
-// La cobertura por zona recorre a TODOS los profesionales, y la portada la pedía
-// entera en cada visita: era lo que más alargaba la espera (y la pantalla de
-// carga) antes de ver la portada. Cambia cuando alguien se registra o mueve su
-// zona, así que diez minutos de retraso no se notan. Un resultado vacío NO se
-// guarda: si la base falló, la próxima visita vuelve a intentar.
-const COBERTURA_CACHE_SECONDS = 600;
-const getZoneCoverageCached = cleanCache(
-  async () => {
-    const cobertura = await getZoneCoverageUncached();
-    if (!cobertura.countryWide && Object.keys(cobertura.byProvince).length === 0) throw new Error(NO_COVERAGE);
-    return cobertura;
-  },
-  ["home-zone-coverage-v1"],
-  { revalidate: COBERTURA_CACHE_SECONDS },
-);
-
-export async function getZoneCoverage(): Promise<ZoneCoverage> {
-  try {
-    return await getZoneCoverageCached();
-  } catch (error) {
-    if (error instanceof Error && error.message === NO_COVERAGE) return { byProvince: {}, countryWide: false };
-    // Includes the 4 s limit below, which fires before any fetch fails: this home is not one for the page cache to keep.
-    markDegradedRender("zone-coverage");
-    return { byProvince: {}, countryWide: false, failed: true };
-  }
-}
-
-async function getZoneCoverageUncached(): Promise<ZoneCoverage> {
-  const empty: ZoneCoverage = { byProvince: {}, countryWide: false };
-  if (!SUPABASE_CONFIGURED) return empty;
-  try {
-    const supabase = createAdminClient();
-
-    const select = (modern: boolean) =>
-      supabase
-        .from("professionals")
-        .select(
-          `provincia_id, canton_id${modern ? ", search_provincias, search_cantones, coverage_provincias, coverage_country, is_banned" : ""}, verification_status, profiles(is_disabled)`
-        );
-
-    let res = await withPromiseTimeout(
-      select(true).eq("is_banned", false).eq("oculto_del_buscador", false).neq("verification_status", "rejected"),
-      4_000,
-      "home-zone-coverage-timeout",
-    );
-    if (res.error && /is_banned|oculto_del_buscador|search_|coverage_|column/i.test(res.error.message)) {
-      res = await withPromiseTimeout(
-        select(false).neq("verification_status", "rejected"),
-        4_000,
-        "home-zone-coverage-fallback-timeout",
-      );
-    }
-    if (res.error || !res.data) throw new Error(res.error?.message ?? "zone-coverage-no-data");
-
-    const byProvince: Record<string, Set<string>> = {};
-    let countryWide = false;
-    const add = (prov?: string | null, canton?: string | null) => {
-      if (!prov) return;
-      (byProvince[prov] ??= new Set<string>());
-      if (canton) byProvince[prov].add(canton);
-    };
-
-    for (const row of res.data as unknown as Record<string, unknown>[]) {
-      if ((row.profiles as { is_disabled?: boolean } | null)?.is_disabled) continue;
-
-      add(row.provincia_id as string, row.canton_id as string);
-
-      const searchProvs = Array.isArray(row.search_provincias) ? (row.search_provincias as string[]) : [];
-      const searchCants = Array.isArray(row.search_cantones) ? (row.search_cantones as string[]) : [];
-      for (const p of searchProvs) add(p, null);
-      for (const c of searchCants) {
-        const prov = getProvinceById((c.split("-")[0] as string) || "")?.id ?? c.split("-")[0];
-        add(prov, c);
-      }
-
-      // Whole-province coverage -> every cantón in that province genuinely matches.
-      const covProvs = Array.isArray(row.coverage_provincias) ? (row.coverage_provincias as string[]) : [];
-      for (const pid of covProvs) {
-        const prov = getProvinceById(pid);
-        if (prov) prov.cantons.forEach((ct) => add(prov.id, ct.id));
-      }
-
-      if (row.coverage_country) countryWide = true;
-    }
-
-    return {
-      byProvince: Object.fromEntries(Object.entries(byProvince).map(([k, v]) => [k, [...v]])),
-      countryWide,
-    };
-  } catch (err) {
-    console.error("[getZoneCoverage] Supabase error:", err);
-    throw err;
-  }
 }
 
 // ---------------------------------------------------------------------------
