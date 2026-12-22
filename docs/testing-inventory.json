@@ -37364,7 +37364,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 122,
+          "line": 120,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",

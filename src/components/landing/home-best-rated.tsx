@@ -48,40 +48,38 @@ function pickRow(list: Item[]): Item[] {
 
 type Rows = { pros: Item[]; places: Item[]; /** When it was computed (ms). */ at: number };
 
+async function computeRows(locale: string): Promise<Rows> {
+  const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
+  const [pros, ...places] = await Promise.all([
+    Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-best-rated")]).catch(() => [] as ProfessionalCardData[]),
+    ...SECTIONS.map((s) => loadTopPlaces(s)),
+  ]);
+  const proItems: Item[] = pros.flatMap((p) => p.avatarUrl && p.reviewCount > 0
+    ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
+    : []);
+  const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
+    ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
+    : []);
+  const rows = { pros: pickRow(proItems), places: pickRow(placeItems), at: Date.now() };
+  // Nothing at all is an error, so it is not kept and the next visit tries again. One missing row is kept: it can be real
+  // (a base with fewer than 4 businesses that qualify), and throwing here repeated the search on every render of the home.
+  // A row missing because its read failed or was cut at 2.5 s is not kept either: outOfTime and the reads mark the
+  // request as degraded and cleanCache does not store it (clean-cache-core.ts).
+  if (!rows.pros.length && !rows.places.length) throw new Error("home-best-rated: empty");
+  return rows;
+}
+
+const TAGS = ["public-professionals"];
 // Same list for every visitor: kept 30 minutes so the first paint already has its final content.
-const loadBestRated = cleanCache(
-  // `slot` only separates cache entries (loadRows).
-  async (locale: string, slot: string): Promise<Rows> => {
-    void slot;
-    const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
-    const [pros, ...places] = await Promise.all([
-      Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-best-rated")]).catch(() => [] as ProfessionalCardData[]),
-      ...SECTIONS.map((s) => loadTopPlaces(s)),
-    ]);
-    const proItems: Item[] = pros.flatMap((p) => p.avatarUrl && p.reviewCount > 0
-      ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
-      : []);
-    const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
-      ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
-      : []);
-    const rows = { pros: pickRow(proItems), places: pickRow(placeItems), at: Date.now() };
-    // Nothing at all is an error, so it is not kept and the next visit tries again. One missing row is kept: it can be real
-    // (a base with fewer than 4 businesses that qualify), and throwing here repeated the search on every render of the home.
-    // A row missing because its read failed or was cut at 2.5 s is not kept either: outOfTime and the reads mark the
-    // request as degraded and cleanCache does not store it (clean-cache-core.ts).
-    if (!rows.pros.length && !rows.places.length) throw new Error("home-best-rated: empty");
-    return rows;
-  },
-  ["home-best-rated-v6"],
-  { revalidate: 1800, tags: ["public-professionals"] },
-);
+const loadBestRated = cleanCache(computeRows, ["home-best-rated-v6"], { revalidate: 1800, tags: TAGS });
+const PARTIAL_SECONDS = 300;
+const loadPartial = cleanCache(computeRows, ["home-best-rated-v6-partial"], { revalidate: PARTIAL_SECONDS, tags: TAGS });
 
 /** A list with only one of the two rows is good for 5 minutes, not 30: the missing row shows soon after it exists. */
-const PARTIAL_MS = 5 * 60_000;
 async function loadRows(locale: string): Promise<Rows> {
-  const rows = await loadBestRated(locale, "");
-  if ((rows.pros.length && rows.places.length) || Date.now() - rows.at < PARTIAL_MS) return rows;
-  return loadBestRated(locale, String(Math.floor(Date.now() / PARTIAL_MS))).catch(() => rows);
+  const rows = await loadBestRated(locale);
+  if ((rows.pros.length && rows.places.length) || Date.now() - rows.at < PARTIAL_SECONDS * 1000) return rows;
+  return loadPartial(locale).catch(() => rows);
 }
 
 /**

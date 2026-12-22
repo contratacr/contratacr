@@ -3178,3 +3178,4 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F79 · Computadora: Escape cierra Explorar y Sobre ContrataCR y el foco vuelve a su botón.
 - [ ] F80 · Buscador de la portada con lector de pantalla: anuncia la sugerencia marcada con las flechas (también las que no caben, que ahora se desplazan a la vista) y el campo Ubicación dice su nombre.
 - [ ] F81 · Categorías (teléfono) y Mensajes tienen un título principal para lectores de pantalla; a la vista no cambia nada.
+- F112 · `admin-moderation.spec.ts` ya corre en WebKit (la página de prueba declara UTF-8): 8 de 8 en Chromium y WebKit. Antes de pasar a producción falta una corrida completa de Regression Tests en verde.

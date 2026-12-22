@@ -15,7 +15,7 @@ test('Pro local jobs routes: published and closed detail preserve search origin,
  let foreign:BrowserContext|undefined;
  const listPath='/empleos?'+new URLSearchParams({q:title,workplace:'remote',employment:'contract'}),detailPath=rutaEmpleo({id,title})+'?'+new URLSearchParams({from:listPath});
  const currentPath=()=>new URL(page.url()).pathname+new URL(page.url()).search;
- const returnToList=async(selector:string)=>{const back=page.locator(selector);await expect(back).toHaveAttribute('href',listPath);if(isMobile)await back.click();else await page.goBack();await expect.poll(currentPath).toBe(listPath);await expect(page.getByPlaceholder('¿Qué empleo busca?',{exact:true}).filter({visible:true})).toHaveValue(title);};
+ const returnToList=async(selector:string)=>{const back=page.locator(selector);await expect(back).toHaveAttribute('href',listPath);if(isMobile)await back.click();else await page.goBack();await expect.poll(currentPath).toBe(listPath);await expect(page.getByPlaceholder('Buscar empleo',{exact:true}).filter({visible:true})).toHaveValue(title);};
  try{
   await db.from('profiles').update({is_provider:true}).eq('id',owner.id).throwOnError();
   const provider=await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Empleador local conservado',slug:'jobs-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-at',verification_status:'pending',is_banned:false,is_available:true}).select('id').single().throwOnError();owner.professionalId=provider.data!.id;
@@ -29,7 +29,7 @@ test('Pro local jobs routes: published and closed detail preserve search origin,
   // Compile both Next dev routes before the browser connects to HMR. A cold
   // route rebuild can otherwise reload the old document during the real click.
   expect((await page.request.get(listPath)).status()).toBe(200);expect((await page.request.get(detailPath)).status()).toBe(200);
-  const listResponse=await page.goto(listPath);expect(listResponse?.status()).toBe(200);await expect(page.locator('main')).toContainText(title);await expect(page.getByPlaceholder('¿Qué empleo busca?',{exact:true}).filter({visible:true})).toHaveValue(title);
+  const listResponse=await page.goto(listPath);expect(listResponse?.status()).toBe(200);await expect(page.locator('main')).toContainText(title);await expect(page.getByPlaceholder('Buscar empleo',{exact:true}).filter({visible:true})).toHaveValue(title);
   const card=page.locator('[data-marketplace-row=empleos]').filter({has:page.getByRole('heading',{name:title,exact:true})});
   if(isMobile){await card.getByRole('link',{name:title,exact:true}).click();await expect.poll(()=>new URL(page.url()).pathname).toBe(rutaEmpleo({id,title}));await expect(page.locator('main')).toContainText(description);}else{await card.getByRole('button',{name:'Ver '+title,exact:true}).click();await expect(page.locator('main')).toContainText(description);}
   const response=await page.goto(detailPath);expect(response?.status()).toBe(200);await page.reload();await expect(page.locator('main')).toContainText(description);await expect(page.locator('article h2').filter({hasText:title}).filter({visible:true})).toHaveCount(1);
