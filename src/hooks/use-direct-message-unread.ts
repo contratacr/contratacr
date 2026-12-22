@@ -85,32 +85,48 @@ export function useDirectMessageUnread(enabled = true) {
     const channelTopic = `navbar-direct-message-unread-${userId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let vivo = true;
+    let aperturas = 0;
     // Con el token de la sesión: sin él, el canal quedaba anónimo y no llegaba nada (src/lib/supabase/realtime-auth.ts).
-    void prepararTiempoReal(supabase, userId).then((listo) => {
-      if (!vivo || !listo) return;
-      try {
-        // CON FILTRO: sin él, el servidor de tiempo real evaluaba CADA mensaje de
-        // toda la plataforma contra cada persona conectada. Una conversación se
-        // mira por sus dos lados, y el filtro no admite un "o", así que son dos
-        // suscripciones a la misma tabla. Los mensajes sueltos no se pueden
-        // filtrar por persona (la fila no la trae), pero el conteo que importa lo
-        // dan las conversaciones.
-        channel = supabase
-          .channel(channelTopic)
-          .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, revalidar)
-          .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, revalidar)
-          .subscribe();
-      } catch (error) {
-        console.warn("[direct-message-unread] realtime subscription unavailable", error);
-      }
-    });
+    // Solo con la pestaña a la vista, como las notificaciones (notifications-live.ts): cada canal abierto hace que la
+    // base busque cambios varias veces por segundo, y una pestaña olvidada la tenía trabajando todo el día (2026-12-22).
+    // Al volver, useDatoDeSesion confirma el número y el canal se abre de nuevo.
+    const visible = () => document.visibilityState !== "hidden";
+    let abriendo = false;
+    const abrir = () => {
+      if (channel || abriendo) return;
+      abriendo = true;
+      void prepararTiempoReal(supabase, userId).then((listo) => {
+        abriendo = false;
+        if (!vivo || !listo || channel || !visible()) return;
+        try {
+          // CON FILTRO: sin él, el servidor de tiempo real evaluaba CADA mensaje de
+          // toda la plataforma contra cada persona conectada. Una conversación se
+          // mira por sus dos lados, y el filtro no admite un "o", así que son dos
+          // suscripciones a la misma tabla. Los mensajes sueltos no se pueden
+          // filtrar por persona (la fila no la trae), pero el conteo que importa lo
+          // dan las conversaciones.
+          channel = supabase
+            .channel(`${channelTopic}-${++aperturas}`)
+            .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, revalidar)
+            .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, revalidar)
+            .subscribe();
+        } catch (error) {
+          console.warn("[direct-message-unread] realtime subscription unavailable", error);
+        }
+      }).catch(() => { abriendo = false; });
+    };
+    const cerrar = () => { if (channel) { void supabase.removeChannel(channel); channel = null; } };
+    const alCambiarVisibilidad = () => { if (visible()) abrir(); else cerrar(); };
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    if (visible()) abrir();
 
     return () => {
       vivo = false;
       window.removeEventListener("notificationsChanged", revalidar);
       window.removeEventListener("directMessagesChanged", revalidar);
       window.removeEventListener("ccr:mensajes-sin-leer", ajustar);
-      if (channel) void supabase.removeChannel(channel);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      cerrar();
     };
   }, [clave, poner, revalidar, userId]);
 
