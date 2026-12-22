@@ -2049,6 +2049,19 @@ html[data-keyboard-open] body .ccr-native-search-panel {
   padding-bottom: 0 !important;
 }
 html[data-keyboard-open] body:not(.ccr-native-app) .ccr-native-search-panel form { padding-bottom: 8px; }
+/* EN LA APP DE iPHONE la hoja sigue DEBAJO del teclado (21-dic-2026, como Yelp):
+   el teclado de iOS es translúcido y, cortada en su borde, detrás solo se veía
+   una franja blanca. Ahora llega al fondo de la pantalla y la lista se ve
+   difuminada a través del teclado; el relleno inferior del alto del teclado deja
+   subir las últimas opciones por encima de él. */
+html[data-keyboard-open] body.ccr-native-app .ccr-native-search-panel {
+  height: calc(var(--app-visual-viewport-height, 100dvh) + var(--app-keyboard-inset-bottom, 0px)) !important;
+}
+html[data-keyboard-open] body.ccr-native-app .ccr-native-search-panel form { padding-bottom: 0; }
+html[data-keyboard-open] body.ccr-native-app .ccr-native-search-panel .ccr-search-suggestions-scroll {
+  padding-bottom: calc(var(--app-keyboard-inset-bottom, 0px) + 12px);
+  scroll-padding-bottom: calc(var(--app-keyboard-inset-bottom, 0px) + 8px);
+}
 /* A persistent, non-interactive cue replaces the auto-hiding overlay bar only
    in these touch lists. Native scrolling and keyboard controls are preserved. */
 .ccr-search-suggestions-scroll { scrollbar-width: none; scroll-padding-bottom: 8px; }

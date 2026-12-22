@@ -118,6 +118,7 @@ Casos límite:
 ## 2. Navbar y búsqueda
 
 Comportamiento actual:
+- [ ] (2026-12-21) App de iPhone, buscador a pantalla completa con el teclado abierto (Servicio/Ubicación, «Recientes»): la lista sigue DEBAJO del teclado translúcido (se ve difuminada, sin franja blanca); se puede desplazar hasta que la última opción quede encima del teclado; la barrita de desplazamiento no se corta en el borde del teclado. En Safari web la hoja sigue midiendo lo visible (sin cambio). Registro profesional con teclado sin regresión.
 - [ ] Navbar de teléfono = el de producción; en pantallas de búsqueda y mapas aparece una tarjeta flotante (con márgenes iguales, nunca sticky) detrás de `PHONE_DIRECTORY_HEADER`.
 - [ ] Pista del buscador rota: "Encuentre los mejores …" con la palabra final cambiante (profesionales, restaurantes, farmacias, atracciones, tiendas…); nada se mueve a la derecha de la palabra.
 - [ ] Pastilla de búsqueda sin sombra; lupa oscura simple.
