@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES, normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
-import { CATEGORY_SHORTCUTS, CATEGORY_TREE, HOME_FIRST_HEADINGS, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
+import { CATEGORY_SHORTCUTS, CATEGORY_TREE, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
 import { menuGroups } from "../../src/lib/directory/category-menu";
 import { DEMANDA_DE_SERVICIOS } from "../../src/lib/data/home-categories";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
@@ -42,8 +42,6 @@ test("the 21 headings of Yelp, each once, all shown even when empty", () => {
   expect(new Set(TREE_GROUP_IDS).size).toBe(21);
   expect(MENU.map((h) => h.id)).toEqual(TREE_GROUP_IDS);
   expect(categoryMenu([], []).map((h) => h.rows.length)).toEqual(Array(21).fill(0));
-  expect(HOME_FIRST_HEADINGS).toBeLessThan(21);
-  for (const h of MENU.slice(0, HOME_FIRST_HEADINGS)) expect(h.rows.length, `${h.id} is empty in the first row of the home`).toBeGreaterThan(0);
 });
 
 test("the headings follow the order of Yelp's «All Categories», and the short lists open real rows", () => {
@@ -166,10 +164,13 @@ test("names: one per section, none repeated, both languages", () => {
 
 test("the drawn menu, the page titles and the suggestions use the same names and addresses", () => {
   const drawn = menuGroups(PUBLIC_SECTIONS, "es");
-  expect(drawn.map((g) => g.id)).toEqual(TREE_GROUP_IDS);
+  // A heading with nothing to open yet is not drawn (owner 2026-12-22).
+  const empty = ["sabor-local", "medios", "organizaciones-religiosas"];
+  expect(MENU.filter((h) => !h.rows.length).map((h) => h.id)).toEqual(empty);
+  expect(drawn.map((g) => g.id)).toEqual(TREE_GROUP_IDS.filter((id) => !empty.includes(id)));
   for (const g of drawn) for (const i of g.items) expect(!!i.href === !!i.icon && !!i.label, i.key).toBe(true);
   for (const words of ["mecanica", "lavado_vehiculos"]) expect(drawn.flatMap((g) => g.items).filter((i) => i.services?.includes(words)), words).toHaveLength(1);
-  expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(21);
+  expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(18);
   expect(placeViewLabel("atracciones", { kind: "beach" })?.es).toBe("Playas");
   expect(placeViewLabel("tiendas", {})).toBeNull();
   expect(placeViewLabel("atracciones", { kind: "beach,cave" })).toBeNull();

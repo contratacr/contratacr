@@ -5,6 +5,7 @@ import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {SECTION_LAST_GOOD} from './read-deadline';
+import {PROVINCES} from '@/lib/data/cr-geography';
 import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6): server-side search for the section pages (/restaurantes, /vehiculos, …).
@@ -15,11 +16,13 @@ export type DirectorySearchPage=
  |{ok:true;values:Record<string,string|undefined>;result:DirectorySearchResult;facets:DirectoryFacets|null;/** «Buscar en esta zona» found nothing: the reach was widened to this many km around the map's centre. */widenedKm?:number;/** An answer kept for more than 10 minutes: use freshPlaces (open-now.ts). */stale?:boolean}
  |{ok:false;values:Record<string,string|undefined>;reason:SearchParseError['reason']|'unavailable'};
 
+// The seven provinces are a fixed set too: a section filtered by one of them is the most common search (2026-12-22, 8-12 s cold).
+const PROVINCE_NAMES=new Set<string>(PROVINCES.map(p=>p.name));
 /** An answer that depends on the clock (open now, today's offers) or on a page cursor keeps the short window; only the plain
- * first page (no text, no filter) is also kept outside the data center: a fixed, small number of objects. */
+ * first page (no text, no filter but the province) is also kept outside the data center: a fixed, small number of objects. */
 function lastGoodOptions(values:Record<string,string|undefined>,cursor:boolean,opts?:DirectorySearchOptions){
  if(!opts?.lastGood||cursor||values.openNow||values.offers)return {};
- const plain=Object.keys(values).every(k=>k==='limit'||(k==='q'&&!!opts.knownText));
+ const plain=Object.keys(values).every(k=>k==='limit'||(k==='q'&&!!opts.knownText)||(k==='province'&&PROVINCE_NAMES.has(values.province??'')));
  return plain?SECTION_LAST_GOOD:{maxStaleSeconds:SECTION_LAST_GOOD.maxStaleSeconds};
 }
 

@@ -33,7 +33,8 @@ export const headingHref = (id: string) => `/servicios?grupo=${id}`;
 
 export function menuGroups(enabled: readonly string[], locale: string): MenuGroup[] {
   const l = idiomaDe(locale);
-  return categoryMenu(getAllCategories(), enabled).map((h) => ({
+  // A heading without anything to open yet (Medios, Organizaciones religiosas, Sabor local) is not drawn until it has something.
+  return categoryMenu(getAllCategories(), enabled).filter((h) => h.rows.length > 0).map((h) => ({
     id: h.id,
     label: h.label[l],
     Icon: treeGroupIcon(h.id),

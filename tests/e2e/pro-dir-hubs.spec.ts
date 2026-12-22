@@ -30,20 +30,16 @@ test("phone /servicios: rows like production; the 21 headings, businesses inside
   await waitForInteractivePage(page);
   await expect(page.locator("[data-services-tiles], [data-group-service-tiles], [data-place-tiles]")).toHaveCount(0);
   const headings = page.getByTestId("services-mobile-group-option");
-  await expect(headings).toHaveCount(21);
+  await expect(headings).toHaveCount(18);
   await expect(headings.first()).toContainText("Restaurantes");
   await headings.filter({ hasText: /^Comida/ }).click();
   for (const s of ["supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
-  // A heading without content is shown and says so calmly; the home links open a heading directly.
-  await gotoOK(page, "/servicios?grupo=sabor-local");
-  await expect(page.locator("[data-services-mobile]").getByText("Todavía no hay negocios ni servicios en esta categoría.")).toBeVisible();
+  // The home keeps its photo tabs (owner 2026-12-22): one per heading that has four photos, in the same order.
   await gotoOK(page, "/");
-  await expect(page.locator("[data-home-heading]").filter({ visible: true })).toHaveCount(11);
-  await waitForInteractivePage(page);
-  await page.locator("[data-home-more]").click();
-  await expect(page.locator("[data-home-heading]").filter({ visible: true })).toHaveCount(21);
-  await page.locator('[data-home-heading="hogar"]').click();
-  await expect(page).toHaveURL(/\/servicios\?grupo=hogar$/);
+  const tabs = page.locator('.ccr-home-services-section [role="tab"]');
+  await expect(tabs.first()).toBeVisible();
+  await expect(page.locator('.ccr-home-services-section [role="tabpanel"] a')).toHaveCount(4);
+  await gotoOK(page, "/servicios?grupo=hogar");
   await expect(page.locator('[data-group-service-row="plomeria"]').filter({ visible: true })).toBeVisible();
 });
 

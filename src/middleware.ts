@@ -396,6 +396,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(destino, 308);
   }
 
+  // /zona/<provincia>[?canton=] existed for one day (2026-12-21/22): «Ver todo en San José» is the ordinary search.
+  const zona = /^(?:\/(es|en))?\/zona\/([a-z-]+)\/?$/i.exec(pathname);
+  if (zona) {
+    const canton = request.nextUrl.searchParams.get("canton") ?? undefined;
+    const destino = rutaDeBusqueda({ provincia: zona[2].toLowerCase(), canton });
+    return NextResponse.redirect(new URL(rutaConIdioma(zona[1]?.toLowerCase(), destino), request.url), 308);
+  }
+
   const renombrada = /^(?:\/(en))?(\/[a-z-]+)\/?$/i.exec(pathname);
   if (renombrada && RENOMBRADAS[renombrada[2].toLowerCase()]) {
     const destino = new URL(rutaConIdioma(renombrada[1], RENOMBRADAS[renombrada[2].toLowerCase()]), request.url);

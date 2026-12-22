@@ -46,7 +46,7 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { despuesDeResponder } from "@/lib/after-response";
 import { orLate } from "@/lib/directory/business-mix-core";
-import { loadCategoryBusinessMix, loadNameBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
+import { loadCategoryBusinessMix, loadNameBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionLabel, directorySectionQuery } from "@/lib/search/directory-search";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
@@ -306,7 +306,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // Owner 2026-12-21: professionals and businesses are never mixed in one list. The businesses of the search are ONE
     // separate «Negocios» block after the professionals (businessBlock below), never interleaved and not in their count:
     // a service category's related businesses (2026-12-03), or, for free text that names no service and no section
-    // («Delta»), the businesses with that name. A zone has /zona/<provincia>; a business section is one list of places.
+    // («Delta»), the businesses with that name, or, for a zone without a service or text, a few of its businesses; a business section is one list of places.
     const mixLocation = businessLocation;
     const mixSections = sitemapSections().map((s) => s.section as string);
     const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
@@ -314,6 +314,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const businessMixPromise: Promise<BusinessMix | null> = !pagina1 || businessSection || !mixSections.length ? Promise.resolve(null)
       : serviceCategory ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
         : !selectedGroupId && freeText.length >= 2 ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
+          : !selectedGroupId && !freeText && mixLocation.provinceId && mixLocation.lat == null ? loadZoneBusinessMix(mixSections, locale, mixLocation)
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
@@ -782,7 +783,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // late read says «No pudimos cargar», never «no hay»; no businesses → no block.
   const businessBlock = (mix: BusinessMix | null, afterPros: boolean) => !mix ? null : (
     <section data-businesses-section={mix.section} aria-labelledby="busqueda-negocios" className={afterPros ? "mt-6 border-t-4 border-[#f6f8fb] pt-4 lg:border-t-0" : "pt-2"}>
-      {/* «Negocios», as on /zona; a service's related section (Veterinarias) is the line under it. */}
+      {/* «Negocios»; a service's related section (Veterinarias) is the line under it. */}
       <h2 id="busqueda-negocios" className="px-4 text-lg font-extrabold text-[#1A2744] lg:px-0">{tDir("businessesLabel")}</h2>
       {mix.section !== "nombre" && <p data-businesses-section-label className="px-4 text-sm text-[#526277] lg:px-0">{mix.label}</p>}
       <div className="pb-2" />

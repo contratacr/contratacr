@@ -2,6 +2,7 @@ import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {cache,Suspense} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
+import {nearPlaces} from '@/lib/directory/near-places';
 import {cn} from '@/lib/utils';
 import {Skeleton} from '@/components/ui/content-loading';
 import {notFound} from 'next/navigation';
@@ -266,7 +267,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
     :<section id="resenas" data-place-reviews-failed className="space-y-3"><h2 className={BIZ.h2}>{en?'Reviews':'Reseñas'}</h2><LoadFailed className="py-6"/></section>,
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
    // Streamed below the fold (its own Suspense): the section search and its card extras never hold the first byte.
-   similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} searchVertical={searchVertical} loc={loc}
+   similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} verticalId={place.vertical.id} searchVertical={searchVertical} loc={loc}
     // Owner 2026-12-10: named after the section («Más restaurantes cerca»), not the generic «Negocios similares».
     title={loc?similarTitle(verticalName(place.vertical.id,en,place.vertical.nameEs),en):(en?`More in ${verticalName(place.vertical.id,true,place.vertical.nameEn)}`:`Más en ${verticalName(place.vertical.id,false,place.vertical.nameEs)}`)}
     moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/></Suspense>:null,
@@ -280,18 +281,10 @@ function similarTitle(name:string,en:boolean){
  return en?(plural?`Similar ${n}`:'Similar businesses'):(plural?`${name} similares`:'Negocios similares');
 }
 
-/** «Negocios similares cerca», streamed: the same section search (edge-cached half a day, keyed only by the place) and the
- *  card extras of the results. Nothing found → nothing drawn. Every place has its own search and a crawler opens thousands
- *  of them, so it looks within 3 km first (a third of the work of 25 km) and only widens where there are few (2026-12-22). */
-async function SimilarPlacesBlock({slug,locale,searchVertical,loc,title,moreHref}:{slug:string;locale:string;searchVertical:string;loc:PublicPlace['location'];title:string;moreHref:string|null}){
- const read=async(km:number|null)=>{
-  const r=await publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
-   p_radius_km:km,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:43_200,maxStaleSeconds:86_400});
-  const old=(r.ageSeconds??0)>600;
-  return !r.error&&r.data?((r.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10).map(i=>old?{...i,openNow:null}:i):[];
- };
- let similar=await read(loc?3:null);
- if(loc&&similar.length<4)similar=await read(25);
+/** «Negocios similares cerca», streamed: the nearest places of the same kind (near-places.ts, kept half a day) and the card
+ *  extras of the results. Nothing found, or a place without a position → nothing drawn. */
+async function SimilarPlacesBlock({slug,locale,verticalId,searchVertical,loc,title,moreHref}:{slug:string;locale:string;verticalId:string;searchVertical:string;loc:PublicPlace['location'];title:string;moreHref:string|null}){
+ const similar=loc?await nearPlaces(verticalId,loc,slug).catch(()=>[]):[];
  if(!similar.length)return null;
  const extras=await placeCardExtras(similar.map(i=>i.slug));
  return <PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:extras[item.slug]?.photo??null,logo:extras[item.slug]?.logo??null,streetView:extras[item.slug]?.streetView??null}))} title={title} moreHref={moreHref}/>;

@@ -4,7 +4,7 @@ import { directoryEnabled, gotoOK, isMobileProject } from "./helpers";
 // Dueño, 21-dic-2026: profesionales (personas o servicios que se contratan) y negocios/lugares del directorio NUNCA van
 // mezclados en una misma lista. Una búsqueda de profesionales lista solo profesionales; una búsqueda que nombra una
 // sección de negocios lista solo esa sección (sus lugares y los proveedores que SON ese negocio); donde caben los dos,
-// van en bloques separados (/zona/<provincia>, profesionales primero).
+// van en bloques separados (profesionales primero).
 test("una búsqueda que nombra una sección de negocios lista solo negocios", async ({ page }) => {
   await gotoOK(page, "/buscar?q=farmacias");
   await expect(page.locator("[data-result-tabs]")).toHaveCount(0);
@@ -22,24 +22,24 @@ test("una búsqueda que nombra una sección de negocios lista solo negocios", as
   if (api.ok()) expect((await api.json()).total).toBe(0);
 });
 
-test("una categoría de servicio o una zona lista solo profesionales", async ({ page }) => {
+test("una categoría de servicio o una zona no mezcla negocios en su lista", async ({ page }) => {
   for (const ruta of ["/buscar?categoria=peluqueria_canina", "/buscar?provincia=sj", "/buscar?categoria=contabilidad"]) {
     await gotoOK(page, ruta);
-    await expect(page.locator(".ccr-search-results-list [data-business-card]")).toHaveCount(0);
+    await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
     await expect(page.locator("[data-kind-label]")).toHaveCount(0);
     await expect(page.getByText(/patrocinad/i)).toHaveCount(0);
   }
 });
 
-test("la zona de un cantón: profesionales y negocios en dos bloques, profesionales primero", async ({ page }) => {
+// Dueño, 22-dic-2026: «Ver todo en San José» abre la búsqueda de siempre, sin página propia; /zona lleva a ella.
+test("una zona: la búsqueda normal, profesionales primero y «Negocios» en su bloque", async ({ page }) => {
   await gotoOK(page, "/zona/san-jose?canton=escazu");
-  await expect(page.locator("[data-zone-page='sj'][data-zone-canton]")).toHaveCount(1);
-  await expect(page.locator("h2#zona-profesionales")).toContainText("Escazú");
-  const secciones = page.locator("[data-zone-section]");
-  await expect(secciones.first()).toHaveAttribute("data-zone-section", "pros");
-  // Ningún negocio en el bloque de profesionales.
-  await expect(page.locator("[data-zone-section='pros'] [data-business-card]")).toHaveCount(0);
-  if (await directoryEnabled(page.request)) await expect(secciones.nth(1)).toHaveAttribute("data-zone-section", "businesses");
+  await expect(page).toHaveURL(/\/profesionales\/todos\/san-jose\/escazu/);
+  if (!(await directoryEnabled(page.request))) return;
+  await gotoOK(page, "/profesionales/todos/san-jose");
+  const bloque = page.locator("[data-businesses-section='zona']");
+  await expect(bloque.first()).toBeAttached({ timeout: 15_000 });
+  await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
 });
 
 // Dueño, 21-dic-2026 (Yelp): el nombre de un negocio escrito como texto libre lo encuentra, en su propio bloque
@@ -66,7 +66,7 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
   await expect(page.locator(".ccr-search-results-list [data-business-card]:not([data-businesses-section] *)")).toHaveCount(0);
   if (!(await bloque.count())) return;
   await expect(bloque.locator("[data-pro-id]:not([data-pro-id^='biz-'])")).toHaveCount(0);
-  // «Negocios» como título (igual que /zona), la sección (Veterinarias) debajo.
+  // «Negocios» como título la sección (Veterinarias) debajo.
   await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/^Negocios$/);
   await expect(bloque.locator("[data-businesses-section-label]")).not.toBeEmpty();
   const pros = page.locator(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])");

@@ -3,14 +3,15 @@ import { Skeleton } from "@/components/ui/content-loading";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ServiciosPorSeccion, type SeccionDeServicios } from "@/components/landing/servicios-por-seccion";
 import { DEMANDA_DE_SERVICIOS } from "@/lib/data/home-categories";
-import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, getCategoryLabel } from "@/lib/data/categories";
+import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, getAllCategories, getCategoryLabel } from "@/lib/data/categories";
 import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { CATEGORY_TREE } from "@/lib/directory/category-tree";
-import { HomeHeadings } from "@/components/landing/home-headings";
-import { Link } from "@/i18n/navigation";
+import { categoryMenu, type MenuRow } from "@/lib/directory/group-tree";
+import { PLACE_SECTIONS } from "@/lib/directory/place-verticals";
+import { sectionPhotoId } from "@/lib/visuals/section-visuals";
+import { SECTION_PHOTO_BLUR } from "@/lib/visuals/section-photo-blur";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -18,7 +19,6 @@ import { Link } from "@/i18n/navigation";
    solo secciones con al menos 2 de esos servicios. Las secciones van en orden de
    demanda: la de su servicio más buscado primero. */
 export async function ProsSection() {
-  if (sitemapSections().length > 0) return <HomeCategories />;
   const t = await getTranslations("landing.carousel");
   const locale = await getLocale();
   const supply = await getSupplyCounts();
@@ -31,6 +31,9 @@ export async function ProsSection() {
   // sale: la portada no promete servicios vacíos.
   const sinDatos = supply.total === 0;
   const oferta = (id: string) => (sinDatos ? 2 : (supply.byCategory[id] ?? 0));
+  if (sitemapSections().length > 0) {
+    return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={directoryTabs(locale, oferta, orden)} verTodos={t("viewAllCategories")} masSecciones={t("moreSections")} />;
+  }
   const todos = new Set<string>([...DEMANDA_DE_SERVICIOS, ...Object.keys(supply.byCategory)]);
   const porSeccion = new Map<string, string[]>();
   for (const id of todos) {
@@ -59,30 +62,48 @@ export async function ProsSection() {
   return <ServiciosLayout titulo={[t("titlePre"), t("titleHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
 }
 
-/** Directory on (owner 2026-12-22): the headings of the category tree, the same as everywhere; no data to wait for. */
-async function HomeCategories() {
-  const t = await getTranslations("landing.carousel");
-  const locale = await getLocale();
-  return (
-    <ServiciosMarco titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]}>
-      <HomeHeadings headings={CATEGORY_TREE.map((h) => ({ id: h.id, label: locale === "en" ? h.en : h.es }))} more={t("moreCategories")} less={t("lessCategories")} />
-      <div data-b3 style={{ ["--b3" as string]: 5 }} className="mt-4 text-center">
-        <Link href="/servicios" className="text-[14px] font-bold text-[#009FD9] hover:underline">{t("viewAllCategories")}</Link>
-      </div>
-    </ServiciosMarco>
-  );
+/** Photo of a row of the category tree: the one its section, variant or service shows everywhere else. Null: it has none of its own. */
+function rowPhoto(r: MenuRow): { id: string; photo: string; place?: string; blur?: string } | null {
+  if (r.type === "service") return categoryImageUrl(r.service) ? { id: r.service, photo: categoryImageUrl(r.service)! } : null;
+  if (r.type !== "place") return null;
+  const filter = r.row.kind ?? r.row.cuisine;
+  const id = [r.row.link, filter ? `${r.section}:${filter}` : r.section].find((v) => v && sectionPhotoId(v));
+  const photo = id ? sectionPhotoId(id) : null;
+  return id && photo ? { id, photo, place: PLACE_SECTIONS.find((p) => p.section === r.section)?.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) } : null;
+}
+
+/**
+ * Directory on: one tab per heading of the category tree (Yelp's names and order) with four photo tiles, as in production
+ * (owner 2026-12-22: the photos stay, only names and order follow Yelp). Businesses first, then services by demand and only
+ * with professionals. A heading that cannot fill four different photos has no tab; it is in «Ver todas las categorías».
+ */
+function directoryTabs(locale: string, oferta: (id: string) => number, orden: (id: string) => number): SeccionDeServicios[] {
+  const l = locale === "en" ? "en" : "es";
+  return categoryMenu(getAllCategories(), sitemapSections().map((s) => s.section)).flatMap((h) => {
+    const vistas = new Set<string>();
+    const filas = [
+      ...h.rows.filter((r) => r.type === "place"),
+      ...h.rows.filter((r) => r.type === "service" && oferta(r.service) >= 1).sort((a, b) => (a.type === "service" && b.type === "service" ? orden(a.service) - orden(b.service) : 0)),
+    ];
+    const servicios = filas.flatMap((r) => {
+      const visual = rowPhoto(r);
+      if (!visual || vistas.has(visual.photo) || r.type === "title") return [];
+      vistas.add(visual.photo);
+      return [{ id: visual.id, label: r.type === "service" ? getCategoryLabel(r.service, locale) : r.label[l], href: r.type === "service" ? rutaDeBusqueda({ categoria: r.service }) : r.href, place: visual.place, blur: visual.blur }];
+    }).slice(0, 4);
+    return servicios.length === 4 ? [{ id: h.id, label: h.label[l], iconoArbol: h.id, servicios }] : [];
+  });
 }
 
 /**
  * What holds the place of ProsSection while its data arrives, with the same measures: without it «Así funciona» was painted
  * here first and then pushed out of the screen (QA 2026-12-22, CLS 0.479). Title, tab row, the four tiles of the
- * first tab and the «Ver todas» line. The categories of the directory have no data: they are their own first paint.
+ * first tab and the «Ver todas» line.
  */
 export async function ProsSectionSkeleton() {
-  if (sitemapSections().length > 0) return <HomeCategories />;
   const t = await getTranslations("landing.carousel");
   return (
-    <ServiciosMarco titulo={[t("titlePre"), t("titleHighlight")]}>
+    <ServiciosMarco titulo={sitemapSections().length > 0 ? [t("titleDirectoryPre"), t("titleDirectoryHighlight")] : [t("titlePre"), t("titleHighlight")]}>
       <div data-home-services-skeleton="" aria-hidden>
         <div className="flex gap-1 overflow-hidden border-b border-[#e3e9ef] lg:gap-2">
           {[0, 1, 2, 3, 4, 5].map((n) => (

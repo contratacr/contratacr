@@ -2825,7 +2825,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 ## 2026-12-21 · Pantallas de mantenimiento y de sitio caído
 
 - [ ] App, «Más categorías» (2026-12-22): arriba van cuatro listas cortas de tres filas (Popular, con los servicios más buscados en ContrataCR: Electricidad, Reparación de electrodomésticos y Pintura; Bebidas y antojos; Spas y salones; Servicios para el carro), luego «Todas las categorías» con los 21 encabezados. Cada fila abre sus resultados.
-- [ ] Secciones de negocios (2026-12-22): la lista se guarda media hora («Abierto ahora» y ofertas, 1 minuto). «Negocios similares» de una ficha busca a 3 km y, si hay menos de 4, a 25 km. «Abierto ahora» nunca se muestra con un dato de más de 10 minutos.
+- [ ] Secciones de negocios (2026-12-22): la lista se guarda media hora («Abierto ahora» y ofertas, 1 minuto). «Abierto ahora» nunca se muestra con un dato de más de 10 minutos.
 - [ ] Contador de mensajes (2026-12-22): con sesión iniciada, al ocultar la pestaña o guardar la app se cierra su conexión en vivo; al volver se abre de nuevo y el número queda al día. Con la pestaña a la vista, un mensaje nuevo sigue subiendo el número al momento.
 - [ ] Caída detectada sola (2026-12-22): si la base no responde en 3 revisiones seguidas (una por minuto), el sitio y la app muestran la página de mantenimiento sin tocar nada; con 2 revisiones buenas seguidas vuelve solo y la página recarga. Un fallo suelto no la activa. `/api/health` dice `mantenimiento: true` y `caidaDetectada: true` mientras dura. El enlace de abajo abre instagram.com/contratacr.
 - [ ] Con `MAINTENANCE=1`, en teléfono y en PC: fondo blanco, logo y engranes en SVG (sin imágenes externas), «Estamos mejorando ContrataCR», «Volvemos en unos minutos. Gracias por su paciencia.», botón «Reintentar» (recarga) y enlace «Novedades en @contratacr» con el ícono de Instagram (abre instagram.com/contratacr). Nada cortado.
@@ -3030,13 +3030,14 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Los chips «Todo el país 54», «Alajuela 11»… caben en una fila que se desliza de lado, del mismo tamaño que los chips de los resultados; tocar «Alajuela» filtra lista y mapa y deja la fila a la vista.
 - [ ] Las filas se ven como en /buscar (1., 2., 3.… igual que los pines del mapa); tocar la fila abre la sucursal; «Cómo llegar» abre el mapa. Nombres largos se ajustan en varias líneas, nunca con «…». En computadora la lista va en un recuadro con líneas finas junto al mapa.
 
-## 2026-12-21 · «Ver todo en {provincia}» abre la página de la zona (`/zona/<provincia>`)
-- [ ] Portada, «Busque por zona»: elegir San José y tocar «Ver todo en San José» abre `/zona/san-jose` (antes: la búsqueda de profesionales `/profesionales/todos/san-jose` con unos pocos negocios intercalados). Los cantones abren la misma página para el cantón (`/zona/san-jose?canton=escazu`, reemplaza a la búsqueda por cantón; ver abajo).
-- [ ] La página muestra, en este orden: «Profesionales en San José» (cuenta «N profesionales», las primeras 6 tarjetas iguales a las de la búsqueda, y «Ver todos los profesionales» → `/profesionales/todos/san-jose`) y «Negocios en San José» (las primeras 6 filas de negocios iguales a las de la búsqueda, y «Ver todos los negocios por categoría» con una píldora por sección que abre esa sección filtrada por San José).
-- [ ] Carga: encabezado y títulos de sección al instante; cada sección muestra un solo esqueleto (6 filas) hasta que llega; si los negocios tardan, los profesionales ya se ven (y al revés). Nada salta de lugar al llegar.
-- [ ] Sin profesionales en la provincia: «Todavía no hay profesionales en …». Si los negocios no se pudieron leer (error o más de 6 s): «No pudimos cargar» y las píldoras de secciones siguen; nunca «no hay negocios». Con el directorio apagado no aparece la sección de negocios.
-- [ ] App: barra con «← Todo en San José»; la flecha vuelve a la portada. Textos completos (sin «…») a 360 px. Inglés: `/en/zona/san-jose` con «Everything in San José».
-- [ ] Dirección inválida (`/zona/xyz`) da 404.
+## 2026-12-22 · «Ver todo en {provincia}» abre la búsqueda normal (sin página propia)
+- [ ] Portada, «Busque por zona»: «Ver todo en San José» abre `/profesionales/todos/san-jose` y un cantón, `/profesionales/todos/san-jose/escazu`. Primero los profesionales; después, en su propio bloque «Negocios», hasta 8 negocios de la zona. Nunca intercalados.
+- [ ] `/zona/san-jose` y `/zona/san-jose?canton=escazu` (existieron un día) llevan a esas búsquedas.
+- [ ] Portada: un solo título «Los mejor calificados». Si hay fila de negocios, debajo dice «Profesionales» y «Negocios»; si solo hay una fila, no lleva subtítulo.
+- [ ] Portada, «Explore nuestras categorías»: pestañas con cuatro fotos, con los nombres y el orden de los grupos de Yelp. Un grupo sin cuatro fotos distintas no tiene pestaña; está en «Ver todas las categorías».
+- [ ] Medios de comunicación, Organizaciones religiosas y Sabor local no salen en los menús hasta que tengan negocios (se ven 18 grupos).
+- [ ] Ficha de negocio: «Negocios similares» muestra hasta 10 del mismo tipo, del más cercano al más lejano. Un negocio sin ubicación no muestra ese bloque.
+- [ ] Sección filtrada por provincia (`/restaurantes?province=Alajuela`): desde la segunda visita abre en menos de 2 segundos.
 
 ## 2026-12-21 · Búsqueda desde cualquier sección: un solo marco de carga, sin parpadeo
 - Causa medida (Playwright, iPhone 390 px, red lenta, test.contratacr.com): en 7 de 7 entradas desde otra sección (portada, Promociones, Empleos, Solicitudes, Servicios, /gasolineras, buscador de abajo) el esqueleto se apagaba ~180 ms justo al cambiar la dirección: `SearchPendingScreen` bajaba su marco y `buscar/loading.tsx` montaba OTRA copia que esperaba de nuevo su gracia de 180 ms (esqueleto → blanco → esqueleto → resultados). Ahora el marco del toque se queda encima mientras el de la ruta está en la página y baja en el mismo cuadro en que llegan los resultados (`src/components/search/search-pending-screen.tsx`). Entre dos búsquedas no hay marco de ruta: baja antes de pintar, igual que antes.
@@ -3064,11 +3065,9 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Inicio, «Mejor calificados»: solo el top 10, sin tarjeta final «Ver todos los mejor calificados».
 
 ## 2026-12-21 · Profesionales y negocios nunca en la misma lista
-- [ ] Portada, «Busque por zona», San José → tocar el cantón «Escazú»: abre `/zona/san-jose?canton=escazu` con «Todo en Escazú, San José», primero «Profesionales en Escazú, San José» (solo tarjetas de profesionales, «Ver todos los profesionales» → `/profesionales/todos/san-jose/escazu`) y después «Negocios en Escazú, San José» (filas de negocios del cantón; las píldoras abren cada sección filtrada por el cantón). Cantón que no es de la provincia (`?canton=xyz`): la página de la provincia.
 - [ ] `/profesionales/todos/san-jose` (y cualquier provincia o cantón sin servicio): solo profesionales; ningún negocio intercalado; el encabezado dice «N profesionales en …» (antes «186 resultados»); el mapa solo lleva pines de profesionales.
 - [ ] Una categoría de SERVICIO con negocios relacionados (p. ej. Peluquería canina): primero solo profesionales; al final de la lista (después del último profesional, también tras cargar más) un bloque aparte con título «Negocios» y debajo el nombre de la sección (p. ej. «Veterinarias»), sus negocios numerados 1, 2, 3… y «Ver todos: Veterinarias» a la sección. Sin profesionales del servicio en la zona: arriba dice «Aún no hay profesionales de Peluquería canina en …» con «Publicar solicitud» (nunca «0 resultados de …»), y debajo el bloque «Negocios». El encabezado sigue «N profesionales en …» (los negocios no cuentan). Nunca un negocio entre profesionales.
 - [ ] Búsqueda que nombra una sección de negocios (`farmacias`, `restaurantes en Heredia`, `belleza`) en computadora: solo la lista de la sección (lugares y los proveedores que SON ese negocio); ya no siguen debajo los profesionales que solo coinciden con el texto (igual que en el teléfono). Si los lugares no cargan: el estado vacío con «Ver negocios de …».
-- [ ] Portada, «Los mejor calificados»: dos filas separadas, «Profesionales mejor calificados» (solo profesionales, hasta 10) y debajo «Negocios mejor calificados» (solo negocios, hasta 10); cada una con sus flechas en computadora y deslizable en el teléfono; sin «Ver todos». Si una fila no tiene suficientes (menos de 4), solo se ve la otra.
 - [ ] Sin cambios (ya separados): «Profesionales similares» del perfil, «Similares» de un negocio, sugerencias del buscador (servicios y secciones como términos, no fichas), «Mis listas» (solo lugares), asistente (una herramienta por pregunta).
 - [ ] Mapa de resultados (Yelp): los pines de profesionales/servicios llevan la marca de ContrataCR (la «C», blanca sobre el círculo azul; al seleccionar, azul sobre blanco con el aro); los pines de negocios siguen con su número de la lista. La tarjeta del profesional sigue numerada.
 - [ ] Cada tipo de búsqueda tiene su pantalla: profesionales → sus chips (Atiende ahora, modalidad, idioma…) y «Cotizar»/contacto en la tarjeta; sección de negocios → chips de lugares (Abierto ahora, precio) y «Cómo llegar»/WhatsApp/Llamar. Un texto que no es una sección (incluido el nombre de un negocio) busca profesionales.
@@ -3097,13 +3096,13 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] «Abierto ahora» / «Cerrado» de las tarjetas y del mapa es el de este momento, también en la primera visita después de horas; con el filtro «Abierto ahora» la lista no viene de una copia vieja.
 - [ ] Un negocio retirado no queda en la lista después de recargar.
 - [ ] `/profesionales/peluqueria-canina`: el bloque «Negocios» sale siempre que haya negocios. Si la lectura falla o pasa de 6 s, dice «No pudimos cargar los negocios.» con «Reintentar» (vuelve a cargar la página); nunca desaparece sin aviso. Un servicio sin negocios relacionados: no hay bloque.
-- [ ] Mismo mensaje en `/zona/<provincia>`, en una sección (`/farmacias`) y en la búsqueda de una sección cuando los negocios no cargan pero sí hay profesionales. En inglés: «We couldn't load the businesses.» / «Retry».
+- [ ] Mismo mensaje en la búsqueda por provincia, en una sección (`/farmacias`) y en la búsqueda de una sección cuando los negocios no cargan pero sí hay profesionales. En inglés: «We couldn't load the businesses.» / «Retry».
 - Pruebas: `tests/e2e/businesses-block-rules.spec.ts` (falla, tarde, cero verdadero) y `tests/e2e/edge-page-cache-rules.spec.ts` (última copia buena; una falla nunca se guarda).
 
 - 2026-12-22 Cargador de negocios: `--concurrency` (máx. 8) sube varios negocios a la vez y `--offset` deja libres los que lleva otra corrida (con su propio `--state`). Al detenerlo termina el lote y guarda su avance. Revisar: sin negocios repetidos, fotos que abren y que una segunda corrida no duplique nada.
 
 ## 2026-12-22 · Búsqueda y mapas (ronda de QA del equipo)
-- [ ] `/zona/san-jose` en el teléfono: la página no se mueve hacia los lados y los servicios de cada tarjeta se leen completos (la "g" y la "p" ya no salen cortadas). El "+4" se toca con facilidad.
+- [ ] `/profesionales/todos/san-jose` en el teléfono: la página no se mueve hacia los lados y los servicios de cada tarjeta se leen completos (la "g" y la "p" ya no salen cortadas). El "+4" se toca con facilidad.
 - [ ] Lista de negocios en el teléfono, con sesión iniciada: el marcador de una tarjeta abre "Guardar en una lista" visible abajo de la pantalla; se cierra con la X, tocando afuera o con Escape. En computadora sale centrado.
 - [ ] Tarjetas de una lista: los datos de la sesión se piden una sola vez por carga, no repetidos por cada tarjeta (pestaña Red del navegador).
 - [ ] Filtros de negocios y de la búsqueda: al abrir la hoja, el foco entra en ella, Escape la cierra y el foco vuelve al botón. Un lector de pantalla anuncia los filtros que son enlaces como "actual".
@@ -3125,7 +3124,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F5 · Ficha en iPhone, con el mapa detrás de la barra de abajo: el círculo de ampliar queda debajo de la barra, no encima de "Llamar".
 - [ ] F6 · `/marca/maxi-pali` sin sesión, en teléfono: el texto del botón de reclamar va centrado y no toca los bordes.
 - [ ] F7 · Página de marca: si alguna sucursal tiene logo, el encabezado lo muestra (también con una provincia elegida); si ninguna, el ícono de la sección.
-- [ ] F8 · `/zona/san-jose`, Redes Bahía y MNB Salón: las iniciales no se ven a través del logo; si la foto no carga, sí salen las iniciales.
+- [ ] F8 · `/profesionales/todos/san-jose`, Redes Bahía y MNB Salón: las iniciales no se ven a través del logo; si la foto no carga, sí salen las iniciales.
 - [ ] F9 · Importador: un logo blanco con fondo transparente se guarda sobre azul marino; uno que no se distingue no se guarda (queda el monograma). Los ya cargados hay que volver a importarlos.
 - [ ] F17 · Perfil profesional en teléfono, red lenta: "Volver a resultados" sale una sola vez (en la barra) y la ficha no salta. En la vista previa y en computadora, igual que antes.
 - [ ] F19 · Al tocar un resultado (negocio o profesional), toda la tarjeta se pone celeste hasta que abre la ficha.
@@ -3174,7 +3173,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F51 · En inglés, un lector de pantalla oye en inglés: fotos de una promoción, flechas de las filas, mostrar contraseña, país del teléfono, cerrar un filtro o un aviso, y "N selected". El campo de teléfono en inglés también muestra los países en inglés.
 - [ ] F71 · `sitemap.xml` (solo producción): sin `/profesionales` a secas; con cada servicio y servicio + provincia que tenga 3 o más profesionales, en los dos idiomas.
 - [ ] F75 · El HTML de `/en/profesionales`, `/en/profesionales/electricidad` y los perfiles en inglés llega con `lang="en"`. Prueba: `shared-link-language.spec.ts`.
-- [ ] F77 · Términos, Privacidad, Verificación de identidad y `/zona/<provincia>` (también con `?canton=`) llevan canonical, hreflang y su propio título al compartir. El texto legal no cambió.
+- [ ] F77 · Términos, Privacidad, Verificación de identidad llevan canonical, hreflang y su propio título al compartir. El texto legal no cambió.
 - [ ] F10 · Buscador de la barra en computadora a 1280 px: "Buscar promoción", "Buscar solicitud" y "Buscar empleo" se leen completos (reemplaza a "¿Qué promoción busca?", "¿Qué solicitud busca?" y "¿Qué empleo busca?", también en el teléfono).
 - [ ] F35 · La barra azul de carga no sale al abrir el buscador con la lupa de la barra de abajo ni con el primer toque a un pin en el teléfono; sí sale al abrir la tarjeta del pin y con cualquier enlace que cambia de pantalla. Prueba: `tap-feedback.spec.ts`.
 - [ ] F62 · Asistente: después de "Busco un plomero en Limón", un mensaje sin sentido ("asdkjh qwe") pide una aclaración y no repite la lista; "en Heredia" sí sigue la búsqueda.

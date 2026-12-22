@@ -104,16 +104,17 @@ export async function HomeBestRated() {
   // Owner 2026-12-21 (later): professionals and businesses never in one list: two rows, professionals first.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      {rows.pros.length > 0 && <BestRatedRow kind="pros" title={t("prosTitle")} items={rows.pros} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
-      {rows.places.length > 0 && <BestRatedRow kind="places" title={t("placesTitle")} items={rows.places} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
+      {rows.pros.length > 0 && <BestRatedRow kind="pros" heading={t("title")} title={rows.places.length > 0 ? t("prosLabel") : undefined} items={rows.pros} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
+      {rows.places.length > 0 && <BestRatedRow kind="places" heading={rows.pros.length > 0 ? undefined : t("title")} title={rows.pros.length > 0 ? t("placesLabel") : undefined} items={rows.places} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
     </section>
   );
 }
 
-function BestRatedRow({ kind, title, items, reviewLabel, prevLabel, nextLabel }: { kind: "pros" | "places"; title: string; items: Item[]; reviewLabel: (count: number) => string; prevLabel: string; nextLabel: string }) {
+/** One title for the section, «Los mejor calificados» (owner 2026-12-22); with both rows, each says what it lists. */
+function BestRatedRow({ kind, heading, title, items, reviewLabel, prevLabel, nextLabel }: { kind: "pros" | "places"; heading?: string; title?: string; items: Item[]; reviewLabel: (count: number) => string; prevLabel: string; nextLabel: string }) {
   return (
     <div data-home-best-rated-row={kind} className={kind === "places" ? "mt-6" : undefined}>
-      <ScrollRow center title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{title}</h2>} prevLabel={prevLabel} nextLabel={nextLabel}>
+      <ScrollRow center title={<div className="pr-24 text-left">{heading && <h2 data-b3 className="text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{heading}</h2>}{title && <h3 data-b3 className="mt-0.5 text-[16px] font-bold text-[#526277] sm:text-lg">{title}</h3>}</div>} prevLabel={prevLabel} nextLabel={nextLabel}>
         {items.slice(0, MAX_ITEMS).map((i, n) => (
           <li key={i.key} {...(n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className="w-[72%] max-w-[260px] shrink-0 snap-start">
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}

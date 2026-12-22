@@ -433,9 +433,6 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
   { id: "organizaciones-religiosas", y: "Religious Organizations", es: "Organizaciones religiosas", en: "Religious organizations", children: [] },
 ];
 
-/** Headings of the first row of the home; «Más» opens the rest in place. */
-export const HOME_FIRST_HEADINGS = 11;
-
 /** Short lists over the headings in «Más categorías», like Yelp's «More Categories» (owner's screenshots, 2026-12-22): rows
  * of the tree by key, in this order («Popular» = the three services most searched on ContrataCR, the head of DEMANDA_DE_SERVICIOS, not Yelp's). A row that is off (its section is closed) is left out. */
 export const CATEGORY_SHORTCUTS: readonly { id: string; es: string; en: string; rows: readonly string[] }[] = [

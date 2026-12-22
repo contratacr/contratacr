@@ -7,6 +7,8 @@ import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
+import {zonePlaces} from '@/lib/directory/near-places';
+import {PROVINCES} from '@/lib/data/cr-geography';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
 import {mergedRowOfService} from '@/lib/directory/group-tree';
 import {getTranslations} from 'next-intl/server';
@@ -76,36 +78,22 @@ export async function loadCategoryBusinessMix(categoryId:string,groupId:string|u
 }
 
 /**
- * «Ver todo en {provincia}» (owner 2026-12-10): a province with no service picked lists professionals AND businesses.
- * The best-rated places of a few everyday sections in that province, interleaved, like the service mix above. Null: none
- * there. `failed`: nothing to show and some read failed or was late.
+ * «Ver todo en {provincia}» and its cantons (owner 2026-12-22: the ordinary search, no page of its own): a zone without a
+ * service lists its professionals and then this block with a few businesses of everyday kinds. Null: none there.
  */
 const ZONE_SECTIONS=['restaurantes','farmacias','supermercados','cafes','talleres','belleza'] as const;
 export async function loadZoneBusinessMix(sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
+ const province=PROVINCES.find(p=>p.id===location.provinceId);
+ if(!province)return null;
+ const canton=location.cantonId?province.cantons.find(c=>c.id===location.cantonId):undefined;
+ const ids=ZONE_SECTIONS.filter(s=>sections.includes(s)).flatMap(s=>PLACE_SECTIONS.find(p=>p.section===s)?.id??[]);
  const work=(async()=>{
-  const picked=ZONE_SECTIONS.filter(s=>sections.includes(s));
-  let missing=0;
-  const pages=await Promise.all(picked.map(async section=>{
-   const base=directorySectionHref(section,'',location);
-   const params=new URLSearchParams(base.split('?')[1]??'');
-   params.set('vertical',section);params.set('limit','3');params.set('sort','best_rated');
-   // The list only (no facets), edge-cached 10 min: the full section search of six sections did not fit the time limit,
-   // so the businesses showed up one visit and not the next (owner 2026-12-10).
-   const {parsed}=parseSectionParams(params);
-   if(!parsed.ok)return [];
-   const r=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:null,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
-    p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:null,p_limit:3},{freshSeconds:600});
-   if(r.error||!r.data){missing++;return [];}
-   return (r.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,3);
-  }).map(p=>orLate(p.catch(()=>{missing++;return [] as PlaceSearchItem[];}),()=>{missing++;return [];},DIRECTORY_READ_DEADLINE_MS,behind)));
-  const items:PlaceSearchItem[]=[];
-  for(let r=0;r<3;r++)for(const list of pages){const it=list[r];if(it&&items.length<SHOWN*2)items.push(it);}
-  if(!items.length)return missing?failedMix('zona',''):null;
+  const items=(await zonePlaces(ids,{province:province.name,canton:canton?.name})).slice(0,SHOWN);
+  if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
-  return {section:'zona',label:(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel'),href:'',total:items.length,items,extras};
+  return {section:'zona',label:canton?`${canton.name}, ${province.name}`:province.name,href:'',total:items.length,items,extras};
  })();
- // The lists have their own limit above; this one is for the cards' extras after them.
- return orLate(work.catch(()=>failedMix('zona','')),()=>failedMix('zona',''),DIRECTORY_READ_DEADLINE_MS+2_000,behind);
+ return orLate(work.catch(()=>failedMix('zona',province.name)),()=>failedMix('zona',province.name),DIRECTORY_READ_DEADLINE_MS,behind);
 }
 
 /**

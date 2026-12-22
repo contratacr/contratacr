@@ -3169,13 +3169,7 @@
       "kindCompanies": "Negocios",
       "companiesIn": "Negocios en {province}",
       "viewCompaniesAll": "Ver todas las categorías",
-      "prosCount": "{count, plural, one {# profesional} other {# profesionales}}",
-      "pageTitle": "Todo en {province}",
-      "pageDesc": "Profesionales y negocios de {province}: compare perfiles, horarios y reseñas, y contacte directamente.",
-      "prosIn": "Profesionales en {province}",
-      "viewAllPros": "Ver todos los profesionales",
-      "viewAllCompanies": "Ver todos los negocios por categoría",
-      "noProsYetIn": "Todavía no hay profesionales en {province}."
+      "prosCount": "{count, plural, one {# profesional} other {# profesionales}}"
     },
     "howItWorks": {
       "eyebrow": "Cómo funciona",
@@ -3238,8 +3232,8 @@
     },
     "bestRated": {
       "title": "Los mejor calificados",
-      "prosTitle": "Profesionales mejor calificados",
-      "placesTitle": "Negocios mejor calificados",
+      "prosLabel": "Profesionales",
+      "placesLabel": "Negocios",
       "review": "reseña",
       "reviews": "reseñas",
       "seeMore": "Ver más"
