@@ -93880,19 +93880,23 @@
       "file": "tests/e2e/admin-mfa-guard.spec.ts",
       "cases": [
         {
-          "line": 22,
+          "line": 24,
           "title": "`server admin guard rejects ${name}`"
         },
         {
-          "line": 24,
+          "line": 26,
           "title": "\"server admin guard accepts only a live administrator with verified session MFA\""
         },
         {
-          "line": 26,
+          "line": 28,
+          "title": "\"a slow session check is asked again only with a session cookie, and never admits an account without a session\""
+        },
+        {
+          "line": 36,
           "title": "\"opening the panel again does not expire the session second factor after 15 minutes\""
         },
         {
-          "line": 28,
+          "line": 38,
           "title": "\"password checks isolate their temporary session and never downgrade the current AAL2 session\""
         }
       ]

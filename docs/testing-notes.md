@@ -78,6 +78,10 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] El título de cada grupo sale en UNA línea en 320 y 390 px, sin chocar con la flecha ni con «Ver todo».
 - [ ] Al buscar dentro de Categorías, cada resultado lleva el ícono con círculo celeste, igual que las listas.
 
+## Panel de administración: lista de usuarios y sesión (2026-12-22)
+- [ ] La lista de usuarios no relee todas las cuentas de acceso con cada letra del buscador (se guarda 2 minutos). El rótulo «registro incompleto» puede tardar hasta 2 minutos en actualizarse.
+- [ ] Una comprobación de sesión lenta ya no manda al inicio de sesión: se vuelve a preguntar una vez. Los permisos no cambian (admin-mfa-guard.spec.ts).
+
 ## Mi panel inmediato, pasos del perfil y flechas (2026-12-22)
 - [ ] Tocar el nombre en el menú abre Mi panel al instante con nombre, foto y filas; solo la franja «Le faltan N pasos» puede llegar después. Nada cambia de lugar. Un profesional nunca ve «Ofrecer mis servicios», ni un instante.
 - [ ] Complete su perfil: esenciales = foto, servicios, ubicación, contacto, información del servicio (una sola ventana: descripción, precio, desde cuándo), descripción, fotos de trabajos, reseñas. Opcionales = verificación, horario, imagen del servicio, enlaces, credencial, formación. Quitado: idiomas y los tres pasos sueltos del servicio.

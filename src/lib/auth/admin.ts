@@ -2,6 +2,7 @@ import { hasAdminSessionMfa } from "./admin-mfa-policy";
 import { cache } from "react";
 import { getLocale } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +22,11 @@ export type AdminUser = {
 export const getAdminAccess = cache(async (): Promise<{ authenticated: boolean; admin: AdminUser | null; mfaRequired: boolean; enrolled: boolean }> => {
   const supabase = await createClient();
   // Never throw on a stale/invalid session — treat it as logged-out.
-  const user = await safeGetUser(supabase);
+  let user = await safeGetUser(supabase);
+  // A slow answer looks the same as a closed session and sent a signed-in administrator to the sign-in screen (2026-12-22).
+  // With a session cookie present, ask once more, with more time, before saying there is no session. It grants nothing: the
+  // account, its role and its second step are verified below as always.
+  if (!user && (await cookies()).getAll().some((c) => /^sb-.+-auth-token/.test(c.name) && c.value)) user = await safeGetUser(supabase, 12_000);
   if (!user) return { authenticated: false, admin: null, mfaRequired: false, enrolled: false };
 
   const admin = createAdminClient();

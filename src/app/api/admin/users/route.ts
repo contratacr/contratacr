@@ -6,6 +6,9 @@ import { getIdentityAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanId } from "@/lib/cedula";
 
+/** Kept two minutes per server instance; only account ids, used to label rows of this administrator-only list. */
+let incompleteSignups: { at: number; ids: Set<string> } | null = null;
+
 type ListedProfile = {
   id: string;
   full_name: string | null;
@@ -36,11 +39,15 @@ export async function GET(req: Request) {
   const mode = url.searchParams.get("mode");
 
   async function getIncompleteProfessionalSignupIds() {
+    // Reading every sign-in account is the slow part of the list and ran again on each letter typed in the search.
+    if (incompleteSignups && Date.now() - incompleteSignups.at < 120_000) return incompleteSignups.ids;
     const ids = new Set<string>();
+    let complete = true;
     for (let page = 1; ; page += 1) {
       const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
       if (error) {
         console.error("[admin/users] auth list error:", error);
+        complete = false;
         break;
       }
       const users = data.users ?? [];
@@ -52,6 +59,7 @@ export async function GET(req: Request) {
       }
       if (users.length < 1000) break;
     }
+    if (complete) incompleteSignups = { at: Date.now(), ids };
     return ids;
   }
 
@@ -71,6 +79,8 @@ export async function GET(req: Request) {
     const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
     const pageSize = Math.min(100, Math.max(10, Number(url.searchParams.get("pageSize") ?? "25") || 25));
 
+    // Both reads at the same time, not one after the other.
+    const incompletePromise = getIncompleteProfessionalSignupIds().catch(() => new Set<string>());
     const allProfiles: ListedProfile[] = [];
     const batchSize = 1000;
     for (let from = 0; ; from += batchSize) {
@@ -87,7 +97,7 @@ export async function GET(req: Request) {
       if ((data ?? []).length < batchSize) break;
     }
 
-    const incompleteIds = await getIncompleteProfessionalSignupIds();
+    const incompleteIds = await incompletePromise;
     const rows = allProfiles.map((profile) => {
       const pro = firstProfessional(profile) as { id?: string; verification_status?: string | null; is_banned?: boolean | null; business_name?: string | null } | undefined;
       const isPro = !!pro?.id;
