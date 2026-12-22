@@ -3,12 +3,12 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1587,
-    "controls": 7097,
+    "controls": 7095,
     "pages": 161,
     "handlers": 479,
     "components": 866,
     "hooks": 31,
-    "specs": 719
+    "specs": 720
   },
   "dashboardTabs": [
     "pro_tools",
@@ -33319,7 +33319,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 301,
+          "line": 296,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33327,7 +33327,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 310,
+          "line": 305,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33335,7 +33335,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 311,
+          "line": 306,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33343,7 +33343,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 312,
+          "line": 307,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -34842,32 +34842,15 @@
       "priority": "P1"
     },
     {
-      "file": "src/components/directory/section-accounts.tsx",
+      "file": "src/components/directory/section-account-card.tsx",
       "kind": "Componente",
       "group": "Cuenta y privacidad",
       "route": null,
       "exports": [
-        "SectionAccounts"
+        "SectionAccountCard"
       ],
       "methods": [],
-      "controls": [
-        {
-          "line": 37,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{`/profesionales/${a.slug}`}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 57,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{rutaDeBusqueda({ categoria: s.id, ...place })}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        }
-      ],
+      "controls": [],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/account-lifecycle.spec.ts",
@@ -105503,6 +105486,23 @@
         {
           "line": 27,
           "title": "\"different multi-word names stay apart\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/section-list-unit.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "\"reviewed, then owned, then the rest; the places keep their order\""
+        },
+        {
+          "line": 13,
+          "title": "\"another order leaves the places as asked and closes with the accounts\""
+        },
+        {
+          "line": 16,
+          "title": "\"nobody is lost when one side is empty\""
         }
       ]
     },

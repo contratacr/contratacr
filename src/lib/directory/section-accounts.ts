@@ -22,8 +22,8 @@ const KNOWN = new Set(["province", "canton", "kind", "cuisine", "soda", "sort", 
 /**
  * Accounts that ARE this section's kind of business but registered with a professional profile (LEGACY_BUSINESS_CATEGORIES,
  * main category only, as the migration to places), plus the professionals of the services merged into this category
- * (category-tree.ts `services`: mechanics in Talleres mecánicos), whoever offers them. The section page shows them in a
- * block of their own (owner 2026-12-21: never one list with the places, never dropped). Accounts already turned into a
+ * (category-tree.ts `services`: mechanics in Talleres mecánicos), whoever offers them. The section page shows them in the
+ * one list of the category (section-list.ts, owner 2026-12-22). Accounts already turned into a
  * place are left out: the place is their page.
  */
 export async function loadSectionAccounts(section: string, values: Record<string, string | undefined>): Promise<ProfessionalCardData[]> {
@@ -56,10 +56,10 @@ export async function loadSectionAccounts(section: string, values: Record<string
 
 /** Minus the accounts that already are one of the places listed on the page (same phone, or same name and canton) and the
  * ones this person blocked. The session is read only when there is something to show. */
-export async function accountsNotListed(accounts: readonly ProfessionalCardData[], places: readonly PlaceSearchItem[]): Promise<ProfessionalCardData[]> {
+export async function accountsNotListed(accounts: readonly ProfessionalCardData[], places: readonly PlaceSearchItem[]): Promise<{ accounts: ProfessionalCardData[]; viewerId?: string }> {
   const own = withoutDuplicatePros(accounts, places);
-  if (!own.length) return [];
+  if (!own.length) return { accounts: [] };
   const viewer = await createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
   const blocked = await perfilesBloqueadosPor(viewer?.id).catch(() => new Set<string>());
-  return own.filter((p) => !p.profileId || !blocked.has(p.profileId));
+  return { accounts: own.filter((p) => !p.profileId || !blocked.has(p.profileId)), viewerId: viewer?.id };
 }

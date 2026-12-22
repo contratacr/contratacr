@@ -8,11 +8,7 @@
     "vehiclesTitle": "Vehículos",
     "requestVehicleTitle": "Solicitud sobre este vehículo",
     "requestPropertyTitle": "Solicitud sobre este inmueble",
-    "professionalsLabel": "Profesionales",
-    "seeAllProfessionals": "Ver los {count} de {service}",
-    "businessesLabel": "Negocios",
-    "categoryIn": "{category} en {place}",
-    "noBusinessesYet": "No encontramos negocios de esta categoría."
+    "businessesLabel": "Negocios"
   },
   "moderation": {
     "reportReview": "Reportar reseña",

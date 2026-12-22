@@ -19,8 +19,8 @@ import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
 import {placeViewLabel,servicesOfView,treeSubcategories} from '@/lib/directory/group-tree';
 import {accountsNotListed} from '@/lib/directory/section-accounts';
-import {getTranslations} from 'next-intl/server';
-import {SectionAccounts} from './section-accounts';
+import {SectionAccountCard} from './section-account-card';
+import {sectionList} from '@/lib/directory/section-list';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
@@ -205,7 +205,18 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const sub=activeSubcategory(section,values),view=sub??(opticasOnly?null:placeViewLabel(section,values)),subTitle=view?(en?view.en:view.es):null;
  const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Coffee shops'):null):null;
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
- const total=facets?.total??null,where=values.canton??values.province;
+ const items=page.ok?page.result.items:[];
+ const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
+ const listed=items.flatMap(it=>it.kind==='place'?[it]:[]);
+ // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
+ // The accounts of this kind of business with a professional profile: section-accounts.ts.
+ const gone=new Set<string>();
+ const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
+ const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
+ const {accounts,viewerId}=await accountsNotListed(allAccounts,places),services=servicesOfView(section,values);
+ // One list, one numbering (section-list.ts, owner 2026-12-22): never a block of its own above the results.
+ const entries=sectionList(places,accounts,rated&&sort==='best_rated'),rankOf=new Map(entries.flatMap((e,n)=>e.kind==='place'?[[e.place.slug,n+1] as const]:[]));
+ const total=facets?.total==null?null:facets.total+accounts.length,where=values.canton??values.province;
  // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
  const area=parseBbox(values.bbox);
  const widenedKm=page.ok?page.widenedKm:undefined;
@@ -216,23 +227,10 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','coffee shop','coffee shops'):kindNoun('bar','bares','bar','bars'))
   :opticasOnly?kindNoun('óptica','ópticas','optician','opticians')
   :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
- const dirT=await getTranslations({locale,namespace:'directoryRoutes'});
- const headline=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
+ const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
   :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
- const items=page.ok?page.result.items:[];
- const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
- const listed=items.flatMap(it=>it.kind==='place'?[it]:[]);
- // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
- // The accounts of this kind of business with a professional profile: section-accounts.ts.
- const gone=new Set<string>();
- const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
- const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
- const accounts=await accountsNotListed(allAccounts,places),services=servicesOfView(section,values);
- // Both blocks on the page (one category per intent, owner 2026-12-22). With professionals but no place yet, «0 resultados»
- // over a list of people is wrong: the heading names the category and the place, and «Negocios» says it has none.
- const bothBlocks=accounts.length>0&&services.length>0,onlyPeople=bothBlocks&&total===0;
- const count=onlyPeople&&!widenedKm?dirT('categoryIn',{category:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],place:where??'Costa Rica'}):headline;
- const points=placeMapPoints(places,locale,1,true,sub,extras);
+ // The pins carry the number of their card.
+ const points=placeMapPoints(places,locale,1,true,sub,extras).map(p=>({...p,rank:rankOf.get(p.id)??p.rank}));
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the phone filters sheet (the desktop chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:section==='tiendas'?t('Tipo de tienda','Type of store'):t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
@@ -287,14 +285,11 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   <main id="contenido" className="flex-1 bg-white">
    <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8 lg:pb-0 lg:pt-0">
     <SearchResultsLayout movimiento="seccion" locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
-     limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={items.length===0}
+     limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={entries.length===0}
      // Phones: only «Filtros» (owner 2026-12-11: no filters outside Filtros, so no «Abierto ahora» chip over the map).
      sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
-      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]} services={services} place={{provincia:values.province,canton:values.canton}}/>
-      {/* Two titled blocks, never one mixed list (owner 2026-12-21). */}
-      {bothBlocks&&<h2 data-section-businesses className="pb-1 pt-3 text-[16px] font-extrabold leading-snug text-[#162543] lg:pt-1">{dirT('businessesLabel')}</h2>}
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}
@@ -303,9 +298,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
        {t(`No encontramos "${values.product}" en el catálogo de precios. Pruebe con otro nombre o con el código de barras.`,`We did not find "${values.product}" in the price catalog. Try another name or the barcode.`)}</p>}
       {!page.ok
        ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed what="businesses"/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
-       :items.length===0
+       :entries.length===0
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
-          <p className="text-base font-bold">{onlyPeople?dirT('noBusinessesYet'):t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
+          <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
           {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
           {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}
@@ -314,13 +309,15 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
          <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
-          {places.map((item,n)=><Fragment key={item.key}>
-           <li className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>
+          {entries.map((e,n)=><Fragment key={e.kind==='place'?e.place.key:e.account.id}>
+           <li className="ccr-search-card-slot min-w-0" data-section-account={e.kind==='account'?e.account.slug:undefined}>{e.kind==='place'?<PlaceCard item={e.place} locale={locale} rank={n+1} extra={extras[e.place.slug]??null}/>
+            // The trade this list is about, not the person's main one («Plomería» read wrong under Llanteras).
+            :<SectionAccountCard account={e.account} rank={n+1} activeCategory={services.find(id=>(e.account.professions??[]).includes(id))} viewerProfileId={viewerId}/>}</li>
            {/* «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list (owner 2026-12-09; computers too since 2026-12-11). */}
-           {n===Math.min(5,places.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
+           {n===Math.min(5,entries.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
           </Fragment>)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
-          <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={places.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
+          <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={entries.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
          </ol>}
      </div>
     </SearchResultsLayout>
