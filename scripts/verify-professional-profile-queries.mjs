@@ -22,10 +22,12 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
   let revision = "test";
   const metadata = { portfolio_items: [{ url: 'https://assets.example/work.jpg' }], allow_phone_call: true, coverage_country: true, certifications: [{ name: 'Certification' }], call_phone: '88888888', social_links: { instagram: 'https://instagram.com/example' } };
   const row = { id: 'pro', slug: 'example', profile_id: 'owner', profiles: { full_name: 'Example' }, professions: ['plomeria'], reviews: [], services: [], portfolio_urls: [] };
-  function from(table) {
+  // Contact columns are read by the server client only (migration 781).
+  const CONTACT = /\b(whatsapp|call_phone|contact_email)\b/;
+  function from(table, client = 'browser') {
     let columns = '';
     const builder = {
-      select(value) { columns = value; queries.push({ table, columns }); return builder; },
+      select(value) { columns = value; if (client !== 'server') assert.doesNotMatch(value, CONTACT); queries.push({ table, columns }); return builder; },
       eq() { return builder; },
       async maybeSingle() {
         if (columns === 'is_banned') return { data: { is_banned: banned } };
@@ -60,7 +62,8 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/edge-cache/clean-cache') return { cleanCache: memo };
       if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
-      if (name === '@/lib/supabase/admin') return {};
+      if (name === '@/lib/supabase/admin') return { createAdminClient: () => ({ from: table => from(table, 'server') }) };
+      if (name === '@/lib/supabase/get-user') return { safeGetUser: async () => signedIn ? { id: 'viewer' } : null };
       if (name === '@/lib/data/categories') return { getCategoryLabel: id => id, supportsVideoConsultCategory: () => false };
       if (name === '@/lib/data/cr-geography') return { getProvinceById: id => ({ name: id }), PROVINCES: [] };
       if (name === '@/lib/pricing') return { deriveDisplayPricing: () => ({ type: 'quote' }) };
@@ -84,9 +87,9 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
 // show at once. Everything else comes from the cached public profile.
 const LIVE = ['professionals:is_banned', 'professional_cv_files:professional_id', 'professionals:cv_profile, certifications, workplaces'];
 const live = queries => queries.map(q => `${q.table}:${q.columns}`).filter(k => LIVE.includes(k)).sort();
-test('a cold anonymous profile uses five cached reads plus the live ones, preserves metadata and never probes protected email', async () => {
+test('a cold anonymous profile uses six cached reads plus the live ones, preserves metadata and never probes protected email', async () => {
   const s = setup(); const result = await s.api.getProfessionalBySlug('example');
-  assert.ok(result); assert.equal(s.queries.length, 5 + 2);
+  assert.ok(result); assert.equal(s.queries.length, 6 + 2);
   assert.deepEqual(live(s.queries), [...LIVE].sort());
   assert.equal(result.portfolioItems[0].url, s.metadata.portfolio_items[0].url);
   assert.equal(result.callPhone, s.metadata.call_phone); assert.equal(result.coverage.country, true);
