@@ -32,6 +32,8 @@ export function decide(r,ctx={}){
  if(!r||r.err||!r.sha||!r.w||!r.h||!Array.isArray(r.faces)||!r.labels||!r.text||typeof r.person!=='number')return no(PENDING);
  const L=k=>r.labels[k]??0,people=L('people'),face=faceSize(r),body=Math.max(0,...(r.bodies??[]).map(b=>b[3])),upper=Math.max(0,...(r.upper??[]).map(b=>b[3]));
  const t=r.text,v=new Set(t.vocab??[]);
+ // Without the second face pass nothing is accepted, but a reject for another reason below is already final.
+ const wait=needsFaces2(r,ctx)&&!Array.isArray(r.faces2),yes=()=>wait?no(PENDING):{ok:true};
  // 1 · minors
  if(L('baby')>=.05||L('child')>=.1||L('teen')>=.1||(L('child')>=.05&&people>=.4)||L('graduation')>=.2)return no('posible-menor');
  // 2 · schools, churches, clinics
@@ -41,10 +43,9 @@ export function decide(r,ctx={}){
  if(face>=.025)return no('cara-visible');
  if(people>=.3&&(body>=.36||upper>=.3||r.person>=.08))return no('persona-en-primer-plano');
  if(people>=.8&&r.person>=.05)return no('persona-en-primer-plano');
- if(ctx.kind==='logo')return {ok:true};// a logo is mostly text by nature
+ if(ctx.kind==='logo')return yes();// a logo is mostly text by nature
  // 3b · smaller faces, seen only by the pass over crops. A printed face with no people around (the KFC logo) stays.
- if(needsFaces2(r,ctx)){
-  if(!Array.isArray(r.faces2))return no(PENDING);
+ if(needsFaces2(r,ctx)&&!wait){
   if((ctx.school||ctx.private)&&r.faces2.length)return no('persona-en-lugar-sensible');
   const small=faceSize(r,r.faces2);
   if(small>=.06||(small>=.02&&people>=.1))return no('cara-visible');
@@ -63,5 +64,5 @@ export function decide(r,ctx={}){
  if(count(v,CHAT)>=3||(count(v,CHAT)>=2&&doc>=.2))return no('captura-de-pantalla');
  if(L('handwriting')>=.3&&doc>=.3&&t.price<4)return no('documento');
  if(doc>=.4&&t.chars>=180&&t.price<5)return no('documento');// a sheet of text that is not a price list
- return {ok:true};
+ return yes();
 }

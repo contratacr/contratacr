@@ -80,6 +80,7 @@ test('rules: the second face pass is required where there may be people, and fin
  const cook={labels:{people:.7},faces2:[[.27,.31,.03,.034,.8]]};
  assert.equal(why(cook),'cara-visible');
  assert.equal(why({...cook,faces2:undefined}),'no-se-pudo-revisar','not scanned twice = not accepted');
+ assert.equal(why({labels:{people:.05,document:.9},faces2:undefined,text:{chars:300,vocab:['saldo','monto']}}),'documento','another reason is final without that pass');
  assert.equal(why({faces2:undefined}),'ok','no sign of people: one pass is enough');
  assert.equal(why({labels:{people:.05},faces2:[[.1,.4,.05,.05,.9]]}),'ok','a face printed on a box, nobody around');
  assert.equal(why({faces2:undefined},{...shop,school:true}),'no-se-pudo-revisar');
