@@ -3012,3 +3012,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] /gasolineras: el precio nacional de combustibles es una tarjeta blanca compacta como las de la lista: «Diésel / Gasolina regular / Gasolina súper — ₡… / L», una línea pequeña «Regulado por ARESEP · igual en todo el país · desde el …». Sin «(RON 91)» ni número de resolución visible.
 
 - [ ] «+» de abajo como cliente: aparece «Empleo · Busque personal» (2x2 con Solicitud, Cotizar, Ofrecer servicios) y abre /empleos/publicar. En «Publicar solicitud», arriba solo una línea: «¿Busca contratar personal? Publique un empleo».
+
+- [ ] Promociones: ya no existe «Precio a consultar»; el precio actual es obligatorio (el anterior sigue opcional). La API rechaza una promoción sin precio («Ingrese el precio de la promoción.»). Al editar una promoción vieja sin precio, pide ponerlo.

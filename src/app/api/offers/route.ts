@@ -44,9 +44,10 @@ export async function POST(req: NextRequest) {
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const images = sanitizeOfferImages(Array.isArray(body.image_urls) ? body.image_urls.filter((value: unknown): value is string => typeof value === "string") : []);
-    // Sin precio = «a convenir». Antes era obligatorio y la gente ponía 1.
+    // 2026-12-21 (Isaac): price required again: «a convenir» doesn't say what the promotion is.
     const priceNow = integer(body.price_now, 1, MAX_MONEY_AMOUNT, true);
     const priceBefore = integer(body.price_before, 1, MAX_MONEY_AMOUNT, true);
+    if (priceNow == null) return NextResponse.json({ error: "Ingrese el precio de la promoción." }, { status: 400 });
     const quantity = integer(body.quantity_available, 1, MAX_OFFER_QUANTITY, true);
     const validUntil = body.valid_until == null ? null : typeof body.valid_until === "string" && ISO_DATE.test(body.valid_until) ? body.valid_until : undefined;
     const editingId = typeof body.id === "string" ? body.id : null;

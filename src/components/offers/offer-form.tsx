@@ -127,7 +127,7 @@ const OFFER_FORM_COPY = {
     serviceError: "Seleccione un servicio de ContrataCR de las sugerencias.",
     descriptionError: "Describa la promoción con al menos 20 caracteres.",
     imagesError: "Agregue al menos una imagen de la promoción.",
-    priceError: "Ingrese el precio o marque \"Precio a consultar\".",
+    priceError: "Ingrese el precio de la promoción.",
     previousPriceError: "El precio anterior debe ser mayor o igual al actual.",
     priceRangeError: (maximum: string) => `Ingrese un precio entre 1 y ${maximum}.`,
     previousPriceRangeError: (maximum: string) => `Ingrese un precio anterior de hasta ${maximum}.`,
@@ -325,7 +325,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
   const [currency, setCurrency] = useState<string>(initialOffer?.currency ?? "CRC");
   // «Precio a consultar»: sin número. Antes el precio era obligatorio con
   // mínimo 1 y la mitad de las promociones de producción decían «₡1».
-  const [sinPrecio, setSinPrecio] = useState<boolean>(Boolean(initialOffer && initialOffer.price_now == null));
+  const sinPrecio = false;
   const [priceUnit, setPriceUnit] = useState<string>(initialOffer?.price_unit ?? "total");
   const [validUntil, setValidUntil] = useState(initialOffer?.valid_until ?? "");
   // Sin fecha de cierre = "Hasta agotar existencias" (15-nov-2026). Es lo que
@@ -834,14 +834,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
           {!porPasos && <div className="my-6 border-t border-[#e5e7eb] pt-6"><h2 className="font-bold">{copy.priceAndValidity}</h2></div>}
           <div className={porPasos ? "contents" : "grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2"}>
             <GrupoDePaso activo={porPasos} paso={3} actual={paso} className={GRUPO}>
-            <FilaInterruptor
-              className="sm:col-span-2"
-              testId="promo-sin-precio"
-              titulo={copy.negotiable}
-              ayuda={copy.negotiableHelp}
-              checked={sinPrecio}
-              onChange={(valor) => { setSinPrecio(valor); setFieldErrors((current) => ({ ...current, price: undefined, priceBefore: undefined })); }}
-            />
+            {/* 2026-12-21 (Isaac): a promotion without a price doesn't say what the deal is; price is required again. */}
             {!sinPrecio && (<>
             <label className="text-sm font-medium text-[#374151]"><RequiredLabel>{copy.currentPrice}</RequiredLabel><input name="price_now" inputMode="numeric" maxLength={String(MAX_MONEY_AMOUNT).length} defaultValue={initialOffer?.price_now ?? ""} placeholder="25000" className={FIELD_CLASS} /><FieldError>{fieldErrors.price}</FieldError></label>
             <label className="text-sm font-medium text-[#374151]">{copy.previousPrice} <span className="font-normal text-[#68778d]">({copy.optional})</span><input name="price_before" inputMode="numeric" maxLength={String(MAX_MONEY_AMOUNT).length} defaultValue={initialOffer?.price_before ?? ""} placeholder="35000" className={FIELD_CLASS} /><FieldError>{fieldErrors.priceBefore}</FieldError></label>
