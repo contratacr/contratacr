@@ -7,7 +7,7 @@ import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable"
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
@@ -236,8 +236,9 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
 
   // C3 (/buscar only): when the results change after a filter or a page (resetKey), the first 6 rows rise 8 px and fade
   // in, 30 ms apart (reglas.md §8: 24–40 ms, at most 6). Never on the first paint of a visit, never on rows the infinite list appends later. The page
-  // remounts on each filter, so the previous key is remembered for a moment (valorPrevio).
-  useEffect(() => {
+  // remounts on each filter, so the previous key is remembered for a moment (valorPrevio). A layout effect: with a passive
+  // one the rows could paint whole for a frame, vanish and only then rise (a flash between two searches).
+  useLayoutEffect(() => {
     if (movimiento !== "busqueda" || !resetKey) return;
     if (valorPrevio("busqueda-filas", resetKey) !== undefined) {
       const filas = listRef.current?.querySelectorAll<HTMLElement>(".ccr-search-results-list > .ccr-search-card-slot");

@@ -3028,3 +3028,12 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Sin profesionales en la provincia: «Todavía no hay profesionales en …». Si los negocios no se pudieron leer (error o más de 6 s): «No pudimos cargar» y las píldoras de secciones siguen; nunca «no hay negocios». Con el directorio apagado no aparece la sección de negocios.
 - [ ] App: barra con «← Todo en San José»; la flecha vuelve a la portada. Textos completos (sin «…») a 360 px. Inglés: `/en/zona/san-jose` con «Everything in San José».
 - [ ] Dirección inválida (`/zona/xyz`) da 404.
+
+## 2026-12-21 · Búsqueda desde cualquier sección: un solo marco de carga, sin parpadeo
+- Causa medida (Playwright, iPhone 390 px, red lenta, test.contratacr.com): en 7 de 7 entradas desde otra sección (portada, Promociones, Empleos, Solicitudes, Servicios, /gasolineras, buscador de abajo) el esqueleto se apagaba ~180 ms justo al cambiar la dirección: `SearchPendingScreen` bajaba su marco y `buscar/loading.tsx` montaba OTRA copia que esperaba de nuevo su gracia de 180 ms (esqueleto → blanco → esqueleto → resultados). Ahora el marco del toque se queda encima mientras el de la ruta está en la página y baja en el mismo cuadro en que llegan los resultados (`src/components/search/search-pending-screen.tsx`). Entre dos búsquedas no hay marco de ruta: baja antes de pintar, igual que antes.
+- `search-results-layout.tsx`: la subida de las primeras filas al cambiar de búsqueda/filtro corre antes de pintar (antes podían verse enteras un cuadro, desaparecer y subir).
+- [ ] App iPhone, buscador de abajo (lupa) desde la portada: escribir «Plomería», elegir y buscar: la hoja se cierra sobre el marco gris (barra, mapa, hoja con tarjetas grises) y luego los resultados; las tarjetas grises nunca se apagan y vuelven.
+- [ ] Lo mismo desde Promociones, Empleos, Solicitudes, Servicios (Categorías), /gasolineras y una zona (/profesionales/todos/alajuela).
+- [ ] Servicios (Categorías) → tocar una categoría; portada → una categoría o un oficio: un solo marco gris continuo, nunca la lista tocada ni resultados anteriores.
+- [ ] Resultados de «Electricidad» → buscar «Plomería» desde la barra: nunca se ven las tarjetas de Electricidad después de elegir; las primeras filas nuevas suben una vez, sin destello previo.
+- [ ] Atrás desde los resultados: vuelve al instante sin marco gris (caché del router).

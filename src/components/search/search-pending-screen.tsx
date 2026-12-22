@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useSearchParams } from "next/navigation";
 import { NAVIGATING } from "@/components/layout/tap-feedback";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
@@ -25,6 +26,13 @@ const LIMITE_MS = 30_000;
  * So the destination's loading frame (the same SearchLoadingFrame as buscar/loading.tsx) goes up FROM THE TAP, over
  * everything, and comes down in the very render in which the router shows the new address (the new results or Next's
  * loading frame, which looks the same). Back and forward never show it: they come from the router's cache at once.
+ *
+ * ONE FRAME PER TRIP (owner 2026-12-21, iPhone): from any other screen the router first shows buscar/loading.tsx, a second
+ * copy of the same frame. Dropping this one in the render where the address changed mounted that copy fresh, and its
+ * skeleton waits its 180 ms grace again (ccr-delayed-loading): skeleton, blank, skeleton, results, measured on every
+ * section → search trip of the app. So after the address changes this frame stays up while the route's own loading frame
+ * is in the document, and comes down in the same frame the page replaces it (or at once when there is none: between two
+ * searches the router goes straight to the results).
  *
  * Triggers: a tap on a link to a search, and `withBar(href)` for a search started by code (search forms, the native
  * search sheet). The tap listener is on `window` in the bubble phase, after the app's own handlers: one that takes the tap
@@ -73,7 +81,7 @@ export function SearchPendingScreen() {
     };
   }, []);
 
-  const visible = desde !== null && desde === actual;
+  const visible = desde !== null;
   // The frame's own copy of the bar wrote the header height and its classes on <html>/<body> and clears them when it
   // goes. Between two searches the page's bar is the same one (it does not mount again), so it is asked to write them back.
   const habiaMarco = useRef(false);
@@ -81,12 +89,24 @@ export function SearchPendingScreen() {
     if (habiaMarco.current && !visible) window.dispatchEvent(new Event("resize"));
     habiaMarco.current = visible;
   }, [visible]);
+  // The router moved on: stay over buscar/loading.tsx until the page takes its place (see ONE FRAME PER TRIP). Layout
+  // effect and flushSync: the frame comes down before the browser paints the commit that removed the route's frame.
+  useLayoutEffect(() => {
+    if (desde === null || desde === actual) return;
+    const marcoDeRuta = () => Array.from(document.querySelectorAll("[data-search-loading]")).some((el) => !el.closest("[data-search-pending]"));
+    let vivo = true;
+    const bajar = () => { if (vivo && !marcoDeRuta()) flushSync(() => setDesde(null)); };
+    // Between two searches there is no route frame: down in a microtask, still before this commit is painted.
+    queueMicrotask(bajar);
+    const observador = new MutationObserver(bajar);
+    observador.observe(document.body, { childList: true, subtree: true });
+    return () => { vivo = false; observador.disconnect(); };
+  }, [desde, actual]);
   useEffect(() => {
     if (desde === null) return;
-    // Once the router moved on the frame is already gone (render above) and the trip is forgotten at once.
-    const id = window.setTimeout(() => setDesde(null), desde === actual ? LIMITE_MS : 0);
+    const id = window.setTimeout(() => setDesde(null), LIMITE_MS);
     return () => window.clearTimeout(id);
-  }, [desde, actual]);
+  }, [desde]);
 
   if (!visible) return null;
   // Over the old screen and its header (z 220) and under the search sheet (10050), which waits for the new address
