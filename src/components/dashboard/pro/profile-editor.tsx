@@ -25,7 +25,7 @@ import { type Workplace } from "@/components/maps/workplaces-picker";
 import { PROFILE_IMAGE_OPTIONS, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { createClient } from "@/lib/supabase/client";
 import { detectIdType } from "@/lib/cedula";
-import { Camera, X, ChevronRight, Lock, Globe, ArrowLeft } from "lucide-react";
+import { Image as ImageIcon, Camera, X, ChevronRight, Lock, Globe, ArrowLeft } from "lucide-react";
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
 import { SOCIAL_NETWORKS, cleanUsername, cleanWebsiteUrl, isValidUsername, isValidWebsiteUrl, type SocialNetwork } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
@@ -50,6 +50,8 @@ interface ProfileEditorProps {
   profileId: string;
   initial: ProData;
   onSaved?: () => void;
+  /** Opens the cover picker (Casos de éxito); absent where the profile has no cover. */
+  onChangeCover?: () => void;
   collapseOnSave?: boolean;
   /** A "Completa tu perfil" item the user clicked — opens the matching section
    *  and scrolls to the field. `focusKey` changes on every click so repeats fire. */
@@ -205,7 +207,7 @@ function seedZones(init: ProData): Workplace[] {
   return [...seededCountry, ...out];
 }
 
-export function ProfileEditor({ professionalId, profileId, initial, onSaved, collapseOnSave = true, focusField, focusKey, resetKey, extraSections = [] }: ProfileEditorProps) {
+export function ProfileEditor({ professionalId, profileId, initial, onSaved, onChangeCover, collapseOnSave = true, focusField, focusKey, resetKey, extraSections = [] }: ProfileEditorProps) {
   const locale = useLocale();
   const t = useTranslations("profileEditor");
   const initialProfile = Array.isArray(initial.profiles) ? initial.profiles[0] : initial.profiles;
@@ -959,6 +961,17 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
                 >
                   <X className="h-4 w-4" />
                   {locale === "en" ? "Remove photo" : "Quitar foto"}
+                </button>
+              )}
+              {onChangeCover && (
+                <button
+                  type="button"
+                  data-profile-change-cover
+                  onClick={onChangeCover}
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-2 text-xs font-semibold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] sm:gap-2 sm:px-3 sm:text-sm"
+                >
+                  <ImageIcon className="h-4 w-4 text-[#008fc3]" />
+                  {locale === "en" ? "Change cover" : "Cambiar portada"}
                 </button>
               )}
             </div>

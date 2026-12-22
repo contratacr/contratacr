@@ -1206,8 +1206,12 @@ body {
 
 .ccr-delayed-loading {
   opacity: 0;
-  animation: ccr-loading-reveal 140ms var(--ease-ccr) 180ms forwards;
+  animation: ccr-loading-reveal 140ms var(--ease-ccr) var(--ccr-espera-hueso, 180ms) forwards;
 }
+
+/* Searches (owner 2026-12-22): an answer takes 0.4-0.5 s, so at 180 ms the grey cards flashed on every tap. The title, the sheet
+   and «Filtros» are there from the tap; the grey cards are only the backup of a slow signal. */
+[data-search-loading], [data-search-pending] { --ccr-espera-hueso: 600ms; }
 
 .ccr-skeleton-shimmer {
   position: relative;

@@ -3267,3 +3267,5 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Promociones y Empleos: si la base de datos no responde un momento, salen las últimas publicaciones guardadas; y si aparece la pantalla de error, se recupera sola.
 - [ ] La flecha de una sección de Mi panel vuelve a la pantalla desde la que se abrió (por ejemplo, la solicitud donde se tocó «Preparar cotización»).
 - [ ] «Panel admin» está dentro de Mi panel y ya no en el menú de arriba.
+- [ ] En las búsquedas las fichas salen directo; las fichas grises de carga aparecen solo si la espera pasa de 0,6 segundos.
+- [ ] En Mi perfil, junto a la foto, «Cambiar portada» abre la selección de portada (la foto de sus casos de éxito que sale arriba en su perfil); la flecha vuelve a Mi perfil.

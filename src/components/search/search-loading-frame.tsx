@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/content-loading";
 // Before, pressing Enter left the old page frozen until the server had resolved the whole result. Now the real
 // header (the same LandingNavbar the page uses) and the page's own frame paint at once: headline bar, filters column,
 // result cards and map on computers; map and results sheet on phones. The skeleton only shows after the usual
-// 180 ms grace (ccr-delayed-loading), so a fast answer shows no skeleton at all. Same widths as search-results-layout
+// 600 ms grace (--ccr-espera-hueso) (ccr-delayed-loading), so a fast answer shows no skeleton at all. Same widths as search-results-layout
 // (sidebar 220/250, list column, map) so nothing jumps when the real page arrives.
 // Phones (owner 2026-12-22, «parpadeo y cambio de tamaño de los contenedores»): the same floating card, sheet height, count
 // row and card shape as the results (MarcoDelTelefono). It used to draw the home header, so four things moved at the end.

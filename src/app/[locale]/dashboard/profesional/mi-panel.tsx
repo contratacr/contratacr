@@ -1993,6 +1993,8 @@ export default function DashboardPage() {
       return;
     }
     if (!((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) && volverAlOrigenDelPanel()) return;
+    // The cover picker opened from «Mi perfil» goes back to it.
+    if (activeTab === "photos" && window.history.state?.ccrPantallaDelPanel) { window.history.back(); return; }
     // A business section goes up to its group's screen and a group's screen to the panel list (owner
     // 2026-12-12); when that screen is the one it was opened from, it is a step back in the history.
     // A business screen, even before the Pro access check answers (an early tap used to land on the panel list).
@@ -2519,6 +2521,7 @@ export default function DashboardPage() {
                             profileId={user.id}
                             initial={proForEditor ?? pro}
                             onSaved={() => handleSaved("section")}
+                            onChangeCover={directoryOn ? () => requestUnsavedAction(() => pushPantallaDelPanel(`${window.location.pathname}?tab=photos`)) : undefined}
                             collapseOnSave={!hasActiveCompletionFlow()}
                             focusField={profileFocus?.field ?? null}
                             focusKey={profileFocus?.key}

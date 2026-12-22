@@ -49,6 +49,11 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
   await expect(page.locator('[data-panel-admin]')).toHaveCount(0);
   await page.locator('[data-panel-edit-profile]').click();
   await expect.poll(()=>path(page)).toContain('tab=profile');
+  // «Cambiar portada» sits beside the photo and comes back to «Mi perfil».
+  const cover=page.locator('[data-profile-change-cover]').filter({visible:true});
+  if(!(await cover.isVisible().catch(()=>false)))await page.locator('#basic, [data-profile-section="basic"], button:has-text("Datos básicos")').filter({visible:true}).first().click();
+  await cover.click();await expect.poll(()=>path(page)).toContain('tab=photos');
+  await arrow.click();await expect.poll(()=>path(page)).toContain('tab=profile');
   // An admin finds the admin panel inside Mi panel, and no longer in the header menus.
   // Only the screen is checked: a real admin account asks for its second step first, and that stays. The browser is told the role.
   await page.route('**/rest/v1/rpc/get_my_profile**',async route=>{const r=await route.fetch();const body=await r.json();await route.fulfill({response:r,json:{...body,role:'admin'}});});

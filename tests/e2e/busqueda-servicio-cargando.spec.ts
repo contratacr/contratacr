@@ -13,8 +13,8 @@ test("service search loading frame on a phone: the sheet rests mid-screen with i
   await page.goto("/profesionales?q=electricista", { waitUntil: "load" });
   const marco = page.locator("[data-search-loading]");
   test.skip(!(await marco.count()), "The search answered before the first flush: no loading frame to measure");
-  // The skeleton reveals after its 180 ms grace (CSS animation, no JavaScript needed).
-  await page.waitForTimeout(600);
+  // The skeleton reveals after its 600 ms grace (CSS animation, no JavaScript needed).
+  await page.waitForTimeout(1000);
   const r = await page.evaluate(() => {
     const sheet = document.querySelector("[data-search-loading] .ccr-search-bottom-sheet")!.getBoundingClientRect();
     const cards = [...document.querySelectorAll("[data-search-loading] .ccr-search-bottom-sheet .ccr-skeleton-shimmer")]
