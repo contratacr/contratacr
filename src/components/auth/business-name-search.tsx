@@ -78,8 +78,10 @@ function Previa({ p, english, onClose, onNotMine }: { p: NegocioEncontrado; engl
             const doc = e.currentTarget.contentDocument;
             if (doc?.head) {
               const css = doc.createElement("style");
-              css.textContent = "body>*{pointer-events:none}.ccr-app-header,.ccr-navbar-spacer,.ccr-menu-fondo,.ccr-menu-completo,.ccr-aviso-cookies,footer,nav[data-testid],[data-similar-band],[data-place-mobile-bar],[data-place-actions-bar]{display:none!important}";
+              css.textContent = "body>*{pointer-events:none}.ccr-app-header,.ccr-native-bottom-nav,.ccr-barra-accion,.ccr-navbar-spacer,.ccr-menu-fondo,.ccr-menu-completo,.ccr-aviso-cookies,footer,nav[data-testid],[data-similar-band],[data-place-mobile-bar],[data-place-actions-bar],div:has(>[role=tablist]),[data-place-map-preview]{display:none!important}html{height:auto!important;overflow:auto!important}body{height:auto!important;max-height:none!important;overflow:visible!important}.sticky{position:static!important}main{position:static!important;height:auto!important;max-height:none!important;overflow:visible!important;margin-top:0!important}";
               doc.head.append(css);
+              // Inside the app the page scrolls in its own container, under its header: here it is a plain page of this window.
+              doc.documentElement.classList.remove("ccr-native-app", "ccr-native-bottom-nav-visible");
             }
             setReady(true);
           }}
