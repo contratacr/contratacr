@@ -12,6 +12,7 @@ import { DIRECTORY_READ_DEADLINE_MS } from "./read-deadline";
 import { withoutDuplicatePros } from "./section-merge";
 import type { PlaceSearchItem } from "./search-schemas";
 import { businessIdsForView } from "./service-business-sections";
+import { servicesOfView } from "./group-tree";
 import { normalizeText } from "./ranking";
 
 /** The filters this block understands. With any other one on (open now, a price, a text, the visible map…) the account's
@@ -20,13 +21,15 @@ const KNOWN = new Set(["province", "canton", "kind", "cuisine", "soda", "sort", 
 
 /**
  * Accounts that ARE this section's kind of business but registered with a professional profile (LEGACY_BUSINESS_CATEGORIES,
- * main category only, as the migration to places). No service division lists them, so the section page shows them in a
+ * main category only, as the migration to places), plus the professionals of the services merged into this category
+ * (category-tree.ts `services`: mechanics in Talleres mecánicos), whoever offers them. The section page shows them in a
  * block of their own (owner 2026-12-21: never one list with the places, never dropped). Accounts already turned into a
  * place are left out: the place is their page.
  */
 export async function loadSectionAccounts(section: string, values: Record<string, string | undefined>): Promise<ProfessionalCardData[]> {
   if (Object.entries(values).some(([k, v]) => !!v && !KNOWN.has(k))) return [];
-  const ids = businessIdsForView(section, values);
+  const business = businessIdsForView(section, values), services = servicesOfView(section, values);
+  const ids = [...business, ...services];
   if (!ids.length) return [];
   const province = values.province ? PROVINCES.find((p) => normalizeText(p.name) === normalizeText(values.province!)) ?? getProvinceBySlugOrId(values.province) : undefined;
   const canton = values.canton ? (province ? [province] : PROVINCES).flatMap((p) => p.cantons).find((c) => normalizeText(c.name) === normalizeText(values.canton!)) : undefined;
@@ -34,7 +37,9 @@ export async function loadSectionAccounts(section: string, values: Record<string
   if ((values.province && !province) || (values.canton && !canton)) return [];
   const read = (async () => {
     const pros = await searchProfessionals({ categoryIds: ids, provinceId: province?.id, cantonId: canton?.id, sortBy: "rating" });
-    const own = pros.filter((p) => ids.includes(canonicalServiceId(p.categoryId)) || ids.includes(p.categoryId));
+    const main = (p: ProfessionalCardData) => business.includes(canonicalServiceId(p.categoryId)) || business.includes(p.categoryId);
+    // A trade counts wherever the person lists it; a business type only as the main category.
+    const own = !services.length ? pros.filter(main) : pros.filter((p) => main(p) || (p.professions ?? []).some((id) => services.includes(id)));
     const linked = await confirmedLegacyLinks(own.map((p) => p.id));
     return own.filter((p) => !linked.has(p.id));
   })();

@@ -1,6 +1,8 @@
 import { MapPin, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
+import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { getCategoryLabel } from "@/lib/data/categories";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { nombreVisible } from "@/lib/display-name";
@@ -9,13 +11,21 @@ import { nombreVisible } from "@/lib/display-name";
  * «Restaurantes con perfil en ContrataCR» (owner 2026-12-21): the section's businesses that registered with a professional
  * profile, in a titled block of their own above the places. Above, because the list below never ends (it loads as the
  * person scrolls); one sliding row on phones, two columns on computers.
+ *
+ * With merged services (owner 2026-12-22, one category per intent: mechanics in «Talleres mecánicos») the block is
+ * «Profesionales» and the places below are titled «Negocios». The first SHOWN are here and the rest one tap away, in the
+ * list of each service.
  */
-export function SectionAccounts({ accounts, label, locale }: { accounts: readonly ProfessionalCardData[]; label: string; locale: string }) {
-  if (!accounts.length) return null;
+const SHOWN = 8;
+export async function SectionAccounts({ accounts: all, label, locale, services = [], place = {} }: { accounts: readonly ProfessionalCardData[]; label: string; locale: string; services?: readonly string[]; place?: { provincia?: string; canton?: string } }) {
+  if (!all.length) return null;
   const en = locale === "en";
+  const t = await getTranslations({ locale, namespace: "directoryRoutes" });
+  const accounts = services.length ? all.slice(0, SHOWN) : all;
+  const rest = all.length > accounts.length ? services.map((id) => ({ id, count: all.filter((a) => (a.professions ?? []).includes(id)).length })).filter((s) => s.count > 0) : [];
   return (
-    <section data-section-accounts={accounts.length} aria-labelledby="cuentas-de-la-seccion" className="-mx-4 border-b-4 border-[#f6f8fb] bg-white pb-4 pt-3 lg:mx-0 lg:border-b-0 lg:pb-2 lg:pt-0">
-      <h2 id="cuentas-de-la-seccion" className="px-4 text-[16px] font-extrabold leading-snug text-[#162543] lg:px-0">{en ? `${label} with a ContrataCR profile` : `${label} con perfil en ContrataCR`}</h2>
+    <section data-section-accounts={all.length} aria-labelledby="cuentas-de-la-seccion" className="-mx-4 border-b-4 border-[#f6f8fb] bg-white pb-4 pt-3 lg:mx-0 lg:border-b-0 lg:pb-2 lg:pt-0">
+      <h2 id="cuentas-de-la-seccion" className="px-4 text-[16px] font-extrabold leading-snug text-[#162543] lg:px-0">{services.length ? t("professionalsLabel") : en ? `${label} with a ContrataCR profile` : `${label} con perfil en ContrataCR`}</h2>
       <ul className="scrollbar-none mt-2.5 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto overscroll-x-contain px-4 pb-1 lg:grid lg:grid-cols-2 lg:overflow-visible lg:px-0">
         {accounts.map((a) => {
           const name = nombreVisible(a.fullName, a.businessName);
@@ -39,6 +49,15 @@ export function SectionAccounts({ accounts, label, locale }: { accounts: readonl
           );
         })}
       </ul>
+      {rest.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-x-5 px-4 lg:px-0">
+          {rest.map((s) => (
+            <Link key={s.id} href={rutaDeBusqueda({ categoria: s.id, ...place })} prefetch={false} data-section-accounts-all={s.id} className="inline-flex min-h-10 items-center text-[14px] font-bold text-[#007fae] hover:underline">
+              {t("seeAllProfessionals", { count: s.count, service: getCategoryLabel(s.id, locale) })}
+            </Link>
+          ))}
+        </p>
+      )}
     </section>
   );
 }

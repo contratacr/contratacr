@@ -10,7 +10,7 @@ import { businessIdsForView, isBusinessServiceId, LEGACY_BUSINESS_CATEGORIES } f
 import { verticalName } from "../../src/lib/directory/section-name";
 import { DIRECTORY_SECTION_LABELS, suggestDirectoryPlaces } from "../../src/lib/search/directory-search";
 import { PLACE_SECTIONS } from "../../src/lib/directory/place-verticals";
-import { categoryMenu, DUPLICATE_SERVICE_IDS, headingRows, placeRowLabel, placeRowsOn, placeViewLabel, SECTION_LABELS, TREE_GROUP_IDS, TREE_VIEWS, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeServicePlace } from "../../src/lib/directory/group-tree";
+import { categoryMenu, type MenuHeading, DUPLICATE_SERVICE_IDS, headingRows, placeRowLabel, placeRowsOn, mergedRowOfService, placeViewLabel, SECTION_LABELS, servicesOfView, TREE_GROUP_IDS, TREE_VIEWS, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeServicePlace } from "../../src/lib/directory/group-tree";
 
 // The category tree (owner 2026-12-22; src/lib/directory/category-tree.ts): Yelp's 21 headings with businesses and services
 // together. No browser: every service id (code catalogue + the admin categories of the database), place section, place
@@ -25,6 +25,7 @@ const PUBLIC_SECTIONS = SECTIONS.filter((s) => s !== "salud");
 const ROWS = CATEGORY_TREE.flatMap((h) => headingRows(h));
 const MENU = categoryMenu(CATALOGUE, PUBLIC_SECTIONS);
 
+const servicesOf = (h: MenuHeading) => h.rows.flatMap((r) => (r.type === "service" ? [r.service] : r.type === "place" ? r.services : []));
 const counts = (list: readonly string[]) => list.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map<string, number>());
 function once(label: string, expected: readonly string[], listed: readonly string[]) {
   const n = counts(listed);
@@ -46,8 +47,8 @@ test("the 21 headings of Yelp, each once, all shown even when empty", () => {
 
 test("every live service id has its place exactly once; duplicates resolve to their live id", () => {
   const all = [...new Set([...ALL_CATEGORIES.map((c) => c.id), ...CATALOGUE.map((c) => c.id)])];
-  once("service", all.filter((id) => !(id in DUPLICATE_SERVICE_IDS)), ROWS.flatMap((r) => [...(r.service ? [r.service] : []), ...(r.legacy ?? [])]));
-  for (const r of ROWS) { if (r.service) expect(isBusinessServiceId(r.service), r.key).toBe(false); for (const id of r.legacy ?? []) expect(isBusinessServiceId(id), id).toBe(true); }
+  once("service", all.filter((id) => !(id in DUPLICATE_SERVICE_IDS)), ROWS.flatMap((r) => [...(r.service ? [r.service] : []), ...(r.legacy ?? []), ...(r.services ?? [])]));
+  for (const r of ROWS) { for (const id of [r.service, ...(r.services ?? [])]) if (id) expect(isBusinessServiceId(id), r.key).toBe(false); for (const id of r.legacy ?? []) expect(isBusinessServiceId(id), id).toBe(true); }
   for (const [duplicate, live] of Object.entries(DUPLICATE_SERVICE_IDS)) {
     expect(treeServicePlace(live), live).not.toBeNull();
     expect(treeServicePlace(duplicate)?.category.key, duplicate).toBe(treeServicePlace(live)?.category.key);
@@ -71,7 +72,7 @@ test("every section, place subcategory and kind has its place; every address res
 
 test("everything is reachable from the menu: every visible service, every section that is on", () => {
   const shown = MENU.flatMap((h) => h.rows);
-  once("menu service", CATALOGUE.map((c) => c.id).filter((id) => !isBusinessServiceId(id)), shown.flatMap((r) => (r.type === "service" ? [r.service] : [])));
+  once("menu service", CATALOGUE.map((c) => c.id).filter((id) => !isBusinessServiceId(id)), MENU.flatMap(servicesOf));
   const places = shown.flatMap((r) => (r.type === "place" ? [r] : []));
   expect(PUBLIC_SECTIONS.filter((s) => !places.some((p) => p.section === s))).toEqual([]);
   expect(places.map((p) => p.href)).toContain("/salud?kind=optician");
@@ -83,6 +84,31 @@ test("everything is reachable from the menu: every visible service, every sectio
   expect(businessIdsForView("restaurantes", { cuisine: "mariscos" })).toEqual(["mariscos"]);
   // A title is never alone, and nothing hangs more than one level under a heading's category.
   for (const h of MENU) h.rows.forEach((r, i) => { if (r.type === "title") expect(h.rows[i + 1]?.depth, r.key).toBe(r.depth + 1); expect(r.depth, r.key).toBeLessThan(2); });
+});
+
+// Owner 2026-12-22 (same as Yelp): one category per intent. A business type and the service it does are ONE row.
+test("one row per intent: no two rows are the same Yelp category", () => {
+  const yelp = ROWS.filter((r) => !r.y.startsWith("~")).map((r) => r.y);
+  expect([...counts(yelp)].filter(([, n]) => n > 1).map(([y]) => y)).toEqual([]);
+});
+
+test("a merged row keeps every service reachable: its page lists the professionals of each one next to the businesses", () => {
+  const merged = ROWS.filter((r) => r.services?.length);
+  expect(merged.length).toBeGreaterThan(25);
+  for (const r of merged) for (const id of r.services!) {
+    const place = mergedRowOfService(id, SECTIONS)!;
+    expect(place.row.key, id).toBe(r.key);
+    const { section, filters } = viewOf(place.href);
+    expect(servicesOfView(section, filters), id).toContain(id);
+    // Section off (Salud): the service is a row of its own, never lost.
+    const off = categoryMenu(CATALOGUE, SECTIONS.filter((s) => s !== section)).flatMap((h) => h.rows);
+    if (CATALOGUE.some((c) => c.id === id)) expect(off.filter((x) => x.type === "service" && x.service === id), id).toHaveLength(1);
+  }
+  expect(servicesOfView("talleres", {})).toEqual(["mecanica"]);
+  expect(servicesOfView("talleres", { kind: "tyres" })).toEqual(["cambio_llantas"]);
+  expect(servicesOfView("talleres", { kind: "tyres,parts" })).toEqual([]);
+  expect(servicesOfView("restaurantes", {})).toEqual([]);
+  expect(mergedRowOfService("plomeria", SECTIONS)).toBeNull();
 });
 
 test("a child takes its parent's level when the parent is hidden", () => {
@@ -112,7 +138,7 @@ test("service pickers: the same headings, names and order, nothing dropped", () 
     once("picker", CATALOGUE.map((c) => c.id), groups.flatMap((g) => g.items.map((i) => i.id)));
     const named = MENU.map((h) => [h.id, h.label[l]]);
     expect(groups.map((g) => [g.id, g.label])).toEqual(named.filter(([id]) => groups.some((g) => g.id === id)));
-    for (const g of groups) expect(g.items.map((i) => i.id).filter((id) => !isBusinessServiceId(id)), g.id).toEqual(MENU.find((h) => h.id === g.id)!.rows.flatMap((r) => (r.type === "service" ? [r.service] : [])));
+    for (const g of groups) expect(g.items.map((i) => i.id).filter((id) => !isBusinessServiceId(id)), g.id).toEqual(servicesOf(MENU.find((h) => h.id === g.id)!));
     // CategoryGroupPicker merges groups by normalized id and sorts them again: both must leave these as they are.
     expect(groups.map((g) => normalizeCategoryGroupId(g.id, g.label))).toEqual(groups.map((g) => g.id));
     expect(sortCategoryGroups(groups).map((g) => g.id)).toEqual(groups.map((g) => g.id));
@@ -123,7 +149,7 @@ test("names: one per section, none repeated, both languages", () => {
   expect(DIRECTORY_SECTION_LABELS).toBe(SECTION_LABELS);
   for (const s of PLACE_SECTIONS) expect(verticalName(s.id, false), s.section).toBe(SECTION_LABELS[s.section].es);
   for (const l of ["es", "en"] as const) {
-    const names = [...ROWS.filter((r) => !r.service).map((r) => placeRowLabel(r)[l]), ...CATALOGUE.filter((c) => !isBusinessServiceId(c.id)).map((c) => (l === "es" ? c.label : c.labelEn))];
+    const names = [...ROWS.filter((r) => !r.service).map((r) => placeRowLabel(r)[l]), ...CATALOGUE.filter((c) => ROWS.some((r) => r.service === c.id)).map((c) => (l === "es" ? c.label : c.labelEn))];
     expect(names.filter((n) => !n), l).toEqual([]);
     // A title may say the name of the one category inside it («Latinoamericana»), two rows may not say the same.
     expect([...counts(names.map(plain))].filter(([, n]) => n > 1).map(([x]) => x), l).toEqual([]);
@@ -134,6 +160,7 @@ test("the drawn menu, the page titles and the suggestions use the same names and
   const drawn = menuGroups(PUBLIC_SECTIONS, "es");
   expect(drawn.map((g) => g.id)).toEqual(TREE_GROUP_IDS);
   for (const g of drawn) for (const i of g.items) expect(!!i.href === !!i.icon && !!i.label, i.key).toBe(true);
+  for (const words of ["mecanica", "lavado_vehiculos"]) expect(drawn.flatMap((g) => g.items).filter((i) => i.services?.includes(words)), words).toHaveLength(1);
   expect(new Set(drawn.map((g) => g.Icon)).size, "one icon per heading").toBe(21);
   expect(placeViewLabel("atracciones", { kind: "beach" })?.es).toBe("Playas");
   expect(placeViewLabel("tiendas", {})).toBeNull();
@@ -144,7 +171,7 @@ test("the drawn menu, the page titles and the suggestions use the same names and
 test("«Ver todo» of a heading searches its services only", () => {
   for (const h of CATEGORY_TREE) {
     const ids = treeGroupServiceIds(h.id, CATALOGUE);
-    if (MENU.find((m) => m.id === h.id)!.rows.some((r) => r.type === "service")) expect(ids.length > 0 && !ids.some(isBusinessServiceId), h.id).toBe(true);
+    if (servicesOf(MENU.find((m) => m.id === h.id)!).length) expect(ids.length > 0 && !ids.some(isBusinessServiceId), h.id).toBe(true);
   }
   expect(treeGroupServiceIds("restaurantes", CATALOGUE).every(isBusinessServiceId)).toBe(true);
 });
@@ -156,6 +183,6 @@ test("docs/categorias.md is the current tree (node scripts/directory/categorias-
     const next = doc.indexOf(`\n## ${h.label.es}\n`, at);
     expect(next, h.id).toBeGreaterThan(at);
     at = next;
-    for (const r of h.rows) expect(doc, r.key).toContain(r.type === "title" ? `**${r.label.es}**` : r.type === "service" ? `servicio \`${r.service}\`` : `${r.label.es} · negocios \`${r.href}\``);
+    for (const r of h.rows) expect(doc, r.key).toContain(r.type === "title" ? `**${r.label.es}**` : r.type === "service" ? `servicio \`${r.service}\`` : `${r.label.es} · ${r.services.length ? `profesionales de ${r.services.map((id) => `\`${id}\``).join(", ")} y ` : ""}negocios \`${r.href}\``);
   }
 });

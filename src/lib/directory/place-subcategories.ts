@@ -40,7 +40,7 @@ export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
   cocina("italiana", "Italiana", "Italian", ["italiana"]),
   cocina("japonesa", "Japonesa y sushi", "Japanese and sushi", ["japonesa"]),
   cocina("carnes", "Carnes y parrilla", "Steak and grill", ["carnes"]),
-  cocina("sandwiches", "Sándwiches y desayunos", "Sandwiches and breakfast", ["sandwiches", "desayunos"]),
+  cocina("sandwiches", "Sándwiches", "Sandwiches", ["sandwiches"]), // «Desayunos» is its own category (owner 2026-12-22)
   cocina("asiatica", "Asiática", "Asian", ["asiatica"]),
   // Cafés: bars and bakeries/desserts as their own categories (same filters and icons as «Más categorías»).
   { key: "cafes:cafeterias", section: "cafes", es: "Cafeterías", en: "Coffee shops", kinds: ["cafe", "coffee_shop"] },

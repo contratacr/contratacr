@@ -3180,12 +3180,17 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] `/servicios` en el teléfono: 21 encabezados en este orden: Restaurantes, Servicios para el hogar, Automotriz, Compras, Comida, Salud y medicina, Belleza y spas, Servicios locales, Servicios profesionales, Mascotas, Vida nocturna, Hoteles y viajes, Educación, Eventos, Servicios financieros, Vida activa, Arte y entretenimiento, Servicios públicos y gobierno, Medios de comunicación, Organizaciones religiosas, Sabor local (reemplaza a las divisiones y al bloque aparte "Negocios y lugares").
 - [ ] Un encabezado abre sus categorías, negocios y servicios juntos; las que van dentro de otra salen con sangría y un título solo no se toca. Una categoría abre sus resultados con un toque.
 - [ ] Medios de comunicación, Organizaciones religiosas y Sabor local: "Todavía no hay negocios ni servicios en esta categoría.", sin botones que no lleven a nada.
-- [ ] Automotriz → "Mecánica automotriz" (servicio) y "Talleres mecánicos" (negocio), los dos. Comida → Supermercados, Pulperías, Cafeterías. Vida nocturna → Bares.
+- [ ] Una sola fila por intención, como Yelp: "Talleres mecánicos" (incluye mecánica automotriz), "Llanteras", "Lavacar", "Mueblerías", "Yoga"... nunca el negocio y el servicio por separado (26 filas unidas, lista en `docs/categorias.md`; reemplaza a "los dos aparecen").
+- [ ] La página de una fila unida (`/talleres`, `/belleza`, `/gimnasios?kind=yoga`) tiene dos bloques con título: "Profesionales" (hasta 8 y "Ver los N de ...") y "Negocios". Nunca una lista mezclada. Con un filtro que el profesional no responde (abierto ahora, precio) el bloque de profesionales no sale.
+- [ ] `/profesionales/<servicio>` de un servicio unido sigue abriendo a sus profesionales y, debajo, los negocios de su tipo exacto (Llantas y aros → llanteras).
+- [ ] Buscar "mecánico" o "llantas" (portada y Categorías): una sola sugerencia por intención. Los selectores de registro, "Mis servicios" y publicar solicitud siguen con los servicios de siempre.
+- [ ] "Rastreo GPS" y "GLP" en mayúsculas. "Sándwiches" y "Desayunos" son dos filas distintas.
+- [ ] Comida → Supermercados, Pulperías, Cafeterías. Vida nocturna → Bares.
 - [ ] Portada: 11 encabezados y "Más", que muestra los 21 en el mismo lugar sin que se mueva lo de arriba; "Menos" los recoge. Un encabezado abre `/servicios?grupo=<id>` ya en sus categorías, sin pasar por la lista; la flecha vuelve a la portada.
 - [ ] Atrás desde los resultados: vuelve al encabezado abierto. Recargar `/servicios?grupo=hogar`: el mismo encabezado.
 - [ ] Computadora, menú "Categorías" y `/servicios`: mismos encabezados, nombres y orden que en el teléfono, categorías en columnas que se leen hacia abajo.
 - [ ] Buscar en Categorías "floristería", "playas" o "pizza": sale la categoría; en el buscador general también.
-- [ ] `/tiendas`: arriba, las 8 categorías de tiendas en el orden del árbol, también las que tienen pocas. `/atracciones?kind=beach` se titula "Playas".
+- [ ] `/tiendas` en el teléfono: "Todas las tiendas", dos categorías y "Más" en dos líneas como máximo; "Más" abre las 8 en el mismo lugar y "Menos" las recoge; la elegida siempre se ve; nada se desliza hacia los lados. En computadora, las 8 en el orden del árbol. `/atracciones?kind=beach` se titula "Playas".
 - [ ] "Ver todo" solo sale en encabezados con servicios. En inglés, lo mismo en `/en/servicios`.
 - [ ] Con directorio apagado: portada y `/servicios` iguales a producción (grupos del catálogo, orden alfabético).
 - Pruebas: `tests/e2e/group-tree-unit.spec.ts`, `pro-dir-hubs.spec.ts`, `menu-abre-arriba.spec.ts`.

@@ -17,8 +17,9 @@ import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
-import {placeViewLabel,treeSubcategories} from '@/lib/directory/group-tree';
+import {placeViewLabel,servicesOfView,treeSubcategories} from '@/lib/directory/group-tree';
 import {accountsNotListed} from '@/lib/directory/section-accounts';
+import {getTranslations} from 'next-intl/server';
 import {SectionAccounts} from './section-accounts';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
@@ -217,14 +218,15 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const gone=new Set<string>();
  const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
  const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
- const accounts=await accountsNotListed(allAccounts,places);
+ const accounts=await accountsNotListed(allAccounts,places),services=servicesOfView(section,values);
  const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: its categories at the top of the results, all of them and in the order of the category tree (owner 2026-12-22:
  // the same list everywhere). Restaurantes has no row of types above the list (owner 2026-12-10): they live in
  // Filtros › Tipo de comida and in Categorías.
  const subOptions=section==='tiendas'?treeSubcategories(section):[];
- const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={t('Categorías de tiendas','Store categories')} allLabel={t('Todas las tiendas','All stores')}
-  allActive={!values.kind} allHref={link({kind:undefined})} activeKey={sub?.key??null} items={subOptions} hrefOf={x=>link(subcategoryParams(x))}/>:null;
+ const picker=subOptions.length?<SubcategoryPicker section={section} label={t('Categorías de tiendas','Store categories')} options={[
+  {key:'all',label:t('Todas las tiendas','All stores'),href:link({kind:undefined}),iconKey:section,active:!values.kind},
+  ...subOptions.map(x=>({key:x.key,label:en?x.en:x.es,href:link(subcategoryParams(x)),iconKey:x.key,active:x.key===sub?.key}))]}/>:null;
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the phone filters sheet (the desktop chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
@@ -285,7 +287,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {picker}
-      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
+      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]} services={services} place={{provincia:values.province,canton:values.canton}}/>
+      {/* Two titled blocks, never one mixed list (owner 2026-12-21). */}
+      {accounts.length>0&&services.length>0&&<h2 data-section-businesses className="pb-1 pt-3 text-[16px] font-extrabold leading-snug text-[#162543] lg:pt-1">{(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel')}</h2>}
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}

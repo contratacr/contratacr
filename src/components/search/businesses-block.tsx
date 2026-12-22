@@ -8,6 +8,7 @@ import {placeCardExtras} from '@/lib/directory/card-extras';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
+import {mergedRowOfService} from '@/lib/directory/group-tree';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {asStoredText,nameHasWords,namePatterns,typedNameWords} from '@/lib/search/business-name';
@@ -38,11 +39,18 @@ const behind=(work:Promise<unknown>)=>despuesDeResponder(work,'businesses block'
  * without the counts (they were up to four section scans in a row, which on a cold database did not fit the deadline).
  */
 export async function loadCategoryBusinessMix(categoryId:string,groupId:string|undefined,serviceLabel:string,sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
- const candidates=businessLinksForCategory(categoryId,groupId).filter(l=>sections.includes(l.section)).flatMap(link=>(link.direct?[true,false]:[true]).map(withText=>({link,withText})));
+ // A service merged into a business category (category-tree.ts `services`, owner 2026-12-22) shows that category's own list
+ // first: tyre shops for «Llantas y aros», not every workshop.
+ const merged=mergedRowOfService(categoryId,sections);
+ const candidates:{link:{section:string};withText:boolean;filter?:Record<string,string>}[]=[
+  ...(merged?.row.section?[{link:{section:merged.row.section},withText:false,filter:Object.fromEntries(new URLSearchParams(merged.href.split('?')[1]??''))}]:[]),
+  ...businessLinksForCategory(categoryId,groupId).filter(l=>sections.includes(l.section)).flatMap(link=>(link.direct?[true,false]:[true]).map(withText=>({link,withText}))),
+ ];
  if(!candidates.length)return null;
- const read=async({link,withText}:(typeof candidates)[number]):Promise<BlockRead<BusinessMix>>=>{
+ const read=async({link,withText,filter}:(typeof candidates)[number]):Promise<BlockRead<BusinessMix>>=>{
   const base=directorySectionHref(link.section,'',location);
   const params=Object.fromEntries(new URLSearchParams(base.split('?')[1]??'')) as Record<string,string>;
+  Object.assign(params,filter);
   if(withText)params.q=serviceLabel;
   const href=`/${link.section}${Object.keys(params).length?`?${new URLSearchParams(params).toString()}`:''}`;
   params.limit=String(SHOWN);

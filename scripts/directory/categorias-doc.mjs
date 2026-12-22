@@ -28,9 +28,10 @@ const line = (r) => {
   if (r.type === "title") return `${pad}- **${r.label.es}** (solo título) · ${yelp}`;
   if (r.type === "service") return `${pad}- ${label.get(r.service)} · servicio \`${r.service}\` · ${yelp}`;
   const accounts = (r.row.legacy ?? []).filter((id) => label.has(id));
-  return `${pad}- ${r.label.es} · negocios \`${r.href}\`${accounts.length ? ` (cuentas de ${accounts.map((id) => `\`${id}\``).join(", ")})` : ""} · ${yelp}`;
+  return `${pad}- ${r.label.es} · ${r.services.length ? `profesionales de ${r.services.map((id) => `\`${id}\``).join(", ")} y ` : ""}negocios \`${r.href}\`${accounts.length ? ` (cuentas de ${accounts.map((id) => `\`${id}\``).join(", ")})` : ""} · ${yelp}`;
 };
-const count = (h, type) => h.rows.filter((r) => r.type === type).length;
+const count = (h, type) => h.rows.filter((r) => (type === "both" ? r.type === "place" && r.services.length > 0 : r.type === type && !(r.type === "place" && r.services.length > 0))).length;
+const merged = menu.flatMap((h) => h.rows.filter((r) => r.type === "place" && r.services.length).map((r) => `| ${r.label.es} | ${h.label.es} | \`${r.href}\` | ${r.services.map((id) => `${label.get(id)} (\`${id}\`)`).join(", ")} |`));
 const exceptions = menu.flatMap((h) => h.rows.filter((r) => r.row.y.startsWith("~")).map((r) => `| ${r.type === "service" ? label.get(r.service) : r.label.es} | ${r.type === "service" ? `\`${r.service}\`` : `\`${r.href}\``} | ${h.label.es} | ${r.row.y.slice(1)} |`));
 const rows = (type) => menu.reduce((n, h) => n + count(h, type), 0);
 const out = [
@@ -42,18 +43,20 @@ const out = [
   "3. Un encabezado abre sus categorías; una categoría abre sus resultados con un toque.",
   "4. Mismo árbol, nombres y orden en la portada, Categorías (`/servicios`), el menú de computadora, \"Más categorías\", las sugerencias y los selectores de servicios.",
   "5. Los 21 encabezados siempre se muestran; uno vacío abre un aviso tranquilo. Una categoría sin contenido no se lista.",
-  "6. Un servicio nunca se oculta porque exista un negocio parecido: \"Mecánica automotriz\" (servicio) y \"Talleres mecánicos\" (negocio) aparecen los dos.",
+  "6. Una sola fila por intención, como Yelp: el tipo de negocio y el servicio que hace lo mismo son una categoría (\"Talleres mecánicos\" incluye la mecánica automotriz). Su página muestra a los profesionales y a los negocios en bloques separados, y las direcciones de antes siguen funcionando.",
   "7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.",
   "8. En una página de resultados, profesionales y negocios siguen en bloques separados.",
   `9. Orden de los encabezados: uso diario en Costa Rica, a criterio nuestro (el orden de la portada de Yelp no se pudo comprobar), con apoyo de dos datos: 42 328 negocios publicados al 2026-12-14 y los servicios más buscados del 2 de agosto al 1 de octubre de 2026 (\`DEMANDA_DE_SERVICIOS\`). Nunca por pago. La portada muestra ${HOME_FIRST_HEADINGS} y "Más" abre el resto.`, "",
-  `## Resumen: ${menu.length} encabezados, ${rows("service")} servicios y ${rows("place")} categorías de negocios`, "",
-  "| Encabezado | Yelp | Id | Servicios | Negocios |", "| --- | --- | --- | --- | --- |",
-  ...menu.map((h, i) => `| ${h.label.es} | ${CATEGORY_TREE[i].y} | \`${h.id}\` | ${count(h, "service")} | ${count(h, "place")} |`), "",
+  `## Resumen: ${menu.length} encabezados, ${rows("both")} categorías con negocios y profesionales, ${rows("service")} solo de servicios y ${rows("place")} solo de negocios`, "",
+  "| Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |", "| --- | --- | --- | --- | --- | --- |",
+  ...menu.map((h, i) => `| ${h.label.es} | ${CATEGORY_TREE[i].y} | \`${h.id}\` | ${count(h, "both")} | ${count(h, "service")} | ${count(h, "place")} |`), "",
   ...menu.flatMap((h) => [`## ${h.label.es}`, "", ...(h.rows.length ? h.rows.map(line) : ["Sin contenido por ahora."]), ""]),
+  `## Categorías unidas: ${merged.length}`, "",
+  "| Categoría | Encabezado | Página | Servicios que incluye |", "| --- | --- | --- | --- |", ...merged, "",
   `## Excepciones: ${exceptions.length} categorías nuestras sin una igual en Yelp`, "",
   "Van junto a la más cercana.", "",
   "| Categoría | Id o dirección | Encabezado | Junto a (Yelp) |", "| --- | --- | --- | --- |", ...exceptions, "",
-  "\"Clínicas y consultorios\" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto solo se ven las ópticas, en Compras.", "",
+  "\"Clínicas y consultorios\" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto se ven los servicios (Odontología, Fisioterapia...) y las ópticas, en Compras.", "",
 ];
 fs.writeFileSync(path.join(root, "docs/categorias.md"), out.join("\n"));
-console.log(`docs/categorias.md: ${menu.map((h) => `${h.label.es} ${count(h, "service")}+${count(h, "place")}`).join(" | ")}; ${exceptions.length} exceptions`);
+console.log(`docs/categorias.md: ${menu.map((h) => `${h.label.es} ${count(h, "both")}+${count(h, "service")}+${count(h, "place")}`).join(" | ")}; ${exceptions.length} exceptions`);

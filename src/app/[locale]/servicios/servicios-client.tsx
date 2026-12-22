@@ -109,7 +109,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   /** A plain title over the categories inside it: never a link. */
   const esTitulo = (id: string) => itemByKey.get(id)?.href === null;
   const opciones = (ids: readonly string[]) => ids.filter((id) => !esTitulo(id)).length;
-  const tieneServicios = (ids: readonly string[]) => !dirOn || ids.some((id) => itemByKey.get(id)?.service);
+  const tieneServicios = (ids: readonly string[]) => !dirOn || ids.some((id) => itemByKey.get(id)?.services?.length);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
@@ -134,12 +134,14 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     },
     [categoryCatalogVersion],
   );
+  /** Row that lists each service: its own, or the business category it was merged into (one row per intent). */
+  const rowOfService = useMemo(() => new Map([...itemByKey.values()].flatMap((item) => (item.services ?? []).map((id) => [id, item.key] as const))), [itemByKey]);
   const normalizedQuery = normalizeText(query.trim());
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return null;
     const lugares = [...itemByKey.values()].filter((item) => item.section && normalizeText(item.words).includes(normalizedQuery)).map((item) => item.key);
-    return new Set([...searchCategories(query, locale).map((category) => category.id), ...lugares]);
-  }, [itemByKey, locale, normalizedQuery, query]);
+    return new Set([...searchCategories(query, locale).map((category) => rowOfService.get(category.id) ?? category.id), ...lugares]);
+  }, [itemByKey, locale, normalizedQuery, query, rowOfService]);
   const visibleGroups = useMemo(() => groups
     .map((group) => ({
       ...group,
@@ -148,10 +150,12 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         ? Math.max(0, ...group.ids
           .filter((id) => matchedIds.has(id))
           .map((id) => {
-            const category = categoriesById.get(id);
-            if (category) return categorySearchScore(category, query, locale);
+            const item = itemByKey.get(id);
+            const services = (item?.services ?? [id]).flatMap((service) => categoriesById.get(service) ?? []);
+            const score = Math.max(0, ...services.map((category) => categorySearchScore(category, query, locale)));
+            if (!item?.section) return score;
             // A place row that starts with what was typed («Playas») goes before a service found by a looser match.
-            return normalizeText(itemByKey.get(id)?.label ?? "").startsWith(normalizedQuery) ? 110 : 45;
+            return Math.max(score, normalizeText(item.label).startsWith(normalizedQuery) ? 110 : 45);
           }))
         : 0,
     }))

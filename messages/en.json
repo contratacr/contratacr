@@ -8,6 +8,8 @@
     "vehiclesTitle": "Vehicles",
     "requestVehicleTitle": "Request about this vehicle",
     "requestPropertyTitle": "Request about this property",
+    "professionalsLabel": "Professionals",
+    "seeAllProfessionals": "See all {count} in {service}",
     "businessesLabel": "Businesses"
   },
   "moderation": {

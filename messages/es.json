@@ -8,6 +8,8 @@
     "vehiclesTitle": "Vehículos",
     "requestVehicleTitle": "Solicitud sobre este vehículo",
     "requestPropertyTitle": "Solicitud sobre este inmueble",
+    "professionalsLabel": "Profesionales",
+    "seeAllProfessionals": "Ver los {count} de {service}",
     "businessesLabel": "Negocios"
   },
   "moderation": {

@@ -1741,8 +1741,10 @@ export const CATEGORY_GROUP_LABELS_EN: Record<string, string> = {
   restaurantes: "Restaurants & food",
 };
 
+/** Acronyms the admin catalogue stores in lower case («Rastreo gps»). */
+const ACRONYMS = /\b(?:gps|glp|lp(?= gas))\b/gi;
 function repairCategoryLabel(label: string): string {
-  return repairVisibleText(label);
+  return repairVisibleText(label).replace(ACRONYMS, (x) => x.toUpperCase());
 }
 
 /* ─── La familia a la que pertenece un servicio ─── */

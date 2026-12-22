@@ -19,7 +19,8 @@ import { RodilloDeEjemplos } from "@/components/landing/rodillo-de-ejemplos";
 import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
-import { isDuplicateServiceId } from "@/lib/directory/group-tree";
+import { idiomaDe } from "@/lib/prefijo-de-idioma";
+import { isDuplicateServiceId, mergedRowOfService } from "@/lib/directory/group-tree";
 import { HeroSlidePhotos, HeroSlideTimer, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
@@ -497,7 +498,11 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   const listaSugerencias: HeroSuggestion[] = (() => {
     if (!directorySections.length) return suggestions;
     const places: HeroSuggestion[] = suggestDirectoryPlaces(service, directorySections, locale, 4).map((p) => ({ type: "place", id: p.key, label: p.label, href: p.href }));
-    const services = suggestions.filter((x) => !isDuplicateServiceId(x.id)).slice(0, 5);
+    // A service merged into a business category (mechanics in «Talleres mecánicos») is suggested as that one category.
+    const services = suggestions.filter((x) => !isDuplicateServiceId(x.id)).slice(0, 5).map((x): HeroSuggestion => {
+      const merged = mergedRowOfService(x.id, directorySections);
+      return merged ? { type: "place", id: merged.row.link ?? merged.row.key, label: merged.label[idiomaDe(locale)], href: merged.href } : x;
+    });
     return dedupeSuggestionsByConcept<HeroSuggestion>([...services, ...places], (x) => x.label, (x) => x.type === "place").slice(0, 8);
   })();
 

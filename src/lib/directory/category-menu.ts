@@ -19,8 +19,8 @@ export type MenuItem = {
   /** Null for a title over its children. */
   href: string | null;
   icon: LucideIcon | null;
-  /** Service id of the catalogue; absent for a place view. */
-  service?: string;
+  /** Service ids of the catalogue this category lists: its own, or the ones merged in a business category. */
+  services?: readonly string[];
   /** Section of a place view. */
   section?: string;
   /** Other words for the same view («Floristerías»): search only, never shown. */
@@ -41,8 +41,8 @@ export function menuGroups(enabled: readonly string[], locale: string): MenuGrou
       const base = { key: r.key, depth: r.depth };
       if (r.type === "title") return { ...base, label: r.label[l], href: null, icon: null, words: "" };
       const icon = treeRowIcon(r.row, h.id);
-      if (r.type === "service") return { ...base, label: getCategoryLabel(r.service, locale), href: rutaDeBusqueda({ categoria: r.service }), icon, service: r.service, words: "" };
-      return { ...base, label: r.label[l], href: r.href, icon, section: r.section, words: [r.label[l], SECTION_LABELS[r.section]?.[l] ?? "", ...((r.row.link && subcategoryByKey(r.row.link)?.aliases) || [])].join(" ") };
+      if (r.type === "service") return { ...base, label: getCategoryLabel(r.service, locale), href: rutaDeBusqueda({ categoria: r.service }), icon, services: [r.service], words: "" };
+      return { ...base, label: r.label[l], href: r.href, icon, section: r.section, services: r.services, words: [r.label[l], SECTION_LABELS[r.section]?.[l] ?? "", ...((r.row.link && subcategoryByKey(r.row.link)?.aliases) || []), ...r.services.map((id) => getCategoryLabel(id, locale))].join(" ") };
     }),
   }));
 }

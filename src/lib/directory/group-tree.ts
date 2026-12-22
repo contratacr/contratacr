@@ -55,7 +55,7 @@ export const headingRows = (heading: TreeHeading): TreeRow[] => flatten(heading.
 const SERVICE_PLACE = new Map<string, { group: TreeHeading; category: TreeRow }>();
 const SERVICE_ORDER = new Map<string, number>();
 for (const group of CATEGORY_TREE) for (const category of headingRows(group)) {
-  for (const id of [...(category.service ? [category.service] : []), ...(category.legacy ?? [])]) {
+  for (const id of [...(category.service ? [category.service] : []), ...(category.legacy ?? []), ...(category.services ?? [])]) {
     if (!SERVICE_PLACE.has(id)) { SERVICE_PLACE.set(id, { group, category }); SERVICE_ORDER.set(id, SERVICE_ORDER.size); }
   }
 }
@@ -139,14 +139,15 @@ export function placeRowHref(row: TreeRow, enabled: readonly string[]): string |
 export type MenuRow = { key: string; depth: number; row: TreeRow } & (
   | { type: "title"; label: Bilingual }
   | { type: "service"; service: string }
-  | { type: "place"; label: Bilingual; href: string; section: string }
+  | { type: "place"; label: Bilingual; href: string; section: string; /** Services merged in this row. */ services: readonly string[] }
 );
 export type MenuHeading = { id: string; label: Bilingual; rows: MenuRow[] };
 
 /**
  * THE MENU: the 21 headings, always all of them, each with its visible rows. A service is visible when the catalogue has it
  * and a place when its section is on; a title without children is dropped, and the children of a row that is not visible
- * take its level. Services of the catalogue without a row in the tree close their heading.
+ * take its level. A business row with merged services is one line; while its section is off, those services are the lines.
+ * Services of the catalogue without a row in the tree close their heading.
  */
 export function categoryMenu(catalogue: readonly CatalogueItem[], enabled: readonly string[]): MenuHeading[] {
   const visible = new Set(catalogue.filter((x) => !isBusinessServiceId(x.id) && !isDuplicateServiceId(x.id)).map((x) => x.id));
@@ -154,11 +155,12 @@ export function categoryMenu(catalogue: readonly CatalogueItem[], enabled: reado
     const href = placeRowHref(row, enabled);
     const own: MenuRow | null = row.service
       ? (visible.has(row.service) ? { key: row.key, depth, row, type: "service", service: row.service } : null)
-      : row.section ? (href ? { key: row.key, depth, row, type: "place", label: placeRowLabel(row), href, section: row.section } : null) : null;
+      : row.section ? (href ? { key: row.key, depth, row, type: "place", label: placeRowLabel(row), href, section: row.section, services: (row.services ?? []).filter((id) => visible.has(id)) } : null) : null;
     const title: MenuRow | null = !row.service && !row.section ? { key: row.key, depth, row, type: "title", label: placeRowLabel(row) } : null;
-    const children = lines(row.children ?? [], own || title ? depth + 1 : depth);
+    const alone: MenuRow[] = row.section && !own ? (row.services ?? []).filter((id) => visible.has(id)).map((id) => ({ key: id, depth, row: { key: id, y: row.y, service: id }, type: "service", service: id })) : [];
+    const children = lines(row.children ?? [], own || title || alone.length ? depth + 1 : depth);
     if (title) return children.length ? [title, ...children] : [];
-    return own ? [own, ...children] : children;
+    return own ? [own, ...children] : [...alone, ...children];
   });
   const extra = [...visible].filter((id) => !SERVICE_PLACE.has(id)).sort();
   const groupOf = new Map(catalogue.map((x) => [x.id, x.groupId]));
@@ -196,3 +198,20 @@ export const SECTION_LABELS: Readonly<Record<string, Bilingual>> = {
 /** The subcategories of a section in the order of the tree (chips of /tiendas). */
 export const treeSubcategories = (section: string): PlaceSubcategory[] =>
   CATEGORY_TREE.flatMap(headingRows).flatMap((r) => (r.link ? [subcategoryByKey(r.link)] : [])).filter((s): s is PlaceSubcategory => s?.section === section);
+
+/** The business row a service was merged into (one row per intent), with its page while its section is on; else null. */
+export function mergedRowOfService(serviceId: string, enabled: readonly string[]): { row: TreeRow; label: Bilingual; href: string } | null {
+  const row = SERVICE_PLACE.get(serviceId)?.category;
+  if (!row?.services?.includes(serviceId)) return null;
+  const href = placeRowHref(row, enabled);
+  return href ? { row, label: placeRowLabel(row), href } : null;
+}
+
+const MERGED_ROWS = CATEGORY_TREE.flatMap(headingRows).filter((r) => r.services?.length);
+/** Services merged into the row a section page is showing (/talleres?kind=tyres → cambio_llantas). Any other filter of type
+ * is not a row, so it has none. */
+export function servicesOfView(section: string, values: Record<string, string | undefined>): readonly string[] {
+  if (values.soda || (values.kind && values.cuisine)) return [];
+  const query = values.kind ? `?kind=${values.kind}` : values.cuisine ? `?cuisine=${values.cuisine}` : "";
+  return MERGED_ROWS.find((r) => placeRowHref(r, [section]) === `/${section}${query}`)?.services ?? [];
+}

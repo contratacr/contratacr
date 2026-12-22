@@ -9,36 +9,36 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 3. Un encabezado abre sus categorías; una categoría abre sus resultados con un toque.
 4. Mismo árbol, nombres y orden en la portada, Categorías (`/servicios`), el menú de computadora, "Más categorías", las sugerencias y los selectores de servicios.
 5. Los 21 encabezados siempre se muestran; uno vacío abre un aviso tranquilo. Una categoría sin contenido no se lista.
-6. Un servicio nunca se oculta porque exista un negocio parecido: "Mecánica automotriz" (servicio) y "Talleres mecánicos" (negocio) aparecen los dos.
+6. Una sola fila por intención, como Yelp: el tipo de negocio y el servicio que hace lo mismo son una categoría ("Talleres mecánicos" incluye la mecánica automotriz). Su página muestra a los profesionales y a los negocios en bloques separados, y las direcciones de antes siguen funcionando.
 7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.
 8. En una página de resultados, profesionales y negocios siguen en bloques separados.
 9. Orden de los encabezados: uso diario en Costa Rica, a criterio nuestro (el orden de la portada de Yelp no se pudo comprobar), con apoyo de dos datos: 42 328 negocios publicados al 2026-12-14 y los servicios más buscados del 2 de agosto al 1 de octubre de 2026 (`DEMANDA_DE_SERVICIOS`). Nunca por pago. La portada muestra 11 y "Más" abre el resto.
 
-## Resumen: 21 encabezados, 264 servicios y 160 categorías de negocios
+## Resumen: 21 encabezados, 26 categorías con negocios y profesionales, 235 solo de servicios y 134 solo de negocios
 
-| Encabezado | Yelp | Id | Servicios | Negocios |
-| --- | --- | --- | --- | --- |
-| Restaurantes | Restaurants | `restaurantes` | 0 | 27 |
-| Servicios para el hogar | Home Services | `hogar` | 62 | 1 |
-| Automotriz | Automotive | `automotriz` | 15 | 8 |
-| Compras | Shopping | `comercios` | 18 | 43 |
-| Comida | Food | `comer` | 7 | 16 |
-| Salud y medicina | Health & Medical | `salud` | 34 | 1 |
-| Belleza y spas | Beauty & Spas | `belleza` | 11 | 5 |
-| Servicios locales | Local Services | `servicios-locales` | 38 | 1 |
-| Servicios profesionales | Professional Services | `profesional` | 31 | 0 |
-| Mascotas | Pets | `mascotas` | 4 | 4 |
-| Vida nocturna | Nightlife | `vida-nocturna` | 0 | 2 |
-| Hoteles y viajes | Hotels & Travel | `turismo` | 6 | 15 |
-| Educación | Education | `educacion` | 14 | 8 |
-| Eventos | Event Planning & Services | `eventos` | 16 | 1 |
-| Servicios financieros | Financial Services | `dinero` | 3 | 2 |
-| Vida activa | Active Life | `vida-activa` | 3 | 17 |
-| Arte y entretenimiento | Arts & Entertainment | `arte` | 2 | 2 |
-| Servicios públicos y gobierno | Public Services & Government | `servicios-publicos` | 0 | 7 |
-| Medios de comunicación | Mass Media | `medios` | 0 | 0 |
-| Organizaciones religiosas | Religious Organizations | `organizaciones-religiosas` | 0 | 0 |
-| Sabor local | Local Flavor | `sabor-local` | 0 | 0 |
+| Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |
+| --- | --- | --- | --- | --- | --- |
+| Restaurantes | Restaurants | `restaurantes` | 0 | 0 | 27 |
+| Servicios para el hogar | Home Services | `hogar` | 0 | 62 | 1 |
+| Automotriz | Automotive | `automotriz` | 5 | 10 | 3 |
+| Compras | Shopping | `comercios` | 8 | 11 | 35 |
+| Comida | Food | `comer` | 1 | 6 | 15 |
+| Salud y medicina | Health & Medical | `salud` | 0 | 34 | 1 |
+| Belleza y spas | Beauty & Spas | `belleza` | 3 | 7 | 2 |
+| Servicios locales | Local Services | `servicios-locales` | 1 | 35 | 0 |
+| Servicios profesionales | Professional Services | `profesional` | 0 | 31 | 0 |
+| Mascotas | Pets | `mascotas` | 1 | 3 | 3 |
+| Vida nocturna | Nightlife | `vida-nocturna` | 0 | 0 | 2 |
+| Hoteles y viajes | Hotels & Travel | `turismo` | 3 | 3 | 12 |
+| Educación | Education | `educacion` | 2 | 11 | 6 |
+| Eventos | Event Planning & Services | `eventos` | 0 | 15 | 1 |
+| Servicios financieros | Financial Services | `dinero` | 0 | 3 | 2 |
+| Vida activa | Active Life | `vida-activa` | 2 | 2 | 15 |
+| Arte y entretenimiento | Arts & Entertainment | `arte` | 0 | 2 | 2 |
+| Servicios públicos y gobierno | Public Services & Government | `servicios-publicos` | 0 | 0 | 7 |
+| Medios de comunicación | Mass Media | `medios` | 0 | 0 | 0 |
+| Organizaciones religiosas | Religious Organizations | `organizaciones-religiosas` | 0 | 0 | 0 |
+| Sabor local | Local Flavor | `sabor-local` | 0 | 0 | 0 |
 
 ## Restaurantes
 
@@ -51,7 +51,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Mexicana · negocios `/restaurantes?cuisine=mexicana` · Mexican
 - China · negocios `/restaurantes?cuisine=china` · Chinese
 - Italiana · negocios `/restaurantes?cuisine=italiana` · Italian
-- Sándwiches y desayunos · negocios `/restaurantes?cuisine=sandwiches,desayunos` · Sandwiches
+- Sándwiches · negocios `/restaurantes?cuisine=sandwiches` · Sandwiches
 - Japonesa y sushi · negocios `/restaurantes?cuisine=japonesa` · Japanese
 - Vegetariana · negocios `/restaurantes?cuisine=vegetariana` · Vegetarian
 - Carnes y parrilla · negocios `/restaurantes?cuisine=carnes` · Steakhouses
@@ -142,20 +142,15 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 ## Automotriz
 
 - Gasolineras · negocios `/gasolineras` (cuentas de `gasolineras`) · Gas Stations
-- Talleres mecánicos · negocios `/talleres` · Auto Repair
-- Mecánica automotriz · servicio `mecanica` · Auto Repair
+- Talleres mecánicos · profesionales de `mecanica` y negocios `/talleres` · Auto Repair
   - Aire acondicionado automotriz · servicio `aire_acondicionado_automotriz` · sin equivalente en Yelp, junto a Auto Repair
-- Tiendas de repuestos · negocios `/talleres?kind=parts` · Auto Parts & Supplies
-- Repuestos automotrices · servicio `venta_repuestos_automotris` · Auto Parts & Supplies
-- Llanteras · negocios `/talleres?kind=tyres` · Tires
-- Llantas y aros · servicio `cambio_llantas` · Tires
-- Lavacar · negocios `/lavacar` · Car Wash
-- Lavado de vehículos · servicio `lavado_vehiculos` · Car Wash
+- Tiendas de repuestos · profesionales de `venta_repuestos_automotris` y negocios `/talleres?kind=parts` · Auto Parts & Supplies
+- Llanteras · profesionales de `cambio_llantas` y negocios `/talleres?kind=tyres` · Tires
+- Lavacar · profesionales de `lavado_vehiculos` y negocios `/lavacar` · Car Wash
 - Detallado automotriz · servicio `detailing` · Auto Detailing
 - Parqueos · negocios `/parqueos` · Parking
 - Servicio de grúa · servicio `grua` · Towing
-- Talleres de motos · negocios `/talleres?kind=motorcycle_repair` · Motorcycle Repair
-- Mecánica de motos · servicio `mecanica_de_motos` · Motorcycle Repair
+- Talleres de motos · profesionales de `mecanica_de_motos` y negocios `/talleres?kind=motorcycle_repair` · Motorcycle Repair
 - Revisión técnica vehicular · negocios `/talleres?kind=inspection` · Car Inspectors
 - Electricidad automotriz · servicio `electricidad_automotriz` · Auto Electric Services
 - Transmisiones automáticas · servicio `transmisiones_automaticas` · Transmission Repair
@@ -174,38 +169,33 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Tiendas de zapatos · negocios `/tiendas?kind=shoes` · Shoe Stores
   - Bolsos y accesorios · negocios `/tiendas?kind=bags` · Accessories
   - Ropa americana y segunda mano · negocios `/tiendas?kind=second_hand` · Used, Vintage & Consignment
-- Joyerías y relojerías · negocios `/tiendas?kind=jewelry` · Jewelry
+- Joyerías y relojerías · profesionales de `joyeria`, `relojeria` y negocios `/tiendas?kind=jewelry` · Jewelry
 - Tecnología y celulares · negocios `/tiendas?kind=mobile_phone,telecom,electronics,computer,video_games,photo` · sin equivalente en Yelp, junto a Electronics
-- Electrónica · negocios `/tiendas?kind=electronics` · Electronics
-- Tiendas de celulares · negocios `/tiendas?kind=mobile_phone` · Mobile Phones
-- Tiendas de computadoras · negocios `/tiendas?kind=computer` · Computers
+  - Electrónica · negocios `/tiendas?kind=electronics` · Electronics
+  - Tiendas de celulares · negocios `/tiendas?kind=mobile_phone` · Mobile Phones
+  - Tiendas de computadoras · negocios `/tiendas?kind=computer` · Computers
 - Licencias de software · servicio `suscripciones_y_licencias` · sin equivalente en Yelp, junto a Computers
 - Radios de comunicación · servicio `radios_de_comunicacion` · sin equivalente en Yelp, junto a Electronics
 - Sistemas de audio · servicio `venta_sistemas_de_sonido` · High Fidelity Audio Equipment
 - Hogar y decoración · negocios `/tiendas?kind=furniture,mattress,home_decor,appliance` · Home & Garden
   - Ferreterías · negocios `/ferreterias` (cuentas de `ferreterias`) · Hardware Stores
-  - Mueblerías · negocios `/tiendas?kind=furniture` · Furniture Stores
-  - Muebles · servicio `muebles` · Furniture Stores
-  - Tiendas de colchones · negocios `/tiendas?kind=mattress` · Mattresses
-  - Colchones y descanso · servicio `colchones_y_descanso` · Mattresses
-  - Camas · servicio `camas` · Mattresses
+  - Mueblerías · profesionales de `muebles` y negocios `/tiendas?kind=furniture` · Furniture Stores
+  - Tiendas de colchones · profesionales de `colchones_y_descanso`, `camas` y negocios `/tiendas?kind=mattress` · Mattresses
   - Tiendas de electrodomésticos · negocios `/tiendas?kind=appliance` · Appliances
   - Decoración, cocina y blancos · negocios `/tiendas?kind=home_decor` · Home Decor
   - Tiendas de pinturas · negocios `/ferreterias?kind=paint` · Paint Stores
   - Pisos y azulejos · negocios `/ferreterias?kind=tiles` · sin equivalente en Yelp, junto a Kitchen & Bath
   - Material eléctrico · negocios `/ferreterias?kind=electrical` · sin equivalente en Yelp, junto a Lighting Stores
-  - Tiendas de plantas · negocios `/tiendas?kind=garden_centre` · Nurseries & Gardening
-  - Viveros · servicio `viveros` · Nurseries & Gardening
+  - Viveros y tiendas de plantas · profesionales de `viveros` y negocios `/tiendas?kind=garden_centre` · Nurseries & Gardening
   - Semillas · servicio `semillas` · sin equivalente en Yelp, junto a Nurseries & Gardening
   - Fertilizantes · servicio `fertilizantes` · sin equivalente en Yelp, junto a Nurseries & Gardening
   - Velas artesanales · servicio `velas` · Candle Stores
   - Productos de limpieza · servicio `productos_de_limpieza` · sin equivalente en Yelp, junto a Kitchen Supplies
 - Muebles de oficina · servicio `muebles_de_oficina` · Office Equipment
 - Tiendas por departamentos y bazares · negocios `/tiendas?kind=department_store,variety_store` · Department Stores
-- Bazares y variedades · negocios `/tiendas?kind=variety_store` · Discount Store
+  - Bazares y variedades · negocios `/tiendas?kind=variety_store` · Discount Store
 - Deportes y bicicletas · negocios `/tiendas?kind=sports,outdoor,bicycle` · Sporting Goods
-  - Tiendas de bicicletas · negocios `/tiendas?kind=bicycle` · Bikes
-  - Accesorios para bicicletas · servicio `accesorios_para_bicicletas` · Bikes
+  - Tiendas de bicicletas · profesionales de `accesorios_para_bicicletas` y negocios `/tiendas?kind=bicycle` · Bikes
   - Pesca, buceo y aire libre · negocios `/tiendas?kind=outdoor` · Outdoor Gear
 - Libros y papelería · negocios `/tiendas?kind=books,stationery,copyshop` (cuentas de `papelerias_librerias`) · Books, Mags, Music & Video
   - Librerías · negocios `/tiendas?kind=books` · Bookstores
@@ -215,14 +205,12 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Telas y mercería · negocios `/tiendas?kind=fabric` · Fabric Stores
 - Regalos, juguetes y fiestas · negocios `/tiendas?kind=gift,toys,baby,party,crafts` · sin equivalente en Yelp, junto a Flowers & Gifts
   - Tiendas de regalos · negocios `/tiendas?kind=gift` · Gift Shops
-  - Tiendas de flores · negocios `/tiendas?kind=florist` · Florists
-- Jugueterías · negocios `/tiendas?kind=toys` · Toy Stores
-- Artículos para bebés · negocios `/tiendas?kind=baby` · Baby Gear & Furniture
-- Tiendas de cosméticos y perfumes · negocios `/tiendas?kind=cosmetics` · Cosmetics & Beauty Supply
-- Cosméticos y cuidado personal · servicio `cosmeticos` · Cosmetics & Beauty Supply
+  - Jugueterías · negocios `/tiendas?kind=toys` · Toy Stores
+  - Artículos para bebés · negocios `/tiendas?kind=baby` · Baby Gear & Furniture
+- Tiendas de flores · profesionales de `floristeria` y negocios `/tiendas?kind=florist` · Florists
+- Tiendas de cosméticos y perfumes · profesionales de `cosmeticos` y negocios `/tiendas?kind=cosmetics` · Cosmetics & Beauty Supply
 - Ópticas · negocios `/salud?kind=optician` (cuentas de `optica_lentes`) · Eyewear & Opticians
-- Suministros médicos · negocios `/tiendas?kind=medical_supply` · Medical Supplies
-- Venta de equipo médico y dental · servicio `venta_equipo_medico_dental` · Medical Supplies
+- Suministros médicos · profesionales de `venta_equipo_medico_dental` y negocios `/tiendas?kind=medical_supply` · Medical Supplies
 - Instrumentos musicales · negocios `/tiendas?kind=musical_instrument` · Musical Instruments & Teachers
 - Tiendas de fotografía · negocios `/tiendas?kind=photo` · Photography Stores & Services
 - Sublimación · servicio `sublimaciones` · Customized Merchandise
@@ -237,10 +225,9 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Cafeterías · negocios `/cafes?kind=cafe,coffee_shop` (cuentas de `cafeterias`) · Coffee & Tea
 - Café gourmet · servicio `cafe_gourmet` · Coffee & Tea Supplies
 - Panaderías y postres · negocios `/cafes?kind=bakery,pastry,ice_cream` (cuentas de `panaderia`) · Bakeries
-- Pastelerías · negocios `/cafes?kind=pastry` · Patisserie/Cake Shop
-- Pastelería y repostería · servicio `panaderias` · Custom Cakes
-- Heladerías · negocios `/cafes?kind=ice_cream` · Ice Cream & Frozen Yogurt
-- Postres · negocios `/restaurantes?cuisine=postres` · Desserts
+  - Pastelerías · profesionales de `panaderias` y negocios `/cafes?kind=pastry` · Patisserie/Cake Shop
+  - Heladerías · negocios `/cafes?kind=ice_cream` · Ice Cream & Frozen Yogurt
+  - Restaurantes de postres · negocios `/restaurantes?cuisine=postres` · Desserts
 - Mercados y carnicerías · negocios `/mercados-y-carnicerias` (cuentas de `carnicerias_verdulerias`) · sin equivalente en Yelp, junto a Specialty Food
   - Carnicerías · negocios `/mercados-y-carnicerias?kind=butcher` · Meat Shops
   - Verdulerías y fruterías · negocios `/mercados-y-carnicerias?kind=greengrocer` · Fruits & Veggies
@@ -298,20 +285,16 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 
 ## Belleza y spas
 
-- Salones de belleza y barberías · negocios `/belleza` · Hair Salons
-- Peluquería y barbería · servicio `peluqueria` · Barbers
-- Servicios de belleza · servicio `belleza` · sin equivalente en Yelp, junto a Hair Salons
+- Salones de belleza y barberías · profesionales de `peluqueria`, `belleza` y negocios `/belleza` · Hair Salons
 - Uñas y manicure · servicio `unhas` · Nail Salons
-- Centros de estética · negocios `/belleza?kind=beauty` · sin equivalente en Yelp, junto a Skin Care
-- Estética facial · servicio `estetica_facial` · Skin Care
+- Centros de estética · profesionales de `estetica_facial` y negocios `/belleza?kind=beauty` · Skin Care
 - Medicina estética · servicio `medicina_estetetica` · Medical Spas
 - Maquillaje · servicio `maquillaje` · Makeup Artists
 - Pestañas · servicio `pestanas` · Eyelash Service
 - Depilación · servicio `depilacion` · Hair Removal
 - Bronceado · servicio `bronceado` · Tanning
 - Spa · servicio `spa` · Day Spas
-- Centros de masajes · negocios `/belleza?kind=massage` · Massage
-- Masajes terapéuticos · servicio `masajes` · Massage
+- Masajes · profesionales de `masajes` y negocios `/belleza?kind=massage` · Massage
 - Tatuajes · negocios `/belleza?kind=tattoo` · Tattoo
 - Aguas termales · negocios `/atracciones?kind=hot_spring` · Hot Springs
 
@@ -333,15 +316,12 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Lavado de muebles · servicio `lavado_muebles` · sin equivalente en Yelp, junto a Carpet Cleaning
 - Costura y arreglos de ropa · servicio `costura_y_arreglos_de_ropa` · Sewing & Alterations
 - Zapatería · servicio `zapateria` · Shoe Repair
-- Relojería · servicio `relojeria` · Watch Repair
-- Joyería · servicio `joyeria` · Jewelry Repair
 - Mensajería y delivery · servicio `mensajeria` · Couriers & Delivery Services
   - Logística y distribución · servicio `logistica_y_distribucion` · sin equivalente en Yelp, junto a Couriers & Delivery Services
 - Notaría · servicio `notaria` · Notaries
 - Gestoría de trámites · servicio `gestoria_tramites` · Gestorias
 - Cuidado infantil y niñera · servicio `cuidado_infantil` · Nanny Services
-- Centros de copiado e impresión · negocios `/tiendas?kind=copyshop` · Printing Services
-- Impresión y fotocopias · servicio `imprenta` · Printing Services
+- Centros de copiado e impresión · profesionales de `imprenta` y negocios `/tiendas?kind=copyshop` · Printing Services
 - Impresión 3D · servicio `impresion_3d` · 3D Printing
 - Soldadura · servicio `soldadura` · Metal Fabricators
   - Herrería · servicio `herreria` · sin equivalente en Yelp, junto a Metal Fabricators
@@ -394,11 +374,10 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 ## Mascotas
 
 - Veterinarias y tiendas de mascotas · negocios `/veterinarias` · sin equivalente en Yelp, junto a Pets
-- Veterinarias · negocios `/veterinarias?kind=veterinary` (cuentas de `veterinaria`) · Veterinarians
-- Tiendas de mascotas · negocios `/veterinarias?kind=pet_shop` (cuentas de `tiendas_mascotas`) · Pet Stores
+  - Veterinarias · negocios `/veterinarias?kind=veterinary` (cuentas de `veterinaria`) · Veterinarians
+  - Tiendas de mascotas · negocios `/veterinarias?kind=pet_shop` (cuentas de `tiendas_mascotas`) · Pet Stores
 - **Servicios para mascotas** (solo título) · Pet Services
-  - Salones de estética canina y felina · negocios `/veterinarias?kind=grooming` · Pet Groomers
-  - Peluquería canina · servicio `peluqueria_canina` · Pet Groomers
+  - Peluquería canina y felina · profesionales de `peluqueria_canina` y negocios `/veterinarias?kind=grooming` · Pet Groomers
   - Cuido y paseo de mascotas · servicio `cuido_mascotas` · Pet Sitting
   - Entrenamiento canino · servicio `entrenamiento_canino` · Pet Training
   - Transporte de mascotas · servicio `transporte_mascotas` · Pet Transportation
@@ -418,19 +397,16 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Hostales · negocios `/hospedaje?kind=hostel` (cuentas de `hostel`) · Hostels
 - Casas y apartamentos por días · negocios `/hospedaje?kind=vacation_rental` (cuentas de `airbnb`) · Vacation Rentals
 - Campamentos · negocios `/hospedaje?kind=camping` · Campgrounds
-- Tours y museos · negocios `/tours` · Tours
-- Operador turístico · servicio `operador_turistico` · Tours
+- Tours y museos · profesionales de `operador_turistico` y negocios `/tours` · Tours
   - Guía turístico · servicio `guia_turistico` · sin equivalente en Yelp, junto a Tours
 - Transporte y terminales · negocios `/transporte` · Transportation
   - Terminales de buses · negocios `/transporte?kind=bus_station` · Bus Stations
   - Terminales de ferry · negocios `/transporte?kind=ferry` · Ferries
   - Transporte privado · servicio `transporte_privado` · Town Car Service
 - Aeropuertos · negocios `/transporte?kind=airport` · Airports
-- Alquiler de carros · negocios `/transporte?kind=car_rental` · Car Rental
-- Alquiler de vehículos · servicio `alquiler_vehiculos` · Car Rental
+- Alquiler de carros · profesionales de `alquiler_vehiculos` y negocios `/transporte?kind=car_rental` · Car Rental
 - **Servicios de viaje** (solo título) · Travel Services
-  - Agencias turísticas · negocios `/tours?kind=travel_agency` · Travel Agents
-  - Agencia de viajes · servicio `agencia_viajes` · Travel Agents
+  - Agencias de viajes · profesionales de `agencia_viajes` y negocios `/tours?kind=travel_agency` · Travel Agents
   - Tramitación de pasaportes y visados · servicio `tramitacion_de_pasaportes_y_visados` · Passport & Visa Services
 
 ## Educación
@@ -443,18 +419,15 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Tutorías académicas · servicio `tutorias` · Tutoring Centers
 - Preparación universitaria · servicio `preparacion_universitaria` · Test Preparation
 - Capacitación empresarial · servicio `capacitacion_empresarial` · sin equivalente en Yelp, junto a Adult Education
+- Escuelas de idiomas · negocios `/educacion?kind=language_school` · Language Schools
+  - Clases de inglés · servicio `idiomas` · sin equivalente en Yelp, junto a Language Schools
+  - Clases de francés · servicio `clases_frances` · sin equivalente en Yelp, junto a Language Schools
+  - Clases de portugués · servicio `clases_portugues` · sin equivalente en Yelp, junto a Language Schools
+  - Clases de mandarín · servicio `clases_mandarin` · sin equivalente en Yelp, junto a Language Schools
+  - Clases de japonés · servicio `clases_japones` · sin equivalente en Yelp, junto a Language Schools
 - **Academias y cursos** (solo título) · Specialty Schools
-  - Escuelas de idiomas · negocios `/educacion?kind=language_school` · Language Schools
-  - Clases de inglés · servicio `idiomas` · Language Schools
-  - Clases de francés · servicio `clases_frances` · Language Schools
-  - Clases de portugués · servicio `clases_portugues` · Language Schools
-  - Clases de mandarín · servicio `clases_mandarin` · Language Schools
-  - Clases de japonés · servicio `clases_japones` · Language Schools
-  - Escuelas de manejo · negocios `/educacion?kind=driving_school` · Driving Schools
-  - Clases de manejo · servicio `clases_manejo` · Driving Schools
-  - Academias de música · negocios `/educacion?kind=music_school` · sin equivalente en Yelp, junto a Specialty Schools
-  - Clases de música · servicio `musica` · sin equivalente en Yelp, junto a Specialty Schools
-  - Clases de baile · servicio `clases_baile` · Dance Schools
+  - Escuelas de manejo · profesionales de `clases_manejo` y negocios `/educacion?kind=driving_school` · Driving Schools
+  - Academias y clases de música · profesionales de `musica` y negocios `/educacion?kind=music_school` · sin equivalente en Yelp, junto a Specialty Schools
   - Clases de cocina y repostería · servicio `clases_cocina` · Cooking Schools
   - Capacitación en manipulación de alimentos · servicio `capacitacion_en_manipulacion_de_alimento` · Food Safety Training
   - Clases de doblaje · servicio `clases_de_doblaje` · sin equivalente en Yelp, junto a Drama Schools
@@ -475,8 +448,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Maestro de ceremonias · servicio `maestro_ceremonias` · sin equivalente en Yelp, junto a Officiants
 - Alquiler de mobiliario · servicio `alquiler_mobiliario` · Party Equipment Rentals
   - Audio y video profesional · servicio `audio_video` · Audio/Visual Equipment Rental
-- Floristería · servicio `floristeria` · Floral Designers
-- Invitaciones digitales · servicio `invitaciones_digitales` · Cards & Stationery
+- Invitaciones digitales · servicio `invitaciones_digitales` · sin equivalente en Yelp, junto a Cards & Stationery
 - Artículos para fiestas · negocios `/tiendas?kind=party` · Party Supplies
 
 ## Servicios financieros
@@ -494,9 +466,8 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - CrossFit y funcional · negocios `/gimnasios?kind=crossfit` · sin equivalente en Yelp, junto a Gyms
   - Entrenamiento personal · servicio `entrenamiento_personal` · Trainers
   - Entrenamiento deportivo · servicio `entrenamiento_deportivo` · sin equivalente en Yelp, junto a Trainers
-  - Centros de yoga · negocios `/gimnasios?kind=yoga` · Yoga
-  - Yoga · servicio `yoga` · Yoga
-  - Academias de baile · negocios `/gimnasios?kind=dance` · Dance Studios
+  - Yoga · profesionales de `yoga` y negocios `/gimnasios?kind=yoga` · Yoga
+  - Academias y clases de baile · profesionales de `clases_baile` y negocios `/gimnasios?kind=dance` · Dance Studios
   - Artes marciales · negocios `/gimnasios?kind=martial_arts` · Martial Arts
 - Centros deportivos · negocios `/gimnasios?kind=sports_centre` · Sports Clubs
 - Atracciones · negocios `/atracciones` · sin equivalente en Yelp, junto a Active Life
@@ -540,7 +511,38 @@ Sin contenido por ahora.
 
 Sin contenido por ahora.
 
-## Excepciones: 91 categorías nuestras sin una igual en Yelp
+## Categorías unidas: 26
+
+| Categoría | Encabezado | Página | Servicios que incluye |
+| --- | --- | --- | --- |
+| Talleres mecánicos | Automotriz | `/talleres` | Mecánica automotriz (`mecanica`) |
+| Tiendas de repuestos | Automotriz | `/talleres?kind=parts` | Repuestos automotrices (`venta_repuestos_automotris`) |
+| Llanteras | Automotriz | `/talleres?kind=tyres` | Llantas y aros (`cambio_llantas`) |
+| Lavacar | Automotriz | `/lavacar` | Lavado de vehículos (`lavado_vehiculos`) |
+| Talleres de motos | Automotriz | `/talleres?kind=motorcycle_repair` | Mecánica de motos (`mecanica_de_motos`) |
+| Joyerías y relojerías | Compras | `/tiendas?kind=jewelry` | Joyería (`joyeria`), Relojería (`relojeria`) |
+| Mueblerías | Compras | `/tiendas?kind=furniture` | Muebles (`muebles`) |
+| Tiendas de colchones | Compras | `/tiendas?kind=mattress` | Colchones y descanso (`colchones_y_descanso`), Camas (`camas`) |
+| Viveros y tiendas de plantas | Compras | `/tiendas?kind=garden_centre` | Viveros (`viveros`) |
+| Tiendas de bicicletas | Compras | `/tiendas?kind=bicycle` | Accesorios para bicicletas (`accesorios_para_bicicletas`) |
+| Tiendas de flores | Compras | `/tiendas?kind=florist` | Floristería (`floristeria`) |
+| Tiendas de cosméticos y perfumes | Compras | `/tiendas?kind=cosmetics` | Cosméticos y cuidado personal (`cosmeticos`) |
+| Suministros médicos | Compras | `/tiendas?kind=medical_supply` | Venta de equipo médico y dental (`venta_equipo_medico_dental`) |
+| Pastelerías | Comida | `/cafes?kind=pastry` | Pastelería y repostería (`panaderias`) |
+| Salones de belleza y barberías | Belleza y spas | `/belleza` | Peluquería y barbería (`peluqueria`), Servicios de belleza (`belleza`) |
+| Centros de estética | Belleza y spas | `/belleza?kind=beauty` | Estética facial (`estetica_facial`) |
+| Masajes | Belleza y spas | `/belleza?kind=massage` | Masajes terapéuticos (`masajes`) |
+| Centros de copiado e impresión | Servicios locales | `/tiendas?kind=copyshop` | Impresión y fotocopias (`imprenta`) |
+| Peluquería canina y felina | Mascotas | `/veterinarias?kind=grooming` | Peluquería canina (`peluqueria_canina`) |
+| Tours y museos | Hoteles y viajes | `/tours` | Operador turístico (`operador_turistico`) |
+| Alquiler de carros | Hoteles y viajes | `/transporte?kind=car_rental` | Alquiler de vehículos (`alquiler_vehiculos`) |
+| Agencias de viajes | Hoteles y viajes | `/tours?kind=travel_agency` | Agencia de viajes (`agencia_viajes`) |
+| Escuelas de manejo | Educación | `/educacion?kind=driving_school` | Clases de manejo (`clases_manejo`) |
+| Academias y clases de música | Educación | `/educacion?kind=music_school` | Clases de música (`musica`) |
+| Yoga | Vida activa | `/gimnasios?kind=yoga` | Yoga (`yoga`) |
+| Academias y clases de baile | Vida activa | `/gimnasios?kind=dance` | Clases de baile (`clases_baile`) |
+
+## Excepciones: 94 categorías nuestras sin una igual en Yelp
 
 Van junto a la más cercana.
 
@@ -591,8 +593,6 @@ Van junto a la más cercana.
 | Nutrición pediátrica | `nutricion_pediatrica` | Salud y medicina | Nutritionists |
 | Neuropsicología | `neuropsicologa` | Salud y medicina | Psychologists |
 | Enfermería | `enfermeria` | Salud y medicina | Home Health Care |
-| Servicios de belleza | `belleza` | Belleza y spas | Hair Salons |
-| Centros de estética | `/belleza?kind=beauty` | Belleza y spas | Skin Care |
 | Reparación de computadoras | `reparacion_computadoras` | Servicios locales | IT Services & Computer Repair |
 | Soporte técnico | `soporte_tecnico` | Servicios locales | IT Services & Computer Repair |
 | Reparación de impresoras | `reparacion_impresoras` | Servicios locales | IT Services & Computer Repair |
@@ -620,13 +620,18 @@ Van junto a la más cercana.
 | Guía turístico | `guia_turistico` | Hoteles y viajes | Tours |
 | Centros educativos | `/educacion` | Educación | Education |
 | Capacitación empresarial | `capacitacion_empresarial` | Educación | Adult Education |
-| Academias de música | `/educacion?kind=music_school` | Educación | Specialty Schools |
-| Clases de música | `musica` | Educación | Specialty Schools |
+| Clases de inglés | `idiomas` | Educación | Language Schools |
+| Clases de francés | `clases_frances` | Educación | Language Schools |
+| Clases de portugués | `clases_portugues` | Educación | Language Schools |
+| Clases de mandarín | `clases_mandarin` | Educación | Language Schools |
+| Clases de japonés | `clases_japones` | Educación | Language Schools |
+| Academias y clases de música | `/educacion?kind=music_school` | Educación | Specialty Schools |
 | Clases de doblaje | `clases_de_doblaje` | Educación | Drama Schools |
 | Animación de eventos | `animacion_de_eventos` | Eventos | Party & Event Planning |
 | Decoración | `decoracion` | Eventos | Party & Event Planning |
 | Fotografía y video con drones | `fotografia_y_video_con_drones` | Eventos | Photographers |
 | Maestro de ceremonias | `maestro_ceremonias` | Eventos | Officiants |
+| Invitaciones digitales | `invitaciones_digitales` | Eventos | Cards & Stationery |
 | CrossFit y funcional | `/gimnasios?kind=crossfit` | Vida activa | Gyms |
 | Entrenamiento deportivo | `entrenamiento_deportivo` | Vida activa | Trainers |
 | Atracciones | `/atracciones` | Vida activa | Active Life |
@@ -638,4 +643,4 @@ Van junto a la más cercana.
 | Oficinas públicas | `/tramites` | Servicios públicos y gobierno | Public Services & Government |
 | Instituciones públicas | `/tramites?kind=institution` | Servicios públicos y gobierno | Civic Center |
 
-"Clínicas y consultorios" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto solo se ven las ópticas, en Compras.
+"Clínicas y consultorios" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto se ven los servicios (Odontología, Fisioterapia...) y las ópticas, en Compras.
