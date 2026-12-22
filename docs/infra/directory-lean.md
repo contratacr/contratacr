@@ -133,3 +133,15 @@ pocas lecturas, edad de los registros de actividad, procedencia repetida y si la
 3. Control de tamaño antes de cada lote: aviso ≥80 %, se detiene ≥90 %.
 4. Producción: solo con `--prod-ok-from-isaac` y `--r2-via https://contratacr.com`, después de que Isaac lo apruebe, con la
    migración 770 ya en main. Ritmo sugerido: 200–500 negocios por día (~1,1 KB por negocio en la base) vigilando el aviso.
+
+## Filtro local de fotos (2026-12-22)
+
+Ninguna foto ni logo recolectado se carga si el filtro no aceptó ese archivo exacto (sha256). Corre en la Mac con macOS Vision, sin red.
+Código: `scripts/directory/photo-screen/` (`filtro.swift` saca señales, `rules.mjs` decide, `filtro.mjs` es el comando);
+el cargador lo aplica en `scripts/directory/photo-screen.mjs`. La copia que corre está en `/Users/contratacr/contratacr-archivo/filtro-fotos/`.
+
+- Compilar una vez: `swiftc -O filtro.swift -o filtro`. Fotos nuevas (cada 2 h, después de `export-decisions.py`): `node filtro.mjs nuevas` (señales, segunda pasada de caras pequeñas y decisión).
+- Rechazar una a mano, para siempre: `node filtro.mjs rechazar collector/img/<slug>/<archivo> "<motivo>"`.
+- `aceptadas.json` se reescribe; `rechazadas.json` es permanente y también rechaza la misma imagen con otro nombre. Sin alguna de las dos listas no se carga ninguna imagen; teléfono, sitio y horario sí.
+- El filtro va antes del corte de `--max-photos`. Las fotos aceptadas entran en la huella del lugar: al aceptar una, el lugar vuelve a la cola.
+- No es una garantía. «Escena que no corresponde» solo cubre casos claros (comida, animales o paisaje en negocios que no son de eso).

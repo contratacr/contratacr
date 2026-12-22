@@ -26,6 +26,7 @@
 //   … --apply                 write (otherwise: plan, image sizes and the size estimate only)
 //   … --slug <slug>           only this place · --batch 25 · --report <file.json> · --no-images (skip image encoding)
 //   … --db-limit-mb 500 --storage-limit-mb 1024 · --full-audit · --audit-dir <dir>
+//   … --filtro <dir>          lists of the photo screener (default <data>/../../filtro-fotos); an image it did not accept is not loaded
 //   … --remove --slug <slug> | --source <google-maps|facebook|instagram|website> [--apply]     (takedown of media)
 // Refuses production (kskueodxaksxvjrysouw) always, and any non-local database without --remote-ok.
 import {Agent as HttpsAgent,request as httpsRequest} from 'node:https';
@@ -34,6 +35,7 @@ import {readFileSync,writeFileSync,existsSync,readdirSync,statSync} from 'node:f
 import {join,dirname,basename,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {normalizePhone} from './osm-contact.mjs';
+import {loadScreen,screenPlan,screenError,SCREEN_DIR} from './photo-screen.mjs';
 import {mutate as leanMutate,saveAudit as saveLeanAudit} from './lean-audit.mjs';
 
 // Storage uploads sometimes fail with a transient «fetch failed» (2026-12-13). Retry only network errors; a 409 on a
@@ -368,6 +370,7 @@ export async function encodeImages(plan,root,codec,sharp,derivedUuid,processList
   const path=resolve(root,img.file);
   if(!existsSync(path)){img.error='file missing';continue;}
   const raw=readFileSync(path);
+  const blocked=screenError(img,raw);if(blocked){img.error=blocked;continue;}
   try{
    if(img.kind==='logo'){
     const background=await logoBackground(raw,sharp);
@@ -407,7 +410,7 @@ export function makeLogoUrlOf(db){
 function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  const reviews=[];argv.forEach((a,i)=>{if(a==='--review'&&argv[i+1])reviews.push(argv[i+1]);});
- return {apply:flag('--apply'),remove:flag('--remove'),fullAudit:flag('--full-audit'),auditDir:val('--audit-dir'),audit:[],remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
+ return {apply:flag('--apply'),remove:flag('--remove'),fullAudit:flag('--full-audit'),auditDir:val('--audit-dir'),screenDir:val('--filtro'),audit:[],remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
   envFile:val('--env-file'),data:val('--data'),results:val('--results'),reviews,slug:val('--slug'),source:val('--source'),
   batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
 }
@@ -548,7 +551,11 @@ async function main(){
  console.log(`Registros: ${records.length} · con revisión: ${records.filter(r=>reviews.has(r.slug)).length}`);
  const live=await liveState(db,records.map(r=>r.slug));
  const plans=records.map(r=>{const pl=planPlace(r,live.get(r.slug),reviews.get(r.slug));pl.placeId=live.get(r.slug)?.place?.id??null;return pl;});
- const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],reports:plans.flatMap(p=>p.report),guard:[]};
+ const screen=loadScreen(args.screenDir??join(dirname(root),SCREEN_DIR)),blocked={};
+ if(screen.error)console.log('AVISO: sin lista del filtro de fotos ('+screen.error+'): no se carga ninguna imagen.');
+ for(const pl of plans)for(const [k,n] of Object.entries(screenPlan(pl,root,screen)))blocked[k]=(blocked[k]??0)+n;
+ console.log('Filtro de fotos, no se cargan:',JSON.stringify(blocked));
+ const report={host,apply:args.apply,startedAt:new Date().toISOString(),screenBlocked:blocked,places:[],reports:plans.flatMap(p=>p.report),guard:[]};
 
  let sharp,codec,derivedUuid,processListingPhoto;
  if(!args.noImages){

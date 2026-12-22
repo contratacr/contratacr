@@ -3195,3 +3195,10 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] "Ver todo" solo sale en encabezados con servicios. En inglés, lo mismo en `/en/servicios`.
 - [ ] Con directorio apagado: portada y `/servicios` iguales a producción (grupos del catálogo, orden alfabético).
 - Pruebas: `tests/e2e/group-tree-unit.spec.ts`, `pro-dir-hubs.spec.ts`, `menu-abre-arriba.spec.ts`.
+
+## Fotos recolectadas: filtro antes de cargar (2026-12-22)
+
+- [ ] En fichas cargadas después del cambio: ninguna foto de niños, de una persona en primer plano, ni capturas de pantalla o papeles. Menús, fachadas, comida e interiores con gente lejos sí salen.
+- [ ] En escuelas, iglesias y clínicas no sale ninguna cara.
+- [ ] Un negocio sin fotos aceptadas igual muestra teléfono, sitio y horario.
+- Pruebas: `node --test scripts/directory/photo-screen.test.mjs`.

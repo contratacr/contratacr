@@ -14,6 +14,7 @@
 //   … --archive /Users/contratacr/contratacr-archivo (collector + collector-web; default) · --slug <slug> · --batch 25
 //   … --concurrency 5 (places at once, max 8) · --offset 300 (skip the first N picks: another run has them; use its own --state)
 //   … --max-photos 6 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
+//   … --filtro <dir>  lists of the photo screener (default <archive>/filtro-fotos); an image it did not accept is not loaded
 // Production (kskueodxaksxvjrysouw) is refused unless --prod-ok-from-isaac is given (ask Isaac first, every time); then
 // --r2-via must be https://contratacr.com. Dry run is the default: it reads the target and the archive and writes nothing.
 import {readFileSync,writeFileSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
@@ -22,6 +23,7 @@ import {createGunzip} from 'node:zlib';
 import {createInterface} from 'node:readline';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
+import {loadScreen,screenPlan,acceptedFiles,SCREEN_DIR} from './photo-screen.mjs';
 import {planPlace,reviewIndex,sizeGuard,estimateDbBytes,mutate,saveAudit,liveState,applyPlan,encodeImages,makeLogoUrlOf,MB} from './import-collected.mjs';
 
 export const PROD_REF='kskueodxaksxvjrysouw',TEST_REF='oqheayqqprpciqdvdaqo';
@@ -45,21 +47,22 @@ export function targetGate({host,r2Via,prodOk,apply}){
  return {ok:true,prod};
 }
 
-/** Fingerprint of what we would load for a slug: a change in the record, its review or the base place makes it «updated». */
-export function fingerprint(base,rec,review){
+/** Fingerprint of what we would load for a slug: a change in the record, its review, the base place or the photos the screener
+ *  accepts (`photos`) makes it «updated». */
+export function fingerprint(base,rec,review,photos=[]){
  return createHash('sha256').update(JSON.stringify([base?.revision??null,base?.updated_at??null,rec?.collectedAt??null,
-  review?[...review.keep.entries()]:null,review?.match??null])).digest('hex').slice(0,16);
+  review?[...review.keep.entries()]:null,review?.match??null,...(photos.length?[photos]:[])])).digest('hex').slice(0,16);
 }
 
 /** Next N slugs: reviewed (or base-only when --include-unreviewed), present in the base, new or changed vs state. */
-export function pickNext({base,records,reviews,state,n,slug=null,includeUnreviewed=false}){
+export function pickNext({base,records,reviews,state,n,slug=null,includeUnreviewed=false,screen=null}){
  const out=[];
  const slugs=slug?[slug]:[...new Set([...reviews.keys(),...(includeUnreviewed?base.keys():[])])];
  const order=s=>[records.get(s)?.priority??99,s];
  slugs.sort((a,b)=>{const [pa,sa]=order(a),[pb,sb]=order(b);return pa-pb||sa.localeCompare(sb);});
  for(const s of slugs){
   const b=base.get(s);if(!b||!['published','closed_permanently'].includes(b.status))continue;
-  const fp=fingerprint(b,records.get(s),reviews.get(s));
+  const fp=fingerprint(b,records.get(s),reviews.get(s),screen?acceptedFiles(screen,records.get(s)?._root,reviews.get(s)):[]);
   if(state[s]?.fp===fp)continue;
   out.push({slug:s,fp,isNew:!state[s]});
   if(out.length>=n)break;
@@ -121,7 +124,7 @@ function parseArgs(argv){
  return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
   archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
   batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
-  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),
+  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),screenDir:val('--filtro'),
   dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
 }
 
@@ -143,7 +146,9 @@ async function main(){
  const state=existsSync(stateFile)?JSON.parse(readFileSync(stateFile,'utf8')):{};
  const {records,reviews}=loadArchive(args.archive);
  const {places:base,sources}=await loadBase(resolve(args.base));
- const picks=pickNext({base,records,reviews,state,n:args.n+args.offset,slug:args.slug,includeUnreviewed:args.includeUnreviewed}).slice(args.offset);
+ const screen=loadScreen(args.screenDir??join(args.archive,SCREEN_DIR));
+ console.log(screen.error?'AVISO: sin lista del filtro de fotos ('+screen.error+'): no se carga ninguna imagen.':`Filtro de fotos: ${screen.size} imágenes aceptadas`);
+ const picks=pickNext({screen,base,records,reviews,state,n:args.n+args.offset,slug:args.slug,includeUnreviewed:args.includeUnreviewed}).slice(args.offset);
  console.log(`Archivo: ${base.size} lugares base · ${records.size} registros · ${reviews.size} revisados · estado previo ${Object.keys(state).length}`);
  console.log(`Siguiente lote: ${picks.length} (${picks.filter(p=>p.isNew).length} nuevos, ${picks.filter(p=>!p.isNew).length} actualizados)`);
  if(!picks.length)return;
@@ -158,7 +163,7 @@ async function main(){
  const sharp=(await import('sharp')).default;
  const codec=await (await import('../../src/lib/directory/photo-codec-sharp.ts')).createSharpPhotoCodec();
  const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],guard:[]};
- const tally={create:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0};
+ const tally={create:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0,blocked:{}};
  let usage=usage0.data;
  const logoUrlOf=makeLogoUrlOf(db);
  // Ctrl-C / kill: finish the current batch, save state, audit and report, then stop.
@@ -209,6 +214,9 @@ async function main(){
       :live.get(row.slug)??{place:{...row,status:row.status,claim_status:'unclaimed',verification_level:'imported'},managers:0,hoursCount:hours.get(row.id)?.length??0,logoRows:0,photoRows:0,mediaIds:new Set()};
      const plan=planPlace(rec,lv,review);plan.placeId=row.id;
      if(!plan.skip){
+      // Before the cut: a rejected photo never takes one of the --max-photos slots.
+      const blocked=screenPlan(plan,rec._root,screen);if(Object.keys(blocked).length)entry.screenBlocked=blocked;
+      for(const [k,c] of Object.entries(blocked))tally.blocked[k]=(tally.blocked[k]??0)+c;
       let room=Math.max(0,args.maxPhotos-(lv.photoRows??0));
       plan.images=[...plan.images].sort((a,b)=>(b.category==='menu')-(a.category==='menu')).filter(x=>x.kind!=='photo'||(room-->0));
       if(args.apply||!args.noImages)await encodeImages(plan,rec._root,codec,sharp,derivedUuid,processListingPhoto);
@@ -236,6 +244,7 @@ async function main(){
  writeFileSync(rf,JSON.stringify(report,null,1),{mode:0o600});
  console.log(`Crear ${tally.create} · ya existen ${tally.exists} · conflictos ${tally.conflict} · campos ${tally.fields} · fotos ${tally.photos} · logos ${tally.logos}`);
  console.log(`Tamaño estimado: base ${(tally.dbBytes/MB).toFixed(2)} MB · R2/almacenamiento ${(tally.storageBytes/MB).toFixed(2)} MB`);
+ console.log('Filtro de fotos, no se cargaron:',JSON.stringify(tally.blocked));
  console.log('Informe:',rf,args.apply?'':'· Dry run: no se escribió nada. Use --apply.');
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();
