@@ -103,6 +103,12 @@ function target(url: string): string {
   return path.replace(/^\/rest\/v1\/rpc\//, "rpc:").replace(/^\/rest\/v1\//, "table:").replace(/^\/auth\/v1\//, "auth:").slice(0, 60);
 }
 
+/** Test Worker only: the request's store has `reads` when CCR_SERVER_TIMING=1 (page-cache.ts, X-CCR-Reads header). */
+function noteRead(url: string, startedAt: number, status: string) {
+  const store = requestStore();
+  if (store?.reads && store.reads.length < 60) store.reads.push(`${target(url)} ${startedAt - (store.startedAt ?? startedAt)}+${Date.now() - startedAt} ${status}`);
+}
+
 function unbounded(url: string): boolean {
   return url.includes("/storage/v1/") || url.includes("/functions/v1/");
 }
@@ -133,6 +139,7 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS, breaker: Su
     }
     try {
       const response = await fetch(input, { ...init, signal: controller.signal });
+      noteRead(url, now, String(response.status));
       // Any 5xx (also a 500 from a statement timeout) marks the render as degraded for the page cache; only
       // unavailability moves the breaker.
       if (response.status >= 500) noteFailure(`${response.status}:${target(url)}`);
@@ -140,6 +147,7 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS, breaker: Su
       else answered(breaker, probe);
       return response;
     } catch (error) {
+      noteRead(url, now, timedOut ? "timeout" : "error");
       noteFailure(`${timedOut ? "timeout" : "error"}:${target(url)}`);
       if (timedOut) {
         unavailable(breaker, Date.now(), probe);

@@ -7,7 +7,8 @@
 export const GONE_STORE = Symbol.for("ccr.page-cache.gone");
 // It also collects what failed in this request (bounded-fetch.ts): a page is kept only when its own render had no failure;
 // a failure of another request in the same isolate does not count.
-export type GoneStore = { gone(scope: string): Promise<void>; failures: string[]; failedAt: number; failCount: number };
+export type GoneStore = { gone(scope: string): Promise<void>; failures: string[]; failedAt: number; failCount: number;
+  /** Test Worker only (CCR_SERVER_TIMING=1): each Supabase call of the request, «call start+duration status» in ms. */ reads?: string[]; startedAt?: number };
 type Storage = { getStore(): GoneStore | undefined };
 
 /** The store of the request this code runs in, if any. */

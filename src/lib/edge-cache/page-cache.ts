@@ -59,6 +59,7 @@ const GONE_AT = "x-ccr-gone-at";
 const BUILD_FILES = "x-ccr-build-files";
 const ORIGINAL_CACHE_CONTROL = "x-ccr-original-cache-control";
 export const EDGE_CACHE_HEADER = "X-CCR-Edge-Cache";
+const READS_HEADER = "X-CCR-Reads";
 
 const SECTION_SEGMENTS = Array.from(new Set(["lugares", ...PLACE_SECTIONS.flatMap((s) => [s.section, s.pathEn])]));
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -248,6 +249,7 @@ async function put(cache: Cache, key: Request, response: Response, buffered: Arr
   headers.set(STORED_AT, String(startedAt));
   headers.set(BUILD_FILES, buildFilesOf(new TextDecoder().decode(buffered)).join(" "));
   headers.delete(EDGE_CACHE_HEADER);
+  headers.delete(READS_HEADER);
   // The stored copy never carries a cookie (storable() allowed only NEXT_LOCALE for the URL's own language).
   headers.delete("set-cookie");
   await cache.put(key, new Response(buffered, { status: 200, headers }));
@@ -332,8 +334,15 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
   const cache = edgeCache();
   // Every request, not only the cached paths: a place is also read from other addresses (an encoded slug, for one).
   const debug = (env as { CCR_SERVER_TIMING?: string } | undefined)?.CCR_SERVER_TIMING === "1";
-  const run: Run = cache ? { gone: (scope) => mark(cache, request, scope), failures: [], failedAt: 0, failCount: 0 } : null;
-  const handle: Handle<E, C> = run ? (r, e, c) => goneStorage.run(run, () => next(r, e, c)) : next;
+  const run: Run = cache ? { gone: (scope) => mark(cache, request, scope), failures: [], failedAt: 0, failCount: 0, ...(debug ? { reads: [], startedAt: Date.now() } : {}) } : null;
+  const inRequest: Handle<E, C> = run ? (r, e, c) => goneStorage.run(run, () => next(r, e, c)) : next;
+  // Test Worker only: every Supabase call made before the first byte (name, start+duration in ms, status), to see what a slow page waited for.
+  const handle: Handle<E, C> = !run?.reads ? inRequest : async (r, e, c) => {
+    const answer = await inRequest(r, e, c);
+    const out = new Response(answer.body, answer);
+    out.headers.set(READS_HEADER, run.reads!.join(", ").slice(0, 6_000));
+    return out;
+  };
   const head = request.method === "HEAD";
   const pathname = new URL(request.url).pathname;
   if (!isPublicDirectoryPath(pathname) || (request.method !== "GET" && !head)) return handle(request, env, ctx);
