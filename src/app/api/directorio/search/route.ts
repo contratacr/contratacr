@@ -21,8 +21,10 @@ export async function GET(req:Request){
  // the person's own location (lat/lng).
  const args=parsed.ok?{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
   p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit}:null;
+ // Same times as the section pages (search-server.ts): short only for what depends on the clock or on today's offers.
+ const f=(parsed.ok?parsed.filters:{}) as Record<string,unknown>,fresh=f.openNow||f.offers?60:1_800;
  const shared=!!parsed.ok&&parsed.lat==null&&(DIRECTORY_LISTINGS_ENABLED||!isListingSearchVertical(parsed.vertical))&&(!isHealthSearchVertical(parsed.vertical)||healthSearchAllowed(parsed.filters));
- if(shared&&args){const hit=await peekPublicRpc<DirectorySearchResult>('dir_search',args,{freshSeconds:60});if(hit?.data)return ok(hit.data,parsed.ok?parsed.q:null,hit.cache);}
+ if(shared&&args){const hit=await peekPublicRpc<DirectorySearchResult>('dir_search',args,{freshSeconds:fresh});if(hit?.data)return ok(hit.data,parsed.ok?parsed.q:null,hit.cache,hit.ageSeconds);}
  const limited=await enforceRateLimit(req,'dir-search',60,60_000);if(limited)return limited;
  if(!parsed.ok){
   const msg={vertical:'Elija una sección.',location:'Revise la ubicación o la distancia.',cursor:'La página solicitada ya no es válida. Vuelva a buscar.',sort:'Ese orden no está disponible aquí.',product:'Escriba un producto para filtrar u ordenar por precio.',invalid:'Revise los filtros.'}[parsed.reason];
@@ -33,7 +35,7 @@ export async function GET(req:Request){
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-search:'+parsed.vertical,1200,60_000);if(global)return global;
- const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:60}):{...await createAdminClient({directory:true}).rpc('dir_search',args!),cache:'BYPASS' as const};
+ const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:fresh}):{...await createAdminClient({directory:true}).rpc('dir_search',args!),cache:'BYPASS' as const};
  const {data,error}=r;
  if(error){
   const code=(error as {code?:string}).code;
@@ -41,10 +43,11 @@ export async function GET(req:Request){
   console.error('[directorio/search] failed',code);
   return fail(503,'unavailable','La búsqueda no está disponible en este momento.');
  }
- return ok(data as DirectorySearchResult,parsed.q,r.cache);
+ return ok(data as DirectorySearchResult,parsed.q,r.cache,(r as {ageSeconds?:number}).ageSeconds);
 }
-function ok(raw:DirectorySearchResult,q:string|null,cache:EdgeCacheState){
- const result={...raw,items:withoutDisabledVerticals(raw.items)};
+function ok(raw:DirectorySearchResult,q:string|null,cache:EdgeCacheState,ageSeconds=0){
+ // «Abierto ahora» of an answer older than 10 minutes is not said.
+ const result={...raw,items:withoutDisabledVerticals(raw.items).map(i=>ageSeconds>600&&i.kind==='place'?{...i,openNow:null}:i)};
  return Response.json({...result,q,nextCursor:result.nextCursor?encodeCursor(result.nextCursor):null},
   {headers:{...base,'Cache-Control':'public, max-age=30, s-maxage=60, stale-while-revalidate=60','X-CCR-Edge-Cache':cache}});
 }

@@ -124,7 +124,7 @@ export async function peekThroughCache<T>(source:RpcSource,name:string,args:Reco
  const cache=edgeCache();if(!cache)return null;
  const key=await cacheKey(name,args),found=await lookup(cache,key);
  if(!found)return null;
- if(found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
+ if(found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT',ageSeconds:found.ageSeconds};
  if(found.ageSeconds<maxStale(opts)){refreshInBackground(source,cache,key,name,args,opts);return {data:found.data as T,error:null,cache:'STALE',ageSeconds:found.ageSeconds};}
  return null;
 }
@@ -134,7 +134,7 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
  const cache=edgeCache();
  if(!cache)return {...await call<T>(source,name,args),cache:'BYPASS'};
  const key=await cacheKey(name,args),found=await lookup(cache,key);
- if(found&&found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
+ if(found&&found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT',ageSeconds:found.ageSeconds};
  if(found&&found.ageSeconds<maxStale(opts)){refreshInBackground(source,cache,key,name,args,opts);return {data:found.data as T,error:null,cache:'STALE',ageSeconds:found.ageSeconds};}
  if(opts.lastGoodSeconds&&!found){
   const good=await readLastGood(source,key,opts.lastGoodSeconds);

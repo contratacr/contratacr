@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES, normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
-import { CATEGORY_TREE, HOME_FIRST_HEADINGS, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
+import { CATEGORY_SHORTCUTS, CATEGORY_TREE, HOME_FIRST_HEADINGS, KINDS_NOT_LISTED } from "../../src/lib/directory/category-tree";
 import { menuGroups } from "../../src/lib/directory/category-menu";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
 import { pickerGroups } from "../../src/lib/directory/picker-groups";
@@ -43,6 +43,12 @@ test("the 21 headings of Yelp, each once, all shown even when empty", () => {
   expect(categoryMenu([], []).map((h) => h.rows.length)).toEqual(Array(21).fill(0));
   expect(HOME_FIRST_HEADINGS).toBeLessThan(21);
   for (const h of MENU.slice(0, HOME_FIRST_HEADINGS)) expect(h.rows.length, `${h.id} is empty in the first row of the home`).toBeGreaterThan(0);
+});
+
+test("the headings follow the order of Yelp's «All Categories», and the short lists open real rows", () => {
+  expect(CATEGORY_TREE.map((h) => h.y)).toEqual(["Restaurants", "Nightlife", "Shopping", "Food", "Health & Medical", "Beauty & Spas", "Home Services", "Local Services", "Event Planning & Services", "Arts & Entertainment", "Active Life", "Professional Services", "Automotive", "Hotels & Travel", "Education", "Pets", "Financial Services", "Local Flavor", "Public Services & Government", "Mass Media", "Religious Organizations"]);
+  const listed = new Map(MENU.flatMap((h) => h.rows).map((r) => [r.key, r.type]));
+  for (const s of CATEGORY_SHORTCUTS) { expect(s.rows, s.id).toHaveLength(3); for (const key of s.rows) expect(["place", "service"], key).toContain(listed.get(key)); }
 });
 
 test("every live service id has its place exactly once; duplicates resolve to their live id", () => {

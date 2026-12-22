@@ -46,7 +46,7 @@ const out = [
   "6. Una sola fila por intención, como Yelp: el tipo de negocio y el servicio que hace lo mismo son una categoría (\"Talleres mecánicos\" incluye la mecánica automotriz). Su página muestra a los profesionales y a los negocios en bloques separados, y las direcciones de antes siguen funcionando.",
   "7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.",
   "8. En una página de resultados, profesionales y negocios siguen en bloques separados.",
-  `9. Orden de los encabezados: uso diario en Costa Rica, a criterio nuestro (el orden de la portada de Yelp no se pudo comprobar), con apoyo de dos datos: 42 328 negocios publicados al 2026-12-14 y los servicios más buscados del 2 de agosto al 1 de octubre de 2026 (\`DEMANDA_DE_SERVICIOS\`). Nunca por pago. La portada muestra ${HOME_FIRST_HEADINGS} y "Más" abre el resto.`, "",
+  `9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro (no tenemos «Handyman»: en su lugar va Plomería). La portada muestra ${HOME_FIRST_HEADINGS} y "Más" abre el resto.`, "",
   `## Resumen: ${menu.length} encabezados, ${rows("both")} categorías con negocios y profesionales, ${rows("service")} solo de servicios y ${rows("place")} solo de negocios`, "",
   "| Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |", "| --- | --- | --- | --- | --- | --- |",
   ...menu.map((h, i) => `| ${h.label.es} | ${CATEGORY_TREE[i].y} | \`${h.id}\` | ${count(h, "both")} | ${count(h, "service")} | ${count(h, "place")} |`), "",

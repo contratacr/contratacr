@@ -280,12 +280,18 @@ function similarTitle(name:string,en:boolean){
  return en?(plural?`Similar ${n}`:'Similar businesses'):(plural?`${name} similares`:'Negocios similares');
 }
 
-/** «Negocios similares cerca», streamed: the same section search (edge-cached 10 min, keyed only by the place) and the
- *  card extras of the results. Nothing found → nothing drawn. */
+/** «Negocios similares cerca», streamed: the same section search (edge-cached half a day, keyed only by the place) and the
+ *  card extras of the results. Nothing found → nothing drawn. Every place has its own search and a crawler opens thousands
+ *  of them, so it looks within 3 km first (a third of the work of 25 km) and only widens where there are few (2026-12-22). */
 async function SimilarPlacesBlock({slug,locale,searchVertical,loc,title,moreHref}:{slug:string;locale:string;searchVertical:string;loc:PublicPlace['location'];title:string;moreHref:string|null}){
- const nearby=await publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
-  p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600});
- const similar=!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];
+ const read=async(km:number|null)=>{
+  const r=await publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
+   p_radius_km:km,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:43_200,maxStaleSeconds:86_400});
+  const old=(r.ageSeconds??0)>600;
+  return !r.error&&r.data?((r.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10).map(i=>old?{...i,openNow:null}:i):[];
+ };
+ let similar=await read(loc?3:null);
+ if(loc&&similar.length<4)similar=await read(25);
  if(!similar.length)return null;
  const extras=await placeCardExtras(similar.map(i=>i.slug));
  return <PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:extras[item.slug]?.photo??null,logo:extras[item.slug]?.logo??null,streetView:extras[item.slug]?.streetView??null}))} title={title} moreHref={moreHref}/>;

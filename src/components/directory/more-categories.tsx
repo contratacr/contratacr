@@ -6,12 +6,14 @@ import { ArrowLeft, Briefcase, ChevronRight, FileText, Megaphone } from "lucide-
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
 import { headingHref, menuGroups } from "@/lib/directory/category-menu";
+import { CATEGORY_SHORTCUTS } from "@/lib/directory/category-tree";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { IconBadge } from "@/lib/visuals/section-icon";
 
 /**
  * "Más categorías", the sheet opened by the "Más" tile of the app home: the headings of the category tree, same names and
- * order as Categorías (each one opens its categories), then the other sections of the app.
+ * order as Categorías (each one opens its categories), under four short lists of everyday categories; then the other
+ * sections of the app.
  */
 export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"; onClose?: () => void }) {
   const locale = useLocale();
@@ -29,8 +31,19 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
   }, [variant, onClose]);
 
+  const menu = menuGroups(directorySections as readonly string[], locale);
+  const byKey = new Map(menu.flatMap((g) => g.items.map((i) => [i.key, { ...i, fallback: g.Icon }] as const)));
+  const shortcuts = CATEGORY_SHORTCUTS.map((s) => ({
+    id: s.id,
+    label: en ? s.en : s.es,
+    rows: s.rows.flatMap((key) => {
+      const i = byKey.get(key);
+      return i?.href ? [{ key: `${s.id}-${key}`, label: i.label, icon: i.icon ?? i.fallback, href: i.href }] : [];
+    }),
+  })).filter((s) => s.rows.length > 0);
   const groups = [
-    { id: "categorias", label: t("Categorías", "Categories"), rows: menuGroups(directorySections as readonly string[], locale).map((g) => ({ key: g.id, label: g.label, icon: g.Icon, href: headingHref(g.id) })) },
+    ...shortcuts,
+    { id: "categorias", label: t("Todas las categorías", "All categories"), rows: menu.map((g) => ({ key: g.id, label: g.label, icon: g.Icon, href: headingHref(g.id) })) },
     { id: "mas", label: t("Más en ContrataCR", "More on ContrataCR"), rows: [
       { key: "empleos", label: t("Empleos", "Jobs"), icon: Briefcase, href: "/empleos" },
       { key: "promociones", label: t("Promociones", "Promotions"), icon: Megaphone, href: "/promociones" },

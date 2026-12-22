@@ -30406,7 +30406,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 45,
+          "line": 58,
           "tag": "button",
           "label": "{t(\"Volver\", \"Back\")}",
           "handler": "{onClose}",
@@ -30414,7 +30414,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 49,
+          "line": 62,
           "tag": "Link",
           "label": "{t(\"Volver\", \"Back\")}",
           "handler": "",
@@ -30422,7 +30422,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 63,
+          "line": 76,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClose}",
@@ -96561,54 +96561,58 @@
         },
         {
           "line": 48,
+          "title": "\"the headings follow the order of Yelp's «All Categories», and the short lists open real rows\""
+        },
+        {
+          "line": 54,
           "title": "\"every live service id has its place exactly once; duplicates resolve to their live id\""
         },
         {
-          "line": 58,
+          "line": 64,
           "title": "\"every section, place subcategory and kind has its place; every address resolves and is listed once\""
         },
         {
-          "line": 73,
+          "line": 79,
           "title": "\"everything is reachable from the menu: every visible service, every section that is on\""
         },
         {
-          "line": 90,
+          "line": 96,
           "title": "\"one row per intent: no two rows are the same Yelp category\""
         },
         {
-          "line": 95,
+          "line": 101,
           "title": "\"a merged row keeps every service reachable: its page lists the professionals of each one next to the businesses\""
         },
         {
-          "line": 114,
+          "line": 120,
           "title": "\"a child takes its parent's level when the parent is hidden\""
         },
         {
-          "line": 120,
+          "line": 126,
           "title": "\"Yelp parents: a sample of each kind\""
         },
         {
-          "line": 125,
+          "line": 131,
           "title": "\"an admin category outside the tree is never lost: the heading of its database group\""
         },
         {
-          "line": 135,
+          "line": 141,
           "title": "\"service pickers: the same headings, names and order, nothing dropped\""
         },
         {
-          "line": 148,
+          "line": 154,
           "title": "\"names: one per section, none repeated, both languages\""
         },
         {
-          "line": 159,
+          "line": 165,
           "title": "\"the drawn menu, the page titles and the suggestions use the same names and addresses\""
         },
         {
-          "line": 171,
+          "line": 177,
           "title": "\"«Ver todo» of a heading searches its services only\""
         },
         {
-          "line": 179,
+          "line": 185,
           "title": "\"docs/categorias.md is the current tree (node scripts/directory/categorias-doc.mjs)\""
         }
       ]
