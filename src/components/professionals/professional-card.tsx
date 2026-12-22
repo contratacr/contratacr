@@ -11,7 +11,7 @@ import { supportsVideoConsultCategory, getCategoryLabel } from "@/lib/data/categ
 import { primaryPricingLabel, splitPricingLabel, type PricingTier } from "@/lib/pricing";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { ResultThumb, ResultPhotoStrip, RESULT_CARD } from "@/components/search/result-card-parts";
-import { ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
+import { RESULT_MEDIA_SLOT, ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
 import { BIZ, Stars } from "@/components/directory/biz-ui";
 import { ResponsiveServiceSummary } from "@/components/professionals/responsive-service-summary";
 
@@ -461,31 +461,30 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
   );
 
   // ── COMPUTERS ONLY (lg+, owner 2026-12-12, Yelp's result card). ProfessionalSchedule renders these hidden on phones.
-  // Left: one square work photo with «›» to pass the others (only real photos). With none, the avatar takes that place
-  // at 80 px (never a placeholder photo).
-  const desktopMedia = hasCasePhotos ? (
+  // Left (owner 2026-12-22): the PROFILE photo, always in the same square place and size on every card; «›» passes on to the
+  // work photos. Without a profile photo the first work photo takes the place; without any photo, the initials do.
+  const profilePhoto = professional.avatarUrl ? professional.avatarUrl.replace(/w_160,h_160/, "w_416,h_416") : null;
+  const slotPhotos = profilePhoto ? [profilePhoto, ...casePhotos] : casePhotos;
+  const desktopMedia = slotPhotos.length > 0 ? (
     <ResultSquarePhoto
-      photos={casePhotos}
+      photos={slotPhotos}
       href={localeHref(profileHref)}
       alt={displayName.primaryDesktop}
       rank={rankInName ? undefined : rank}
       priority={rank != null && rank <= 2}
       en={locale === "en"}
-      className="lg:w-[168px] xl:w-[208px]"
+      className={RESULT_MEDIA_SLOT}
     />
   ) : (
-    <Link href={profileHref} tabIndex={-1} aria-hidden className="relative z-10 block h-20 w-20" data-testid="professional-card-desktop-avatar">
-      <Avatar className="h-full w-full rounded-full bg-[#EBF5FB]">
-        <AvatarImage src={professional.avatarUrl} alt="" />
-        <AvatarFallback delayMs={0} className="rounded-full text-[20px] font-bold">{getInitials(professional.fullName)}</AvatarFallback>
-      </Avatar>
-      {!rankInName && rank != null && <span className="absolute -left-1 -top-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
+    <Link href={profileHref} tabIndex={-1} aria-hidden className={`relative z-10 grid place-items-center rounded-xl bg-[#EBF5FB] text-[44px] font-bold text-[#162543] ${RESULT_MEDIA_SLOT}`} data-testid="professional-card-desktop-avatar">
+      {getInitials(professional.fullName)}
+      {!rankInName && rank != null && <span className="absolute left-2 top-2 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
     </Link>
   );
-  // Under the location: today's hours and the price on one meta line, then up to 4 small work photos (the big one shows
-  // the first); the last says «Ver portafolio» when there are more.
-  const thumbPhotos = casePhotos.slice(1, 5);
-  const thumbTotal = Math.max(portfolioCount, casePhotos.length) - 1;
+  // Under the location: today's hours and the price on one meta line, then up to 4 small work photos (all of them when
+  // the big one is the profile photo); the last says «Ver portafolio» when there are more.
+  const thumbPhotos = profilePhoto ? casePhotos.slice(0, 4) : casePhotos.slice(1, 5);
+  const thumbTotal = Math.max(portfolioCount, casePhotos.length) - (profilePhoto ? 0 : 1);
   const desktopAfterLocation = (workStatus || desktopPrice || thumbPhotos.length > 0) ? (
     <>
       {(workStatus || desktopPrice) && (

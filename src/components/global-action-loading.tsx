@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { LogoDeCarga } from "@/components/ui/logo-de-carga";
 
 /**
  * Aviso «Cerrando sesión…». Vive SOLO en la página desde la que se sale
@@ -25,9 +25,9 @@ export function GlobalActionLoading() {
 
   // Por encima de todo, también del menú completo del teléfono (z 10060).
   return (
-    <div data-cerrando-sesion className="fixed inset-0 z-[20000] grid place-items-center bg-white px-6" role="status" aria-live="assertive" aria-busy="true">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <Loader2 className="h-7 w-7 animate-spin text-[#009FD9]" aria-hidden />
+    <div data-cerrando-sesion className="fixed inset-0 z-[20000] grid place-items-center bg-[#f4f7fa] px-6" role="status" aria-live="assertive" aria-busy="true">
+      <div className="flex flex-col items-center gap-5 text-center">
+        <LogoDeCarga />
         <p className="text-sm font-extrabold text-[#162543]">{t("signingOut")}</p>
       </div>
     </div>

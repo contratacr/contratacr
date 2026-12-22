@@ -1113,6 +1113,26 @@ body.ccr-native-search-overlay-open .ccr-app-header {
   animation: ccr-brand-loading-breathe 2.4s cubic-bezier(0.4, 0, 0.6, 1) 600ms infinite both;
 }
 
+/* The one full-screen wait: same mark, size and ground as the app's opening screen (components/ui/logo-de-carga.tsx). */
+.ccr-pantalla-de-carga,
+body.ccr-native-app main.ccr-pantalla-de-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 10070;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  background: #f4f7fa;
+}
+.ccr-brand-loading-mark.ccr-logo-de-carga {
+  height: 90px;
+  width: 92px;
+  flex: none;
+}
+
 .ccr-page-route-loading {
   /* `svh` is intentionally stable while mobile browser chrome opens/closes;
      `dvh` would move the centered loading mark during the same transition. */

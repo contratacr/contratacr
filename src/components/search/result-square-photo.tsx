@@ -5,6 +5,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 
+/** The media slot of a computer result card: the same place and size on EVERY card, with a photo, a logo or initials (owner 2026-12-22). */
+export const RESULT_MEDIA_SLOT = "lg:h-[168px] lg:w-[168px] xl:h-[208px] xl:w-[208px]";
+
 /**
  * Computer result card (owner 2026-12-12, Yelp model): ONE square, rounded photo at the left of the card, with «‹ ›»
  * arrows to pass the photos when there are several. Only real photos reach it (the cards render nothing without them).

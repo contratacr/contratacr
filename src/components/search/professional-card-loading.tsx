@@ -31,10 +31,11 @@ export function SearchCardContactBoundary({ professionalId, children }: { profes
 export function ProfessionalCardSkeleton() {
   return (
     <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4" aria-hidden>
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_216px] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_292px] xl:gap-5">
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[208px_minmax(0,1fr)]">
+        <Skeleton immediate className="hidden rounded-xl lg:row-span-2 lg:block lg:h-[168px] xl:h-[208px]" />
         <div className="min-w-0 space-y-2.5">
           <div className="flex items-start gap-3">
-            <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full lg:h-16 lg:w-16" />
+            <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full lg:hidden" />
             <div className="min-w-0 flex-1 space-y-2">
               <Skeleton immediate className="h-5 w-2/3 rounded" />
               <Skeleton immediate className="h-4 w-1/2 rounded" />
@@ -46,9 +47,9 @@ export function ProfessionalCardSkeleton() {
             <Skeleton immediate className="h-4 w-1/4 rounded" />
           </div>
         </div>
-        <div className="flex flex-col gap-2 lg:border-l lg:border-[#e5e7eb] lg:pt-6 lg:pl-4">
-          <Skeleton immediate className="h-11 w-full rounded-full" />
-          <Skeleton immediate className="h-11 w-full rounded-full" />
+        <div className="flex flex-col gap-2 lg:flex-row lg:justify-end">
+          <Skeleton immediate className="h-11 w-full rounded-full lg:w-44" />
+          <Skeleton immediate className="h-11 w-full rounded-full lg:w-44" />
         </div>
       </div>
     </div>

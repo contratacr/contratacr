@@ -43,6 +43,10 @@ export const directorySupabaseFetch = (timeoutMs = DIRECTORY_READER_TIMEOUT_MS) 
 // so three slow ones on a cold database blocked the place's own read and the page answered 503 for 30 s. They stop only one another.
 const placeExtras = createSupabaseBreaker();
 export const placeExtrasSupabaseFetch = (timeoutMs = REQUEST_TIMEOUT_MS) => boundedSupabaseFetch(timeoutMs, placeExtras);
+// The list of professionals (2026-12-22): right after a deploy its first read of a group is cold, and the slow reads of other
+// screens had blocked it, so it showed «No pudimos cargar» for 30 s. It waits longer and only its own failures stop it.
+const listings = createSupabaseBreaker();
+export const listingsSupabaseFetch = (timeoutMs = 12_000) => boundedSupabaseFetch(timeoutMs, listings);
 const PROBE_MARGIN_MS = 1_000;
 
 /** Tests only: back to a closed breaker. */
@@ -50,6 +54,7 @@ export function resetSupabaseBreaker() {
   Object.assign(shared, createSupabaseBreaker());
   Object.assign(directory, createSupabaseBreaker());
   Object.assign(placeExtras, createSupabaseBreaker());
+  Object.assign(listings, createSupabaseBreaker());
 }
 /** Tests and diagnostics: the shared breaker's state now. */
 export function supabaseBreakerState(): BreakerState {

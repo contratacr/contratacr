@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1592,
+    "files": 1593,
     "controls": 7098,
     "pages": 161,
     "handlers": 479,
-    "components": 868,
+    "components": 869,
     "hooks": 31,
     "specs": 727
   },
@@ -23042,7 +23042,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 113,
+          "line": 116,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void check().catch(() => {}); }}",
@@ -40097,7 +40097,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 25,
+          "line": 26,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n      const path = (window as unknown as { __ccrAppLinkPending?: string }).__ccrAppLinkPending;\n      if (path?.startsWith(\"/\") && !path.startsWith(\"//\")) window.location.assign(path);\n      else window.location.reload();\n    }}",
@@ -85604,7 +85604,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 477,
+          "line": 479,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85612,7 +85612,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 516,
+          "line": 515,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -85620,7 +85620,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 552,
+          "line": 551,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89024,7 +89024,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 31,
+          "line": 34,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89032,7 +89032,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 39,
+          "line": 42,
           "tag": "button",
           "label": "{en ? \"Previous photo\" : \"Foto anterior\"}",
           "handler": "{(e) => go(e, -1)}",
@@ -89040,7 +89040,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 43,
+          "line": 46,
           "tag": "button",
           "label": "{en ? \"Next photo\" : \"Foto siguiente\"}",
           "handler": "{(e) => go(e, 1)}",
@@ -89048,7 +89048,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 65,
+          "line": 68,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -91620,6 +91620,28 @@
       "testIds": [
         "otro-idioma"
       ],
+      "relatedSpecs": [
+        "tests/e2e/interaction-surfaces.spec.ts",
+        "tests/e2e/calidad-general.spec.ts",
+        "tests/e2e/recent-visual-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/ui/logo-de-carga.tsx",
+      "kind": "Componente",
+      "group": "UI compartida",
+      "route": null,
+      "exports": [
+        "LogoDeCarga"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
       "relatedSpecs": [
         "tests/e2e/interaction-surfaces.spec.ts",
         "tests/e2e/calidad-general.spec.ts",
@@ -105935,11 +105957,11 @@
           "title": "`MFA pending transition ${path} keeps authentication presentation without the route header`"
         },
         {
-          "line": 49,
+          "line": 54,
           "title": "`MFA stays centered while native navigation classes settle (${locale})`"
         },
         {
-          "line": 110,
+          "line": 115,
           "title": "`account MFA keeps its layout while checking ${locale} admin=${administrator}`"
         }
       ]

@@ -1,7 +1,7 @@
 import { test, expect } from "playwright/test";
 import { build } from "esbuild";
 
-for (const path of ["/login", "/dashboard/profesional"]) {
+for (const path of ["/login", "/restaurantes", "/dashboard/profesional"]) {
   test(`MFA pending transition ${path} keeps authentication presentation without the route header`, async ({ page }) => {
     const bundle = await build({
       stdin: { contents: `import React from 'react';import{createRoot}from'react-dom/client';import{SessionMfaGate}from'./src/components/auth/session-mfa-gate';createRoot(document.getElementById('root')).render(<SessionMfaGate initialState={{userId:null,authenticated:false,isAdmin:false,enrolled:false,required:false}}><form data-login-form><button>Ingresar</button></form></SessionMfaGate>);`, loader: "tsx", resolveDir: process.cwd() },
@@ -31,8 +31,13 @@ for (const path of ["/login", "/dashboard/profesional"]) {
       await expect(page.locator("[data-login-form]")).toBeVisible();
       await expect(page.locator("[data-login-form]").locator("..")).toHaveAttribute("inert", "");
       await expect(page.locator("[data-session-security-loading]")).toHaveCount(0);
+    } else if (path === "/restaurantes") {
+      // A screen anyone can see is not covered while the session is checked; a required second step still replaces it below.
+      await expect(page.locator("[data-login-form]")).toBeVisible();
+      await expect(page.locator("[data-session-security-loading]")).toHaveCount(0);
     } else {
       await expect(page.locator("[data-session-security-loading]")).toBeVisible();
+      await expect(page.locator("[data-logo-de-carga]")).toHaveCount(1);
       await expect(page.locator("[data-login-form]")).toHaveCount(0);
       await expect(page.locator("[data-authentication-screen]")).toHaveCount(1);
     }

@@ -370,8 +370,8 @@ async function searchProfessionalsOrThrow(
   const revision = options.fresh ? null : await professionalRevision();
   const buscar = (f: SearchFilters) => options.fresh
     ? searchProfessionalsUncached(f)
-    // The last good list of this same search (at most an hour old) stands in for a slow or failing database.
-    : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => revision === null ? searchProfessionalsUncached(f) : searchProfessionalsCached(f, revision), { renewSeconds: 300, maxAgeSeconds: 3600 });
+    // The last good list of this same search (at most six hours old) stands in for a slow or failing database.
+    : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => revision === null ? searchProfessionalsUncached(f) : searchProfessionalsCached(f, revision), { renewSeconds: 300, maxAgeSeconds: 21_600 });
   const results = await buscar(normalized);
 
   const shouldRecoverNationwideVideoRead =
@@ -419,7 +419,7 @@ async function searchProfessionalsUncached(
   const inPersonOnly = selectedModalities.length === 1 && selectedModalities[0] === "in_person";
   if (SUPABASE_CONFIGURED) {
     try {
-      const supabase = createAdminClient();
+      const supabase = createAdminClient({ listings: true });
 
       // Built as a closure so we can retry without the `is_banned` filter if that
       // column hasn't been migrated yet (migration 029) - search never breaks.

@@ -98,7 +98,10 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
   // (owner 2026-12-11: a full-screen logo with a spinner showed up now and then). Only a first check in the tab, or
   // an account that needs MFA, waits behind the loader.
   const yaVerificado = () => { try { return !!user && sessionStorage.getItem(CLEARED_KEY) === user.id; } catch { return false; } };
-  const pendingContent = () => authenticationForm ? content(null, true) : yaVerificado() ? content() : <AuthenticationLoading />;
+  // Opening the app with a slow server (more than 3 s to confirm the session) still covered the home page (owner
+  // 2026-12-22). Screens anyone can see without an account do not wait; personal ones do. A required MFA replaces both.
+  const publicScreen = /^\/(?:$|(?:servicios|profesionales|buscar|restaurantes|tiendas|empleos|promociones|solicitudes)(?:$|\/(?!publicar|mis-)))/.test(pathname);
+  const pendingContent = () => authenticationForm ? content(null, true) : publicScreen || yaVerificado() ? content() : <AuthenticationLoading />;
   if (!user) return content();
   // 2026-12-21 (Isaac): maintenance shows only the logo, no extra icon; problems keep their icon.
   const FailureIcon = failureKind === "server" ? AlertTriangle : WifiOff;

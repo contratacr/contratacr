@@ -82,6 +82,18 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] La lista de usuarios no relee todas las cuentas de acceso con cada letra del buscador (se guarda 2 minutos). El rótulo «registro incompleto» puede tardar hasta 2 minutos en actualizarse.
 - [ ] Una comprobación de sesión lenta ya no manda al inicio de sesión: se vuelve a preguntar una vez. Los permisos no cambian (admin-mfa-guard.spec.ts).
 
+## Tarjetas de resultados en computadora (2026-12-22)
+- [ ] La foto de perfil o el logo sale en TODAS las tarjetas en el mismo lugar y tamaño (cuadro de 168 px, 208 px en pantallas anchas), con foto, con logo o con iniciales. Las flechas pasan a las fotos de trabajos.
+- [ ] El nombre empieza en la misma línea vertical en todas. Orden fijo: nombre, estrellas, zona, dirección, precio, fotos pequeñas, servicios y, debajo a la derecha, los botones.
+- [ ] En teléfono no cambia nada.
+
+## Una sola pantalla de carga (2026-12-22)
+- [ ] Toda espera de pantalla completa muestra el mismo símbolo grande sobre fondo claro que la apertura del app: comprobar la sesión, abrir desde un enlace, entrar y cerrar sesión. Nunca el logo pequeño con un circulito.
+- [ ] Portada, Categorías, Profesionales, Restaurantes, Tiendas, Empleos, Promociones y Solicitudes no se tapan mientras se comprueba la sesión. Mi panel, Mensajes y administración sí esperan. Con segundo paso pendiente se pide en todas.
+
+## Listados de profesionales después de publicar (2026-12-22)
+- [ ] Justo después de publicar, /profesionales?grupo=... no dice «No pudimos cargar»: espera hasta 12 s y, si hay una copia de hace menos de 6 h, la muestra.
+
 ## Mi panel inmediato, pasos del perfil y flechas (2026-12-22)
 - [ ] Tocar el nombre en el menú abre Mi panel al instante con nombre, foto y filas; solo la franja «Le faltan N pasos» puede llegar después. Nada cambia de lugar. Un profesional nunca ve «Ofrecer mis servicios», ni un instante.
 - [ ] Complete su perfil: esenciales = foto, servicios, ubicación, contacto, información del servicio (una sola ventana: descripción, precio, desde cuándo), descripción, fotos de trabajos, reseñas. Opcionales = verificación, horario, imagen del servicio, enlaces, credencial, formación. Quitado: idiomas y los tres pasos sueltos del servicio.

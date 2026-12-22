@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LogoDeCarga } from "@/components/ui/logo-de-carga";
 
 /** Network failures must offer recovery without revealing the wrong screen. */
 export function AppLinkCover() {
@@ -21,7 +22,7 @@ export function AppLinkCover() {
     };
   }, []);
   return <div id="ccr-app-link-cover" role="status" aria-label="ContrataCR">
-    <span aria-hidden="true" />
+    <LogoDeCarga />
     {slow && <button type="button" onClick={() => {
       const path = (window as unknown as { __ccrAppLinkPending?: string }).__ccrAppLinkPending;
       if (path?.startsWith("/") && !path.startsWith("//")) window.location.assign(path);
