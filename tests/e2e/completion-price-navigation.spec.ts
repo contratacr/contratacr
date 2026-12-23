@@ -48,7 +48,9 @@ for (const locale of ['es', 'en'] as const) {
         return state.completionBackSamples;
       });
       expect(panels.length).toBeGreaterThan(0);
-      expect(panels.every(panel => panel === 'completion')).toBe(true);
+      // Something else on the page may change before the panel does (the press of the arrow): «profile» may come first,
+      // but from there it goes straight to «completion», with no other panel or gap in between.
+      expect([...new Set(panels.filter((panel, index) => panel !== 'profile' || panels.slice(0, index).some(before => before !== 'profile')))]).toEqual(['completion']);
       const step = page.locator('[data-completion-step="serviceInfo"]');
       await expect(step).toContainText((locale === 'es' ? es : en).proPanel.completion.serviceInfoBenefit);
       await step.click();
