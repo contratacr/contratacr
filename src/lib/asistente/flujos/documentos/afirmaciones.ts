@@ -46,10 +46,10 @@ export function sinRespaldo(texto: string, fuente: string, o: { carta?: boolean 
   return mal;
 }
 /** A fact they told is in the text, with every number and most of its words. */
-export function estaDicho(hecho: string, texto: string): boolean {
+export function estaDicho(hecho: string, texto: string, parte = 0.7): boolean {
   const suyas = cifras(texto); if ([...cifras(hecho)].some((n) => !suyas.has(n) && (n !== 1 || /\b1\b/.test(hecho)))) return false;
   const w = (plano(hecho).match(/[a-z0-9]{4,}/g) ?? []).filter((x) => !NEUTRAS.has(x) && !NUMERO.test(x));
-  return !w.length || w.filter((x) => enSusPalabras(x, texto, 1)).length >= w.length * 0.7;
+  return !w.length || w.filter((x) => enSusPalabras(x, texto, 1)).length >= w.length * parte;
 }
 const raicesPropias = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).filter((w) => !NEUTRAS.has(w) && !DE_CARTA.has(w) && !NUMERO.test(w)).length;
 /** Paragraphs with every fact in them. A missing one goes in whole, as they told it, in place of the sentence that said it by halves. */
@@ -94,6 +94,9 @@ export function cambiaTiempo(oracion: string, dicho: string): boolean {
   for (const m of oracion.toLowerCase().matchAll(/(?<!\p{L})(\p{L}{3,})(?:é|í|aba|ía)(?!\p{L})/gu)) if (sigue(m[1])) return true;
   // «Trabajé de recepcionista», of the job they said they have.
   if (/(?<!\p{L})(?:trabajé|fui|laboré|estuve)(?!\p{L})/iu.test(oracion) && /(?<!\p{L})(?:trabajo (?:en|de|como|para)|ayudo|cuido|atiendo|cobro|vendo|limpio|cocino|reparto|llevo|estoy trabajando|actualmente|ahorita|sigo (?:en|ahí|ahi))(?!\p{L})/iu.test(t) && !/(?<!\p{L})(?:trabaj[eé]|fui|estuve|antes|hasta|ayud[eé]|cuid[eé]|\p{L}{3,}aba)(?!\p{L})/iu.test(t)) return true;
+  // Nothing was told in the past: «sueldo portones» is not «realicé la suelda».
+  const pasado = /(?<!\p{L})(?!(?:café|aquí|allí|así|ahí|comité|bebé|porqué|también)(?!\p{L}))(?:\p{L}{3,}(?:é|í|aba|aban|ía|ían)|hice|hizo|fui|era|tuve|estuve|antes|hasta|he|pas(?:e|é))(?!\p{L})/iu;
+  if (/(?<!\p{L})(?!(?:café|aquí|allí|así|ahí|comité|bebé|porqué)(?!\p{L}))(?:\p{L}{4,}(?:é|í)|hice|fui)(?!\p{L})/iu.test(oracion) && /(?<!\p{L})(?!como|cuando|trabajo de|año)\p{L}{3,}o(?!\p{L})/iu.test(t) && !pasado.test(dicho) && !/\b(?:trabaje|atendi|cuide|estudie|termine|saque|hacia|\w{3,}aba|19\d\d|20\d\d)\b/.test(plano(dicho))) return true;
   const p = plano(dicho).replace(/['’]/g, "");
   for (const m of plano(oracion).matchAll(/\b([a-z]{3,}?)(?:ed)\b/g)) if (new RegExp(`\\bi (?:\\w+ )?${m[1]}(?:e)?\\b`).test(p) && !new RegExp(`\\b${m[1]}ed\\b`).test(p)) return true;
   return false;
@@ -117,3 +120,27 @@ export function parrafoDicho(texto: string, o: { suyo: string; puesto: string; a
     return !sinRespaldo(y, [o.suyo, !deSi || DEL_PUESTO.test(t) ? o.puesto : "", deSi ? "" : o.anuncio].join("\n"), { carta: true }).length;
   }).join(" ");
 }
+
+/** «They want someone who speaks English»: what the others ask for, not something the person said of themselves. */
+const PIDEN = /^(?:(?:y|and|pero|but) )?(?:(?:ellos|ellas|they|(?:el|la|los|las|the|su|sus|their) \w+(?: \w+)?) )?(?:quieren?|piden?|buscan?|necesitan?|ocupan?|exigen?|prefieren?|wants?|needs?|asks? for|requires?|prefers?|(?:are|is) looking for)\b/;
+export function esLoQuePiden(x: string): boolean {
+  const t = plano(x), m = PIDEN.exec(t);
+  return !!m && !/\b(?:yo|me|mi|mis|i|my|tengo|soy|puedo|estoy|hablo|manejo|cumplo)\b/.test(t.slice(m[0].length));
+}
+/** Said only as what the others ask for, in this message or before. */
+export function soloPedido(valor: string, texto: string): boolean {
+  const claves = (plano(valor).match(/[a-z0-9]{4,}/g) ?? []).filter((w) => !NEUTRAS.has(w) && !NUMERO.test(w)); if (!claves.length) return false;
+  const dicen = clausulas(texto.replace(/^- "/gm, "")).filter((p) => claves.filter((w) => enSusPalabras(w, p, 1)).length >= claves.length * 0.5);
+  return dicen.length > 0 && dicen.every(esLoQuePiden);
+}
+/** A fact without what was said to the assistant about it: «es básico, no intermedio, no quiero mentir» is «es básico». */
+export const sinComentarios = (x: string): string => x
+  .replace(/(?:^|[,;]\s*|\s+(?:y|and|porque|because)\s+)(?:(?:yo|i)\s+)?(?:no\s+(?:quiero|quisiera|me\s+gusta|voy\s+a|puedo)|(?:do\s+not|don['’]?t)\s+(?:want|like)(?:\s+to)?|(?:will\s+not|won['’]?t))\s+(?:mentir|exagerar|inventar|enga[ñn]ar|quedar\s+mal|lie|exaggerate|make\s+(?:it|things)\s+up)(?!\p{L})[^,;.]*/giu, "")
+  .replace(/(?<!\p{L})(es|son|is|are)\s+(\p{L}+),\s+(?:no|not)\s+\p{L}+(?=\s*(?:[,;.]|$))/giu, "$1 $2")
+  .replace(/(?<!\p{L})(poco|poquito|algo|a little|a bit)([^,;.]*),\s+(?:no|not)\s+(?:mucho|tanto|much|a lot)(?=\s*(?:[,;.]|$))/giu, "$1$2").trim();
+/** The earlier messages without what the person asked to take out, so it does not come back on a later change. */
+export const sinLoQuitado = (dichos: string, quitado: string[]): string => (!quitado.length ? dichos : dichos.split("\n").map((l) => {
+  const m = /^- "([\s\S]*?)"?$/.exec(l); if (!m) return l;
+  const queda = m[1].split(/(?<=[.;,])\s+/).filter((c) => !raicesPropias(c) || !quitado.some((q) => estaDicho(c, q, 0.5)));
+  return queda.length ? `- "${queda.join(" ")}"` : "";
+}).filter(Boolean).join("\n"));

@@ -477,7 +477,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         const base: ChatMessage = { role: "assistant", body: "", createdAt: now(), kind: reply.kind as ChatMessage["kind"] };
         if (reply.kind === "confirm") {
           const card = reply.card as ConfirmCard;
-          return { ...base, body: lang === "en" ? "Review the details. Nothing is saved until you confirm." : "Revise los datos. No se guarda nada hasta que usted confirme.", card, cardState: "pending" };
+          return { ...base, body: lang === "en" ? "Check that everything is true. Nothing is saved until you confirm." : "Revise que todo sea cierto. No se guarda nada hasta que usted confirme.", card, cardState: "pending" };
         }
         if (reply.kind === "draft") {
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };

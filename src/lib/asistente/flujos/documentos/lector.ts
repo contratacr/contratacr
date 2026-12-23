@@ -1,6 +1,6 @@
 import type { Campo, Datos, Fila, Lectura, Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { cambiaTiempo, sinRespaldo, soloDeseado, soloNegado } from "./afirmaciones";
+import { cambiaTiempo, esLoQuePiden, sinComentarios, sinLoQuitado, estaDicho, sinRespaldo, soloDeseado, soloNegado, soloPedido } from "./afirmaciones";
 import { CORREO, dicho, lista, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { periodoEn } from "./historia";
 import { numerosDichos } from "./numeros";
@@ -82,6 +82,21 @@ function fechasDichas(s: string, fuente: string): string {
 }
 /** The parts of a list of tasks that were said. */
 const conRespaldo = (s: string, fuente: string) => s.split(/(?<=[.;])\s+|,\s+/).filter((x) => !sinRespaldo(x, fuente).length).join(", ");
+const EN_VARIOS = /\b(?:ambos|ambas|los dos|las dos|en todos|en todas|en los tres|igual|lo mismo|tambien|both|all of them|same|too|as well)\b/;
+const PRESENTE = /^(?:yo\s+)?(?!como|cuando)\p{L}{3,}o(?!\p{L})/u;
+const sigueAhi = (f: Fila) => /actual|present|desde|since|hoy|now/i.test(f.fechas ?? "");
+/** What was done in one job is not put in another: the tasks of today go with the job they still have, and the same text goes once. */
+export function cadaUnaEnSuTrabajo(filas: Fila[], antes: Fila[], texto: string): Fila[] {
+  if (filas.length < 2 || EN_VARIOS.test(plano(texto))) return filas;
+  const l = filas.map((f) => ({ ...f })), hay = (f: Fila) => !!f.funciones && f.funciones !== "-", nueva = (f: Fila) => hay(f) && !antes.some((a) => a.lugar === f.lugar && a.funciones === f.funciones);
+  const actuales = l.filter(sigueAhi), actual = actuales.length === 1 ? actuales[0] : null;
+  if (actual) for (const f of l) if (f !== actual && nueva(f) && /(?:19|20)\d\d\D+(?:19|20)\d\d/.test(f.fechas ?? "") && PRESENTE.test(f.funciones.toLowerCase()) && (!hay(actual) || plano(actual.funciones) === plano(f.funciones))) { actual.funciones = f.funciones; delete f.funciones; }
+  l.forEach((f, i) => {
+    const otra = hay(f) ? l.findIndex((x, k) => k !== i && plano(x.funciones ?? "") === plano(f.funciones)) : -1;
+    if (otra >= 0 && nueva(f) && (!nueva(l[otra]) || otra < i)) delete f.funciones;
+  });
+  return l;
+}
 /** The jobs as they are left, or what is wrong. */
 function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
   if (!Array.isArray(v)) return antes;
@@ -109,7 +124,7 @@ function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string
     const llena = Object.fromEntries(Object.entries(f).filter(([, y]) => y)) as Fila;
     return Object.values(llena).some((y) => y !== "-") ? [llena] : [];
   });
-  return mal && !ultima ? mal : filas;
+  return mal && !ultima ? mal : cadaUnaEnSuTrabajo(filas, antes, texto);
 }
 /** What the model may not drop: every year and every length of time said. */
 function tiempoPerdido(texto: string, queda: string): string {
@@ -192,13 +207,13 @@ Claves:
 - "puesto": el puesto que pide, como nombre de puesto y bien escrito ("Agente de call center", "Bodeguero", "Customer service agent"). Si solo dice un área ("algo en servicio al cliente", "bodega", "something in customer service"), esa área es el puesto ("Servicio al cliente"). Una marca ("Walmart") es la empresa. Si le da igual el puesto o dice "lo que haya", déjelo "" y ponga "puesto" en "no_tiene". Si dice en qué clase de lugar sin decir el nombre ("en una zapatería"), agréguelo al puesto: "Dependienta en una zapatería".
 - "empresa": solo el NOMBRE propio de la empresa. Si no sabe el nombre, no lo quiere poner o es para cualquiera ("para varias", "any company"), "" y "empresa" va en "no_tiene".
 - "nombre": el nombre de la persona, solo si lo dice. "destinatario": a quién va dirigida, si lo dice.
-- "hechos": lista de oraciones en primera persona con lo que la persona cuenta de sí misma (experiencia con sus años, licencias, cualidades, disponibilidad), completas: "Puedo trabajar de noche", no "Puedo de noche". "Me da igual la empresa" no es un hecho.
+- "hechos": lista de oraciones en primera persona con lo que la persona cuenta de sí misma (experiencia con sus años, licencias, cualidades, disponibilidad), completas: "Puedo trabajar de noche", no "Puedo de noche". "Me da igual la empresa" no es un hecho. Tampoco lo que piden o quieren los otros ("buscan a alguien que maneje"), ni lo que la persona le comenta a usted sobre la carta o sobre una corrección.
 - "es_anuncio": true si el mensaje es una oferta de empleo pegada; en ese caso "puesto" y "empresa" salen del anuncio y "hechos" no cambia.
 - "ajuste": cómo quiere el texto ("más corta", "más formal"), solo si lo pide en este mensaje.
 Si no tiene el anuncio: "no_tiene":["anuncio"].
 Ejemplo. Anotado: {"puesto":"Mesera"}. Pregunta: ¿En qué empresa es? Mensaje: "no se, y tengo 2 años de esperiencia" → {"tipo":"dato","puesto":"Mesera","empresa":"","nombre":"","destinatario":"","hechos":["Tengo 2 años de experiencia"],"es_anuncio":false,"ajuste":"","no_tiene":["empresa"]}`;
 const ANUNCIO_MIN = 90;
-const ESTILO = /\b(?:mas|menos|muy|more|less|formal\w*|informal|cort[ao]|larg[ao]|breve|sencill\w*|short\w*|long\w*|simple\w*|tono|tone|suene|sound\w*|otra version|diferente|different|rewrite|reescrib\w*|no (?:diga|hable|mencione|ponga)|quite|remove)\b/;
+const ESTILO = /\b(?:mas|menos|muy|more|less|formal\w*|informal|cort[ao]|larg[ao]|breve|sencill\w*|short\w*|long\w*|simple\w*|tono|tone|suene|sound\w*|friendl\w*|warm\w*|amable|cercan[ao]|otra version|diferente|different|rewrite|reescrib\w*|no (?:diga|hable|mencione|ponga)|quite|remove)\b/;
 
 export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde, ctx: ToolContext): Promise<Lectura | null> {
   const antes = txt(datos.destacar).split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean), dichos = txt(datos.dichos);
@@ -206,7 +221,8 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
   const user = `Anotado: ${JSON.stringify(Object.fromEntries(Object.entries(anotado).filter(([, v]) => v.length)))}${dichos ? `\nMensajes anteriores:\n${dichos}` : ""}\nPregunta: ${pregunta || "(carta a la vista)"}\nMensaje: ${JSON.stringify(texto.slice(0, 4000))}`;
   const fuente = `${texto}\n${dichos}\n${JSON.stringify(anotado)}`, quita = QUITA.test(plano(texto));
   return conReintento<Lectura>(ctx, SISTEMA_CARTA, user, 700, (r, ultima) => {
-    if (r.tipo === "otra_cosa") return { datos, otra: true };
+    if (r.tipo === "otra_cosa" && !(datos.carta && ESTILO.test(plano(texto)) && texto.trim().split(/\s+/).length <= 10)) return { datos, otra: true };
+    let piden = false;
     const nuevo: Datos = { ...datos }, esAnuncio = r.es_anuncio === true && texto.trim().length >= ANUNCIO_MIN;
     const p = sinPunto(cadena(r.puesto, 160)); if (p) { if (enSusPalabras(p, fuente, 0.5)) nuevo.puesto = mayuscula(p); else if (!ultima) return `el puesto "${p}" no lo dijo la persona.`; }
     const omitidos = noTiene(r, ["puesto", "empresa", "anuncio", "destacar", "hechos"], texto).map((k) => (k === "hechos" ? "destacar" : k));
@@ -219,6 +235,9 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
       sueltos({ nombre: r.nombre }, nuevo, texto);
       const d = sinPunto(cadena(r.destinatario, 120)); if (d && enSusPalabras(d, fuente, 1)) nuevo.destinatario = mayuscula(d);
       if (Array.isArray(r.hechos)) {
+        const suyo = `${texto}\n${dichos}`, deOtros = (x: string) => !antes.some((y) => plano(sinPunto(y)) === plano(x)) && (esLoQuePiden(x) || soloPedido(x, suyo)), todos = cadenas(r.hechos, 400);
+        piden = todos.some((x) => esLoQuePiden(x) || soloPedido(x, texto));
+        r.hechos = todos.filter((x) => !deOtros(x)).map(sinComentarios).filter(Boolean);
         const v = [...new Set(cadenas(r.hechos, 400).filter((x) => antes.some((y) => plano(sinPunto(y)) === plano(x)) || enSusPalabras(x, fuente, 0.6) && !soloNegado(x, texto) && !sinRespaldo(x, fuente).length).map((x) => `${mayuscula(x)}.`))];
         // Rather their own words than losing what they told.
         if (ultima) for (const x of cadenas(r.hechos, 400)) if (!v.includes(`${mayuscula(x)}.`) && !soloNegado(x, texto)) for (const p of texto.split(/[.;\n]+|,\s+/)) { const y = `${mayuscula(sinPunto(p.trim().replace(/^(?:y|and|tambi[eé]n|also|ah|que)\s+/i, "")))}.`; if (p.trim().split(/\s+/).length >= 3 && raices(x).some((w) => raices(p).includes(w)) && !QUITA.test(plano(p)) && !v.includes(y)) v.push(y); }
@@ -227,14 +246,16 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
         const perdido = tiempoPerdido(texto, quedan.join(" ")); if (perdido && !ultima) return `"${perdido}" no quedó en "hechos".`;
         if (quedan.length) nuevo.destacar = quedan.join(" ").slice(0, 1200); else if (quita) delete nuevo.destacar;
       }
-      const a = cadena(r.ajuste, 200); if (a && ESTILO.test(plano(texto))) nuevo.ajuste = una(texto, 200);
+      const a = cadena(r.ajuste, 200); if ((a || r.tipo === "otra_cosa") && ESTILO.test(plano(texto))) nuevo.ajuste = una(texto, 200);
     }
     // What was asked, answered with nothing usable: said once more what is missing, not taken as done.
     if (clave === "puesto" && !nuevo.puesto && r.tipo === "dato" && !ultima && JSON.stringify(nuevo) === JSON.stringify(datos)) return 'el mensaje contesta para qué puesto es y "puesto" quedó vacío.';
     // The extra question is answered by whatever it added.
     if (clave === "motivo") omitidos.push("motivo");
-    const cambia = JSON.stringify(nuevo) !== JSON.stringify(datos); if (cambia && !esAnuncio) nuevo.dichos = recordar(dichos, `"${una(texto, 300)}"`);
-    return { datos: nuevo, omitidos: omitidos.filter((k) => nuevo[k] === undefined), noSabe: r.tipo === "no_sabe", listo: r.tipo === "listo" && !cambia, ...(datos.ajuste !== nuevo.ajuste && !datos.carta ? { aviso: ANOTADA } : {}) };
+    const cambia = JSON.stringify(nuevo) !== JSON.stringify(datos), quedan = txt(nuevo.destacar);
+    if (cambia && !esAnuncio) nuevo.dichos = recordar(quita ? sinLoQuitado(dichos, antes.filter((x) => !estaDicho(x, quedan))) : dichos, `"${una(texto, 300)}"`);
+    return { datos: nuevo, omitidos: omitidos.filter((k) => nuevo[k] === undefined), noSabe: r.tipo === "no_sabe", listo: r.tipo === "listo" && !cambia, ...(piden ? { aviso: LO_PIDEN } : datos.ajuste !== nuevo.ajuste && !datos.carta ? { aviso: ANOTADA } : {}) };
   });
 }
 const ANOTADA: Texto2 = dicho("Anotado, así la escribo.", "Noted, I will write it that way.");
+const LO_PIDEN: Texto2 = dicho("Eso es lo que ellos piden, no lo puse como suyo. Si usted lo cumple, dígamelo y lo agrego.", "That is what they ask for, so I did not write it as yours. If you have it, tell me and I will add it.");
