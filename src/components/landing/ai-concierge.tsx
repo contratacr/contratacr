@@ -1,4 +1,5 @@
 "use client";
+import { ABIERTO_POR_EL_ASISTENTE } from "@/lib/desde-el-asistente";
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { AccionesDeRespuesta, BurbujaConCopia } from "@/components/asistente/acciones-de-mensaje";
 import { pideCercania, preguntaPorZona, ubicarme } from "@/lib/asistente/cerca-de-mi";
@@ -811,6 +812,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
     }
     try {
       window.sessionStorage.setItem(VOLVER_AL_ASISTENTE, `${window.location.pathname}${window.location.search}`);
+      window.sessionStorage.setItem(ABIERTO_POR_EL_ASISTENTE, destination);
     } catch {
       /* Sin almacenamiento solo se pierde el regreso al chat. */
     }

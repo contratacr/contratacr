@@ -12,7 +12,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {DirectoryShell} from '@/components/directory/directory-shell';
-import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
+import {BusinessBackTitle} from '@/components/directory/business-back-title';
 import {PAGE_CHIP,PLACE_PHONE_CHIP,PlacePage} from '@/components/directory/place-page';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {PlaceBranches,nearestBranches} from '@/components/directory/place-branches';
@@ -252,7 +252,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // Opened from a link, with nothing behind: the arrow goes to the list of the section, which is what the title says.
  const listPath=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?'/':`/${placeSectionPath(place)}`;
  const barTitle=en?'Back to results':'Volver a resultados';
- return <DirectoryShell section={{title:barTitle,menu:true,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={listPath} tambienEnLaWeb centrado menu/>{published&&<DatosEstructurados datos={placeJsonLd(place,`${appUrl}${prefix}/negocios/${slug}`)}/>}<PlacePage place={place} locale={locale} hoursSource={hoursSource&&!hoursSource.error?hoursSource.data as string|null:null}
+ return <DirectoryShell section={{title:barTitle,menu:true,centrado:true}}><BusinessBackTitle title={barTitle} assistantTitle={en?'Back to assistant':'Volver al asistente'} fallbackHref={listPath}/>{published&&<DatosEstructurados datos={placeJsonLd(place,`${appUrl}${prefix}/negocios/${slug}`)}/>}<PlacePage place={place} locale={locale} hoursSource={hoursSource&&!hoursSource.error?hoursSource.data as string|null:null}
   orderLink={orderLink} brand={placeBrand} priceNote={priceNote} viewer={{signedIn:!!user,loginHref,isManager:!!manage}} claimable={unclaimed} photoMeta={photoMeta} attrState={attrState} menuManageHref={managesHere?(vertical==='restaurant'||vertical==='cafe_bar'?`${prefix}/dashboard/negocio/menu?lugar=${slug}`:`${prefix}/dashboard/negocio`):null} hasMenu={!!menuData&&menuData.sections.length>0} reservation={!!reservationConfig}
   photoSlot={published?<PlacePhotoUpload slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} isManager={!!manage} popover buttonClass={PAGE_CHIP} vertical={photoVertical}/>:null}
   saveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PAGE_CHIP}/>:null}
