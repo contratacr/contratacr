@@ -4,11 +4,11 @@ import {cargar} from './_carga.mjs';
 const raiz=new URL('../../',import.meta.url),NOMBRES=['Ana Mora','Beto Rojas','Carla Vega','Diego Solano','Elena Arce','Fabio Leiva','Gina Castro'],SITIOS=['La Esquina','El Mirador','Don Tito','Las Palmas','El Roble','Casa Verde','Tres Hermanos'];
 const huella=t=>[...String(t)].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);
 const slug=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
-globalThis.__asistente={ia:null,llamadas:[],
+globalThis.__asistente={ia:null,llamadas:[],vacios:(process.env.VACIOS??'').split(',').filter(Boolean),
  // One to three profiles by canton and up to eight by province; some without reviews; a few services have nobody.
- perfiles(f){const servicio=f.categoryId;if(!servicio&&!f.query||['clases_manejo','regalos'].includes(servicio)||f.query)return [];const h=huella(servicio),n=f.cantonId?h%3+(huella(f.cantonId)%2):f.provinceId?h%4+3:7;
+ perfiles(f){const servicio=f.categoryId;if(this.vacios.includes(servicio)||!servicio&&!f.query||['clases_manejo','regalos'].includes(servicio)||f.query)return [];const h=huella(servicio),n=f.cantonId?h%3+(huella(f.cantonId)%2):f.provinceId?h%4+3:7;
   return Array.from({length:Math.min(n,7)},(_,i)=>{const fullName=NOMBRES[(h+i)%7],r=(h+i)%3;return {id:`${servicio}-${i}`,slug:`${slug(fullName)}-${slug(servicio)}`,fullName,businessName:null,ratingAvg:r?4+((h+i)%10)/10:null,reviewCount:r?(h+i)%9+1:0,verificationStatus:null,provinceName:'Heredia',cantonName:'Heredia'};});},
- lugares(section,o){const h=huella(section+JSON.stringify(o.filtro??{}));if(o.texto)return [];const n=o.canton?h%3+1:7;
+ lugares(section,o){if(this.vacios.includes(section))return [];const h=huella(section+JSON.stringify(o.filtro??{}));if(o.texto)return [];const n=o.canton?h%3+1:7;
   return Array.from({length:n},(_,i)=>{const name=`${section.charAt(0).toUpperCase()+section.slice(1)} ${SITIOS[(h+i)%7]}`,openNow=(h+i)%3!==0;return {kind:'place',slug:slug(name),name,rating:(h+i)%2?{average:4+((h+i)%9)/10,count:(h+i)%40+1}:{average:null,count:0},signals:{verificationStatus:null},address:{adminArea1:o.province??'San José',adminArea2:o.canton??o.province??'San José'},openNow};}).filter(x=>!o.abierto||x.openNow);},
  lugar(s){const h=huella(s);return {slug:s,name:s.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '),status:'published',phone:h%4?'+506 2222 3333':null,hours:[1,2,3,4,5,6].map(weekday=>({weekday,opens:'08:00',closes:'20:00'})),address:{line:'100 m norte del parque',adminArea2:'Central',adminArea1:'Heredia'},rating:h%2?{count:12,average:4.4}:{count:0,average:null}};},
  ficha(s){const m=/^([a-z]+)-([a-z]+)-(.+)$/.exec(s);if(!m)return null;const id=m[3].replace(/-/g,'_'),fullName=`${m[1].charAt(0).toUpperCase()+m[1].slice(1)} ${m[2].charAt(0).toUpperCase()+m[2].slice(1)}`;return {businessName:null,fullName,professions:[id],categoryId:id,coverage:{country:false,cantones:['Heredia','Barva'],provincias:[]},workplaces:[],pricing:null,hourlyRate:null,reviewCount:huella(s)%3,ratingAvg:4.6};},
@@ -30,7 +30,8 @@ const D={
 };
 process.env.DIR_ENABLED??='true';
 /** `ia`: URL of a worker that runs {model,inputs} on Workers AI, or a function in its place; without it there is no model, as on a day over the limit. */
-export async function rutaLocal({ia}={}){
+export async function rutaLocal({ia,vacios}={}){
+ if(vacios)globalThis.__asistente.vacios=vacios;
  globalThis.__asistente.ia=typeof ia==='function'?{run:ia}:null;
  if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok)throw Error(r.error);globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
  const {POST}=await cargar(raiz,D)('app/api/asistente/route.ts');

@@ -99,6 +99,12 @@ const PRESUPUESTO=/\b(?:presupuesto|budget)\b/;
 const SOBRE_UNO=/\b(?:que tal|como es|es buen[oa]|informacion|mas de|mas sobre|detalles?|hablame|cuenteme|digame|me interesa|quiero|prefiero|me gusta|vamos con|how about|what about|tell me|more about|is (?:it|he|she) good|i like|ill take|details?)\b/;
 const otraNecesidad=(text:string,m:Memoria)=>{const o=objetivoDe(text,'es');return !!o&&o.etiqueta.es!==objetivoDe(m.input.que??'','es')?.etiqueta.es;};
 
+/** «Primero el portón», after «también me habló de portones eléctricos»: that need, with the name already given. */
+export function laOfrecida(text:string,turnos:readonly Turno[]):Accion|null{
+ const t=fold(text),que=turnos.filter(x=>x.role==='assistant').slice(-3).map(x=>/(?:También me habló de|You also mentioned) ([^:\n]{3,60}):/.exec(x.content)?.[1]).findLast(Boolean);
+ if(!que||t.split(' ').length>7)return null;
+ return fold(que).split(' ').some(w=>w.length>=5&&t.split(' ').some(x=>x.length>=5&&x.slice(0,5)===w.slice(0,5)))?{a:'buscar',servicio:que,lugar:''}:null;
+}
 /** Follow-ups that need no model. null = it may still be one. `enFicha`: a profile or a business is open, and a question
  *  without a place in the list is about that page. */
 export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion|null{
@@ -114,7 +120,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
  // Nothing was found: there is nothing to sort nor to open.
- if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};
+ if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||NO_CONTESTA.test(t)||COMO_PIDO.test(t)||ORDEN.some(([r])=>r.test(t))&&!otraNecesidad(text,m)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};
  if(m.tool!=='buscar_opciones'||!m.items.length)return null;
  if(palabras<=9&&BARATO.test(t))return {a:'barato'};
  if(palabras<=9&&ABIERTO.test(t)&&!enFicha&&!m.foco)return {a:'abierto'};

@@ -54,6 +54,8 @@ export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|nul
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
  // «In March», «para 6 personas»: a date or an amount is about the same need.
  if((d?.via==='pregunta'||d?.via==='fija')&&DATO_SUELTO.test(fold(text)))return {a:'dato'};
+ // «Mujer de preferencia»: something more about it, when it asks nothing.
+ if(d?.via==='pregunta'&&!/\?\s*$/.test(text)&&/^(?:[a-z0-9]+ ){1,9}[a-z0-9]+$/.test(fold(text))&&acceptsRequests(objetivoDe(m.input.que??'','es')?.servicio??''))return {a:'dato'};
  if(d?.via==='pregunta'||d?.via==='fija')return {a:'no_claro'};
  if(d?.via==='herramienta'&&SOBRE_ELLOS.test(fold(text)))return m.items.length?{a:'detalle',n:0,tema:'otro'}:{a:'no_claro'};
  if(d?.via==='herramienta'&&d.confianza==='alta'&&certezaDe(text,d.idioma)==='dudosa')return {a:'dato'};
@@ -104,6 +106,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'mas':{
    if(!m)return null;
    // Nothing was found before: the same empty answer again says nothing.
+   if(!m.items.length&&!m.vistos.length&&pide)return [{kind:'answer',text:copia('sigueVacio',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`}),followUps:[PUBLICAR]}];
    if(!m.items.length&&!m.vistos.length)return [{kind:'answer',text:copia('nadaNuevo'),followUps:m.tool==='buscar_empleos'?[CV]:[]}];
    const {abierto_ahora:_,...sinHora}=m.input;void _;
    const mas=await buscar(m.tool,{...(m.tool==='buscar_opciones'?sinHora:m.input),excluir:m.vistos.join('\n')});
@@ -155,7 +158,10 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
     // «Closer to Manuel Antonio» with a list of Quepos, its canton: there is nothing closer to search.
     if(accion.lugar&&fold(lugar)===fold(m.input.lugar??'')&&m.items.length)return mismo();
     return fold(lugar)===fold(m.input.lugar??'')?continuar({a:'dato'},m,text,e):[await buscar(m.tool,input)];}
-   const o=objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es')??(certezaDe(text,ctx.locale)?objetivoDe(text,ctx.locale):null),input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
+   const leido=objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es'),dicho=certezaDe(text,ctx.locale)?objetivoDe(text,ctx.locale):null;
+   // The model named the need they already had, and the message names another: «and someone for the flowers too».
+   const repite=!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
+   const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
    const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?objetivoDe(accion.tambien,ctx.locale)??objetivoDe(accion.tambien,'es'):null;
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
@@ -179,7 +185,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   }
   case 'no_claro':{
    if(!m)return null;
-   if(!m.items.length&&(m.tool==='buscar_empleos'||!m.vistos.length&&!pide))return continuar({a:'mas'},m,text,e);
+   if(!m.items.length&&(m.tool==='buscar_empleos'||!m.vistos.length))return continuar({a:'mas'},m,text,e);
    const chips:Chip[]=[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[{label:copia('publicarConEsto'),text:copia('publicarConEsto')}]:[])];
    return [{kind:'question',text:copia(pide?'queHago':'queHagoLugar',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`}),chips}];
   }

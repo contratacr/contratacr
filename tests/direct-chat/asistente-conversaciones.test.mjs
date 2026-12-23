@@ -7,8 +7,8 @@ import {cargar} from '../../scripts/asistente/_carga.mjs';
 const {memoriaDelChat}=await cargar(new URL('../../',import.meta.url))('lib/asistente/memoria-del-chat.ts');
 console.log=()=>{};
 const llamada=args=>({choices:[{message:{tool_calls:[{function:{name:'interpretar',arguments:JSON.stringify({servicio:'',zona:'',...args})}}]}}]});
-async function chat(modelo={}){
- const pedidos=[],{pedir}=await rutaLocal({ia:async(_m,i)=>{const t=String(i.messages?.at(-1)?.content??'').split('Último mensaje de la persona: ')[1]??'';pedidos.push(t);return t in modelo?llamada(modelo[t]):{choices:[{message:{content:''}}]};}});
+async function chat(modelo={},vacios=[]){
+ const pedidos=[],{pedir}=await rutaLocal({vacios,ia:async(_m,i)=>{const t=String(i.messages?.at(-1)?.content??'').split('Último mensaje de la persona: ')[1]??'';pedidos.push(t);return t in modelo?llamada(modelo[t]):{choices:[{message:{content:''}}]};}});
  const msgs=[];let flujo=null;
  return {pedidos,async di(text,locale='es'){
   const abierto=!!flujo;
@@ -158,4 +158,15 @@ test('from the test site: rain is the roof, and «they» is not the first of the
 test('a corrected quantity is never lost, even without a model',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');
  assert.equal((await c.di('son 10 cuartos')).datos.lineas[0].cantidad,'10');
+});
+test('nobody to show: every follow-up still answers, and never starts over',async()=>{
+ const c=await chat({},['fotografia_eventos']);assert.match((await c.di('we need a wedding photographer in tamarindo','en')).text,/not found event photography/);
+ assert.doesNotMatch((await c.di('any with better reviews?','en')).text,/What do you need|did not quite understand/);
+ assert.doesNotMatch((await c.di('how do I ask them for a price','en')).text,/What do you need/);
+ const d=await chat({},['odontologia','negocios','salud']);await d.di('ocupo un dentista en heredia');
+ for(const x of ['hay alguno mas barato','me sirve el primero, como llego'])assert.doesNotMatch((await d.di(x)).text,/No le entend|Qué necesita/,x);
+});
+test('the second need is taken up by its name, without a model',async()=>{
+ const c=await chat();await c.di('hola, ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');
+ const r=await c.di('primero lo de herreria');assert.match(r.text,/^Herrería en Santa Ana/);
 });

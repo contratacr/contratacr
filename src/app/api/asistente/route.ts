@@ -21,7 +21,7 @@ import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {esquemaDeEstado,iniciar,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
-import {accionPorReglas,esCotizacionPropia,interpretar,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {accionPorReglas,esCotizacionPropia,interpretar,laOfrecida,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -236,7 +236,7 @@ export async function POST(req:Request){
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   if(decision&&!temaFijo(text)&&!cortesia(text)){
-   let accion:Accion|null=sobreSuNegocio(text,history)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
    if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
