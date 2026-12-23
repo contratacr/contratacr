@@ -585,6 +585,29 @@ test("an empty data center answers with the last good copy at once and refreshes
   expect([...r2.objects.values()][0]!.value).toContain("new list");
 });
 
+test("with sharedRefresh one data center renews for all of them", async () => {
+  const SHARED = { freshSeconds: 300, maxStaleSeconds: 1800, maxErrorSeconds: 0, lastGoodSeconds: 1800, sharedRefresh: true };
+  const age = (seconds: number) => { for (const [k, r] of [...stored]) { const h = new Headers(r.headers); h.set("x-ccr-stored-at", String(Date.now() - seconds * 1000)); stored.set(k, new Response(r.body, { headers: h })); } };
+  const r2 = kept(), a = sourceOf(() => "first", r2);
+  await readThroughCache(a.source, "list", { r: 1 }, SHARED); await settle();
+  // This data center's answer is 10 min old; another one renewed the shared copy a moment ago.
+  age(600);
+  const key = [...r2.objects.keys()][0]!;
+  r2.objects.set(key, { value: JSON.stringify({ at: Date.now() - 1000, data: "second" }), at: Date.now() });
+  const b = sourceOf(() => "third", r2);
+  expect(await readThroughCache(b.source, "list", { r: 1 }, SHARED)).toMatchObject({ data: "first", cache: "STALE" }); await settle();
+  expect(b.calls).toHaveLength(0);
+  expect(await readThroughCache(b.source, "list", { r: 1 }, SHARED)).toMatchObject({ data: "second", cache: "HIT" });
+  // The shared copy is old too: one read, written for the rest although the copy is only minutes old.
+  age(600); r2.objects.set(key, { value: JSON.stringify({ at: Date.now() - 400_000, data: "second" }), at: Date.now() - 400_000 });
+  await readThroughCache(b.source, "list", { r: 1 }, SHARED); await settle();
+  expect(b.calls).toHaveLength(1); expect(r2.objects.get(key)!.value).toContain("third");
+  // Another revision (a suspended profile) never sees the earlier list, and a failure is an error, not an old list.
+  expect((await readThroughCache(sourceOf(() => new Error("down"), r2).source, "list", { r: 2 }, SHARED)).error).toBeTruthy();
+  age(4000); r2.objects.clear();
+  expect((await readThroughCache(sourceOf(() => new Error("down"), r2).source, "list", { r: 1 }, SHARED)).error).toBeTruthy();
+});
+
 test("a failed read is never kept as the last good answer, and one too old is not used", async () => {
   const r2 = kept();
   const down = sourceOf(() => new Error("supabase-timeout"), r2);
