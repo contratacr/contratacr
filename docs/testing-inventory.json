@@ -38939,7 +38939,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 116,
+          "line": 117,
           "tag": "button",
           "label": "{prevLabel}",
           "handler": "{() => move(-1)}",
@@ -38947,7 +38947,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 117,
+          "line": 118,
           "tag": "button",
           "label": "{nextLabel}",
           "handler": "{() => move(1)}",
@@ -38978,15 +38978,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 81,
+          "line": 82,
           "tag": "FlechaFila",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => fila.current?.scrollBy({ left: -fila.current.clientWidth * 0.7, behavior: \"smooth\" })}",
+          "handler": "{() => { const f = fila.current; if (f) moverCarril(f, posicionDeCarril(f) - f.clientWidth * 0.7); }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 95,
+          "line": 96,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => elegir(indice, event.currentTarget)}",
@@ -38994,15 +38994,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 121,
+          "line": 122,
           "tag": "FlechaFila",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => fila.current?.scrollBy({ left: fila.current.clientWidth * 0.7, behavior: \"smooth\" })}",
+          "handler": "{() => { const f = fila.current; if (f) moverCarril(f, posicionDeCarril(f) + f.clientWidth * 0.7); }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 141,
+          "line": 142,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setTocado(servicio.id)}",
@@ -39010,7 +39010,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 175,
+          "line": 176,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -39018,7 +39018,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 186,
+          "line": 187,
           "tag": "button",
           "label": "{label}",
           "handler": "{onClick}",
@@ -91513,7 +91513,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 81,
+          "line": 82,
           "tag": "button",
           "label": "{lado === \"derecha\" ? t(\"moreOptions\") : t(\"previousOptions\")}",
           "handler": "{(e) => { e.stopPropagation(); desplazar(lado); }}",

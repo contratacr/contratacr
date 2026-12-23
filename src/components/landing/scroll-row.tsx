@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { moverCarril, posicionDeCarril } from "@/lib/mover-carril";
 
 /**
  * A horizontal row that slides. Owner 2026-11-26: the arrows sit on the title row, top right (not over the cards), on
@@ -48,11 +49,11 @@ export function ScrollRow({ children, title, prevLabel, nextLabel, center = fals
     const items = Array.from(el.children) as HTMLElement[];
     if (!items.length) return;
     const pad = parseFloat(getComputedStyle(el).paddingLeft) || 0;
-    const max = el.scrollWidth - el.clientWidth;
-    const current = items.findIndex((it) => it.offsetLeft - pad >= el.scrollLeft - 2);
+    const position = posicionDeCarril(el);
+    const current = items.findIndex((it) => it.offsetLeft - pad >= position - 2);
     const from = current === -1 ? items.length - 1 : current;
     const target = items[Math.min(items.length - 1, Math.max(0, from + dir))]!;
-    el.scrollTo({ left: Math.min(max, Math.max(0, target.offsetLeft - pad)), behavior: "smooth" });
+    moverCarril(el, target.offsetLeft - pad);
   };
   useEffect(() => {
     const el = ref.current;

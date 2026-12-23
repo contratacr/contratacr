@@ -3690,3 +3690,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Solicitudes y Empleos en el teléfono: las tarjetas van juntas, sin espacio vacío debajo del texto.
 - Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
 - Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
+- Portada, «Los mejor calificados» y las demás filas con flechas: tocar la flecha 5 veces rápido avanza 5 tarjetas (o llega al final), sin trabarse.
