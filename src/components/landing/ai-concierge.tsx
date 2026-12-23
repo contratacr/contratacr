@@ -19,7 +19,7 @@ import {
   SquarePen,
   SendHorizontal,
   Sparkles,
-  Star, Plus } from "lucide-react";
+  Star } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import Image from "next/image";
 import { useLocale } from "next-intl";
@@ -847,7 +847,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
                 aria-label={lang === "en" ? "Open menu" : "Abrir menú"}
-                className={cn(CABECERA_BOTON, "order-last")}
+                className={cn(CABECERA_BOTON, "-ml-2.5")}
               >
                 <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />
               </button>
@@ -927,13 +927,6 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
               }} />}
-              {/* App: lo que antes abría el «+» de la barra. */}
-              {nativeApp && (
-                <button type="button" data-asistente-crear onClick={() => { window.dispatchEvent(new Event("contratacr:close-ai")); window.dispatchEvent(new Event("ccr:abrir-crear")); }}
-                  className="mx-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-[#009FD9] px-5 text-[14px] font-bold text-white">
-                  <Plus className="h-4 w-4" strokeWidth={2.8} aria-hidden />{lang === "en" ? "Post or create" : "Publicar o crear"}
-                </button>
-              )}
             </div>
           )}
 

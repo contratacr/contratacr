@@ -18,6 +18,7 @@ import { elegirOficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 import { getSupplyCounts, MIN_SUPPLY_FOR_LANDING } from "@/lib/queries/supply";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import "./globals.css";
+import "./letra-de-titulo.css";
 
 // INTER VIVE EN EL REPO (src/fuentes; fuera de src/app para que no cuente como ruta), no se baja de Google al compilar.
 // Con `next/font/google` el build dependía de que fonts.googleapis.com

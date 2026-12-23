@@ -2017,7 +2017,7 @@ The loaded electoral roll (`padron`) contains only cédula + names. It has **no 
 **Padrón loaded ✅ (2026-06-07):**
 - Source: public TSE roll `padron_completo.zip` → `PADRON_COMPLETO.txt` (latin1, comma-delimited; fields per the bundled `Leame.txt`: `CEDULA,CODELEC,SEXO,FECHACADUC,JUNTA,NOMBRE,1.APELLIDO,2.APELLIDO`). The loader reads only fields 0/5/6/7 (cédula + 3 names) — data minimization. `distelec.txt` (district lookup) intentionally NOT loaded.
 - Loaded via `node scripts/load-padron.mjs PADRON_COMPLETO.txt` → **3,758,113 rows live** (staging → `finalize_padron_swap()` atomic promote).
-- **Cédula normalization alignment (verified):** the padrón stores cédula digits-only/seamless (e.g. `101053316`). The verifier queries with `cleanId(cedula)` (`.replace(/\D/g,"")`), which produces the identical seamless form (e.g. `2-0806-0421` → `208060421`). Confirmed empirically: `.eq("cedula","101053316")` returns the row. National cédulas only — DIMEX/NITE holders aren't in the TSE padrón, so they correctly fall to `pending`/manual.
+- **Cédula normalization alignment (verified):** the padrón stores cédula digits-only/seamless (e.g. `101053316`). The verifier queries with `cleanId(cedula)` (`.replace(/\D/g,"")`), which produces the identical seamless form (e.g. `1-0234-0567` → `102340567`). Confirmed empirically: `.eq("cedula","101053316")` returns the row. National cédulas only — DIMEX/NITE holders aren't in the TSE padrón, so they correctly fall to `pending`/manual.
 - Recurring refresh: GitHub Action `.github/workflows/padron-refresh.yml` (monthly) — set repo secrets
   `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. The load goes into `padron_staging` then `finalize_padron_swap()`
   atomically promotes it (verification never down mid-update).

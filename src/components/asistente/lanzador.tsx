@@ -22,7 +22,7 @@ const cargarVentana = () => import("@/components/landing/ai-concierge").then((m)
  * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
  * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
  * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
- * APP: no pinta nada; el asistente se abre con el robot del centro de la barra de abajo.
+ * APP: no pinta nada; el asistente se abre con su ícono de la barra de abajo.
  *
  * La ventana (el chat y sus piezas) es otro archivo: en la web baja al acercarse al robot o al abrirla.
  */

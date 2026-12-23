@@ -432,7 +432,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       <div className="px-0">
         <div className={CABECERA_FILA}>
           <BotonDelAsistente className="order-last" />
-          <button data-ccr-menu-burger="" type="button" onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))} aria-label={copy.openMenu} className={cn(CABECERA_BOTON, "order-last")}>
+          <button data-ccr-menu-burger="" type="button" onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))} aria-label={copy.openMenu} className={cn(CABECERA_BOTON, "-ml-2.5")}>
             <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />
           </button>
           <SectionBrand title={copy.jobs} compact={dirHeader} />
@@ -444,8 +444,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {currentUserId ? (
               <>
-                {/* En la app Notificaciones vive en el menú de abajo. */}
-                {!nativeApp && <NotificationBell scope="all" />}
+                <NotificationBell scope="all" />
               </>
             ) : (
               <>

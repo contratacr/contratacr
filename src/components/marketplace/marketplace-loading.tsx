@@ -41,7 +41,7 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
       {/* ccr-tope-seguro, like the boards' own header: in the iPhone app the row starts under the clock. */}
       <section className="ccr-tope-seguro lg:hidden">
         <div className={CABECERA_FILA}>
-          <span className={`${CABECERA_BOTON} order-last`} aria-hidden><Menu className={CABECERA_GLIFO} strokeWidth={2.5} /></span>
+          <span className={`${CABECERA_BOTON} -ml-2.5`} aria-hidden><Menu className={CABECERA_GLIFO} strokeWidth={2.5} /></span>
           <SectionBrand title={title} />
           <span className="ml-auto" />
         </div>

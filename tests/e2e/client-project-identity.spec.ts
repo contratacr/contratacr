@@ -31,7 +31,7 @@ test.describe("client and professional identity", () => {
         await expectNoHorizontalOverflow(page);
         await page.screenshot({ path: test.info().outputPath("project-identification-required.png"), fullPage: true });
         // All supported types show the client badge without a professional record.
-        for (const cedula of ["208060421", "3101234567", "155801373125", "5001234567"]) {
+        for (const cedula of ["102340567", "3101234567", "155801373125", "5001234567"]) {
           await db.from("profiles").update({ cedula, client_identity_status: "verified" }).eq("id", account.id).throwOnError();
           await gotoOK(page, "/dashboard/profesional?tab=home&mode=use");
           const name = page.locator("h1").filter({ visible: true }).first();

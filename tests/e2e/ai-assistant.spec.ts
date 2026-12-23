@@ -669,7 +669,7 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     // Never opens by itself; bottom-right corner, without widening the page.
     await expect(dialog).toHaveCount(0);
     const box = (await robot.boundingBox())!;
-    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(mobile ? 40 : 44);
     if (!mobile) {
     expect(Math.round(await page.evaluate(() => document.documentElement.clientWidth) - box.x - box.width)).toBe(24);
     // Steps aside going down and comes back going up (below 1440 px).

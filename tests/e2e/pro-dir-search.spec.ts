@@ -124,7 +124,7 @@ for(const language of ['es','en'] as const)test(`F0: public «Cómo ordenamos» 
  const en=language==='en',errors=collectPageErrors(page);
  await gotoOK(page,(en?'/en':'')+'/como-ordenamos');
  await expect(page.getByRole('heading',{level:1})).toHaveText(en?'How we rank results':'Cómo ordenamos los resultados');
- await expect(page.locator('[data-rank-section="pagos"]')).toContainText(en?'No payment, Pro plan':'Ningún pago, plan Pro');
+ await expect(page.locator('[data-rank-section="pagos"]')).toContainText(en?'No payment, subscription':'Ningún pago, suscripción');
  // Listing ranking paragraphs follow DIRECTORY_LISTINGS_ENABLED (ON on the test Worker and in the Pro CI build, OFF in production).
  const listingRule=expect(page.locator('[data-rank-section="directorio"]'));
  if(process.env.DIRECTORY_LISTINGS_ENABLED==='true')await listingRule.toContainText(en?'editing a listing':'editar un anuncio');

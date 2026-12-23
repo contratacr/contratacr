@@ -475,7 +475,7 @@ export function OffersBoard({
                 window.dispatchEvent(new Event("ccr:open-mobile-menu"))
               }
               aria-label={copy.openMenu}
-              className={cn(CABECERA_BOTON, "order-last")}
+              className={cn(CABECERA_BOTON, "-ml-2.5")}
             >
               <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />
             </button>
@@ -486,8 +486,7 @@ export function OffersBoard({
             <div className="ml-auto flex shrink-0 items-center gap-0.5">
               {currentUserId ? (
                 <>
-                  {/* En la app Notificaciones vive en el menú de abajo. */}
-                  {!nativeApp && <NotificationBell scope="all" />}
+                  <NotificationBell scope="all" />
                 </>
               ) : (
                 <>

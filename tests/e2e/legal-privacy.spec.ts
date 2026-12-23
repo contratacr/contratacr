@@ -9,12 +9,28 @@ import { LEGAL_VERSION } from "../../src/lib/privacy/legal-version";
 for (const locale of ["es","en"]) test(`legal documents: ${locale} identifies the actual operator and explains the current verification`,async({page})=>{
  const prefix=locale==="en"?"/en":"";
  await gotoOK(page,`${prefix}/terminos`);
- await expect(page.locator("main")).toContainText("Isaac Alberto Sanchez Monge");
- await expect(page.locator("main")).toContainText("Barrio Mercedes, Atenas, Alajuela");
+ await expect(page.locator("main")).toContainText("3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA");
+ await expect(page.locator("main")).toContainText("Mercedes, Atenas, Alajuela, Costa Rica");
+ await expect(page.locator("main")).toContainText(locale==="es"?"conocida comercialmente como ContrataCR":"commercially known as ContrataCR");
+ await expect(page.locator("main")).not.toContainText(/persona física|an individual\.|Cambio de (operador|responsable)|Change of (operator|data controller)/);
  await expect(page.locator("main")).toContainText("Hacienda");
  await expect(page.locator("main")).not.toContainText(/padrón electoral|electoral roll|foto de un trabajo suyo/);
+ // A request phone goes only to the chosen professional; the assistant does not use OpenAI.
+ await expect(page.locator("main")).toContainText(locale==="es"?"solo lo recibe el Profesional cuya propuesta usted elija":"only the Professional whose proposal you choose receives it");
+ await expect(page.locator("main")).toContainText(locale==="es"?"no se utiliza OpenAI":"OpenAI is not used");
+ await expect(page.locator("main")).not.toContainText(/permiso específico\. Cloudflare|Specific permission is requested|comparación de precios|price comparison/);
  await gotoOK(page,`${prefix}/privacidad`);
+ await expect(page.locator("main")).toContainText(locale==="es"?"Si se postula a un empleo":"If you apply for a job");
+ await expect(page.locator("main")).toContainText(locale==="es"?"Si reclama la página de un negocio":"If you claim a business page");
+ await expect(page.locator("main")).toContainText("BigDataCloud");
+ await expect(page.locator("main")).toContainText("3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA");
+ await expect(page.locator("main")).toContainText(locale==="es"?"conocida comercialmente como ContrataCR":"commercially known as ContrataCR");
+ await expect(page.locator("main")).not.toContainText(/persona física|an individual\.|Cambio de (operador|responsable)|Change of (operator|data controller)/);
  await expect(page.locator("main")).toContainText("Zoho Mail");
+ // What stays after an account is deleted, public phone numbers and AI text, as the app does it.
+ await expect(page.locator("main")).toContainText(locale==="es"?"No se borran automáticamente, tampoco al eliminar su cuenta":"They are not deleted automatically, not even when you delete your account");
+ await expect(page.locator("main")).toContainText(locale==="es"?"para invitarle a la Plataforma":"to invite you to the Platform");
+ await expect(page.locator("main")).toContainText(locale==="es"?"No se aplica un filtro que quite datos personales":"No filter removes personal data");
  await expect(page.locator("main")).toContainText(locale==="es"?"cinco días hábiles":"five business days");
  await expect(page.locator("main")).toContainText("PRODHAB");
  await expect(page.locator("main")).toContainText(locale === "es" ? "no equivale a estadísticas anónimas" : "it is not anonymous statistics");

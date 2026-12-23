@@ -5,14 +5,14 @@ const event = {
  event_name:"Contact",event_id:"0123456789abcdef0123456789abcdef",event_time:1792500000,
  action_source:"website",event_source_url:"https://contratacr.com/isaac-sanchez?email=private@example.com",
  user_data:{fbp:"fb.1.1792500000000.123456",fbc:"fb.1.1792500000000.ad_click",client_user_agent:"Mozilla/5.0",external_id:["account-hash"],em:["email-hash"],ph:["phone-hash"],client_ip_address:"1.2.3.4",fn:"Isaac"},
- custom_data:{measurement_version:META_MEASUREMENT_VERSION,action:"service_contact",audience:"client",search_string:"private search",cedula:"208060421",message:"private conversation"},
+ custom_data:{measurement_version:META_MEASUREMENT_VERSION,action:"service_contact",audience:"client",search_string:"private search",cedula:"102340567",message:"private conversation"},
 };
 test("outbound boundary strips account identity, names, contact, IP, location, free text and profile URLs",()=>{
  const payload=minimalMetaPayload(event)!;
  expect(payload.event_source_url).toBe("https://contratacr.com/");
  expect(payload.user_data).toEqual({fbp:event.user_data.fbp,fbc:event.user_data.fbc,client_user_agent:"Mozilla/5.0"});
  expect(payload.custom_data).toEqual({measurement_version:META_MEASUREMENT_VERSION,action:"service_contact",audience:"client"});
- expect(JSON.stringify(payload)).not.toMatch(/Isaac|208060421|private|account-hash|email-hash|phone-hash|1\.2\.3\.4/);
+ expect(JSON.stringify(payload)).not.toMatch(/Isaac|102340567|private|account-hash|email-hash|phone-hash|1\.2\.3\.4/);
 });
 test("delivery sanitizes queued envelopes again instead of trusting their contents",async()=>{
  let sent:Record<string,unknown>={};
