@@ -121,3 +121,19 @@ test('an old quote summary cannot be confirmed with quotes off',async()=>{
   assert.equal(r.status,400);assert.equal(j.ok,false);assert.equal(j.error,textos(l).cotizacionesEnHerramienta);assert.equal(j.href,href);assert.ok(j.ctaLabel);
  }}finally{process.env.ASISTENTE_COTIZACIONES=antes;}
 });
+/** Virtual clock: the model never answers; returns the reply and the seconds the person waited. */
+async function conModeloParado(t,x){
+ const g=globalThis.__asistente,antes=g.ia;g.ia={run:()=>new Promise(()=>{})};t.mock.timers.enable({apis:['setTimeout']});
+ let listo=null,s=0;const p=dice(x).then(r=>{listo=r;});
+ try{while(!listo&&s<60){for(let i=0;i<20;i++)await new Promise(r=>setImmediate(r));if(listo)break;t.mock.timers.tick(500);s+=.5;}await p;return {r:listo.replies[0],s};}finally{t.mock.timers.reset();g.ia=antes;}
+}
+test('with the model stopped, every message is answered in time, nothing is lost and nothing is invented',async t=>{
+ const esperas=[];
+ for(const [abre,dichos,clave] of [['Hacer mi currículum',['cajera','Omitir','bachillerato en 2018','No, eso es todo','soy puntual','español y un poco de ingles'],/cajera.*Bachillerato.*Puntual.*Inglés \(un poco\)/is],['Hacer mi carta de presentación',['vendedora','Omitir','Omitir','atendí clientes 2 años en una tienda de ropa','Omitir'],/vendedora.*atendí clientes 2 años en una tienda de ropa/is]]){
+  let q=(await dice({text:abre})).replies[0];
+  for(const text of dichos){const x=await conModeloParado(t,{text,flujo:q.flujo.estado});esperas.push(x.s);q=x.r;assert.ok(['question','confirm'].includes(q.kind),text);if(q.kind==='confirm')break;}
+  assert.equal(q.kind,'confirm',q.text);assert.match(JSON.stringify(q.card.fields),clave);assert.doesNotMatch(JSON.stringify(q.card.fields),/Trabajé como|Tengo experiencia/);
+ }
+ const busca=await conModeloParado(t,{text:'algo raro le pasa a mi techo cuando llueve'});assert.ok(busca.r.text);esperas.push(busca.s);
+ console.log('waits (s)',esperas.join(' '));assert.ok(Math.max(...esperas)<=25,`${Math.max(...esperas)} s`);
+});
