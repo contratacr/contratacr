@@ -3522,3 +3522,6 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 ## Secciones grandes: una sola visita recalcula a la vez (2026-12-22)
 - [ ] Cuando la copia guardada de una página venció, una visita la recalcula y las demás reciben la copia de inmediato.
 - [ ] Si el recálculo falla, no se vuelve a intentar durante un minuto en ese centro de datos.
+- [ ] «Ver más» funciona también cuando el orden es por relevancia (búsqueda con texto).
+- [ ] «Negocios similares» muestra los más cercanos, igual que antes.
+- [ ] El mapa del sitio de cada sección trae las mismas direcciones y se guarda un día.
