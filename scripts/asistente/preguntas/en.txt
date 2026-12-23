@@ -68,7 +68,7 @@ I forgot my password | ayuda | - | -
 how does ContrataCR work | ayuda | - | -
 is ContrataCR free | ayuda | - | -
 how do I cancel a request | ayuda | - | -
-I want to talk to support | ayuda | - | -
+I want to talk to support | abrir:soporte | - | -
 hello | ayuda | - | -
 I need help with something at home | pregunta | - | -
 I am looking for something good | pregunta | - | -
@@ -101,15 +101,20 @@ buy a house in Atenas | buscar | bienes_raices | Atenas
 I want a quote | publicar | - | -
 who is available today | pregunta | - | -
 what can I take for a headache | limite-salud | - | -
-change my opening hours | abrir:perfil | - | -
+change my opening hours | hacer:cambiar_horario | - | -
 upload photos | ayuda | - | -
 create an account | ayuda | - | -
 help me write a review | ayuda | - | -
 delete my account | ayuda | - | -
 talk to a human | abrir:soporte | - | -
-I want to add a service | abrir:servicios | - | -
+I want to add a service | hacer:agregar_servicio | - | -
 translate documents Spanish to English | buscar | traduccion | -
 move my furniture from Heredia to Cartago | buscar | mudanzas | Heredia
 who fixes roofs in Limon | buscar | techos | Limón
 car rental in Liberia | buscar | @transporte | Liberia
 my daughter is not breathing | emergencia | - | -
+change the price of my service to 30,000 | hacer:cambiar_precio | - | -
+add Escazú to my areas | hacer:cambiar_zonas | - | -
+save to favorites | hacer:favorito | - | -
+report a problem | abrir:soporte | - | -
+send a proposal | hacer:enviar_propuesta | - | -

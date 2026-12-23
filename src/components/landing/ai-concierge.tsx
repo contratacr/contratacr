@@ -19,8 +19,7 @@ import {
   SquarePen,
   SendHorizontal,
   Sparkles,
-  Star,
-} from "lucide-react";
+  Star } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import Image from "next/image";
 import { useLocale } from "next-intl";
@@ -330,6 +329,13 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
 }
 
 /** The flow open in this chat: the last question or summary still waiting. A finished or cancelled one closes it. */
+/** The bookmarks on screen and Mis favoritos read again what the assistant saved. */
+async function avisarFavoritos(userId: string) {
+  const [{ syncSavedPros }, { announceListsChanged }] = await Promise.all([import("@/components/professionals/save-button"), import("@/components/saved/lists-client")]);
+  await syncSavedPros(userId, true).catch(() => []);
+  window.dispatchEvent(new Event("savedItemsChanged"));
+  announceListsChanged();
+}
 export function flujoAbierto(messages: ChatMessage[]): EstadoDeFlujo | null {
   const m = messages[mensajeDelFlujo(messages)];
   return m?.flujo?.estado ?? m?.card?.flujo ?? null;
@@ -497,6 +503,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         setMessages((current) => [...current, { ...errorMessage(result?.error), action: salida }]);
         return;
       }
+      if (card.tool === "favorito" && user) void avisarFavoritos(user.id);
       setMessages((current) => [
         ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
         { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida, archivo: result.archivo, ...(result.flujo ? { flujo: { estado: result.flujo } } : {}) },
@@ -848,7 +855,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
                 aria-label={lang === "en" ? "Open menu" : "Abrir menú"}
-                className={cn(CABECERA_BOTON, "order-last")}
+                className={cn(CABECERA_BOTON, "-ml-2.5")}
               >
                 <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />
               </button>

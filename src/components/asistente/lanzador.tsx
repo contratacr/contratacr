@@ -18,11 +18,11 @@ const cargarVentana = () => import("@/components/landing/ai-concierge").then((m)
 /**
  * El asistente de toda la app, montado una vez en el armazón.
  *
- * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: en computadora, suelto y flotando; en el teléfono, más pequeño y en un disco blanco; en computadora abre una
+ * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: suelto y flotando, solo en computadora; en el teléfono está en la cabecera, junto al menú (landing-navbar.tsx), porque suelto pasaba desapercibido y tapaba tarjetas. En computadora abre una
  * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
  * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
  * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
- * APP: no pinta nada; el asistente se abre desde el menú, como siempre.
+ * APP: no pinta nada; el asistente se abre con su ícono de la barra de abajo.
  *
  * La ventana (el chat y sus piezas) es otro archivo: en la web baja al acercarse al robot o al abrirla.
  */
@@ -81,7 +81,7 @@ function Lanzador() {
   useEffect(() => {
     if (abierta || !devolverFoco.current) return;
     devolverFoco.current = false;
-    if (!document.activeElement || document.activeElement === document.body) boton.current?.focus({ preventScroll: true });
+    if (!document.activeElement || document.activeElement === document.body) for (const b of [boton.current, ...document.querySelectorAll<HTMLElement>("[data-asistente-cabecera], [data-barra-asistente]")]) if (b?.offsetParent || b?.getClientRects().length) { b.focus({ preventScroll: true }); break; }
   }, [abierta]);
 
   // Al minimizar, el robot SIEMPRE queda a mano (dueño 2026-12-22): si la persona bajó la página con la ventana abierta
@@ -109,15 +109,14 @@ function Lanzador() {
           onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))}
           className={cn(
             // El robot va suelto, sin disco ni letrero.
-            "fixed right-4 z-[35] grid h-[60px] w-[60px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
-            !vaAqui && "max-lg:hidden",
+            "fixed z-[35] grid max-lg:hidden place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
             abierta && "invisible",
           )}
         >
           {pedida && !Ventana
-            ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] lg:h-8 lg:w-8 motion-reduce:animate-none" />
+            ? <Loader2 aria-hidden className="h-8 w-8 animate-spin text-[#009FD9] motion-reduce:animate-none" />
             // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
-            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[60px] w-[60px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
+            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-24 w-24 select-none object-contain" draggable={false} />}
         </button>
       )}
       {Ventana && <Ventana abrirAlMontar={pedida} />}

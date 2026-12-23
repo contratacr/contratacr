@@ -203,12 +203,19 @@ async function tomarHechos(campos:readonly Campo[],datos:Datos,texto:string,ctx:
   if(v!==null&&(c.tipo==='zona'||!await problemaDe(c,v,datos,ctx)))datos[c.clave]=v;
  }
 }
-async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,ctx:ToolContext,extraer:ExtraerConModelo|undefined):Promise<void>{
- const vacios=campos.filter(c=>datos[c.clave]===undefined&&!c.generado&&c.tipo!=='archivo'&&c.tipo!=='grupo'&&aplica(c,datos,ctx));
+/** The model gave back the request itself («Hágame una cotización para…») as a note or a description. */
+function esElPedido(c:Campo,crudo:string,texto:string,f:Flujo):boolean{
+ if(c.tipo!=='texto'||c.redactar)return false;
+ const n=fold(crudo).split(' ').length,todo=fold(texto).replace(f.empieza,' ').trim().split(' ').length;
+ return f.empieza.test(fold(crudo))||n>=8&&n>todo*0.6;
+}
+/** `inicio`: the flow it starts; null when it reads the answer to one question. */
+async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,ctx:ToolContext,extraer:ExtraerConModelo|undefined,inicio:Flujo|null):Promise<void>{
+ const vacios=campos.filter(c=>(!inicio||c.delModelo!==false)&&datos[c.clave]===undefined&&!c.generado&&c.tipo!=='archivo'&&c.tipo!=='grupo'&&aplica(c,datos,ctx));
  if(!extraer||!vacios.length)return;
  const leido=await extraer(texto,vacios).catch(()=>null);if(!leido)return;
  for(const c of vacios){
-  const crudo=leido[c.clave];if(typeof crudo!=='string'||!crudo.trim())continue;
+  const crudo=leido[c.clave];if(typeof crudo!=='string'||!crudo.trim()||inicio&&esElPedido(c,crudo,texto,inicio))continue;
   const v=c.leer?await c.leer(crudo,ctx,datos):leerValor(c,crudo,ctx,await opcionesDe(c,datos,ctx));
   if(v!==null&&dicho(c,crudo,v,texto,ctx)&&!await problemaDe(c,v,datos,ctx))datos[c.clave]=v;
  }
@@ -222,7 +229,7 @@ export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Dat
  const conDatos=await camposDe(f,datos,ctx);
  await tomarHechos(conDatos,datos,texto,ctx,null);
  // The model only for a message that tells something: a bare «quiero publicar un empleo» has nothing else to read.
- if(texto.trim().split(/\s+/).length>8)await tomarDelModelo(conDatos,datos,texto,ctx,o.extraer);
+ if(texto.trim().split(/\s+/).length>8)await tomarDelModelo(conDatos,datos,texto,ctx,o.extraer,f);
  return seguir(f,{...e,datos},ctx);
 }
 
@@ -246,6 +253,13 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
   if(v!==null&&!await problemaDe(c,v,sin,ctx))return seguir(f,{...e,datos:{...datos,[c.clave]:v},campo:null,omitidos,fila:null,otra:false,cual:undefined,indice:undefined},ctx);
  }
  return pregunta(f,c,{...e,omitidos,fila:null,otra:undefined,cual:undefined,indice:undefined},sin,ctx);
+}
+
+/** «Anotado: 2 años o más.» What was taken from an answer to another question. */
+async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolContext):Promise<string>{
+ const v:string[]=[];
+ for(const c of campos)if(ahora[c.clave]!==undefined&&antes[c.clave]===undefined){const t=c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx));if(t)v.push(t.split('\n')[0]!.replace(/[.\s]+$/,''));}
+ return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
 
 /** One turn: the message of the person on top of the state the browser kept. */
@@ -311,17 +325,22 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if(c.tipo==='archivo')return duda?{via:'duda',pregunta:await repetir()}:listo(await pregunta(f,c,e,datos,ctx));
  // An open answer that is a question is a question; a closed one is tried first («¿puede ser el viernes?»).
  if(duda&&c.tipo==='texto')return {via:'duda',pregunta:await repetir()};
+ const ajeno=c.desvio?.(texto,ctx,datos);
+ if(ajeno){
+  const con={...datos,...ajeno.datos},omitidos=ajeno.omitir?[...new Set([...e.omitidos,c.clave])]:e.omitidos;
+  return listo(await seguir(f,{...e,datos:con,campo:null,omitidos},ctx,await anotado(campos,datos,con,ctx)));
+ }
  // The canton after the province: «Central» only means something inside it.
  const zona=c.tipo==='zona'?partesDeZona(datos[c.clave]):null;
  const v=(zona&&!zona.cantonId?leerOpcion(texto,cantonesDe(zona.provinciaId)):null)??(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,opciones));
  const con={...datos};
  // Several answers in one message: «Escazú, para hoy, 50 mil».
- if(c.tipo!=='texto'||texto.length>80){if(/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
+ if(c.conOtros||c.tipo!=='texto'||texto.length>80){if(c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
  if(v===null){
-  await tomarDelModelo([c],con,texto,ctx,texto.length>12?o.extraer:undefined);
+  await tomarDelModelo([c],con,texto,ctx,texto.length>12?o.extraer:undefined,null);
   if(con[c.clave]!==undefined)return avanzar({datos:con});
   if(duda||Object.keys(con).length===Object.keys(datos).length&&t.split(' ').length>5)return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};
-  return listo(await pregunta(f,c,{...e},con,ctx,di(ctx,noEntendi(c))));
+  return listo(await pregunta(f,c,{...e},con,ctx,await anotado(campos,datos,con,ctx)||di(ctx,noEntendi(c))));
  }
  const mal=await problemaDe(c,v,datos,ctx);
  if(mal){

@@ -38,7 +38,7 @@ test('nothing in the canton: the same province, and it says so; nothing at all: 
  const cerca=await pedir('ferretería','Barva');
  assert.match(cerca.text,/No encontré .* en Barva.*misma provincia/);assert.equal(cerca.items.length,1);
  pon(()=>[],()=>[]);
- const servicio=await pedir('plomero','Atenas');assert.match(servicio.href,/publicar-solicitud\?categoria=plomeria/);
+ const servicio=await pedir('plomero','Atenas');assert.equal(servicio.href,null);assert.equal(servicio.followUps[0].text,'Publicar una solicitud con esto');
  const sitio=await pedir('ferretería','Atenas');assert.match(sitio.href,/^\/ferreterias/);
  for(const r of [servicio,sitio])assert.equal(r.items.length,0);
 });
@@ -59,7 +59,8 @@ test('follow-ups: 3 at most, tied to the answer, and each whole message is under
   const r=await pedir('uñas',zona,{locale});
   assert.ok(r.followUps.length&&r.followUps.length<=3);
   for(const f of r.followUps){
-   const d=decidir(f.text,{pagina:locale,user:null,anterior:null});
+   const antes=(locale==='en'?'nails':'uñas')+(zona?` ${locale==='en'?'in':'en'} ${zona}`:'');
+   const d=decidir(f.text,{pagina:locale,user:null,anterior:antes,anteriores:[antes]});
    assert.equal(d.idioma,locale,f.text);
    if(d.via==='pregunta'){assert.ok(d.que,f.text);continue;}
    if(d.via==='flujo'){assert.equal(d.flujo,'crear_solicitud');assert.equal(d.datos.servicio,'unhas',f.text);if(zona)assert.equal(d.datos.zona,'provincia:he',f.text);continue;}
@@ -68,5 +69,5 @@ test('follow-ups: 3 at most, tied to the answer, and each whole message is under
    assert.ok(d.input.abierto_ahora,f.text);
   }
  }
- pon(()=>[],()=>[]);assert.equal((await pedir('uñas','Heredia')).followUps,undefined);
+ pon(()=>[],()=>[]);assert.equal((await pedir('ferretería','Heredia')).followUps,undefined);
 });

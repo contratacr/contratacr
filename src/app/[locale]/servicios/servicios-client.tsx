@@ -1,4 +1,6 @@
 "use client";
+import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SectionBrand } from "@/components/layout/section-brand";
 
@@ -392,7 +394,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 <button data-ccr-menu-burger=""
                   type="button"
                   onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
-                  className={cn(CABECERA_BOTON, "order-last")}
+                  className={cn(CABECERA_BOTON, "-ml-2.5")}
                   aria-label={locale === "en" ? "Open menu" : "Abrir menú"}
                 >
                   <Menu className="h-5 w-5" strokeWidth={2.5} />
@@ -402,15 +404,16 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 {/* El icono de Mensajes es de la barra de la APP: en la web se
                     llega desde el menú y desde el panel. */}
                 <div className="ml-auto flex shrink-0 items-center gap-0.5">
-                  {nativeApp ? null : (
+                  {nativeApp ? (usuario ? <NotificationBell scope="all" /> : null) : (
                     /* El acceso SOLO sin sesión. Esta cabecera es propia de la
                        pantalla —no la barra—, así que no se enteraba de la
                        sesión y enseñaba la silueta de «Iniciar sesión» a quien
                        ya estaba dentro. Mientras la sesión se resuelve no se
                        pinta nada: evita que el icono aparezca y desaparezca. */
-                    !sesionCargando && !usuario && <HeaderAccountLink />
+                    !sesionCargando && (usuario ? <NotificationBell scope="all" /> : <HeaderAccountLink />)
                   )}
                 </div>
+                <BotonDelAsistente />
               </div>
             )}
 

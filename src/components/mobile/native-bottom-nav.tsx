@@ -7,7 +7,7 @@ import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Bell, MessageSquareText, Plus, Search, UserRound } from "lucide-react";
+import { MessageSquareText, Plus, Search, Sparkles, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -16,7 +16,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMode } from "@/hooks/use-mode";
 import { canOffer } from "@/lib/auth/capabilities";
 import { HojaDeCrear } from "@/components/mobile/hoja-de-crear";
-import { useAvisosPorVer } from "@/hooks/use-avisos-por-ver";
 import { precargarUnaVez, yaPrecargada } from "@/lib/precargar-una-vez";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
@@ -62,7 +61,6 @@ export function NativeBottomNav() {
     const id = window.setTimeout(() => setTocada(null), 4000);
     return () => window.clearTimeout(id);
   }, [tocada]);
-  const avisosPorVer = useAvisosPorVer(nativeApp);
 
   // El estado real de la ventana del asistente, anunciado por ella misma. El
   // marcado por "pendiente" se limpiaba con cualquier navegación de fondo y la
@@ -98,8 +96,7 @@ export function NativeBottomNav() {
   // Solo una pestaña encendida a la vez: mientras hay una pendiente, manda esa.
   const isActive = useCallback(
     (href: string) => {
-      // El asistente ya no es una pestaña: mientras cubre la pantalla no hay
-      // ninguna encendida, porque ninguna es el lugar donde estás.
+      // Con el asistente encima se enciende solo su ícono.
       if (asistenteAbierto) return false;
       const base = href.split("?")[0] ?? href;
       if (pendingHref) return pendingHref === href;
@@ -160,7 +157,7 @@ export function NativeBottomNav() {
         window.dispatchEvent(pedido);
         if (pedido.detail.atendido) return;
       }
-      setTocada({ indice: base === "/profesionales" ? 0 : base === "/notificaciones" ? 3 : 4, desde: pathname ?? "" });
+      setTocada({ indice: base === "/profesionales" ? 0 : base === "/mensajes" ? 1 : 4, desde: pathname ?? "" });
       if (pathname === base || (base === "/profesionales" && esRutaDeBusqueda(pathname, esServicioDelCatalogo))) {
         // Misma RUTA no siempre es el mismo lugar: las secciones del panel viven
         // en ?tab=, una búsqueda con resultados en ?q=, un listado filtrado en
@@ -382,12 +379,11 @@ export function NativeBottomNav() {
   const enBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo);
   // Lo tocado manda solo mientras la dirección no ha cambiado todavía.
   const tocadaVigente = tocada && tocada.desde === (pathname ?? "") ? tocada.indice : null;
-  const indice = asistenteAbierto ? -1
-    : hojaDeCrear ? -1
+  const indice = hojaDeCrear ? -1
+    : asistenteAbierto ? 3
     : tocadaVigente ?? (buscadorAbierto ? 0
     : enBusqueda ? 0
     : isActive("/mensajes") ? 1
-    : isActive("/notificaciones") ? 3
     : user && isActive(nativePanelHref) ? 4
     : -1);
 
@@ -445,7 +441,7 @@ export function NativeBottomNav() {
         </Link>
 
         {/* MENSAJES en lugar del asistente (1-oct-2026): es lo que más se usa
-            después de buscar. El asistente pasó al menú de la cabecera. */}
+            después de buscar. */}
         <Link
           href={user ? "/mensajes" : "/login?redirect=%2Fmensajes"}
           prefetch={!!user}
@@ -471,25 +467,12 @@ export function NativeBottomNav() {
           </span>
         </button>
 
-        {/* Sin sesión la campana pide entrar (y luego abre Notificaciones), igual
-            que el ícono de mensajes: abrirla decía «No tienes notificaciones»,
-            como si ya hubiera una cuenta. */}
-        <Link
-          href={user ? "/notificaciones" : "/login?redirect=%2Fnotificaciones"}
-          prefetch={!!user}
-          aria-label={tNav("notifications")}
-          onClick={(event) => { if (user) irA(event, "/notificaciones"); }}
-          className={celda(indice === 3)}
-        >
-          <span className="relative">
-            <Bell className="h-6 w-6" strokeWidth={trazo(indice === 3)} />
-            {avisosPorVer > 0 && (
-              <span className="absolute -right-2 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-                {avisosPorVer > 9 ? "9+" : avisosPorVer}
-              </span>
-            )}
-          </span>
-        </Link>
+        {/* EL ASISTENTE, como ícono, en el lugar de la campana (dueño 2026-12-22); las notificaciones pasaron a la cabecera. */}
+        <button type="button" data-barra-asistente aria-label={tNav("assistant")} aria-haspopup="dialog" aria-expanded={asistenteAbierto}
+          onClick={() => { window.dispatchEvent(new Event("ccr:close-native-search")); window.dispatchEvent(new Event(asistenteAbierto ? "contratacr:close-ai" : "contratacr:open-ai")); }}
+          className={celda(indice === 3)}>
+          <Sparkles className="h-6 w-6" strokeWidth={trazo(indice === 3)} />
+        </button>
 
         {user ? (
           <Link href={nativePanelHref} prefetch={true} aria-label={tNav("panel")} onClick={(event) => irA(event, nativePanelHref)} className={celda(indice === 4)}>

@@ -11,6 +11,7 @@ import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-men
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { treeGroup, treeGroupLabel, treeGroupOfService } from "@/lib/directory/group-tree";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
@@ -670,6 +671,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const currentSearchParams = useParametrosDeBusqueda();
   // Directory on: group names come from the group tree (lib/directory/group-tree.ts).
   const { directorySections } = useSiteFeatures();
+  // Phone web (owner 2026-12-22): the loose robot went unnoticed; it lives in the header, next to the menu.
+  const conAsistenteEnCabecera = directorySections.length > 0;
   const arbol = directorySections.length > 0;
   // En /buscar el campo de la barra nace YA con lo que dice la dirección. Antes
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
@@ -1969,7 +1972,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       type="button"
                       onClick={() => window.dispatchEvent(new Event("ccr:section-back"))}
                       data-ccr-section-back=""
-                      className="ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
+                      className="ccr-boton-tactil -ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                       aria-label={t("back")}
                     >
                       <ArrowLeft className="h-5 w-5" />
@@ -2014,8 +2017,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {nativeHeaderShell ? (
                   !nativeFullscreenRoute && !(sectionActive && !sectionRoot) ? (
                     <div className="flex h-10 shrink-0 items-center justify-end gap-1">
-                      {/* Sin Mensajes ni campana: en la app los dos viven en el
-                          menú de abajo (30-sep y 1-oct-2026). */}
+                      {/* La campana, arriba (dueño 2026-12-22): en la barra de abajo quedó el asistente. Mensajes sigue abajo. */}
+                      {user && <NotificationBell scope="all" />}
                     </div>
                   ) : (
                     <div data-pro-section-actions-slot className="flex h-10 w-10 shrink-0 items-center justify-end" />
@@ -2034,15 +2037,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   {!user && !sectionShare && !sectionMenu && !(sectionActive && !sectionRoot) && <HeaderAccountLink />}
                 </div>
                 )}
-                {/* EL MENÚ VA A LA DERECHA (1-oct-2026): la marca queda sola a la
-                    izquierda y el menú cierra la fila, y su cajón entra desde la
-                    derecha. Solo donde antes había menú (no en pantallas con flecha). */}
+                {/* EL MENÚ VA A LA IZQUIERDA, junto al título (dueño 2026-12-22): a la derecha quedan solo la campana y el
+                    asistente. El cajón entra por ese lado. Solo en pantallas sin flecha, que ocupa el mismo lugar. */}
+                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente />}
                 {(!sectionActive || sectionRoot) && (
                   <button
                     data-ccr-menu-burger=""
                     type="button"
                     onClick={openMobileMenu}
-                    className="ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
+                    className="ccr-boton-tactil order-first -ml-2.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                     aria-label={t("openMenu")}
                   >
                     <Menu className="h-5 w-5 stroke-[2.5]" />
@@ -2523,15 +2526,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <LanguageMenu />
                 </div>
 
-                {/* Mobile toggle - opens the left drawer. */}
+                {/* Phone web: the assistant next to the menu. Its toggle opens the drawer. */}
+                <div className="ml-auto flex items-center lg:hidden">
+                <BotonDelAsistente />
                 <button
                   type="button"
                   onClick={openMobileMenu}
-                  className="ccr-boton-tactil lg:hidden ml-auto grid h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors"
+                  className={cn("ccr-boton-tactil lg:hidden grid", "h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors")}
                   aria-label={t("openMenu")}
                 >
                   <Menu className="h-5 w-5 stroke-[2.5]" />
                 </button>
+                </div>
               </div>
 
             </div>
@@ -2940,7 +2946,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           </div>
         )}
 
-        {/* Mobile menu - slide-in RIGHT drawer + transparent outside click layer (OUTSIDE <header>: the
+        {/* Mobile menu - slide-in LEFT drawer + transparent outside click layer (OUTSIDE <header>: the
             header's backdrop-filter would otherwise become the containing block
             for these `fixed` elements, breaking full-viewport positioning). */}
           {/* Hidden while closed so Safari does not sample an invisible fixed
@@ -2968,7 +2974,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               if (!start || e.touches.length || !e.changedTouches[0]) return;
               const dx = e.changedTouches[0].clientX - start.x;
               const dy = Math.abs(e.changedTouches[0].clientY - start.y);
-              if (dx > 55 && dx > dy * 1.5) setMobileOpen(false);
+              if (-dx > 55 && -dx > dy * 1.5) setMobileOpen(false);
             }}
             // One curtain with the options already in place (globals.css); reduced motion disables it there.
             data-menu-cortina=""
@@ -2982,11 +2988,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             {/* La fila de arriba: igual que la cabecera de la página. */}
             <div className="ccr-menu-fila-superior shrink-0 bg-white" style={{ paddingTop: topeDelMenu }}>
               {/* Same row as the page header (CABECERA_FILA, px-4 at every width): the logo stays exactly where it was. */}
-              <div className="flex h-16 items-center justify-between px-4">
+              <div className="flex h-16 items-center gap-2 px-4">
                 <Link href="/" aria-label="ContrataCR" onClick={(e) => { cerrarCajon(); irAlInicio(e); }} className="shrink-0">
                   <ContrataCRLogo />
                 </Link>
-                <button type="button" data-menu-close onClick={cerrarCajon} aria-label={t("closeMenu")} className="grid h-11 w-11 place-items-center bg-transparent text-[#162543] transition-colors hover:text-[#009FD9]">
+                <button type="button" data-menu-close onClick={cerrarCajon} aria-label={t("closeMenu")} className="order-first -ml-2.5 grid h-10 w-10 shrink-0 place-items-center bg-transparent text-[#162543] transition-colors hover:text-[#009FD9]">
                   {/* C20: the ☰ the person tapped turns into this X once the curtain lands (menu-movimiento.css). */}
                   <span className="ccr-menu-morph" aria-hidden><span /><span /><span /></span>
                 </button>
@@ -3106,9 +3112,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   )}
                 </div>
                 )}
-                {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). Solo en la
-                    app: en la web la entrada es el robot de la esquina (asistente/lanzador.tsx). */}
-                {nativeHeaderShell && (
+                {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). En el
+                    teléfono también está en la cabecera (web) o en la barra de abajo (app). */}
+                {(nativeHeaderShell || conAsistenteEnCabecera) && (
                   <button
                     type="button"
                     onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }}

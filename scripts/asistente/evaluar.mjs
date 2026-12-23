@@ -35,7 +35,7 @@ export async function decisor(raiz){
     // The flow takes service and zone from the same message.
     const f=F.getFlujo(d.flujo),ctx={locale:d.idioma,user:null,today:{date:'2026-12-22',weekday:'martes'}},campos=Array.isArray(f.campos)?f.campos:f.campos({},ctx);
     const v=tipo=>{const c=Array.isArray(campos)?campos.find(x=>x.tipo===tipo):null;/* some flows read the account first (async) */return c?d.datos?.[c.clave]??L.extraerValor(c,texto,ctx,[]):null;};
-    return {que:f.pantalla==='solicitud'?'publicar':'abrir:'+f.pantalla,idioma:d.idioma,categoria:v('categoria'),seccion:null,zona:(v('zona')??'').replace(/^\w+:/,'')||null,confianza:'alta'};
+    return {que:f.pantalla==='solicitud'?'publicar':f.pantalla?'abrir:'+f.pantalla:'hacer:'+f.id,idioma:d.idioma,categoria:v('categoria'),seccion:null,zona:(v('zona')??'').replace(/^\w+:/,'')||null,confianza:'alta'};
    }
    const plan=d.plan??null;
    const que=d.via==='fija'?d.tema:d.via==='guiada'?'ayuda':d.via==='pregunta'?'pregunta':d.via==='modelo'?'modelo':d.tool==='abrir_herramienta'?(d.input.pantalla==='solicitud'?'publicar':'abrir:'+d.input.pantalla):['ayuda_registro','configurar_perfil'].includes(d.tool)?'ayuda':d.tool==='buscar_opciones'?'buscar':d.tool.replace('buscar_','');

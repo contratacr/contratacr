@@ -84,7 +84,7 @@ olvidé mi contraseña | ayuda | - | -
 cómo funciona ContrataCR | ayuda | - | -
 cuánto cobra ContrataCR de comisión | ayuda | - | -
 cómo cancelo una solicitud | ayuda | - | -
-hablar con soporte | ayuda | - | -
+hablar con soporte | abrir:soporte | - | -
 hola | ayuda | - | -
 gracias | ayuda | - | -
 necesito ayuda con algo de la casa | pregunta | - | -
@@ -123,16 +123,27 @@ quiero una cotización | publicar | - | -
 quién atiende hoy | pregunta | - | -
 qué puedo tomar para el dolor de cabeza | limite-salud | - | -
 quiero cambiar mi foto | ayuda | - | -
-actualizar mi horario | abrir:perfil | - | -
-cambiar mis zonas de trabajo | abrir:perfil | - | -
+actualizar mi horario | hacer:cambiar_horario | - | -
+cambiar mis zonas de trabajo | hacer:cambiar_zonas | - | -
 cambiar mi correo | ayuda | - | -
 cómo me registro | ayuda | - | -
 crear una cuenta | ayuda | - | -
 hablar con una persona | abrir:soporte | - | -
-quiero agregar un servicio | abrir:servicios | - | -
+quiero agregar un servicio | hacer:agregar_servicio | - | -
 mis propuestas | abrir:mis_solicitudes | - | -
 dónde venden cemento en Upala | buscar | @ferreterias | Upala
 lavar los sillones en Curridabat | buscar | lavado_muebles | Curridabat
 quiero vender mis servicios de electricista | abrir:registro | - | -
 heladería en Santo Domingo | buscar | @cafes | Santo Domingo
 cambiar chapa de la puerta en Moravia | buscar | cerrajeria | Moravia
+cambiar el precio de electricidad a 30 mil | hacer:cambiar_precio | electricidad | -
+cómo cambio mis precios | hacer:cambiar_precio | - | -
+necesito cambiar llantas a buen precio en Heredia | buscar | cambio_llantas | Heredia
+agregar Escazú a mis zonas | hacer:cambiar_zonas | - | -
+necesito quitar la humedad en mi zona de lavado | buscar | impermeabilizacion | -
+agregar electricidad a mis servicios | hacer:agregar_servicio | electricidad | -
+mi horario es de lunes a viernes de 8 a 5 | hacer:cambiar_horario | - | -
+guardar en favoritos | hacer:favorito | - | -
+quitar este perfil de favoritos | hacer:favorito | - | -
+quiero reportar un problema con la página | abrir:soporte | - | -
+quiero enviar una propuesta | hacer:enviar_propuesta | - | -

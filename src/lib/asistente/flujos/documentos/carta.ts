@@ -14,7 +14,12 @@ import { huella, servidorDeDocumentos, suyo } from "./servidor";
  */
 const MAX_ANUNCIO = Math.min(4900, MAX_OFERTA);
 const PEDIDO = /^.*?\b(?:carta(?: de presentaci[oó]n| de trabajo)?|cover letter)\b\s*/i;
-const esAnuncio = (t: string) => t.trim().length > 180 || /\n.*\n/.test(t.trim());
+/** Lo que alguien cuenta de sí mismo («trabajé 4 años…», «hablo inglés»). Un anuncio también habla de «usted» o pide requisitos. */
+const DE_SI = /(?:^|[\s,.;:])((?:yo\s+)?(?:trabaj[eé]|trabajo\s+(?:en|de|como)|he\s+trabajado|llevo\s+\S+\s+a[ñn]os|tengo\s+(?:experiencia|\S+\s+(?:a[ñn]os|meses))|hablo|s[eé]\s+(?:usar|hacer|manejar|trabajar)|soy|estudi[eé]|manejo|me\s+gradu[eé])|i(?:\s+have|\s+worked|\s+work|\s+speak|\s+am|\s+know|\s+can|\s+studied|['’]m|['’]ve))(?=[\s,.;]|$)/i;
+const DE_ANUNCIO = /\b(?:se\s+(?:busca|necesita|solicita|requiere)|buscamos|solicitamos|necesitamos|requisitos|ofrecemos|vacante|we\s+are\s+(?:looking|hiring|seeking)|we\s+offer|requirements|responsibilities|hiring|env[ií]e?\s+(?:su\s+)?(?:cv|curr)|send\s+your)/i;
+const deSiMismo = (t: string): string => { const m = DE_ANUNCIO.test(t) ? null : DE_SI.exec(t); return m ? mayuscula(t.slice(m.index).replace(/^[\s,.;:]+/, "").trim()).slice(0, 1200) : ""; };
+const contarDeSi: NonNullable<Campo["desvio"]> = (t, _ctx, d) => { const x = deSiMismo(t); return x ? { datos: { destacar: txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ${x}`.slice(0, 1200) : x } } : null; };
+const esAnuncio = (t: string) => !deSiMismo(t) &&  t.trim().length > 180 || /\n.*\n/.test(t.trim());
 const QUITAR = String.raw`(?:(?:es|para|el|la|de|puesto|cargo|trabajo|como|un|una|vacante|the|for|an?|position|job|as|of|is)\s+)*`;
 /** «receptionist position» → «Receptionist». */
 const sinCola = (t: string) => mayuscula(sinPunto(sinPunto(t).replace(/\s+(?:position|job|role)$/i, "")));
@@ -33,20 +38,20 @@ const puesto: Campo = {
   validar: (v) => (/\p{L}{3}/u.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: recepcionista.", "Tell me the position, for example: receptionist.")),
 };
 const empresa: Campo = {
-  clave: "empresa", tipo: "texto", obligatorio: false, max: 120, etiqueta: dicho("Empresa", "Company"),
+  clave: "empresa", tipo: "texto", desvio: contarDeSi, obligatorio: false, max: 120, etiqueta: dicho("Empresa", "Company"),
   pregunta: dicho("¿En qué empresa es?", "At which company?"),
   leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:en|es|at|it's)\s+(?:(?:la|el|the)\s+)?/i, "")), 120)),
   extraer: (t) => { if (esAnuncio(t)) return empresaProbable(t) || empresaDeLaVacante(t) || null; const m = PEDIDO.test(t) ? /\s(?:en|at)\s+(?:(?:el|la|the)\s+)?(\p{Lu}[^,.;\n]{1,80})/u.exec(t.replace(PEDIDO, " ")) : null; return m ? sinPunto(m[1]) : null; },
 };
 const anuncio: Campo = {
-  clave: "anuncio", tipo: "texto", obligatorio: false, max: MAX_ANUNCIO, etiqueta: dicho("Anuncio", "Job post"),
+  clave: "anuncio", tipo: "texto", desvio: (t, ctx, d) => { const x = contarDeSi(t, ctx, d); return x && { ...x, omitir: true }; }, obligatorio: false, max: MAX_ANUNCIO, etiqueta: dicho("Anuncio", "Job post"),
   pregunta: dicho("Si tiene el anuncio, péguelo aquí y adapto la carta a lo que piden.", "If you have the job post, paste it here and I'll adapt the letter to what they ask for."),
   leer: (t) => (t.trim().length >= 20 ? t.trim().slice(0, MAX_ANUNCIO) : null),
   extraer: (t) => (esAnuncio(t) ? t.trim().slice(0, MAX_ANUNCIO) : null),
   mostrar: (_v, ctx) => di(ctx, "Incluido", "Included"),
 };
 const destacar = (conCv: boolean): Campo => ({
-  clave: "destacar", tipo: "texto", max: 1200, extraer: false, obligatorio: !conCv, etiqueta: dicho("Qué destacar", "What to highlight"),
+  clave: "destacar", tipo: "texto", max: 1200, extraer: (t) => deSiMismo(t) || null, obligatorio: !conCv, etiqueta: dicho("Qué destacar", "What to highlight"),
   pregunta: conCv
     ? dicho("Voy a usar su currículum. ¿Quiere destacar algo en especial?", "I'll use your resume. Do you want to highlight anything in particular?")
     : dicho("¿Qué quiere que sepan de usted? Cuénteme su experiencia y lo que sabe hacer, en dos o tres frases.", "What should they know about you? Tell me your experience and what you can do, in two or three sentences."),
@@ -110,6 +115,8 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
   if (a) return { ...d, destinatario: mayuscula(sinPunto(a)) };
   const dato = /\b(puesto|empresa|position|company)\s+(?:correct[oa]\s+)?(?:es|is|a|to|sea|por)\s+(.{2,120})$/i.exec(t0);
   if (dato) { const c = /puesto|position/i.test(dato[1]) ? puesto : empresa, v = c.leer!(dato[2], ctx, d) as string; return v ? { ...d, [c.clave]: v } : null; }
+  const suyo = contarDeSi(t0, ctx, d);
+  if (suyo && !/\?\s*$/.test(t0)) return { ...d, ...suyo.datos };
   if (esAnuncio(t0)) return { ...d, anuncio: t0.trim().slice(0, MAX_ANUNCIO) };
   const mas = /^\s*(?:y\s+)?(?:agregu?e|agregar|ponga|poner|mencione|diga|incluya|sume|a[ñn]ada|add|mention|include|say|also)\s+(?:tambi[eé]n\s+)?(?:que\s+|that\s+)?(.{3,400})$/i.exec(t0)?.[1];
   if (mas) return { ...d, destacar: `${txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ` : ""}${mayuscula(sinPunto(mas))}.`.slice(0, 1200) };

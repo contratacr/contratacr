@@ -11,13 +11,13 @@ const ids = load('src/lib/cedula.ts');
 const { projectIdentity } = load('src/lib/projects/project-identity.ts', { '../cedula': ids });
 assert.equal(projectIdentity('', null), null);
 assert.equal(projectIdentity('123', null), null);
-for (const id of ['208060421', '3101234567', '155801373125', '5001234567']) {
+for (const id of ['102340567', '3101234567', '155801373125', '5001234567']) {
   assert.equal(projectIdentity(id, null), id);
   assert.equal(projectIdentity('', { cedula: id, client_identity_status: 'verified' }), id);
   assert.equal(projectIdentity('', { cedula: id, client_identity_status: 'pending' }), null);
   assert.equal(projectIdentity('123', { cedula: id, client_identity_status: 'verified' }), null);
 }
-assert.equal(projectIdentity('2-0806-0421', null), '208060421');
+assert.equal(projectIdentity('1-0234-0567', null), '102340567');
 const route = fs.readFileSync('src/app/api/projects/route.ts', 'utf8');
 assert.ok(route.indexOf('if (!requiredIdentity)') < route.indexOf('let clientIdentityStatus'));
 const badge = fs.readFileSync('src/components/ui/verification-info.tsx', 'utf8');

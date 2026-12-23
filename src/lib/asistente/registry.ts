@@ -7,7 +7,6 @@ import buscar_empleos from '@/lib/asistente/tools/buscar/buscar_empleos';
 import buscar_opciones from '@/lib/asistente/tools/buscar/buscar_opciones';
 import buscar_promociones from '@/lib/asistente/tools/buscar/buscar_promociones';
 import buscar_solicitudes from '@/lib/asistente/tools/buscar/buscar_solicitudes';
-import agregar_servicio from '@/lib/asistente/tools/crear/agregar_servicio';
 import ayuda_registro from '@/lib/asistente/tools/crear/ayuda_registro';
 import configurar_perfil from '@/lib/asistente/tools/crear/configurar_perfil';
 import redactar_carta from '@/lib/asistente/tools/crear/redactar_carta';
@@ -32,7 +31,7 @@ import redactar_whatsapp from '@/lib/asistente/tools/negocio/redactar_whatsapp';
  */
 export const ALL_TOOLS:readonly AssistantTool[]=[
  buscar_empleos,buscar_opciones,buscar_promociones,buscar_solicitudes,
- agregar_servicio,ayuda_registro,configurar_perfil,redactar_carta,redactar_cv,redactar_resena,
+ ayuda_registro,configurar_perfil,redactar_carta,redactar_cv,redactar_resena,
  abrir_herramienta,preguntar,
  actualizar_trabajo,anotar_en_proyecto,crear_cita,crear_cliente,crear_cotizacion,crear_factura,crear_proyecto,crear_tarea,redactar_whatsapp,
  // The guided flows (flujos/registro.ts): the assistant asks, shows the summary and does it.

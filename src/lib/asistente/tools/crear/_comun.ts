@@ -8,7 +8,7 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
  */
 
 export type RespuestaRuta={ok:boolean;status:number;data:Record<string,unknown>};
-type Handler=(req:never)=>Promise<Response>;
+type Handler=(req:never)=>Promise<Response|undefined>;
 // Cliente Supabase mínimo que usan las herramientas (el real es el de @supabase/ssr con la sesión de la persona).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type ClienteDb=any;
@@ -30,8 +30,16 @@ export const servidor={
   headers.set('content-type','application/json');headers.delete('content-length');
   const req=new NextRequest(new URL(path,ctx.req.url),{method:'POST',headers,body:JSON.stringify(body)});
   const res=await handler(req as never);
-  const data=await res.json().catch(()=>({})) as Record<string,unknown>;
-  return {ok:res.ok,status:res.status,data:data&&typeof data==='object'?data:{}};
+  const data=await res?.json().catch(()=>({})) as Record<string,unknown>;
+  return {ok:!!res?.ok,status:res?.status??0,data:data&&typeof data==='object'?data:{}};
+ },
+ /** Reads with the GET of an existing route, with the session of the person. */
+ async consulta(cargar:()=>Promise<Handler>,path:string,ctx:ToolContext):Promise<RespuestaRuta>{
+  if(!ctx.req)return {ok:false,status:0,data:{}};
+  const handler=await cargar(),headers=new Headers(ctx.req.headers);headers.delete('content-type');headers.delete('content-length');
+  const res=await handler(new Request(new URL(path,ctx.req.url),{headers}) as never);
+  const data=await res?.json().catch(()=>({})) as Record<string,unknown>;
+  return {ok:!!res?.ok,status:res?.status??0,data:data&&typeof data==='object'?data:{}};
  },
  /** The same, for a route that receives a form (multipart). */
  async formulario(cargar:()=>Promise<Handler>,path:string,campos:Record<string,string>,ctx:ToolContext):Promise<RespuestaRuta>{
@@ -40,8 +48,8 @@ export const servidor={
   headers.delete('content-type');headers.delete('content-length');
   for(const [k,v] of Object.entries(campos))form.set(k,v);
   const res=await handler(new Request(new URL(path,ctx.req.url),{method:'POST',headers,body:form}) as never);
-  const data=await res.json().catch(()=>({})) as Record<string,unknown>;
-  return {ok:res.ok,status:res.status,data:data&&typeof data==='object'?data:{}};
+  const data=await res?.json().catch(()=>({})) as Record<string,unknown>;
+  return {ok:!!res?.ok,status:res?.status??0,data:data&&typeof data==='object'?data:{}};
  },
  /** Whether a professional answers in the app (the same check as «Solicitar cotización»); in doubt, no: WhatsApp. */
  async recibeEnLaApp(viewerId:string,professionalId:string,profileId:string):Promise<boolean>{
@@ -114,7 +122,7 @@ export async function resolverServicio(texto:string,locale:'es'|'en'='es'):Promi
  * Devuelve hasta dos montos de ₡100 o más (un rango «300 a 400 mil» comparte la unidad del final). Nunca adivina: sin números, [].
  */
 export function montos(texto:string):number[]{
- const t=fold(texto).replace(/medio millon/g,'500000').replace(/(\d)[.,\s](?=\d{3}(\D|$))/g,'$1');
+ const t=fold(texto).replace(/medio millon|half a million/g,'500000').replace(/(\d\s*)thousand\b/g,'$1mil').replace(/(\d\s*)million\b/g,'$1millon').replace(/(\d)[.,\s](?=\d{3}(\D|$))/g,'$1');
  const unidadFinal=/millon|millones/.test(t)?1_000_000:/\bmil\b|\d\s*k\b/.test(t)?1000:1;
  const out:number[]=[];
  for(const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(millon(?:es)?|mil\b|k\b)?/g)){

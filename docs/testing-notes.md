@@ -52,6 +52,18 @@ Cotización, carta y currículum por pasos (2026-12-22):
 - [ ] En Revisar y descargar cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión. Un currículum o una carta que ya existía abre en la revisión (o en el paso donde falta algo), con los números para ir a cualquier paso.
 - [ ] Un currículum guardado antes de este cambio conserva su contenido, secciones, orden, diseño y firma. Llenar desde archivo, Word, foto o texto pegado; "Usar en mi perfil"; adaptar a una oferta; revisar para una vacante y copiar como texto siguen igual.
 
+Asistente: tareas de la cuenta en la conversación (2026-12-22). Nada se guarda hasta tocar el botón del resumen; después se comprueba en Mi panel. En español y en inglés, teléfono y computadora:
+- [ ] Profesional: "cambiar el precio de mi servicio a 25 mil por hora" (resumen con precio nuevo y actual), "agregar un servicio", "cambiar mi horario" y luego "sábado cerrado" (solo cambia ese día), "agregar Heredia y toda la provincia de Cartago a mis zonas", "quitar una zona" (no deja el perfil sin ninguna).
+- [ ] En una solicitud ajena: "me interesa, cobro de 40 a 60 mil y puedo mañana" pide solo el mensaje y envía la propuesta. En la propia lo dice y no envía.
+- [ ] "Guardar en favoritos" y "quitar de favoritos" en un perfil, un negocio, una promoción, un empleo y una solicitud: Mis favoritos cambia sin recargar.
+- [ ] "Quiero reportar un problema": con cuenta pide asunto y qué pasó; sin cuenta también nombre y correo.
+- [ ] Sin perfil profesional, las tareas del perfil ofrecen crearlo; sin sesión, iniciar sesión.
+- [ ] Cotización dicha en un solo mensaje: "Nota" sale solo si se dijo una nota o condición ("con garantía de 3 meses").
+- [ ] Carta: contestar con la propia experiencia cuando pide el anuncio la usa y sigue, sin preguntarla otra vez.
+- [ ] "Necesito que alguien me arregle una fuga en la cocina en Atenas", después "es una fuga debajo del fregadero, desde ayer" y "mañana": siempre plomería en Atenas. "Publicar una solicitud con esto" abre el resumen lleno.
+- [ ] "Publicar un empleo: una cocinera para mi restaurante en Jacó": no pregunta la modalidad y el resumen dice "Presencial". Un horario dicho en cualquier respuesta sale en el resumen y queda en la descripción.
+- [ ] Mi perfil › Ubicación: guardar zonas y local funciona igual que antes (la cuenta de zonas ahora está en una biblioteca compartida).
+
 Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] "necesito un plomero en Atenas", "sushi en Escazú", "uñas en Heredia", "una ferretería abierta": una sola lista, mejor calificados primero, con categoría, zona, nota y abierto o cerrado cuando se sabe. Nunca pregunta ni menciona si es profesional o negocio.
 - [ ] Sin resultados en el cantón: lo dice y muestra la misma provincia; sin nada, ofrece publicar una solicitud (servicios) o ver la categoría (lugares).
@@ -2207,7 +2219,6 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 - [ ] Ficha de un producto: tiene el botón «Agregar a mi lista». Debajo del mejor precio dice «Usted ahorra ₡X (Y %) comprando en A en lugar de B (₡Z)». Cada tienda que no es la más barata muestra «+₡X más».
 - [ ] Mi lista (/precios?lista=…): «Le conviene comprar en <tienda>» con el total y «Ahorra ₡X frente a <la más cara>». Si comprar cada producto donde está más barato sale menos, dice cuánto y en cuántas tiendas.
 - [ ] «Total por tienda» ordena de la más barata a la más cara con «+₡X». Solo compara tiendas que tienen todos los productos de la lista. Las que no los tienen todos salen aparte, en gris, con «Le faltan N: …». Si ninguna tienda tiene todo, arriba sale el total comprando cada producto donde está más barato.
-- [ ] Cómo ordenamos (/como-ordenamos, Precios): nueva línea sobre el orden de Comparar precios.
 - [ ] En Mi lista, «−» y «+» cambian la cantidad y el subtotal, el bote de basura quita el producto y «Vaciar la lista» deja la pantalla vacía con «Buscar productos». En teléfono la barra dice «← Mi lista».
 - [ ] Carga: con la red lenta se ve primero la barra y después un esqueleto con la misma forma de la pantalla (inicio, resultados, producto o lista). Luego entra el contenido sin saltos. Si la carga es rápida, el esqueleto no se ve.
 - [ ] No hay desplazamiento de lado en 375 px ni en PC. Combustibles (ARESEP) sigue apareciendo: en PC a la derecha de los productos y en teléfono debajo.
@@ -3727,3 +3738,9 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
+- Asistente en el teléfono: en la app, el asistente es un ícono de la barra de abajo (Buscar, Mensajes, «+», Asistente, Mi panel) y la campana de notificaciones está en la cabecera, junto al menú; en la web, el mismo ícono va en la cabecera, junto a la campana; el menú ☰ queda a la izquierda, junto al título, y abre desde ese lado, y también en el menú. Ya no flota sobre las tarjetas. En computadora sigue suelto en la esquina.
+- /terminos y /privacidad: fecha "22 de diciembre de 2026" en los dos. Leer en español e inglés lo nuevo sobre teléfono de las solicitudes, postulaciones, reseñas con código, reclamo de páginas, IA del currículum, la carta y las cotizaciones, y origen de los datos del directorio. No debe aparecer ninguna pantalla nueva para volver a aceptar los términos.
+- /terminos (1.1) y /privacidad (1): la operadora y responsable es la sociedad, con su cédula jurídica, "conocida comercialmente como ContrataCR". No sale el nombre ni la cédula de ninguna persona, ni un párrafo de cambio de operador. En español e inglés, con fecha 22 de diciembre de 2026. No aparece ninguna aceptación, aviso ni correo nuevo (LEGAL_VERSION no cambia).
+- /terminos (9) y /privacidad (2.5 y 10): el texto que se escribe en una función de IA se envía al proveedor tal como se escribió, solo al usarla; piden no incluir identificaciones, contraseñas, tarjetas ni datos de salud.
+- /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
+- /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.

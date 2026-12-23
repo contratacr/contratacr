@@ -29,8 +29,6 @@ import { Image as ImageIcon, Camera, X, ChevronRight, Lock, Globe, ArrowLeft } f
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
 import { SOCIAL_NETWORKS, cleanUsername, cleanWebsiteUrl, isValidUsername, isValidWebsiteUrl, type SocialNetwork } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
-import { computeSearchAreas, primaryArea } from "@/lib/location";
-import { getProvinceById, getCantonById } from "@/lib/data/cr-geography";
 import { AseguradorasInput } from "@/components/ui/aseguradoras-input";
 import { anyHealthCategory, anyVideoConsultCategory } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
@@ -38,8 +36,8 @@ import type { Certification } from "@/components/professionals/professional-card
 import { leerCertificaciones } from "@/lib/professional-certifications";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-limits";
-import { AttentionModalities, focusBaseField, needsBaseField } from "./attention-modalities";
-import { normalizeWorkplaceId } from "@/lib/workplaces";
+import { AttentionModalities, focusBaseField } from "./attention-modalities";
+import { columnasDeLugares, lugaresDeLaFicha, needsBaseField } from "@/lib/professionals/zonas-de-atencion";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -171,42 +169,6 @@ function ProfileCheckRow({
   );
 }
 
-// Back-compat: an existing pro's location may live in `workplaces` (current) or in
-// legacy `coverage_areas` / primary `provincia_id`/`canton_id`. Seed the zone list
-// from whatever exists so re-saving under the simplified model never drops their
-// search presence. (Whole-province / whole-country legacy coverage isn't a zone, so
-// it isn't seeded — the pro re-picks their cantón.)
-function seedZones(init: ProData): Workplace[] {
-  const seededCountry =
-    init.coverage_country && !init.videoconsulta
-      ? [{ id: "wp_todo_costa_rica", name: "Todo Costa Rica", address: "", level: "country" as const }]
-      : [];
-  if (Array.isArray(init.workplaces) && init.workplaces.length > 0) {
-    return [...(init.workplaces.some(wp => wp.level === "country") ? [] : seededCountry), ...init.workplaces.map((wp, index) => normalizeWorkplaceId(wp, index))];
-  }
-  const out: Workplace[] = [];
-  const cov = Array.isArray(init.coverage_areas) ? init.coverage_areas : [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  for (const a of cov as any[]) {
-    const level = a.level ?? (a.cantonId ? "canton" : a.provinciaId ? "provincia" : "");
-    if (level === "canton" && a.provinciaId && a.cantonId) {
-      out.push({
-        id: `wp_seed_${a.cantonId}`,
-        name: [getCantonById(a.cantonId)?.name, getProvinceById(a.provinciaId)?.name].filter(Boolean).join(", "),
-        address: "", provinciaId: a.provinciaId, cantonId: a.cantonId,
-      });
-    }
-  }
-  if (out.length === 0 && init.provincia_id && init.canton_id) {
-    out.push({
-      id: "wp_seed_primary",
-      name: [getCantonById(init.canton_id)?.name, getProvinceById(init.provincia_id)?.name].filter(Boolean).join(", "),
-      address: "", provinciaId: init.provincia_id, cantonId: init.canton_id,
-    });
-  }
-  return [...seededCountry, ...out];
-}
-
 export function ProfileEditor({ professionalId, profileId, initial, onSaved, onChangeCover, collapseOnSave = true, focusField, focusKey, resetKey, extraSections = [] }: ProfileEditorProps) {
   const locale = useLocale();
   const t = useTranslations("profileEditor");
@@ -334,7 +296,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   // Keep the stored value so an existing address column isn't wiped on save.
   const address = (initial.address as string) ?? "";
   const [businessName, setBusinessName] = useState<string>(initial.business_name ?? "");
-  const [workplaces, setWorkplaces] = useState<Workplace[]>(() => seedZones(initial));
+  const [workplaces, setWorkplaces] = useState<Workplace[]>(() => lugaresDeLaFicha(initial));
   // Default to "Español" (most professionals) so a Spanish-only pro is never
   // treated as "missing" languages. Extra languages are an optional bonus.
   const [languages, setLanguages] = useState<string[]>(
@@ -513,7 +475,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
     setWebsite(cleanWebsiteUrl(initial.social_links?.website));
     setFullName(initialFullName);
     setBusinessName(initial.business_name ?? "");
-    setWorkplaces(seedZones(initial));
+    setWorkplaces(lugaresDeLaFicha(initial));
     setLanguages(Array.isArray(initial.languages) && initial.languages.length > 0 ? initial.languages : ["es"]);
     setInsurers(Array.isArray(initial.insurance_networks) ? initial.insurance_networks : []);
     setCertifications(leerCertificaciones(initial.certifications));
@@ -630,40 +592,17 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       // mean fixed workplaces; zones without a pin mean client-location coverage.
       // provincia_id/canton_id keep the PRIMARY area for back-compat display;
       // search_* arrays drive location-aware /buscar.
-      const normalizedWorkplaces = workplaces.map((wp, index) => normalizeWorkplaceId(wp, index));
-      const hasCountryWorkplace = normalizedWorkplaces.some((wp) => wp.level === "country" && wp.homeService !== false);
-      const effectiveWorkplaces = normalizedWorkplaces.filter((wp) => wp.level !== "country");
       const effectiveVideoConsult = canOfferVideoConsult && videoConsult;
-      const coverageAreas = [
-        ...(hasCountryWorkplace || (effectiveVideoConsult && videoCoverageCountry) ? [{ level: "country" as const }] : []),
-        ...effectiveWorkplaces.filter(w => w.homeService !== false && !isFixedWorkplace(w)).map(w => ({
-          level: w.level === "provincia" || (!w.cantonId && !!w.provinciaId) ? "provincia" as const : "canton" as const,
-          provinciaId: w.provinciaId,
-          cantonId: w.cantonId,
-          provinceName: w.provinciaId ? getProvinceById(w.provinciaId)?.name : undefined,
-          cantonName: w.cantonId ? getCantonById(w.cantonId)?.name : undefined,
-        })),
-      ];
-      const hasExactWorkplace = effectiveWorkplaces.some((w) => w.receivesClients !== false && (w.lat != null && w.lng != null));
-      const hasCoverageZone = effectiveWorkplaces.some((w) => w.homeService !== false);
-      const serviceType = [hasExactWorkplace ? "fixed" : null, hasCoverageZone ? "mobile" : null].filter(Boolean).join(",") || "mobile";
-      const activeWorkplaces = effectiveWorkplaces.filter(w => w.homeService !== false || (isFixedWorkplace(w) && w.receivesClients !== false));
-      const { provincias, cantones, coverageProvincias, coverageCountry } = computeSearchAreas(activeWorkplaces, coverageAreas);
-      const primary = primaryArea(effectiveWorkplaces, coverageAreas);
-      const primaryPin = activeWorkplaces.find(w => isFixedWorkplace(w) && w.receivesClients !== false);
+      const ubicacion = columnasDeLugares(workplaces, { videoconsulta: effectiveVideoConsult, videoEnTodoElPais: videoCoverageCountry });
 
       const baseUpdate: Record<string, unknown> = {
         bio: limitText(bio, PROFILE_BIO_MAX_LENGTH),
         whatsapp,
         professions,
         languages,
-        service_type: serviceType,
         ...(professions[0] ? { category_id: professions[0] } : {}),
-        provincia_id: primary.provinciaId ?? null,
-        canton_id: primary.cantonId ?? null,
+        ...ubicacion.base,
         address: address || null,
-        lat: primaryPin?.lat ?? null,
-        lng: primaryPin?.lng ?? null,
       };
       // The OTHER optional identity columns. These may not all be migrated on every
       // environment, so they're saved best-effort (a missing column is ignored) — and,
@@ -674,9 +613,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         business_name: cleanBusinessName || null,
       };
       const identityFields = {
-        coverage_areas: coverageAreas,
-        coverage_provincias: coverageProvincias,
-        coverage_country: coverageCountry,
+        ...ubicacion.cobertura,
         insurance_networks: insurers,
         call_phone: allowPhoneCall ? callPhone.trim() || whatsapp.trim() || null : null,
         allow_phone_call: allowPhoneCall,
@@ -704,10 +641,10 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       // swallowed into a false confirmation.
       let { error: locError } = await supabase
         .from("professionals")
-        .update({ workplaces: normalizedWorkplaces, search_provincias: provincias, search_cantones: cantones })
+        .update(ubicacion.lugares)
         .eq("id", professionalId);
       if (locError && /search_provincias|search_cantones|could not find|PGRST204|schema cache/i.test(locError.message)) {
-        ({ error: locError } = await supabase.from("professionals").update({ workplaces: normalizedWorkplaces }).eq("id", professionalId));
+        ({ error: locError } = await supabase.from("professionals").update({ workplaces: ubicacion.lugares.workplaces }).eq("id", professionalId));
       }
       if (locError) throw locError;
 

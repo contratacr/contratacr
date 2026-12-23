@@ -1,4 +1,5 @@
 "use client";
+import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { ProjectQuoteAction } from "./project-quote-action";
@@ -727,11 +728,12 @@ export function ProjectsBoard({
           </div>
         ) : (
         <div className={CABECERA_FILA}>
+          <BotonDelAsistente className="order-last" />
           <button data-ccr-menu-burger=""
             type="button"
             onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
             aria-label={copy.abrirMenu}
-            className={cn(CABECERA_BOTON, "order-last")}
+            className={cn(CABECERA_BOTON, "-ml-2.5")}
           >
             <Menu className="h-5 w-5" strokeWidth={2.5} />
           </button>
@@ -739,8 +741,7 @@ export function ProjectsBoard({
           {dirHeader && <div data-section-header-search className="min-w-0 flex-1">{buscador}</div>}
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             {/* Sin sesión va la cuenta; la campana queda para quien ya entró. */}
-            {/* En la app Notificaciones vive en el menú de abajo. */}
-            {!nativeApp && (currentUserId ? <NotificationBell scope="all" /> : <HeaderAccountLink />)}
+            {currentUserId ? <NotificationBell scope="all" /> : !nativeApp && <HeaderAccountLink />}
           </div>
         </div>
         )}

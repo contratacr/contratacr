@@ -29,6 +29,8 @@ export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:O
 }
 export const lineaDe=(partes:(string|null|undefined|false)[])=>partes.filter(Boolean).join(' · ');
 
+/** decidir.ts reads what was said before and opens the request with it. */
+const PUBLICAR=(en:boolean)=>{const t=en?'Post a request with this':'Publicar una solicitud con esto';return {label:t,text:t};};
 export default defineTool({
  name:'buscar_opciones',
  group:'buscar',
@@ -109,13 +111,15 @@ export default defineTool({
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
+  // Nobody found: the request is made right here, with what was said.
+  if(r.kind==='answer'&&objetivo&&puedePedir&&!encontrados.length){r.href=null;r.ctaLabel=null;r.followUps=[PUBLICAR(en)];}
   // What helps after this answer, and only when it changes it: the zone, who is open, prices. Each sends a whole message.
   if(r.kind==='answer'&&objetivo&&encontrados.length){
    const en_=lugar?` ${dondeTxt(lugar,en)}`:'';
    r.followUps=[
     ...(lugar?[]:[{label:t('Elegir mi zona','Choose my area'),text:t(`${nombre} cerca de mí`,`${nombre} near me`)}]),
     ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} abiertos ahora${en_}`,`${nombre} open now${en_}`)}]:[]),
-    ...(puedePedir?[{label:t('Pedir cotización','Request a quote'),text:t(`Quiero pedir cotizaciones de ${que}${en_}`,`I want to get quotes for ${que}${en_}`)}]:[]),
+    ...(puedePedir?[PUBLICAR(en)]:[]),
    ].slice(0,3);
   }
   if(r.kind==='answer'&&limite)r.text+=`\n${limite}`;

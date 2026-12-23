@@ -1,5 +1,5 @@
-import {definirFlujo,type Campo,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
-import {leerNumero,partesDeZona} from '@/lib/asistente/flujos/leer';
+import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {fold,leerNumero,leerOpcion,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {SESION,SIN_PERFIL,colones,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {pareceFijoDeCostaRica} from '@/lib/telefono-movil';
@@ -12,17 +12,36 @@ const MODALIDAD:Opcion[]=[{id:'onsite',es:'Presencial',en:'On site',alias:['en e
 const EXPERIENCIA:Opcion[]=[{id:'any',es:'Sin experiencia',en:'No experience needed',alias:['no hace falta','sin experiencia requerida','no']},{id:'one_plus',es:'1 año o más',en:'1 year or more',alias:['1 ano','un ano','1 year','one year']},{id:'two_plus',es:'2 años o más',en:'2 years or more',alias:['2 anos','dos anos','2 years','two years']},{id:'three_plus',es:'3 años o más',en:'3 years or more',alias:['3 anos','tres anos','3 years','three years']},{id:'five_plus',es:'5 años o más',en:'5 years or more',alias:['5 anos','cinco anos','5 years','five years']}];
 const PERIODO:Opcion[]=[{id:'monthly',es:'Por mes',en:'Per month',alias:['al mes','mensual','mensuales','a month','monthly']},{id:'biweekly',es:'Por quincena',en:'Every two weeks',alias:['quincenal','quincenales','la quincena','biweekly']},{id:'hourly',es:'Por hora',en:'Per hour',alias:['la hora','an hour','hourly']},{id:'project',es:'Por proyecto',en:'Per project'},{id:'annual',es:'Por año',en:'Per year',alias:['al ano','anual','a year','yearly']}];
 
-const PUESTO=/\b(?:empleo|vacante|puesto|plaza|oferta de (?:trabajo|empleo)|trabajo|job(?: post(?:ing)?)?|position|opening|vacancy)\s+(?:de|para|como|for|as)\s+(?:un |una |a |an )?(.+?)(?=\s+(?:en|in|near|cerca|con|with|de medio|medio|part|full|tiempo|por|a tiempo|que|who|pago|salario|desde)(?![a-zñ])|[,.;:]|$)/i;
-const puestoDe=(t:string)=>{const p=PUESTO.exec(t)?.[1]?.trim();return p&&p.length>=3&&p.length<=80&&!/^(medio|tiempo|part|full)\b/i.test(p)?p:null;};
+const PUESTO=/\b(?:empleo|vacante|puesto|plaza|oferta de (?:trabajo|empleo)|trabajo|job(?: post(?:ing)?)?|position|opening|vacancy)\s+(?:de|para|como|for|as)\s+(?:un |una |a |an )?(.+?)(?=\s+(?:en|in|near|cerca|con|with|de medio|medio|part|full|tiempo|por|a tiempo|que|who|pago|salario|desde|para (?:mi|un|una|el|la)|for (?:my|our|a|an|the))(?![a-zñ])|[,.;:]|$)/i;
+/** «Post a job: a cook for my restaurant». */
+const PUESTO_TRAS=/\b(?:empleo|vacante|puesto|trabajo|job(?: post(?:ing)?)?|position|opening|vacancy)\s*:\s*(?:un |una |a |an )?(.+?)(?=\s+(?:en|in|para|for|con|with|part|full|medio|tiempo|por|que|who)(?![a-zñ])|[,.;:]|$)/i;
+const puestoDe=(t:string)=>{const p=(PUESTO.exec(t)??PUESTO_TRAS.exec(t))?.[1]?.trim();return p&&p.length>=3&&p.length<=80&&!/^(medio|tiempo|part|full)\b/i.test(p)?p:null;};
 /** «300 a 400 mil» → «300000-400000». In a longer message, only with a sign that it is money. */
 function salarioDe(texto:string,suelto:boolean):string|null{
- if(suelto&&!/₡|\bcolones\b|\bcrc\b|\d\s*mil\b|\bmillon|\d\s*k\b|\d{3}[ .,]\d{3}/i.test(texto))return null;
+ if(suelto&&!/₡|\bcolones\b|\bcrc\b|\d\s*(?:mil|thousand)\b|\bmillon|\d\s*k\b|\d{3}[ .,]\d{3}/i.test(texto))return null;
  const limpio=texto.replace(/₡|colones|crc/gi,' ').replace(/\b[245678]\d{3}[- ]?\d{4}\b/g,' ');
  const m=montos(limpio).filter(n=>n>=500);if(!m.length)return null;
  return m.length>1?`${Math.min(...m)}-${Math.max(...m)}`:String(m[0]);
 }
+/** Work that is only done in the place («a cook for my restaurant»): it is not asked, and the summary shows it. */
+const EN_EL_LUGAR=/\b(cociner\w*|cook|chef|saloner\w*|meser\w*|waiter|waitress|bartender|barista|cajer\w*|cashier|chofer\w*|conductor\w*|driver|repartidor\w*|mensajer\w*|guarda|vigilante|security guard|miscelane\w*|limpieza|cleaner|cleaning|housekeep\w*|domestica|ninera|nanny|jardiner\w*|gardener|albanil\w*|construccion|construction|operari\w*|bodeguer\w*|warehouse|plomeria|plomero|plumb\w*|electricista|electrician|soldador\w*|welder|mecanic\w*|mechanic|barber\w*|estilista|manicurista|panader\w*|baker|pasteler\w*|carnicer\w*|butcher|dependient\w*)\b|\b(?:para|en|for|in|at) (?:mi|un|una|el|la|nuestro|nuestra|my|our|a|the) (?:restaurante?|soda|cafeteria|cafe|bar|hotel|tienda|store|shop|taller|finca|farm|panaderia|bakery|supermercado|supermarket|pulperia|ferreteria|salon|barberia|clinica|clinic|bodega|warehouse)\b/;
+const A_DISTANCIA=/\b(remot\w*|hibrid\w*|hybrid|virtual|teletrabajo|en linea|online|desde (?:la )?casa|from home|software|programador\w*|developer|web|app|marketing|redes sociales|social media|disenador\w*|designer)\b/;
+const modalidadDe=(t:string)=>leerOpcion(t,MODALIDAD,true)??(EN_EL_LUGAR.test(fold(t))&&!A_DISTANCIA.test(fold(t))?'onsite':null);
+/** «Two years of experience, evenings and weekends» → «evenings and weekends». */
+const DIA='lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?';
+const HORARIO=new RegExp(`(?:^|\\s)((?:de |los |por |en |on |from )*(?:${DIA}|fin(?:es)? de semana|entre semana|(?:las |la )?(?:noches|tardes|ma[ñn]anas)|turnos?|evenings?|nights?|mornings?|afternoons?|weekends?|weekdays|shifts?)(?![\\p{L}]).*)$`,'iu');
+function horarioDe(t:string):string|null{
+ const partes=t.split(/[,;.\n]+(?!\d)/).flatMap(x=>{const h=/\b(hasta|until|vence)\b/i.test(x)?null:HORARIO.exec(x)?.[1]?.trim();return h&&h.length<=90?[h]:[];});
+ const h=partes.join(', ');return h?h.charAt(0).toUpperCase()+h.slice(1):null;
+}
 const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').split('-').map(Number);return {min:a||null,max:b||null};};
 
+const experienciaDe=(t:string)=>{
+ const f=fold(t);if(/\b(sin experiencia|no experience)\b/.test(f))return 'any';
+ const m=/\b(\d{1,2}|un|dos|tres|cuatro|cinco|one|two|three|four|five) (?:o mas |or more )?(?:anos?|years?)(?: (?:o mas|or more))?(?: de| of)? (?:experiencia|experience)\b/.exec(f)??/\b(?:experiencia|experience)(?: minima| minimum)?(?: de| of)? (\d{1,2}|un|dos|tres|cuatro|cinco|one|two|three|four|five) (?:anos?|years?)\b/.exec(f);
+ const n=m?Number({un:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5}[m[1]!]??m[1]):0;
+ return n?n>=5?'five_plus':n>=3?'three_plus':n===2?'two_plus':'one_plus':null;
+};
 async function cuentaDe(ctx:ToolContext):Promise<{nombre:string;whatsapp:string}>{
  if(!ctx.user)return {nombre:'',whatsapp:''};
  const db=await servidor.db();
@@ -35,16 +54,17 @@ const CAMPOS:Campo[]=[
  {clave:'puesto',tipo:'texto',etiqueta:{es:'Puesto',en:'Position'},pregunta:{es:'¿Qué puesto necesita? Por ejemplo: salonera, chofer o asistente administrativo.',en:'What position are you hiring for? For example: waiter, driver or office assistant.'},min:3,max:120,
   extraer:t=>{const p=puestoDe(t);return p?p.charAt(0).toUpperCase()+p.slice(1):null;}},
  {clave:'categoria',tipo:'categoria',etiqueta:{es:'Categoría',en:'Category'},pregunta:{es:'¿En qué categoría va?',en:'Which category is it in?'},callado:true,extraer:(t,ctx)=>{const p=puestoDe(t);return p?objetivoDe(p,ctx.locale)?.servicio??null:null;}},
- {clave:'modalidad',tipo:'opcion',etiqueta:{es:'Modalidad',en:'Workplace'},opciones:MODALIDAD,pregunta:{es:'¿Es presencial, híbrido o remoto?',en:'Is it on site, hybrid or remote?'}},
+ {clave:'modalidad',tipo:'opcion',extraer:modalidadDe,etiqueta:{es:'Modalidad',en:'Workplace'},opciones:MODALIDAD,pregunta:{es:'¿Es presencial, híbrido o remoto?',en:'Is it on site, hybrid or remote?'}},
  {clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'Location'},pregunta:{es:'¿En qué cantón o provincia?',en:'In which canton or province?'},aplica:d=>d.modalidad!=='remote'},
  {clave:'jornada',tipo:'opcion',etiqueta:{es:'Jornada',en:'Hours'},opciones:JORNADA,pregunta:{es:'¿Qué jornada?',en:'What type of hours?'}},
- {clave:'experiencia',tipo:'opcion',etiqueta:{es:'Experiencia',en:'Experience'},opciones:EXPERIENCIA,pregunta:{es:'¿Pide experiencia?',en:'Do you require experience?'},extraer:t=>/\b(sin experiencia|no experience)\b/i.test(t)?'any':null},
+ {clave:'experiencia',tipo:'opcion',etiqueta:{es:'Experiencia',en:'Experience'},opciones:EXPERIENCIA,pregunta:{es:'¿Pide experiencia?',en:'Do you require experience?'},extraer:t=>experienciaDe(t)},
  {clave:'salario',tipo:'texto',etiqueta:{es:'Salario',en:'Salary'},obligatorio:false,pregunta:{es:'¿Cuánto paga? Puede decir un monto o un rango, por ejemplo "350 mil" o "300 a 400 mil".',en:'How much does it pay? You can give an amount or a range, for example "350,000" or "300,000 to 400,000".'},
   leer:t=>salarioDe(t,false),extraer:t=>salarioDe(t,true),
   validar:v=>/^\d{1,12}(-\d{1,12})?$/.test(String(v))?null:{es:'Escriba el monto en colones, por ejemplo "350 mil".',en:'Write the amount in colones, for example "350,000".'},
   mostrar:(v,ctx)=>{const {min,max}=partesDeSalario(v);return max?`${colones(min!)} ${l(ctx,'a','to')} ${colones(max)}`:colones(min!);}},
  {clave:'periodo',tipo:'opcion',etiqueta:{es:'Se paga',en:'Paid'},opciones:PERIODO,pregunta:{es:'¿Ese monto es por mes, por quincena o por hora?',en:'Is that per month, every two weeks or per hour?'},aplica:d=>!!d.salario},
- {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},min:30,max:5000,pregunta:{es:'Cuénteme qué hará la persona, en qué horario y qué requisitos pide.',en:'Tell me what the person will do, the schedule and what you require.'},extraer:false},
+ {clave:'horario',tipo:'texto',etiqueta:{es:'Horario',en:'Schedule'},callado:true,max:300,pregunta:{es:'¿En qué horario?',en:'What is the schedule?'},extraer:horarioDe,mostrar:(v,_,d)=>fold(String(d.descripcion??'')).includes(fold(String(v)))?'':String(v)},
+ {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},min:30,max:5000,pregunta:d=>d.horario?{es:'Cuénteme qué hará la persona y qué requisitos pide.',en:'Tell me what the person will do and what you require.'}:{es:'Cuénteme qué hará la persona, en qué horario y qué requisitos pide.',en:'Tell me what the person will do, the schedule and what you require.'},extraer:false},
  {clave:'plazas',tipo:'numero',etiqueta:{es:'Plazas',en:'Openings'},pregunta:{es:'¿Cuántas personas busca?',en:'How many people do you need?'},callado:true,extraer:t=>{const m=/(\d{1,2}|dos|tres|cuatro|cinco|two|three|four|five)\s+(plazas|personas|puestos|openings|people|positions)\b/i.exec(t);return m?leerNumero(m[1]!):null;},
   validar:v=>Number(v)>=1&&Number(v)<=100?null:{es:'Escriba un número de 1 a 100.',en:'Type a number from 1 to 100.'}},
  {clave:'limite',tipo:'fecha',etiqueta:{es:'Recibe postulaciones hasta',en:'Applications until'},pregunta:{es:'¿Hasta qué fecha recibe postulaciones?',en:'Until what date do you take applications?'},callado:true,extraer:false},
@@ -53,6 +73,8 @@ const CAMPOS:Campo[]=[
   validar:v=>pareceFijoDeCostaRica(String(v))?{es:'Ese número parece de teléfono fijo. Escriba un celular con WhatsApp.',en:'That looks like a landline. Enter a mobile number with WhatsApp.'}:null},
 ];
 
+/** The schedule has no field of its own in the form: it goes with the description, unless it is already there. */
+const conHorario=(d:Datos,ctx:ToolContext)=>{const t=String(d.descripcion),h=String(d.horario??'');return h&&!fold(t).includes(fold(h))?`${t}\n\n${l(ctx,'Horario','Schedule')}: ${h}.`.slice(0,5000):t;};
 const publicado=(id:string,enRevision:boolean,ctx:ToolContext):Hecho=>enRevision
  ?{ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando salga publicada.','Done: your job post is in review. We will notify you when it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`,ctaLabel:l(ctx,'Ver mis empleos','See my jobs')}
  :{ok:true,text:l(ctx,'Listo: su empleo quedó publicado.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver el empleo','See the job')};
@@ -74,7 +96,7 @@ export default definirFlujo({
   :l(ctx,'Se publica en Empleos. Es gratis.','It is posted in Jobs. It is free.')}],
  async execute(d,ctx){
   const zona=partesDeZona(d.zona),{min,max}=partesDeSalario(d.salario),remoto=d.modalidad==='remote';
-  const body:Record<string,unknown>={title:String(d.puesto),description:String(d.descripcion),responsibilities:[],requirements:[],benefits:[],
+  const body:Record<string,unknown>={title:String(d.puesto),description:conHorario(d,ctx),responsibilities:[],requirements:[],benefits:[],
    service_category_id:typeof d.categoria==='string'?d.categoria:null,employment_type:d.jornada,experience_level:d.experiencia,workplace_type:d.modalidad,location_label:remoto?'':zona?.etiqueta??'',
    salary_min:min,salary_max:max,salary_period:typeof d.periodo==='string'?d.periodo:'monthly',currency:'CRC',show_salary:!!min,openings:Number(d.plazas??1),application_deadline:d.limite??null,status:'published',
    ...(d.whatsapp?{contact_whatsapp:d.whatsapp}:{}),...(d.contratante?{employer_name:d.contratante}:{})};
