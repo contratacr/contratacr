@@ -9,7 +9,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
 import { conFiltroDeFecha } from "@/lib/marketplace/filtros-por-volumen";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
@@ -361,7 +361,7 @@ function retrato(proyecto: ProyectoPublico) {
 // comía la pantalla entero. Y escribirle a alguien por WhatsApp no es un gesto
 // que uno quiera ofrecer sobre algo que apenas se ojeó: cuesta un mensaje y la
 // primera impresión. Se decide adentro, con el proyecto leído.
-function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto: ProyectoPublico; en: boolean; ahora: number; elegida?: boolean; onElegir?: () => void }) {
+function Tarjeta({ proyecto, en, ahora, elegida = false, alLadoDesde = 1024, onElegir }: { proyecto: ProyectoPublico; en: boolean; ahora: number; elegida?: boolean; /** Ancho desde el que la ficha se ve al lado; por debajo, la fila abre su página. */ alLadoDesde?: number; onElegir?: () => void }) {
   const copy = COPY[en ? "en" : "es"];
   return (
     <article data-marketplace-row="proyectos"
@@ -369,7 +369,7 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       // Promociones: la tarjeta la elige sin salir de la lista. En el teléfono
       // no hay lado, así que sigue abriendo su pantalla.
       onClick={(e) => {
-        if (!onElegir || !window.matchMedia("(min-width: 1024px)").matches) return;
+        if (!onElegir || !window.matchMedia(`(min-width: ${alLadoDesde}px)`).matches) return;
         e.preventDefault();
         onElegir();
       }}
@@ -465,6 +465,10 @@ export function ProjectsBoard({
   // Con el directorio encendido (test): un solo botón «Filtros», y solo cuando ya hay suficientes solicitudes.
   const filtrosEnHoja = siteFeatures.directorySections.length > 0;
   const [categoria, setCategoria] = useState(() => filtrosEnHoja ? searchParams.get("categoria")?.trim() || "all" : "all");
+  const [publicado, setPublicado] = useState(() => {
+    const valor = searchParams.get("published") ?? "";
+    return filtrosEnHoja && ["1", "7", "30"].includes(valor) ? valor : "all";
+  });
   // La misma línea de arriba que Empleos y Promociones: aparece al bajar, no
   // desde el primer momento. Proyectos la traía siempre puesta y de otro gris,
   // así que la misma barra se veía distinta según la sección.
@@ -480,12 +484,15 @@ export function ProjectsBoard({
       if (q) params.set("q", q); else params.delete("q");
       const donde = lugar.trim();
       if (donde) params.set("location", donde); else params.delete("location");
-      if (filtrosEnHoja) { if (categoria !== "all") params.set("categoria", categoria); else params.delete("categoria"); }
+      if (filtrosEnHoja) {
+        if (categoria !== "all") params.set("categoria", categoria); else params.delete("categoria");
+        if (publicado !== "all") params.set("published", publicado); else params.delete("published");
+      }
       const cadena = params.toString();
       reemplazarDireccionSiCambia(`${window.location.pathname}${cadena ? `?${cadena}` : ""}`);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [query, lugar, categoria, filtrosEnHoja]);
+  }, [query, lugar, categoria, publicado, filtrosEnHoja]);
   // La ficha que se ve a la derecha en computadora. Llegando por
   // /solicitudes/[id] es esa; si no, la primera de la lista.
   const [elegidoId, setElegidoId] = useState<string | null>(detalle?.id ?? null);
@@ -500,7 +507,6 @@ export function ProjectsBoard({
     window.history.replaceState(null, "", `${base}/${id}${window.location.search}`);
   }
 
-  const [publicado, setPublicado] = useState("all");
   // Reuse the server feed clock on the first render: a minute boundary
   // between SSR and hydration must not change the initial text.
   const [ahora, setAhora] = useState(() => Date.parse(initialFeed?.asOf ?? "") || 0);
@@ -652,13 +658,16 @@ export function ProjectsBoard({
       ]
     : [];
   const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0) + (publicado !== "all" ? 1 : 0);
+  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined;
+  // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
+  const columna = !detalle && grupos.length > 0;
   const hoja = grupos.length > 0 ? (
     <BoardFilters
       kind="requests"
       groups={grupos}
       activeCount={filtrosActivos}
       total={feed.loading ? undefined : resultTotal ?? filtrados.length}
-      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined}
+      onClear={quitarFiltros}
     />
   ) : null;
   const limpiarFiltros = (
@@ -783,7 +792,7 @@ export function ProjectsBoard({
       </MarketplaceNavbarPortal>
 
       <div className={cn("relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white", !detalle && "lg:block")}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+        <div className={cn("mx-auto flex items-center justify-between gap-4 py-2.5", columna ? BOARD_COLUMNS.width : "max-w-7xl px-6")}>
                       {/* SIN RAYA ENTRE EL TÍTULO Y LOS FILTROS. Separaba dos cosas que
                 no compiten: el nombre de la sección es texto y los filtros son
                 pastillas con contorno, así que ya se distinguen solos. Era
@@ -802,11 +811,11 @@ export function ProjectsBoard({
             {hayFiltro && filtrados.length > 0 && (
               <span className="text-[13px] font-semibold text-[#68778d]">
                 {copy.cuenta(resultTotal??filtrados.length)}{lugar.trim() ? ` · ${lugar.trim()}` : ""}
-                {limpiarFiltros}
+                {!columna && limpiarFiltros}
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtrosEnHoja ? hoja : filtros}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{!filtrosEnHoja && filtros}</div>
           <div className="flex shrink-0 gap-2">{acciones}</div>
         </div>
       </div>
@@ -823,11 +832,13 @@ export function ProjectsBoard({
           // borde donde se juntan. Antes Proyectos era una tarjeta angosta
           // flotando sobre gris, y la ficha se abría en otra pantalla.
           <div className={cn(
-            "mx-auto w-full max-w-7xl px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:px-6",
+            "mx-auto w-full px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5",
+            !columna && "lg:px-6",
             // Las MISMAS medidas que la página de un empleo: 6xl de ancho y la
             // ficha centrada en 760 px con su tarjeta de 320 al lado.
-            detalle ? "lg:max-w-6xl lg:pb-8 lg:pt-8" : "ccr-tablero-cuerpo lg:max-w-7xl lg:min-h-0 lg:flex-1 lg:py-0",
+            detalle ? "lg:max-w-6xl lg:pb-8 lg:pt-8" : cn("ccr-tablero-cuerpo lg:min-h-0 lg:flex-1 lg:py-0", columna ? BOARD_COLUMNS.body : "lg:max-w-7xl"),
           )}>
+            {columna && <BoardFiltersColumn groups={grupos} activeCount={filtrosActivos} onClear={quitarFiltros} />}
             {/* La salida, arriba y a la izquierda, con la misma forma que en
                 Empleos y Promociones. */}
             {/* En computadora no hay flecha de volver: la del navegador ya
@@ -851,12 +862,14 @@ export function ProjectsBoard({
               // en computadora. Con la lista al lado, «Ver proyecto» desde el
               // panel devolvía al tablero con algo seleccionado, no a la ficha.
               !detalle && "ccr-tablero-marco",
-              !detalle && (filtrados.length > 0 || feed.loading) && "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]",
+              columna && BOARD_COLUMNS.frame,
+              !detalle && (filtrados.length > 0 || feed.loading) && (columna ? BOARD_COLUMNS.grid : "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]"),
               fichaEnMovil && "max-sm:overflow-visible max-sm:border-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none",
             )}>
               <section className={cn(
                 "ccr-marketplace-card-list ccr-lista-tablero min-w-0 bg-white lg:h-full lg:overflow-y-auto",
                 (filtrados.length > 0 || feed.loading) && "ccr-lista-tablero",
+                columna && BOARD_COLUMNS.list,
                 detalle && "hidden",
               )}>
                 {/* Con cero, el vacío ya lo dice. Igual que Empleos: el conteo solo tras buscar o filtrar. */}
@@ -901,7 +914,7 @@ export function ProjectsBoard({
                 ) : (
                   <div>
                     {filtrados.map((proyecto) => (
-                      <Tarjeta key={proyecto.id} proyecto={proyecto} en={en} ahora={ahora} elegida={elegido?.id === proyecto.id} onElegir={() => elegir(proyecto.id)} />
+                      <Tarjeta key={proyecto.id} proyecto={proyecto} en={en} ahora={ahora} elegida={elegido?.id === proyecto.id} alLadoDesde={columna ? 1280 : 1024} onElegir={() => elegir(proyecto.id)} />
                     ))}
                     <MarketplaceFeedFeedback feed={feed}/>
                   </div>
@@ -911,7 +924,7 @@ export function ProjectsBoard({
               {ficha && (
                 <section className={cn(
                   "min-w-0",
-                  !fichaEnMovil && "max-lg:hidden",
+                  !fichaEnMovil && (columna ? "max-xl:hidden" : "max-lg:hidden"),
                   detalle
                     ? "lg:min-w-0 lg:flex-1"
                     : cn("lg:h-full lg:overflow-y-auto lg:bg-white", filtrados.length === 0 && "lg:col-span-2"),

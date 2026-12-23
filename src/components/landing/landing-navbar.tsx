@@ -719,22 +719,20 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // right after keeps it open; touch and keyboard work as before.
   const hoverMenu = useRef<{ timer: number | null; opened: string | null }>({ timer: null, opened: null });
   useEffect(() => { const h = hoverMenu.current; return () => { if (h.timer) window.clearTimeout(h.timer); }; }, []);
-  const hoverProps = (menu: "explorar" | "recursos") => ({
-    onPointerEnter: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const h = hoverMenu.current;
-      if (h.timer) window.clearTimeout(h.timer);
-      h.timer = null;
-      if (openMenu !== menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = menu; setOpenMenu(menu); }, MENU_HOVER_OPEN_MS);
-    },
-    onPointerLeave: (e: React.PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
-      const h = hoverMenu.current;
-      if (h.timer) window.clearTimeout(h.timer);
-      h.timer = null;
-      if (openMenu === menu && h.opened === menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = null; setOpenMenu((now) => (now === menu ? null : now)); }, MENU_HOVER_CLOSE_MS);
-    },
-  });
+  const enterMenu = (menu: "explorar" | "recursos", e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu !== menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = menu; setOpenMenu(menu); }, MENU_HOVER_OPEN_MS);
+  };
+  const leaveMenu = (menu: "explorar" | "recursos", e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu === menu && h.opened === menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = null; setOpenMenu((now) => (now === menu ? null : now)); }, MENU_HOVER_CLOSE_MS);
+  };
   const clickMenu = (menu: "explorar" | "recursos") => {
     const h = hoverMenu.current;
     if (h.timer) window.clearTimeout(h.timer);
@@ -2131,7 +2129,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu(v ? "categorias" : null)} label={t("categories")} />
                   </div>
 
-                  <div ref={exploreMenuRef} className="relative" {...hoverProps("explorar")}>
+                  <div ref={exploreMenuRef} className="relative" onPointerEnter={(e) => enterMenu("explorar", e)} onPointerLeave={(e) => leaveMenu("explorar", e)}>
                     <button
                       type="button"
                       aria-expanded={openMenu === "explorar"}
@@ -2402,7 +2400,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       buscador quedaba en «¿Qué necesita». */}
                   <div
                     ref={resourcesMenuRef}
-                    {...hoverProps("recursos")}
+                    onPointerEnter={(e) => enterMenu("recursos", e)} onPointerLeave={(e) => leaveMenu("recursos", e)}
                     className={cn("relative hidden", user ? "min-[1536px]:block" : "xl:block")}
                   >
                     <button

@@ -3566,3 +3566,12 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Computadora: al pasar el ratón por una tarjeta de resultados el borde se pone celeste, sin cuadro gris en las esquinas.
 - [ ] Computadora: «Explorar» y «Sobre ContrataCR» se abren al pasar el ratón, se cierran al salir, y un clic los deja abiertos.
 - [ ] Computadora, con sesión: el menú de la cuenta tiene las filas del menú del celular, con la foto de perfil arriba y en el botón (sin foto, la silueta).
+## Empleos, Promociones y Solicitudes: filtros a la izquierda en computadora (2026-12-22)
+
+- [ ] Computadora: los filtros están siempre a la vista en la columna izquierda, igual que en Profesionales y en las secciones (mismo título, «Limpiar», opciones y ancho). Ya no sale el botón «Filtros».
+- [ ] Desde 1280 px: filtros, lista y ficha. Entre 1024 y 1279 px: filtros y lista; al tocar una fila se abre la página del anuncio. Nada se corta ni hay desplazamiento lateral, también en inglés.
+- [ ] Cada opción se aplica al tocarla y queda en la dirección (también la Fecha en Promociones y Solicitudes). Al recargar o compartir el enlace, siguen puestas.
+- [ ] Filtre, baje en la lista, abra un anuncio y vuelva: mismos filtros y mismo lugar en la lista.
+- [ ] La columna, la lista y la ficha se desplazan cada una por su lado.
+- [ ] Teléfono y tableta: siguen el botón «Filtros» y su hoja, sin cambios.
+- Pruebas: `tests/e2e/tableros-hoja-filtros.spec.ts`.
