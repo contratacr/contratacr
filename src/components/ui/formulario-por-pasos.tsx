@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +20,42 @@ export function ProgresoDePasos({ paso, total, en = false }: { paso: number; tot
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
         <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${(paso / total) * 100 - 100}%)` }} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Ir directo a un paso (2026-12-22): el currículum, la carta y la cotización que ya viene llena. Va debajo del
+ * progreso; en el teléfono solo el número, desde 600 px de ancho disponible también el nombre.
+ */
+export function SaltoDePasos({ nombres, actual, hechos, onElegir, en = false }: { nombres: string[]; actual: number; hechos?: ReadonlySet<number>; onElegir: (paso: number) => void; en?: boolean }) {
+  return (
+    <div className="@container min-w-0">
+      <ol data-pasos-salto className="grid gap-1.5 @[600px]:flex @[600px]:flex-wrap" style={{ gridTemplateColumns: `repeat(${nombres.length}, minmax(0, 1fr))` }}>
+        {nombres.map((nombre, i) => {
+          const paso = i + 1;
+          const hecho = paso !== actual && !!hechos?.has(paso);
+          return (
+            <li key={nombre} className="min-w-0 @[600px]:shrink-0">
+              <button
+                type="button"
+                onClick={() => onElegir(paso)}
+                aria-current={paso === actual ? "step" : undefined}
+                className={cn(
+                  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-semibold transition-colors @[600px]:w-auto @[600px]:px-3",
+                  paso === actual ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#e5e7eb] bg-white text-[#52627a] hover:text-[#162543]",
+                )}
+              >
+                <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold", paso === actual ? "bg-[#009FD9] text-white" : hecho ? "bg-[#d1f0e0] text-[#067647]" : "bg-[#eef3f7] text-[#52627a]")}>
+                  {hecho ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : paso}
+                </span>
+                <span className="sr-only @[600px]:not-sr-only">{nombre}</span>
+                {hecho && <span className="sr-only">{en ? " (done)" : " (completo)"}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

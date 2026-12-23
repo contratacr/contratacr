@@ -33,6 +33,33 @@ export const servidor={
   const data=await res.json().catch(()=>({})) as Record<string,unknown>;
   return {ok:res.ok,status:res.status,data:data&&typeof data==='object'?data:{}};
  },
+ /** The same, for a route that receives a form (multipart). */
+ async formulario(cargar:()=>Promise<Handler>,path:string,campos:Record<string,string>,ctx:ToolContext):Promise<RespuestaRuta>{
+  if(!ctx.req)return {ok:false,status:0,data:{}};
+  const handler=await cargar(),headers=new Headers(ctx.req.headers),form=new FormData();
+  headers.delete('content-type');headers.delete('content-length');
+  for(const [k,v] of Object.entries(campos))form.set(k,v);
+  const res=await handler(new Request(new URL(path,ctx.req.url),{method:'POST',headers,body:form}) as never);
+  const data=await res.json().catch(()=>({})) as Record<string,unknown>;
+  return {ok:res.ok,status:res.status,data:data&&typeof data==='object'?data:{}};
+ },
+ /** Whether a professional answers in the app (the same check as «Solicitar cotización»); in doubt, no: WhatsApp. */
+ async recibeEnLaApp(viewerId:string,professionalId:string,profileId:string):Promise<boolean>{
+  try{const {contactAvailability}=await import('@/lib/direct-chat/availability');return (await contactAvailability(viewerId,[{id:professionalId,profileId}]))[professionalId]===true;}catch{return false;}
+ },
+ /** The newest record of today with these values, for a «Confirmar» whose answer was lost. RLS and the owner column keep it own. */
+ async reciente(tabla:string,valores:Record<string,string>,columnas='id'):Promise<Record<string,unknown>|null>{
+  let q=(await this.db()).from(tabla).select(columnas);
+  for(const [k,v] of Object.entries(valores))q=q.eq(k,v);
+  const {data}=await q.gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(1);
+  return data?.[0]??null;
+ },
+ /** The private data of the own account. `phone` and `cedula` cannot be read from the tables with a session (migration 047). */
+ async miPerfil(ctx:ToolContext):Promise<Record<string,unknown>|null>{
+  if(!ctx.user)return null;
+  const {data}=await (await this.db()).rpc('get_my_profile'),p=Array.isArray(data)?data[0]:data;
+  return p&&p.id===ctx.user.id?p:null;
+ },
  /** Vacía la caché de perfiles públicos después de cambiar un perfil (mejor esfuerzo). */
  async refrescarPerfiles(){
   try{const {invalidateProfessionalCache}=await import('@/lib/cache/professional-revision');await invalidateProfessionalCache();}catch{/* la ficha se refresca sola al vencer */}
@@ -87,13 +114,13 @@ export async function resolverServicio(texto:string,locale:'es'|'en'='es'):Promi
  * Devuelve hasta dos montos de ₡100 o más (un rango «300 a 400 mil» comparte la unidad del final). Nunca adivina: sin números, [].
  */
 export function montos(texto:string):number[]{
- const t=fold(texto).replace(/medio millon/g,'500000').replace(/(\d)[.\s](?=\d{3}(\D|$))/g,'$1');
+ const t=fold(texto).replace(/medio millon/g,'500000').replace(/(\d)[.,\s](?=\d{3}(\D|$))/g,'$1');
  const unidadFinal=/millon|millones/.test(t)?1_000_000:/\bmil\b|\d\s*k\b/.test(t)?1000:1;
  const out:number[]=[];
  for(const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(millon(?:es)?|mil\b|k\b)?/g)){
   const n=Number(m[1]!.replace(',','.'));if(!Number.isFinite(n)||n<=0)continue;
   // Sin unidad propia, toma la del final solo si es la primera mitad de un rango («300 a 400 mil»).
-  const enRango=/^\s*(a|-|–|hasta|y)\s*\d/.test(t.slice((m.index??0)+m[0].length));
+  const enRango=/^\s*(a|to|-|–|hasta|y)\s*\d/.test(t.slice((m.index??0)+m[0].length));
   const unidad=m[2]?.startsWith('millon')?1_000_000:m[2]==='mil'||m[2]==='k'?1000:enRango?unidadFinal:1;
   // Menos de ₡100 no es un monto («3 cuartos»): se ignora.
   const v=Math.round(n*unidad);if(v>=100&&v<=100_000_000_000)out.push(v);

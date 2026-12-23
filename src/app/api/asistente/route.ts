@@ -14,7 +14,11 @@ import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto
 import {decidir} from '@/lib/asistente/decidir';
 import {respuestaFija} from '@/lib/asistente/limites';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
+import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
+import {fold} from '@/lib/asistente/flujos/leer';
+import {esquemaDeEstado,iniciar,turno} from '@/lib/asistente/flujos/motor';
+import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
+import type {AssistantUser,ToolContext,ToolResult} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
 // Asistente único (docs/asistente/plan.md). Vive en el Worker aux (cloudflare-worker.js AUX_PATH), junto con la
@@ -26,13 +30,19 @@ import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 // Registros: solo conteos (grupo, herramienta, tokens); nunca el texto, teléfonos ni correos.
 
 const headers={'Cache-Control':'no-store, private'};
+/** An answer to a flow is one more request and rarely uses the model: its own, wider limit (many phones share one address). */
+const FLUJO_POR_MINUTO=60;
 const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
 /** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
 const TOPE_DIARIO_DEFECTO=2000;
 /** Presupuesto de tokens por petición: salida máxima del modelo (la entrada se limita en presupuestoDeTexto; los tiempos y
  *  el reintento con el modelo rápido los pone routeAndExtract). */
 const MAX_TOKENS_SALIDA=600;
+/** A flow writes longer texts (a letter): its own ceiling. */
+const MAX_TOKENS_FLUJO=1600;
 
+/** A pasted list (the lines of a quote, a résumé) is longer than a question. */
+const FLUJO_TEXTO_MAX=4000;
 const falla=(status:number,error:string,reason?:string)=>Response.json({error,...(reason?{reason}:{})},{status,headers});
 const WEEKDAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function hoyCR(now=new Date()){const local=new Date(now.getTime()-6*3600000);return {date:local.toISOString().slice(0,10),weekday:WEEKDAYS[local.getUTCDay()]!};}
@@ -82,6 +92,22 @@ function mismoOrigen(req:Request){
  return req.headers.get('origin')===`${new URL(req.url).protocol}//${host}`;
 }
 
+/** The model for a flow: a real call counts in the daily limit; null = no model or limit reached. */
+const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
+ const binding=await workersAi();
+ // Over the limit per minute the flow goes on without the model, question by question.
+ if(!binding||await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)||await topeDiarioAlcanzado())return null;
+ return (model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)});
+};
+/** A chat with a guided flow open sends its state; photos already uploaded arrive as `respuesta`. */
+function flujoDeLaPeticion(raw:Record<string,unknown>){
+ const estado=esquemaDeEstado.safeParse(raw.flujo);if(!estado.success)return null;
+ const flujo=getFlujo(estado.data.id);if(!flujo)return null;
+ const r=raw.respuesta as {campo?:unknown;valor?:unknown}|undefined;
+ const respuesta=r&&typeof r.campo==='string'&&Array.isArray(r.valor)?{campo:r.campo.slice(0,60),valor:r.valor.filter((v):v is string=>typeof v==='string'&&v.length<=600).slice(0,10)}:undefined;
+ return {flujo,estado:estado.data,respuesta};
+}
+
 async function topeDiarioAlcanzado(){
  const n=Number(process.env.ASISTENTE_TOPE_DIARIO);
  const tope=Number.isInteger(n)&&n>=0&&n<=100000?n:TOPE_DIARIO_DEFECTO;
@@ -103,7 +129,7 @@ export async function POST(req:Request){
  let raw:Record<string,unknown>;
  try{
   const text=await req.text();
-  if(text.length>32768)return falla(413,'El mensaje es demasiado largo.');
+  if(text.length>65536)return falla(413,'El mensaje es demasiado largo.');
   raw=JSON.parse(text||'{}');
  }catch{return falla(400,'No entendí la solicitud. Intente de nuevo.');}
  const platform=raw.platform==='native'?'native':'web';
@@ -122,7 +148,10 @@ export async function POST(req:Request){
   const contexto=ctxRaw.contexto==='negocio'||raw.contexto==='negocio'?'negocio':'publico';
   const cuenta=await usuarioDeSesion();
   const user:AssistantUser|null=cuenta&&contexto!=='negocio'?{...cuenta,isProfessional:cuenta.isProfessional||cuenta.isAdminPro,isAdminPro:false}:cuenta;
-  const ctx:ToolContext={locale,user,today:hoyCR(),req};
+  const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
+  const ctx:ToolContext={locale,user,today:hoyCR(),req,ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
+   // Each confirmed summary has its key: a double tap or a repeated request finds it used.
+   unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 
   if(raw.action==='confirm'){
    if(!mismoOrigen(req))return falla(403,'Origen no autorizado.');
@@ -143,20 +172,46 @@ export async function POST(req:Request){
    return Response.json(result,{status:result.ok?200:400,headers});
   }
 
-  const limited=await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)
+  // A guided flow is open in this chat: the message is its answer, unless it asks something else.
+  const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
+  const limited=await (enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000))
    ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
+  let otra:ToolResult|null=null;
+  if(enFlujo){
+   // The lines of the message count here (a list, the rows of a quote).
+   const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
+   const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
+   const empiezaOtro=nuevo&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
+   const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
+   if(t.via==='flujo')return Response.json({replies:[t.result],group:'crear'},{headers});
+   if(t.via==='cancelado')return Response.json({replies:[t.result],group:'crear',finDeFlujo:true},{headers});
+   // A question in the middle: it is answered below and the flow's question comes back after it.
+   if(t.via==='duda')otra=t.pregunta;
+  }
+  // It was not an answer: a normal message, with its limit.
+  const deMas=enFlujo?await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000):null;
+  if(deMas)return deMas;
+  const respuesta=await responder();
+  if(!otra||!respuesta.ok)return respuesta;
+  const cuerpo=await respuesta.json() as {replies?:AsistenteReply[]};
+  // The summary stays where it is: it is not repeated below each answer.
+  const vuelve:AsistenteReply=otra.kind==='confirm'?{kind:'answer',text:copia('resumenPendiente')}:otra as AsistenteReply;
+  return Response.json({...cuerpo,replies:[...(cuerpo.replies??[]).slice(0,2).filter(r=>r.kind!=='confirm'),vuelve]},{headers});
+
+  async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
-  // Abierto en el perfil de un profesional: «pedir cotización» abre el formulario de ESE perfil (su servicio y él como
-  // destinatario; la solicitud directa necesita las preguntas guiadas del servicio, que viven en ese formulario).
-  if(apertura.slug&&/\b(cotiz|presupuest|quote)/i.test(text)){
-   return Response.json({replies:[{kind:'answer',text:copia('cotizarPerfil'),href:`${prefijoDeIdioma(locale)}/profesionales/${apertura.slug}?cotizar=1`,ctaLabel:copia('cotizarPerfilCta')}],group:'crear'},{headers});
-  }
-
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo}):null;
+  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,slug:apertura.slug,path:apertura.path}):null;
+  if(decision?.via==='flujo'&&!otra){
+   const flujo=getFlujo(decision.flujo)!;
+   console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
+   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   return Response.json({replies:[result],group:'crear'},{headers});
+  }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});
   if(decision?.via==='fija'){
    console.log('[asistente] propose',JSON.stringify({path:'fija',tema:decision.tema,surface:apertura.surface}));
@@ -172,16 +227,15 @@ export async function POST(req:Request){
     const tablero=await limiteDeTableros(req,[decision.tool]);if(tablero)return tablero;
     const result=await proposeCall({tool,input:decision.input},ctx);
     console.log('[asistente] propose',JSON.stringify({path:'plan',tool:decision.tool,kind:result.kind,surface:apertura.surface}));
-    return Response.json({replies:[result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
+    return Response.json({replies:[result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
    }
   }
-  const group=decision?.via==='modelo'?decision.grupo:decision?'buscar':classifyIntent(text,ctx);
+  const group=decision?.via==='flujo'?'general':decision?.via==='modelo'?decision.grupo:decision?'buscar':classifyIntent(text,ctx);
   // Mi negocio: la misma autorización de IA de Integraciones que pedía /api/pro/assistant antes de mandar texto al modelo.
   if(group==='negocio'&&user?.isAdminPro){
    const sinPermiso=await permisoDeIaPro(user.id,locale);
    if(sinPermiso)return Response.json({replies:[sinPermiso],group},{headers});
   }
-  const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
   const {deterministicFirst}=chooseModel(group,modelEnv);
   const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
   const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content,serviceId:item.serviceId??null}))};
@@ -227,9 +281,10 @@ export async function POST(req:Request){
   const replies:AsistenteReply[]=[];
   for(const call of outcome.calls.slice(0,3)){
    const result=await proposeCall(call,ctx);
-   replies.push(result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result);
+   replies.push(result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result);
   }
   return Response.json({replies,group},{headers});
+  }
  }catch(error){
   console.error('[asistente]',error instanceof Error?error.name:'error');
   return falla(500,copia('error'));

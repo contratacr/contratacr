@@ -39,15 +39,25 @@ test.describe("@seeded cotización con IA", () => {
     await page.getByTestId("cotizacion-ia-llenar").click();
     await expect(page.getByTestId("cotizacion-ia-hecha")).toContainText("Falta el precio de 1 línea");
     const editor = page.getByRole("dialog").filter({ hasText: "Nueva cotización" });
+    // Llena, se puede ir directo a cualquier paso; nada avanza solo.
+    await expect(editor.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "cliente");
+    await expect(editor.getByRole("textbox", { name: "Nombre" })).toHaveValue("María");
+    await editor.getByRole("button", { name: "Trabajo y precios" }).click();
     await expect(editor.getByLabel("Descripción").first()).toHaveValue("Cambiar tomas");
     await expect(editor.getByText("Falta el precio", { exact: true })).toHaveCount(1);
     const enviadas: string[] = [];
     page.on("request", (r) => { if (r.method() === "POST" && new URL(r.url()).pathname === "/api/quotes") enviadas.push(r.url()); });
+    await editor.getByRole("button", { name: "Revisar y crear" }).click();
     await editor.getByRole("button", { name: "Crear cotización" }).click();
+    // El error lleva al paso donde está la línea.
+    await expect(editor.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "trabajo");
     await expect(editor.getByText(/Hay líneas sin precio/)).toBeVisible();
     expect(enviadas, "nada se crea sin precio ni sin la persona").toEqual([]);
 
     await editor.getByRole("button", { name: "Deshacer" }).click();
+    await expect(caja.locator("textarea")).toHaveValue(DETALLE);
+    await editor.getByRole("textbox", { name: "Nombre" }).fill("María");
+    await editor.locator("[data-pasos-siguiente]").click();
     await expect(editor.getByLabel("Descripción").first()).toHaveValue("");
     // El servidor de verdad (page.request no pasa por la respuesta simulada) rechaza un texto demasiado corto.
     expect((await page.request.post("/api/quotes/ai", { data: { detalle: "corto" } })).status()).toBe(400);

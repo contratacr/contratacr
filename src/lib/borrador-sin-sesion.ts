@@ -11,7 +11,7 @@
  * el código por correo, que pueden abrir otra pestaña) y las fotos en
  * IndexedDB (no caben en localStorage). Vence a las 48 horas.
  */
-export type TipoDeBorrador = "proyecto" | "empleo" | "promocion" | "cotizacion";
+export type TipoDeBorrador = "proyecto" | "empleo" | "promocion" | "cotizacion" | "asistente";
 
 const VIGENCIA_MS = 48 * 60 * 60 * 1000;
 const clave = (tipo: TipoDeBorrador) => `ccr:borrador:${tipo}`;

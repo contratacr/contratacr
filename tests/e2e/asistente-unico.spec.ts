@@ -43,7 +43,7 @@ async function abrirAsistente(page: Page) {
 
 async function enviar(page: Page, texto: string) {
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/asistente" && r.request().method() === "POST", { timeout: 60_000 });
-  await page.locator("[data-assistant-form] input").fill(texto);
+  await page.locator("[data-assistant-form] textarea").fill(texto);
   await page.locator("[data-assistant-form] button[type=submit]").click();
   return respuesta;
 }
@@ -100,11 +100,12 @@ test.describe("cliente.manual con sesión", () => {
     await abrirAsistente(page);
     let respuesta = await enviar(page, "Quiero publicar una solicitud: ocupo un fontanero en Heredia para arreglar una fuga debajo del fregadero de la cocina");
     expect(respuesta.status()).toBe(200);
-    type Reply = { kind: string; card?: { title: string; fields: { label: string; value: string }[]; confirmLabel?: string } };
+    type Reply = { kind: string; chips?: { label: string; text: string }[]; card?: { title: string; fields: { label: string; value: string }[]; confirmLabel?: string } };
     let replies = ((await respuesta.json()) as { replies?: Reply[] }).replies ?? [];
-    // El modelo puede pedir un dato antes (una sola pregunta): se contesta una vez.
-    if (!replies.some((r) => r.kind === "confirm") && replies.some((r) => r.kind === "question")) {
-      respuesta = await enviar(page, "En Heredia centro, lo antes posible, es una fuga de agua debajo del fregadero");
+    // Pregunta lo que falte, de una en una: se omite lo opcional, se toca la primera opción o se escribe un WhatsApp.
+    for (let i = 0; i < 8 && !replies.some((r) => r.kind === "confirm"); i++) {
+      const chips = replies.find((r) => r.kind === "question")?.chips ?? [];
+      respuesta = await enviar(page, (chips.find((c) => c.label === "Omitir") ?? chips[0])?.text ?? "8888-7777");
       expect(respuesta.status()).toBe(200);
       replies = ((await respuesta.json()) as { replies?: Reply[] }).replies ?? [];
     }
@@ -117,7 +118,7 @@ test.describe("cliente.manual con sesión", () => {
       await expect(tarjeta).toContainText(field.label);
       if (field.value) await expect(tarjeta).toContainText(field.value);
     }
-    for (const nombre of [card!.confirmLabel || "Confirmar", "Editar", "Cancelar"]) {
+    for (const nombre of [card!.confirmLabel || "Confirmar", "Cambiar algo", "Cancelar"]) {
       const boton = tarjeta.getByRole("button", { name: nombre, exact: true });
       await expect(boton).toBeVisible();
       expect((await boton.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);

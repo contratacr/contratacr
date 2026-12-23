@@ -5,13 +5,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { Check, Download, Loader2, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNativeShare } from "@/hooks/use-native-share";
-import { nombreArchivoCotizacion, numeroCotizacion, type Quote } from "@/lib/quotes";
-import { enlacePerfil } from "@/lib/profile-url";
-import { renderQuotePdf } from "@/lib/quote-image";
+import { nombreArchivoCotizacion, type Quote } from "@/lib/quotes";
+import { pdfDeCotizacion } from "@/lib/quote-pdf";
 import { saveFile } from "@/lib/file-download";
 import { useNativeApp } from "@/hooks/use-native-app";
-
-const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
 
 /**
  * Mandar una cotización es mandar el DOCUMENTO: el PDF, no un enlace.
@@ -38,20 +35,13 @@ function useCompartirCotizacion({ quote, proName, proSlug, activo = true }: { qu
   const [prepared, setPrepared] = useState<{ key: string; blob: Blob | null; failed: boolean } | null>(null);
   const current = prepared?.key === generationKey ? prepared : null;
   const pdf = current?.blob ?? null;
-  const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long" }) : null;
 
   useEffect(() => {
     if (!activo) return;
     let vivo = true;
-    void renderQuotePdf(quote, proName, {
-      titulo: quote.quote_number ? t("imageTitleNumbered", { number: numeroCotizacion(quote) }) : t("imageTitle"),
-      cliente: t("clientLabel"), vigente: fecha ? t("imageValidUntil", { date: fecha }) : "",
-      subtotal: t("subtotal"), iva: t("tax"), total: t("total"),
-      totalNota: quote.tax_mode === "exento" ? t("totalNoTax") : "",
-      pie: t("imageFooter"), deQuien: t("publicFrom"), nota: t("noteLabel"), cedula: t("clientCedulaLabel"),
-    }, fecha, proSlug ? enlacePerfil(proSlug) : "").then((blob) => { if (vivo) setPrepared({ key: generationKey, blob, failed: !blob }); }).catch(() => { if (vivo) setPrepared({ key: generationKey, blob: null, failed: true }); });
+    void pdfDeCotizacion(quote, proName, proSlug, locale, t).then((blob) => { if (vivo) setPrepared({ key: generationKey, blob, failed: !blob }); }).catch(() => { if (vivo) setPrepared({ key: generationKey, blob: null, failed: true }); });
     return () => { vivo = false; };
-  }, [activo, quote, proName, proSlug, fecha, t, generationKey]);
+  }, [activo, quote, proName, proSlug, locale, t, generationKey]);
 
   async function guardar(compartir = false) {
     if (!pdf || saving) return;

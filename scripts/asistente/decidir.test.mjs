@@ -10,7 +10,7 @@ test('a short answer completes the previous need',()=>{
  const d=di('Heredia','busco un plomero');
  assert.equal(d.tool,'buscar_opciones');assert.equal(d.plan.objetivo.servicio,'plomeria');assert.match(d.input.lugar,/Heredia/);
  const c=di('quiero una cotización','plomero en Heredia');
- assert.equal(c.input.pantalla,'solicitud');assert.equal(c.plan.categoria.id,'plomeria');assert.match(c.input.lugar,/Heredia/);
+ assert.equal(c.flujo,'crear_solicitud');assert.deepEqual(c.datos,{servicio:'plomeria',zona:'provincia:he'});
 });
 test('a new need does not drag the previous one',()=>{
  const d=di('restaurantes en Cartago','busco un plomero en Heredia');
@@ -21,11 +21,9 @@ test('the language of the message wins over the page; a place name keeps the lan
  assert.equal(di('busco un plomero en Escazú',null,null,'en').idioma,'es');
  assert.equal(di('Heredia','I need a plumber').idioma,'en');
 });
-test('a short request opens the form; one with its details goes to the filled card, only when signed in',()=>{
+test('posting a request starts in the chat, with or without an account',()=>{
  const largo='quiero publicar una solicitud para pintar tres cuartos y la sala de mi casa en Heredia la otra semana';
- assert.equal(di('quiero publicar una solicitud',null,user).tool,'abrir_herramienta');
- assert.equal(di(largo).tool,'abrir_herramienta');
- assert.deepEqual([di(largo,null,user).via,di(largo,null,user).grupo],['modelo','crear']);
+ for(const t of ['quiero publicar una solicitud',largo,'Post a request'])for(const u of [null,user])assert.equal(di(t,null,u).flujo,'crear_solicitud',t);
 });
 // The examples of the empty conversation (partes.tsx): 4 at most, each with a real answer or a real screen, never a question back.
 const {readFileSync}=await import('node:fs');
@@ -35,7 +33,7 @@ for(const [idioma,grupos] of Object.entries(ejemplos))for(const [grupo,frases] o
  assert.ok(frases.length<=4);
  for(const frase of frases){
   const d=di(frase,null,{...user,isProfessional:grupo==='panelProfesional'},idioma);
-  assert.equal(d.via,'herramienta',`${frase}: ${d.via}`);assert.equal(d.confianza,'alta',frase);assert.equal(d.idioma,idioma,frase);
+  assert.ok(d.via==='flujo'||(d.via==='herramienta'&&d.confianza==='alta'),`${frase}: ${d.via}`);assert.equal(d.idioma,idioma,frase);
  }
 });
 test('near me: asks only the zone, and the answer keeps the need',()=>{

@@ -3385,6 +3385,14 @@
     "close": "Cerrar"
   },
   "quotes": {
+    "stepClient": "Cliente",
+    "stepWork": "Trabajo y precios",
+    "stepTerms": "Impuesto, vigencia y nota",
+    "stepReview": "Revisar y crear",
+    "stepReviewSend": "Revisar y enviar",
+    "next": "Siguiente",
+    "previous": "Atrás",
+    "notSpecified": "Sin indicar",
     "blockTitle": "Cotización",
     "send": "Enviar cotización",
     "sendAnother": "Enviar otra cotización",
@@ -3531,8 +3539,8 @@
     "aiFill": "Llenar la cotización",
     "aiWorking": "Llenando la cotización…",
     "aiDoneTitle": "Listo, revise la cotización",
-    "aiDoneBody": "Puede cambiar todo aquí abajo. No se crea hasta que usted lo decida.",
-    "aiMissingPrices": "{count, plural, one {Falta el precio de # línea} other {Falta el precio de # líneas}}. Está señalado abajo.",
+    "aiDoneBody": "Puede cambiar todo en cada paso. No se crea hasta que usted lo decida.",
+    "aiMissingPrices": "{count, plural, one {Falta el precio de # línea} other {Falta el precio de # líneas}}. Está señalado en \"Trabajo y precios\".",
     "aiUnplaced": "No supimos dónde poner {amounts}. Agréguelo si hace falta.",
     "aiDollars": "La cotización es en colones. Escriba usted los precios que dijo en dólares.",
     "aiEditText": "Cambiar el texto",
@@ -4405,6 +4413,7 @@
   "asistenteApi": {
     "enQueZona": "{que}: ¿en qué provincia o cantón?",
     "queBuscaEn": "¿Qué busca en {lugar}? Por ejemplo: un servicio, un restaurante o una tienda.",
+    "resumenPendiente": "Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.",
     "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un plomero en Heredia\" o \"una ferretería en Cartago\".",
     "vacio": "Indíqueme qué necesita y le ayudo.",
     "noDisponible": "El asistente no está disponible en este momento. Intente de nuevo más tarde.",

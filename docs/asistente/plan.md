@@ -162,3 +162,19 @@ Para encenderlo en producción: `DIRECTORY_D1_READ=1` con la copia al día y `DI
 - Conversación vacía: escribir es lo principal. `EJEMPLOS` en `src/components/asistente/partes.tsx` tiene 4 como mucho por pantalla; cada uno da resultados o abre una herramienta (lo comprueba `decidir.test.mjs`).
 - Después de buscar: `followUps` (3 como mucho). Cada botón envía un mensaje completo, que se entiende sin lo anterior.
 - No se pregunta "a domicilio o en el local": ese dato no está en los perfiles y la respuesta no cambiaría los resultados.
+
+## Hacer cosas en la conversación (2026-12-22)
+
+El asistente no manda a un formulario: pide los mismos datos, muestra un resumen y, solo al tocar el botón del resumen, lo hace y entrega el resultado ahí (enlace, WhatsApp listo o PDF).
+
+- **Motor:** `src/lib/asistente/flujos/motor.ts`. Sin estado en el servidor: el navegador guarda las respuestas y las manda en cada turno; el servidor las valida todas otra vez, también al confirmar. `tipos.ts` explica cada campo; `registro.ts` es la lista.
+- **Flujos:** `crear_solicitud`, `pedir_cotizacion` (desde un perfil), `publicar_empleo`, `publicar_promocion`, `postularme` (desde un empleo) y, en `documentos/`, cotización, currículum y carta.
+- **Agregar uno:** un archivo con `definirFlujo({id, campos, confirmar, execute, empieza, ...})` y su línea en `registro.ts`. `execute` llama a la misma ruta que el formulario (`servidor.ruta`), nunca escribe por su cuenta en lo que ya tiene ruta.
+- **Datos privados de la cuenta:** `phone` y `cedula` no se leen de `profiles` con la sesión (migración 047); se usa `servidor.miPerfil` (`get_my_profile`). La base falsa de las pruebas falla igual que la real.
+- **Reglas primero, modelo después:** el modelo solo lee texto libre y escribe borradores; lo que diga tiene que estar en las palabras de la persona. Sin modelo se sigue pregunta por pregunta.
+- **Confirmar dos veces:** cada resumen tiene su clave y se hace una sola vez. Si se perdió la respuesta, repetir devuelve lo ya hecho (`yaHecho`); un documento se guarda otra vez sobre el mismo.
+- **Cambiar:** "Cambiar algo" o "cambiar <dato>". En una lista (experiencia, trabajos) pregunta cuál y qué de ella; lo demás queda.
+- **Límites:** 60 respuestas por minuto dentro de un flujo; el modelo conserva 20 por minuto y su tope diario.
+- **No se hace en el chat:** borrar, pagar, cambiar la contraseña ni escribir la cédula. A una cuenta sin identidad verificada se le abre la solicitud ya llena, con sus fotos, para poner ahí la cédula.
+
+Pruebas: `node --test scripts/asistente/*.test.mjs` y `tests/e2e/pro-dir-assistant-flows.spec.ts` (base local, cuentas desechables).

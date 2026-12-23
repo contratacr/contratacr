@@ -1,0 +1,151 @@
+import { definirFlujo, type Campo, type Datos } from "@/lib/asistente/flujos/tipos";
+import type { ToolContext } from "@/lib/asistente/types";
+import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
+import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
+import { empresaProbable, puestoProbable } from "@/lib/cv/leer-imagen";
+import { campoBase, campoDocumento, di, dicho, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
+import { CAMPOS_DE_CUENTA } from "./cv";
+import { huella, servidorDeDocumentos, suyo } from "./servidor";
+
+/**
+ * LA CARTA DE PRESENTACIÓN, HECHA EN LA CONVERSACIÓN (22-dic-2026). Se escribe
+ * con el currículum de la persona, si tiene, o con lo que cuente. Nunca queda
+ * nada por completar entre [corchetes]: lo que no se sabe, no se dice.
+ */
+const MAX_ANUNCIO = Math.min(4900, MAX_OFERTA);
+const PEDIDO = /^.*?\b(?:carta(?: de presentaci[oó]n| de trabajo)?|cover letter)\b\s*/i;
+const esAnuncio = (t: string) => t.trim().length > 180 || /\n.*\n/.test(t.trim());
+const QUITAR = String.raw`(?:(?:es|para|el|la|de|puesto|cargo|trabajo|como|un|una|vacante|the|for|an?|position|job|as|of|is)\s+)*`;
+/** «receptionist position» → «Receptionist». */
+const sinCola = (t: string) => mayuscula(sinPunto(sinPunto(t).replace(/\s+(?:position|job|role)$/i, "")));
+const parrafos = (t: string) => t.split(/\n\s*\n/).map((x) => una(x, 900)).filter(Boolean);
+
+const puesto: Campo = {
+  clave: "puesto", tipo: "texto", max: 160, etiqueta: dicho("Puesto", "Position"),
+  pregunta: dicho("¿Para qué puesto es la carta? También puede pegar el anuncio.", "Which position is the letter for? You can also paste the job post."),
+  leer: (t) => (esAnuncio(t) ? puestoProbable(t) : sinCola(una(t.replace(new RegExp(`^\\s*${QUITAR}`, "i"), "").replace(/\s+(?:en|at)\s+\p{Lu}.*$/u, ""), 160))),
+  extraer: (t) => {
+    if (esAnuncio(t)) return puestoProbable(t.replace(new RegExp(`${PEDIDO.source}(?:para|for)?[^\\n]*:\\s*`, "i"), "")) || null;
+    const m = PEDIDO.test(t) ? new RegExp(String.raw`^(?:para|for|de)\s+${QUITAR}([^,.;\n]{3,80}?)(?=\s+(?:en|at)\s|[,.;\n]|$)`, "i").exec(t.replace(PEDIDO, "")) : null;
+    // «carta para Walmart»: no se sabe si es el puesto o la empresa, y se pregunta.
+    return m && !/^(?:mi|my|empresa|company|work|trabajar)\b/i.test(m[1]) && !(/^\p{Lu}/u.test(m[1]) && !/puesto|position|job/i.test(t)) ? sinCola(m[1]) : null;
+  },
+  validar: (v) => (/\p{L}{3}/u.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: recepcionista.", "Tell me the position, for example: receptionist.")),
+};
+const empresa: Campo = {
+  clave: "empresa", tipo: "texto", obligatorio: false, max: 120, etiqueta: dicho("Empresa", "Company"),
+  pregunta: dicho("¿En qué empresa es?", "At which company?"),
+  leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:en|es|at|it's)\s+(?:(?:la|el|the)\s+)?/i, "")), 120)),
+  extraer: (t) => { if (esAnuncio(t)) return empresaProbable(t) || empresaDeLaVacante(t) || null; const m = PEDIDO.test(t) ? /\s(?:en|at)\s+(?:(?:el|la|the)\s+)?(\p{Lu}[^,.;\n]{1,80})/u.exec(t.replace(PEDIDO, " ")) : null; return m ? sinPunto(m[1]) : null; },
+};
+const anuncio: Campo = {
+  clave: "anuncio", tipo: "texto", obligatorio: false, max: MAX_ANUNCIO, etiqueta: dicho("Anuncio", "Job post"),
+  pregunta: dicho("Si tiene el anuncio, péguelo aquí y adapto la carta a lo que piden.", "If you have the job post, paste it here and I'll adapt the letter to what they ask for."),
+  leer: (t) => (t.trim().length >= 20 ? t.trim().slice(0, MAX_ANUNCIO) : null),
+  extraer: (t) => (esAnuncio(t) ? t.trim().slice(0, MAX_ANUNCIO) : null),
+  mostrar: (_v, ctx) => di(ctx, "Incluido", "Included"),
+};
+const destacar = (conCv: boolean): Campo => ({
+  clave: "destacar", tipo: "texto", max: 1200, extraer: false, obligatorio: !conCv, etiqueta: dicho("Qué destacar", "What to highlight"),
+  pregunta: conCv
+    ? dicho("Voy a usar su currículum. ¿Quiere destacar algo en especial?", "I'll use your resume. Do you want to highlight anything in particular?")
+    : dicho("¿Qué quiere que sepan de usted? Cuénteme su experiencia y lo que sabe hacer, en dos o tres frases.", "What should they know about you? Tell me your experience and what you can do, in two or three sentences."),
+  leer: (t) => t.trim().slice(0, 1200),
+  validar: (v) => (conCv || txt(v).trim().split(/\s+/).length >= 3 ? null : dicho("Cuénteme un poco más: en qué ha trabajado o qué sabe hacer.", "Tell me a bit more: where you have worked or what you can do.")),
+});
+const texto: Campo = {
+  clave: "carta", tipo: "texto", generado: true, max: 3800, etiqueta: dicho("Carta", "Letter"),
+  pregunta: dicho("Escriba la carta como la quiere, con un renglón en blanco entre párrafos.", "Write the letter the way you want it, with a blank line between paragraphs."),
+  leer: (t) => t.trim().slice(0, 3800),
+};
+const destinatario: Campo = { clave: "destinatario", tipo: "texto", max: 120, extraer: false, etiqueta: dicho("Dirigida a", "Addressed to"), pregunta: dicho("¿A quién va dirigida?", "Who is it addressed to?") };
+const ajuste: Campo = { clave: "ajuste", tipo: "texto", max: 200, extraer: false, etiqueta: dicho("Ajuste", "Adjustment"), pregunta: dicho("¿Qué cambio?", "What should I change?"), mostrar: () => "" };
+
+/** Lo que contó, en primera persona y como oraciones; no agrega nada. */
+const enOraciones = (t: string) => una(t, 1000).split(/(?<=[.!?])\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => /\p{L}{2}/u.test(x)).join(" ");
+
+/** Los párrafos sin modelo: solo hechos del currículum y lo que la persona contó. */
+export function cartaSimple(d: Datos, cv: CvDocumento | null, en: boolean): Pick<Carta, "apertura" | "porQueEncajo" | "porQueLaEmpresa" | "cierre"> {
+  const p = minus(txt(d.puesto)), e = txt(d.empresa), t = cv?.experiencia.find((x) => !x.hidden && x.title.trim()), h = (cv?.habilidades ?? []).slice(0, 3).map(minus);
+  const propia = /^(por cuenta propia|self-employed)$/i.test(t?.organization ?? ""), donde = t?.organization ? (propia ? (en ? ", self-employed" : " por cuenta propia") : ` ${en ? "at" : "en"} ${t.organization}`) : "";
+  const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${en ? "and" : "y"} ${x.at(-1)}` : x[0] ?? "");
+  return {
+    apertura: en ? `I am writing to apply for the ${txt(d.puesto)} position${e ? ` at ${e}` : ""}.` : `Les escribo para postularme al puesto de ${p}${e ? ` en ${e}` : ""}.`,
+    porQueEncajo: [
+      txt(d.destacar) ? enOraciones(txt(d.destacar)) : "",
+      t ? (en ? `I have experience as ${minus(t.title)}${donde}.` : `Tengo experiencia como ${minus(t.title)}${donde}.`) : "",
+      h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
+    ].filter(Boolean).join(" ").slice(0, 900),
+    porQueLaEmpresa: "",
+    cierre: en ? "I would welcome the chance to talk about how I can help your team. Thank you for your time." : "Me gustaría conversar sobre cómo puedo aportar a su equipo. Muchas gracias por su tiempo.",
+  };
+}
+const CORCHETES = /\[[^\]]*\]/;
+async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
+  const en = ctx.locale === "en", propio = await servidorDeDocumentos.ultimoCv(ctx), simple = cartaSimple(d, propio?.idioma === ctx.locale ? propio : null, en); // un currículum en el otro idioma no se mezcla
+  const base = { ...(propio ?? prellenar({ nombre: "-" }, ctx.locale)), idioma: ctx.locale, titular: propio?.titular ?? "" };
+  // Lo que quiere destacar es un hecho suyo, igual que su currículum.
+  const fuente = cvParaIa({ ...base, resumen: [base.resumen, txt(d.destacar)].filter(Boolean).join(" ") });
+  const datos = { puesto: txt(d.puesto), empresa: txt(d.empresa), destinatario: txt(d.destinatario) }, oferta = txt(d.anuncio);
+  let r: ReturnType<typeof validarCarta> = null;
+  if (ctx.ia) {
+    const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
+    r = await ctx.ia({ ...p, user: `${p.user}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato):\n${pide}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
+  }
+  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) ? r.carta[k] : simple[k]);
+  return [de("apertura"), de("porQueEncajo"), de("porQueLaEmpresa"), de("cierre")].map((x) => x.trim()).filter(Boolean).join("\n\n");
+}
+/** Los párrafos, en las cuatro partes del editor de la carta. */
+export function cartaDe(d: Datos, cv: CvDocumento): Carta {
+  const p = parrafos(txt(d.carta)), medio = p.slice(1, -1);
+  return {
+    ...cartaInicial(cv, { puesto: txt(d.puesto), empresa: txt(d.empresa) }), ...(txt(d.destinatario) ? { destinatario: txt(d.destinatario) } : {}),
+    apertura: p[0] ?? "", porQueEncajo: medio.length > 1 ? medio.slice(0, -1).join("\n\n") : medio[0] ?? "", porQueLaEmpresa: medio.length > 1 ? medio.at(-1)! : "", cierre: p.length > 1 ? p.at(-1)! : "",
+  };
+}
+
+export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | null {
+  const t = plano(t0);
+  const a = /\b(?:dirigida|dir[ií]jala|dirigirla|addressed|address it)\s+(?:a|al|to)\s+(.{2,100})$/i.exec(t0)?.[1];
+  if (a) return { ...d, destinatario: mayuscula(sinPunto(a)) };
+  const dato = /\b(puesto|empresa|position|company)\s+(?:correct[oa]\s+)?(?:es|is|a|to|sea|por)\s+(.{2,120})$/i.exec(t0);
+  if (dato) { const c = /puesto|position/i.test(dato[1]) ? puesto : empresa, v = c.leer!(dato[2], ctx, d) as string; return v ? { ...d, [c.clave]: v } : null; }
+  if (esAnuncio(t0)) return { ...d, anuncio: t0.trim().slice(0, MAX_ANUNCIO) };
+  const mas = /^\s*(?:y\s+)?(?:agregu?e|agregar|ponga|poner|mencione|diga|incluya|sume|a[ñn]ada|add|mention|include|say|also)\s+(?:tambi[eé]n\s+)?(?:que\s+|that\s+)?(.{3,400})$/i.exec(t0)?.[1];
+  if (mas) return { ...d, destacar: `${txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ` : ""}${mayuscula(sinPunto(mas))}.`.slice(0, 1200) };
+  // El estilo lo cambia el modelo; sin él no se promete.
+  if (ctx.ia && /\b(mas|menos|more|less|shorter|longer|otra version|diferente|different|rewrite|reescrib\w*)\b/.test(t) && t0.length <= 200) return { ...d, ajuste: una(t0, 200) };
+  return null;
+}
+
+export default definirFlujo({
+  id: "hacer_carta",
+  titulo: dicho("Carta de presentación", "Cover letter"),
+  description: "Hacer la carta de presentación de la persona en la conversación, para un puesto o un anuncio pegado. Entrega el PDF ahí mismo.",
+  auth: "signed_in",
+  pantalla: "carta",
+  trabajando: dicho("Redactando su carta...", "Writing your letter..."),
+  confirmar: dicho("Crear carta", "Create letter"),
+  empieza: /\b(carta de presentacion|cover letter)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
+  documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
+  campos: async (d, ctx) => [campoDocumento, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
+  corregir: corregirCarta,
+  async preparar(d, ctx) {
+    // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
+    const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
+    return txt(d.carta) && d.base === base ? d : { ...d, carta: await escribir(d, ctx), base };
+  },
+  async execute(d, ctx) {
+    const en = ctx.locale === "en", [cuenta, propio] = await Promise.all([servidorDeDocumentos.cuenta(ctx), servidorDeDocumentos.ultimoCv(ctx)]);
+    if (!cuenta) return { ok: false, error: en ? "Your session expired. Sign in again; your answers are still here." : "Su sesión expiró. Entre de nuevo; lo que contestó sigue aquí." };
+    const base = propio ?? prellenar({ correo: cuenta.correo, telefono: cuenta.telefono.replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: cuenta.ubicacion, enlace: cuenta.enlace }, ctx.locale);
+    const cv: CvDocumento = { ...base, idioma: ctx.locale, nombre: txt(d.nombre), titular: txt(d.puesto) }, id = txt(d.documento);
+    const r = await servidorDeDocumentos.guardarDocumento({ id, tipo: "carta", titulo: [txt(d.puesto), txt(d.empresa)].filter(Boolean).join(" · "), cv, carta: cartaDe(d, cv) }, ctx);
+    if (!r.ok) return r;
+    return {
+      ok: true, href: `${en ? "/en" : ""}/dashboard/profesional?tab=carta`, ctaLabel: en ? "Open in My panel" : "Abrir en Mi panel",
+      text: en ? "Done. Here is your letter. If you want to change something, just tell me and I'll make it again." : "Listo. Aquí está su carta. Si quiere cambiar algo, dígamelo y la hago de nuevo.",
+      archivo: { name: nombreDeArchivo(cv.nombre, "Carta", cv.idioma), mime: "application/pdf", url: `/api/cv/documento/${id}` },
+    };
+  },
+});

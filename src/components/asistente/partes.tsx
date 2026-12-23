@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * radios 16/24, texto que nunca se corta: siempre se parte en líneas).
  */
 
-export type EstadoTarjeta = "pending" | "saving" | "done" | "cancelled";
+export type EstadoTarjeta = "pending" | "saving" | "done" | "cancelled" | "replaced";
 export type ItemDeResultado = { title: string; subtitle?: string; href: string };
 export type Borrador = { title: string; text: string; copyLabel?: string | null; href?: string | null };
 type Lang = "es" | "en";
@@ -45,7 +45,8 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   onConfirm: () => void; onEdit: () => void; onCancel: () => void;
 }) {
   const t = (es: string, en: string) => (lang === "en" ? en : es);
-  const closed = state === "done" || state === "cancelled";
+  const closed = state === "done" || state === "cancelled" || state === "replaced";
+  const cierre = state === "done" ? t("Confirmado", "Confirmed") : state === "replaced" ? t("Hay un resumen más reciente abajo", "There is a newer summary below") : t("Cancelado: no se guardó nada", "Cancelled: nothing was saved");
   return (
     <section data-asistente-confirm data-estado={state} aria-label={card.title} className="@container overflow-hidden rounded-2xl border border-[#cfe3f0] bg-white shadow-[0_4px_16px_-12px_rgba(15,35,60,0.35)]">
       <h3 className="break-words border-b border-[#eef2f6] px-4 py-3 text-[15px] font-extrabold leading-snug text-[#162543]">{card.title}</h3>
@@ -59,19 +60,19 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
       </dl>
       {closed ? (
         <p data-asistente-confirm-cerrada className={cn("flex items-center gap-2 border-t border-[#eef2f6] px-4 py-3 text-[13px] font-bold", state === "done" ? "text-[#0f7b3f]" : "text-[#5b6b80]")}>
-          {state === "done" ? <Check aria-hidden className="h-4 w-4" /> : <X aria-hidden className="h-4 w-4" />}
-          {state === "done" ? t("Confirmado", "Confirmed") : t("Cancelado: no se guardó nada", "Cancelled: nothing was saved")}
+          {state === "done" ? <Check aria-hidden className="h-4 w-4" /> : state === "cancelled" ? <X aria-hidden className="h-4 w-4" /> : null}
+          {cierre}
         </p>
       ) : (
-        <div className="grid grid-cols-3 gap-2 border-t border-[#eef2f6] p-3">
+        <div className={cn("gap-2 border-t border-[#eef2f6] p-3", card.flujo ? "flex flex-wrap" : "grid grid-cols-3")}>
           <button type="button" data-asistente-confirmar disabled={state === "saving"} onClick={onConfirm}
             className="ccr-boton-tactil inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-3 text-[14px] font-extrabold text-white transition-colors hover:bg-[#008fca] disabled:opacity-70">
             {state === "saving" ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Check aria-hidden className="h-4 w-4" />}
-            {card.confirmLabel || t("Confirmar", "Confirm")}
+            {card.pideSesion ? t("Iniciar sesión y seguir", "Sign in and continue") : card.confirmLabel || t("Confirmar", "Confirm")}
           </button>
           <button type="button" data-asistente-editar disabled={state === "saving"} onClick={onEdit}
             className="ccr-boton-tactil inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#cfdbe4] bg-white px-3 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#f3f8fb] disabled:opacity-70">
-            <Pencil aria-hidden className="h-4 w-4" />{t("Editar", "Edit")}
+            <Pencil aria-hidden className="h-4 w-4" />{card.flujo ? t("Cambiar algo", "Change something") : t("Editar", "Edit")}
           </button>
           <button type="button" data-asistente-cancelar disabled={state === "saving"} onClick={onCancel}
             className="ccr-boton-tactil inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#cfdbe4] bg-white px-3 text-[14px] font-bold text-[#5b6b80] transition-colors hover:bg-[#f3f8fb] disabled:opacity-70">

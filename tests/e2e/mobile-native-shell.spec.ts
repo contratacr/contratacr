@@ -567,7 +567,7 @@ test.describe("@mobile native shell contracts", () => {
       await assertKeyboardSafeComposer(
         page,
         "[data-ai-concierge-panel] .ccr-ai-composer",
-        "[data-ai-concierge-panel] .ccr-ai-composer input",
+        "[data-ai-concierge-panel] .ccr-ai-composer textarea",
       );
       await dialog.getByRole("button", { name: contract.assistantSend }).click();
 

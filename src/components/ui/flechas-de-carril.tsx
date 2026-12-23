@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { moverCarril, posicionDeCarril } from "@/lib/mover-carril";
 import { cn } from "@/lib/utils";
 
 /**
@@ -72,7 +73,7 @@ export function FlechasDeCarril({ carril, enMargen = false }: {
     const fila = carril.current;
     if (!fila) return;
     const paso = Math.max(160, fila.clientWidth * 0.7);
-    fila.scrollBy({ left: lado === "derecha" ? paso : -paso, behavior: "smooth" });
+    moverCarril(fila, posicionDeCarril(fila) + (lado === "derecha" ? paso : -paso));
   };
 
   return (

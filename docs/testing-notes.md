@@ -36,6 +36,22 @@ Carga de las búsquedas: primero los nombres (2026-12-22):
 - [ ] La columna «Filtros» de las búsquedas sale con las tarjetas, no después.
 - [ ] El recuadro de una tarjeta que carga en computadora lleva los botones como la tarjeta real: lado a lado hasta 1279 px y uno debajo del otro desde 1280 px.
 
+Cotización, carta y currículum por pasos (2026-12-22):
+- [ ] Nueva cotización (panel y /cotizar), en 390 y 1440 px, en español y en inglés: "Paso 1 de 4" con su barra y cuatro pasos: Cliente; Trabajo y precios; Impuesto, vigencia y nota; Revisar y crear. Se ve como Publicar empleo. En computadora la ventana no cambia de alto al avanzar.
+- [ ] Tocar IVA o los días de vigencia no cambia de paso: solo "Siguiente" (o Enter en un campo) avanza. "Atrás" conserva todo.
+- [ ] Sin nombre, con el correo incompleto, o con una línea sin descripción, cantidad o precio: el aviso sale junto a ese campo, con el cursor ahí, y se quita al corregirlo. Si falta algo al tocar "Crear cotización", se abre el paso donde está.
+- [ ] En Trabajo y precios el total queda siempre a la vista abajo mientras se agregan líneas. En la revisión cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión.
+- [ ] "Hacerla con IA" (también con ?ia=1): llena, se queda en el paso 1 con el aviso y aparecen los números para ir a cualquier paso; el precio que falta sale marcado en Trabajo y precios. "Deshacer" vuelve al paso 1 con el texto contado.
+- [ ] "Duplicar y editar", "Continuar" una sin terminar y volver de iniciar sesión (?borrador=1): abre en la revisión si está completa, o en el paso donde falta algo, con los números para saltar.
+- [ ] En el teléfono la flecha de arriba retrocede un paso; en el primero cierra. Con el teclado abierto en un formulario largo la franja de botones se esconde y vuelve al cerrarlo, igual que en Publicar empleo.
+- [ ] Enviar una cotización dentro de una solicitud: tres pasos (el cliente ya se sabe). El editor de ContrataCR Pro sigue en una sola pantalla.
+- [ ] Carta: Puesto y empresa; Contenido; Diseño; Revisar y descargar. Sin puesto no avanza. Al cambiar el puesto o la empresa, los párrafos sin tocar se ponen al día y los escritos no cambian. Cada párrafo con [corchetes] lo avisa ahí mismo. Diseño es un paso, no una pestaña.
+- [ ] Carta con IA o "Escribirla yo", desde un empleo, duplicar, copiar como texto y PDF: siguen igual. Desde un empleo abre en Contenido con el anuncio puesto.
+- [ ] Currículum: ocho pasos en una sola tarjeta, como Publicar empleo: Contacto; Resumen; Experiencia; Estudios y certificados; Habilidades e idiomas; Más secciones; Idioma y diseño; Revisar y descargar. Un tema por paso, con el mismo progreso, título y botones. En el primer paso "Atrás" vuelve a la lista.
+- [ ] En Contacto, sin nombre, con el correo mal escrito, o sin correo ni teléfono, "Siguiente" no avanza y el aviso sale en ese campo.
+- [ ] En Revisar y descargar cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión. Un currículum o una carta que ya existía abre en la revisión (o en el paso donde falta algo), con los números para ir a cualquier paso.
+- [ ] Un currículum guardado antes de este cambio conserva su contenido, secciones, orden, diseño y firma. Llenar desde archivo, Word, foto o texto pegado; "Usar en mi perfil"; adaptar a una oferta; revisar para una vacante y copiar como texto siguen igual.
+
 Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] "necesito un plomero en Atenas", "sushi en Escazú", "uñas en Heredia", "una ferretería abierta": una sola lista, mejor calificados primero, con categoría, zona, nota y abierto o cerrado cuando se sabe. Nunca pregunta ni menciona si es profesional o negocio.
 - [ ] Sin resultados en el cantón: lo dice y muestra la misma provincia; sin nada, ofrece publicar una solicitud (servicios) o ver la categoría (lugares).
@@ -3673,6 +3689,16 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Lista de currículums: "Cambiar nombre" en los tres puntos; la copia dice "(copia)".
 - [ ] Sin IA o con el límite del día usado, se dice claro, lo escrito no se pierde y se puede seguir a mano. Todo igual en inglés ("Make it with AI").
 
+### El asistente hace la cotización, el currículum y la carta en la conversación (2026-12-22)
+- [ ] "Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA": sale el resumen con el total y, al tocar "Crear cotización", el PDF con "Descargar PDF" ahí mismo. No lleva a la sección.
+- [ ] Un trabajo sin precio: lo pregunta. "45" pregunta si son 45 mil; un monto en dólares pide el monto en colones.
+- [ ] Después de entregado, "la mano de obra a 50 mil" muestra otro resumen y actualiza la misma cotización (mismo número). Si el cliente ya la respondió, avisa que se haga una nueva.
+- [ ] Currículum: un trabajo a la vez, "¿Tuvo otro trabajo?", estudios, habilidades, idiomas y diseño. Solo dice lo que la persona contó. "Agregue licencia B1" lo hace de nuevo sobre el mismo.
+- [ ] Carta: con currículum guardado casi no pregunta; se puede pegar el anuncio. Nunca sale con [corchetes].
+- [ ] Sin cuenta: pregunta todo, "Iniciar sesión y seguir" al final, y vuelve al resumen con el nombre de la cuenta. Una cuenta sin perfil profesional no puede cotizar: el asistente le ofrece crearlo.
+- [ ] El PDF solo lo abre su cuenta: con otra cuenta o sin sesión, el enlace del documento no abre nada.
+- [ ] Un documento cambiado en Mi panel no se reemplaza desde el asistente. Todo igual en inglés.
+
 ## Menú, formularios por pasos y Solicitudes (2026-12-22, noche)
 - Teléfono: bajar en una página, volver a subir un poco y abrir el menú ☰: entra corrido, sin que el encabezado salte. Cerrar: la página sigue donde estaba.
 - Computadora: «Explorar» y «Sobre ContrataCR» aparecen en su lugar, sin crecer.
@@ -3680,6 +3706,19 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Solicitudes y Empleos en el teléfono: las tarjetas van juntas, sin espacio vacío debajo del texto.
 - Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
 - Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
+- Portada, «Los mejor calificados» y las demás filas con flechas: tocar la flecha 5 veces rápido avanza 5 tarjetas (o llega al final), sin trabarse.
+
+### El asistente publica y pide cotizaciones en la conversación (2026-12-22)
+- [ ] "Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy": solo pregunta por fotos y muestra el resumen. "Publicar" la publica una vez aunque se toque dos.
+- [ ] En el resumen, "Cambiar algo" pregunta qué; al cambiar la fecha o el lugar, la descripción no dice lo contrario.
+- [ ] Sin cuenta: contesta todo, "Iniciar sesión y seguir" y vuelve al mismo punto.
+- [ ] Cuenta sin identidad verificada: "Terminar la solicitud" abre el formulario lleno, con las fotos; solo falta la cédula.
+- [ ] En el perfil de un profesional, "Quiero una cotización...": con cuenta y si él usa el app, llega a Mensajes; si no, "Abrir WhatsApp" con el mensaje listo en otra pestaña.
+- [ ] "Publicar un empleo de...": un profesional lo publica; un cliente lo envía a revisión. "Publicar una promoción...": pide precio y foto.
+- [ ] En un empleo, "quiero postularme": hace las preguntas de ese empleo y usa el currículum guardado.
+- [ ] Una respuesta larga (una descripción de empleo) cabe completa: la caja de texto crece.
+- [ ] Currículum: "Cambiar experiencia" pregunta cuál trabajo y qué cambia; los demás quedan. Mientras escribe dice "Redactando su currículum...".
+- [ ] Sin conexión al confirmar: al tocar otra vez sale el resultado, sin duplicar. Todo igual en inglés.
 
 ## Páginas de "Sobre ContrataCR", ayuda y submenús (2026-12-22, noche)
 - Teléfono, menú ☰: "Herramientas" y "Ayuda y soporte" abren sus opciones con el mismo icono en círculo de las filas de arriba, un poco más pequeño. Cotizaciones, currículum y carta llevan el mismo icono en el menú, en "Explorar" y en Mi panel.
