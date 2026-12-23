@@ -45,7 +45,7 @@ const PEDIDOS:[Pantalla,RegExp][]=[
  ['favoritos',/ (favoritos?|guardados|favou?rites|saved) | donde \w+ (lo|los|las) que guard\w+ /],
  ['registro',/ (registrar(me)?|registro|inscribir(me)?|unirme|sign up|join|register) .{0,24}(ofrecer|mis servicios|como profesional|trabajar|offer|my services|as a professional) | (quiero|want to) (ofrecer|vender|offer|sell) (mis|my) (servicios|services) | (anunciar|publicar|advertise) (mis|my) (servicios|services) |^ (ofrecer|offer) (mis|my) (servicios|services) $/],
  ['mis_solicitudes',/^ (mis|my) (solicitudes|propuestas|requests|proposals) $/],
- ['soporte',/ (hablar|chatear|comunicarme|talk|speak|chat) (con|to|with) (una |a |un )?(persona|humano|human|person|agente|agent|asesor|alguien de contratacr|someone from contratacr) /],
+ ['soporte',/ (hablar|chatear|comunicarme|talk|speak|chat) (con|to|with) (una |a |un )?(persona|humano|human|person|agente|agent|asesor|alguien de contratacr|someone from contratacr) (?!(que|quien|who|that) )/],
  ['servicios',/^ (quiero |deseo |i want to |i would like to )?(agregar|anadir|cambiar|editar|actualizar|add|edit|change|update) (un |una |mis |mi |a |my )?(nuevo |new )?(servicios?|precios?|services?|prices?)( a mi perfil| de mi perfil| to my profile)? $/],
  ['mis_solicitudes',/ (ver|donde estan|see|show|where are) (mis|my) (solicitudes|propuestas|requests|proposals) /],
  ['mensajes',/ (ver|abrir|donde estan|see|open|show) (mis|my) (mensajes|chats|conversaciones|messages) /],

@@ -40,3 +40,6 @@ export function nombreTras(texto: string, antes: string): string {
 }
 /** «a, b y c» → [A, B, C]. */
 export const partes = (t: string) => t.split(/[,;\n•]|\s+(?:y|e|and)\s+/i).map((x) => mayuscula(sinPunto(x.replace(/^(?:y|e|and)\s+/i, "")))).filter(Boolean);
+
+/** "a cashier", "an electrician"; un puesto en plural o que ya trae artículo queda igual. */
+export const conArticulo = (puesto: string) => /^(?:an?|the)\s|(?<!s)s$/i.test(puesto) ? puesto : `${/^(?:[aeio]|u(?!ni|se))/i.test(puesto) ? "an" : "a"} ${puesto}`;

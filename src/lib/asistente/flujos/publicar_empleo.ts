@@ -1,6 +1,6 @@
 import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {fold,leerNumero,leerOpcion,partesDeZona} from '@/lib/asistente/flujos/leer';
-import {SESION,SIN_PERFIL,colones,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {SESION,SIN_PERFIL,colones,l,montos,prefijo,servidor,EN_DOLARES} from '@/lib/asistente/tools/crear/_comun';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {pareceFijoDeCostaRica} from '@/lib/telefono-movil';
 import type {ToolContext} from '@/lib/asistente/types';
@@ -19,7 +19,16 @@ const PUESTO_TRAS=/\b(?:empleo|vacante|puesto|trabajo|job(?: post(?:ing)?)?|posi
 const PUESTO_PEDIDO=/(?:(?:\b(?:necesito|ocupo|busco|buscamos|contratar|hiring|hire|need|looking for)|,)\s+(?:a\s+)?(?:un|una|an?)|^\s*se (?:busca|necesita|ocupa|solicita)n?(?:\s+(?:un|una))?)\s+(?!(?:empleo|trabajo|vacante|puesto|persona|emplead[oa]|job|person|employee)\b)([\p{L} ]{3,60}?)(?=\s+(?:en|in|near|cerca|con|with|de medio|medio|part|full|tiempo|por|a tiempo|que|who|para|for)(?!\p{L})|[,.;:]|$)/iu;
 const puestoDe=(t:string)=>{const p=(PUESTO.exec(t)??PUESTO_TRAS.exec(t)??PUESTO_PEDIDO.exec(t))?.[1]?.trim();return p&&p.length>=3&&p.length<=80&&!/^(medio|tiempo|part|full)\b/i.test(p)?p:null;};
 /** «300 a 400 mil» → «300000-400000». In a longer message, only with a sign that it is money. */
+const EN_USD=/(?:\$|\busd)\s*(\d[\d.,]*)(k?)(?:\s*(?:-|–|a|to|y|and)\s*\$?\s*(\d[\d.,]*)(k?))?|\b(\d[\d.,]*)(k?)(?:\s*(?:-|–|a|to|y|and)\s*(\d[\d.,]*)(k?))?\s*(?:usd|d[oó]lar(?:es)?|dollars?|bucks)\b/i;
+/** «$1,200 to $1,500», «800 dólares» → «USD1200-1500»: the job keeps the currency that was said. */
+function enDolares(texto:string):string|null{
+ const m=EN_USD.exec(texto);if(!m)return null;
+ const n=(x?:string,k?:string)=>x?Number(x.replace(/[.,]+$/,'').replace(/[.,](?=\d{3}(?!\d))/g,'').replace(',','.'))*(k?1000:1):0;
+ const v=[n(m[1]??m[5],m[2]||m[6]),n(m[3]??m[7],m[4]||m[8])].map(Math.round).filter(x=>x>=1&&x<=1_000_000);
+ return v.length?`USD${v.length>1?`${Math.min(...v)}-${Math.max(...v)}`:v[0]}`:null;
+}
 function salarioDe(texto:string,suelto:boolean):string|null{
+ if(EN_DOLARES.test(texto))return enDolares(texto);
  if(suelto&&!/₡|\bcolones\b|\bcrc\b|\d\s*(?:mil|thousand)\b|\bmillon|\d\s*k\b|\b\d{1,3}[.,]\d{3}\b|\d{3} \d{3}/i.test(texto))return null;
  const limpio=texto.replace(/₡|colones|crc/gi,' ').replace(/\b[245678]\d{3}[- ]?\d{4}\b/g,' ');
  const m=montos(limpio).filter(n=>n>=500);if(!m.length)return null;
@@ -36,7 +45,8 @@ function horarioDe(t:string):string|null{
  const partes=t.split(/[,;.\n]+(?!\d)/).flatMap(x=>{const h=/\b(hasta|until|vence)\b/i.test(x)?null:HORARIO.exec(x)?.[1]?.trim();return h&&h.length<=90?[h]:[];});
  const h=partes.join(', ');return h?h.charAt(0).toUpperCase()+h.slice(1):null;
 }
-const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').split('-').map(Number);return {min:a||null,max:b||null};};
+const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').replace('USD','').split('-').map(Number);return {min:a||null,max:b||null};};
+const esUsd=(v:unknown)=>String(v??'').startsWith('USD');
 
 const experienciaDe=(t:string)=>{
  const f=fold(t);if(/\b(sin experiencia|no experience)\b/.test(f))return 'any';
@@ -62,8 +72,8 @@ const CAMPOS:Campo[]=[
  {clave:'experiencia',tipo:'opcion',etiqueta:{es:'Experiencia',en:'Experience'},opciones:EXPERIENCIA,pregunta:{es:'¿Pide experiencia?',en:'Do you require experience?'},extraer:t=>experienciaDe(t)},
  {clave:'salario',tipo:'texto',etiqueta:{es:'Salario',en:'Salary'},obligatorio:false,pregunta:{es:'¿Cuánto paga? Puede decir un monto o un rango, por ejemplo "350 mil" o "300 a 400 mil".',en:'How much does it pay? You can give an amount or a range, for example "350,000" or "300,000 to 400,000".'},
   leer:t=>salarioDe(t,false),extraer:t=>salarioDe(t,true),
-  validar:v=>/^\d{1,12}(-\d{1,12})?$/.test(String(v))?null:{es:'Escriba el monto en colones, por ejemplo "350 mil".',en:'Write the amount in colones, for example "350,000".'},
-  mostrar:(v,ctx)=>{const {min,max}=partesDeSalario(v);return max?`${colones(min!)} ${l(ctx,'a','to')} ${colones(max)}`:colones(min!);}},
+  validar:v=>/^(?:USD)?\d{1,12}(-\d{1,12})?$/.test(String(v))?null:{es:'Escriba el monto en colones, por ejemplo "350 mil".',en:'Write the amount in colones, for example "350,000".'},
+  mostrar:(v,ctx)=>{const {min,max}=partesDeSalario(v),m=(n:number)=>esUsd(v)?`$${n.toLocaleString('en-US')}`:colones(n);return max?`${m(min!)} ${l(ctx,'a','to')} ${m(max)}`:m(min!);}},
  {clave:'periodo',tipo:'opcion',etiqueta:{es:'Se paga',en:'Paid'},opciones:PERIODO,pregunta:{es:'¿Ese monto es por mes, por quincena o por hora?',en:'Is that per month, every two weeks or per hour?'},aplica:d=>!!d.salario},
  {clave:'horario',tipo:'texto',etiqueta:{es:'Horario',en:'Schedule'},callado:true,max:300,pregunta:{es:'¿En qué horario?',en:'What is the schedule?'},extraer:horarioDe,validar:v=>leerOpcion(String(v),JORNADA)?{es:'Escriba los días y las horas.',en:'Write the days and hours.'}:null,mostrar:(v,_,d)=>fold(String(d.descripcion??'')).includes(fold(String(v)))?'':String(v)},
  {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},min:30,max:5000,pregunta:d=>d.horario?{es:'Cuénteme qué hará la persona y qué requisitos pide.',en:'Tell me what the person will do and what you require.'}:{es:'Cuénteme qué hará la persona, en qué horario y qué requisitos pide.',en:'Tell me what the person will do, the schedule and what you require.'},extraer:false},
@@ -100,7 +110,7 @@ export default definirFlujo({
   const zona=partesDeZona(d.zona),{min,max}=partesDeSalario(d.salario),remoto=d.modalidad==='remote';
   const body:Record<string,unknown>={title:String(d.puesto),description:conHorario(d,ctx),responsibilities:[],requirements:[],benefits:[],
    service_category_id:typeof d.categoria==='string'?d.categoria:null,employment_type:d.jornada,experience_level:d.experiencia,workplace_type:d.modalidad,location_label:remoto?'':zona?.etiqueta??'',
-   salary_min:min,salary_max:max,salary_period:typeof d.periodo==='string'?d.periodo:'monthly',currency:'CRC',show_salary:!!min,openings:Number(d.plazas??1),application_deadline:d.limite??null,status:'published',
+   salary_min:min,salary_max:max,salary_period:typeof d.periodo==='string'?d.periodo:'monthly',currency:esUsd(d.salario)?'USD':'CRC',show_salary:!!min,openings:Number(d.plazas??1),application_deadline:d.limite??null,status:'published',
    ...(d.whatsapp?{contact_whatsapp:d.whatsapp}:{}),...(d.contratante?{employer_name:d.contratante}:{})};
   if(ctx.user?.isProfessional){
    const db=await servidor.db();

@@ -44,7 +44,7 @@ async function pedir(cookie,cuerpo,enFlujo){
  }
 }
 // What is wrong in any answer: the other language, «tú» or «vos», or a value that leaked.
-const OTRO_IDIOMA={en:/[¿¡]|\b(todavía|publique|usted|elija|escriba|para|está|cuánto|dígame|quién)\b/i,es:/\b(the|your|please|choose|write|which|you)\b/i},TUTEO=/(?<!\b(?:lo que|que|quien|usted) )\b(tú|tienes|puedes|quieres|necesitas|escribe|dime|podés|querés|tenés)\b/i,FUGA=/\bundefined\b|\bNaN\b|\[object|\{\w+\}/;
+const OTRO_IDIOMA={en:/[¿¡]|\b(todavía|publique|usted|elija|escriba|para|está|cuánto|dígame|quién)\b/i,es:/\b(the|your|please|choose|write|which|you)\b/i},TUTEO=/(?<!\b(?:lo que|que|quien|usted|le|les) )\b(tú|tienes|puedes|quieres|necesitas|escribe|dime|podés|querés|tenés)\b/i,FUGA=/\bundefined\b|\bNaN\b|\[object|\{\w+\}/;
 const enlaces=new Map();
 /** Only what the assistant says; what the person wrote comes back in summaries and names keep their language. */
 function raro(replies,locale){

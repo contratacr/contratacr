@@ -18,7 +18,7 @@ import type {AssistantUser} from '@/lib/asistente/types';
  * for what is left as «modelo» or as a search with low confidence.
  */
 export type Decision={idioma:'es'|'en'}&(
- |{via:'fija';tema:TemaFijo|TemaDeCharla}
+ |{via:'fija';tema:TemaFijo|TemaDeCharla;producto?:boolean}
  |{via:'guiada'}
  |{via:'herramienta';tool:string;input:Record<string,string>;confianza:'alta'|'baja';plan:PlanBusqueda|null}
  |{via:'flujo';flujo:string;datos?:Record<string,string>;/** What to read the facts from, when it is more than this message. */texto?:string}
@@ -69,6 +69,7 @@ const CONTINUA=/^(?:(?:no|perdon|mejor|mas bien|y|tambien|ahora|and|also|actuall
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
+const PALABRAS_DE_PRECIO=['cuanto','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
@@ -143,7 +144,8 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
  }
  const charla=plan.objetivo||plan.tool!=='buscar_opciones'?null:temaDeCharla(text);
- if(charla)return {idioma,via:'fija',tema:charla};
+ // «¿Cuánto cuesta el arroz?»: something the stores of the directory may have with its price; without it, the fixed answer.
+ if(charla)return {idioma,via:'fija',tema:charla,...(charla==='precios'&&!antes.length&&nucleo(t,PALABRAS_DE_PRECIO)?{producto:true}:{})};
  if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
  // More about the same need: the list keeps its service and its zone.
  const hilo=plan.tool==='buscar_opciones'&&!PAIS.test(t)?hiloDe(antes,idioma):null;

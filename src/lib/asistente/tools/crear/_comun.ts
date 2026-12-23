@@ -121,7 +121,10 @@ export async function resolverServicio(texto:string,locale:'es'|'en'='es'):Promi
  * Montos en colones como los dice la gente: «₡25 000», «25.000», «25 mil», «25k», «1,5 millones», «medio millón».
  * Devuelve hasta dos montos de ₡100 o más (un rango «300 a 400 mil» comparte la unidad del final). Nunca adivina: sin números, [].
  */
+/** An amount in dollars is never read as colones. */
+export const EN_DOLARES=/(?:\$|\busd\b)\s*\d|\d\s*(?:k|mil|thousand)?\s*(?:usd|d[oó]lar(?:es)?|dollars?|bucks)\b/i;
 export function montos(texto:string):number[]{
+ if(EN_DOLARES.test(texto))return [];
  const t=fold(texto).replace(/medio millon|half a million/g,'500000').replace(/(\d\s*)thousand\b/g,'$1mil').replace(/(\d\s*)million\b/g,'$1millon').replace(/(\d)[.,\s](?=\d{3}(\D|$))/g,'$1');
  const unidadFinal=/millon|millones/.test(t)?1_000_000:/\bmil\b|\d\s*k\b/.test(t)?1000:1;
  const out:number[]=[];

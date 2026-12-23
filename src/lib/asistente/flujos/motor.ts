@@ -359,7 +359,12 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   return {via:'duda',pregunta:await seguir(f,{...e,datos},ctx)};
  }
 
- if(c.tipo==='grupo')return turnoDeGrupo(f,c,e,datos,texto,ctx);
+ if(c.tipo==='grupo'){
+  // Said where a list is asked, but it is another answer («Marta Solano, marta@…» where the work goes).
+  const otro=!e.cual&&!(e.fila&&Object.keys(e.fila).length)?c.desvio?.(texto,ctx,datos):null;
+  if(otro){const con={...datos,...otro.datos};return listo(await seguir(f,{...e,datos:con,campo:null,fila:null,otra:undefined},ctx,await anotado(campos,datos,con,ctx)));}
+  return turnoDeGrupo(f,c,e,datos,texto,ctx);
+ }
  if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
   if(c.obligatorio!==false)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'Este dato hace falta para continuar.',en:'This is needed to continue.'})));
   const sin={...datos};delete sin[c.clave];
