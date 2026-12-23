@@ -9,9 +9,9 @@
 // dos negocios con el mismo nombre siempre comparten enlaces distintos.
 export function enlacePerfil(slug: string, baseUrl?: string): string {
   let base = (baseUrl || process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com").replace(/\/$/, "");
-  // Los despliegues de vista previa corren en …vercel.app. Ese enlace no se
-  // comparte con nadie: si sale de ahí, se manda al dominio de verdad.
-  if (/\.vercel\.app$/i.test(base.replace(/^https?:\/\//, "").split("/")[0])) {
+  // Los despliegues de vista previa corren en …vercel.app o …workers.dev. Ese enlace no se
+  // comparte con nadie (sale impreso en cotizaciones y currículums): se manda al dominio de verdad.
+  if (/\.(vercel\.app|workers\.dev)$/i.test(base.replace(/^https?:\/\//, "").split("/")[0])) {
     base = "https://contratacr.com";
   }
   return `${base}/${String(slug ?? "").replace(/-[a-z0-9]{8}$/, "")}`;
