@@ -6,7 +6,7 @@ LOCAL PRO ONLY — pre-launch hardening, 2026-11-17.
 
 The previous limiter (`src/lib/rate-limit.ts`) kept counters in a per-process `Map`. On Cloudflare Workers every
 isolate has its own memory and is recycled at will, so limits neither held across instances nor survived a deploy.
-All routes now share one counter per bucket in Postgres.
+All routes now share one counter per bucket in Postgres (or in a Durable Object, see below).
 
 ## How
 
@@ -26,6 +26,48 @@ All routes now share one counter per bucket in Postgres.
 - Responses: limit reached → `429` with `Retry-After` and `Cache-Control: no-store, private`
   (`{"error":"Demasiadas solicitudes. Espere un momento e intente de nuevo."}`). Store unavailable and the bucket
   fails closed → `503`, `Retry-After: 5`, `reason: "rate_limit_unavailable"`.
+
+## Durable Objects (RATE_LIMIT_DO, off by default)
+
+The same limits without writing to Postgres. With the variable off nothing changes: every limit is counted by the SQL function.
+
+- **One object per hashed key**, in its own Worker (`cloudflare-worker-limites.js`, `wrangler.limites.jsonc`; `contratacr-limites`, and
+  `contratacr-limites-preview` on test). Main, Pro and aux bind to it as `LIMITES`, so they share the counters and none of them
+  carries a Durable Object migration, which would block going back to an earlier version.
+- **Why not shards:** objects are unlimited in number but each takes about 1,000 calls per second. With one per key, a key
+  under attack only slows itself; in a shard it would slow everyone in it. Each object is also created near the person who
+  uses it. Shards would save only the cleanup alarm.
+- **Same meaning as SQL:** window from the first call, denied calls not counted, `Retry-After` in whole seconds, same accepted ranges.
+  The count is on disk because an idle object leaves memory in seconds. The object receives and is named by the HMAC only.
+- **Cleanup:** an alarm one minute after the window ends erases the storage, and with it the object.
+- **Client** (`src/lib/rate-limit-object.ts`): 1.5 s timeout, no retry (a late call may have been counted, and a once-only key
+  would answer "repeated"). A denied key is remembered in the isolate until its window ends.
+
+If the object fails or is slow:
+
+| Bucket | What happens | Why |
+|---|---|---|
+| Fail-closed (default, and any new bucket): authentication, codes, identity, payments, uploads, once-only and daily keys | 503, as when Postgres does not answer | the SQL counter starts at zero, so it would hand out the limit a second time |
+| Public reads in `SQL_FALLBACK_BUCKETS` | counted in SQL | at most twice the limit while the failure lasts; better than an empty search |
+| Fail-open (telemetry, per-account dashboard) | counted in SQL; open only if SQL fails too | stricter than opening at once |
+| Any, when the object says it is overloaded | 429, or 503 if fail-closed; never SQL | the flood on one key must not reach the database |
+| `LIMITES` not bound (local, or the limiter's deploy failed) | everything in SQL | SQL is then the only counter |
+
+**Turn on** (test first; production only at night):
+1. GitHub, *Settings* → *Environments* → `test` (or `production`) → *Environment variables*: `RATE_LIMIT_DO` = `on`.
+2. Run Cloudflare Compatibility for that branch (any deploy does it). The step "Rate limits: deploy the Durable Object Worker" must be
+   green without a warning, and each deploy must print `rate limits: contratacr-limites… bound`.
+3. Check: a repeated call over a limit answers 429, and `app_rate_limit_buckets` stops getting new rows.
+
+**Turn off:** delete the variable and deploy again. Faster in an emergency: Cloudflare → each of the three Workers → *Deployments* →
+the version before turning it on → *Rollback*. Counters start again from zero in both directions. The limiter's Worker may stay unused.
+
+**Cost** (Cloudflare prices read on 2026-12-23, Workers Paid): 1 million object requests, 400,000 GB-s and 50 million rows written are
+included each month for the whole account; then 0.15 USD per million requests and 1 USD per million rows. A call that opens a window costs up
+to 2 requests (the call and its alarm) and about 4 rows; the following ones, 1 and 1. Worst case, all calls isolated: 500,000 a month cost
+nothing extra, 5 million about 1.35 USD, 10 million about 2.85 USD. The live counter (`EN_VIVO`) uses the same allowance.
+
+**Tests:** `tests/ci/limites-do.test.mjs` (no network) and `tests/direct-chat/limites-do.test.mjs` (real Workers runtime, three Workers).
 
 ## Failure policy (store unavailable)
 

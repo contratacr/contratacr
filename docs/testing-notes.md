@@ -3867,3 +3867,7 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 
 - [ ] Teléfono, hoja de Filtros abierta (Restaurantes con "Pizza", y también Empleos, Promociones y Solicitudes): al tocar "Limpiar" los grupos que vuelven salen debajo de los que ya se ven, sin empujarlos; al cerrar y abrir la hoja vuelven a su orden de siempre. Prueba: `tests/e2e/grupos-de-filtros-quietos.spec.ts`.
 - [ ] Teléfono: un negocio abierto desde el asistente dice "Volver al asistente", también al recargar; el mismo negocio abierto después desde una búsqueda dice "Volver a resultados". Prueba: `tests/e2e/negocio-volver-al-asistente.spec.ts`.
+
+## Límites de uso fuera de la base (2026-12-23)
+- [ ] Solo con `RATE_LIMIT_DO=on` en test: buscar, entrar con correo, abrir "Mi panel" y "Mi negocio", y subir una foto funcionan igual que antes.
+- [ ] Repetir muchas veces seguidas "Olvidé mi contraseña" (más de 8 en un minuto) da "Demasiadas solicitudes. Espere un momento e intente de nuevo."; un minuto después vuelve a dejar.

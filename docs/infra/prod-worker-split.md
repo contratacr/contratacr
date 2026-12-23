@@ -206,3 +206,7 @@ Cuántas personas usan el sitio en este momento, en `/admin`. Apagado hasta pone
 - **Reinicio:** si Cloudflare reinicia el objeto, la pantalla dice desde qué hora cuenta y muestra "—" en vez de 0 hasta saberlo.
 - **Desde una terminal**, con el secreto de mantenimiento (de 20 caracteres o más), leído de un archivo para que no quede en el historial: `curl -s -H @archivo-con-la-cookie https://contratacr.com/api/admin/en-vivo`, donde el archivo tiene `Cookie: ccr_bypass=<secreto>`.
 - **Encender:** poner la variable y desplegar otra vez. **Apagar:** quitarla y desplegar; el Worker del contador queda sin uso y se puede borrar después.
+
+## Límites de uso en Durable Objects
+
+Apagado hasta poner la variable `RATE_LIMIT_DO=on` en el ambiente de GitHub. Un Worker aparte, `contratacr-limites` (`contratacr-limites-preview` en test), se publica antes que los otros tres y los tres se conectan a él con el binding `LIMITES`. Si ese paso falla, ninguno se conecta y los límites siguen en Postgres. Cómo encender, apagar y qué pasa si falla: `docs/pro/rate-limits.md`.

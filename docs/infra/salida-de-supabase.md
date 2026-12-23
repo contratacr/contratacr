@@ -46,7 +46,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | # | Paso | Tamaño | Cómo se regresa |
 |---|---|---|---|
 | 0 | Respaldo completo (`pg_dump` y archivos) y ensayo de restaurarlo | S | — |
-| 1 | Límites de uso a Durable Objects | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
+| 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
 | 2 | Terminar el directorio en D1, también sus escrituras | L | `DIRECTORY_D1_READ=0` |
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase | M | leer otra vez de Supabase; siguen los dos al día |
 | 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor) | M | revertir el commit; no se movieron datos |
@@ -68,4 +68,4 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 
 ## 6. Límites de Cloudflare que hay que confirmar antes
 
-D1: 10 GB por base en el plan pagado y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects, Queues, Analytics Engine y Hyperdrive no se verificaron para este documento.
+D1: 10 GB por base en el plan pagado y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Queues, Analytics Engine y Hyperdrive no se verificaron para este documento.
