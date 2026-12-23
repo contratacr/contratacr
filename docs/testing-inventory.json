@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1615,
-    "controls": 7138,
+    "files": 1616,
+    "controls": 7139,
     "pages": 163,
     "handlers": 482,
-    "components": 887,
+    "components": 888,
     "hooks": 34,
-    "specs": 738
+    "specs": 740
   },
   "dashboardTabs": [
     "pro_tools",
@@ -39461,10 +39461,18 @@
       "methods": [],
       "controls": [
         {
-          "line": 19,
+          "line": 25,
           "tag": "button",
           "label": "{en ? \"Back\" : \"Volver\"}",
-          "handler": "{() => volverAPantallaAnterior(() => router.push(fallback))}",
+          "handler": "{volver}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 31,
+          "tag": "button",
+          "label": "{en ? \"Back\" : \"Volver\"}",
+          "handler": "{volver}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -92361,6 +92369,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/ui/marco-estable.tsx",
+      "kind": "Componente",
+      "group": "UI compartida",
+      "route": null,
+      "exports": [
+        "MarcoEstable"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/interaction-surfaces.spec.ts",
+        "tests/e2e/calidad-general.spec.ts",
+        "tests/e2e/recent-visual-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/ui/menu-ficha.tsx",
       "kind": "Componente",
       "group": "UI compartida",
@@ -97405,6 +97435,15 @@
         {
           "line": 61,
           "title": "\"received quote download button produces a PDF too\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/filtro-tras-carga-lenta.spec.ts",
+      "cases": [
+        {
+          "line": 38,
+          "title": "`a filter keeps the same screen (${alNavegar}): ${caso}`"
         }
       ]
     },
@@ -106044,6 +106083,19 @@
         {
           "line": 18,
           "title": "isMobileProject(test.info())"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/publicar-marco-de-carga.spec.ts",
+      "cases": [
+        {
+          "line": 16,
+          "title": "`${ruta}: the loading frame has the form's card, title and bottom bar in their place`"
+        },
+        {
+          "line": 23,
+          "title": "!marco"
         }
       ]
     },
