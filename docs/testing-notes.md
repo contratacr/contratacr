@@ -3993,3 +3993,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente: "mi currículum" dicho dentro de la carta no cambia de documento; "mejor hágame el currículum" sí.
 - [ ] Asistente, peligro: enchufe con chispas, olor a gas o mascota grave muestran primero una frase de seguridad (solo se nombra el 9-1-1) y después electricistas o veterinarias (es y en).
 - [ ] Asistente, límite de 300 mensajes por día: dice que es el límite del día y que el chat queda mientras no se cierre la página. Al día siguiente sigue donde quedó.
+- [ ] Asistente en el navegador del teléfono: la caja de escribir queda abajo, sin franja vacía; en la app sigue sobre la barra.

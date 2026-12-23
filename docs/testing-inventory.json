@@ -95447,6 +95447,14 @@
         {
           "line": 722,
           "title": "!isMobileProject(testInfo)"
+        },
+        {
+          "line": 736,
+          "title": "\"phone browser: the message box sits at the bottom, without the app bar's empty strip\""
+        },
+        {
+          "line": 737,
+          "title": "!isMobileProject(testInfo)"
         }
       ]
     },

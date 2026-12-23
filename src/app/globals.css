@@ -2859,6 +2859,7 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 @media (max-width: 639px) {
  html body:has(.ccr-ventana-pagina .ccr-pie-ventana) .ccr-aviso-cookies { bottom: calc(5.0625rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); max-height: 70dvh; }
  html body:has([data-assistant-form]) .ccr-aviso-cookies { bottom: calc(10.3125rem + env(safe-area-inset-bottom, 0px)); max-height: 60dvh; }
+ html:not(.ccr-native-app) body:has([data-assistant-form]) .ccr-aviso-cookies { bottom: calc(4.8125rem + env(safe-area-inset-bottom, 0px)); }
  html body:has([data-publicar-pie]) .ccr-aviso-cookies { bottom: calc(5.8125rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); max-height: 70dvh; }
  html.ccr-native-app body:has([data-publicar-pie]) .ccr-aviso-cookies { bottom: calc(4.5625rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); }
 }
@@ -3289,4 +3290,8 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   html { scroll-behavior: auto !important; }
   /* La nieve no cae: con «reducir movimiento» no se muestra (nieve-navidena.tsx tampoco la crea). */
   .nieve-navidena { display: none !important; }
+}
+/* The assistant's message box leaves room for the app's bottom bar; a phone browser has no such bar and showed an empty strip. */
+@media (max-width: 1023px) {
+ html:not(.ccr-native-app) [data-assistant-form] { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
 }

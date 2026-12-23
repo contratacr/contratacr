@@ -732,3 +732,12 @@ test("the keyboard opening does not move the assistant's content", async ({ page
   expect(await page.evaluate(() => (window as unknown as { __movidas: number }).__movidas)).toBe(0);
   await expect(dialog.getByRole("textbox")).toBeInViewport();
 });
+
+test("phone browser: the message box sits at the bottom, without the app bar's empty strip", async ({ page }, testInfo) => {
+  test.skip(!isMobileProject(testInfo), "The strip was on phones only.");
+  await gotoOK(page, "/asistente");
+  const caja = page.locator("[data-assistant-form]");
+  await expect(caja).toBeVisible();
+  expect(await caja.evaluate((el) => innerHeight - el.querySelector("textarea")!.getBoundingClientRect().bottom)).toBeLessThan(40);
+  expect(await page.locator("html").evaluate((html) => { html.classList.add("ccr-native-app"); return parseFloat(getComputedStyle(document.querySelector("[data-assistant-form]")!).paddingBottom); }), "the app keeps the room for its bar").toBeGreaterThan(90);
+});
