@@ -4,7 +4,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
-import {SECTION_LAST_GOOD} from './read-deadline';
+import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import {PROVINCES} from '@/lib/data/cr-geography';
 import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
@@ -61,12 +61,12 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  // location (lat/lng in the URL) or in a map area (bbox, which sets the same centre) is not shared: straight to the database.
  const db=createAdminClient({directory:true}),near=parsed.lat!=null;
  // A whole section is the most expensive read of the database (2026-12-22: 12 s and out of memory with 30 380 places), and
- // places change slowly: half an hour. What depends on the clock or on today's offers keeps the short time.
+ // places change slowly: three hours. What depends on the clock or on today's offers keeps the short time.
  const live=!!(values.openNow||values.offers);
  const old=lastGoodOptions(values,parsed.cursor!=null,opts);
  const [search,facets]=await Promise.all([
-  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:live?60:1_800,...old}),
-  opts?.noFacets?{data:null,error:null}:near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:live?120:1_800,...old}),
+  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:live?60:SECTION_FRESH_SECONDS,...old}),
+  opts?.noFacets?{data:null,error:null}:near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:live?120:SECTION_FRESH_SECONDS,...old}),
  ]);
  const stale=((search as {ageSeconds?:number}).ageSeconds??0)>600;
  if(search.error){

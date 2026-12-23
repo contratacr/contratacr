@@ -154,7 +154,7 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
   if(good&&await alive(cache,key,good.storedAt)){
    // Kept here with its own age, so the next visitors of this data center do not read it again.
    try{await store(cache,key,good.data,good.storedAt);}catch{/* the answer is still good */}
-   refreshInBackground(source,cache,key,name,args,opts);
+   if(good.ageSeconds>=opts.freshSeconds)refreshInBackground(source,cache,key,name,args,opts);
    return {data:good.data as T,error:null,cache:'STALE',ageSeconds:good.ageSeconds};
   }
  }
