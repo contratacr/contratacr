@@ -3983,3 +3983,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, currículum y carta: varios datos en un mensaje, "1 año y medio" se conserva igual, corregir a medio camino, no repite una pregunta ya contestada con otra cosa y "enséñeme cómo va" muestra el resumen.
 - [ ] Asistente, primera frase sin nombrar el oficio ("mi perro no quiere comer"): busca una categoría que sirve de verdad o dice que no la tiene. "Me falta gente en la pizzería" abre la vacante y "tengo que pasarle un precio a una señora" abre la cotización.
 - [ ] Asistente, preguntas sobre todos los de la lista ("¿aceptan tarjeta?"): dice que los perfiles no lo indican, sin anotarlo como detalle.
+- [ ] Currículum y Carta: solo la primera vez de la sesión se ve la carga; al volver a entrar la lista sale de una vez y no cambia de alto.
