@@ -10,4 +10,5 @@ test("cerca de mí: el punto se vuelve cantón y fuera del país no hay lugar", 
   for (const t of ["Ferreterías cerca de mí", "plomero por aquí", "vets near me"]) assert.ok(pideCercania(t));
   assert.ok(!pideCercania("plomero cerca de Heredia"));
   assert.ok(preguntaPorZona(["San José", "Alajuela", "Heredia", "Limón"]));
+  assert.ok(preguntaPorZona(["San José", "Alajuela", "Heredia", "Limón"].map((p) => ({ label: p, text: p }))));
 });
