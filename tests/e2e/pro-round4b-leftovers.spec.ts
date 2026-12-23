@@ -129,7 +129,8 @@ test('Round 4B leftovers: ?tab=jobs survives a professional record that arrives 
  const f:Owner=await ownerFixture(page.context(),id);
  try{
   const errors=collectPageErrors(page);let emptied=0;
-  await page.route('**/rest/v1/professionals?*',async route=>{const url=new URL(route.request().url());if(route.request().method()==='GET'&&emptied===0&&url.searchParams.get('profile_id')===`eq.${f.owner.id}`&&url.searchParams.get('select')==='*'){emptied++;return route.fulfill({status:200,contentType:'application/json',body:'[]'});}return route.continue();});
+  // The account's own record is read with get_my_professional (migration 780). An empty answer is PostgREST's «0 rows».
+  await page.route('**/rest/v1/rpc/get_my_professional*',async route=>{if(emptied===0){emptied++;return route.fulfill({status:406,contentType:'application/json',body:JSON.stringify({code:'PGRST116',details:'The result contains 0 rows',hint:null,message:'Cannot coerce the result to a single JSON object'})});}return route.continue();});
   const urls:string[]=[];page.on('framenavigated',frame=>{if(frame===page.mainFrame())urls.push(frame.url());});
   await gotoOK(page,'/es/dashboard/profesional?tab=jobs');
   const title=page.getByRole('banner').getByRole('paragraph').filter({hasText:/^Empleos$/}).or(page.getByRole('heading',{name:'Empleos',exact:true})).filter({visible:true});

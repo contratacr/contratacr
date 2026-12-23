@@ -1,4 +1,5 @@
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
+import { CATEGORY_TREE } from "@/lib/directory/category-tree";
 import { test, expect } from "playwright/test";
 import { expectNoHorizontalOverflow, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
 
@@ -7,6 +8,9 @@ import { expectNoHorizontalOverflow, gotoOK, isMobileProject, waitForInteractive
 // hubs answer 404 and the navbar keeps the classic "Explorar" menu (covered by public-smoke).
 // Owner 2026-12-07: every directory section that is on is a category of /servicios whether or not it has places yet, so
 // nothing is seeded here: the local stack has no OSM data and the place categories must still be offered.
+
+// A heading with nothing under it is not offered (testing-notes 2026-12-21: «no salen en los menús hasta que tengan negocios»).
+const HEADINGS = CATEGORY_TREE.filter((heading) => heading.children.length > 0).length;
 
 for (const language of ["es", "en"] as const) {
   const prefix = language === "en" ? "/en" : "";
@@ -24,16 +28,18 @@ for (const language of ["es", "en"] as const) {
 }
 
 // Phones (owner 2026-12-07): /servicios is production's list of group rows (icon, name, chevron), never photo tiles.
-test("phone /servicios: rows like production; the 21 headings, businesses inside them, one tap to their results (owner 2026-12-22)", async ({ page }, testInfo) => {
+test("phone /servicios: rows like production; every heading with categories, businesses inside them, one tap to their results (owner 2026-12-22)", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "Phone layout only");
   await gotoOK(page, "/servicios");
   await waitForInteractivePage(page);
   await expect(page.locator("[data-services-tiles], [data-group-service-tiles], [data-place-tiles]")).toHaveCount(0);
   const headings = page.getByTestId("services-mobile-group-option");
-  await expect(headings).toHaveCount(18);
+  await expect(headings).toHaveCount(HEADINGS);
   await expect(headings.first()).toContainText("Restaurantes");
-  await headings.filter({ hasText: /^Comida/ }).click();
-  for (const s of ["supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
+  // «Comida» is called by its main category (2026-12-22); that category is its «Ver todo», not a row with the same name.
+  await headings.filter({ hasText: /^Supermercados/ }).click();
+  await expect(page.locator('main a[href$="/supermercados"], [data-group-see-all]').filter({ visible: true }).first()).toHaveAttribute("href", /\/supermercados$/);
+  for (const s of ["pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
   // The home keeps its photo tabs (owner 2026-12-22): one per heading that has four photos, in the same order.
   await gotoOK(page, "/");
   const tabs = page.locator('.ccr-home-services-section [role="tab"]');
@@ -71,7 +77,9 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   await expect(page.locator("[data-place-tiles]")).toHaveCount(0);
   // One tree (owner 2026-12-22): the businesses are inside their heading.
   await page.getByTestId("services-group-option").filter({ hasText: /^Restaurantes/ }).click();
-  await expect(page.locator("a[data-group-service-row][href$=\"/restaurantes\"]").filter({ visible: true }).first()).toBeVisible();
+  // The heading's own category is «Ver todo», not a row with the same name again (ec026342b); the kinds of food are its rows.
+  await expect(page.locator("[data-group-see-all-desktop]").filter({ visible: true })).toHaveAttribute("href", "/restaurantes");
+  await expect(page.locator('a[data-group-service-row][href*="/restaurantes?cuisine="]').filter({ visible: true }).first()).toBeVisible();
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);
@@ -100,7 +108,7 @@ test("Categorías ▾ mega-menu (desktop): every group of the tree, categories w
   }).toPass({ timeout: 20_000 });
   const menu = page.locator("[data-mega-menu]");
   await expect(menu.locator("[data-mega-group]").first()).toBeVisible();
-  expect(await menu.locator("[data-mega-group]").count()).toBe(21);
+  expect(await menu.locator("[data-mega-group]").count()).toBe(HEADINGS);
   await menu.locator('[data-mega-group="restaurantes"]').hover();
   await expect(menu.locator('a[href="/restaurantes"]')).toBeVisible();
   await expect(menu.locator("[data-mega-all]")).toHaveAttribute("href", "/servicios");
