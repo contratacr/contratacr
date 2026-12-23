@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Origen no autorizado" }, { status: 403, headers });
   }
   const parsed = reviewSchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Indica un caso y un motivo de al menos 15 caracteres." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Indique un caso y un motivo de al menos 15 caracteres." }, { status: 400, headers });
   const db = await createClient();
   const { data, error } = await db.rpc("admin_chat_review", {
     p_conversation: parsed.data.conversation, p_ticket: parsed.data.ticket,

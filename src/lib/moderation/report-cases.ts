@@ -4,6 +4,15 @@
 export type ReportPriority = "normal" | "high" | "urgent";
 export type ReportStatus = "open" | "resolved";
 
+/** La reseña reportada, para decidir sin salir del caso. null = ya no existe. */
+export type ReportedReview = {
+  rating: number;
+  comment: string | null;
+  hidden: boolean;
+  professional_name: string | null;
+  professional_slug: string | null;
+};
+
 export type AdminReport = {
   id: string;
   subject_name: string;
@@ -26,7 +35,17 @@ export type AdminReport = {
   decision_reason?: string | null;
   appeal_reason?: string | null;
   appealed_at?: string | null;
+  /** Solo en reportes de reseñas; sin el campo = no se pudo leer. */
+  review?: ReportedReview | null;
 };
+
+/** Lo que cambió un PATCH del caso, para no seguir mostrando el estado anterior. */
+export type CaseChange = { status?: ReportStatus; priority?: ReportPriority };
+
+export function applyCaseChange(c: ReportCase, change: CaseChange): ReportCase {
+  const apply = (r: AdminReport): AdminReport => ({ ...r, ...change });
+  return { ...c, ...change, primary: apply(c.primary), reports: c.reports.map(apply) };
+}
 
 export type ReportCase = {
   /** Id del reporte más antiguo del grupo: identifica el caso en la cola. */

@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const limited = await enforceRateLimit(req,"admin-moderation",30,60000); if(limited) return limited;
   if(req.headers.get("origin") !== new URL(req.url).origin) return NextResponse.json({error:"Origen inválido"},{status:403,headers});
   const parsed = action.safeParse(await req.json().catch(()=>null));
-  if(!parsed.success) return NextResponse.json({error:"Indica contenido, acción y motivo (5–1000 caracteres)."},{status:400,headers});
+  if(!parsed.success) return NextResponse.json({error:"Indique contenido, acción y motivo (5–1000 caracteres)."},{status:400,headers});
   const p=parsed.data;
   const {data,error}=await access.db.rpc("moderate_content",{p_kind:p.kind,p_id:p.id,p_action:p.action,p_reason:p.reason,p_report:p.report,p_days:p.days});
   if(error) return NextResponse.json({error:"No se pudo guardar la decisión y su auditoría. Revise el contenido y los permisos."},{status:409,headers});

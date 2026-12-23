@@ -64,6 +64,19 @@ function fmt(d: string) {
 
 type Counts = { open: number; in_progress: number; awaiting: number };
 
+// Los motivos del formulario de soporte se guardan con su clave (support-form); aquí se leen igual que los eligió la persona.
+const TOPIC_LABEL: Record<string, string> = {
+  verification_appeal: "Apelación de verificación",
+  verification_documents: "Documentos de verificación",
+  service_suggestion: "Aclaración de servicio",
+  subject0: "Problema técnico en la plataforma",
+  subject1: "Cuenta, inicio de sesión o datos",
+  subject2: "Reportar usuario o contenido",
+  subject3: "Perfil o verificación profesional",
+  subject4: "Solicitudes, empleos o promociones",
+  subject5: "Otro",
+};
+
 export function AdminSupport() {
   const [status, setStatus] = useState<string>("open");
   const [items, setItems] = useState<Ticket[]>([]);
@@ -136,7 +149,7 @@ export function AdminSupport() {
   const [cierreError, setCierreError] = useState("");
 
   async function removeTicket() {
-    if (!openId || !window.confirm("Esta eliminación es permanente: el caso y todos sus mensajes desaparecen. ¿Deseas continuar?")) return;
+    if (!openId || !window.confirm("Esta eliminación es permanente: el caso y todos sus mensajes desaparecen. ¿Desea continuar?")) return;
     const res = await fetch(`/api/admin/support?id=${encodeURIComponent(openId)}`, { method: "DELETE" });
     if (!res.ok) {
       void showMessage({ title: "No se pudo eliminar el caso", description: "Inténtelo de nuevo en unos segundos.", tone: "danger" });
@@ -200,7 +213,7 @@ export function AdminSupport() {
                   <p className="font-semibold text-[#162543]">{ticket.subject}</p>
                 </div>
                 <p className="text-xs text-[#68778d]">
-                  {formatFullPersonName(ticket.name) || "Sin nombre"} · {ticket.email}{ticket.topic ? ` · ${{ verification_appeal: "Apelación de verificación", verification_documents: "Documentos de verificación", service_suggestion: "Aclaración de servicio" }[ticket.topic] ?? ticket.topic}` : ""}
+                  {formatFullPersonName(ticket.name) || "Sin nombre"} · {ticket.email}{ticket.topic ? ` · ${TOPIC_LABEL[ticket.topic] ?? ticket.topic}` : ""}
                   <span className={`ml-1.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${ticket.user_id ? "bg-[#dbeafe] text-[#1d4ed8]" : "bg-gray-100 text-gray-500"}`}>
                     {ticket.user_id ? "Registrado" : "Invitado"}
                   </span>
@@ -318,7 +331,7 @@ export function AdminSupport() {
       {/* Find any user (by name/cédula/correo) and jump to their full profile —
           handy while triaging a ticket. The section + filters below are unchanged. */}
       <div className="mb-4 max-w-md">
-        <AdminUserSearch placeholder="Buscar usuario por nombre, cédula o correo" />
+        <AdminUserSearch />
       </div>
 
       <AdminFilterTabs

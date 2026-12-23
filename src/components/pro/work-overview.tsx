@@ -8,6 +8,7 @@ import {proCount} from '@/lib/pro/plural';
 import {workOverviewSchemas,type WorkOverview as Part,type WorkOverviewPart} from '@/lib/pro/work-overview';
 import {useProSearchParams} from './use-pro-search-params';
 import {defaultOverviewLayout,type OverviewLayout,type OverviewWidget} from '@/lib/pro/round8';
+import {FlowSteps} from './field-flow';
 import {OverviewLayoutBar} from './overview-layout';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
@@ -137,4 +138,10 @@ export function WorkQuoteNextStep({workId,fallback}:{workId:string;fallback:stri
  if(facts.estimateAwaitingContinue)return <>{t('El cliente aceptó la cotización: continúela en este proyecto.','The customer accepted the quote: continue it into this job.')}</>;
  if((open.data?.quotesWaiting??0)>0)return <>{t('Cotización compartida: espere la respuesta del cliente. Mientras tanto puede preparar el contrato o planificar las fechas.','Quote shared: wait for the customer\'s answer. Meanwhile you can prepare the contract or plan the dates.')}</>;
  return <>{fallback}</>;
+}
+
+/** The job's progress line: «Cotización» gets its check only when the customer accepted one. Until then a job without dates is still at that step. */
+export function WorkFlowSteps({workId,started}:{workId:string;started:boolean}){
+ const accepted=useFacts(workId).facts?.estimateAccepted===true;
+ return accepted?<FlowSteps step="job"/>:started?<FlowSteps step="job" pending={['quote']}/>:<FlowSteps step="quote"/>;
 }

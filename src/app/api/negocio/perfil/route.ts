@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext,businessPlaces} from '@/lib/directory/business-access';
+import {overlappingWeekday} from '@/lib/directory/hours-overlap';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Launch without Pro (2026-11-18): public contact data and opening hours of a claimed place, edited by its owner or
@@ -65,6 +66,7 @@ export async function POST(req:Request){
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const body=ownerPlaceSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
+ if(body.data.action==='hours'&&overlappingWeekday(body.data.hours)!==null)return dirFail(400,'hours_overlap','Hay franjas del mismo día que se enciman.');
  const r=await db.rpc('dir_owner_place_update',{p_actor:actor,p_member:null,p_input:JSON.parse(JSON.stringify(body.data))});
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

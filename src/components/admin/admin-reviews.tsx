@@ -97,7 +97,7 @@ export function AdminReviews() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#64748b]">Moderación</p>
             <h1 className="mt-1 text-2xl font-bold text-[#0f172a]">Reseñas</h1>
             <p className="mt-1 text-sm text-[#64748b]">
-              Revisa reseñas nuevas, reseñas directas del perfil y contenido que puede requerir atención.
+              Revise reseñas nuevas, reseñas directas del perfil y contenido que puede requerir atención.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
@@ -129,8 +129,9 @@ export function AdminReviews() {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar por cliente, profesional o comentario"
-            className="h-full flex-1 bg-transparent text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
+            aria-label="Buscar por cliente, profesional o comentario"
+            placeholder="Cliente, profesional o comentario"
+            className="h-full min-w-0 flex-1 bg-transparent text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2" aria-label="Filtrar reseñas">

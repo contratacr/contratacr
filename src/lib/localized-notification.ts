@@ -1,3 +1,4 @@
+import { endSentence } from "@/lib/text/sentence";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 import { textoCompletarPerfil, type FaltaDelPerfil } from "@/lib/notifications/completar-perfil-texto";
 import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appointment-notification';
@@ -35,6 +36,7 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   // Los dos de bienvenida (5-oct-2026): mismo texto para todos, en su idioma.
   "invita_proyecto",
   "completa_perfil",
+  "resena_google",
   // Empujones al profesional (9-oct-2026).
   "pide_resenas",
   "agrega_precio",
@@ -85,6 +87,7 @@ const TITLES: Record<string, Record<NotificationLocale, string>> = {
   invita_proyecto: { es: "¿Necesita a alguien?", en: "Need someone?" },
   completa_perfil: { es: "Complete su perfil", en: "Complete your profile" },
   pide_resenas: { es: "Pida sus primeras reseñas", en: "Ask for your first reviews" },
+  resena_google: { es: "¿Nos deja una reseña?", en: "Would you leave us a review?" },
   agrega_precio: { es: "Agregue un precio de referencia", en: "Add a reference price" },
 };
 
@@ -153,6 +156,17 @@ function appendReason(message: string, reason: string, locale: NotificationLocal
   return `${message} ${locale === "en" ? "Reason" : "Motivo"}: ${reason}`;
 }
 
+/** Día y hora de la reserva tal como la eligió el cliente (hora de Costa Rica): "23 de diciembre, 7:00 p. m.". */
+function reservationWhen(day: string, time: string, locale: NotificationLocale) {
+  const hour = /^\d{2}:\d{2}/.exec(time)?.[0];
+  const en = locale === "en";
+  const date = new Date(`${day}T${hour ?? "12:00"}:00Z`);
+  if (!day || Number.isNaN(date.getTime())) return [day, time].filter(Boolean).join(" ");
+  return new Intl.DateTimeFormat(en ? "en-US" : "es-CR", {
+    day: "numeric", month: "long", ...(hour ? { hour: "numeric", minute: "2-digit", hour12: true } as const : {}), timeZone: "UTC",
+  }).format(date);
+}
+
 function localizedTitle(type: string, locale: NotificationLocale, fallback: string) {
   return TITLES[type]?.[locale] ?? normalizeLegacyNotificationText(fallback);
 }
@@ -183,6 +197,12 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return { title, message: en
       ? "Post what you need and professionals contact you on WhatsApp."
       : "Publique lo que necesita y los profesionales le contactan por WhatsApp." };
+  }
+  if (notification.type === "resena_google") {
+    // La base guarda el texto en español (invitacion-resena-google.ts).
+    return { title, message: en
+      ? "A Google review helps more people find ContrataCR. It takes less than a minute."
+      : "Una reseña en Google ayuda a que más personas encuentren ContrataCR. Tarda menos de un minuto." };
   }
   if (notification.type === "pide_resenas") {
     return { title, message: en
@@ -386,9 +406,10 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     if (notification.type === "dir_review_replied") return { title, message: en ? `"${place}" replied to your review.` : `"${place}" respondió su reseña.` };
     if (notification.type === "dir_reservation_received") {
       const party = typeof data?.party_size === "number" ? data.party_size : null;
-      const when = [stringData(data, "day"), stringData(data, "time")].filter(Boolean).join(" ");
-      if (data?.waitlist === true) return { title: en ? "New person on the waitlist" : "Nueva persona en la lista de espera", message: en ? `"${place}": party of ${party ?? ""} on the waitlist.` : `"${place}": ${party ?? ""} personas en la lista de espera.` };
-      return { title: en ? "New table reservation" : "Nueva reserva de mesa", message: en ? `"${place}": reservation for ${party ?? ""}${when ? ` on ${when}` : ""}.` : `"${place}": reserva para ${party ?? ""} personas${when ? ` el ${when}` : ""}.` };
+      const people = en ? "" : party === 1 ? "1 persona" : `${party ?? ""} personas`;
+      const when = reservationWhen(stringData(data, "day"), stringData(data, "time"), language);
+      if (data?.waitlist === true) return { title: en ? "New person on the waitlist" : "Nueva persona en la lista de espera", message: en ? `"${place}": party of ${party ?? ""} on the waitlist.` : `"${place}": ${people} en la lista de espera.` };
+      return { title: en ? "New table reservation" : "Nueva reserva de mesa", message: endSentence(en ? `"${place}": reservation for ${party ?? ""}${when ? ` on ${when}` : ""}` : `"${place}": reserva para ${people}${when ? ` el ${when}` : ""}`) };
     }
     if (notification.type === "dir_quote_received") return { title, message: en ? `"${place}" received a quote request.` : `"${place}" recibió una solicitud de cotización.` };
     const toBusiness = stringData(data, "audience") === "business";

@@ -90,8 +90,8 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
       {/* Hasta 1023px: la forma del teléfono (una columna). De 1024px en
           adelante: tarjeta de cabecera a lo ancho, columna de navegación de
           260px y la tarjeta de contenido. */}
-      <div className="mx-auto w-full max-w-xl space-y-6 px-4 pt-16 lg:max-w-7xl lg:space-y-4 lg:px-8 lg:pt-8">
-        <div className="rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:max-w-[71.5rem] lg:p-5">
+      <div className="mx-auto w-full max-w-xl space-y-6 px-4 pt-16 lg:max-w-[75.5rem] lg:space-y-4 lg:px-8 lg:pt-8">
+        <div className="rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:p-5">
           <div className="flex items-center gap-3">
             <Hueso className="h-[72px] w-[72px] shrink-0 rounded-full" />
             <div className="min-w-0 flex-1 space-y-2.5">

@@ -120,10 +120,10 @@ export function AdminOverview({ adminName, data, activity = [], directory = fals
       {/* Greeting */}
       <div>
         <h1 className="text-2xl font-bold text-[#0f172a]">Resumen</h1>
-        <p className="mt-0.5 text-sm text-[#64748b]">Buenos días, {firstName}. Esto es lo que pasó en ContrataCR.</p>
+        <p className="mt-0.5 text-sm text-[#64748b]">Hola, {firstName}. Esto es lo que pasó en ContrataCR.</p>
       </div>
 
-      <AdminUserSearch size="lg" placeholder="Buscar profesional, cliente, correo o identificación" />
+      <AdminUserSearch size="lg" />
 
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

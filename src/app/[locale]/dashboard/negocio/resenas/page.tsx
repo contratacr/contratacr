@@ -46,8 +46,8 @@ export default async function BusinessReviewsRoute({params,searchParams}:{params
     <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold">{r.author_name_snapshot??t('Cliente','Customer')} · <span aria-label={t(`${r.rating} de 5`,`${r.rating} out of 5`)}>{r.rating} ★</span></span><span className="text-xs text-[#68778d]">{fmt(r.created_at)}</span></p>
     <p className="mt-1 whitespace-pre-line text-[15px] text-[#334155] [overflow-wrap:anywhere]">{r.comment}</p>
     {r.owner_reply&&<p className="mt-2 rounded-xl bg-[#F7FAFC] p-3 text-sm text-[#334155]"><span className="font-semibold">{t('Su respuesta: ','Your reply: ')}</span>{r.owner_reply}</p>}
-    {!r.owner_reply&&<p className="mt-2 text-xs font-semibold text-[#b45309]">{t('Sin responder','Unanswered')}</p>}
-    {target&&<OwnerReplyEditor target={target} locale={locale}/>}
+    {!r.owner_reply&&(!target||target.own)&&<p className="mt-2 text-xs font-semibold text-[#b45309]">{t('Sin responder','Unanswered')}</p>}
+    {target&&<OwnerReplyEditor target={target} locale={locale} showUnanswered={!r.owner_reply}/>}
     {r.author_id&&r.author_id!==user.id&&<ReviewerMessage reviewId={r.id} locale={locale} messagesHref={`${prefix}/dashboard/negocio/mensajes?lugar=${encodeURIComponent(place.slug)}`}/>}
    </li>;})}</ul>
   </>}

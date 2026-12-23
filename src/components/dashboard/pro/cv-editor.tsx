@@ -179,7 +179,7 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
         {busy && <p role="status" className="mt-2 text-xs text-[#68778d]">{english ? 'Reading CV…' : 'Leyendo CV…'}</p>}
       </div>
       <div className="mt-4 border-t border-[#c9e7f2] pt-4">
-        <p className="text-sm font-semibold text-[#162543]">{english ? 'Applying for a job?' : '¿Vas a postular a un empleo?'}</p>
+        <p className="text-sm font-semibold text-[#162543]">{english ? 'Applying for a job?' : '¿Va a postular a un empleo?'}</p>
         <p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'Create a version that passes screening filters, with a cover letter, from this information.' : 'Cree una versión que pase los filtros automáticos, con carta de presentación, a partir de estos datos.'}</p>
         <Link href="/dashboard/profesional?tab=cv" className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-bold text-[#0089bb]">{english ? 'Create a version to apply' : 'Crear versión para postular'}<ArrowRight size={16}/></Link>
       </div>

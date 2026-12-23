@@ -15,7 +15,7 @@ import { cacheNotifications, readCachedNotifications, uniqueNotifications } from
 import { NotificationBadge } from "@/components/notifications/notification-source-icon";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
-import { pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
+import { NOTIFICATION_BELL_EVENT, pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
 import { avisosRecordados, avisosRecordadosEn, recordarAvisos } from "@/hooks/use-avisos-por-ver";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -71,6 +71,12 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   // la página —viejo— medio segundo, hasta hablar con el servidor).
   const [unreadTotal, setUnreadTotal] = useState<number | null>(() => (avisosDeEstaCarga(user?.id) ? avisosRecordados(user?.id) : null));
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const avisar = (open: boolean) => window.dispatchEvent(new CustomEvent(NOTIFICATION_BELL_EVENT, { detail: { open } }));
+    avisar(true);
+    return () => avisar(false);
+  }, [menuOpen]);
   const portalHost = typeof document === "undefined" ? null : document.body;
   const [posicionPanel, setPosicionPanel] = useState<{ top: number; right: number } | null>(null);
   const nativeApp = useNativeApp();

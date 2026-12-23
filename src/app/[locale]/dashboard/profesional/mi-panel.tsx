@@ -2223,21 +2223,17 @@ export default function DashboardPage() {
         mobileFullScreenTab && "bg-white lg:bg-white",
       )}>
         <div className={cn(
-          "dashboard-panel-content mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8",
+          "dashboard-panel-content mx-auto max-w-7xl lg:max-w-[75.5rem] px-4 pb-6 pt-6 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8",
           mobileSectionOpen && "px-0 pt-0 sm:px-0 lg:px-8 lg:pt-8",
-          mobileFullScreenTab && "max-w-none px-0 pb-0 pt-0 sm:px-0 lg:max-w-7xl lg:px-8 lg:pb-8 lg:pt-8",
+          mobileFullScreenTab && "max-w-none px-0 pb-0 pt-0 sm:px-0 lg:max-w-[75.5rem] lg:px-8 lg:pb-8 lg:pt-8",
         )}>
           {/* Header card - identity and status grouped in one surface on desktop.
-              Its right edge must land where the row below ends. When the content
-              column is capped at 54rem, that row measures 260px (nav) + 1.25rem
-              (gap-5) + 54rem = 71.5rem; on chat/home nothing caps it, so the card
-              keeps the full width. */}
+              Its right edge must land where the row below ends: 260px (nav) +
+              1.25rem (gap-5) + 54rem (content) = 71.5rem. The container above is
+              exactly that plus its lg:px-8 (75.5rem), so card and row fill it and
+              the whole panel stays centered; PanelSkeleton uses the same width. */}
           <div data-dashboard-identity-card className={cn(
             "mx-auto mb-6 w-full",
-            "max-w-[79.5rem]",
-            // Topada al ancho de la fila Y pegada a su izquierda: centrada,
-            // el sobrante del contenedor la corría 36px a la derecha del nav.
-            activeTab !== "chat" && activeTab !== "home" && "lg:ml-0 lg:mr-auto lg:max-w-[71.5rem]",
             mobileSectionOpen ? "hidden lg:block" : "block",
           )}>
             <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm sm:px-6 sm:py-5">

@@ -1,7 +1,7 @@
 "use client";
 
 import { withBar } from "@/components/layout/tap-feedback";
-import { suscribirseAAvisos } from "@/lib/notifications-live";
+import { NOTIFICATION_BELL_EVENT, suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, X } from "lucide-react";
@@ -39,6 +39,11 @@ const RESUMEN_SESION_KEY = "ccr:push-summary-session:v1";
 // que ve al abrir y trae una acción, así que dura más.
 const TOAST_VIVO_MS = 8_000;
 const RESUMEN_ENTRADA_MS = 12_000;
+// En el teléfono la tarjeta ocupa todo el ancho, encima de los primeros botones
+// de la pantalla: dura menos y se quita apenas la persona toca o desliza fuera.
+const EN_TELEFONO = "(max-width: 639px)";
+const AVISO_EN_TELEFONO_MS = 5_000;
+const duracionDelAviso = (ms: number) => (window.matchMedia(EN_TELEFONO).matches ? Math.min(ms, AVISO_EN_TELEFONO_MS) : ms);
 // Pantallas donde un aviso flotante sobra: en las de acceso la sesión todavía
 // se está resolviendo y la tarjeta alcanzaba a pintarse un instante antes de
 // que la app saltara al panel; en el centro de notificaciones ya está todo.
@@ -52,6 +57,8 @@ function pantallaSinAvisos(pathname: string | null) {
     || ruta.startsWith("/reset-password")
     || ruta.startsWith("/olvide-contrasena")
     || ruta.startsWith("/notificaciones")
+    // Publicar una solicitud es un formulario de pantalla completa.
+    || ruta.startsWith("/publicar-solicitud")
     // Estando DENTRO de Mensajes, un aviso flotante de "nuevo mensaje" tapa el
     // mensaje que acaba de llegar en la pantalla: la conversación ya lo muestra.
     || ruta.startsWith("/mensajes");
@@ -87,6 +94,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
   const tControl = useTranslations("uiControls");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [postLoginUnreadCount, setPostLoginUnreadCount] = useState<number | null>(null);
+  const [campanaAbierta, setCampanaAbierta] = useState(false);
   const lastSeenIdRef = useRef<string | null>(null);
   const initializedRef = useRef(false);
   const cooldownUntilRef = useRef(0);
@@ -297,7 +305,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), TOAST_VIVO_MS);
+    const id = window.setTimeout(() => setToast(null), duracionDelAviso(TOAST_VIVO_MS));
     return () => window.clearTimeout(id);
   }, [toast]);
 
@@ -311,9 +319,36 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
 
   useEffect(() => {
     if (postLoginUnreadCount === null) return;
-    const id = window.setTimeout(cerrarResumen, RESUMEN_ENTRADA_MS);
+    const id = window.setTimeout(cerrarResumen, duracionDelAviso(RESUMEN_ENTRADA_MS));
     return () => window.clearTimeout(id);
   }, [postLoginUnreadCount, cerrarResumen]);
+
+  const cerrarAviso = useCallback(() => {
+    if (toast) setToast(null);
+    if (postLoginUnreadCount !== null) cerrarResumen();
+  }, [toast, postLoginUnreadCount, cerrarResumen]);
+
+  // La campana abierta ya muestra la lista: el aviso no se pone encima.
+  useEffect(() => {
+    const alCambiarCampana = (event: Event) => {
+      const abierta = (event as CustomEvent<{ open: boolean }>).detail?.open === true;
+      setCampanaAbierta(abierta);
+      if (abierta) cerrarAviso();
+    };
+    window.addEventListener(NOTIFICATION_BELL_EVENT, alCambiarCampana);
+    return () => window.removeEventListener(NOTIFICATION_BELL_EVENT, alCambiarCampana);
+  }, [cerrarAviso]);
+
+  const hayAviso = toast !== null || postLoginUnreadCount !== null;
+  useEffect(() => {
+    if (!hayAviso || !window.matchMedia(EN_TELEFONO).matches) return;
+    const alTocarFuera = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest("[data-notification-toast]")) return;
+      cerrarAviso();
+    };
+    document.addEventListener("pointerdown", alTocarFuera, true);
+    return () => document.removeEventListener("pointerdown", alTocarFuera, true);
+  }, [hayAviso, cerrarAviso]);
 
   useEffect(() => {
     return () => {
@@ -333,15 +368,18 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
     if (user && toast) prefetchDashboardDataForNotification(user.id, toast.latest.type);
   }, [router, toast, toastTargetHref, user]);
 
+  if (campanaAbierta) return null;
   if (postLoginUnreadCount !== null) {
     const unreadCount = postLoginUnreadCount;
-    const title = locale === "en" ? `${unreadCount} new notifications` : `${unreadCount} notificaciones nuevas`;
+    const title = locale === "en"
+      ? `${unreadCount} new ${unreadCount === 1 ? "notification" : "notifications"}`
+      : unreadCount === 1 ? "1 notificación nueva" : `${unreadCount} notificaciones nuevas`;
     const postLoginMessage = locale === "en"
       ? `While you were away, ${unreadCount === 1 ? "1 notification arrived" : `${unreadCount} notifications arrived`}.`
       : `Mientras no estaba en la app ${unreadCount === 1 ? "llegó 1 notificación" : `llegaron ${unreadCount} notificaciones`}.`;
     const targetHref = notificationsCenterHref(locale);
     return (
-      <div className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
+      <div data-notification-toast className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
         <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
           <button type="button" onClick={() => {
             cerrarResumen();
@@ -405,7 +443,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
   }
 
   return (
-    <div className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
+    <div data-notification-toast className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
       <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
         <button type="button" onClick={openToast} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
           <NotificationBadge type={latest.type} />

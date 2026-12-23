@@ -219,7 +219,7 @@ export function AdminCase({ providerId }: { providerId: string }) {
               </div>
             )}
             <p className="text-[11px] text-[#68778d] mt-3">
-              Hacienda permite cotejar número, tipo y nombre. No prueba quién usa la cuenta ni la representación de una empresa. Revisa los documentos de identidad y autorización; las fotos de trabajos no son criterio de verificación.
+              Hacienda permite cotejar número, tipo y nombre. No prueba quién usa la cuenta ni la representación de una empresa. Revise los documentos de identidad y autorización; las fotos de trabajos no son criterio de verificación.
             </p>
           </div>
 

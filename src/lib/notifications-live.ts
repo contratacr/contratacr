@@ -3,6 +3,9 @@
 import { createClient } from "@/lib/supabase/client";
 import { prepararTiempoReal } from "@/lib/supabase/realtime-auth";
 
+/** La campana avisa cuando abre o cierra su lista, para que el aviso flotante no quede encima. */
+export const NOTIFICATION_BELL_EVENT = "contratacr:notification-bell";
+
 export type Aviso = {
   id: string;
   type: string;
