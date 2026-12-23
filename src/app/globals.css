@@ -1100,8 +1100,10 @@ body.ccr-native-search-overlay-open .ccr-app-header {
 /* Availability day/apply editors are compact bottom sheets on phones (app
    included) — a short per-day form never needs the full screen. */
 
-.ccr-native-app .ccr-empty-state,
-.ccr-native-app [data-empty-state] {
+/* Alone on its screen (boards): the message fills the list so it sits in the middle (owner 2026-12-23). */
+.ccr-lista-viva:has(> .ccr-empty-state) { height: 100%; }
+.ccr-native-app .ccr-empty-state:not(.min-h-full),
+.ccr-native-app [data-empty-state]:not(.min-h-full) {
   min-height: min(280px, calc(100svh - 260px));
 }
 
