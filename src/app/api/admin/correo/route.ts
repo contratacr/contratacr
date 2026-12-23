@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
-import { resumenDeCuota } from "@/lib/email/cuota";
+import { resumenDeCuota, serviciosDeCorreo } from "@/lib/email/cuota";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +14,8 @@ export async function GET() {
   const admin = await getApiAdmin();
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   try {
-    return NextResponse.json(await resumenDeCuota(), { headers: { "Cache-Control": "no-store" } });
+    const resumen = await resumenDeCuota();
+    return NextResponse.json({ ...resumen, servicios: await serviciosDeCorreo(resumen) }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "No pudimos leer el contador de correo." }, { status: 500 });
   }

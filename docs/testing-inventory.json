@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1628,
-    "controls": 7148,
+    "files": 1629,
+    "controls": 7149,
     "pages": 163,
     "handlers": 486,
-    "components": 894,
+    "components": 895,
     "hooks": 36,
     "specs": 758
   },
@@ -19132,7 +19132,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 194,
+          "line": 180,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => usarPlantilla(p.id)}",
@@ -19140,7 +19140,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 198,
+          "line": 184,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => setSubject(e.target.value)}",
@@ -19148,7 +19148,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 199,
+          "line": 185,
           "tag": "textarea",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => setBody(e.target.value)}",
@@ -19156,7 +19156,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 201,
+          "line": 187,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => setCtaLabel(e.target.value)}",
@@ -19164,7 +19164,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 202,
+          "line": 188,
           "tag": "input",
           "label": "\"/servicios/electricidad\"",
           "handler": "{(e) => setCtaPath(e.target.value)}",
@@ -19172,7 +19172,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 205,
+          "line": 191,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void enviar(\"test\")}",
@@ -19180,7 +19180,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 208,
+          "line": 194,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void enviar(\"all\")}",
@@ -19188,7 +19188,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 245,
+          "line": 231,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{async () => {\n                    setRescatando(true);\n                    setRescate(null);\n                    try {\n                      const r = await (await fetch(\"/api/admin/campanas/recuperar\", { method: \"POST\" })).json();\n                      setRescate(r.error ? `No se pudo: ${r.error}` : `Se revisaron ${r.revisados} eventos y se anotaron ${r.anotados}.`);\n                      await cargarEstado();\n                    } catch { setRescate(\"No se pudo consultar a Brevo.\"); }\n                    setRescatando(false);\n                  }}",
@@ -19196,7 +19196,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 306,
+          "line": 292,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void invitarResenas()}",
@@ -20350,6 +20350,39 @@
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setAbierto(false)}",
           "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/admin-smoke.spec.ts",
+        "tests/e2e/admin-bottom-nav.spec.ts",
+        "tests/e2e/admin-editar-datos.spec.ts",
+        "tests/e2e/admin-campaigns-policy.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
+      "file": "src/components/admin/admin-email-overview.tsx",
+      "kind": "Componente",
+      "group": "Administración",
+      "route": null,
+      "exports": [
+        "AdminEmailServices",
+        "AdminAutomaticEmails"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 29,
+          "tag": "a",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{enlace}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -94871,7 +94904,7 @@
           "title": "\"the panel shows permanent-history exclusions and only the first-review email template\""
         },
         {
-          "line": 56,
+          "line": 69,
           "title": "\"unknown invitation history disables sending instead of displaying zero pending\""
         }
       ]

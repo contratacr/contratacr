@@ -4,10 +4,20 @@ import { useEffect, useState } from "react";
 import { Megaphone, Send, Loader2, Star, History } from "lucide-react";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { AdminMetaGrowth } from "./admin-meta-growth";
+import { AdminAutomaticEmails, AdminEmailServices, type CorreoAutomatico, type ResultadoDeCampana, type ServiciosDeCorreo } from "./admin-email-overview";
 import { REVIEW_CAMPAIGN } from "@/lib/email/campaign-policy";
 
 const PLANTILLAS = [REVIEW_CAMPAIGN];
 const PUBLICO: Record<string, string> = { pros_sin_resenas: "Profesionales activos con perfil de al menos 7 días y sin reseñas, con correo habilitado" };
+
+const correoDeCampana = (c: { key: string; subject: string; days: number; audience: string; enabled: boolean }): CorreoAutomatico => ({
+  key: c.key, nombre: c.subject, activo: c.enabled,
+  publico: c.audience.startsWith("professional") ? "Profesionales" : "Clientes y profesionales",
+  cuando: `una vez, desde ${c.days} días después de ${c.audience === "professional" ? "crear el perfil" : "registrarse"}`,
+});
+const correoDeSeguimiento = (f: { kind: string; nombre: string; audience: string; cuando: string; enabled: boolean }): CorreoAutomatico => ({
+  key: f.kind, nombre: f.nombre, activo: f.enabled, publico: f.audience === "professional" ? "Profesionales" : "Clientes", cuando: f.cuando,
+});
 
 export function AdminCampaigns() {
   const { dialogNode, showMessage, confirm } = useAppDialog();
@@ -15,12 +25,11 @@ export function AdminCampaigns() {
   // Cuántos faltan de ESTA campaña y cuándo se puede mandar la próxima tanda.
   const [tanda, setTanda] = useState({ porTanda: 200, enviados: 0, restantes: 0, horasParaLaProxima: 0, abiertos: 0, clics: 0, rebotes: 0, midiendo: false, sinConfirmar: 0 });
   const [adminEmail, setAdminEmail] = useState("");
-  const [automation, setAutomation] = useState<{key:string;subject:string;days:number;audience:string;enabled:boolean}[]>([]);
-  const [followups, setFollowups] = useState<{kind:string;nombre:string;audience:string;cuando:string;enabled:boolean}[]>([]);
-  // Cuánto correo queda HOY. Los 300 diarios del plan gratuito los comparten
-  // esta campaña con los correos que el app necesita mandar (crear cuenta,
-  // recuperar contraseña, soporte). Este número es el que dice si vale la pena
-  // pagar el plan o esperar a mañana.
+  const [correos, setCorreos] = useState<CorreoAutomatico[]>([]);
+  const [resultados, setResultados] = useState<Record<string, ResultadoDeCampana>>({});
+  const [servicios, setServicios] = useState<ServiciosDeCorreo | null>(null);
+  // Cuánto queda HOY en Brevo para campañas: los 300 diarios se comparten con los avisos y soporte. Los códigos de acceso
+  // salen por Resend (admin-email-overview.tsx).
   const [cuota, setCuota] = useState<{ enviados: number; tope: number; restantes: number; margenMasivo: number } | null>(null);
   const [resena, setResena] = useState<{ cuentas: number; yaTienen: number; restantes: number; historialSinConfirmar: number } | null>(null);
   const [resenaError, setResenaError] = useState("");
@@ -73,8 +82,8 @@ export function AdminCampaigns() {
       setCampaignError("");
       setClientes(Number(d.clients ?? 0));
       setAdminEmail(String(d.adminEmail ?? ""));
-      setAutomation(d.automation ?? []);
-      setFollowups(d.followups ?? []);
+      setCorreos([...(d.automation ?? []).map(correoDeCampana), ...(d.followups ?? []).map(correoDeSeguimiento)]);
+      setResultados(d.porCampana ?? {});
       setTanda({
         porTanda: Number(d.porTanda ?? 200),
         enviados: Number(d.enviados ?? 0),
@@ -89,6 +98,7 @@ export function AdminCampaigns() {
     } catch (error) { setClientes(0); setCampaignError(error instanceof Error ? error.message : "No se pudo comprobar el historial."); }
     try {
       const c = await (await fetch("/api/admin/correo")).json();
+      if (c?.servicios) setServicios(c.servicios);
       if (typeof c?.enviados === "number") {
         setCuota({
           enviados: c.enviados,
@@ -151,42 +161,18 @@ export function AdminCampaigns() {
 
   return (
     <div className="space-y-6">
-      <AdminMetaGrowth />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-[#162543]"><Megaphone className="h-6 w-6 text-[#009FD9]" />Campañas por correo</h1>
-        <p className="mt-1 text-sm text-[#68778d]">Una invitación por profesional para pedir reseñas de trabajos reales. El historial de campañas anteriores se conserva. {clientes === null ? "Contando…" : `${clientes} perfiles sin reseñas con correo.`}</p>
+        <p className="mt-1 text-sm text-[#68778d]">Qué correos salen, cuándo, por cuál servicio y cuántos quedan.</p>
       </div>
 
-      {automation.length > 0 && <section className="rounded-2xl border border-[#d7e1ea] bg-white p-4">
-        <h2 className="font-bold text-[#162543]">Correos automáticos</h2>
-        <p className="mt-1 text-sm text-[#68778d]">Revisión diaria a las 9:00 a. m. Primero se atienden los datos básicos pendientes del perfil; reseñas y precio esperan a que estén completos. Cada campaña se envía una vez por cuenta, con al menos 14 días entre campañas y solicitudes de verificación, y 24 horas después de otros correos. La verificación permite un aviso inicial y un único recordatorio después de 30 días; el historial anterior sin confirmar queda retenido. Los envíos pendientes continúan cuando hay cupo.</p>
-        <ul className="mt-3 space-y-2 text-sm">{automation.map((c) => <li key={c.key}>
-          <strong>{c.subject}</strong> · {c.audience.startsWith("professional") ? "Profesionales" : "Clientes y profesionales"} · desde el día {c.days} · {c.enabled ? "Activo" : "Pendiente de aprobar el texto"}{c.key === "descargar-app-2026" ? " · Solo cuentas sin uso móvil registrado · una vez" : ""}
-        </li>)}</ul>
-      </section>}
-      {followups.length > 0 && <section className="rounded-2xl border border-[#d7e1ea] bg-white p-4">
-        <h2 className="font-bold text-[#162543]">Seguimientos (después de la bienvenida)</h2>
-        <p className="mt-1 text-sm text-[#68778d]">Como máximo uno cada 30 días por cuenta, solo con datos reales, nunca a quien usó la app en los últimos 14 días. Tres seguimientos seguidos sin un clic pausan la cuenta 6 meses.</p>
-        <ul className="mt-3 space-y-2 text-sm">{followups.map((f) => <li key={f.kind}>
-          <strong>{f.nombre}</strong> · {f.audience === "professional" ? "Profesionales" : "Clientes"} · {f.cuando} · {f.enabled ? "Activo" : "Apagado"}
-        </li>)}</ul>
-      </section>}
+      {servicios && <AdminEmailServices servicios={servicios} />}
+
+      {correos.length > 0 && <AdminAutomaticEmails correos={correos} resultados={resultados} />}
       {campaignError && <p role="alert" className="text-sm text-red-700">{campaignError}</p>}
       {tanda.sinConfirmar > 0 && <p className="text-sm text-amber-800">{tanda.sinConfirmar} envíos pendientes de confirmación. No se reenvían automáticamente.</p>}
-      {cuota && (
-        <div className={`rounded-2xl border p-4 ${cuota.margenMasivo > 0 ? "border-[#d7e1ea] bg-white" : "border-amber-200 bg-amber-50"}`}>
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#8a94a6]">Correo de hoy</p>
-          <p className="mt-1 text-[15px] font-bold text-[#162543]">
-            {cuota.enviados} de {cuota.tope} enviados · quedan {cuota.margenMasivo} para campañas
-          </p>
-          <p className="mt-1 text-[13px] leading-snug text-[#68778d]">
-            {cuota.margenMasivo > 0
-              ? `Los ${cuota.tope} del día se comparten con los correos que el app necesita mandar. Una campaña deja de salir cuando quedan ${cuota.restantes - cuota.margenMasivo} libres, para reservar cupo a los avisos de cuenta y soporte.`
-              : `Hoy ya no salen campañas: quedan ${cuota.restantes} correos y están reservados para crear cuentas, recuperar contraseñas y soporte. Vuelva mañana o suba de plan.`}
-          </p>
-        </div>
-      )}
-
+      <h2 className="text-lg font-extrabold text-[#162543]">Enviar una campaña a mano</h2>
+      {cuota && <p className={`text-[13px] leading-snug ${cuota.margenMasivo > 0 ? "text-[#52627a]" : "text-amber-800"}`}>{cuota.margenMasivo > 0 ? `Hoy quedan ${cuota.margenMasivo} correos para campañas. Los otros ${cuota.restantes - cuota.margenMasivo} se guardan para avisos y soporte.` : `Hoy ya no salen campañas: los ${cuota.restantes} correos que quedan se guardan para avisos y soporte. El cupo se renueva a las 6:00 p. m.`}</p>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4 rounded-2xl border border-[#e5e7eb] bg-white p-5">
           <div className="flex flex-wrap gap-2">
@@ -318,6 +304,7 @@ export function AdminCampaigns() {
           </button>
         </div>
       </div>
+      <AdminMetaGrowth />
     </div>
   );
 }

@@ -103,6 +103,29 @@ export async function resumenDeCuota(): Promise<ResumenDeCuota> {
   };
 }
 
+/** Los topes del plan gratuito de Resend (códigos de acceso). */
+const RESEND = { topeDia: 100, topeMes: 3000 };
+
+/**
+ * Para el panel: lo que salió este mes por Brevo y un cálculo de Resend. Los códigos los manda Supabase por Resend sin pasar por
+ * aquí, así que se cuentan las cuentas nuevas (un código por cada una): es un mínimo, y el panel lo dice.
+ */
+export async function serviciosDeCorreo(resumen: ResumenDeCuota) {
+  const admin = createAdminClient();
+  const mes = `${resumen.dia.slice(0, 7)}-01`;
+  const cuentasDesde = (dia: string) => admin.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", `${dia}T00:00:00Z`);
+  const [enviados, hoy, delMes] = await Promise.all([
+    admin.from("email_cuota_diaria").select("enviados").gte("dia", mes),
+    cuentasDesde(resumen.dia), cuentasDesde(mes),
+  ]);
+  const error = enviados.error ?? hoy.error ?? delMes.error;
+  if (error) throw error;
+  return {
+    brevo: { hoy: resumen.tope - resumen.restantes, tope: resumen.tope, mes: (enviados.data ?? []).reduce((suma, fila) => suma + Number(fila.enviados ?? 0), 0) },
+    resend: { hoy: hoy.count ?? 0, mes: delMes.count ?? 0, ...RESEND },
+  };
+}
+
 /**
  * Read-only estimate for callers. The database claim makes the final atomic
  * reservation; unknown results retain a slot until the provider confirms them.

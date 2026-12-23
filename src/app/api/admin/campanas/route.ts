@@ -45,8 +45,17 @@ async function campaignState(db: Admin) {
   const own = typedHistory.filter((r) => REVIEW_CAMPAIGN.historyKeys.includes(r.campana));
   const sent = own.filter((r) => r.status === "sent");
   const latest = own.map((r) => r.enviado_en).sort().at(-1) ?? null;
+  // Lo que ha dado cada campaña. Los seguimientos llevan el período al final de la llave: se juntan por su tipo.
+  const porCampana: Record<string, { enviados: number; abiertos: number; clics: number; ultimo: string | null }> = {};
+  for (const r of typedHistory) {
+    if (r.status !== "sent") continue;
+    const clave = FOLLOWUP_CATALOG.find((f) => r.campana.startsWith(f.kind))?.kind ?? (REVIEW_CAMPAIGN.historyKeys.includes(r.campana) ? REVIEW_CAMPAIGN.key : r.campana);
+    const c = porCampana[clave] ??= { enviados: 0, abiertos: 0, clics: 0, ultimo: null };
+    c.enviados++; if (r.abierto_en) c.abiertos++; if (r.click_en) c.clics++;
+    if (!c.ultimo || r.enviado_en > c.ultimo) c.ultimo = r.enviado_en;
+  }
   return {
-    clients, pendientes: eligibleCampaignRecipients(clients, typedHistory, bajas.map((r) => r.correo), now, REVIEW_CAMPAIGN.historyKeys),
+    porCampana, clients, pendientes: eligibleCampaignRecipients(clients, typedHistory, bajas.map((r) => r.correo), now, REVIEW_CAMPAIGN.historyKeys),
     enviados: new Set(sent.map((r) => r.email)).size,
     sinConfirmar: own.filter((r) => r.status !== "sent").length,
     ultimoEnvio: latest,
@@ -119,6 +128,7 @@ export async function GET(request: Request) {
       abiertos: state.abiertos, clics: state.clics, rebotes: state.rebotes,
       midiendo: Boolean(process.env.BREVO_WEBHOOK_SECRET), restantes: state.pendientes.length,
       horasParaLaProxima: 0,
+      porCampana: state.porCampana,
       automation: LIFECYCLE_CAMPAIGNS.map(({key,subject,days,audience,enabled}) => ({key,subject,days,audience,enabled})),
       followups: FOLLOWUP_CATALOG.map((f) => ({...f,enabled:FOLLOWUP_ENABLED_KINDS.has(f.kind)})),
     });
