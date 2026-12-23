@@ -14,7 +14,7 @@ export const PRECIO_MAX = 222_222_222;
 
 const IVA_RE = /(?:\b(?:m[aá]s|con|sin|incluye[n]?|lleva[n]?|plus|with|without|no)|\+)\s*(?:el\s+|incluir\s+(?:el\s+)?)?(?:iva|impuestos?|tax(?:es)?|vat)\b(?:\s+(?:incluid[oa]s?|aparte|included))?|\b(?:iva|impuestos?|tax(?:es)?|vat)\s+(?:incluid[oa]s?|aparte|included|extra)\b|\bexent[oa]s?(?:\s+de\s+iva)?\b|\btax[ -]exempt\b/gi;
 export const DIAS_RE = /\b(?:v[aá]lid[ao]?|vigencia|vigente|valga|vale|vence|valid)\b[^,.;\d]{0,25}(\d{1,2})\s*(?:d[ií]as|days)\b/i;
-const CADA_RE = /\b(?:cada\s+un[oa]|cada|c\/u|por\s+unidad|la\s+unidad|unitario|each|apiece|per unit)\b/i;
+export const CADA_RE = /\b(?:cada\s+un[oa]|cada|c\/u|por\s+unidad|la\s+unidad|unitario|each|apiece|per unit)\b/i;
 const HAY_TRABAJO = /\p{L}{3,}/u;
 const NO_ES_TRABAJO = /\b(garant[ií]a|plazo|adelanto|warranty|deposit)\b/i;
 const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
@@ -23,19 +23,22 @@ export function ivaDicho(texto: string): QuoteTaxMode | null {
   const t = plano(texto);
   if (/\b(exent\w*|sin iva|sin impuestos?|no (llevan?|cobro|tienen?) (iva|impuestos?)|no tax|without tax|tax exempt|no vat)\b/.test(t)) return "exento";
   if (/\b(?:pong|agreg|sum|anad|cobr|inclu|add|charge)\w*\b[^,;]{0,12}\b13\b[^,;]{0,8}\b(?:iva|impuestos?|tax|vat)\b/.test(t)) return "mas_iva";
-  if (/((\b(mas|plus) |\+ ?)(el )?(iva|impuestos?|tax|vat)\b|\biva aparte\b|\bsin incluir (el )?iva\b|\btax extra\b|\b(sume|agregue|add) (el )?(iva|tax)\b)/.test(t)) return "mas_iva";
-  if (/\b(iva|impuestos?|tax|vat) (ya )?(esta )?(incluid[oa]s?|included)\b|\b(con|incluyen?|with|include) (el )?(iva|tax|vat)\b/.test(t)) return "incluido";
+  if (/((\b(mas|plus) |\+ ?)(el )?(iva|impuestos?|tax|vat)\b|\biva aparte\b|\bsin incluir (el )?iva\b|\btax extra\b|\b(sum|agreg|pong|cobr|add)\w* (el |the |on )?(iva|tax|vat)\b)/.test(t)) return "mas_iva";
+  // «Con IVA» alone says neither: it is asked.
+  if (/\b(iva|impuestos?|tax|vat) (ya )?(esta )?(incluid[oa]s?|included)\b|\b(incluyen?|include) (el )?(iva|tax|vat)\b/.test(t)) return "incluido";
   return null;
 }
 export const telefonoEn = (texto: string) => { const m = TELEFONO.exec(texto); return m ? m[1] + m[2] : ""; };
 export const correoEn = (texto: string) => CORREO.exec(texto)?.[0].toLowerCase() ?? "";
 export const enDolares = (t: string) => t.search(DOLARES) >= 0;
 
+export const DESCUENTO = /\b(?:descuento|rebaja|discount)\b/i;
+const CON_DESCUENTO = /(?:[,;]\s*|\s+)?(?:(?:con|menos|y|with|and|less)\s+)?(?:un\s+|a\s+)?(?:\d[\d.,]*\s*(?:%|por ciento|percent)?\s*(?:mil\s+)?(?:de\s+)?)?\b(?:descuento|rebaja|discount)\b(?:\s+(?:de|del|of)\s+(?:₡\s*)?\d[\d.,]*\s*(?:%|por ciento|percent|mil|colones)?)?/gi;
 /** Lo que es del cliente, del IVA o de la vigencia no es parte del trabajo. */
 export function soloTrabajo(texto: string, cliente = ""): string {
   // «3 llantas a 45 mil»: each one.
   const cada = texto.replace(/((?:^|[,;\s])(?:\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?!mil\b)\p{L}{3,}s\b(?:\s+(?!a\b|y\b|por\b|en\b)\p{L}+){0,3}\s+a\s+₡?\s*\d[\d.,]*(?:\s*mil\b)?)(?!\s*(?:mil|colones|cada|c\/u|por|la\s|el\s|each|\d))/giu, "$1 cada uno");
-  let t = ` ${cada} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ")
+  let t = ` ${cada} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ").replace(CON_DESCUENTO, " ")
     // «Paint 2 rooms for $300»: dollars are asked again in colones, and the «for» is not part of the work.
     .replace(/\s+(?:for|at|por|a|en|de)\s+(?=(?:US)?\$\s*\d)/gi, " ");
   if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|pa|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
@@ -95,6 +98,17 @@ export function precioDicho(texto: string, l: LineaC): string {
   const n = CADA_RE.test(texto) ? CUANTOS.exec(l.descripcion) : null, cantidad = n ? numeroCR(n[1]) ?? EN_INGLES[n[1].toLowerCase()] ?? 1 : 1;
   return cantidad > 1 ? `${cantidad}x${precio}` : String(precio);
 }
+/** Another price for a line that is there: each one, or for all of them, as it was said. */
+export function conOtroPrecio(l: LineaC, texto: string, precio: number, cantidad: number | null): LineaC {
+  if (cantidad) return { ...l, cantidad, precio };
+  const p = precioDicho(texto, l);
+  return (PRECIO_VALIDO.test(p) && p !== "quitar" ? conPrecio(l, p) : null) ?? { ...l, precio };
+}
+/** Another quantity. «3 bajantes» for one price: with 4 the price is not known, and it is asked. */
+export function conOtraCantidad(l: LineaC, cantidad: number): LineaC {
+  const enNombre = l.cantidad === 1 ? CUANTOS.exec(l.descripcion) : null;
+  return enNombre ? { descripcion: l.descripcion.replace(enNombre[1], String(cantidad)), cantidad: 1, precio: null } : { ...l, cantidad };
+}
 const CUANTOS = /(?:^|\s)(\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten)\s+(?=\p{L}{3})/iu;
 export const PRECIO_VALIDO = /^(?:quitar|=?\d{1,9}|\d{1,4}x\d{1,9})$/;
 export function conPrecio(l: LineaC, dicho: string): LineaC | null {
@@ -117,7 +131,7 @@ export function lineaNombrada(texto: string, lineas: LineaC[]): number {
 }
 /** «4 tomas a 18 mil cada una» → 4. */
 export const cantidadDicha = (texto: string): number | null => {
-  const n = CADA_RE.test(texto) ? /(?:^|\s)(\d{1,3})\s+(?!mil\b)\p{L}{3}/u.exec(texto)?.[1] : /\b(?:son|eran|ser[ií]an|cantidad(?: es| a)?|there are|there were|quantity(?: is| to)?|make it)\s+(\d{1,4})\b(?!\s*(?:mil|d[ií]as|days))/i.exec(texto)?.[1];
+  const n = CADA_RE.test(texto) ? /(?:^|\s)(\d{1,3})\s+(?!mil\b)\p{L}{3}/u.exec(texto)?.[1] : /\b(?:son|eran|ser[ií]an|cantidad(?: es| a)?|there are|there were|they are|it['’]?s|it is|quantity(?: is| to)?|make it)\s+(\d{1,4})\b(?!\s*(?:mil|d[ií]as|days))/i.exec(texto)?.[1];
   return n && Number(n) > 0 ? Number(n) : null;
 };
 

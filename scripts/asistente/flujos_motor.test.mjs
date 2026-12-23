@@ -101,6 +101,6 @@ test('changing a group: which row, what of it, and the rest stays',async()=>{
 test('while it waits: writing is announced only when the last answer leads to it',async()=>{
  const cv=(await src('lib/asistente/flujos/documentos/cv.ts')).default,c=conversar(motor,cv,{locale:'en',user:null,today:{date:'2026-12-22',weekday:'martes'}});
  await c.abre('make my resume',{puesto:'Cashier'});assert.equal(c.ultima.flujo.trabajando,'Reading your answer...');
- for(let i=0;i<12&&c.ultima.kind==='question'&&c.estado.campo!=='plantilla';i++)await c.dice(c.estado.campo==='habilidades'?'Excel':'skip');
- assert.equal(c.estado.campo,'plantilla');assert.equal(c.ultima.flujo.trabajando,'Writing your resume...');
+ for(let i=0;i<12&&c.ultima.kind==='question'&&c.estado.campo!=='idiomas';i++)await c.dice(c.estado.campo==='habilidades'?'Excel':'skip');
+ assert.equal(c.estado.campo,'idiomas');assert.equal(c.ultima.flujo.trabajando,'Writing your resume...');
 });

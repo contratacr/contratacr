@@ -48,6 +48,8 @@ export type EstadoDeFlujo={
  datos:Record<string,string|string[]|Record<string,string>[]>;
  /** The field being asked; null = the summary is on screen. */
  campo:string|null;
+ /** The language the person started it in: a short answer («cashier») does not change it. */
+ idioma?:'es'|'en';
  /** Optional fields the person skipped. */
  omitidos:string[];
  /** The row being filled when `campo` is a group. */

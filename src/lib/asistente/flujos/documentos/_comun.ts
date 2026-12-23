@@ -12,6 +12,9 @@ export const dicho = (es: string, en: string): Texto2 => ({ es, en });
 export const di = (ctx: Pick<ToolContext, "locale">, es: string, en: string) => dicho(es, en)[ctx.locale];
 export const txt = (v: Valor | undefined) => (typeof v === "string" ? v : "");
 export const lista = (v: Valor | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+/** «¿Cuánto cuesta esto?» while the résumé or the letter is being made. */
+export const PRECIO_DEL_DOCUMENTO = /^(?:y )?(?:cuanto (?:cuesta|vale|cobran|sale|es)|es gratis|esto es gratis|tiene (?:algun )?costo|hay que pagar|how much (?:is|does)|is (?:it|this) free)\b.{0,30}$/;
+export const ES_GRATIS = dicho("Es gratis: ni hacerlo ni descargar el PDF tiene costo.", "It is free: neither making it nor downloading the PDF costs anything.");
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const CORREO = /[^\s@,;<>()|]+@[^\s@,;<>()|]+\.[a-z]{2,}/i;
 
