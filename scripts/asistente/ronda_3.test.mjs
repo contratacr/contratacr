@@ -61,3 +61,9 @@ test('without a price for a product, the answer does not talk about a job that w
  const {respuestaFija}=await c('lib/asistente/limites.ts');
  for(const l of ['es','en']){const r=respuestaFija('precio_de_algo',l);assert.match(r.text,l==='es'?/^No tengo un precio publicado/:/^I do not have a published price/);assert.doesNotMatch(r.text,/₡|\$|\d/);assert.equal(r.followUps.length,1);}
 });
+test('a price guide only answers for what it prices, and "printing" is not "painting"',()=>{
+ for(const [t,l] of [['cuánto cuesta un tatuaje','es'],['how much does a tattoo cost','en'],['cuánto cuesta la comida para perros','es']])assert.notEqual(d(t,[],l).tool,'ver_precios',t);
+ assert.equal(d('cuánto cuesta un barbero').tool,'ver_precios');assert.equal(d('cuánto cuesta un veterinario').tool,'ver_precios');
+ for(const t of ['commercial printing in Heredia','how much is business card printing'])assert.doesNotMatch(JSON.stringify(d(t,[],'en')),/paint|pintura/i,t);
+ assert.match(d('house paintin in Heredia',[],'en').input.que,/paint/i);
+});

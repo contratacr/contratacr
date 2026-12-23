@@ -69,6 +69,8 @@ const CONTINUA=/^(?:(?:no|perdon|mejor|mas bien|y|tambien|ahora|and|also|actuall
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
+/** Things the guide of their section does not price: a tattoo is not a haircut, and dog food is not a visit to the vet. */
+const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebrows?|brows?|microblading|pestanas|eyelash\w*|lash(?:es)?|alimento|comida|food|adiestra\w*|training|mural(?:es|s)?)\b/;
 const PALABRAS_DE_PRECIO=['cuanto','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
@@ -140,6 +142,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
+  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
  }

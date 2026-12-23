@@ -221,11 +221,13 @@ function mismaFamilia(text:string):Entrada|null{
  }
  return mejor;
 }
+/** Well-written words that are one letter away from another trade: «printing» is not «painting». */
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints)$/;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
 function conError(text:string):Entrada|null{
  let mejor:{e:Entrada;d:number}|null=null;
  for(const palabra of fold(text).split(' ')){
-  if(palabra.length<6)continue;
+  if(palabra.length<6||BIEN_ESCRITAS.test(palabra))continue;
   const max=palabra.length>=9?2:1;
   for(const e of terminos().entradas.values()){
    if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
