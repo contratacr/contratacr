@@ -1,13 +1,13 @@
 /**
- * Dónde NO va la pestaña del asistente en la web (`components/asistente/lanzador.tsx`).
+ * Dónde NO va el robot del asistente en la web (`components/asistente/lanzador.tsx`).
  *
  * - Entrar, crear la cuenta y verificarla: un paso a la vez, sin nada al lado.
- * - Formularios largos y pagos: la pestaña taparía sus botones y distrae de terminar.
+ * - Formularios largos y pagos: el robot taparía sus botones y distrae de terminar.
  * - Conversaciones (mensajes, casos de soporte), administración, Pro (tiene su propio asistente) y la pantalla /asistente.
  * - Páginas que se abren con un enlace enviado a un cliente (cotización, reserva, seguimiento) y los sitios de negocios.
  *
  * Lo que depende de lo que hay en pantalla (teclado, chat abierto, mapa a pantalla completa en el teléfono, el botón
- * del asistente de Mi negocio) lo esconde globals.css, `[data-asistente-pestana]`.
+ * del asistente de Mi negocio) lo esconde globals.css, `[data-asistente-boton]`.
  */
 const RUTAS_SIN_ASISTENTE = new RegExp(
   "^/(?:" + [
@@ -27,7 +27,7 @@ const RUTAS_SIN_ASISTENTE = new RegExp(
 const SECCIONES_SIN_ASISTENTE = new Set(["chat", "soporte", "profile", "services", "photos", "verificacion", "completion", "cuenta", "quotes", "cv", "carta"]);
 
 /** `ruta` sin prefijo de idioma (la de `usePathname` de next-intl). */
-export function llevaPestanaDelAsistente(ruta: string, seccion: string | null = null): boolean {
+export function llevaBotonDelAsistente(ruta: string, seccion: string | null = null): boolean {
   if (RUTAS_SIN_ASISTENTE.test(ruta)) return false;
   return !(ruta.startsWith("/dashboard/") && seccion !== null && SECCIONES_SIN_ASISTENTE.has(seccion));
 }

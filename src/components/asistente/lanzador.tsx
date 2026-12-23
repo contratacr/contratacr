@@ -5,11 +5,10 @@ import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Loader2 } from "lucide-react";
-import { AssistantMark } from "@/components/pro/assistant/assistant-mark";
 import { useSiteFeatures } from "@/components/site-features";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
-import { llevaPestanaDelAsistente } from "@/lib/asistente/donde-se-muestra";
+import { llevaBotonDelAsistente } from "@/lib/asistente/donde-se-muestra";
 import { ASISTENTE_CERRADO, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
 import { cn } from "@/lib/utils";
 
@@ -19,12 +18,13 @@ const cargarVentana = () => import("@/components/landing/ai-concierge").then((m)
 /**
  * El asistente de toda la app, montado una vez en el armazón.
  *
- * WEB (dueño 2026-12-22): una pestaña delgada pegada al borde derecho. En computadora lleva el ícono y la palabra
- * «Asistente» en vertical y mide 28 px, menos que el margen de las páginas (32 px), así que no tapa el contenido; en el
- * teléfono es media píldora con solo el ícono. Sin globo, sin movimiento y sin abrirse sola.
+ * WEB (dueño 2026-12-22): el robot en un botón redondo, en la esquina de abajo a la derecha; en computadora abre una
+ * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
+ * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
+ * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
  * APP: no pinta nada; el asistente se abre desde el menú, como siempre.
  *
- * La ventana (el chat y sus piezas) es otro archivo: en la web baja al acercarse a la pestaña o al abrirla.
+ * La ventana (el chat y sus piezas) es otro archivo: en la web baja al acercarse al robot o al abrirla.
  */
 export function AsistenteGlobal() {
   return <Suspense fallback={null}><Lanzador /></Suspense>;
@@ -32,7 +32,7 @@ export function AsistenteGlobal() {
 
 function Lanzador() {
   const nativeApp = useNativeApp();
-  // La ruta /api/asistente solo atiende la web donde está el directorio (DIR_ENABLED): sin él, una pestaña que no responde.
+  // La ruta /api/asistente solo atiende la web donde está el directorio (DIR_ENABLED): sin él, un robot que no responde.
   const atiendeLaWeb = useSiteFeatures().directorySections.length > 0;
   const pathname = usePathname();
   const seccion = useSearchParams().get("tab");
@@ -40,6 +40,7 @@ function Lanzador() {
   const [Ventana, setVentana] = useState<Ventana | null>(null);
   const [pedida, setPedida] = useState(false);
   const [abierta, setAbierta] = useState(false);
+  const [apartado, setApartado] = useApartarseAlBajar(pathname);
   const boton = useRef<HTMLButtonElement>(null);
   const devolverFoco = useRef(false);
 
@@ -76,42 +77,39 @@ function Lanzador() {
     };
   }, []);
 
-  // Cerrada con la X o con Escape: el foco vuelve a la pestaña (salvo que la persona ya esté en otro control).
+  // Minimizada con el «−» o con Escape: el foco vuelve al robot (salvo que la persona ya esté en otro control).
   useEffect(() => {
     if (abierta || !devolverFoco.current) return;
     devolverFoco.current = false;
     if (!document.activeElement || document.activeElement === document.body) boton.current?.focus({ preventScroll: true });
   }, [abierta]);
 
-  const conPestana = !nativeApp && atiendeLaWeb && llevaPestanaDelAsistente(pathname, seccion);
+  const conBoton = !nativeApp && atiendeLaWeb && llevaBotonDelAsistente(pathname, seccion);
   return (
     <>
-      {conPestana && (
+      {conBoton && (
         <button
           ref={boton}
           type="button"
-          data-asistente-pestana
+          data-asistente-boton
+          data-apartado={apartado || undefined}
           aria-label={t("assistant")}
           aria-haspopup="dialog"
           aria-expanded={abierta}
           aria-busy={pedida && !Ventana}
           onPointerEnter={() => void cargarVentana().catch(() => {})}
-          onFocus={() => void cargarVentana().catch(() => {})}
+          onFocus={() => { setApartado(false); void cargarVentana().catch(() => {}); }}
           onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))}
-          // El botón mide 44 px para el dedo; lo que se ve son 32 (teléfono) o 28 (computadora).
           className={cn(
-            "group fixed right-0 z-[35] flex h-12 w-11 items-center justify-end outline-none print:hidden",
-            "bottom-[calc(env(safe-area-inset-bottom,0px)+var(--ccr-aviso-franja,0px)+var(--ccr-aviso-barra-lugar,0px)+5.5rem)]",
-            "lg:bottom-auto lg:top-[58%] lg:h-32 lg:w-7 lg:pointer-coarse:w-11",
+            "group fixed right-4 z-[35] grid h-12 w-12 place-items-center rounded-full border border-[#d7e1ea] bg-white shadow-[0_6px_20px_-8px_rgba(22,37,67,0.35)] outline-none hover:border-[#b9d9e8] focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-[58px] lg:w-[58px] print:hidden",
             abierta && "invisible",
           )}
         >
-          <span className="flex h-full w-8 flex-col items-center justify-center gap-1.5 rounded-l-xl border border-r-0 border-[#d7e1ea] bg-white text-[#162543] shadow-[0_2px_10px_-4px_rgba(22,37,67,0.25)] transition-colors group-hover:bg-[#EBF5FB] group-focus-visible:ring-2 group-focus-visible:ring-inset group-focus-visible:ring-[#009FD9] motion-reduce:transition-none lg:w-7">
-            {pedida && !Ventana
-              ? <Loader2 aria-hidden className="h-5 w-5 shrink-0 animate-spin text-[#009FD9] motion-reduce:animate-none lg:h-[18px] lg:w-[18px]" />
-              : <AssistantMark className="h-5 w-5 shrink-0 text-[#009FD9] lg:h-[18px] lg:w-[18px]" />}
-            <span className="hidden rotate-180 whitespace-nowrap text-[13px] font-bold leading-none [writing-mode:vertical-rl] lg:block">{t("assistant")}</span>
-          </span>
+          {pedida && !Ventana
+            ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] motion-reduce:animate-none" />
+            // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
+            : <img src="/brand/ai-assistant-robot.webp" alt="" width={46} height={46} className="h-[38px] w-[38px] select-none object-contain lg:h-[46px] lg:w-[46px]" draggable={false} />}
+          <span aria-hidden className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-3 py-1.5 text-[13px] font-bold leading-5 text-[#162543] opacity-0 shadow-[0_4px_14px_-8px_rgba(22,37,67,0.35)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block">{t("assistant")}</span>
         </button>
       )}
       {Ventana && <Ventana abrirAlMontar={pedida} />}
@@ -136,4 +134,27 @@ function useIntencionPendiente() {
     });
     return () => cancelAnimationFrame(frame);
   }, [loading, router, user]);
+}
+
+/** Bajar aparta el robot; subir, llegar arriba o cambiar de página lo devuelve. Oye también las columnas con su propio desplazamiento. */
+function useApartarseAlBajar(pathname: string) {
+  const [apartado, setApartado] = useState(false);
+  const [ruta, setRuta] = useState(pathname);
+  if (ruta !== pathname) { setRuta(pathname); setApartado(false); }
+  useEffect(() => {
+    const alturas = new WeakMap<EventTarget, number>();
+    const alDesplazar = (event: Event) => {
+      const el = event.target instanceof Element ? event.target : document.documentElement;
+      // Listas cortas, carriles y el propio chat no cuentan: no mueven lo que está debajo del robot.
+      if (el !== document.documentElement && (el.clientHeight < window.innerHeight / 2 || el.closest('[role="dialog"]'))) return;
+      const y = el === document.documentElement ? window.scrollY : el.scrollTop;
+      const antes = alturas.get(el) ?? 0;
+      if (Math.abs(y - antes) < 6 && y >= 40) return;
+      alturas.set(el, y);
+      if (y !== antes) setApartado(y >= 40 && y > antes);
+    };
+    window.addEventListener("scroll", alDesplazar, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", alDesplazar, { capture: true });
+  }, []);
+  return [apartado, setApartado] as const;
 }

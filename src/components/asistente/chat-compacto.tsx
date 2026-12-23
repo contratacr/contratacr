@@ -6,7 +6,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 import { Loader2, SendHorizontal } from "lucide-react";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { ASSISTANT_COPY, AssistantMessageBubble, localizedDestination, useAssistantChat } from "@/components/landing/ai-concierge";
-import { PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
+import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 /**
  * El asistente de Mi negocio dentro de una hoja: el mismo motor, ruta (/api/asistente) y tarjetas que el público, pero con
@@ -72,7 +72,6 @@ export function ChatCompacto({ onNavigate }: { onNavigate?: () => void }) {
             {loading ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <SendHorizontal aria-hidden className="h-5 w-5" />}
           </button>
         </div>
-        <PrivacyLine lang={lang} className="mt-2" />
       </form>
     </div>
   );

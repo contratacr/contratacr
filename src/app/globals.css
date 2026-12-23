@@ -1482,15 +1482,42 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
   }
 }
 
-/* Pestaña del asistente en la web (components/asistente/lanzador.tsx): se aparta de lo que ocupa la pantalla entera o
-   ya trae un asistente. Las rutas donde no va están en lib/asistente/donde-se-muestra.ts. */
-html[data-keyboard-open] [data-asistente-pestana],
-.contratacr-chat-thread-open [data-asistente-pestana],
-.ccr-native-app [data-asistente-pestana],
-body:has([data-pro-assistant-fab]) [data-asistente-pestana] { display: none; }
-/* Teléfono: el mapa de resultados con su hoja ocupa toda la pantalla. */
+/* Robot del asistente en la web (components/asistente/lanzador.tsx). Se aparta de lo que ocupa la pantalla entera o ya
+   trae un asistente. Las rutas donde no va están en lib/asistente/donde-se-muestra.ts. */
+html[data-keyboard-open] [data-asistente-boton],
+.contratacr-chat-thread-open [data-asistente-boton],
+.ccr-native-app [data-asistente-boton],
+body:has([data-pro-assistant-fab]) [data-asistente-boton] { display: none; }
+[data-asistente-boton] {
+  /* Sobre la franja de contacto de un perfil, la barra de un negocio y el aviso de la app. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-lugar, 0px) + var(--ccr-aviso-descarga, 0px) + 1rem);
+  transition: opacity 0.18s var(--ease-ccr), transform 0.18s var(--ease-ccr);
+}
+@media (hover: hover) and (pointer: fine) { [data-asistente-boton]:hover { transform: scale(1.04); } }
+[data-asistente-boton]:active { transform: scale(0.96); }
+/* Con 1440 px o más hay margen libre a los lados y no hace falta apartarse, salvo en los tableros, que van de borde a borde. */
+@media (max-width: 1439px) {
+  [data-asistente-boton][data-apartado] { opacity: 0; transform: translateY(12px); pointer-events: none; }
+}
+html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0; transform: translateY(12px); pointer-events: none; }
+@media (min-width: 1024px) {
+  [data-asistente-boton] { bottom: 1.5rem; }
+}
+/* Resultados con el mapa al lado: los créditos y el botón «i» del mapa quedan libres debajo. */
+@media (min-width: 1280px) {
+  html:has(.ccr-search-results-layout) [data-asistente-boton] { bottom: 3.5rem; }
+}
 @media (max-width: 1023px) {
-  html:has([data-quick-nav-floating]) [data-asistente-pestana] { display: none; }
+  html:is([data-web-download-banner], :has(.ccr-download-banner-wrap)) [data-asistente-boton] { --ccr-aviso-descarga: 80px; }
+  /* Teléfono: el mapa de resultados con su hoja ocupa toda la pantalla. */
+  html:has([data-quick-nav-floating]) [data-asistente-boton] { display: none; }
+}
+/* La ventana del asistente en computadora sale de la esquina del robot. */
+@keyframes ccr-asistente-abre { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+[data-ventana-de-pc] { transform-origin: bottom right; animation: ccr-asistente-abre 0.18s var(--ease-ccr); }
+@media (prefers-reduced-motion: reduce) {
+  [data-asistente-boton] { transition: none; }
+  [data-ventana-de-pc] { animation: none; }
 }
 
 /* Brief brand-blue flash when a "Completa tu perfil" item scrolls the user to the
@@ -1707,10 +1734,6 @@ body:has([data-pro-assistant-fab]) [data-asistente-pestana] { display: none; }
     overflow-y: auto !important;
   }
 
-  body.ccr-native-app.contratacr-ai-open .ccr-ai-footer-notice,
-  html.ccr-native-app body.contratacr-ai-open .ccr-ai-footer-notice {
-    display: none !important;
-  }
 }
 
 @media (max-width: 1023px) {

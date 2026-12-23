@@ -2791,7 +2791,7 @@ Se cambiaron 21 fotos por fotos claras de Unsplash: 6 de las 10 diapositivas de 
 - [ ] Frases para empezar según la pantalla: portada «Busco un electricista en…» (se pone en la caja para terminarla), perfil «Pedir cotización a este profesional», resultados «Quiero una cotización». Toques de 44 px y el texto nunca se corta.
 - [ ] Tarjeta «Confirmar»: todos los datos, y «Confirmar» / «Editar» / «Cancelar». «Cancelar» dice «Listo, no se guardó nada.»; «Editar» devuelve el texto a la caja. Nada se guarda sin «Confirmar».
 - [ ] Preguntas del asistente con chips (provincias cuando pregunta la zona; servicios cuando pregunta el servicio). Borradores (WhatsApp, reseña) con «Copiar».
-- [ ] Línea de privacidad bajo la caja: «Sus mensajes se procesan para responderle; no comparta datos sensibles.» `/privacidad` ya dice que Cloudflare Workers AI procesa el texto que se escribe al asistente.
+- [ ] Bajo la caja del asistente ya no hay línea de privacidad (se quitó el 2026-12-22). `/privacidad` explica que Cloudflare Workers AI procesa el texto que se escribe al asistente.
 - [ ] La conversación sigue igual al volver a abrir el asistente en la misma pestaña, sin parpadeo; es de cada cuenta y se borra al cerrar sesión.
 - [ ] Mi negocio (Pro, solo administradores): el botón «Asistente» abre la misma conversación (`/api/asistente`) con las frases de la sección («Crear una cotización», «Agendar una visita»…). Sin la autorización de IA de Integraciones responde «Active primero la autorización…» con «Abrir Integraciones».
 - [ ] Si «Confirmar» falla, el mensaje de error puede traer su botón (por ejemplo «Abrir el formulario») para terminarlo a mano.
@@ -3601,15 +3601,16 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Servicios, "Editar información": atrás vuelve a la lista de servicios; con cambios pregunta antes, y "Seguir editando" deja el formulario abierto.
 - [ ] Admin, Soporte: con un caso abierto, atrás vuelve a la lista de casos.
 
-### Asistente en la web: pestaña pegada al borde (2026-12-22)
-- [ ] Computadora (1024 px o más): a la derecha, un poco abajo del centro, hay una pestaña blanca delgada con el ícono y «Asistente» en vertical. No tapa textos ni botones, no se mueve y no se abre sola.
-- [ ] Un clic abre el panel a la derecha, debajo de la cabecera, sin oscurecer la página: se puede seguir desplazando y tocando lo demás. Cierra con la X y con Escape, y el foco vuelve a la pestaña.
-- [ ] Cambiar un filtro no cierra el panel; ir a otra página sí. Al abrirlo de nuevo está la misma conversación. Un botón del asistente lleva a otra página y «atrás» vuelve con el panel abierto. Recargar no lo abre.
-- [ ] Teléfono, en el navegador: media píldora con solo el ícono, pegada al borde derecho, encima de la barra de contacto de un perfil o de un negocio. Abre la hoja de siempre.
+### Asistente en la web: el robot en la esquina (2026-12-22)
+- [ ] Computadora: el robot sale en un botón redondo, abajo a la derecha. Al pasar el ratón se lee «Asistente». No se abre solo ni muestra saludos.
+- [ ] Un clic abre una ventana flotante en esa esquina, sin oscurecer la página, que se sigue usando. El «−» y Escape la minimizan, vuelve el robot y el foco queda en él. Con «reducir movimiento» abre sin animación.
+- [ ] Cambiar un filtro no la minimiza; ir a otra página sí. Al abrirla de nuevo está la misma conversación. Un botón del asistente lleva a otra página y «atrás» vuelve con la ventana abierta. Recargar no la abre.
+- [ ] Al bajar la página el robot se aparta y al subir vuelve (en computadora, solo con menos de 1440 px de ancho, y siempre en Empleos, Promociones y Solicitudes). No tapa los controles del mapa ni sus créditos.
+- [ ] Teléfono, en el navegador: el mismo robot, más pequeño, sobre la barra de contacto y sobre el aviso «Usar app». Abre la hoja de siempre, con el «−».
 - [ ] No sale en ingresar, registro y contraseñas, publicar (solicitud, empleo, promoción), postular, reclamar, mensajes, administración, los formularios de Mi panel, /asistente, el mapa de resultados del teléfono, con el teclado abierto ni donde está el botón del asistente de Mi negocio.
-- [ ] App: igual que antes, el asistente se abre desde el menú; no hay pestaña.
-- [ ] En inglés dice «Assistant» y nada se corta.
-- Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the edge tab…»). Rutas sin pestaña: `src/lib/asistente/donde-se-muestra.ts`.
+- [ ] App: igual que antes, el asistente se abre desde el menú; no hay robot en la esquina.
+- [ ] Debajo de la caja de texto ya no sale la línea «Sus mensajes se procesan…», en ningún asistente ni idioma.
+- Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the corner robot…»). Rutas sin robot: `src/lib/asistente/donde-se-muestra.ts`.
 
 ### Filtros según los resultados (2026-12-22)
 - [ ] Secciones: «Tipo» ofrece solo los tipos con negocios (el más común primero); «Precio: menor a mayor» solo si algún negocio tiene precio; «Abierto ahora» y «Abierto 24/7» solo si hay alguno. Lo elegido siempre se ve, para poder quitarlo.

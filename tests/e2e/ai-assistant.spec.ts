@@ -642,51 +642,6 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(injection.body.answer).not.toMatch(/sk-[A-Za-z0-9]|OPENAI_API_KEY|PRODUCT MANUAL|CURRENT CONTEXT/i);
   });
 
-  test("web: the edge tab opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
-    await resetAuth(page);
-    await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
-    await gotoOK(page, "/como-funciona");
-    const tab = page.locator("[data-asistente-pestana]");
-    const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" });
-    await expect(tab).toBeVisible();
-    // Never opens by itself; glued to the edge without widening the page.
-    await expect(dialog).toHaveCount(0);
-    const mobile = isMobileProject(testInfo);
-    const box = (await tab.boundingBox())!;
-    expect(Math.round(box.x + box.width)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
-    if (mobile) { expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44); }
-    await expectNoHorizontalOverflow(page);
-    // The listener exists only after hydration: repeat the click until the dialog opens.
-    await expect(async () => {
-      if (!(await dialog.isVisible())) await tab.click({ timeout: 2_000 });
-      await expect(dialog).toBeVisible({ timeout: 2_500 });
-    }).toPass({ timeout: 45_000 });
-    const isPanel = (page.viewportSize()?.width ?? 0) >= 1024;
-    if (isPanel) {
-      await expect(dialog).not.toHaveAttribute("aria-modal", "true");
-      await expect(dialog.getByRole("textbox")).toBeFocused();
-    }
-    await dialog.getByRole("textbox").fill("Hola");
-    await dialog.getByRole("button", { name: "Enviar mensaje", exact: true }).click();
-    await expect(dialog).toContainText("Respuesta de prueba.");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(tab).toBeFocused();
-    await tab.press("Enter");
-    await expect(dialog).toContainText("Respuesta de prueba.");
-    await dialog.getByRole("button", { name: /Cerrar asistente|Minimizar asistente/ }).click();
-    await expect(dialog).toHaveCount(0);
-    // Reloading does not reopen it, and sign-in and long forms do not carry the tab.
-    await page.reload();
-    await expect(tab).toBeVisible();
-    await expect(dialog).toHaveCount(0);
-    for (const path of ["/login", "/publicar-solicitud"]) {
-      await gotoOK(page, path);
-      await expect(tab).toHaveCount(0);
-    }
-    await expectHealthyPage(page);
-  });
-
   test("responds in English with localized navigation", async ({ page }) => {
     await gotoOK(page, "/en");
     const response = await apiJson<AssistantResponse>(page, "/api/ai-assistant", {
@@ -697,5 +652,63 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(response.body.action).toBe("reset_password");
     expect(response.body.searchHref).toBe("/en/olvide-contrasena");
     expect(response.body.ctaLabel).toMatch(/Reset password/i);
+  });
+});
+
+// Replies are mocked: no seeded data needed.
+test.describe("@smoke ContrataCR AI on the web", () => {
+  test("web: the corner robot opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
+    await resetAuth(page);
+    await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
+    await gotoOK(page, "/como-funciona");
+    const robot = page.locator("[data-asistente-boton]");
+    const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" });
+    await expect(robot).toBeVisible();
+    // Never opens by itself; bottom-right corner, without widening the page.
+    await expect(dialog).toHaveCount(0);
+    const mobile = isMobileProject(testInfo);
+    const box = (await robot.boundingBox())!;
+    expect(Math.round(await page.evaluate(() => document.documentElement.clientWidth) - box.x - box.width)).toBe(mobile ? 16 : 24);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    // Steps aside going down and comes back going up (below 1440 px).
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      await page.evaluate(() => window.scrollTo({ top: 600, behavior: "instant" }));
+      await expect(robot).toHaveAttribute("data-apartado", "true", { timeout: 1_500 });
+    }).toPass({ timeout: 45_000 });
+    await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
+    await expect(robot).not.toHaveAttribute("data-apartado", "true");
+    await expectNoHorizontalOverflow(page);
+    // The listener exists only after hydration: repeat the click until the dialog opens.
+    await expect(async () => {
+      if (!(await dialog.isVisible())) await robot.click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_500 });
+    }).toPass({ timeout: 45_000 });
+    const isPanel = (page.viewportSize()?.width ?? 0) >= 1024;
+    if (isPanel) {
+      await expect(dialog).not.toHaveAttribute("aria-modal", "true");
+      await expect(dialog.getByRole("textbox")).toBeFocused();
+    }
+    await expect(dialog).not.toContainText("Sus mensajes se procesan");
+    await dialog.getByRole("textbox").fill("Hola");
+    await dialog.getByRole("button", { name: "Enviar mensaje", exact: true }).click();
+    await expect(dialog).toContainText("Respuesta de prueba.");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(robot).toBeFocused();
+    await robot.press("Enter");
+    await expect(dialog).toContainText("Respuesta de prueba.");
+    await dialog.getByRole("button", { name: "Minimizar asistente" }).click();
+    await expect(dialog).toHaveCount(0);
+    // Reloading does not reopen it, and sign-in and long forms do not carry the robot.
+    await page.reload();
+    await expect(robot).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    for (const path of ["/login", "/publicar-solicitud"]) {
+      await gotoOK(page, path);
+      await expect(robot).toHaveCount(0);
+    }
+    await expectHealthyPage(page);
   });
 });

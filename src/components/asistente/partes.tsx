@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BriefcaseBusiness, Check, ChevronRight, ClipboardList, Copy, HelpCircle, Loader2, Pencil, PlusCircle, Search, ShieldCheck, Tag, X, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, Check, ChevronRight, ClipboardList, Copy, HelpCircle, Loader2, Pencil, PlusCircle, Search, Tag, X, type LucideIcon } from "lucide-react";
 import type { ConfirmCard } from "@/lib/asistente/types";
 import type { ContextoAsistente } from "@/lib/asistente/conversacion";
 import { IconoMejorado } from "@/components/ui/icono-mejorado";
@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Piezas del chat del asistente único (/api/asistente), compartidas por la ventana flotante, la pantalla /asistente y
- * el asistente de Mi negocio: resultados con enlace, tarjeta «Confirmar», chips de respuesta, borrador para copiar,
- * frases para empezar según dónde se abrió y la línea de privacidad. Reglas: docs/diseno/reglas.md (toques de 44 px,
+ * el asistente de Mi negocio: resultados con enlace, tarjeta «Confirmar», chips de respuesta, borrador para copiar y
+ * frases para empezar según dónde se abrió. Reglas: docs/diseno/reglas.md (toques de 44 px,
  * radios 16/24, texto que nunca se corta: siempre se parte en líneas).
  */
 
@@ -125,15 +125,6 @@ export function DraftBlock({ draft, lang, onNavigate }: { draft: Borrador; lang:
         )}
       </div>
     </section>
-  );
-}
-
-export function PrivacyLine({ lang, className }: { lang: Lang; className?: string }) {
-  return (
-    <p data-asistente-privacidad className={cn("flex items-start justify-center gap-1.5 text-center text-[11px] font-semibold leading-snug text-[#5b6b80]", className)}>
-      <ShieldCheck aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />
-      <span>{lang === "en" ? "Your messages are processed to answer you; do not share sensitive data." : "Sus mensajes se procesan para responderle; no comparta datos sensibles."}</span>
-    </p>
   );
 }
 
