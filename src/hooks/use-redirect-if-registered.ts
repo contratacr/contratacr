@@ -29,7 +29,8 @@ import { createClient } from "@/lib/supabase/client";
 export function useRedirectIfRegistered(): { checking: boolean } {
   const { user, loading: authLoading } = useAuth();
   const locale = useLocale();
-  const [checking, setChecking] = useState(true);
+  // The server already says whether someone is signed in: an anonymous visitor gets the form in the first HTML, never a spinner.
+  const [checking, setChecking] = useState(() => authLoading || !!user);
   const arrivalChecked = useRef(false);
   const arrivedLoggedIn = useRef(false);
   const ran = useRef(false);
