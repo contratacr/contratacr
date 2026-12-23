@@ -35,7 +35,7 @@ export function esTrabajoPorHacer(texto:string):boolean{
 export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';
 /** «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for. */
 export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
- const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:recomendacion|renuncia|despido|vinos))|cover letter)\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
+ const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:recomendacion|renuncia|despido|vinos))|(?:cover )?letter(?! of| size))\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
  if(carta<0&&cv<0)return null;
  // «Ya tengo mi cv, ocupo la carta», «algo para mandar con el currículum»: there the résumé only goes along.
  const acompana=/\b(?:ya tengo|tengo|ya hice|con|junto (?:a|con)|adjunt\w*|ademas del?|envi\w*|mand\w*|adapt\w* a|already have|have|with|send|attach\w*|from|along with) (?:\w+ ){0,2}(?:curricul\w*|cv|hoja de vida|resume)\b/.test(t);
@@ -44,5 +44,7 @@ export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
 /** With one document half done, naming the other («está en mi currículum») does not change to it: only asking for it does. */
 export const pideDocumento=(texto:string)=>/^(?:(?:mejor|ahora|no|perdon|disculpe|ok|bueno|now|actually|instead|please|por favor|primero|first) )*(?:(?:me|le) )?(?:hac\w+|hag\w+|haz|cre[ae]\w*|arm[ae]\w*|prepar\w*|redact\w*|escrib\w*|quiero|necesito|ocupo|make|create|write|build|prepare|i (?:want|need)|need|want)\b.{0,24}\b(?:curricul\w*|cv|hoja de vida|resume|carta|cover letter)\b/.test(fold(texto));
 export function flujoDe(texto:string):Flujo|null{const t=fold(texto),primero=FLUJOS.find(x=>x.empieza.test(t))??null;
+ // «Ayúdeme con la carta para este trabajo».
+ if(!primero&&documentoNombrado(texto)==='hacer_carta'&&/\b(?:trabajo|puesto|empleo|vacante|brete|aplicar|postular\w*|job|position|apply\w*)\b/.test(t)&&/\b(?:ayud\w*|necesit\w*|ocup\w*|quier\w*|hac\w*|hag\w*|para|help|need|want|write|make|for)\b/.test(t))return hacer_carta;
  const f=primero&&esDocumento(primero.id)?documentoNombrado(texto)==='hacer_carta'?hacer_carta:documentoNombrado(texto)==='hacer_cv'&&hacer_cv.empieza.test(t)?hacer_cv:primero:primero;
  return f===publicar_empleo&&esTrabajoPorHacer(texto)?crear_solicitud:f;}

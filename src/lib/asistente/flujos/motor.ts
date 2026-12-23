@@ -43,6 +43,11 @@ const NO_LO_HAGA=/^(?:(?:no|ya no|mejor|ok|bueno|deje|dejelo|sorry|actually|perd
 /** «Ok, luego lo hago», «después», «maybe later»: not now. «Después lo termino» keeps it on hold (LUEGO). */
 const OTRO_DIA=/^(?:(?:ok|bueno|si|mejor|gracias|no|ahorita no|then|well|thanks|dale|esta bien) )*(?:(?:lo |la )?(?:hago|veo|hacemos|vemos) (?:luego|despues|mas tarde|otro dia|manana|al rato)|(?:luego|despues|mas tarde|otro dia|manana|al rato)(?: (?:lo|la) (?:hago|veo|hacemos|vemos))?|(?:maybe |perhaps )?later|another (?:day|time)|not (?:now|today)|i ?ll do it (?:later|tomorrow|another day))(?: (?:gracias|thanks|mejor|entonces|then))*$/;
 export const loDeja=(texto:string,opcional=false):boolean=>{const t=fold(texto);if(t.split(' ').length<=24&&(NO_LO_HAGA.test(t)||OTRO_DIA.test(t)))return true;return t.split(' ').length<=24&&!/^\s*(?:no|don['’]?t|do not)\s+(?:lo |la |me )?cancel/i.test(texto)&&(CANCELAR.test(t)||YA_NO.test(t)||DEJARLO.some(r=>r.test(t)))&&!(opcional&&NO_HAY_MAS.test(t));};
+/** What comes after leaving, when it asks for something else; null when it only gives the reason. */
+export function dejaYPregunta(texto:string):string|null{
+ const m=/^\s*([^.;!?]{2,60}?)\s*[,.;!]+\s*(?:y |pero |and |but )?([\s\S]{6,})$/u.exec(texto);if(!m||!loDeja(m[1]!))return null;
+ const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
+}
 /** «No sé», where an answer was asked: not a name nor a value. */
 const NO_SABE=/^(?:(?:pues|ay|la verdad|bueno|mmm|es que|todavia|aun|eso|well|honestly) )*(?:no (?:lo |la )?se(?: (?:todavia|aun|la verdad|eso|bien|cual))?|ni idea|no tengo idea|no estoy segur[oa]|no sabria(?: decirle)?|no (?:lo )?recuerdo(?: (?:bien|exactamente|(?:de )?(?:el|la|los|las) \w+))?|no me acuerdo(?: (?:bien|exactamente|(?:de|del) (?:(?:el|la|los|las) )?\w+))?|no idea|i (?:dont|don t|do not) (?:really )?know(?: yet)?|not sure(?: yet)?|idk|i (?:dont|don t) remember)(?: (?:todavia|aun|gracias))?$/;
 /** Openings that are seldom the answer to an open question: another fact, an order, a doubt. */

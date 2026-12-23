@@ -4,10 +4,10 @@ import {readFileSync} from 'node:fs';
 import {cargar} from './_carga.mjs';
 process.env.DIR_ENABLED='true';
 const c=cargar(new URL('../../',import.meta.url));
-const {loDeja}=await c('lib/asistente/flujos/motor.ts');
+const {dejaYPregunta,loDeja}=await c('lib/asistente/flujos/motor.ts');
 const {riesgoDe,temaFijo,avisoDeSeguridad}=await c('lib/asistente/limites.ts');
 const {documentoNombrado,flujoDe,pideDocumento}=await c('lib/asistente/flujos/registro.ts');
-const {conTodo,estaDicho,parrafoDicho,soloDeseado,soloNegado,valeEnResumen}=await c('lib/asistente/flujos/documentos/afirmaciones.ts');
+const {cambiaTiempo,conTodo,estaDicho,parrafoDicho,soloDeseado,soloNegado,valeEnResumen}=await c('lib/asistente/flujos/documentos/afirmaciones.ts');
 const {cualidad,idiomaConNivel}=await c('lib/asistente/flujos/documentos/lector.ts');
 const textos=l=>JSON.parse(readFileSync(new URL(`../../messages/${l}.json`,import.meta.url),'utf8')).asistenteApi;
 
@@ -136,4 +136,25 @@ test('with the model stopped, every message is answered in time, nothing is lost
  }
  const busca=await conModeloParado(t,{text:'algo raro le pasa a mi techo cuando llueve'});assert.ok(busca.r.text);esperas.push(busca.s);
  console.log('waits (s)',esperas.join(' '));assert.ok(Math.max(...esperas)<=25,`${Math.max(...esperas)} s`);
+});
+
+test('what they still do stays in the present',()=>{
+ for(const [x,d,mal] of [['Trabajé en la verdulería.','le ayudo a mi tia en la verduleria los sabados, cobro',true],['Ayudé en la verdulería.','le ayudo a mi tia en la verduleria',true],['Ayudo en la verdulería.','le ayudo a mi tia en la verduleria',false],['Trabajé como secretaria.','llevo 4 años de secretaria',true],['Trabajé como secretaria.','trabajé de secretaria hasta 2020, ahorita no trabajo',false],['Managed a bike shop.','I manage a bike shop',true],['Managed a bike shop.','I managed a bike shop',false],['Atendí clientes.','atendí clientes 2 años',false]])assert.equal(cambiaTiempo(x,d),mal,`${x} < ${d}`);
+});
+test('safety and leaving are looked at on every message, with or without a form',async()=>{
+ const hay=(r,x,l='es')=>assert.equal(r.replies[0].text,avisoDeSeguridad(x,l));
+ hay(await dice({text:'se me va la luz en toda la parte de atrás de la casa cuando uso la lavadora'}),'electrico');
+ const vet=await dice({text:'I need a vet for my dog in Heredia',locale:'en'}),lista={tool:'buscar_opciones',input:vet.replies[0].busqueda?.input??{que:'Veterinarias',lugar:'Heredia'},items:[{title:'Uno',href:'/a'}],vistos:['/a']};
+ hay(await dice({text:"she's been throwing up all morning",locale:'en',lista,history:[{role:'user',content:'I need a vet for my dog in Heredia'}]}),'animal_hoy','en');
+ assert.equal(riesgoDe('estoy vomitando',['ocupo un plomero']),null);
+ const g=globalThis.__asistente;g.user={id:'00000000-0000-4000-8000-000000000001'};g.tope=()=>true;
+ try{const r=await pide({text:'el enchufe echa chispas'});assert.equal(r.status,200);hay(await r.json(),'electrico');}finally{g.tope=null;g.user=null;}
+ const cierra=await dice({text:'mejor no publique nada, ya lo arregló mi papá',lista,history:[{role:'user',content:'ocupo un fontanero'},{role:'assistant',content:'¿Preparamos la solicitud con todo lo que me ha dicho?'}]});
+ assert.equal(cierra.replies.length,1);assert.match(cierra.replies[0].text,/lo dejamos así/);assert.ok(!cierra.replies[0].flujo);
+ const flujo=(await dice({text:'Hacer mi currículum'})).replies[0].flujo.estado,otra=await dice({text:'luego lo hago, ¿quién arregla techos en Heredia?',flujo});
+ assert.match(otra.replies[0].text,/No se guardó nada/);assert.equal(otra.finDeFlujo,true);assert.ok(otra.replies.length>1);assert.doesNotMatch(JSON.stringify(otra.replies),/hacer_cv/);
+ assert.equal(dejaYPregunta('olvídelo, ya lo arreglé'),null);assert.equal(dejaYPregunta('cajera, y sé usar Excel'),null);
+});
+test('a letter asked for with a job post is a letter from the first message',async()=>{
+ for(const [text,locale] of [['me ayuda con una carta para este puesto: se busca cajera en Heredia, manejo de caja. Enviar CV y carta. Tienda Sol','es'],['ayúdeme con la carta para este trabajo','es'],['can you help me with a letter for this job: cashier wanted, send resume','en']])assert.equal((await dice({text,locale})).replies[0].flujo?.estado.id,'hacer_carta',text);
 });
