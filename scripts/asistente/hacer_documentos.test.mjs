@@ -293,3 +293,13 @@ test('currículum: los años se guardan como se dijeron',async()=>{
  await c.abre('Hacer mi currículum');await c.dice('peón');await c.dice('pegue block con mi tio 1 año y medio, en la farmacia no me acuerdo cuando');
  const todo=JSON.stringify([c.estado.datos.trabajos,c.estado.fila]);assert.match(todo,/1 año y medio/);assert.match(todo,/"fechas":"-"/);assert.doesNotMatch(todo,/"1 año"/);
 });
+
+test('currículum: «enséñeme cómo va» muestra el resumen y un teléfono no es el lugar',async()=>{
+ servidorFalso();
+ const c=charla(cv,ctxDe(cliente,{ia:lee({'lavaba carros, 8000-0000':{tipo:'dato',puesto:'Lavador',trabajos:[{puesto:'',lugar:'8000-0000',fechas:'-',funciones:'Lavaba carros'}]}})}));
+ await c.abre('Hacer mi currículum');await c.dice('lavador');await c.dice('lavaba carros, 8000-0000');
+ assert.doesNotMatch(JSON.stringify([c.estado.datos.trabajos,c.estado.fila]),/8000/);
+ await c.dice('omitir');await c.dice('enséñeme cómo va');
+ assert.equal(c.ultima.kind,'confirm');
+ await c.dice('enséñeme cómo va');assert.equal(c.ultima.kind,'confirm');
+});

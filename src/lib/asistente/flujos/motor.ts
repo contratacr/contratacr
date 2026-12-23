@@ -436,9 +436,14 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if((CANCELAR.test(t)||YA_NO.test(t))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
  // «Después lo termino»: it stays noted, not thrown away.
  if(c&&LUEGO.test(t)&&Object.keys(datos).length>1)return listo(pausar(f,c,{...e,datos},datos,ctx,di(ctx,{es:'De acuerdo, lo dejo en pausa con lo que ya me dijo. Cuando quiera terminarlo, escriba "sigamos". No se ha publicado nada.',en:'All right, I keep what you told me. To finish it, type "continue". Nothing has been published.'})));
+ if(f.documento&&!c&&!enPausa&&VERLO.test(t))return avanzar({datos});
  if(f.documento&&c&&c.obligatorio===false&&!enPausa&&VERLO.test(t)){
   const quedan=campos.filter(x=>x.obligatorio===false&&!x.generado&&!x.callado&&(datos[x.clave]===undefined||x===c)).map(x=>x.clave);
-  return avanzar({datos,omitidos:[...new Set([...e.omitidos,...quedan])]});
+  // What the open job still lacks stays empty.
+  const llena=(y:Fila):Fila=>({...Object.fromEntries((c.campos??[]).filter(x=>aplica(x,y,ctx)&&y[x.clave]===undefined).map(x=>[x.clave,'-'])),...y});
+  const filas=((c.tipo==='grupo'?datos[c.clave]:undefined) as Fila[]|undefined)??[],suya=e.fila&&Object.keys(e.fila).length?e.fila:null,i=suya&&e.indice!==undefined&&filas[e.indice]?e.indice:-1;
+  const todas=(i<0&&suya?[...filas,suya]:filas.map((y,n)=>n===i?suya!:y)).map(llena);
+  return avanzar({datos:todas.length?{...datos,[c.clave]:todas}:datos,omitidos:[...new Set([...e.omitidos,...quedan])]});
  }
  const repetir=async()=>c?pregunta(f,c,e,datos,ctx):seguir(f,{...e,datos},ctx);
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
