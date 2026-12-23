@@ -1,0 +1,42 @@
+import type { Campo, Texto2, Valor } from "@/lib/asistente/flujos/tipos";
+import type { ToolContext } from "@/lib/asistente/types";
+
+/** Lo que comparten la cotización, el currículum y la carta hechos en la conversación. Puro. */
+export const plano = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+export const una = (t: string, max = 160) => t.replace(/\s+/g, " ").trim().slice(0, max);
+export const mayuscula = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+/** Dentro de una oración: «Cajera» → «cajera»; las siglas y las marcas se quedan igual. */
+export const minus = (t: string) => (/^\p{Lu}{2}|^\p{Lu}\p{Ll}+\p{Lu}|^(?:Excel|Word|Outlook|Office|Microsoft|Google|Photoshop|Illustrator|Canva|Facebook|Instagram|Python|Java|Shopify|Uber|English|Spanish|French|German)\b/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
+export const sinPunto = (t: string) => t.replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g, "").trim();
+export const dicho = (es: string, en: string): Texto2 => ({ es, en });
+export const di = (ctx: Pick<ToolContext, "locale">, es: string, en: string) => dicho(es, en)[ctx.locale];
+export const txt = (v: Valor | undefined) => (typeof v === "string" ? v : "");
+export const lista = (v: Valor | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const CORREO = /[^\s@,;<>()|]+@[^\s@,;<>()|]+\.[a-z]{2,}/i;
+
+/**
+ * El id del documento, desde antes de guardarlo: confirmar dos veces no hace dos,
+ * y cambiar algo después de entregarlo actualiza el mismo. No se pregunta ni se
+ * muestra; de quién es lo comprueba el servidor al guardar.
+ */
+export const campoDocumento: Campo = {
+  clave: "documento", tipo: "texto", obligatorio: false, conSesion: true, extraer: false, max: 36,
+  etiqueta: dicho("Documento", "Document"), pregunta: dicho("", ""),
+  deLaCuenta: async () => crypto.randomUUID(),
+  validar: (v) => (UUID.test(txt(v)) ? null : dicho("Documento no válido.", "Invalid document.")),
+  mostrar: () => "",
+};
+/** Con qué se escribió el texto generado: si no cambió, no se escribe otra vez. */
+export const campoBase: Campo = { clave: "base", tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("Base", "Base"), pregunta: dicho("", ""), mostrar: () => "" };
+
+/** Un nombre propio después de «para», «cliente» o «a nombre de». */
+const NOMBRE = String.raw`((?:(?:[Dd]on|[Dd]oña|[Ss]r|[Ss]ra|[Ii]ng|[Ll]ic|[Mm]r|[Mm]rs|[Mm]s)\.?\s+)?\p{Lu}[\p{L}'’&-]*(?:\s+(?:(?:de|del|la|las|los|y|&)\s+)*\p{Lu}[\p{L}'’&-]*){0,5})`;
+const NO_ES_NOMBRE = /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|lunes|martes|miercoles|jueves|viernes|sabado|domingo|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|navidad|christmas)\b/;
+export function nombreTras(texto: string, antes: string): string {
+  const m = new RegExp(String.raw`(?:^|[^\p{L}])(?:${antes})\s*:?\s+(?:(?:el|la|los|las|the)\s+)?${NOMBRE}`, "u").exec(texto);
+  const n = m ? sinPunto(m[1]) : "";
+  return NO_ES_NOMBRE.test(plano(n)) ? "" : n;
+}
+/** «a, b y c» → [A, B, C]. */
+export const partes = (t: string) => t.split(/[,;\n•]|\s+(?:y|e|and)\s+/i).map((x) => mayuscula(sinPunto(x.replace(/^(?:y|e|and)\s+/i, "")))).filter(Boolean);

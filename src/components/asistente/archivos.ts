@@ -7,7 +7,9 @@ import type { ArchivoDeRespuesta } from "@/lib/asistente/types";
  * browser with the code the section already uses. To add one: a line in GENERADORES, loaded only when it is needed.
  */
 export type Generador = (datos: unknown, lang: "es" | "en") => Promise<Blob>;
-export const GENERADORES: Record<string, () => Promise<Generador>> = {};
+export const GENERADORES: Record<string, () => Promise<Generador>> = {
+  cotizacion: async () => (await import("./pdf-cotizacion")).pdfDeCotizacionGuardada,
+};
 
 export async function archivoComoFile(archivo: ArchivoDeRespuesta, lang: "es" | "en"): Promise<File> {
   let blob: Blob;

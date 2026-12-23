@@ -34,7 +34,7 @@ export async function decisor(raiz){
    if(d.via==='flujo'){
     // The flow takes service and zone from the same message.
     const f=F.getFlujo(d.flujo),ctx={locale:d.idioma,user:null,today:{date:'2026-12-22',weekday:'martes'}},campos=Array.isArray(f.campos)?f.campos:f.campos({},ctx);
-    const v=tipo=>{const c=campos.find(x=>x.tipo===tipo);return c?d.datos?.[c.clave]??L.extraerValor(c,texto,ctx,[]):null;};
+    const v=tipo=>{const c=Array.isArray(campos)?campos.find(x=>x.tipo===tipo):null;/* some flows read the account first (async) */return c?d.datos?.[c.clave]??L.extraerValor(c,texto,ctx,[]):null;};
     return {que:f.pantalla==='solicitud'?'publicar':'abrir:'+f.pantalla,idioma:d.idioma,categoria:v('categoria'),seccion:null,zona:(v('zona')??'').replace(/^\w+:/,'')||null,confianza:'alta'};
    }
    const plan=d.plan??null;

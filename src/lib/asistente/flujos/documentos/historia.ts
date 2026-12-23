@@ -1,0 +1,80 @@
+import { CORREO, mayuscula, partes, plano, sinPunto, una } from "./_comun";
+import type { CvEntry } from "@/lib/cv/model";
+
+/** LEER UN TRABAJO O UN ESTUDIO DICHO EN UNA FRASE. Solo ordena lo que la persona escribió: lo que falte queda vacío. Puro. */
+export type Trabajo = { puesto: string; lugar: string; fechas: string; funciones: string };
+
+const MESES = ["ene|jan", "feb", "mar", "abr|apr", "may", "jun", "jul", "ago|aug", "sep|set", "oct", "nov", "dic|dec"];
+const MES = String.raw`(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|mayo?|june?|junio|july?|julio|ago(?:sto)?|aug(?:ust)?|se[pt](?:t?iembre|tember)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?|jan(?:uary)?)\.?`;
+const PARTE = String.raw`(?:(?:${MES}\s+(?:del?\s+)?|(?:0?[1-9]|1[0-2])/)?(?:19|20)\d{2})`;
+const HOY = String.raw`(?:(?:la\s+)?(?:fecha|actualidad)|actual(?:mente)?|(?:el\s+)?presente|(?:el\s+d[ií]a\s+de\s+)?hoy|ahora|the\s+present|present|now|today|current)`;
+const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
+const DESDE = new RegExp(String.raw`\b(?:desde|since|from)\s+(?:el\s+)?(${PARTE})(?!\d)`, "i");
+const SOLO = new RegExp(String.raw`(?:\b(?:en|in|del?|el|a[ñn]o|hasta|until)\s+)?\b(${PARTE})(?!\d)`, "i");
+const DURACION = /(?:\b(?:por|durante|for|hace)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))/i;
+
+const fechaCorta = (t: string) => {
+  const anio = /(?:19|20)\d{2}/.exec(t)![0], num = /^(\d{1,2})\//.exec(t.trim())?.[1], mes = num ? Number(num) : MESES.findIndex((m) => new RegExp(`^(?:${m})`).test(plano(t))) + 1;
+  return mes ? `${String(mes).padStart(2, "0")}/${anio}` : anio;
+};
+const orden = (f: string) => { const [a, b] = f.split("/"); return b ? Number(b) * 12 + Number(a) : Number(a) * 12; };
+/** El período en la forma del currículum («03/2019 – 2022», «2020 – Present», «3 años») y el texto sin él. */
+export function periodoEn(texto: string): { fechas: string; resto: string } {
+  const r = RANGO.exec(texto);
+  if (r) {
+    const inicio = fechaCorta(r[1]), fin = /(?:19|20)\d{2}/.test(r[2]) ? fechaCorta(r[2]) : "Present";
+    return { fechas: fin !== "Present" && orden(fin.includes("/") ? fin : `12/${fin}`) < orden(inicio) ? "" : `${inicio} – ${fin}`, resto: texto.replace(r[0], " ") };
+  }
+  const d = DESDE.exec(texto);
+  if (d) return { fechas: `${fechaCorta(d[1])} – Present`, resto: texto.replace(d[0], " ") };
+  const s = SOLO.exec(texto);
+  if (s) return { fechas: fechaCorta(s[1]), resto: texto.replace(s[0], " ") };
+  const n = DURACION.exec(texto);
+  return n ? { fechas: `${n[1]} ${n[2]}`.toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
+}
+export const periodoVisible = (f: string, en: boolean) => f.replace(/Present$/, en ? "Present" : "Actualidad");
+
+const ENTRADA = /^\s*(?:(?:primero|luego|despu[eé]s|antes|tambi[eé]n|actualmente|ahora|hoy|y|then|before that|also|currently|now|and)\s*,?\s+)*(?:(?:yo\s+)?(?:trabaj[eéo]|he trabajado|estuve(?:\s+trabajando)?|labor[eé]|fui|era|soy|I\s+(?:worked|was|am|work|have worked)|I'm|worked)\s+)?(?:(?:como|de|as|a|an|una?|la|el|the)\s+)*/i;
+const PROPIA = /\b(?:por\s+cuenta\s+propia|por\s+mi\s+cuenta|independiente|freelance|self[- ]employed|on my own)\b/i;
+const FUNCION = /(?:[,.;:]\s*(?:y\s+|and\s+)?|\s+(?:y|and|donde|where)\s+)(?=(?:me\s+encarg|\p{L}+(?:aba|[ií]a|ía|é|í)\b|\p{L}+(?:ing|ed)\b|I\s|(?:hac|atend|manej|cobr|vend|limpi|serv|repar|instal|cuid|prepar|organiz|cocin)))/iu;
+const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?|the)\s+/, "");
+
+/** «Cajera en Walmart de 2019 a 2022, atendía clientes» → sus cuatro datos. */
+export function trabajoDicho(texto: string): Trabajo {
+  const { fechas, resto } = periodoEn(una(texto, 1200));
+  const corte = FUNCION.exec(resto), cabeza = sinPunto((corte ? resto.slice(0, corte.index) : resto).replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1"));
+  let funciones = corte ? sinPunto(resto.slice(corte.index).replace(/^\s*(?:y|and|donde|where)\s+/i, "")) : "";
+  const propia = PROPIA.exec(cabeza), base = sinPunto(cabeza.replace(PROPIA, " ").replace(ENTRADA, ""));
+  // «en un hotel como recepcionista» o «recepcionista en un hotel»
+  const alReves = /^(?:en|at|for|para|in)\s+(.+?)\s+(?:como|de|as)\s+(?:an?\s+|the\s+)?(.+)$/i.exec(base);
+  const directo = alReves ? null : /^(.+?)\s+(?:en|at|for|para|with|in)\s+(.+)$/i.exec(base) ?? /^([^,|–—]{3,60}?)\s*[,|–—]\s*(.+)$/.exec(base);
+  let puesto = alReves ? alReves[2] : directo ? directo[1] : base, lugar = alReves ? alReves[1] : directo ? directo[2] : "";
+  const cola = /^([^,;]+)[,;]\s*(.{12,})$/.exec(lugar);
+  if (cola && !funciones) { lugar = cola[1]; funciones = sinPunto(cola[2]); }
+  if (propia && !lugar) lugar = /self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia";
+  puesto = mayuscula(sinPunto(puesto));
+  return { puesto: puesto.slice(0, 160), lugar: mayuscula(sinArticulo(lugar)).slice(0, 160), fechas, funciones: mayuscula(funciones).slice(0, 900) };
+}
+/** Varios trabajos en un mensaje: uno por renglón, por punto y coma o con «luego…». */
+export function trabajosDichos(texto: string): Trabajo[] {
+  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)/i).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
+  const todos = trozos.map(trabajoDicho);
+  // Un trozo sin lugar ni fechas es la continuación del anterior («atendía clientes»).
+  return todos.reduce<Trabajo[]>((out, t, i) => {
+    if (i && !t.lugar && !t.fechas) out[out.length - 1].funciones = [out[out.length - 1].funciones, mayuscula(sinPunto(trozos[i]))].filter(Boolean).join(". ").slice(0, 900);
+    else out.push(t);
+    return out;
+  }, []).filter((t) => t.puesto);
+}
+export function estudioDicho(texto: string): CvEntry {
+  const { fechas, resto } = periodoEn(una(texto, 300));
+  const base = sinPunto(resto.replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1").replace(/^\s*(?:(?:yo\s+)?(?:estudi[eéo]|saqu[eé]|tengo|hice|termin[eé]|complet[eé]|soy|me gradu[eé] de|I (?:studied|have|finished|completed)|studied)\s+)?(?:(?:el|la|un|una|a|an|my|mi)\s+)?/i, ""));
+  const m = /^(.+?)\s+(?:en\s+(?:el|la|los|las)|en(?=\s+(?:\p{Lu}{2,}|(?:Universidad|Colegio|Instituto|INA|UCR|Liceo|Escuela)))|del?(?=\s+(?:INA|UCR|TEC|UNED|UNA)\b)|at|from)\s+(.+)$/u.exec(base) ?? /^([^,|–—]{3,90}?)\s*[,|–—]\s*(.+)$/.exec(base);
+  return { title: mayuscula(sinPunto(m ? m[1] : base)).slice(0, 160), organization: m ? mayuscula(sinPunto(m[2])).slice(0, 160) : "", period: fechas, description: "" };
+}
+/** Lo que hacía, en renglones. */
+export const enRenglones = (t: string) => (t.length > 90 || /[;\n.]\s*\S/.test(t) ? t.split(/[;\n]|\.\s+/) : [t]).map((x) => mayuscula(sinPunto(x))).filter(Boolean).slice(0, 6).map((x) => `- ${x}`).join("\n");
+export const listaDicha = (t: string, max = 10) => {
+  const limpio = t.replace(CORREO, " ").replace(/^\s*(?:s[eé]\s+(?:usar\s+|hacer\s+|hablar\s+)?|manejo\s+|hablo\s+|mis habilidades son\s*:?|tengo\s+|I (?:speak|know|can)\s+|my skills are\s*:?)/i, "");
+  return [...new Map(partes(limpio).map((x) => [plano(x), x.slice(0, 80)])).values()].slice(0, max);
+};
