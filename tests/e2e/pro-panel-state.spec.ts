@@ -54,16 +54,17 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     await expectEmptyDay();
     await finishReads();
 
-    const isProfessionalRead = (url: string) => {const u=new URL(url);return u.pathname==='/rest/v1/professionals'&&u.searchParams.get('profile_id')==='eq.'+owner.id&&u.searchParams.get('select')==='*';};
+    // The account's own record: get_my_professional (migration 780), which only ever answers with the caller's row.
+    const isProfessionalRead = (url: string) => new URL(url).pathname==='/rest/v1/rpc/get_my_professional';
     let heldReads = 0;
     const gate = () => {heldReads=0;return new Promise<void>(resolve=>{release=resolve;});};
     let pending = gate();
-    await page.route('**/rest/v1/professionals?**',async route=>{if(isProfessionalRead(route.request().url())){heldReads++;await pending;}await route.continue().catch(()=>{});});
+    await page.route('**/rest/v1/rpc/get_my_professional*',async route=>{if(isProfessionalRead(route.request().url())){heldReads++;await pending;}await route.continue().catch(()=>{});});
     const putCache = async (pro: typeof professional | null) => page.evaluate(({id,otherId,profile,pro})=>{
       for(const [uid,value] of [[id,pro],[otherId,{business_name:'FOREIGN CACHE MUST NOT APPEAR'}]] as const) sessionStorage.setItem('ccr:dashboard-cache:dashboard:bootstrap:'+uid,JSON.stringify({version:1,updatedAt:Date.now(),data:{pro:value,profile}}));
     },{id:owner.id,otherId:customer.id,profile,pro});
     await putCache(professional);
-    const currentProfessional = page.waitForResponse(r=>isProfessionalRead(r.url()));
+    const currentProfessional = page.waitForResponse(r=>isProfessionalRead(r.url())&&r.request().method()==='POST');
     await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
     await expect.poll(()=>heldReads).toBeGreaterThan(0);
     // A warm provider must remain usable while its real revalidation is held.
@@ -74,9 +75,20 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     // The next full document must not abort an old notification/profile read.
     await finishReads();
 
+    // What the cache kept from before is replaced by the real record: it says suspended, the account is not.
+    pending = gate();
+    await putCache({...professional,is_banned:true});
+    const refreshed = page.waitForResponse(r=>isProfessionalRead(r.url())&&r.request().method()==='POST');
+    await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
+    const suspended = page.getByText(locale==='en'?'Your profile is suspended':'Su perfil está suspendido',{exact:true}).filter({visible:true});
+    await expect(suspended).toBeVisible();
+    release();expect((await refreshed).status()).toBe(200);
+    await expect(suspended).toHaveCount(0);
+    await finishReads();
+
     pending = gate();
     await putCache(null);
-    const missingProfessional = page.waitForResponse(r=>isProfessionalRead(r.url()));
+    const missingProfessional = page.waitForResponse(r=>isProfessionalRead(r.url())&&r.request().method()==='POST');
     await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
     await expect.poll(()=>heldReads).toBeGreaterThan(0);
     // A cache without a professional row must not turn a provider into a client.
@@ -85,7 +97,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     release();expect((await missingProfessional).status()).toBe(200);
     await expectEmptyDay();
     await finishReads();
-    await page.unroute('**/rest/v1/professionals?**');
+    await page.unroute('**/rest/v1/rpc/get_my_professional*');
 
     await gotoOK(page,prefix+'/dashboard/profesional?tab=guides&ref=local-panel');
     const guides = page.getByRole('dialog').filter({has:page.getByPlaceholder(locale==='en'?'Search the guides':'Buscar en las guías')});

@@ -100914,55 +100914,55 @@
       "file": "tests/e2e/pro-dir-hubs.spec.ts",
       "cases": [
         {
-          "line": 14,
+          "line": 18,
           "title": "`/lugares no longer exists: the old address goes to Servicios [${language}]`"
         },
         {
-          "line": 20,
+          "line": 24,
           "title": "`/negocios-y-profesionales no longer exists: old links go to the professional registration [${language}]`"
         },
         {
-          "line": 27,
-          "title": "\"phone /servicios: rows like production; the 21 headings, businesses inside them, one tap to their results (owner 2026-12-22)\""
+          "line": 31,
+          "title": "\"phone /servicios: rows like production; every heading with categories, businesses inside them, one tap to their results (owner 2026-12-22)\""
         },
         {
-          "line": 28,
+          "line": 32,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 46,
+          "line": 52,
           "title": "\"desktop navbar: Categorías opens the service categories; the directory sections are categories inside it\""
         },
         {
-          "line": 47,
+          "line": 53,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 84,
+          "line": 92,
           "title": "\"Categorías ▾ mega-menu (desktop): every group of the tree, categories with icons, hover intent, keyboard, no row under the header\""
         },
         {
-          "line": 85,
+          "line": 93,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 123,
+          "line": 131,
           "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
         },
         {
-          "line": 124,
+          "line": 132,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 139,
+          "line": 147,
           "title": "\"footer: cookie and privacy settings is a discreet link in the legal row\""
         },
         {
-          "line": 151,
+          "line": 159,
           "title": "\"mobile drawer: Categorías and then the entries of the computer Explorar menu, in the same order, with no directory entries\""
         },
         {
-          "line": 152,
+          "line": 160,
           "title": "!isMobileProject(testInfo)"
         }
       ]
