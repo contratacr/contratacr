@@ -766,8 +766,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 fuente="puesto"
                 onUsar={(id) => { setServicio(id); setDestinatarios(0); setFieldErrors((actuales) => ({ ...actuales, service: undefined })); setConCambios(true); }}
               />
-              {creando && servicio && destinatarios > 0 && (
-                <p className="mt-1 text-xs font-semibold text-[#0f7a4a]" data-destinatarios-vacante>{copy.avisaremos(destinatarios, getCategoryLabel(servicio, locale))}</p>
+              {creando && servicio && (
+                <p className="mt-1 min-h-4 text-xs font-semibold text-[#0f7a4a]" data-destinatarios-vacante>{destinatarios > 0 ? copy.avisaremos(destinatarios, getCategoryLabel(servicio, locale)) : null}</p>
               )}
             </div>
             </GrupoDePaso>
