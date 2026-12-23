@@ -442,6 +442,33 @@ jobs:
           npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
+      # Live counter (docs/infra/prod-worker-split.md, "Contador en vivo"): OFF until the GitHub environment has the variable EN_VIVO=on. Its own
+      # small Worker holds the Durable Object, so the main Worker never carries a migration; it is deployed only when its
+      # code changed, because a deploy restarts the count. Never stops the site's deploy: if this fails, the main Worker goes
+      # out without the binding and /admin says the count is not available.
+      - name: "Live counter: deploy its Worker and bind the main Worker to it"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.EN_VIVO == 'on' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          EN_VIVO_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-en-vivo' || 'contratacr-en-vivo-preview' }}
+        run: |
+          tag="v-$(cat cloudflare-worker-en-vivo.js wrangler.en-vivo.jsonc src/lib/en-vivo/contador.ts | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$EN_VIVO_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          if [ "$live" = "$tag" ]; then
+            echo "$EN_VIVO_WORKER already runs $tag: not deployed again."
+          else
+            npx wrangler deploy -c wrangler.en-vivo.jsonc --name "$EN_VIVO_WORKER" --tag "$tag"
+          fi
+          node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("wrangler.jsonc", "utf8");
+            const bindings = [{ name: "EN_VIVO", class_name: "ContadorEnVivo", script_name: process.env.EN_VIVO_WORKER }];
+            const next = text.replace(/"vars": \{/, `"durable_objects": ${JSON.stringify({ bindings })},\n  "vars": {`);
+            if (next === text) { console.error("vars block not found in wrangler.jsonc"); process.exit(1); }
+            fs.writeFileSync("wrangler.jsonc", next);
+          '
+
       - name: Deploy isolated preview Worker
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
         env:

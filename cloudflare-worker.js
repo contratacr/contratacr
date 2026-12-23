@@ -6,6 +6,7 @@ import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance, isMaintenanceExemptPath } from "./src/lib/maintenance";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
+import { anotarVisita } from "./src/lib/en-vivo/anotar";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
 const isolateBootedAt = Date.now();
@@ -121,4 +122,14 @@ const worker = {
     await runScheduledPushDrain(handler.fetch, env, ctx);
   },
 };
-export default worker;
+// Live counter for /admin (docs/infra/prod-worker-split.md, "Contador en vivo"): after the response, never waits and never
+// throws; without the EN_VIVO binding it does nothing.
+const workerConContador = {
+  ...worker,
+  async fetch(request, env, ctx) {
+    const response = await worker.fetch(request, env, ctx);
+    anotarVisita(request, response, env, ctx);
+    return response;
+  },
+};
+export default workerConContador;

@@ -3525,3 +3525,12 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] «Ver más» funciona también cuando el orden es por relevancia (búsqueda con texto).
 - [ ] «Negocios similares» muestra los más cercanos, igual que antes.
 - [ ] El mapa del sitio de cada sección trae las mismas direcciones y se guarda un día.
+
+## Administración: "Usando la app ahora" (2026-12-22)
+- [ ] Con el contador apagado (sin la variable `EN_VIVO`), las dos tarjetas dicen "Dato no disponible por ahora" con "—", nunca 0.
+- [ ] Encendido en test: abra el sitio en un teléfono sin sesión de administrador; en menos de 40 segundos sube "Usando la app ahora" y dice "1 en teléfono". Navegar o recargar no lo cuenta dos veces.
+- [ ] Un navegador donde entró un administrador no se cuenta.
+- [ ] Recién encendido dice "contando desde las ..."; a los 30 minutos esa nota desaparece.
+- [ ] Las tarjetas salen con la página, sin saltos; en 360 px el texto se lee completo. Con la pestaña oculta no se consulta.
+- [ ] `/api/admin/en-vivo` sin sesión responde 403.
+- Pruebas: `node --test tests/ci/en-vivo.test.mjs`.
