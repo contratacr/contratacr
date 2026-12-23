@@ -150,3 +150,8 @@ test('back to the first need, a loose date, and a guess that keeps the area',asy
  c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
  if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
 });
+test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
+ assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
+ const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/cannot filter/);
+});

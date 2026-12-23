@@ -194,7 +194,10 @@ export function validar(args:unknown,p:Pedido):Accion|null{
   case 'mejor_calificado':return conLista?{a:'mejor'}:{a:'otra_cosa'};
   case 'abiertos_ahora':return conLista?{a:'abierto'}:{a:'otra_cosa'};
   case 'contactar_a_uno':return conLista?{a:'detalle',n:uno,tema:'telefono'}:{a:'otra_cosa'};
-  case 'detalle_de_uno':{const tema=s('tema');return conLista?{a:'detalle',n:uno,tema:tema==='otro'?tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'}:{a:'otra_cosa'};}
+  case 'detalle_de_uno':{const tema=s('tema');
+   // «Do they speak English?»: about all of them; the position the model gives was not said.
+   if(conLista&&m.items.length>1&&!m.foco&&!cualDeLaLista(p.text,m)){if(tema==='otro'||tema==='general')return {a:'dato'};return {a:'detalle',n:0,tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'};}
+   return conLista?{a:'detalle',n:uno,tema:tema==='otro'?tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'}:{a:'otra_cosa'};}
   case 'agrega_detalle':return m||p.flujo?{a:'dato'}:{a:'otra_cosa'};
   case 'pregunta_precio':return m?{a:'precio',...(s('servicio')?{servicio:s('servicio')}:{})}:{a:'otra_cosa'};
   case 'dueno_de_negocio':return {a:'negocio_propio'};
