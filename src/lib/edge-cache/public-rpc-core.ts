@@ -182,3 +182,24 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
  }
  return {...fresh,cache:'MISS'};
 }
+
+/** A database answer that carries its fingerprint, and leaves the answer out when the fingerprint is the one we sent. */
+export type ChangedAnswer={v:string;[field:string]:unknown};
+/** A long answer that must be right on every visit but almost never changes: the database is asked every time and sends it whole
+ * only when it is not the one kept here. The kept copy is used only when the database has just said it is still the same, so
+ * it can never show something removed. `ask` gets the fingerprint kept (null = none); `field` is where the answer comes. */
+export async function readChangedOnly(ask:(known:string|null)=>Promise<{data:unknown;error:RpcError}>,name:string,args:Record<string,unknown>,field:string):Promise<{data:unknown;error:RpcError}>{
+ const cache=edgeCache(),key=cache?await cacheKey(name+'/changed',args):null;
+ const kept=cache&&key?(await lookup(cache,key))?.data as ChangedAnswer|undefined:undefined;
+ let r=await ask(kept?.v??null);
+ if(r.error||r.data==null)return {data:null,error:r.error};
+ let answer=r.data as ChangedAnswer;
+ if(answer[field]===undefined&&kept&&kept.v===answer.v)return {data:kept[field],error:null};
+ if(answer[field]===undefined){// «the same» as something not at hand: ask for all of it
+  r=await ask(null);
+  if(r.error||r.data==null)return {data:null,error:r.error};
+  answer=r.data as ChangedAnswer;
+ }
+ if(cache&&key)try{await store(cache,key,answer,Date.now());}catch{/* the answer is still good */}
+ return {data:answer[field]??null,error:null};
+}
