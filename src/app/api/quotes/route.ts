@@ -266,7 +266,7 @@ export async function PATCH(req: NextRequest) {
   // deja rastro) y solo si nadie respondió. El número NO se reutiliza.
   if (action === "delete") {
     if (q.professional_id !== me.proId) return NextResponse.json({ error: "Solo quien la hizo puede borrarla." }, { status: 403 });
-    if (q.project_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Está en una solicitud: quítala de ahí primero.", en: "It belongs to a request: remove it from there first." }) }, { status: 409 });
+    if (q.project_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Está en una solicitud: quítela de ahí primero.", en: "It belongs to a request: remove it from there first." }) }, { status: 409 });
     const patch = { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     const { error: upErr } = await me.admin.from("quotes").update(patch).eq("id", id);
     if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });

@@ -184,7 +184,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f6f9fb] px-3 py-2.5" role="status">
             <span className="text-[13px] font-semibold text-[#52627a]">{en ? "Keyword match" : "Coincidencia con la oferta"}</span>
             <span className="text-[15px] font-black text-[#162543]">{antes.puntaje} % → <span className="text-[#067647]">{despues.puntaje} %</span></span>
-            <span className="text-[12px] text-[#667085]">{en ? "with what you accept" : "con lo que aceptes"}</span>
+            <span className="text-[12px] text-[#667085]">{en ? "with what you accept" : "con lo que acepte"}</span>
           </div>
 
           {resultado.sugerencias.length === 0 && <Aviso tono="info" texto={en ? "Your resume already fits this post well: there was nothing to change without making things up." : "Su CV ya calza bien con esta oferta: no había nada que cambiar sin inventar."} />}
@@ -253,7 +253,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => { setResultado(null); setFallo(null); }} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}><RotateCcw className="h-4 w-4" />{en ? "Another post" : "Otra oferta"}</button>
                 <button type="button" disabled={!aceptadas.length} onClick={aplicar} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-ia-aplicar">
-                  <Check className="h-4 w-4" />{aceptadas.length ? (en ? `Apply ${aceptadas.length} change${aceptadas.length === 1 ? "" : "s"}` : `Aplicar ${aceptadas.length} ${aceptadas.length === 1 ? "cambio" : "cambios"}`) : (en ? "Accept something to apply" : "Acepta algo para aplicar")}
+                  <Check className="h-4 w-4" />{aceptadas.length ? (en ? `Apply ${aceptadas.length} change${aceptadas.length === 1 ? "" : "s"}` : `Aplicar ${aceptadas.length} ${aceptadas.length === 1 ? "cambio" : "cambios"}`) : (en ? "Accept something to apply" : "Acepte algo para aplicar")}
                 </button>
               </div>
             </div>

@@ -174,7 +174,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const setRow = (id: number, patch: Partial<Row>) => setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const ModalComponent=proForm?ProModal:Modal;
   const recoveringDirect=!!onProCreate&&proCreationPending;
-  const listo = recoveringDirect || (proForm ? rows.some(r=>r.description.trim()&&Number(r.quantity)>0&&r.unit_price!=="") : items.length > 0) && (!suelta || clientName.trim().length > 0);
+  const listo = recoveringDirect || (proForm ? rows.some(r=>r.description.trim()&&Number(r.quantity)>0&&r.unit_price!=="") : rows.some((r) => r.description.trim() || r.unit_price.trim())) && (!suelta || clientName.trim().length > 0);
 
   async function enviar() {
     if(submitLock.current)return;
@@ -182,6 +182,14 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     if (!recoveringDirect && suelta && !clientName.trim()) { setError(t("errorNeedsClient")); return; }
     if(!recoveringDirect&&proForm&&rows.some(r=>(r.description.trim()||r.unit_price.trim()||r.quantity!=="1")&&(!r.description.trim()||!Number.isFinite(Number(r.quantity))||Number(r.quantity)<=0))){setError(forms("incompleteLine"));return;}
     if(!recoveringDirect&&proForm&&rows.some(r=>r.unit_price!==""&&parseQuotePriceInput(r.unit_price)===null)){setError(t("proWholePriceError"));return;}
+    // Una línea a medias (precio sin descripción, cantidad en 0) se descartaba
+    // en silencio y el total salía de menos.
+    if (!proForm && !recoveringDirect) {
+      const tocadas = rows.filter((r) => r.description.trim() || r.unit_price.trim());
+      if (tocadas.some((r) => !r.description.trim())) { setError(t("errorNeedsDescriptions")); return; }
+      if (tocadas.some((r) => !(Number(r.quantity) > 0 && Number(r.quantity) <= 9999))) { setError(t("errorNeedsQuantities")); return; }
+      if (suelta && clientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim())) { setError(t("errorClientEmail")); return; }
+    }
     if (!recoveringDirect && items.length === 0) { setError(t("errorNeedsItems")); return; }
     // Una línea sin precio se enviaba en ₡0 sin decir nada: el cliente recibía
     // una cotización que no cotiza. No se bloquea el ítem gratis a propósito
