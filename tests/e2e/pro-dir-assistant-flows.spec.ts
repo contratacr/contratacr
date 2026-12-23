@@ -168,3 +168,71 @@ test('no verified ID: the form opens filled with the photo; and applying to a jo
   expect((await db.from('job_applications').select('id').eq('job_id',job!.id).eq('applicant_id',otro.id).throwOnError()).data).toHaveLength(1);
  }finally{await db.from('job_applications').delete().eq('applicant_id',otro.id);await db.from('direct_conversations').delete().eq('client_id',otro.id);await db.from('cv_documents').delete().eq('user_id',otro.id);await cleanupDisposableAccount(otro);}
 });
+
+// Account tasks (docs/asistente/plan.md): the rows of the account change only with the tap, and the screens show it afterwards.
+const lista=(page:Page,n:number)=>expect(page.locator('[data-asistente-confirm][data-estado="done"]')).toHaveCount(n,{timeout:90000});
+for(const en of [false,true])test(`price, a new service, hours, areas and a support case [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ test.setTimeout(300000);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');
+ await db.from('professionals').update({professions:['plomeria'],category_id:'plomeria',services:[{id:'svc_1',category:'plomeria',name:'Plomería',active:true,priceType:'a_convenir',years:4,months:0,startedAt:'2022-12'}],
+  workplaces:[{id:'w1',name:'Alajuela, Alajuela',address:'',level:'canton',provinciaId:'al',cantonId:'al-al',homeService:true,receivesClients:false}],provincia_id:'al',canton_id:'al-al',coverage_country:false}).eq('id',pro.professionalId!).throwOnError();
+ await db.from('pro_appointment_schedules').delete().eq('owner_id',pro.id).throwOnError();
+ const fila=async()=>(await db.from('professionals').select('professions, services, search_cantones, coverage_provincias, workplaces').eq('id',pro.professionalId!).single().throwOnError()).data!;
+ await signIn(page,baseURL!,pro);await abrir(page,en?'/en/asistente':'/asistente');
+ await di(page,t('Cambiar el precio de mi servicio a 25 mil por hora','Change the price of my service to 25,000 per hour'));
+ await expect(tarjeta(page)).toContainText(t('₡25.000','₡25,000'),{timeout:60000});await captura(page,'cuenta-precio',p);expect((await fila()).services[0].priceAmount).toBeUndefined();
+ await tarjeta(page).locator('[data-asistente-confirmar]').dblclick();await lista(page,1);
+ expect((await fila()).services).toEqual([expect.objectContaining({id:'svc_1',priceAmount:25000,priceType:'por_hora',years:4,startedAt:'2022-12'})]);
+ await di(page,t('Agregar un servicio','Add a service'));await expect(panel(page)).toContainText(t('Qué servicio quiere agregar','Which service do you want to add'),{timeout:60000});await captura(page,'cuenta-servicio-pregunta',p);
+ await di(page,t('electricidad','electrical work'));await chip(page,t('Consultar precio','Ask for price'));await expect(panel(page)).toContainText(t('de experiencia en eso','been doing it'),{timeout:60000});await di(page,t('3 años','3 years'));await chip(page,t('Omitir','Skip'));
+ await expect(tarjeta(page)).toContainText(t('3 años','3 years'),{timeout:60000});await captura(page,'cuenta-servicio-resumen',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,2);
+ expect(await fila()).toMatchObject({professions:['plomeria','electricidad'],services:[{id:'svc_1',priceAmount:25000},{category:'electricidad',years:3,active:true}]});
+ await di(page,t('Cambiar mi horario','Change my hours'));await chip(page,t('Lunes a viernes de 8 am a 5 pm','Monday to Friday from 8 am to 5 pm'));
+ await expect(tarjeta(page)).toContainText(t('Lunes a viernes: 8 am a 5 pm','Monday to Friday: 8 am to 5 pm'),{timeout:60000});await di(page,t('sábado de 8 a 12','Saturday from 8 to 12'));
+ await expect(tarjeta(page)).toContainText(t('Sábado: 8 am a 12 pm','Saturday: 8 am to 12 pm'),{timeout:60000});await captura(page,'cuenta-horario',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,3);
+ const h=await page.request.get('/api/horario-de-atencion');expect((await h.json()).weekly).toHaveLength(6);
+ await di(page,t('Agregar Heredia y toda la provincia de Cartago a mis zonas','Add Heredia and all of Cartago province to my areas'));
+ await expect(tarjeta(page)).toContainText('Cartago',{timeout:60000});await captura(page,'cuenta-zonas',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,4);
+ const z=await fila();expect(z.coverage_provincias).toContain('ca');expect(z.search_cantones).toContain('al-al');expect(z.workplaces.length).toBeGreaterThan(2);
+ await di(page,t('Quiero reportar un problema','I want to report a problem'));await chip(page,t('Otro','Other'));await expect(panel(page)).toContainText(t('Cuénteme qué pasó','Tell me what happened'),{timeout:60000});await di(page,t('No puedo ver las fotos de mi galería en el teléfono.','I cannot see the photos of my gallery on my phone.'));
+ await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'cuenta-soporte',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,5);
+ expect((await db.from('support_tickets').select('topic').eq('user_id',pro.id).throwOnError()).data!.length).toBeGreaterThan(0);await captura(page,'cuenta-lista',p);
+ // The screens of the account show what changed here, without a reload by hand.
+ await page.goto(`${en?'/en':''}/dashboard/profesional?tab=services`,{waitUntil:'domcontentloaded'});await expect(page.locator('main, body').first()).toContainText(/25[.,]000/,{timeout:60000});await captura(page,'cuenta-mis-servicios',p);
+});
+
+test('proposal for a request, and favorites from the page that is open',async({page,baseURL},info)=>{
+ test.setTimeout(300000);const p=info.project.name;
+ const {data:s}=await db.from('projects').insert({client_id:client.id,title:'Arreglar una fuga',description:'Fuga en el baño de la casa.',category_id:'plomeria',provincia_id:'al',canton_id:'al-al',status:'open',contact_mode:'proposals',guided_answers:{issue:'leak',area:'bathroom',when:'this_week'},allow_direct_contact:true,allow_phone_contact:false}).select('id').single().throwOnError();
+ await signIn(page,baseURL!,pro);await abrir(page,`/solicitudes/arreglar-una-fuga-${s!.id.slice(0,8)}`);
+ await di(page,'Me interesa, cobro de 40 a 60 mil y puedo mañana');await expect(panel(page)).toContainText('mensaje corto para el cliente',{timeout:60000});await di(page,'Incluye materiales y garantía de tres meses.');
+ await expect(tarjeta(page)).toContainText('Arreglar una fuga',{timeout:60000});await captura(page,'propuesta-resumen',p);
+ const mias=async()=>(await db.from('proposals').select('price, price_max, message').eq('project_id',s!.id).throwOnError()).data!;expect(await mias()).toHaveLength(0);
+ await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,1);expect(await mias()).toEqual([expect.objectContaining({price:40000,price_max:60000})]);await captura(page,'propuesta-lista',p);
+ await page.context().clearCookies();await page.evaluate(()=>{sessionStorage.clear();});await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
+ await di(page,'Guardar en favoritos');await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'favorito-resumen',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,1);
+ const guardados=async()=>(await db.from('saved_professionals').select('professional_id').eq('client_id',client.id).throwOnError()).data!;expect(await guardados()).toEqual([{professional_id:pro.professionalId}]);
+ await di(page,'Quitar de favoritos');await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,2);expect(await guardados()).toHaveLength(0);
+});
+
+test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
+ test.setTimeout(240000);await db.from('user_push_tokens').insert({user_id:pro.id,token:`flujo-${Date.now()}`,platform:'android',is_active:true,last_seen_at:new Date().toISOString()}).throwOnError();
+ try{
+  await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
+  await di(page,'Quiero una cotización de plomería para arreglar una fuga en el baño, para hoy');await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');
+  await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
+  const enlace=panel(page).getByRole('link',{name:'Ver la conversación'});await expect(enlace).toBeVisible({timeout:90000});await captura(page,'cotizacion-mensajes',info.project.name);
+  await enlace.click();await page.waitForURL(/mensajes\?conversation=/,{timeout:60000});await expect(page.locator('body')).toContainText('Tubos Flujo',{timeout:60000});await page.waitForTimeout(1500);await captura(page,'cotizacion-conversacion',info.project.name);
+ }finally{await db.from('user_push_tokens').delete().eq('user_id',pro.id);}
+});
+
+for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ test.setTimeout(240000);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');await signIn(page,baseURL!,client);await abrir(page,en?'/en/asistente':'/asistente');
+ await di(page,t('Hágame una carta de presentación para el puesto de recepcionista en Hotel Lila','Make a cover letter for the receptionist position at Hotel Lila'));
+ await expect(panel(page)).toContainText(t('Si tiene el anuncio','If you have the job post'),{timeout:60000});await chip(page,t('Omitir','Skip'));
+ await expect(panel(page)).toContainText(t('Qué quiere que sepan de usted','What should they know about you'),{timeout:60000});await di(page,t('Trabajé tres años en la recepción de una clínica y hablo inglés.','I worked three years at the front desk of a clinic and I speak Spanish.'));
+ await expect(tarjeta(page)).toContainText('Hotel Lila',{timeout:60000});await expect(tarjeta(page)).not.toContainText(/\[[^\]]*\]/);await captura(page,'carta-resumen',p);
+ await di(page,t('Agregue que tengo disponibilidad inmediata','Add that I am available immediately'));await expect(tarjeta(page)).toContainText(t('disponibilidad inmediata','available immediately'),{timeout:60000});
+ await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:90000});
+ const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'carta-lista',p);
+ await db.from('cv_documents').delete().eq('user_id',client.id);
+});
