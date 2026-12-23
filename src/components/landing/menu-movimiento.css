@@ -26,20 +26,20 @@
 }
 .ccr-menu-morph > span:nth-child(1) { transform: translateY(-5.5px); }
 .ccr-menu-morph > span:nth-child(3) { transform: translateY(5.5px); }
-.ccr-menu-abierto .ccr-menu-morph > span { transition: transform 300ms var(--ease-ccr) 240ms; }
+.ccr-menu-abierto .ccr-menu-morph > span { transition: transform 200ms var(--ease-ccr); }
 .ccr-menu-abierto .ccr-menu-morph > span:nth-child(1) { transform: rotate(45deg); }
 .ccr-menu-abierto .ccr-menu-morph > span:nth-child(2) { transform: scaleX(0); }
 .ccr-menu-abierto .ccr-menu-morph > span:nth-child(3) { transform: rotate(-45deg); }
 
-/* C19 · Los desplegables de computadora crecen desde su botón: .96 → 1 con fundido, 180 ms.
-   Solo al abrir (se montan); cerrar es inmediato. */
+/* C19 · Los desplegables de computadora aparecen en su lugar con un fundido corto, sin crecer (2026-12-22: el cambio de
+   tamaño se veía como un rebote). Solo al abrir; cerrar es inmediato. */
 @keyframes ccr-desplegable {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; }
 }
 .ccr-desplegable-izq { transform-origin: top left; }
 .ccr-desplegable-der { transform-origin: top right; }
 @media (prefers-reduced-motion: no-preference) {
-  .ccr-desplegable { animation: ccr-desplegable 180ms var(--ease-ccr) backwards; }
+  .ccr-desplegable { animation: ccr-desplegable 100ms var(--ease-ccr) backwards; }
 }
 
 @media (prefers-reduced-motion: reduce) {

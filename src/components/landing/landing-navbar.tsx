@@ -1411,7 +1411,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Lock body scroll while the mobile drawer is open (no scrolling behind it).
   useEffect(() => {
     if (!mobileOpen) return;
-    return lockBodyScroll();
+    // Once the menu covers the screen: fixing the body relayouts the whole page and moves its sticky header, and doing it
+    // during the slide was seen as a bounce and dropped frames (2026-12-22).
+    let soltar: (() => void) | undefined;
+    const espera = window.setTimeout(() => { soltar = lockBodyScroll(); }, 260);
+    return () => { window.clearTimeout(espera); soltar?.(); };
   }, [mobileOpen]);
   // Escape cierra el menú (teclado de computadora o de iPad).
   useEffect(() => {

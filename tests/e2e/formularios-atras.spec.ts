@@ -84,7 +84,7 @@ test('Publicar solicitud: editar vuelve a la revisión y cerrar no reabre el for
     const n = await actual();
     const opciones = form.getByRole('radio');
     if (n > 1 && await opciones.count() && !(await form.getByRole('radio', { checked: true }).count())) await opciones.first().click();
-    else await page.locator('[data-publicar-siguiente]').click();
+    await page.locator('[data-publicar-siguiente]').click();
     await paso(n + 1);
   };
   const abrir = async () => { await ir(page, '/publicar-solicitud?categoria=plomeria'); await form.waitFor(); };

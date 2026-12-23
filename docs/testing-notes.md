@@ -3672,3 +3672,21 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Carta nueva: "Hacerla con IA" o "Escribirla a mano". Con un anuncio muy corto, lo que se diría de la empresa queda entre [corchetes].
 - [ ] Lista de currículums: "Cambiar nombre" en los tres puntos; la copia dice "(copia)".
 - [ ] Sin IA o con el límite del día usado, se dice claro, lo escrito no se pierde y se puede seguir a mano. Todo igual en inglés ("Make it with AI").
+
+### El asistente hace la cotización, el currículum y la carta en la conversación (2026-12-22)
+- [ ] "Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA": sale el resumen con el total y, al tocar "Crear cotización", el PDF con "Descargar PDF" ahí mismo. No lleva a la sección.
+- [ ] Un trabajo sin precio: lo pregunta. "45" pregunta si son 45 mil; un monto en dólares pide el monto en colones.
+- [ ] Después de entregado, "la mano de obra a 50 mil" muestra otro resumen y actualiza la misma cotización (mismo número). Si el cliente ya la respondió, avisa que se haga una nueva.
+- [ ] Currículum: un trabajo a la vez, "¿Tuvo otro trabajo?", estudios, habilidades, idiomas y diseño. Solo dice lo que la persona contó. "Agregue licencia B1" lo hace de nuevo sobre el mismo.
+- [ ] Carta: con currículum guardado casi no pregunta; se puede pegar el anuncio. Nunca sale con [corchetes].
+- [ ] Sin cuenta: pregunta todo, "Iniciar sesión y seguir" al final, y vuelve al resumen con el nombre de la cuenta. Una cuenta sin perfil profesional no puede cotizar: el asistente le ofrece crearlo.
+- [ ] El PDF solo lo abre su cuenta: con otra cuenta o sin sesión, el enlace del documento no abre nada.
+- [ ] Un documento cambiado en Mi panel no se reemplaza desde el asistente. Todo igual en inglés.
+
+## Menú, formularios por pasos y Solicitudes (2026-12-22, noche)
+- Teléfono: bajar en una página, volver a subir un poco y abrir el menú ☰: entra corrido, sin que el encabezado salte. Cerrar: la página sigue donde estaba.
+- Computadora: «Explorar» y «Sobre ContrataCR» aparecen en su lugar, sin crecer.
+- Publicar solicitud, empleo y promoción: tocar una opción solo la marca; se avanza con «Siguiente». «Atrás» conserva lo elegido.
+- Solicitudes y Empleos en el teléfono: las tarjetas van juntas, sin espacio vacío debajo del texto.
+- Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
+- Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.

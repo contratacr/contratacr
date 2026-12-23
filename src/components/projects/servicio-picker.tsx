@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronRight, Search, X } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
@@ -18,13 +18,12 @@ const MAS_PEDIDOS = ["electricidad", "plomeria", "limpieza", "pintura", "mecanic
 /**
  * Primer paso de «Publicar solicitud» (2026-12-10, pedido del dueño): en vez del campo que abría una hoja con pastillas,
  * una pantalla ordenada. Arriba el buscador (palabras clave del catálogo, sin importar tildes), luego «Más pedidos» y
- * después todos los servicios por grupo, todo en filas divididas con el ícono del servicio. Tocar una fila elige y avanza;
- * tocar la que ya está elegida (por ejemplo, llegando con ?categoria=) solo avanza.
+ * después todos los servicios por grupo, todo en filas divididas con el ícono del servicio. Tocar una fila la elige;
+ * se avanza con «Siguiente».
  */
-export function ServicioPicker({ value, onPick, onAdvance, error }: {
+export function ServicioPicker({ value, onPick, error }: {
   value: string;
   onPick: (id: string) => void;
-  onAdvance: () => void;
   error?: string;
 }) {
   const t = useTranslations("publicarProyecto");
@@ -55,19 +54,16 @@ export function ServicioPicker({ value, onPick, onAdvance, error }: {
     return searchCategories(query, locale).filter((c) => ids.has(c.id)).map((c) => c.id);
   }, [query, locale, pool]);
 
-  const tocar = (id: string) => (id === value ? onAdvance() : onPick(id));
   const filas = (ids: string[], etiqueta: string) => (
     <div role="radiogroup" aria-label={etiqueta} className="divide-y divide-[#eef2f6]">
       {ids.map((id) => {
         const sel = id === value;
         return (
-          <button key={id} type="button" role="radio" aria-checked={sel} data-servicio-opcion={id} onClick={() => tocar(id)}
+          <button key={id} type="button" role="radio" aria-checked={sel} data-servicio-opcion={id} onClick={() => onPick(id)}
             className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left transition-colors hover:bg-[#f8fafc] active:bg-[#f3f8fb]">
             <CategoryIcon id={id} size="md" active={sel} />
             <span className={cn("min-w-0 flex-1 break-words text-[15px] leading-snug text-[#162543]", sel ? "font-bold" : "font-semibold")}>{getCategoryLabel(id, locale)}</span>
-            {sel
-              ? <Check aria-hidden className="h-5 w-5 shrink-0 text-[#009FD9]" strokeWidth={2.6} />
-              : <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#9aa8b8]" />}
+            <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", sel ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#c3cfdb]")}>{sel && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
           </button>
         );
       })}
