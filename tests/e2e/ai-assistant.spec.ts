@@ -671,8 +671,9 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     const box = (await robot.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(mobile ? 40 : 44);
     if (!mobile) {
-    // Both measures in the same frame: read apart, a layout still settling between them gave 39 once.
-    await expect.poll(() => robot.evaluate((el) => Math.round(document.documentElement.clientWidth - el.getBoundingClientRect().right))).toBe(24);
+    // Against the page's own right edge: on Linux the 15px of `scrollbar-gutter: stable` stay out of the page and of the
+    // button's corner, but inside clientWidth when the scrollbar is hidden, and that gave 39.
+    await expect.poll(() => robot.evaluate((el) => Math.round(document.body.getBoundingClientRect().right - el.getBoundingClientRect().right))).toBe(24);
     // Steps aside going down and comes back going up (below 1440 px).
     await expect(async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

@@ -95441,19 +95441,19 @@
           "title": "\"web: the robot opens the assistant, keeps the conversation and stays out of forms\""
         },
         {
-          "line": 721,
+          "line": 722,
           "title": "\"the keyboard opening does not move the assistant's content\""
         },
         {
-          "line": 722,
+          "line": 723,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 736,
+          "line": 737,
           "title": "\"phone browser: the message box sits at the bottom, without the app bar's empty strip\""
         },
         {
-          "line": 737,
+          "line": 738,
           "title": "!isMobileProject(testInfo)"
         }
       ]
