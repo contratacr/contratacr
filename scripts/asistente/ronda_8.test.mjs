@@ -158,3 +158,30 @@ test('safety and leaving are looked at on every message, with or without a form'
 test('a letter asked for with a job post is a letter from the first message',async()=>{
  for(const [text,locale] of [['me ayuda con una carta para este puesto: se busca cajera en Heredia, manejo de caja. Enviar CV y carta. Tienda Sol','es'],['ayúdeme con la carta para este trabajo','es'],['can you help me with a letter for this job: cashier wanted, send resume','en']])assert.equal((await dice({text,locale})).replies[0].flujo?.estado.id,'hacer_carta',text);
 });
+const {esLoQuePiden,sinComentarios,sinLoQuitado,soloPedido}=await c('lib/asistente/flujos/documentos/afirmaciones.ts'),{cadaUnaEnSuTrabajo,leerCarta}=await c('lib/asistente/flujos/documentos/lector.ts');
+test('what is done today goes with the job of today, and one text goes in one job',()=>{
+ const vieja={puesto:'Repartidor',lugar:'Panadería Sol',fechas:'2014 – 2018'},hoy={puesto:'Chofer',lugar:'Ferretería Luna',fechas:'2018 – Actualidad'},f='Reparto materiales y cobro contra entrega',en=(a,b,t='ahí reparto materiales')=>cadaUnaEnSuTrabajo(a,b,t).map(x=>x.funciones??'');
+ assert.deepEqual(en([{...vieja,funciones:f},hoy],[vieja,hoy]),['',f]);assert.deepEqual(en([{...vieja,funciones:f},{...hoy,funciones:f}],[vieja,hoy]),['',f]);assert.deepEqual(en([{...vieja,funciones:f},{...hoy,funciones:f}],[vieja,{...hoy,funciones:f}]),['',f]);
+ assert.deepEqual(en([{...vieja,funciones:'Repartía pan'},hoy],[vieja,hoy]),['Repartía pan','']);assert.deepEqual(en([{...vieja,funciones:f},{...hoy,funciones:f}],[vieja,hoy],'en los dos reparto materiales'),[f,f]);
+});
+test('what others ask for, and what is said about the letter, is not told as theirs',async()=>{
+ for(const x of ['They want someone who speaks English with them','Buscan a alguien con licencia','La empresa pide inglés','they need someone patient'])assert.equal(esLoQuePiden(x),true,x);
+ for(const x of ['Quiero trabajar con niños','Piden inglés y yo lo hablo','I want to work with kids','Cuidé a dos niñas','They need English and I speak it','Me buscan los clientes'])assert.equal(esLoQuePiden(x),false,x);
+ for(const [a,b] of [['El inglés es básico, no intermedio, no quiero mentir','El inglés es básico'],['My English is basic, not fluent, I don\'t want to lie','My English is basic'],['Puedo trabajar entre semana, no domingos','Puedo trabajar entre semana, no domingos'],['No quiero mentir',''],['No quiero trabajar de noche','No quiero trabajar de noche']])assert.equal(sinComentarios(a),b);
+ const lee=(texto,datos,hechos,pregunta='')=>leerCarta(texto,{datos,pregunta},{locale:'es',user:null,today:{date:'2026-12-23'},ia:async(_q,_n,v)=>v({tipo:'dato',hechos})});
+ const r=await lee('buscan a alguien que hable ingles',{puesto:'Niñera',destacar:'Cuidé gemelos tres años.'},['Cuidé gemelos tres años','Buscan a alguien que hable inglés']);
+ assert.equal(r.datos.destacar,'Cuidé gemelos tres años.');assert.match(r.aviso.es,/lo que ellos piden/);
+});
+test('what they asked not to mention does not come back with a later change',async()=>{
+ const lee=(texto,datos,j)=>leerCarta(texto,{datos,pregunta:''},{locale:'es',user:null,today:{date:'2026-12-23'},ia:async(_q,_n,v)=>v({tipo:'dato',...j})});
+ const antes={puesto:'Contador',destacar:'Estoy en una distribuidora hace 7 años. Llevo cierres y planilla.',dichos:'- "ahorita estoy en una distribuidora hace 7 años, llevo cierres y planilla"'};
+ const uno=await lee('no mencione donde estoy trabajando',antes,{hechos:['Llevo cierres y planilla']});assert.equal(uno.datos.destacar,'Llevo cierres y planilla.');assert.doesNotMatch(uno.datos.dichos,/distribuidora/);assert.match(uno.datos.dichos,/planilla/);
+ const dos=await lee('el puesto es contador senior, no analista',uno.datos,{puesto:'Contador senior',hechos:['Llevo cierres y planilla','Estoy en una distribuidora hace 7 años']});assert.equal(dos.datos.destacar,'Llevo cierres y planilla.');
+ assert.equal(sinLoQuitado('- "sé Excel"',[]),'- "sé Excel"');
+});
+test('what they ask for is not written as something the person knows, nor today as the past',()=>{
+ assert.equal(soloPedido('Sé de repostería','piden que sepa de repostería'),true);assert.equal(soloPedido('I can give medicine to the dogs','they need someone who can give medicine to the dogs'),true);
+ assert.equal(soloPedido('Sé de repostería','piden que sepa de repostería. la repostería la sé un poco'),false);assert.equal(soloPedido('Hago desayunos','piden repostería, hago desayunos'),false);
+ assert.equal(cambiaTiempo('Realicé la suelda de portones.','Sueldo portones y estructuras. Tengo licencia B1.'),true);assert.equal(cambiaTiempo('Trabajé en portones.','antes trabaje en portones, ahora sueldo'),false);assert.equal(cambiaTiempo('Sueldo portones aquí.','Sueldo portones'),false);
+ assert.equal(sinComentarios('Sé de repostería un poquito, no mucho'),'Sé de repostería un poquito');
+});
