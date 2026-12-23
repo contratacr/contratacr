@@ -52,3 +52,14 @@ test("résumé: \"that's all\" is the end of the jobs, not another job",async()=
  for(const t of ['I worked at Little Stars School from 2016 to 2021','assistant teacher','planned activities and talked with parents',"that's all"])r=(await turno(f,r.flujo.estado,t,ctx('en'))).result;
  assert.equal(r.flujo.estado.datos.trabajos.length,1);assert.equal(r.flujo.estado.campo,'estudios');
 });
+test('the assistant on the server does not reach the browser-only readers (weight of the Worker)',async()=>{
+ const {readFileSync,existsSync}=await import('node:fs'),raiz=new URL('../../src/',import.meta.url),vistos=new Set(),cola=['app/api/asistente/route.ts'];
+ const de=(f,s)=>{const b=s.startsWith('@/')?new URL(s.slice(2),raiz):s.startsWith('.')?new URL(s,new URL(f,raiz)):null;for(const x of b?['.ts','.tsx','/index.ts','']:[])if(/\.tsx?$/.test(b.href+x)&&existsSync(new URL(b.href+x)))return (b.href+x).slice(raiz.href.length);return null;};
+ while(cola.length){
+  const f=cola.pop();if(vistos.has(f))continue;vistos.add(f);
+  for(const [,s] of readFileSync(new URL(f,raiz),'utf8').replace(/^\s*import type[^;]*;/gm,'').matchAll(/(?:from\s*|import\s*\(\s*)['"]([^'"\n]+)['"]/g)){
+   assert.doesNotMatch(s,/^(tesseract\.js|jspdf|pdfjs-dist|html2canvas)/,`${f} → ${s}`);const r=de(f,s);if(r)cola.push(r);
+  }
+ }
+ assert.ok(vistos.size>150,`only ${vistos.size} files were followed`);
+});

@@ -2,7 +2,7 @@ import { definirFlujo, type Campo, type Datos } from "@/lib/asistente/flujos/tip
 import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
-import { empresaProbable, puestoProbable } from "@/lib/cv/leer-imagen";
+import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
 import { campoBase, campoDocumento, di, dicho, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
