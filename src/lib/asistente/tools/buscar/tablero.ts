@@ -1,4 +1,4 @@
-import type {FeedFilters,FeedSection} from '@/lib/marketplace/feed';
+import {categoryIds,type FeedFilters,type FeedSection} from '@/lib/marketplace/feed';
 import {niveles,ubicacionTablero,type Lugar} from '@/lib/asistente/tools/buscar/entender';
 
 /**
@@ -21,7 +21,7 @@ export async function buscarEnTablero<T>(section:FeedSection,o:{categoria?:strin
    ultimo={items:page.items as T[],total:page.total,usado:nivel,filtros};
    if(page.items.length)return ultimo;
    // La categoría no existe en ningún lado del tablero: no vale la pena probarla en otro lugar.
-   if(v.categoria&&!page.facets?.categorias.includes(v.categoria))o={...o,categoria:null};
+   if(v.categoria&&!categoryIds(v.categoria).some(id=>page.facets?.categorias.includes(id)))o={...o,categoria:null};
   }
  }
  return ultimo??{items:[],total:0,usado:null,filtros:{}};

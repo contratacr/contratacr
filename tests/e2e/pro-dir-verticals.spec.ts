@@ -38,13 +38,17 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
  for(const s of PLACE_SECTIONS.filter(x=>x.added&&(healthOn||x.section!=='salud'))){
   const kind=s.kinds[0]!;
   await seedPlace(db,{slug:`e2e-${s.section}-${tag}`,vertical:s.id,name:`E2E ${s.section} ${tag}`,adminArea1:'Heredia',adminArea2:'Heredia',locality:'Heredia',attributes:{kind:kind.value}});
+  // 2026-12-22: «Tipo» shows with two or more types that have results, so another type is needed beside it.
+  const other=s.section==='tiendas'?s.kinds.find(k=>k.value==='electronics'):s.kinds[1];
+  if(other)await seedPlace(db,{slug:`e2e-${s.section}-2-${tag}`,vertical:s.id,name:`E2E dos ${s.section} ${tag}`,adminArea1:'Heredia',adminArea2:'Heredia',locality:'Heredia',attributes:{kind:other.value}});
   await gotoOK(page,`${prefix}/${s.section}`);
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
   // 2026-12-11: the kind filter is the «Tipo» group of «Filtros» (computers: the sidebar; phones: the sheet of the only
   // «Filtros» button); no «Tipo» chip menu next to the title and no «Filtros» pill any more.
   await expect(page.locator('[data-chip-menu="kind"], [data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
   const panel=await filtersPanel(page,phone);
-  await expect(panel.locator(`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
+  // Tiendas groups its types by the rows of the category tree («Moda» = clothes, shoes…): found by its address.
+  await expect(panel.locator(s.section==='tiendas'?`[data-filter-group="kind"] a[href*="kind="][href*="${kind.value}"]`:`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
   expect(await page.locator('[data-search-item]').count(),`${s.section} lists imported places`).toBeGreaterThan(0);
   // 2026-12-12: phones show the kind in the tags line under the name, computers as a pill in the card's bottom row (one
   // of the two is hidden), so only the shown one is read.
@@ -55,7 +59,10 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
   // order needs a product, and «Precio de un producto» shows only once the section has enough current prices (data-
   // dependent, not asserted here). No prices: no price order and no price form.
   const priceSort=panel.locator('[data-filter-group="sort"] [data-chip="sort-price_asc"]');
-  if(s.priceMode==='menu')await expect(priceSort).toHaveCount(1);
+  // 2026-12-22: only with two or more prices to put in order (filters follow the results).
+  if(s.priceMode==='menu'){
+   const {facets}=await (await page.request.get(`${origin}/api/directorio/facets?vertical=${s.section}`)).json() as {facets:{withPrice?:number}};
+   await expect(priceSort).toHaveCount((facets.withPrice??0)>1?1:0);}
   else{await expect(priceSort).toHaveCount(0);
    if(!s.priceMode)await expect(panel.locator('[data-price-range-form]')).toHaveCount(0);}
   await gotoOK(page,`${prefix}/${s.section}?q=${encodeURIComponent(`E2E ${s.section} ${tag}`)}&province=Heredia&kind=${kind.value}`);

@@ -8,7 +8,7 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback } from "@/components/marketplace/feed-loading";
-import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
+import { feedFacets, inCategory, type FeedPage } from "@/lib/marketplace/feed";
 import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
 import { conFiltroDeFecha } from "@/lib/marketplace/filtros-por-volumen";
 
@@ -526,7 +526,7 @@ export function ProjectsBoard({
       // Sin zona escrita, un proyecto «Todo Costa Rica» entra en cualquier
       // búsqueda: no tiene lugar contra el cual comparar.
       if (zona && !(p.location_label ?? "").toLowerCase().includes(zona)) return false;
-      if (categoria !== "all" && p.category_id !== categoria) return false;
+      if (!inCategory(p.category_id, categoria)) return false;
       if (!termino) return true;
       return `${p.title} ${p.description} ${p.category_name ?? ""} ${p.location_label ?? ""}`.toLowerCase().includes(termino);
     });

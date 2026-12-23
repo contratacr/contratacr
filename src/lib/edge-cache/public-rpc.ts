@@ -3,7 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {despuesDeResponder} from '@/lib/after-response';
-import {readDirectoryCopy} from '@/lib/directory/d1';
+import {readCopy} from '@/lib/directory/read-directory';
+import {cacheArgs,readWithShared} from '@/lib/directory/shared-kinds';
 import {peekThroughCache,readThroughCache,type CachedRpc,type LastGoodStore,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
 
 // Supabase IO budget (2026-11-29, docs/infra/supabase-io-budget.md): the public directory readers (dir_search,
@@ -42,23 +43,25 @@ const source:RpcSource={
  lastGood,
  async call(name,args){
   // The copy in Cloudflare D1 first (docs/infra/directorio-d1.md; off by default): null = not there, ask the database.
-  const copy=await readDirectoryCopy(name,args);if(copy)return copy;
-  const r=await createAdminClient(SECTION_READERS.has(name)?{directory:true}:{timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,args);
-  return {data:r.data??null,error:r.error??null};
+  const copy=await readCopy(name,args);if(copy)return copy;
+  return readWithShared(async(n,a)=>{
+   const r=await createAdminClient(SECTION_READERS.has(n)?{directory:true}:{timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(n,a);
+   return {data:r.data??null,error:r.error??null};
+  },name,args);
  },
  later:despuesDeResponder,
 };
 
 /** A cached answer that may be served without touching the database (fresh, or stale with a background refresh).
  * null when there is none: the caller then applies its own limits and calls publicRpc. */
-export const peekPublicRpc=<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions)=>peekThroughCache<T>(source,name,args,opts);
+export const peekPublicRpc=<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions)=>peekThroughCache<T>(source,name,cacheArgs(name,args),opts);
 
 /** supabase.rpc(name,args) through the edge cache. Same {data,error} shape plus the cache state. */
 export async function publicRpc<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions):Promise<CachedRpc<T>>{
  // A list of places from the D1 copy costs a few rows and is never kept: a place that was hidden is out of the next answer.
  // Counts and filter data (no places in them) keep their cache, whatever answers them.
- if(name==='dir_search'){const copy=await readDirectoryCopy(name,args);if(copy)return {data:copy.data as T,error:null,cache:'BYPASS',ageSeconds:0};}
- return readThroughCache<T>(source,name,args,opts);
+ if(name==='dir_search'){const copy=await readCopy(name,args);if(copy)return {data:copy.data as T,error:null,cache:'BYPASS',ageSeconds:0};}
+ return readThroughCache<T>(source,name,cacheArgs(name,args),opts);
 }
 
 /** The same cache for a public answer computed from several reads (`name` is its key, unique and versioned). `read` throws when

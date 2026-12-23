@@ -68,9 +68,11 @@ export const PLACE_SECTIONS=[
   kinds:[k('gym','Gimnasio','Gym'),k('yoga','Yoga','Yoga'),k('crossfit','CrossFit y funcional','CrossFit and functional'),k('pilates','Pilates','Pilates'),
    k('dance','Baile','Dance'),k('martial_arts','Artes marciales','Martial arts'),k('sports_centre','Centro deportivo','Sports center')]},
  // 2026-11-26: attractions, zoos and theme/water parks moved to /atracciones (migration 537); tours keeps museums and operators.
+ // 2026-12-22: the places that are still here with those types keep an option in «Tipo» (nothing was moved).
  {section:'tours',id:'tours',nameEs:'Tours y museos',nameEn:'Tours and museums',pathEn:'tours',priceMode:null,added:true,policy:{tourism:true},
   kinds:[k('museum','Museo','Museum'),k('gallery','Galería de arte','Art gallery'),k('tour_operator','Operador de tours','Tour operator'),
-   k('travel_agency','Agencia de viajes','Travel agency')]},
+   k('travel_agency','Agencia de viajes','Travel agency'),k('attraction','Atracción','Attraction'),k('zoo','Zoológico','Zoo'),
+   k('water_park','Parque acuático','Water park'),k('theme_park','Parque temático','Theme park'),k('aquarium','Acuario','Aquarium')]},
  {section:'bancos',id:'banking',nameEs:'Bancos y cajeros',nameEn:'Banks and ATMs',pathEn:'banks',priceMode:null,added:true,policy:{mapOnly:true},
   kinds:[k('bank','Banco','Bank'),k('atm','Cajero automático','ATM'),k('exchange','Casa de cambio','Currency exchange')]},
  // 2026-11-26 (owner): parking and car washes, places the ContrataCR team adds by hand (admin form). No prices; map only on phones.

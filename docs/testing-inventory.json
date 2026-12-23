@@ -39781,7 +39781,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 32,
+          "line": 31,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => group.onChange(active ? group.none : option.value)}",
@@ -39789,7 +39789,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 58,
+          "line": 57,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClear}",
@@ -96922,23 +96922,39 @@
       "file": "tests/e2e/filtros-resultados-unit.spec.ts",
       "cases": [
         {
-          "line": 13,
+          "line": 19,
           "title": "\"tableros: cada grupo se cuenta con los demás filtros puestos y sin el propio\""
         },
         {
-          "line": 32,
+          "line": 38,
           "title": "\"promociones: un orden solo se ofrece si cambia algo\""
         },
         {
-          "line": 38,
+          "line": 44,
           "title": "\"profesionales: idioma, aseguradora y atención salen de la lista\""
         },
         {
-          "line": 76,
+          "line": 83,
           "title": "\"secciones: comida, precio y servicios se cuentan en la zona elegida y sin su propio filtro\""
         },
         {
-          "line": 77,
+          "line": 84,
+          "title": "!sqlite"
+        },
+        {
+          "line": 102,
+          "title": "\"tableros: dos categorías con el mismo nombre son una sola opción que filtra por las dos\""
+        },
+        {
+          "line": 124,
+          "title": "\"Tours: cada tipo que hay en la sección tiene su opción\""
+        },
+        {
+          "line": 129,
+          "title": "\"Lavacar muestra también los lavacar de Talleres, con sus conteos y sus páginas\""
+        },
+        {
+          "line": 130,
           "title": "!sqlite"
         }
       ]
@@ -100566,7 +100582,7 @@
           "title": "`new sections: listings, type chips, kind labels and price modes [${language}]`"
         },
         {
-          "line": 76,
+          "line": 83,
           "title": "`cafés moved out of restaurants; banks map-only; health permit and review note [${language}]`"
         }
       ]

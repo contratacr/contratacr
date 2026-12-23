@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "playwright/test";
-import { facetsFromCopy, type D1Database } from "../../src/lib/directory/d1/read";
-import { feedFacets, type FeedItem } from "../../src/lib/marketplace/feed";
+import { orderHead, orderTail, fixedSortValues, type StoredCard } from "../../src/lib/directory/d1/encode";
+import { facetsFromCopy, searchFromCopy, statsFromCopy, type D1Database, type SearchArgs } from "../../src/lib/directory/d1/read";
+import { placeSection } from "../../src/lib/directory/place-verticals";
+import type { DirectoryFacets, DirectorySearchResult } from "../../src/lib/directory/search-schemas";
+import type { SectionFilterStats } from "../../src/lib/directory/section-filters";
+import { cacheArgs, readWithShared, type ReadResult } from "../../src/lib/directory/shared-kinds";
+import { feedFacets, paginateFeed, type FeedItem } from "../../src/lib/marketplace/feed";
+import { opcionesDeCategoria } from "../../src/lib/marketplace/opciones-de-tablero";
 import { opcionesUtiles } from "../../src/lib/marketplace/filtros-por-volumen";
 import { opcionesDeResultados } from "../../src/lib/search/opciones-de-filtro";
 
@@ -49,7 +55,7 @@ type Sqlite = { exec(sql: string): void; prepare(sql: string): { run(...values: 
 /** The SQLite of Node itself (22.13 and later); its types are not in this project's @types/node. */
 const sqlite = (process as unknown as { getBuiltinModule?(id: string): { DatabaseSync: new (path: string) => Sqlite } | undefined }).getBuiltinModule?.("node:sqlite");
 
-function copyWith(places: Record<string, unknown>[]): D1Database {
+function copyWith(places: Record<string, unknown>[], cards: { slug: string; j: string }[] = []): D1Database {
   const db = new sqlite!.DatabaseSync(":memory:");
   db.exec(readFileSync("cloudflare/d1/directorio/migrations/0001_directory.sql", "utf8"));
   const put = (table: string, row: Record<string, unknown>) => {
@@ -64,6 +70,7 @@ function copyWith(places: Record<string, unknown>[]): D1Database {
     const base = Object.fromEntries(columns.filter((c) => c.notnull && c.dflt_value == null).map((c) => [c.name, /int|real/i.test(c.type) ? 0 : ""]));
     put("place", { ...base, slug: `p-${i}`, ...p });
   });
+  for (const c of cards) put("card", c);
   const statement = (sql: string, params: unknown[] = []) => ({ sql, params, bind: (...values: unknown[]) => statement(sql, values) });
   return {
     prepare: (sql: string) => statement(sql),
@@ -90,4 +97,92 @@ test("secciones: comida, precio y servicios se cuentan en la zona elegida y sin 
   const cheap = await read({ priceLevel: [1] });
   expect(cheap.cuisine).toEqual([{ value: "pizza", count: 1 }]);
   expect(cheap.base.priceLevel).toBe(4);
+});
+
+test("tableros: dos categorías con el mismo nombre son una sola opción que filtra por las dos", () => {
+  const items = [
+    job("a", { service_category_id: "plomeria" }), job("b", { service_category_id: "fontaneria" }), job("c", { service_category_id: "ventas" }),
+    // Dos ids distintos que se leen igual, sin ser un alias del catálogo.
+    job("d", { service_category_id: "sg_corte_laser" }), job("e", { service_category_id: "corte_laser" }),
+  ];
+  const facets = feedFacets("empleos", items, {}, NOW);
+  expect(facets.categoria.plomeria).toBe(2);
+  const { options } = opcionesDeCategoria(facets, "all", "es");
+  const labels = options.map((o) => o.label);
+  expect(new Set(labels).size, labels.join(", ")).toBe(labels.length);
+  const ids = (categoria: string) => paginateFeed(items, "empleos", { categoria }, new Date(NOW).toISOString()).items.map((x) => x.id).sort();
+  expect(ids("plomeria")).toEqual(["a", "b"]);
+  expect(ids("fontaneria"), "un enlace viejo muestra lo mismo").toEqual(["a", "b"]);
+  const laser = options.find((o) => o.label === "Corte laser")!;
+  expect(laser.value).toBe("corte_laser,sg_corte_laser");
+  expect(ids(laser.value)).toEqual(["d", "e"]);
+  expect(opcionesDeCategoria(facets, "fontaneria", "es").chosen, "la opción puesta se ve marcada").toBe("plomeria");
+  // Si juntas son toda la lista, no cambian nada y no se ofrecen.
+  expect(opcionesDeCategoria(feedFacets("empleos", items.slice(0, 2), {}, NOW), "all", "es").options).toEqual([]);
+});
+
+test("Tours: cada tipo que hay en la sección tiene su opción", () => {
+  const values = placeSection("tours")!.kinds.map((k) => k.value);
+  for (const kind of ["attraction", "zoo", "water_park", "theme_park", "aquarium"]) expect(values).toContain(kind);
+});
+
+test("Lavacar muestra también los lavacar de Talleres, con sus conteos y sus páginas", async () => {
+  test.skip(!sqlite, "Este Node no trae SQLite.");
+  const rows: Record<string, unknown>[] = [], cards: { slug: string; j: string }[] = [];
+  const put = (sec: string, v: string, kind: string, p1: string, ra: number | null, rc: number) => {
+    const slug = `${sec}-${String(rows.length).padStart(3, "0")}`;
+    const stored = { card: { kind: "place", key: `p:${slug}`, slug, name: slug, vertical: { id: v }, attributes: { kind } }, band: 0, unt: 0, nl: 0, ms: 0, cred: ((ra ?? 0) * rc + 12) / (rc + 3), rc, ra, ver: 0, ds: 0, compl: 0, price: null, info: null, createdAt: null, updatedAt: null, owner: false, team: false } as unknown as StoredCard;
+    rows.push({ slug, sec, v, kind, p1, a1: p1, a2: p1, p2: p1, ra, rc, hh: 0, lat: 9.9, lng: -84.1, o_best: orderHead("best_rated", fixedSortValues("best_rated", stored)) + orderTail(`p:${slug}`) });
+    cards.push({ slug, j: JSON.stringify(stored) });
+  };
+  for (let i = 0; i < 25; i++) put("talleres", "auto_services", "car_wash", i % 5 ? "heredia" : "limon", 3 + (i % 20) / 10, 10);
+  for (let i = 0; i < 6; i++) put("talleres", "auto_services", "repair", "heredia", 5, 90);
+  const o = { now: NOW, source: "x", maxAgeMs: 1000 };
+  const reader = (db: D1Database) => async (name: string, args: Record<string, unknown>): Promise<ReadResult | null> => {
+    const data = name === "dir_search" ? await searchFromCopy(db, args as SearchArgs, o) : name === "dir_facets" ? await facetsFromCopy(db, args as SearchArgs, o) : await statsFromCopy(db, String(args.p_vertical), o);
+    return data ? { data, error: null } : null;
+  };
+  const list = async (db: D1Database, extra: Record<string, unknown> = {}) => (await readWithShared(reader(db), "dir_search", { p_vertical: "lavacar", p_filters: {}, p_sort: "best_rated", p_limit: 20, ...extra }))!.data as DirectorySearchResult;
+  const count = async (db: D1Database, p_filters: Record<string, unknown> = {}) => (await readWithShared(reader(db), "dir_facets", { p_vertical: "lavacar", p_filters }))!.data as DirectoryFacets;
+
+  let db = copyWith(rows, cards);
+  const first = await list(db), second = await list(db, { p_cursor: first.nextCursor });
+  expect(first.vertical).toBe("lavacar");
+  const all = [...first.items, ...second.items].map((x) => x.key);
+  expect(first.items).toHaveLength(20);
+  expect(new Set(all).size).toBe(25);
+  expect(all).toHaveLength(25);
+  expect(second.nextCursor).toBeNull();
+  const facets = await count(db);
+  expect(facets.total).toBe(25);
+  expect(facets.facets.kind, "ningún tipo de Talleres se cuela").toEqual([{ value: "car_wash", count: 25 }]);
+  expect(facets.facets.vertical).toEqual([{ value: "car_wash", count: 25 }]);
+  expect((await count(db, { province: "Limón" })).total).toBe(5);
+  expect((await count(db, { kind: ["detailing"] })).total).toBe(0);
+  expect((await list(db, { p_filters: { vertical: ["car_wash"] } })).items).toHaveLength(20);
+
+  // Los que se agreguen en la propia sección salen con los demás, una sola vez y en su orden.
+  put("lavacar", "car_wash", "detailing", "heredia", 5, 200);
+  put("lavacar", "car_wash", "car_wash", "limon", 1, 200);
+  db = copyWith(rows, cards);
+  const mixed = await list(db), rest = await list(db, { p_cursor: mixed.nextCursor });
+  expect(mixed.items[0]!.key).toBe("p:lavacar-031");
+  expect(mixed.items.at(-1)!.key).toBe("p:lavacar-032");
+  expect(new Set([...mixed.items, ...rest.items].map((x) => x.key)).size).toBe(27);
+  expect(mixed.items.length + rest.items.length).toBe(27);
+  const joined = await count(db);
+  expect(joined.total).toBe(27);
+  expect(joined.facets.kind).toEqual([{ value: "car_wash", count: 26 }, { value: "detailing", count: 1 }]);
+  expect(joined.facets.options?.base.priceLevel).toBe(27);
+
+  // Talleres no cambia; sin copia o con un fallo, la respuesta pasa tal cual.
+  const talleres = (await readWithShared(reader(db), "dir_facets", { p_vertical: "talleres", p_filters: {} }))!.data as DirectoryFacets;
+  expect(talleres.total).toBe(31);
+  expect(((await readWithShared(reader(db), "dir_section_filter_stats", { p_vertical: "lavacar" }))!.data as SectionFilterStats).total).toBe(2);
+  expect(await readWithShared<ReadResult | null>(async () => null, "dir_search", { p_vertical: "lavacar" })).toBeNull();
+  const failed = { data: null, error: { code: "57014" } };
+  expect(await readWithShared<ReadResult>(async () => failed, "dir_facets", { p_vertical: "lavacar" })).toEqual(failed);
+  // La respuesta guardada de antes (vacía) no se vuelve a usar.
+  expect(cacheArgs("dir_facets", { p_vertical: "lavacar" })).not.toEqual({ p_vertical: "lavacar" });
+  expect(cacheArgs("dir_facets", { p_vertical: "talleres" })).toEqual({ p_vertical: "talleres" });
 });

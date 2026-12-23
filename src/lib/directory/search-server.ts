@@ -1,9 +1,8 @@
 import 'server-only';
 import type {SearchSort} from './search-schemas';
-import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
-import {readDirectoryCopy} from './d1';
+import {readDirectory} from './read-directory';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import {PROVINCES} from '@/lib/data/cr-geography';
@@ -62,7 +61,7 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  // location (lat/lng in the URL) or in a map area (bbox, which sets the same centre) is not shared: straight to the database.
  const near=parsed.lat!=null;
  // The D1 copy first (off by default, src/lib/directory/d1); without it, the database.
- const direct=async(name:string,args:Record<string,unknown>)=>await readDirectoryCopy(name,args)??await createAdminClient({directory:true}).rpc(name,args);
+ const direct=readDirectory;
  // A whole section is the most expensive read of the database (2026-12-22: 12 s and out of memory with 30 380 places), and
  // places change slowly: three hours. What depends on the clock or on today's offers keeps the short time.
  const live=!!(values.openNow||values.offers);
@@ -122,7 +121,7 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   if(!parsed.ok)return null;
   if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
-  const {data,error}=parsed.lat!=null?await readDirectoryCopy('dir_facets',args)??await createAdminClient({directory:true}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
+  const {data,error}=parsed.lat!=null?await readDirectory('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;
   const total=(data as DirectoryFacets|null)?.total;
   return typeof total==='number'?total:null;

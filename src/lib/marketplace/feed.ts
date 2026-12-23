@@ -3,6 +3,7 @@ import { offerDiscountPercent, type ProfessionalOffer } from "@/lib/offers";
 import { jobMatchesSearch, type JobPost } from "@/lib/jobs";
 import type { ProyectoPublico } from "@/lib/proyectos";
 import { PROVINCES } from "@/lib/data/cr-geography";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 
 export const MARKETPLACE_PAGE_SIZE = 20;
 export type FeedSection = "proyectos" | "promociones" | "empleos";
@@ -66,9 +67,14 @@ export function feedFacets(section: FeedSection, items: FeedItem[], filters: Fee
   }
   return facets;
 }
+/** The live id of the publication's category: two ids of the same service (service-id-aliases.ts) are one option. */
 function categoryOf(section: FeedSection, item: FeedItem) {
-  return section === "proyectos" ? (item as ProyectoPublico).category_id : (item as ProfessionalOffer | JobPost).service_category_id;
+  const id = section === "proyectos" ? (item as ProyectoPublico).category_id : (item as ProfessionalOffer | JobPost).service_category_id;
+  return id ? canonicalServiceId(id) : id;
 }
+/** The ids of a category filter: one, or several joined by commas when they carry the same name (board-filters.tsx). */
+export const categoryIds = (value: string) => [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean).map(canonicalServiceId))];
+export const inCategory = (id: string | null | undefined, value: string) => !value || value === "all" || (!!id && categoryIds(value).includes(canonicalServiceId(id)));
 export function feedKey(filters: FeedFilters) {
   return JSON.stringify(Object.entries(filters).filter(([,v])=>v && v!=="all").map(([k,v])=>[k,v!.trim().toLocaleLowerCase('es-CR')]).filter(([,v])=>v).sort(([a],[b])=>a.localeCompare(b)));
 }
@@ -76,7 +82,7 @@ export function feedMatches(section: FeedSection, item: FeedItem, filters: FeedF
   const q=filters.q?.trim()??""; const location=(filters.location??"").trim().toLocaleLowerCase("es-CR");
   if(filters.published && filters.published!=="all" && now-Date.parse(item.created_at)>Number(filters.published)*86400000)return false;
   if(location && !(section==="empleos" && (item as JobPost).workplace_type==="remote") && !item.location_label?.toLocaleLowerCase("es-CR").includes(location))return false;
-  if(filters.categoria && filters.categoria!=="all" && categoryOf(section,item)!==filters.categoria)return false;
+  if(filters.categoria && !inCategory(categoryOf(section,item),filters.categoria))return false;
   if(section==="proyectos") {
     const p=item as ProyectoPublico;
     return !q || `${p.title} ${p.description} ${p.category_name??""} ${p.location_label??""}`.toLocaleLowerCase("es-CR").includes(q.toLocaleLowerCase("es-CR"));

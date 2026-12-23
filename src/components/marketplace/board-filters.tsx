@@ -3,8 +3,7 @@ import { useState } from "react";
 import { useLocale } from "next-intl";
 import { ChipSheet, FiltersButton, FiltersColumn, FiltersSidebar, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { PROVINCES } from "@/lib/data/cr-geography";
-import { getCategoryLabel } from "@/lib/data/categories";
-import { opcionesUtiles } from "@/lib/marketplace/filtros-por-volumen";
+import { offered, opcionesDeCategoria } from "@/lib/marketplace/opciones-de-tablero";
 import { PUBLISHED_DAYS, type FeedFacets } from "@/lib/marketplace/feed";
 
 export type BoardFilterOption = { value: string; label: string; /** Value of the data-* hook when it differs from `value`. */ hook?: string };
@@ -112,20 +111,12 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
   );
 }
 
-/** The values of a group worth offering (opcionesUtiles), plus the chosen one; none when there are fewer than two and nothing is chosen. */
-function offered(counts: Record<string, number> | undefined, base: number | undefined, chosen: string | null): string[] {
-  const useful = opcionesUtiles(counts, base ?? 0);
-  if (!chosen) return useful.length > 1 ? useful : [];
-  return useful.includes(chosen) ? useful : [...useful, chosen];
-}
-
-/** «Categoría»: the categories with publications. */
+/** «Categoría»: the categories with publications. Categories shown with the same name are one option that filters by all of them. */
 export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string): BoardFilterGroup[] {
-  const ids = offered(facets?.categoria, facets?.base.categoria, value === "all" ? null : value);
-  if (!ids.length) return [];
   const en = locale === "en";
-  const options = ids.map((id) => ({ value: id, label: getCategoryLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label, en ? "en" : "es"));
-  return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value, none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
+  const { options, chosen } = opcionesDeCategoria(facets, value, locale);
+  if (!options.length) return [];
+  return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value: chosen ?? "all", none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
 }
 
 /** «Zona»: provinces with publications. It writes the same place filter as the search field. */

@@ -3630,6 +3630,9 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Profesionales: idioma, aseguradora, atención, horario y "Más experiencia" salen de la lista de esa búsqueda. El español no se ofrece si lo hablan todos. "Presencial" solo con una zona elegida.
 - [ ] Búsqueda de una sección (por ejemplo, "restaurantes"): horario, nivel de precio y "Para llevar" solo si los negocios cargados los tienen.
 - [ ] Eventos: sin eventos no sale el formulario de filtros; provincias y secciones solo con eventos.
+- [ ] Lavacar (`/lavacar` y `/en/lavacar`): la lista, el total, las provincias y el mapa incluyen los lavacar que están en Talleres. Siguen también en Talleres; no se movió nada (`src/lib/directory/shared-kinds.ts`). "Ver más" y las páginas siguientes no repiten ninguno. Un lugar agregado en la propia sección sale con los demás.
+- [ ] Tours: "Tipo" ofrece también Atracción, Zoológico, Parque acuático, Parque temático y Acuario, solo si hay resultados.
+- [ ] Empleos, Promociones y Solicitudes: ninguna categoría sale dos veces con el mismo nombre ("Plomería"); esa opción muestra las publicaciones de todas las que se llaman así, también al abrir un enlace viejo.
 - Pruebas: `tests/e2e/filtros-resultados-unit.spec.ts`, `tests/e2e/tableros-hoja-filtros.spec.ts`.
 - [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.
 - [ ] Mi panel en computadora: baje un poco y toque varias opciones del menú de la izquierda (una larga y una corta): el menú no se mueve y la sección abre desde su comienzo.

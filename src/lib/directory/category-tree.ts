@@ -465,7 +465,8 @@ export const KINDS_NOT_LISTED: Readonly<Record<string, readonly string[]>> = {
   talleres: ["repair", "car_wash"],
   belleza: ["hairdresser", "barber", "nails", "spa"],
   gimnasios: ["gym", "pilates"],
-  tours: ["tour_operator"],
+  // The last five have their own rows in Atracciones.
+  tours: ["tour_operator", "attraction", "zoo", "water_park", "theme_park", "aquarium"],
   bancos: ["bank", "atm"],
   parqueos: ["public", "covered", "motorcycle", "truck"],
   lavacar: ["car_wash", "detailing", "self_service", "motorcycle_wash"],

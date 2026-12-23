@@ -8,7 +8,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { abiertoAlVolver, useAbiertoAlVolver } from "@/hooks/use-abierto-al-volver";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
-import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
+import { feedFacets, inCategory, type FeedPage } from "@/lib/marketplace/feed";
 import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
@@ -291,7 +291,7 @@ export function OffersBoard({
       const edad = ahora - new Date(offer.created_at).getTime();
       const matchesDate = published === "all" || (ahora > 0 && edad <= Number(published) * 86_400_000);
       const matchesType = tipo === "all" || offer.offer_type === tipo;
-      const matchesCategory = categoria === "all" || offer.service_category_id === categoria;
+      const matchesCategory = inCategory(offer.service_category_id, categoria);
       const matchesDiscount = descuento !== "1" || offerDiscountPercent(offer) != null;
       return matchesQuery && matchesLocation && matchesDate && matchesType && matchesCategory && matchesDiscount;
     });
