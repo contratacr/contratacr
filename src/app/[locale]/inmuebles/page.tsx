@@ -3,6 +3,7 @@ import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-fl
 import {tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {PropertiesHome} from '@/components/directory/properties-home';
 import {searchSlots} from '@/components/directory/search-section';
@@ -24,5 +25,5 @@ export default async function PropertiesRoute({params,searchParams}:{params:Prom
  const page=await loadDirectorySearch('inmuebles',sp,{defaultSort:'best_rated'}),op=page.values.operation;
  const {filters,results}=searchSlots({vertical:'inmuebles',locale,page,basePath,title:en?'Properties':'Propiedades'});
  return <DirectoryShell><PropertiesHome locale={locale} selected={{operation:op==='sale'||op==='rent'?op:undefined,type:page.values.type,province:page.values.province}}
-  sellHref={(en?'/en':'')+'/dashboard/pro/inventario/inmuebles'} filters={filters} results={results}/></DirectoryShell>;
+  sellHref={PRO_PUBLIC_ENABLED?(en?'/en':'')+'/dashboard/pro/inventario/inmuebles':undefined} filters={filters} results={results}/></DirectoryShell>;
 }

@@ -12,9 +12,12 @@ import { CatalogSelect } from "@/components/pro/catalog-select";
 import type {Client,Product} from "@/lib/pro/business";
 import type {Business} from "@/lib/pro/business";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
+import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
+import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
 import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -120,7 +123,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     const unregister=registerProTraversalGuard(back);window.addEventListener('beforeunload',unload);window.addEventListener(PRO_BEFORE_PATH_CHANGE,before);
     return()=>{unregister();window.removeEventListener('beforeunload',unload);window.removeEventListener(PRO_BEFORE_PATH_CHANGE,before);};
   },[requestBlocked]);
-  function closeEditor(){if(requestBlocked){warnRequest();return;}onClose();}
+  function closeEditor(){if(requestBlocked){warnRequest();return;}if(sinSesion){confirmarSalidaSinGuardar(onClose);return;}onClose();}
   // SIN TERMINAR (14-dic-2026): lo que se escribe se guarda en este dispositivo y
   // la lista ofrece "Continuar". Solo después de tocar algo: abrir el editor
   // vacío no borra un borrador que ya estaba.
@@ -190,7 +193,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     // Sin cuenta: se guarda todo y se pide entrar. Al volver, el editor se
     // abre lleno en Cotizaciones y solo falta tocar «Enviar».
     if (sinSesion) {
-      submitLock.current=true;setSending(true);
+      // Pintado ya: el guardián de abajo se retira antes de ir a iniciar sesión (lo escrito viaja en el borrador).
+      submitLock.current=true;flushSync(()=>setSending(true));
       await guardarBorrador<BorradorDeCotizacion>("cotizacion", {
         cedula, clientName, clientPhone, clientEmail, title, taxMode, notes, validDays,
         rows: rows.map(({ description, quantity, unit_price }) => ({ description, quantity, unit_price })),
@@ -396,6 +400,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
 
         <Totales quote={{ ...totals, tax_mode: taxMode }} />
       </fieldset>
+      {/* /cotizar es una pantalla suelta: cerrar (equis, Escape, clic fuera, «atrás») sale a otra página. */}
+      {sinSesion&&<UnsavedChangesGuard dirty={datosLocales!==datosAlAbrir&&!sending}/>}
     </ModalComponent>
   );
 }

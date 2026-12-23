@@ -68,6 +68,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             value={value}
             onChange={handleChange}
+            aria-invalid={error ? true : undefined}
             className={cn(
               "w-full rounded-xl border bg-white px-4 py-2.5 text-sm text-[#162543] placeholder:text-[#68778d]",
               "border-[#e5e7eb] transition duration-150 hover:border-[#d7e1ea]",

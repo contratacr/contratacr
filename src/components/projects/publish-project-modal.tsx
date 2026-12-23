@@ -27,6 +27,7 @@ import { getCategoryLabel } from "@/lib/data/categories";
 import { useLocale } from "next-intl";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useAuth } from "@/hooks/use-auth";
+import { useAppDialog } from "@/hooks/use-app-dialog";
 import { Link } from "@/i18n/navigation";
 import { BARRA_ACCION_BASE } from "@/components/ui/acciones-al-pie";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,15 @@ export type ProyectoParaEditar = {
   cantonId: string;
 };
 
+type DatosDeSolicitud = { categoryId: string; description: string; provinciaId: string; cantonId: string };
+
+/**
+ * La solicitud a medio llenar, solo en la memoria de esta página: un clic fuera, Escape, la equis o «atrás» cierran la
+ * ventana y al volver a abrirla sigue donde iba. Se olvida al publicar, con «Cancelar» y al recargar o cerrar sesión.
+ * Nunca guarda la identificación ni el teléfono.
+ */
+let enCurso: { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number } | null = null;
+
 export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar, guiado: guiadoPedido }: {
   onClose: () => void;
   onSuccess?: () => void;
@@ -111,21 +121,28 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
     ? (LEGACY_BUSINESS_CATEGORIES[linkedCategoryId] ? getCategoryLabel(linkedCategoryId, locale) : linkedSection.replace(/-/g, " ")).toLocaleLowerCase(locale === "en" ? "en" : "es")
     : "";
 
-  const [form, setForm] = useState({
+  // Un enlace a otro servicio o la vuelta de iniciar sesión (?borrador=1) traen lo suyo y mandan sobre lo de la memoria.
+  const [previa] = useState(() => {
+    if (!enCurso || editar || searchParams.get("borrador") === "1") return null;
+    if (linkedCategoryId && linkedCategoryId !== enCurso.form.categoryId) return null;
+    return user && enCurso.cuenta && enCurso.cuenta !== user.id ? null : enCurso;
+  });
+  const [inicial] = useState<DatosDeSolicitud>(() => ({
     categoryId: base?.categoryId || initialCategoryId,
     description: base?.description || "",
     provinciaId: base?.provinciaId || searchParams.get("provincia") || "",
     cantonId: base?.cantonId || searchParams.get("canton") || "",
-  });
+  }));
+  const [form, setForm] = useState<DatosDeSolicitud>(previa?.form ?? inicial);
   const [telefono, setTelefono] = useState("");
   // Preguntas guiadas y fotos. Editando no se preguntan: se corrige lo escrito.
   const conPreguntas = guiado && !editar;
-  const [respuestas, setRespuestas] = useState<GuidedAnswers>({});
+  const [respuestas, setRespuestas] = useState<GuidedAnswers>(previa?.respuestas ?? {});
   const [faltan, setFaltan] = useState<string[]>([]);
-  const [fotos, setFotos] = useState<string[]>([]);
+  const [fotos, setFotos] = useState<string[]>(previa?.fotos ?? []);
   // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
   // where, details, review. Same state, same handleSubmit and the same POST as the single form.
-  const [paso, setPaso] = useState(0);
+  const [paso, setPaso] = useState(conPreguntas ? previa?.paso ?? 0 : 0);
   // «Atrás» paso a paso (ver pasos-historial.ts): cada paso abierto es una entrada del historial de esta pantalla.
   const control = useRef<ControlDePasos | null>(null);
   const recogiendo = useRef(false);
@@ -139,7 +156,9 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       if (n !== null) { setError(null); setErrorField(null); setPaso(n); requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 })); }
     };
     window.addEventListener("popstate", alRecorrer);
-    return () => { window.removeEventListener("popstate", alRecorrer); if (control.current === c) control.current = null; };
+    // Retomada a medio llenar: sus pasos vuelven a ser entradas, para que «atrás» suba uno y no salga de la solicitud.
+    const reponer = window.setTimeout(() => { for (let n = 1; n <= (previa?.paso ?? 0); n += 1) c.ir(n); }, 0);
+    return () => { window.clearTimeout(reponer); window.removeEventListener("popstate", alRecorrer); if (control.current === c) control.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
   }, []);
   /** Recoge las entradas de pasos del historial (si hay) y luego ejecuta `despues`. */
@@ -153,7 +172,22 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
     window.setTimeout(fin, 400);
     c.colapsar();
   }, []);
-  const onClose = useCallback(() => recoger(cerrarSinPasos), [recoger, cerrarSinPasos]);
+  // Corrigiendo una solicitud publicada no se guarda a medias: si cambió algo, se pregunta antes de cerrar.
+  const { confirm, dialogNode } = useAppDialog();
+  const preguntando = useRef(false);
+  const guardada = useRef(false);
+  const conCambios = !!editar && (form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
+  const onClose = useCallback(() => {
+    if (!conCambios || guardada.current) { recoger(cerrarSinPasos); return; }
+    if (preguntando.current) return;
+    preguntando.current = true;
+    void confirm({ title: t("salirSinGuardar"), tone: "discard" }).then(({ confirmed }) => {
+      // Escape cierra el aviso y llega también aquí: hasta que ese toque termine no se vuelve a preguntar.
+      window.setTimeout(() => { preguntando.current = false; }, 0);
+      if (confirmed) recoger(cerrarSinPasos);
+    });
+  }, [conCambios, confirm, recoger, cerrarSinPasos, t]);
+  const cancelar = () => { enCurso = null; recoger(cerrarSinPasos); };
   // Identificación obligatoria: reutilizar la de la cuenta si ya está verificada.
   const [cedula, setCedula] = useState("");
   const [cedulaDeLaCuenta, setCedulaDeLaCuenta] = useState(false);
@@ -162,6 +196,11 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
   const [errorField, setErrorField] = useState<ProjectErrorField | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState<{ notifiedCount: number; service: string; id?: string; conPropuestas?: boolean } | null>(null);
+  useEffect(() => {
+    if (editar || published) return;
+    const algo = !!form.description.trim() || Object.keys(respuestas).length > 0 || fotos.length > 0 || form.categoryId !== inicial.categoryId;
+    if (algo) enCurso = { cuenta: user?.id ?? null, form, respuestas, fotos, paso };
+  }, [editar, published, user?.id, form, respuestas, fotos, paso, inicial.categoryId]);
   // Esta ventana se dibuja a mano, no con `Modal`, así que nunca recibía la
   // marca que enciende la sombra del pie: era la franja de referencia del
   // sistema y la única que no la tenía en ninguna pantalla.
@@ -286,9 +325,17 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
     setPaso(destino);
     requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
   }
+  // «Editar» desde la revisión: contestado ese paso se vuelve a la revisión, no se recorren otra vez los demás. Si el
+  // servicio cambió, antes se contestan sus preguntas nuevas.
+  const vieneDeRevisar = useRef(false);
+  useEffect(() => { if (esRevisar) vieneDeRevisar.current = false; }, [esRevisar]);
+  const sinContestarAhora = missingGuidedAnswers(form.categoryId, respuestas);
+  const primeraSinContestar = sinContestarAhora.length > 0 ? 1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestarAhora[0])) : null;
   /** «Atrás» (botón y flecha de la cabecera): un paso, por el historial cuando se puede. */
   function atras() {
-    const destino = pasoActual - 1;
+    volverA(vieneDeRevisar.current && primeraSinContestar === null ? total - 1 : pasoActual - 1);
+  }
+  function volverA(destino: number) {
     setError(null);
     setErrorField(null);
     const c = control.current;
@@ -296,13 +343,20 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
     setPaso(destino);
     requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
   }
-  const avanzar = () => irA(pasoActual + 1);
+  const avanzar = () => {
+    if (!vieneDeRevisar.current) irA(pasoActual + 1);
+    else if (primeraSinContestar !== null) irA(primeraSinContestar);
+    else volverA(total - 1);
+  };
+  // El avance de un toque ocurre un momento después, con la respuesta ya puesta: usa el `avanzar` de ese momento.
+  const avanzarAhora = useRef(avanzar);
+  useEffect(() => { avanzarAhora.current = avanzar; });
   // Tapping an option is the answer: a short pause to see it marked, then the next screen.
   // Only from the step that was tapped: a quick second tap must not skip a question.
   const elegirYAvanzar = (aplicar: () => void) => {
     const desde = pasoActual;
     aplicar();
-    window.setTimeout(() => { if (Math.min(control.current?.paso ?? desde, total - 1) === desde) irA(desde + 1); }, 180);
+    window.setTimeout(() => { if (Math.min(control.current?.paso ?? desde, total - 1) === desde) avanzarAhora.current(); }, 180);
   };
 
   // C14: adelante entra desde la derecha, atrás desde la izquierda. Al abrir no se mueve nada.
@@ -342,7 +396,8 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       const sinContestar = missingGuidedAnswers(form.categoryId, respuestas);
       setFaltan(sinContestar);
       if (sinContestar.length > 0) {
-        // The first unanswered question, on its own screen.
+        // The first unanswered question, on its own screen; answered, back to the review.
+        vieneDeRevisar.current = true;
         irA(1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestar[0])));
         setError(t("guiadoFaltan"));
         return;
@@ -390,6 +445,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
         const datos = await res.json().catch(() => ({}));
         if (!res.ok) { setError(datos.error ?? t("errPublish")); return; }
         invalidateAppData("projects");
+        guardada.current = true;
         onSuccess?.();
         onClose();
         return;
@@ -414,6 +470,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       }
       invalidateAppData("projects");
       borrarBorrador("proyecto");
+      enCurso = null;
       try {
         window.localStorage.setItem(LAST_ZONE_KEY, JSON.stringify({ provinciaId: form.provinciaId, cantonId: form.cantonId }));
       } catch { /* sin almacenamiento */ }
@@ -634,7 +691,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                           <dt className="text-[13px] text-[#68778d]">{fila.label}</dt>
                           <dd className="mt-0.5 whitespace-pre-line break-words text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{fila.value}</dd>
                         </div>
-                        <button type="button" onClick={() => irA(fila.paso)} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
+                        <button type="button" onClick={() => { vieneDeRevisar.current = true; irA(fila.paso); }} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
                           {t("editarFila")}
                         </button>
                       </div>
@@ -774,10 +831,10 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
             {!published && conPreguntas && (
               pasoActual > 0
                 ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
-                : <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
+                : <Button type="button" variant="outline" size="lg" onClick={cancelar} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
             )}
             {!published && !conPreguntas && (
-              <Button type="button" variant="outline" size="lg" onClick={onClose} className="hidden sm:inline-flex sm:px-6">
+              <Button type="button" variant="outline" size="lg" onClick={editar ? onClose : cancelar} className="hidden sm:inline-flex sm:px-6">
                 {t("cancel")}
               </Button>
             )}
@@ -814,6 +871,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
           </div>
         </form>
       </div>
+      {dialogNode}
     </div>
   );
 }

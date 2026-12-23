@@ -55,7 +55,6 @@ function Journey({
   steps,
   href,
   cta,
-  emphasized = false,
 }: {
   icon: IconComponent;
   label: string;
@@ -64,10 +63,9 @@ function Journey({
   steps: Array<{ title: string; body: string }>;
   href: "/profesionales" | "/publicar-solicitud" | "/registro/profesional";
   cta: string;
-  emphasized?: boolean;
 }) {
   return (
-    <article className={`border-b border-[#e5e7eb] py-9 last:border-0 sm:py-11 ${emphasized ? "bg-white px-5 sm:px-7" : ""}`}>
+    <article className="border-b border-[#e5e7eb] py-9 last:border-0 sm:py-11">
       <div className="grid gap-6 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-10">
         <div>
           <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full ccr-caja-icono">
@@ -123,7 +121,7 @@ export default async function ComoFuncionaPage() {
         <section className="px-4 py-10 sm:py-12">
           <div className="mx-auto max-w-4xl">
             <Journey icon={Search} label={t("clientPathBadge")} title={t("clientPathTitle")} description={t("clientPathDesc")} steps={steps("client")} href="/profesionales" cta={t("clientPathCta")} />
-            <Journey icon={FileText} label={t("publishPathBadge")} title={t("publishPathTitle")} description={t("publishPathDesc")} steps={steps("publish")} href="/publicar-solicitud" cta={t("publishPathCta")} emphasized />
+            <Journey icon={FileText} label={t("publishPathBadge")} title={t("publishPathTitle")} description={t("publishPathDesc")} steps={steps("publish")} href="/publicar-solicitud" cta={t("publishPathCta")} />
             <Journey icon={BriefcaseBusiness} label={t("prosEyebrow")} title={t("proFlowTitle")} description={t("proFlowDesc")} steps={steps("pro")} href="/registro/profesional" cta={t("prosCta")} />
           </div>
         </section>

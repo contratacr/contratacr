@@ -250,7 +250,7 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
       <button
         type="button"
         data-enviar-propuesta
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta({ enviar: true })) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
         <span className="break-words">{tienePropia ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>

@@ -12,7 +12,8 @@ export type PropertiesHomeProps={
  locale:string;
  selected?:{operation?:'sale'|'rent';type?:string;province?:string};
  filters?:ReactNode;results?:ReactNode;
- sellHref:string;
+ /** Absent while the Pro inventory is not open to everyone: its address answers 404, so no button leads there. */
+ sellHref?:string;
 };
 export function PropertiesHome({locale,selected={},filters,results,sellHref}:PropertiesHomeProps){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,base=en?'/en/inmuebles':'/inmuebles';
@@ -21,7 +22,7 @@ export function PropertiesHome({locale,selected={},filters,results,sellHref}:Pro
  return <main id="contenido" data-properties-home className="mx-auto max-w-6xl space-y-8 px-4 py-6 text-[#162543] sm:py-10">
   <HomeHero title={t('Casas, apartamentos y lotes','Homes, apartments and land')}
    lead={t('Propiedades en venta y alquiler de inmobiliarias y dueños. La ubicación exacta se comparte solo al coordinar una visita.','Properties for sale and rent from agencies and owners. The exact address is shared only when you arrange a visit.')}
-   actions={<HomeLink href={sellHref}>{t('Publicar un inmueble','List a property')}</HomeLink>}/>
+   actions={sellHref&&<HomeLink href={sellHref}>{t('Publicar un inmueble','List a property')}</HomeLink>}/>
   <ChipGroup id="properties-operation" title={t('Operación','Operation')} chips={[
    {key:'sale',label:t('En venta','For sale'),href:keep({operation:selected.operation==='sale'?undefined:'sale'}),current:selected.operation==='sale'},
    {key:'rent',label:t('En alquiler','For rent'),href:keep({operation:rent?undefined:'rent'}),current:rent},

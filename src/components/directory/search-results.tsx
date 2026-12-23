@@ -12,6 +12,8 @@ import {ResultsMapToggle} from '@/components/maps/results-map-toggle';
 export function SearchResults({result,locale,basePath,params,title}:{result:DirectorySearchResult;locale:string;basePath:string;params:Record<string,string|undefined>;title:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const next=result.nextCursor?(()=>{const p=new URLSearchParams();for(const [k,v] of Object.entries(params))if(v&&k!=='cursor')p.set(k,v);p.set('cursor',encodeCursor(result.nextCursor!));return `${basePath}?${p}`;})():null;
+ // The order and the page are not filters: without a real one, an empty section says that nothing is published yet.
+ const filtered=Object.entries(params).some(([k,v])=>!!v&&k!=='sort'&&k!=='cursor'&&k!=='limit');
  const reserved=result.items.some(i=>i.kind==='listing'&&i.status==='reserved');
  return <section aria-labelledby="dir-results-title" className="space-y-4 text-[#162543]" data-search-results={result.vertical}>
   <header className="space-y-1">
@@ -25,7 +27,10 @@ export function SearchResults({result,locale,basePath,params,title}:{result:Dire
   {/* Optional map of this page of results (MapLibre + OpenFreeMap, downloaded only when opened). */}
   <ResultsMapToggle locale={locale} points={result.items.flatMap(i=>i.kind==='place'&&i.location?[{id:i.slug,lat:i.location.lat,lng:i.location.lng,label:i.name,href:`${en?'/en':''}/negocios/${i.slug}`}]:[])}/>
   {result.items.length===0
-   ?<p role="status" className="rounded-2xl border border-dashed border-slate-300 p-6 text-center">{t('No encontramos resultados con estos filtros. Pruebe con menos filtros u otra zona.','No results with these filters. Try fewer filters or another area.')}</p>
+   ?<p role="status" className="rounded-2xl border border-dashed border-slate-300 p-6 text-center">{filtered?t('No encontramos resultados con estos filtros. Pruebe con menos filtros u otra zona.','No results with these filters. Try fewer filters or another area.')
+    :result.vertical==='vehiculos'?t('Todavía no hay vehículos publicados.','No vehicles have been listed yet.')
+    :result.vertical==='inmuebles'?t('Todavía no hay propiedades publicadas.','No properties have been listed yet.')
+    :t('Todavía no hay resultados en esta sección.','There are no results in this section yet.')}</p>
    :<ol className="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label={t('Resultados','Results')}>
     {result.items.map(item=><li key={item.key}>{item.kind==='place'?<PlaceCard item={item} locale={locale}/>:<ListingCard item={item} locale={locale}/>}</li>)}
    </ol>}

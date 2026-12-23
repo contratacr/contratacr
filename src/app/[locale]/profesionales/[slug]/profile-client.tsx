@@ -54,6 +54,7 @@ import { getInitials, cn } from "@/lib/utils";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { anyVideoConsultCategory, getCategoryLabel, esServicioDelCatalogo } from "@/lib/data/categories";
 import { casoProfession } from "@/lib/services";
 import { addTaxIncludedToPriceLabel, formatServicePrice, primaryPricingLabel, splitPricingLabel } from "@/lib/pricing";
@@ -1014,7 +1015,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
   // Services that take requests (same rule as ProfessionalSchedule): the radio list of the side card on computers.
   const serviciosDeLaTarjeta = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
-    .filter((id, i, all): id is string => !!id && all.indexOf(id) === i && acceptsRequests(id))
+    .filter((id, i, all): id is string => !!id && all.findIndex((other) => !!other && canonicalServiceId(other) === canonicalServiceId(id)) === i && acceptsRequests(id))
     .map((id) => ({ id, label: catLabel(id) || id }));
   const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
   const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;

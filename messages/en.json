@@ -673,7 +673,7 @@
     "insurerPlaceholder": "Type an insurer… example: INS",
     "addAnotherInsurer": "Add another…",
     "otherLanguage": "Another language (if not listed)",
-    "otherLanguagePlaceholder": "Type the language, e.g. German",
+    "otherLanguagePlaceholder": "E.g. German",
     "addOtherInsurer": "Add \"{name}\" as another insurer",
     "add": "Add",
     "suggestThanks": "Thanks. We sent your suggestion to the team for review.",
@@ -866,6 +866,8 @@
     "pro": {
       "title": "Create your professional account",
       "valNameRequired": "Full name is required",
+      "valNameShort": "That name is too short. Enter your full name.",
+      "valConfirmRequired": "Repeat your password",
       "valEmailRequired": "Email is required",
       "valEmailInvalid": "Enter a valid email",
       "valCategoryRequired": "Select a category",
@@ -2279,6 +2281,7 @@
   "registerClient": {
     "errName": "Name is required.",
     "errEmail": "Email is required.",
+    "errEmailInvalid": "Enter a valid email.",
     "errPasswordLen": "The password must be at least 8 characters.",
     "errPasswordMismatch": "The passwords don't match.",
     "errPhone": "Enter your full WhatsApp number (8 digits). It is how the professional answers you.",
@@ -2350,6 +2353,7 @@
     "openTicket": "Contact support →"
   },
   "publicarProyecto": {
+    "salirSinGuardar": "You have unsaved changes",
     "soloNegocios": "For {negocio} and other businesses, find them in the directory.",
     "verDirectorio": "Open the directory",
     "errCategory": "Choose the service you need.",
