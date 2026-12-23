@@ -13,7 +13,6 @@ import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/as
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
 import {respuestaFija} from '@/lib/asistente/limites';
-import {publicarHref,dondeTxt} from '@/lib/asistente/tools/buscar/entender';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
@@ -164,7 +163,7 @@ export async function POST(req:Request){
    return Response.json({replies:[respuestaFija(decision.tema,locale)],group:'general'},{headers});
   }
   if(decision?.via==='pregunta'){
-   const texto=decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
+   const texto=decision.que?copia('enQueZona',{que:decision.que}):decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
    return Response.json({replies:[pregunta(texto)],group:'buscar'},{headers});
   }
   if(decision?.via==='herramienta'&&decision.confianza==='alta'){

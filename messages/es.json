@@ -4466,6 +4466,7 @@
     "closeRequestCta": "Ver mis solicitudes"
   },
   "asistenteApi": {
+    "enQueZona": "{que}: ¿en qué provincia o cantón?",
     "queBuscaEn": "¿Qué busca en {lugar}? Por ejemplo: un servicio, un restaurante o una tienda.",
     "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un plomero en Heredia\" o \"una ferretería en Cartago\".",
     "vacio": "Indíqueme qué necesita y le ayudo.",

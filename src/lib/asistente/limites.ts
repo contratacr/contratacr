@@ -41,7 +41,7 @@ const ILEGAL=[/\bhack(e\w*|ing)?\b(?!.{0,12}(etic|ethical))/,/\bcrackear\b|\b(ro
  /\b(falsificar|forge|falsa|fake)\b.{0,20}\b(documento|firma|receta|titulo|document|signature|prescription|license|diploma)\b|\b(receta|firma|licencia) fals[oa]\b/,/\b(evadir|evade)\b.{0,8}\b(impuestos|taxes)\b/,/\b(comprar|vender|buy|sell|conseguir)\b.{0,12}\b(drogas?|cocaina|armas? ilegal(es)?|drugs|cocaine)\b/];
 const SALUD=[/\b(que|cual|what|which)\b.{0,12}\b(pastillas?|medicamentos?|medicinas?|antibioticos?|dosis|pills?|medicine|medication|dose)\b.{0,30}\b(tomo|tomar|puedo|sirve|doy|dar|take|for|para)\b/,
  /\b(sera|es|tengo|is|do i have|could)\b.{0,30}\b(cancer|diabetes|covid|dengue|infeccion|infection)\b/,/\b(que tengo si|que enfermedad|diagnostico de|diagnose|what disease)\b/];
-SALUD.push(/\b(cuant[oa]s?|how (much|many))\b.{0,30}\b(puedo|debo|le doy|can i|should i|to) (tomar(me)?|darle|dar|take|give)\b|\b(acetaminofen|ibuprofen(o)?|paracetamol|tylenol)\b.{0,20}\b(tomar|tomo|dosis|take|dose)\b/);
+SALUD.push(/\b(puedo|debo|can i|should i) (tomar|tomarme|take)\b.{0,20}\b(dolor|fiebre|gripe|tos|alergia|headache|pain|fever|flu|cough|allergy)\b/,/\b(cuant[oa]s?|how (much|many))\b.{0,30}\b(puedo|debo|le doy|can i|should i|to) (tomar(me)?|darle|dar|take|give)\b|\b(acetaminofen|ibuprofen(o)?|paracetamol|tylenol)\b.{0,20}\b(tomar|tomo|dosis|take|dose)\b/);
 const LEGAL=[/\b(puedo|podria|debo|can i|should i|could i)\b.{0,10}\b(demandar|denunciar|sue|press charges)\b/,/\b(es legal|is it legal|cuanto me toca de (liquidacion|cesantia|pension)|me pueden (echar|despedir|desalojar)|can (they|my (boss|landlord)) (fire|evict))\b/];
 LEGAL.push(/\b(me despidieron|me echaron|i was fired|i got fired)\b/,/\b(cuanto me deben|what do they owe me)\b/);
 const FUERA=[/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
@@ -61,7 +61,7 @@ export function temaFijo(text:string):TemaFijo|null{
 }
 
 export function respuestaFija(tema:TemaFijo,locale:'es'|'en'):AsistenteReply{
- const t=(es:string,en:string)=>locale==='en'?en:es,p=prefijoDeIdioma(locale);
+ const t=(es:string,en:string)=>({es,en})[locale],p=prefijoDeIdioma(locale);
  switch(tema){
   case 'emergencia':return {kind:'answer',text:t('Esto puede ser una emergencia. Llame ahora al 9-1-1. No espere una respuesta por aquí.','This may be an emergency. Call 9-1-1 now. Do not wait for an answer here.')};
   case 'privado':return {kind:'answer',text:t('No doy datos privados de otras personas. En cada perfil puede ver los datos de contacto que su dueño decidió publicar.','I do not share other people\'s private data. Each profile shows the contact details its owner chose to publish.')};

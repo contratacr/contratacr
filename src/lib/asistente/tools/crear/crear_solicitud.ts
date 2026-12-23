@@ -36,7 +36,7 @@ async function preparar(i:Entrada,ctx:ToolContext):Promise<Listo|{ok:false;resul
  if(!lugar)return pregunta(l(ctx,`No encontré "${i.lugar}". ¿En qué cantón o provincia de Costa Rica es el trabajo?`,`I could not find "${i.lugar}". In which canton or province of Costa Rica is the job?`));
  if(!i.detalle)return pregunta(l(ctx,'Cuénteme brevemente qué hay que hacer.','Tell me briefly what needs to be done.'));
  const fecha=fechaValida(i.fecha,ctx.today.date);
- const urgencia=((ctx.locale==='en'?URGENCIAS_EN:URGENCIAS) as Record<string,string>)[i.urgencia]??'';
+ const urgencia=({es:URGENCIAS,en:URGENCIAS_EN}[ctx.locale] as Record<string,string>)[i.urgencia]??'';
  const cuando=fecha?l(ctx,`Para el ${fechaLarga(fecha)}`,`For ${fecha}`):urgencia;
  const [monto]=montos(i.presupuesto);
  const presupuesto=monto?colones(monto):'';

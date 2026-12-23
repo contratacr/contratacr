@@ -33,7 +33,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { ConfirmCardView, DraftBlock, FilasDeInicio, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
+import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado, type Seguimiento } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
 import type { ConfirmCard } from "@/lib/asistente/types";
 import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
@@ -75,6 +75,7 @@ export type ChatMessage = {
   kind?: "answer" | "question" | "confirm" | "draft";
   items?: ItemDeResultado[];
   chips?: string[];
+  followUps?: Seguimiento[];
   card?: ConfirmCard;
   cardState?: EstadoTarjeta;
   draft?: Borrador;
@@ -139,6 +140,7 @@ const COPY = {
     notice: "Respuestas guiadas con datos de ContrataCR.",
     reset: "Nuevo chat",
     resetHint: "Limpia esta conversacion y empiece de cero.",
+    placeholder: "Escriba qué necesita",
     emptyTitle: "¿En qué le ayudo?",
     emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares por categoría, solicitudes, empleos, promociones y su cuenta.",
   },
@@ -158,6 +160,7 @@ const COPY = {
     notice: "Guided answers with ContrataCR data.",
     reset: "New chat",
     resetHint: "Clear this conversation and start fresh.",
+    placeholder: "Tell us what you need",
     emptyTitle: "How can I help?",
     emptySubtitle: "I guide you through ContrataCR with data from the app: services and places by category, requests, jobs, promotions and your account.",
   },
@@ -272,6 +275,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                 )}
                 {message.draft && <DraftBlock draft={message.draft} lang={lang} onNavigate={onNavigate} />}
                 {!!message.items?.length && <ResultItems items={message.items} onNavigate={onNavigate} />}
+                {!!message.followUps?.length && onAsk && <QuestionChips chips={message.followUps} disabled={busy} onPick={onAsk} />}
                 {!!message.chips?.length && onAsk && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
 
                 {/* A card made for the conversation: the essentials and two actions that
@@ -391,6 +395,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           body: String(reply.text ?? ""),
           action: reply.href && reply.ctaLabel ? { href: String(reply.href), label: String(reply.ctaLabel), kind: (reply.action as string) ?? null } : null,
           professionals: selectedProfessional ? [selectedProfessional] : professionals,
+          followUps: Array.isArray(reply.followUps) ? reply.followUps as Seguimiento[] : [],
           items: Array.isArray(reply.items) ? reply.items as ItemDeResultado[] : [],
           suggestedService: (reply.suggestedService as string) ?? null,
           serviceId: typeof reply.serviceId === "string" ? reply.serviceId : null,
@@ -475,7 +480,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   }
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
-  const starters = startersDe(surface, lang, contexto);
+  const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user) });
   return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters, surface };
 }
 
@@ -495,7 +500,6 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
   const searchParams = useSearchParams();
   const routeKey = `${pathname}?${searchParams.toString()}`;
   const { user } = useAuth();
-  const esProfesional = canOffer(user);
   const nativeApp = useNativeApp();
   const lang = language(locale);
   const copy = COPY[lang];
@@ -843,9 +847,6 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
               }} />}
-              <FilasDeInicio lang={lang} profesional={esProfesional} disabled={loading} onPick={(text) => {
-                if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
-              }} />
             </div>
           )}
 
@@ -865,7 +866,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               ref={inputRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value.slice(0, 240))}
-              placeholder={lang === "en" ? "Ask anything..." : "Escriba una pregunta..."}
+              placeholder={copy.placeholder}
               className="min-h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
             <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, 240))} />

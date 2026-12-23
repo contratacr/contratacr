@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { BriefcaseBusiness, Check, ChevronRight, ClipboardList, Copy, HelpCircle, Loader2, Pencil, PlusCircle, Search, Tag, X, type LucideIcon } from "lucide-react";
+import { Check, ChevronRight, Copy, Loader2, Pencil, X } from "lucide-react";
 import type { ConfirmCard } from "@/lib/asistente/types";
 import type { ContextoAsistente } from "@/lib/asistente/conversacion";
-import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { cn } from "@/lib/utils";
 
 /**
@@ -84,13 +83,16 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   );
 }
 
-export function QuestionChips({ chips, disabled, onPick }: { chips: string[]; disabled?: boolean; onPick: (text: string) => void }) {
+/** `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
+export type Seguimiento = { label: string; text: string };
+export function QuestionChips({ chips: entrada, disabled, onPick }: { chips: (string | Seguimiento)[]; disabled?: boolean; onPick: (text: string) => void }) {
+  const chips = entrada.map((chip) => typeof chip === "string" ? { label: chip, text: chip } : chip);
   return (
     <div data-asistente-chips className="flex flex-wrap gap-2">
       {chips.map((chip) => (
-        <button key={chip} type="button" disabled={disabled} onClick={() => onPick(chip)}
+        <button key={chip.text} type="button" disabled={disabled} onClick={() => onPick(chip.text)}
           className="ccr-boton-tactil inline-flex min-h-11 items-center rounded-full border border-[#bfe3f3] bg-white px-4 text-[14px] font-bold text-[#00688f] transition-colors hover:bg-[#eef9fd] disabled:opacity-60">
-          {chip}
+          {chip.label}
         </button>
       ))}
     </div>
@@ -140,17 +142,43 @@ export function superficieDeRuta(pathname: string, desde?: string | null): Super
   if (/^\/asistente(?:\/|$)/.test(path)) return "asistente";
   return "otro";
 }
-/** Chips para empezar. El asistente público solo los tiene donde aportan algo que las filas de inicio no dicen (el perfil de
- *  un profesional y la tarjeta de resultados); en /asistente y la ventana manda la lista de filas (FilasDeInicio). El de
- *  Mi negocio tiene los suyos, y solo ahí (contexto «negocio», detrás de la puerta de Pro). */
-export function startersDe(superficie: Superficie, lang: Lang, contexto: ContextoAsistente = "publico"): string[] {
+/** Ejemplos para la conversación vacía: 4 como mucho, según la pantalla. Lo principal es escribir; tocar uno lo envía, y se
+ *  van con el primer mensaje. Cada uno tiene resultados o abre una herramienta real. Mi negocio tiene los suyos, y solo ahí
+ *  (contexto «negocio», detrás de la puerta de Pro). */
+const EJEMPLOS: Record<Lang, Record<"inicio" | "comida" | "empleos" | "promociones" | "solicitudes" | "panel" | "panelProfesional", string[]>> = {
+  es: {
+    inicio: ["Un plomero para hoy", "Un restaurante abierto ahora", "Hacer una cotización", "Hacer mi currículum"],
+    comida: ["Un restaurante abierto ahora", "Dónde comer sushi", "Una pizzería", "Una cafetería"],
+    empleos: ["Empleos de medio tiempo", "Empleos sin experiencia", "Hacer mi currículum", "Publicar un empleo"],
+    promociones: ["Promociones con descuento", "Promociones de belleza", "Publicar una promoción"],
+    solicitudes: ["Publicar una solicitud", "Solicitudes de limpieza", "Solicitudes de pintura"],
+    panel: ["Ver mis solicitudes", "Publicar una solicitud", "Hacer mi currículum", "Hacer una cotización"],
+    panelProfesional: ["Hacer una cotización", "Agregar un servicio", "Publicar una promoción", "Cambiar mi horario"],
+  },
+  en: {
+    inicio: ["A plumber for today", "A restaurant open now", "Make a quote", "Make my résumé"],
+    comida: ["A restaurant open now", "Where to eat sushi", "A pizza place", "A coffee shop"],
+    empleos: ["Part time jobs", "Jobs with no experience", "Make my résumé", "Post a job"],
+    promociones: ["Promotions with a discount", "Beauty promotions", "Publish a promotion"],
+    solicitudes: ["Post a request", "Cleaning requests", "Painting requests"],
+    panel: ["See my requests", "Post a request", "Make my résumé", "Make a quote"],
+    panelProfesional: ["Make a quote", "Add a service", "Publish a promotion", "Change my opening hours"],
+  },
+};
+export function startersDe(superficie: Superficie, lang: Lang, contexto: ContextoAsistente = "publico", o: { pathname?: string; profesional?: boolean } = {}): string[] {
   const es = lang !== "en";
   if (contexto === "negocio") return es
     ? ["Crear una cotización", "Agendar una cita", "Registrar un cliente", "Actualizar un trabajo", "Crear una tarea"]
     : ["Create a quote", "Schedule an appointment", "Register a client", "Update a job", "Create a task"];
   if (superficie === "perfil") return es ? ["Pedir cotización a este profesional", "¿Qué servicios ofrece?"] : ["Request a quote from this professional", "What services do they offer?"];
-  if (superficie === "resultados") return es ? ["Quiero una cotización", "Es una urgencia", "¿Quién atiende hoy?"] : ["I want a quote", "It is urgent", "Who is available today?"];
-  return [];
+  const path = (o.pathname ?? "").replace(/^\/(?:es|en)(?=\/|$)/, "");
+  const e = EJEMPLOS[lang];
+  if (superficie === "negocio") return o.profesional ? e.panelProfesional : e.panel;
+  if (/^\/(?:restaurantes|cafes)(?:\/|$)/.test(path)) return e.comida;
+  if (/^\/empleos(?:\/|$)/.test(path)) return e.empleos;
+  if (/^\/promociones(?:\/|$)/.test(path)) return e.promociones;
+  if (/^\/solicitudes(?:\/|$)/.test(path)) return e.solicitudes;
+  return e.inicio;
 }
 export const terminaEnPuntos = (text: string) => /…$/.test(text);
 
@@ -164,49 +192,5 @@ export function StarterChips({ starters, disabled, onPick }: { starters: string[
         </button>
       ))}
     </div>
-  );
-}
-
-/** Filas de inicio del asistente público (ventana de la app y /asistente): UNA lista, sin chips que la repitan. Cada fila
- *  tiene título y una línea corta que dice algo más; el ícono mejorado va siempre en hielo (dueño 2026-12-21).
- *  «…» al final del texto = se pone en la caja para que la persona lo termine. */
-type FilaDeInicio = { id: string; titulo: string; detalle: string; texto: string; icon: LucideIcon; soloProfesional?: boolean };
-const FILAS: Record<Lang, FilaDeInicio[]> = {
-  es: [
-    { id: "buscar", titulo: "Buscar lo que necesita", detalle: "Un servicio, un restaurante, una tienda: diga qué y en qué zona", texto: "Busco …", icon: Search },
-    { id: "solicitud", titulo: "Publicar una solicitud", detalle: "Reciba propuestas y compare precios", texto: "Quiero publicar una solicitud", icon: ClipboardList },
-    { id: "empleo", titulo: "Publicar un empleo", detalle: "Gratis, para encontrar personal", texto: "Quiero publicar un empleo", icon: BriefcaseBusiness },
-    { id: "promocion", titulo: "Publicar una promoción", detalle: "Muestre sus ofertas a clientes cercanos", texto: "Quiero publicar una promoción", icon: Tag },
-    { id: "servicio", titulo: "Agregar un servicio", detalle: "Sume a su perfil lo que usted ofrece", texto: "Quiero agregar un servicio", icon: PlusCircle, soloProfesional: true },
-    { id: "como", titulo: "Cómo funciona ContrataCR", detalle: "Respuestas rápidas sobre la app", texto: "¿Cómo funciona ContrataCR?", icon: HelpCircle },
-  ],
-  en: [
-    { id: "buscar", titulo: "Find what you need", detalle: "A service, a restaurant, a store: say what and where", texto: "I am looking for …", icon: Search },
-    { id: "solicitud", titulo: "Post a request", detalle: "Get proposals and compare prices", texto: "I want to post a request", icon: ClipboardList },
-    { id: "empleo", titulo: "Post a job", detalle: "Free, to find staff", texto: "I want to post a job", icon: BriefcaseBusiness },
-    { id: "promocion", titulo: "Post a promotion", detalle: "Show your deals to nearby customers", texto: "I want to publish a promotion", icon: Tag },
-    { id: "servicio", titulo: "Add a service", detalle: "Add what you offer to your profile", texto: "I want to add a service", icon: PlusCircle, soloProfesional: true },
-    { id: "como", titulo: "How ContrataCR works", detalle: "Quick answers about the app", texto: "How does ContrataCR work?", icon: HelpCircle },
-  ],
-};
-
-export function FilasDeInicio({ lang, profesional, disabled, onPick }: { lang: Lang; profesional: boolean; disabled?: boolean; onPick: (text: string) => void }) {
-  const filas = FILAS[lang].filter((fila) => profesional || !fila.soloProfesional);
-  return (
-    <ul data-asistente-filas className="overflow-hidden rounded-2xl border border-[#dce8ef] bg-white">
-      {filas.map((fila, index) => (
-        <li key={fila.id} className={cn(index > 0 && "border-t border-[#eef2f6]")}>
-          <button type="button" data-asistente-fila={fila.id} disabled={disabled} onClick={() => onPick(fila.texto)}
-            className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#f7fafc] active:bg-[#eef9fd] disabled:opacity-60">
-            <IconoMejorado icon={fila.icon} tono="hielo" tamano="lg" />
-            <span className="min-w-0 flex-1">
-              <span className="block break-words text-[15px] font-bold leading-snug text-[#162543]">{fila.titulo}</span>
-              <span className="mt-0.5 block break-words text-[13px] font-medium leading-snug text-[#52627a]">{fila.detalle}</span>
-            </span>
-            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#a8b7c9]" />
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }

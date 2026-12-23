@@ -1,29 +1,27 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {loadDirectorySearch} from './search-server';
+import {lecturaDirecta,lugaresDelAsistente} from './assistant-places';
 import {comparePrices,searchPriceItems} from './price-compare-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {directoryAnswer,planDirectoryCall,type DirectoryToolBackend,type DirectoryToolResult,type ToolLocale} from './assistant-tools';
-import type {PlaceSearchItem} from './search-schemas';
 import type {PublicPlace} from './types';
 
 // LOCAL PRO ONLY (multivertical A1/A2): server backend of the assistant directory tools. Calls the same server functions
-// as the public pages (dir_search through loadDirectorySearch, dir_place_public, public_price_search/compare), never the
+// as the public pages (places: D1 copy or cache, assistant-places.ts; dir_place_public, public_price_search/compare), never the
 // HTTP API. Server flag DIR_ASSISTANT_TOOLS_ENABLED (feature-flags.ts): ON in development and on the test Worker, OFF in
 // production by default.
 import {DIR_ASSISTANT_TOOLS_ENABLED as DIRECTORY_ASSISTANT_ENABLED} from './feature-flags';
 
 export const directoryToolBackend:DirectoryToolBackend={
  async searchPlaces({vertical,province,openNow,q,limit}){
-  const page=await loadDirectorySearch(vertical,{province,openNow:openNow?'1':undefined,q,limit:String(limit)});
-  if(!page.ok)return null;
-  return page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place');
+  // Never a new section search in production (assistant-places.ts): the D1 copy or an answer already in the cache.
+  return (await lugaresDelAsistente(vertical,{province,abierto:!!openNow,texto:q||undefined}))?.slice(0,limit)??null;
  },
  async getPlace(slug){
   const r=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
   return r.error?null:(r.data as PublicPlace|null);
  },
- async searchPriceItems(q,vertical){const r=await searchPriceItems(q,vertical,5);return r.ok?r.result:null;},
+ async searchPriceItems(q,vertical){if(!lecturaDirecta())return null;const r=await searchPriceItems(q,vertical,5);return r.ok?r.result:null;},
  async comparePrices(item,{province,vertical}){const r=await comparePrices(item,{province,vertical,sort:'unit_price',limit:10});return r.ok?r.result:null;},
 };
 

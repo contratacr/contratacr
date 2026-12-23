@@ -83,7 +83,7 @@ export function parseCalls(result:unknown,offered:readonly AssistantTool[]):Vali
  return out;
 }
 
-const dicho=(ctx:ToolContext,es:string,en:string)=>ctx.locale==='en'?en:es;
+const dicho=(ctx:ToolContext,es:string,en:string)=>({es,en})[ctx.locale];
 /** Ejecuta la parte «proponer». Por contrato propose() nunca guarda: las de escritura devuelven una tarjeta «Confirmar». */
 export async function proposeCall(call:ValidCall,ctx:ToolContext):Promise<ToolResult>{
  const tool=getTool(call.tool.name);

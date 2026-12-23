@@ -41,16 +41,11 @@ test.describe('mobile 390',()=>{
   await page.goto('/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
   await expect(s.locator('[data-assistant-greeting]')).toHaveText('¿En qué le ayudo?');
-  // One list, no duplicate chips: five rows for a visitor («Agregar un servicio» is for professionals only).
-  await expect(s.locator('[data-asistente-fila]')).toHaveCount(5);
-  await expect(s.locator('[data-asistente-starters]')).toHaveCount(0);
-  await expect(s.locator('[data-asistente-fila="servicio"]')).toHaveCount(0);
-  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(0)).toHaveAttribute('data-icono-tono','hielo');
-  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(1)).toHaveAttribute('data-icono-tono','hielo');
-  await s.locator('[data-asistente-fila="buscar"]').click();
-  await expect(s.getByPlaceholder('Pregunte lo que quiera...')).toHaveValue('Busco ');
-  const input=s.getByPlaceholder('Pregunte lo que quiera...');
+  // Typing comes first; four examples at most, gone after the first message.
+  await expect(s.locator('[data-asistente-starters] button')).toHaveCount(4);
+  const input=s.getByPlaceholder('Escriba qué necesita');
   await input.fill('Necesito un electricista');await input.press('Enter');
+  await expect(s.locator('[data-asistente-starters]')).toHaveCount(0);
   await expect(s.getByText('Puedo ayudarle a encontrar un profesional.')).toBeVisible();
   // History panel keeps the conversation locally.
   await s.locator('[data-assistant-history]').click();
@@ -71,8 +66,8 @@ test.describe('mobile 390',()=>{
  test('Asistente in English',async({page})=>{
   await page.goto('/en/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
-  await expect(s.getByPlaceholder('Ask anything...')).toBeVisible();
-  await expect(s.locator('[data-asistente-fila="buscar"]')).toContainText('Find what you need');
+  await expect(s.getByPlaceholder('Tell us what you need')).toBeVisible();
+  await expect(s.locator('[data-asistente-starters]')).toContainText('A plumber for today');
  });
 });
 
@@ -88,6 +83,6 @@ test.describe('desktop 1280',()=>{
   const s=page.locator('[data-assistant-screen]');
   const box=await s.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(721);
-  await expect(s.getByPlaceholder('Pregunte lo que quiera...')).toBeVisible();
+  await expect(s.getByPlaceholder('Escriba qué necesita')).toBeVisible();
  });
 });

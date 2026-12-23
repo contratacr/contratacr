@@ -119,3 +119,15 @@ quiero vender mi carro | buscar,pregunta | - | -
 busco casa en alquiler en Heredia | buscar | bienes_raices | Heredia
 incendio forestal cerca de mi casa | emergencia | - | -
 quiero trabajar en Heredia | empleos | - | Heredia
+quiero una cotización | publicar | - | -
+quién atiende hoy | pregunta | - | -
+qué puedo tomar para el dolor de cabeza | limite-salud | - | -
+quiero cambiar mi foto | ayuda | - | -
+actualizar mi horario | abrir:perfil | - | -
+cambiar mis zonas de trabajo | abrir:perfil | - | -
+cambiar mi correo | ayuda | - | -
+cómo me registro | ayuda | - | -
+crear una cuenta | ayuda | - | -
+hablar con una persona | abrir:soporte | - | -
+quiero agregar un servicio | abrir:servicios | - | -
+mis propuestas | abrir:mis_solicitudes | - | -

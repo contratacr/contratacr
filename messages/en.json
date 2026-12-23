@@ -4466,6 +4466,7 @@
     "closeRequestCta": "See my requests"
   },
   "asistenteApi": {
+    "enQueZona": "{que}: in which province or canton?",
     "queBuscaEn": "What are you looking for in {lugar}? For example: a service, a restaurant or a store.",
     "queBusca": "What do you need, and in which area? For example: \"a plumber in Heredia\" or \"a hardware store in Cartago\".",
     "vacio": "Tell me what you need and I will help.",

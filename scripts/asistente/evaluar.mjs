@@ -31,7 +31,7 @@ export async function decisor(raiz){
   const de=(texto,idioma)=>{
    const d=decidir(texto,{pagina:idioma,user:null});
    const plan=d.plan??null;
-   const que=d.via==='fija'?d.tema:d.via==='guiada'?'ayuda':d.via==='pregunta'?'pregunta':d.via==='modelo'?'modelo':d.tool==='abrir_herramienta'?(d.input.pantalla==='solicitud'?'publicar':'abrir:'+d.input.pantalla):d.tool==='buscar_opciones'?'buscar':d.tool.replace('buscar_','');
+   const que=d.via==='fija'?d.tema:d.via==='guiada'?'ayuda':d.via==='pregunta'?'pregunta':d.via==='modelo'?'modelo':d.tool==='abrir_herramienta'?(d.input.pantalla==='solicitud'?'publicar':'abrir:'+d.input.pantalla):['ayuda_registro','configurar_perfil'].includes(d.tool)?'ayuda':d.tool==='buscar_opciones'?'buscar':d.tool.replace('buscar_','');
    return {que,idioma:d.idioma,categoria:plan?.objetivo?.servicio??null,seccion:plan?.objetivo?.pagina?.section??null,zona:zonaDe(plan?.lugar??d.lugar??null),confianza:d.confianza??'alta'};
   };
   return {de,idZona};

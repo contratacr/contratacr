@@ -8,9 +8,7 @@ import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
-import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
-import { canOffer } from "@/lib/auth/capabilities";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { escribirHistorial, leerHistorial as leerConversaciones, type ConversacionGuardada } from "@/lib/directory/assistant-history";
 import {
@@ -21,9 +19,9 @@ import {
   type ChatMessage,
 } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { FilasDeInicio, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
+import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
-// Pantalla "Asistente" del modo directorio: saludo, UNA lista de filas de inicio (las mismas de la ventana) y caja de texto. Comparte el motor
+// Pantalla "Asistente" del modo directorio: saludo, hasta 4 ejemplos (los mismos de la ventana) y caja de texto. Comparte el motor
 // (useAssistantChat) con la ventana flotante. El asistente público es gratis: sin pantalla de inicio de sesión.
 
 type Lang = "es" | "en";
@@ -33,7 +31,7 @@ const T = {
     historial: "Historial de conversaciones",
     nueva: "Nueva conversación",
     cerrar: "Cerrar",
-    placeholder: "Pregunte lo que quiera...",
+    placeholder: "Escriba qué necesita",
     voz: "Dictar con el micrófono",
     enviar: "Enviar mensaje",
     sinHistorial: "Todavía no hay conversaciones guardadas.",
@@ -47,7 +45,7 @@ const T = {
     historial: "Conversation history",
     nueva: "New conversation",
     cerrar: "Close",
-    placeholder: "Ask anything...",
+    placeholder: "Tell us what you need",
     voz: "Dictate with the microphone",
     enviar: "Send message",
     sinHistorial: "No saved conversations yet.",
@@ -72,7 +70,6 @@ function AssistantScreenContent() {
   const copy = ASSISTANT_COPY[lang];
   const router = useRouterDeNext();
   const params = useSearchParams();
-  const { user } = useAuth();
   const nativeApp = useNativeApp();
   const [desde] = useState(() => params.get("desde"));
   const chat = useAssistantChat({ desde });
@@ -85,8 +82,6 @@ function AssistantScreenContent() {
   const [vieneDeServicios] = useState(() => !!params.get("q"));
   const scrollRef = useRef<HTMLDivElement>(null);
   const enviado = useRef(false);
-
-  const profesional = canOffer(user);
 
   // Arranque: identificador de conversación, historial local y, si viene de la búsqueda de servicios, envío automático.
   useEffect(() => {
@@ -106,6 +101,8 @@ function AssistantScreenContent() {
       } catch { /* sin historial del navegador */ }
       void ask(q.slice(0, 240));
     }
+    // En computadora se escribe de una vez; en el teléfono enfocar la caja subiría el teclado.
+    if (window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus({ preventScroll: true });
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -198,9 +195,6 @@ function AssistantScreenContent() {
                 <StarterChips starters={starters} disabled={loading} onPick={elegir} />
               </div>
             )}
-            <div className="mt-5 px-4">
-              <FilasDeInicio lang={lang} profesional={profesional} disabled={loading} onPick={elegir} />
-            </div>
           </div>
         ) : (
           <div className="space-y-5 px-4 py-5">

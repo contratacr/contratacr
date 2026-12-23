@@ -21,7 +21,7 @@ const RELLENO=new Set(('ocupo ocupamos necesito necesitamos busco buscamos busca
  +'diay mae mop pura vida porfa por favor favor urgente hoy mañana manana ahora ya rapido toque un toque donde cerca zona sector barato barata bueno buena buenos buenas recomienden recomiendan recomendacion '
  +'conocen conoce saben sabe alguien conozca algo tipo como mas muy es son esta estan tengo tiene tienen hacer haga hagan arreglar arregle arreglen reparar repare revisar revise instalar instale cambiar cambie '
  +'servicio servicios profesional profesionales negocio negocios lugar lugares sitio persona gente señor senor señora senora muchacho muchacha joven ver mostrar muestre muestreme deme dame '
- +'ayuda ayudeme ayudarme abierto abierta abiertos abiertas mejor mejores bonito bonita tuanis casa comprar compro venden vende conseguir consigo puedo '
+ +'ayuda ayudeme ayudarme atiende atienden atienda disponible disponibles urgencia emergencia cotizacion cotizaciones available quote quotes urgency emergency abierto abierta abiertos abiertas mejor mejores bonito bonita tuanis casa comprar compro venden vende conseguir consigo puedo '
  +'i im a an the my me we our to for of in on at near around by with and or is are am be do does can could would should want need needs looking look find finding search somewhere someone somebody anyone anybody something anything thing things where who what which that there '
  +'help please get buy see show open now today tomorrow urgent cheap best good nice great home house service services professional professionals business businesses person people place places close nearest here some any it'
 ).split(' '));

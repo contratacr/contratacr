@@ -7,7 +7,7 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
  * Takes the person to the screen where something is done. Saves nothing and sends nothing: each screen asks for its own
  * confirmation, and the person's words are not put in the address (only the category and the zone, which are public ids).
  */
-export const PANTALLAS=['solicitud','empleo','promocion','cotizacion','cv','carta','registro','reclamar','favoritos','mis_solicitudes','mensajes','cuenta','soporte','categorias'] as const;
+export const PANTALLAS=['solicitud','empleo','promocion','cotizacion','cv','carta','registro','reclamar','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios','soporte','categorias'] as const;
 export type Pantalla=typeof PANTALLAS[number];
 type Copia={es:string;en:string;cta:{es:string;en:string};ruta:string};
 const COPIA:Record<Pantalla,Copia>={
@@ -23,11 +23,13 @@ const COPIA:Record<Pantalla,Copia>={
  mis_solicitudes:{es:'Aquí están las solicitudes que publicó y las propuestas que le llegaron.',en:'Here are the requests you posted and the proposals you received.',cta:{es:'Ver mis solicitudes',en:'See my requests'},ruta:'/dashboard/profesional?tab=sent_projects'},
  mensajes:{es:'Sus conversaciones están en Mensajes.',en:'Your conversations are in Messages.',cta:{es:'Abrir mensajes',en:'Open messages'},ruta:'/mensajes'},
  cuenta:{es:'En Cuenta y seguridad cambia sus datos, su contraseña y sus avisos.',en:'In Account & security you change your details, your password and your alerts.',cta:{es:'Ir a mi cuenta',en:'Open my account'},ruta:'/dashboard/profesional?tab=cuenta'},
+ perfil:{es:'En Mi perfil edita su descripción, su horario y sus zonas.',en:'In My profile you edit your description, your hours and your areas.',cta:{es:'Ir a mi perfil',en:'Open my profile'},ruta:'/dashboard/profesional?tab=profile'},
+ servicios:{es:'En Servicios agrega lo que ofrece, con su precio y su experiencia.',en:'In Services you add what you offer, with your price and experience.',cta:{es:'Ir a mis servicios',en:'Open my services'},ruta:'/dashboard/profesional?tab=services'},
  soporte:{es:'Cuéntele al equipo qué pasó y le responden en su caso de soporte.',en:'Tell the team what happened and they will answer in your support case.',cta:{es:'Ir a soporte',en:'Go to support'},ruta:'/soporte'},
  categorias:{es:'Aquí están todas las categorías.',en:'Here are all the categories.',cta:{es:'Ver categorías',en:'See categories'},ruta:'/servicios'},
 };
 /** Public screens need no account; the rest send the person to sign in first, on their own. */
-const CON_CUENTA=new Set<Pantalla>(['cotizacion','cv','carta','favoritos','mis_solicitudes','mensajes','cuenta']);
+const CON_CUENTA=new Set<Pantalla>(['cotizacion','cv','carta','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios']);
 
 const fold=(t:string)=>` ${t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()} `;
 /** «Hágame un currículum», «publish a promotion» → the screen. Rules only (0 neurons); null = it is something else. */
@@ -41,6 +43,9 @@ const PEDIDOS:[Pantalla,RegExp][]=[
  ['cotizacion',/ (hacer|haga|hagame|crear|cree|armar|enviar|mandar|preparar|make|create|send|prepare|write) (una |la |a |an |my )?(cotizacion|factura proforma|proforma|presupuesto|quote|estimate)( (para|a|for|to) (un|mi|el|una|a|my|the) (cliente|clienta|client|customer))? /],
  ['favoritos',/ (favoritos?|guardados|favou?rites|saved) /],
  ['registro',/ (registrar(me)?|registro|inscribir(me)?|unirme|sign up|join|register) .{0,24}(ofrecer|mis servicios|como profesional|trabajar|offer|my services|as a professional) | (quiero|want to) (ofrecer|offer) (mis|my) (servicios|services) | (anunciar|publicar|advertise) (mis|my) (servicios|services) /],
+ ['mis_solicitudes',/^ (mis|my) (solicitudes|propuestas|requests|proposals) $/],
+ ['soporte',/ (hablar|chatear|comunicarme|talk|speak|chat) (con|to|with) (una |a |un )?(persona|humano|human|person|agente|agent|asesor|alguien de contratacr|someone from contratacr) /],
+ ['servicios',/^ (quiero |deseo |i want to |i would like to )?(agregar|anadir|cambiar|editar|actualizar|add|edit|change|update) (un |una |mis |mi |a |my )?(nuevo |new )?(servicios?|precios?|services?|prices?)( a mi perfil| de mi perfil| to my profile)? $/],
  ['mis_solicitudes',/ (ver|donde estan|see|show|where are) (mis|my) (solicitudes|propuestas|requests|proposals) /],
  ['mensajes',/ (ver|abrir|donde estan|see|open|show) (mis|my) (mensajes|chats|conversaciones|messages) /],
  ['categorias',/ (que|cuales|todas las|ver las|what|all the|see the) (categorias|servicios hay|categories) /],

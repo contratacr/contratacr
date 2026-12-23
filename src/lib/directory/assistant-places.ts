@@ -2,7 +2,7 @@ import 'server-only';
 import {peekPublicRpc} from '@/lib/edge-cache/public-rpc';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {readDirectoryCopy} from './d1';
-import {DIR_ASSISTANT_TOOLS_ENABLED,healthSearchAllowed,isHealthSearchVertical,withoutDisabledVerticals} from './feature-flags';
+import {DIR_ASSISTANT_TOOLS_ENABLED,DIR_ENABLED,healthSearchAllowed,isHealthSearchVertical,withoutDisabledVerticals} from './feature-flags';
 import {sectionRatingSort} from './place-verticals';
 import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem,type SearchVertical} from './search-schemas';
@@ -11,10 +11,14 @@ import {sitemapSections} from './sitemap-sections';
 /**
  * Places for the assistant (docs/asistente/plan.md, «Una sola búsqueda»). It NEVER adds a section search to the database: the
  * D1 copy first, then an answer the section pages already left in the cache of the data center (same arguments, same key).
- * With neither, `null`: the assistant then links to the section page instead of listing. Only local development asks the
- * database. Off unless DIR_ASSISTANT_TOOLS_ENABLED.
+ * With neither, `null`: the assistant then links to the section page instead of listing. Only a site that is not
+ * contratacr.com (local, CI and the test Worker, whose directory is a small sample) asks the database. Off unless DIR_ASSISTANT_TOOLS_ENABLED.
  */
-export const seccionesDelAsistente=():string[]=>sitemapSections().map(s=>s.section);
+/** Unknown address = production: no direct reads. */
+export function lecturaDirecta(direccion=process.env.NEXT_PUBLIC_APP_URL):boolean{
+ try{return !/(^|\.)contratacr\.com$/i.test(new URL(direccion??'').hostname);}catch{return false;}
+}
+export const seccionesDelAsistente=():string[]=>DIR_ENABLED?sitemapSections().map(s=>s.section):[];
 export async function lugaresDelAsistente(section:string,o:{province?:string;canton?:string;filtro?:Record<string,string>;texto?:string;abierto?:boolean}):Promise<PlaceSearchItem[]|null>{
  if(!DIR_ASSISTANT_TOOLS_ENABLED)return null;
  const leer=async(abierto:boolean):Promise<PlaceSearchItem[]|null>=>{
@@ -30,7 +34,7 @@ export async function lugaresDelAsistente(section:string,o:{province?:string;can
    const visto=await peekPublicRpc<DirectorySearchResult>('dir_search',args,{freshSeconds:abierto?60:SECTION_FRESH_SECONDS,...(abierto?{}:{maxStaleSeconds:SECTION_LAST_GOOD.maxStaleSeconds})}).catch(()=>null);
    if(visto?.data){data=visto.data;edad=visto.ageSeconds??0;}
   }
-  if(!data&&process.env.NODE_ENV==='development'){
+  if(!data&&lecturaDirecta()){
    const r=await createAdminClient({directory:true}).rpc('dir_search',args);
    if(!r.error)data=r.data as DirectorySearchResult;
   }

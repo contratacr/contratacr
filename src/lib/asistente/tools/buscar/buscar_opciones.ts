@@ -22,7 +22,7 @@ const aTiempo=async<T>(trabajo:Promise<T>,si:T):Promise<T>=>{
  let reloj:ReturnType<typeof setTimeout>|undefined;
  try{return await Promise.race([trabajo.catch(()=>si),new Promise<T>(ok=>{reloj=setTimeout(()=>ok(si),ESPERA_MS);})]);}finally{clearTimeout(reloj);}
 };
-export type Opcion=Item&{ratingAvg:number|null;reviewCount:number;verificationStatus:string|null;/** Position in its own source list. */puesto:number};
+export type Opcion=Item&{ratingAvg:number|null;reviewCount:number;verificationStatus:string|null;/** Position in its own source list. */puesto:number;/** Known open or closed; undefined when its hours are not known. */abierto?:boolean};
 /** Best rated first, with the site's own rating rule (few reviews weigh less); ties keep the order of each source, alternating. */
 export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:Opcion)=>number):Opcion[]{
  return [...opciones].sort((a,b)=>compara(a,b)||a.puesto-b.puesto);
@@ -65,10 +65,14 @@ export default defineTool({
    }
   }
 
-  const abierto=si(input.abierto_ahora),video=/video|linea|online|virtual/i.test(input.modalidad.normalize('NFD').replace(/[̀-ͯ]/g,''));
+  const pideAbierto=si(input.abierto_ahora),video=/video|linea|online|virtual/i.test(input.modalidad.normalize('NFD').replace(/[̀-ͯ]/g,''));
   const nombre=objetivo?objetivo.etiqueta[ctx.locale]:q;
   type Perfiles=Awaited<ReturnType<typeof searchProfessionals>>;
-  let usado:Lugar|null=lugar,encontrados:Opcion[]=[],sinLista=false;
+  let usado:Lugar|null=lugar,encontrados:Opcion[]=[],sinLista=false,abierto=pideAbierto;
+  // «Open now» with nobody open: the same places with their state written, and the answer says so.
+  for(const soloAbierto of pideAbierto?[true,false]:[false]){
+  if(encontrados.length)break;
+  abierto=soloAbierto;
   for(const nivel of niveles(lugar,{pais:video})){
    const zona={province:nivel?.provincia,canton:nivel?.canton??undefined};
    const [perfiles,...listas]=await Promise.all([
@@ -82,26 +86,38 @@ export default defineTool({
    encontrados=ordenarOpciones([
     ...unicos.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.businessName?.trim()||x.fullName,href:`${p}/profesionales/${x.slug}`,ratingAvg:x.ratingAvg??null,reviewCount:x.reviewCount??0,verificationStatus:x.verificationStatus??null,puesto:i,
      subtitle:lineaDe([objetivo?nombre:null,nivel&&!video?nivel.etiqueta:[x.cantonName,x.provinceName].filter(Boolean).join(', ')||(video?t('En línea','Online'):'Costa Rica'),nota(x.ratingAvg,x.reviewCount??0)])})),
-    ...lugares.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.name,href:`${p}/negocios/${x.slug}`,ratingAvg:x.rating.average==null?null:Number(x.rating.average),reviewCount:x.rating.count,verificationStatus:x.signals.verificationStatus??null,puesto:i+0.5,
+    ...lugares.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.name,href:`${p}/negocios/${x.slug}`,ratingAvg:x.rating.average==null?null:Number(x.rating.average),reviewCount:x.rating.count,verificationStatus:x.signals.verificationStatus??null,puesto:i+0.5,abierto:x.openNow??undefined,
      subtitle:lineaDe([nombre,[x.address.adminArea2,x.address.adminArea1].filter(Boolean).join(', '),nota(x.rating.average==null?null:Number(x.rating.average),x.rating.count),x.openNow===true?t('Abierto ahora','Open now'):x.openNow===false?t('Cerrado ahora','Closed now'):''])})),
    ],compareByRating).slice(0,MOSTRAR);
    usado=nivel;if(encontrados.length)break;
+  }
   }
 
   // The page with all of them, already in the zone shown.
   const paginaDe=(l:Lugar|null)=>objetivo?.pagina&&secciones.includes(objetivo.pagina.section)
    ?`${p}/${objetivo.pagina.section}${qs({...objetivo.vistas[0]!.filtro,province:l?.provincia,canton:l?.canton,openNow:abierto?'1':undefined})}`
    :`${p}${rutaDeBusqueda({categoria:objetivo?.servicio??undefined,provincia:l?.provinciaId,canton:l?.cantonId??undefined,q:q||undefined,modalidad:video?'video':undefined,atiende:/hoy|today/i.test(input.cuando)?'hoy':/ahora|now/i.test(input.cuando)?'ahora':undefined})}`;
-  const que=objetivo?nombre:`"${q}"`,limite=LIMITE[objetivo?.pagina?.section??'']?.[ctx.locale];
+  // Inside a sentence the name of the category goes in lower case («ferreterías en Heredia»); initials stay («TV»).
+  const que=objetivo?nombre.replace(/^\p{Lu}(?=\p{Ll}|\s)/u,c=>c.toLowerCase()):`"${q}"`,limite=LIMITE[objetivo?.pagina?.section??'']?.[ctx.locale];
   const puedePedir=!!objetivo?.servicio&&acceptsRequests(objetivo.servicio);
   if(!encontrados.length&&objetivo&&sinLista)
    // The list could not be read: say so and open the page, never «there are none».
-   return {kind:'answer',text:t(`${que} ${dondeTxt(lugar)}: ábralas aquí con su ubicación, calificación y horario.`,`${que} ${dondeTxt(lugar,true)}: open them here with their location, rating and hours.`)+(limite?`\n${limite}`:''),href:paginaDe(lugar),ctaLabel:t('Ver opciones','See options')};
+   return {kind:'answer',text:t(`${nombre} ${dondeTxt(lugar)}: ábralas aquí con su ubicación, calificación y horario.`,`${nombre} ${dondeTxt(lugar,true)}: open them here with their location, rating and hours.`)+(limite?`\n${limite}`:''),href:paginaDe(lugar),ctaLabel:t('Ver opciones','See options')};
   const noHay=t(`Todavía no encontré ${que} ${dondeTxt(lugar)}${lugar?.cantonId?` ni en el resto de ${lugar.provincia}`:''}.`,`I have not found ${que} ${dondeTxt(lugar,true)}${lugar?.cantonId?` or elsewhere in ${lugar.provincia}`:''} yet.`);
   const r=respuesta({encontrados:encontrados.map(({title,subtitle,href})=>({title,subtitle,href})),que:`${que}${abierto?t(' con horario abierto',' open now'):''}`,pedido:lugar,usado,href:paginaDe(usado),ctaLabel:t('Ver todas las opciones','See all options'),locale:ctx.locale,
    vacio:puedePedir||!objetivo
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
+  if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
+  // What helps after this answer, and only when it changes it: the zone, who is open, prices. Each sends a whole message.
+  if(r.kind==='answer'&&objetivo&&encontrados.length){
+   const en_=lugar?` ${dondeTxt(lugar,en)}`:'';
+   r.followUps=[
+    ...(lugar?[]:[{label:t('Elegir mi zona','Choose my area'),text:t(`${nombre} cerca de mí`,`${nombre} near me`)}]),
+    ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} abiertos ahora${en_}`,`${nombre} open now${en_}`)}]:[]),
+    ...(puedePedir?[{label:t('Pedir cotización','Request a quote'),text:t(`Quiero pedir cotizaciones de ${que}${en_}`,`I want to get quotes for ${que}${en_}`)}]:[]),
+   ].slice(0,3);
+  }
   if(r.kind==='answer'&&limite)r.text+=`\n${limite}`;
   return r;
  },

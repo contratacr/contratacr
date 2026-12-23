@@ -20,9 +20,9 @@ test('best rated first, wherever each one comes from',()=>{
  const r=ordenarOpciones([o('sin reseñas',null,0,0),o('4.9',4.9,120,1),o('4.2',4.2,80,0.5),o('4.7',4.7,300,1.5)],compareByRating).map(x=>x.title);
  assert.equal(r.at(-1),'sin reseñas');assert.ok(r.indexOf('4.9')<r.indexOf('4.2'));assert.ok(r.indexOf('4.7')<r.indexOf('4.2'));
 });
-test('the search never reads the directory from the database outside local development',()=>{
+test('the search never reads the directory from the database on contratacr.com',()=>{
  const s=readFileSync(new URL('../../src/lib/directory/assistant-places.ts',import.meta.url),'utf8');
- assert.match(s,/process\.env\.NODE_ENV==='development'\)\{\s*const r=await createAdminClient/);
+ assert.match(s,/if\(!data&&lecturaDirecta\(\)\)\{\s*const r=await createAdminClient/);
  assert.equal(s.match(/createAdminClient\(/g).length,1);
  const t=readFileSync(new URL('../../src/lib/asistente/tools/buscar/buscar_opciones.ts',import.meta.url),'utf8');
  assert.doesNotMatch(t,/loadDirectorySearch/);

@@ -27,7 +27,7 @@ src/lib/asistente/
   registry.ts     ALL_TOOLS (una línea por herramienta), allows(), toolsFor(), workersAiTools(),
                   parseCalls(), proposeCall(), applyConfirmed()  ← única puerta de escritura
   router.ts       classifyIntent() por reglas, chooseModel(), systemPrompt(), routeAndExtract()
-  tools/buscar/   buscar_profesionales, buscar_negocios, buscar_empleos, buscar_solicitudes, buscar_promociones
+  tools/buscar/   buscar_opciones (una sola búsqueda por categoría), buscar_empleos, buscar_solicitudes, buscar_promociones
   tools/crear/    crear_solicitud, ayuda_registro, configurar_perfil, agregar_servicio, publicar_empleo,
                   redactar_cv, redactar_carta, redactar_resena
   tools/negocio/  crear_cliente, crear_cotizacion, crear_cita, crear_factura, actualizar_trabajo,
@@ -133,3 +133,32 @@ Las 2 frases que fallan son ambiguas:
 - Privacidad: hoy el asistente público **no** manda el texto de la persona a ningún modelo. Usar el modelo con texto libre en `buscar` y `crear` cambia eso, así que necesita el aviso de privacidad actualizado y el OK de Isaac antes de activarlo.
 - Pasar las herramientas `crear_cliente`, `anotar_en_proyecto` y `crear_tarea` de `src/lib/pro/assistant/core.ts` al registro (reutilizando `buildProposal` y `applyActions`).
 - Borrar los secretos `OPENAI_*` de los Workers (producción: OK de Isaac).
+
+## Una sola búsqueda y camino sin modelo (2026-12-22)
+
+Las personas conocen categorías, no nuestros dos tipos de perfil. El asistente público tiene **una** búsqueda, `buscar_opciones`: mezcla en una lista lo mejor calificado de la categoría y nunca pregunta ni explica de qué tipo es cada resultado.
+
+Orden de decisión (`src/lib/asistente/decidir.ts`, puro, 0 neuronas):
+
+1. Idioma del mensaje (`idioma.ts`): manda el mensaje; si no se nota, lo anterior del chat y luego la página.
+2. Temas fijos (`limites.ts`): emergencia (9-1-1), datos personales, instrucciones internas, ilegal, límites de salud y legales, fuera de tema.
+3. Pantallas (`abrir_herramienta`): solicitud, empleo, promoción, cotización, currículum, carta, registro, reclamar, favoritos, mensajes, cuenta, perfil, servicios, soporte. El texto de la persona no va en la dirección.
+4. Preguntas de ContrataCR y de la cuenta: respuestas guiadas de `/api/ai-assistant`.
+5. Tableros (empleos, solicitudes, promociones) y `buscar_opciones`. La necesidad se traduce con `objetivo.ts`, que usa el catálogo, el árbol de categorías y el vocabulario de las secciones; `DICHOS` tiene solo lo que ese catálogo no trae.
+6. Al modelo llega lo que queda: borradores con datos (con sesión) y necesidades cuya categoría no se reconoció. Si el modelo falta o falla, se busca con las palabras de la persona.
+
+De dónde salen los lugares (`src/lib/directory/assistant-places.ts`): copia D1 (`DIRECTORY_D1_READ=1`) y, si no, una respuesta ya guardada en la caché de las páginas. En contratacr.com nunca abre una búsqueda nueva en la base; sin ninguna de las dos, da el enlace a la categoría. Espera máxima 3 s por fuente. Los precios por producto solo funcionan fuera de contratacr.com.
+
+Para encenderlo en producción: `DIRECTORY_D1_READ=1` con la copia al día y `DIR_ASSISTANT_TOOLS_ENABLED=true` (hoy el workflow la deja en false). Con la bandera apagada el asistente responde igual, pero de los lugares solo da el enlace a su categoría.
+
+### Preguntas de prueba
+
+- `scripts/asistente/preguntas/{es,en}.txt`: una pregunta por renglón. `reserva-*.txt` se escribió después de ajustar las reglas; su primera nota, antes de corregir nada con ella, fue 77 % en español y 78 % en inglés: esa es la mejor medida de frases nuevas.
+- `node scripts/asistente/evaluar.mjs [--fallos] [--raiz <copia>] [--modelo [@cf/…]]`. La parte sin modelo corre en CI (`preguntas.test.mjs`, mínimo 95 % y ningún fallo de seguridad).
+- Para mejorar el asistente: agregar la frase que falló a la lista (sin datos de nadie), ver que falle y corregir `DICHOS` o las reglas. No se guardan ni se usan conversaciones.
+
+### Inicio y seguimiento
+
+- Conversación vacía: escribir es lo principal. `EJEMPLOS` en `src/components/asistente/partes.tsx` tiene 4 como mucho por pantalla; cada uno da resultados o abre una herramienta (lo comprueba `decidir.test.mjs`).
+- Después de buscar: `followUps` (3 como mucho). Cada botón envía un mensaje completo, que se entiende sin lo anterior.
+- No se pregunta "a domicilio o en el local": ese dato no está en los perfiles y la respuesta no cambiaría los resultados.

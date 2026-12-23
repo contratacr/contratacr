@@ -41,7 +41,7 @@ export const servidor={
 
 export const prefijo=(ctx:Pick<ToolContext,'locale'>)=>prefijoDeIdioma(ctx.locale);
 /** The text in the language of the conversation. */
-export const l=(ctx:Pick<ToolContext,'locale'>,es:string,en:string)=>ctx.locale==='en'?en:es;
+export const l=(ctx:Pick<ToolContext,'locale'>,es:string,en:string)=>({es,en})[ctx.locale];
 export const SESION=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'Su sesión expiró. Inicie sesión nuevamente.','Your session expired. Sign in again.');
 export const SIN_PERFIL=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'No encontramos su perfil profesional. Ábralo desde Mi panel.','We could not find your professional profile. Open it from My panel.');
 
