@@ -3525,3 +3525,10 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] «Ver más» funciona también cuando el orden es por relevancia (búsqueda con texto).
 - [ ] «Negocios similares» muestra los más cercanos, igual que antes.
 - [ ] El mapa del sitio de cada sección trae las mismas direcciones y se guarda un día.
+
+## Copia del directorio en Cloudflare D1 (2026-12-22, apagada por defecto)
+
+- [ ] Sin las variables `DIRECTORY_D1_*`, las secciones, los filtros y «Ver más» funcionan igual que antes.
+- [ ] Con la copia encendida en test: mismas listas, totales y filtros en `/restaurantes`, una provincia, un cantón, «Abierto ahora», cerca de mí y la zona del mapa.
+- [ ] Ocultar un lugar desde un reporte: ya no sale al volver a buscar.
+- [ ] Editar el nombre o el horario de un lugar: la lista lo muestra en uno o dos minutos.
