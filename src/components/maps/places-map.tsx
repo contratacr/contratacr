@@ -17,7 +17,7 @@ import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { createMap, loadMapLibre, paddingBox, puntosParaEncuadrar, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, desbordeDeFicha, esc, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 // The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import { attachUserLocation } from "@/lib/maps/user-location";
@@ -168,14 +168,11 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
     const [x, y] = desbordeDeFicha(ctx.map.getContainer().getBoundingClientRect(), card.getBoundingClientRect());
     if (x || y) ctx.map.panBy([x, y], { duration: 250 });
   }
-}
-
-/** How far (px) the map has to pan so that `card` fits inside `frame` with a margin; the top left corner wins if it cannot. */
-type Caja = { left: number; top: number; right: number; bottom: number };
-function desbordeDeFicha(frame: Caja, card: Caja, margin = 10): [number, number] {
-  const axis = (start: number, end: number, from: number, to: number) =>
-    from < start + margin ? from - start - margin : to > end - margin ? Math.min(to - end + margin, from - start - margin) : 0;
-  return [axis(frame.left, frame.right, card.left, card.right), axis(frame.top, frame.bottom, card.top, card.bottom)];
+  // With a mouse the map stays still, so the card itself moves sideways until it fits (it was cut at the map's edge).
+  if (ctx.canHover && card) {
+    const [x] = desbordeDeFicha(ctx.map.getContainer().getBoundingClientRect(), card.getBoundingClientRect());
+    if (x) ctx.popup.setOffset([-x, -PIN_POPUP_OFFSET]);
+  }
 }
 
 // Desktop: the mini-card closes once the cursor leaves the pin+card region (distance based, never flickers on the pin edge).

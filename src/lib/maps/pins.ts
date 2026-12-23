@@ -210,3 +210,11 @@ export function esc(s: string): string {
 export function initials(name: string): string {
   return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 }
+
+/** How far (px) the map has to pan so that `card` fits inside `frame` with a margin; the top left corner wins if it cannot. */
+type Caja = { left: number; top: number; right: number; bottom: number };
+export function desbordeDeFicha(frame: Caja, card: Caja, margin = 10): [number, number] {
+  const axis = (start: number, end: number, from: number, to: number) =>
+    from < start + margin ? from - start - margin : to > end - margin ? Math.min(to - end + margin, from - start - margin) : 0;
+  return [axis(frame.left, frame.right, card.left, card.right), axis(frame.top, frame.bottom, card.top, card.bottom)];
+}

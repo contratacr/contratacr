@@ -25,7 +25,7 @@ import { filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, desbordeDeFicha, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { ContactButton } from "@/components/professionals/contact-button";
@@ -308,6 +308,10 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const popup = new lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([pos.lng, pos.lat]).addTo(map);
     popup.getElement().style.zIndex = "100000";
     popupRef.current = popup;
+    // Near the map's edge the card moves sideways until it fits.
+    const ficha = wrap.querySelector<HTMLElement>(".ccr-pop");
+    const [corre] = ficha ? desbordeDeFicha(map.getContainer().getBoundingClientRect(), ficha.getBoundingClientRect()) : [0];
+    if (corre) popup.setOffset([-corre, -PIN_POPUP_OFFSET]);
     popupContentElRef.current = wrap;
   }
 
