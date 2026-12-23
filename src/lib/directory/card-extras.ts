@@ -8,7 +8,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
  */
 import type {PlaceHour} from './open-status';
 import type {StreetView} from './street-view';
-import {placeStreetViews} from './street-view-server';
+import {placeStreetViews,STREET_VIEW_ENABLED} from './street-view-server';
+import {readDirectoryCopy} from './d1';
 /** `hours`: dir_place_hours rows for the Maps-like status line; `reservation`/`whatsapp`: what the owner turned on. */
 export type CardExtra={photo:string|null;photos:string[];snippet:string|null;/** The business's logo (never counted as a photo). */logo?:string|null;hours?:PlaceHour[];reservation?:boolean;whatsapp?:string|null;
  /** Website, only for the sections whose card shows «Sitio web» (lodging and education, owner 2026-11-26). */website?:string|null;
@@ -19,7 +20,12 @@ const CARD_WEBSITE=new Set(['lodging','education']);
 /** `gone`: filled with the slugs that are no longer published (only when that read worked). */
 export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<Record<string,CardExtra>>{
  const out:Record<string,CardExtra>={};
- const list=[...new Set(slugs)].slice(0,40);if(!list.length)return out;
+ const asked=[...new Set(slugs)].slice(0,40);if(!asked.length)return out;
+ // The D1 copy first (docs/infra/directorio-d1.md; off by default); whatever it does not have is read below.
+ const copy=STREET_VIEW_ENABLED?null:(await readDirectoryCopy('card_extras',{slugs:asked}))?.data as Record<string,CardExtra|null>|undefined;
+ const list=copy?asked.filter(s=>!Object.hasOwn(copy,s)):asked;
+ if(copy)for(const s of asked)if(copy[s])out[s]=copy[s];
+ if(!list.length)return out;
  try{
   const db=createAdminClient();
   const places=await db.from('dir_places').select('id,slug,vertical_id,website').in('slug',list).in('status',['published','closed_permanently']);

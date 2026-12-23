@@ -2,6 +2,8 @@ import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
 import {cache,Suspense} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
+import {readDirectoryCopy} from '@/lib/directory/d1';
+import type {PlacePageCopy} from '@/lib/directory/d1/pages-store';
 import {nearPlaces} from '@/lib/directory/near-places';
 import {cn} from '@/lib/utils';
 import {Skeleton} from '@/components/ui/content-loading';
@@ -104,9 +106,19 @@ async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:st
  return Object.fromEntries(rows.data.map(r=>[r.url as string,{category:(r.category as PhotoCategory|null)??null,owner:r.origin==='owner',
   by:r.origin==='user'?nameOf.get(r.uploader_id as string)||null:null}]));
 }
+// The public page from the D1 copy (docs/infra/directorio-d1.md; off by default), only for a visitor without a session: whoever
+// has one (the owner, a reviewer) gets everything live. null = not there: every block is read as before.
+const copyOf=cache(async function copyOf(slug:string):Promise<PlacePageCopy|null>{
+ if(process.env.DIRECTORY_D1_READ!=='1'||(await cookies()).getAll().some(c=>c.name.startsWith('sb-')&&c.name.includes('-auth-token')))return null;
+ return ((await readDirectoryCopy('place_page',{slug}))?.data??null) as PlacePageCopy|null;
+});
+/** A block that the copy already answered, shaped like the database's answer. */
+const have=(data:unknown)=>Promise.resolve({data,error:null}) as Promise<{data:any;error:null}>;// eslint-disable-line @typescript-eslint/no-explicit-any
 // One read per request: generateMetadata and the page share it (React cache).
 const load=cache(async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
+ const copy=await copyOf(slug);
+ if(copy)return copy.place.vertical.id==='health'&&!healthKindPublic(copy.place.attributes?.kind)?null:copy.place;
  // Always read live (0 s fresh); the kept answer (up to 1 h old, dropped as soon as the place is gone) is only for a failing database (2026-11-30: a 500 for about a minute on
  // every place while the isolate's Supabase breaker was open). It takes no person, session or device.
  const result=await publicRpc<unknown>('dir_place_public',{p_slug:slug},{freshSeconds:0,maxStaleSeconds:0,maxErrorSeconds:3600});
@@ -145,21 +157,24 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // search + its card extras, below the fold) streams in its own Suspense boundary instead of holding the first byte.
  // Carga inmediata (2026-11-29): the reviews are read with their «Útil» counts and the visitor's votes (dir_place_reviews_sorted).
  const viewer=createClient().then(safeGetUser);
- const claimP=start(db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
- const pricesP=start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
+ const copy=await copyOf(slug),live=copy?.live;
+ // The internal id is only read when a block below still needs it.
+ const claimP:PromiseLike<{data:{id?:string;claim_status:string}|null}>=copy&&!live!.photoMeta&&!live!.reviews?have({claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'})
+  :start(db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
+ const pricesP=copy&&!live!.prices?have(null):start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
- const reviewsP=viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
+ const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});
- const eventsP=start(db.rpc('dir_place_events_public',{p_slug:slug}));
- const orderP=start(db.rpc('dir_order_link_public',{p_slug:slug}));
- const brandP=start(db.rpc('dir_place_brand_public',{p_slug:slug}));
+ const eventsP=copy?have(copy.events):start(db.rpc('dir_place_events_public',{p_slug:slug}));
+ const orderP=copy?have(copy.order):start(db.rpc('dir_order_link_public',{p_slug:slug}));
+ const brandP=copy&&!live!.brand?have(null):start(db.rpc('dir_place_brand_public',{p_slug:slug}));
  // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
- const aboutP=start(db.rpc('dir_place_about_public',{p_slug:slug}));
- const offersP=start(db.rpc('dir_place_offers_public',{p_slug:slug}));
+ const aboutP=copy?have(copy.about):start(db.rpc('dir_place_about_public',{p_slug:slug}));
+ const offersP=copy?have(copy.offers):start(db.rpc('dir_place_offers_public',{p_slug:slug}));
  const manageReadP=viewer.then(u=>u?replyTargets(db,u.id,slug):null);
  const businessP=viewer.then(u=>u?businessPlaces(db,u.id):[] as {slug:string}[]);
  const placeIdP=claimP.then(c=>c.data?.id as string|undefined);
- const photoMetaP=placeIdP.then(id=>id?placePhotoMeta(db,id):undefined);
+ const photoMetaP=copy&&!live!.photoMeta?Promise.resolve(copy.photoMeta??undefined):placeIdP.then(id=>id?placePhotoMeta(db,id):undefined);
  const reviewDataP=reviewsP.then(r=>r.data&&!r.error?r.data as PublicPlaceReviews:null);
  const distributionP=Promise.all([reviewDataP,placeIdP]).then(([r,id])=>r&&r.summary.count>0&&id?reviewDistribution(db,id):null);
  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
@@ -173,16 +188,16 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
  const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions]=await Promise.all([
   claimP,pricesP,reviewsP,
-  vertical==='restaurant'||vertical==='cafe_bar'?start(db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
+  (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?start(db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
   listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
   viewer,
-  place.hours.length?start(db.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
+  copy?have(copy.hoursSource):place.hours.length?start(db.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
   eventsP,orderP,brandP,
-  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)?start(db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
+  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)&&(!copy||live!.reservation)?start(db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
   aboutP,offersP,manageReadP,businessP,photoMetaP,
-  place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
+  copy?have(copy.attributes):place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
   place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeIdP.then(id=>id?placeStreetViews([id],db):null),
-  place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?db.rpc('dir_place_messaging_ok',{p_place:c.data.id as string}):null):Promise.resolve(null),
+  copy?have(copy.messages):place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?db.rpc('dir_place_messaging_ok',{p_place:c.data.id as string}):null):Promise.resolve(null),
   distributionP,brandFullP,reactionsP,
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
@@ -221,7 +236,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    :'Las reseñas solo pueden describir la atención y el servicio (puntualidad, trato, limpieza, tiempo de espera). No tratan sobre diagnósticos, tratamientos ni resultados, y ContrataCR no da consejo médico.');
  const published=place.status==='published';
  // 581: claimed places with an active manager take messages and quote requests (the SQL checks it again on send).
- const takesMessages=published&&claim.data?.claim_status==='claimed'&&!managesHere&&!!placeId&&!!messagingOk?.data;
+ const takesMessages=published&&claim.data?.claim_status==='claimed'&&!managesHere&&!!messagingOk?.data;
  const aboutText=ownerAbout&&!ownerAbout.error&&typeof ownerAbout.data==='string'?ownerAbout.data:null;
  // «Desde» slot of the contact card: the lowest current fuel price per litre of a gas station (price data only, never invented).
  const fuelPrices=vertical==='fuel'&&prices.data&&!prices.error?(prices.data as PublicPriceCurrent).items.filter(i=>i.current&&i.item.unitBase==='l').map(i=>i.current!):[];

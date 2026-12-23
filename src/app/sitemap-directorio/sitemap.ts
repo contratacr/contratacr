@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { publicValue } from "@/lib/edge-cache/public-rpc";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readDirectoryCopy } from "@/lib/directory/d1";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { DIR_INDEX_IMPORTED } from "@/lib/directory/feature-flags";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -45,7 +46,9 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   if (!seccion) return [];
   try {
     // Kept for a day: every search engine asks for these lists, and each one read the whole section twice (2026-12-22).
-    const [principales, conHorario] = await publicValue(`sitemap-dir-v1:${seccion.id}:${DIR_INDEX_IMPORTED}`,
+    // The D1 copy first (docs/infra/directorio-d1.md; off by default): always current, so nothing is kept.
+    const copia = await readDirectoryCopy("sitemap", { vertical: seccion.id, imported: DIR_INDEX_IMPORTED });
+    const [principales, conHorario] = copia ? copia.data as [Fila[], Fila[]] : await publicValue(`sitemap-dir-v1:${seccion.id}:${DIR_INDEX_IMPORTED}`,
       async () => [await fichas(seccion.id, false), DIR_INDEX_IMPORTED ? await fichas(seccion.id, true) : []],
       { freshSeconds: 86_400, maxStaleSeconds: 86_400, lastGoodSeconds: 259_200 });
     const unicas = new Map<string, Fila>();
