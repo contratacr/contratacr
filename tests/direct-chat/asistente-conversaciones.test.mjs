@@ -146,14 +146,14 @@ test('two needs, the first about a parent',async()=>{
 test('back to the first need, a loose date, and a guess that keeps the area',async()=>{
  let c=await chat({'y lo del zacate?':{accion:'buscar',servicio:'jardinero'}});await c.di('ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');await c.di('primero el porton');
  assert.match((await c.di('y lo del zacate?')).text,/[Jj]ardiner/);
- c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/post a request/);
+ c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/in a request/);
  c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
  if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
 });
 test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
  assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
  const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
- const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/cannot filter/);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/Noted/);
 });
 test('a corrected quantity is never lost, even without a model',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');
@@ -193,4 +193,19 @@ test('job post: a corrected salary replaces the first one, and a short descripti
  const c=await chat();await c.di('quiero contratar una cocinera para mi restaurante');await c.di('tiempo completo en jaco');await c.di('450 mil al mes');
  assert.equal((await c.di('no, ponga 480 mil')).datos.salario,'480000');
  let r=await c.di('que tenga experiencia');if(r.campo==='descripcion')assert.notEqual(r.text.split('\n').length,1);
+});
+test('fourth round: owners, prices of what is on screen, lines that change, places with the same name',async()=>{
+ const n=await chat();await n.di('tengo un food truck y nadie me conoce');
+ assert.match((await n.di('cuanto cobran por salir ahi')).text,/No cuesta nada/);assert.match((await n.di('y si no tengo local fijo')).text,/No hace falta un local/);assert.match((await n.di('ok como empiezo')).text,/Para empezar/);
+ const q=await chat();await q.di('hacer cotizacion');await q.di('corte de pelo 5 mil y tinte 25 mil');
+ assert.deepEqual((await q.di('el tinte es 30 mil')).datos.lineas.map(l=>String(l.precio)),['5000','30000']);
+ const c=await chat();await c.di('necesito poner una cerca en grecia');assert.doesNotMatch((await c.di('cuanto sale el metro')).texto,/foto/i);
+ assert.equal((await c.di('mejor dejeme publicar algo')).datos.servicio,'herreria');
+ const l=await chat();assert.match((await l.di('es que la lavadora bota agua')).text,/electrodom/);
+ const g=await chat();assert.match((await g.di('ocupo un plomero en san rafael de alajuela')).text,/San Rafael, Alajuela/);
+});
+test('going back to an earlier need to post it, and «dele» after offering it',async()=>{
+ const c=await chat();await c.di('mi abuela se cayo y ocupo alguien q la cuide en las noches en tibas');await c.di('ok y una silla de ruedas donde consigo');
+ assert.equal((await c.di('volvamos a lo de mi abuela, publiquelo')).datos.servicio,'cuidado_adultos');
+ const d=await chat();await d.di('ocupo un electricista en san pedro');await d.di('tengo 50 mil de presupuesto');assert.equal((await d.di('dele')).datos.servicio,'electricidad');
 });

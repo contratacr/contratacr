@@ -27,6 +27,8 @@ Asistente, ronda 7: conversación con contexto (2026-12-23):
 - [ ] Dos cosas en un mensaje ("una fuga y pintar la casa"): busca la primera y ofrece la segunda.
 - [ ] En inglés desde la página en español ("cheaper", "any others?"): contesta en inglés.
 - [ ] "Tengo una soda y quiero que salga en la pagina": explica cómo registrarla o reclamarla, y después contesta qué se necesita, si ya aparece y cómo se agrega el menú.
+- [ ] Currículum y carta en el asistente ("Hacer mi currículum", "Hacer mi carta de presentación", "Make my resume", "Write my cover letter"): empiezan aunque haya otra cosa a medias; "no he trabajado nunca", varios trabajos en un mensaje, "no me acuerdo", una corrección ("no fue Metalco, fue Extralum") y un currículum o un anuncio pegado quedan en su lugar. Sin trabajos, la presentación no habla de experiencia. El diseño ya no se pregunta: se pide con "cambiar diseño".
+- [ ] Cotización en el asistente: "las llantas son 4", "las puertas a 75 mil" y "cada bajante a 15 mil" cambian esa línea y muestran el total; "descuento de 5 mil" y "todo por 50 mil" no cambian nada y lo dicen; "con iva" pregunta si ya va incluido.
 - [ ] Dentro de una solicitud, cotización, currículum o carta: ninguna pregunta sale más de dos veces; después sigue con otra o queda en pausa ("sigamos" continúa). "Ya no, mejor déjelo así" la cancela.
 - [ ] "Quiero publicar un trabajo de pintura" abre una solicitud; "un trabajo de salonera", una oferta de empleo.
 - [ ] En las preguntas con varias opciones: "una fuga y cambiar la ducha" anota las dos; "también un destaqueo" agrega; "quite la fuga" quita.

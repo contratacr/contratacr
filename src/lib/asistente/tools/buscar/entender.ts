@@ -103,6 +103,7 @@ function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:
 export function lugarDe(text:string):Lugar|null{
  // «La Unión», «La Cruz», «El Guarco»: the article is part of the name.
  const tal=exacto(text,false);if(tal)return aLugar(tal);
+ const suyo=enProvincia(text);if(suyo)return suyo.lugar;
  const f=fold(text).replace(/^(en|de|por|cerca de|para|zona de|el|la|in|near|around|at)\s+/,'').replace(/\s+(costa rica|cr)$/,'').trim();
  if(!f)return null;
  for(const p of PROVINCIAS){const hit=conCanton(f,aLugar(p),fold(p.label));if(hit?.frase===f)return hit.lugar;}
@@ -118,8 +119,22 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
- const hit=buscarLugar(text);
+ const hit=enProvincia(text)??buscarLugar(text);
  return hit&&!hit.lugar.cantonId?conCanton(text,hit.lugar,hit.frase)??hit:hit;
+}
+/** «San Rafael de Alajuela»: of the places with that name, the one in that province. */
+function enProvincia(text:string):{lugar:Lugar;frase:string}|null{
+ const f=fold(text);
+ for(const p of PROVINCIAS){
+  const pn=fold(p.label),m=new RegExp(`\\b((?:[a-z]+ ){1,4})(?:de |en )?${pn}\\b`).exec(f);if(!m)continue;
+  const w=m[1]!.trim().split(' ').filter((x,i,l)=>!(i===l.length-1&&(x==='de'||x==='en')));
+  for(let n=Math.min(4,w.length);n>=2;n--){
+   const nombre=w.slice(-n).join(' ');if(PROVINCIAS.some(x=>fold(x.label)===nombre))continue;
+   const s=searchLocations(nombre).filter(x=>x.type!=='province'&&[x.label,...(x.searchAliases??[])].some(y=>fold(y)===nombre)),suyo=s.map(aLugar).find(x=>fold(x.provincia)===pn);
+   if(suyo&&s.length>1)return {lugar:{...suyo,etiqueta:`${suyo.etiqueta}, ${suyo.provincia}`},frase:m[0].slice(m[0].indexOf(nombre))};
+  }
+ }
+ return null;
 }
 function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
  const f=fold(text);

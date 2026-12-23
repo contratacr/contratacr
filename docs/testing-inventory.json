@@ -29159,7 +29159,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 190,
+          "line": 192,
           "tag": "button",
           "label": "{t.historial}",
           "handler": "{() => { setHistorial(leerHistorial()); setPanel(true); }}",
@@ -29167,7 +29167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 194,
+          "line": 196,
           "tag": "button",
           "label": "{t.nueva}",
           "handler": "{nuevaConversacion}",
@@ -29175,7 +29175,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 196,
+          "line": 198,
           "tag": "button",
           "label": "{t.cerrar}",
           "handler": "{cerrar}",
@@ -29183,7 +29183,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 224,
+          "line": 226,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => navegar(hrefCotizar)}",
@@ -29191,7 +29191,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 240,
+          "line": 242,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{alEnviar}",
@@ -29199,7 +29199,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 242,
+          "line": 244,
           "tag": "CajaDeTexto",
           "label": "{t.placeholder}",
           "handler": "{setBorrador}",
@@ -29207,7 +29207,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 247,
+          "line": 249,
           "tag": "button",
           "label": "{t.enviar}",
           "handler": "",
@@ -29215,7 +29215,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 259,
+          "line": 261,
           "tag": "button",
           "label": "{t.cerrar}",
           "handler": "{() => setPanel(false)}",
@@ -29223,7 +29223,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 261,
+          "line": 263,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{nuevaConversacion}",
@@ -29231,7 +29231,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 266,
+          "line": 268,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => abrirConversacion(c)}",
@@ -29239,7 +29239,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 267,
+          "line": 269,
           "tag": "button",
           "label": "{t.borrar}",
           "handler": "{() => borrarConversacion(c.id)}",
@@ -29247,7 +29247,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 272,
+          "line": 274,
           "tag": "button",
           "label": "{t.cerrar}",
           "handler": "{() => setPanel(false)}",
@@ -98281,15 +98281,15 @@
           "title": "\"con el asistente: el chat empieza a preguntar de una vez\""
         },
         {
-          "line": 95,
+          "line": 96,
           "title": "\"el currículum por preguntas termina listo para descargar\""
         },
         {
-          "line": 156,
+          "line": 157,
           "title": "\"la carta con plantilla abre el editor para escribirla\""
         },
         {
-          "line": 189,
+          "line": 190,
           "title": "\"una cotización sin terminar queda con Continuar y se puede descartar\""
         }
       ]

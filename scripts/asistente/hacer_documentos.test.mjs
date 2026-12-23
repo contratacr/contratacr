@@ -71,7 +71,7 @@ test('cotización: tocar Confirmar dos veces deja una sola',async()=>{
  assert.equal(s.docs.size,1);
 });
 test("cambiar algo: solo ofrece lo que la persona conoce",async()=>{
- servidorFalso();const c=charla(cv,ctxDe(cliente));await c.abre("hacer currículum");await dice(c,"cajera","Cajera en Walmart de 2019 a 2022, cobraba","No, eso es todo","Omitir","Omitir","Omitir","Omitir");
+ servidorFalso();const c=charla(cv,ctxDe(cliente));await c.abre("hacer currículum");await dice(c,"cajera","Cajera en Walmart de 2019 a 2022, cobraba","No, eso es todo","Omitir","Omitir","Omitir");
  const r=await dice(c,"cambiar algo");const n=r.chips.map(x=>x.label);assert.ok(n.includes("Experiencia"));assert.ok(n.every(x=>x&&!/base|documento/i.test(x)),n.join());
 });
 test('cotización: cancelar no guarda; el documento de otra cuenta no se cambia',async()=>{
@@ -109,8 +109,8 @@ test('currículum: paso a paso, un trabajo a la vez, solo con lo que dijo',async
  r=await dice(c,'Sí, agregar otra');r=await dice(c,'Fui salonera en Soda Mary desde 2023 hasta hoy, servía mesas');assert.match(r.text,/Tuvo otro trabajo/);
  r=await dice(c,'No, eso es todo');assert.match(r.text,/Qué estudió/);
  r=await dice(c,'Bachillerato en el Liceo de Atenas, 2015');r=await dice(c,'No, eso es todo');
- r=await dice(c,'servicio al cliente, Excel y cobros');r=await dice(c,'Español nativo, inglés básico');assert.match(r.text,/diseño/i);
- r=await dice(c,'Moderna');assert.equal(r.kind,'confirm',r.text);
+ r=await dice(c,'servicio al cliente, Excel y cobros');r=await dice(c,'Español nativo, inglés básico');assert.equal(r.kind,'confirm',r.text);
+ r=await dice(c,'cambiar diseño a Moderna');assert.equal(r.kind,'confirm',r.text);
  assert.match(valorDe(r,'Experiencia'),/Cajera, Walmart \(2019 – 2022\)\nAtendía clientes, manejaba la caja\n\nSalonera, Soda Mary \(2023 – Actualidad\)/);
  assert.equal(valorDe(r,'Nombre'),'Ana Solís');assert.doesNotMatch(JSON.stringify(r.card.fields),/puntual|responsable|undefined|"-"/i);
  const h=await c.confirma(registro);assert.equal(h.ok,true,h.error);assert.match(h.archivo.url,/^\/api\/cv\/documento\/[0-9a-f-]{36}$/);assert.equal(h.archivo.name,'Ana-Solis-CV.pdf');
@@ -129,9 +129,9 @@ test('currículum: en un mensaje, en inglés y sin cuenta; el nombre se toma al 
 });
 test('currículum: el modelo no puede agregar lugares ni años; vacío no se crea',async()=>{
  servidorFalso();const inventa=async(_p,_n,validar)=>validar({titular:'Gerente',resumen:'Trabajé 15 años en Google.',experiencia:[{puesto:'Cocinero',empresa:'Google',desde:'2001',hasta:'2020',logros:['Dirigí a 40 personas']}],educacion:[],habilidades:[]});
- const c=charla(cv,ctxDe(cliente,{ia:inventa}));await c.abre('hacer currículum');await dice(c,'cocinero');
+ const c=charla(cv,ctxDe(cliente,{ia:async(p,n,v)=>/toma los datos/.test(p.system)?!/Soda Mary/.test(p.user)?null:v({tipo:'dato',trabajos:[{puesto:'Gerente',lugar:'Google',fechas:'2001 a 2020',funciones:'Dirigía a 40 personas'},{puesto:'Cocinero',lugar:'Soda Mary',fechas:'2018 a 2020',funciones:'Cocinaba casados y limpiaba la cocina'}]}):inventa(p,n,v)}));await c.abre('hacer currículum');await dice(c,'cocinero');
  let r=await dice(c,'Trabajé como cocinero en la Soda Mary de 2018 a 2020, cocinaba casados y limpiaba la cocina');
- r=await dice(c,'No, eso es todo','Omitir','Omitir','Omitir','Omitir');
+ r=await dice(c,'No, eso es todo','Omitir','Omitir','Omitir');
  const todo=JSON.stringify(r.card.fields);assert.doesNotMatch(todo,/Google|2001|40|15 a/);assert.match(todo,/Soda Mary|2018/);
  const v=charla(cv,ctxDe(cliente));await v.abre('hacer currículum');await dice(v,'cocinero','Omitir','Omitir');const x=await v.dice('Omitir');assert.equal(x.result.kind,'question');assert.match(x.result.text,/sabe hacer bien/);
 });
@@ -203,4 +203,50 @@ test('in English the tax is VAT in the chat, as in the PDF',async()=>{
  const c=charla(cot,ctxDe(pro,{locale:'en'}));let r=await c.abre('quote for Tom: fence repair 90000 colones plus tax');
  for(let n=0;n<8&&c.ultima.kind==='question';n++)r=await dice(c,'Skip');
  assert.equal(c.ultima.kind,'confirm');const etiquetas=c.ultima.card.fields.map(f=>f.label).join(' | ');assert.match(etiquetas,/VAT/);assert.doesNotMatch(JSON.stringify(c.ultima),/\btax\b/i);
+});
+
+// 2026-12-23: the amounts of a quote. The model reads, the code checks; what it cannot check changes nothing.
+const lee=respuestas=>async(p,_n,v)=>{const m=JSON.parse(/Mensaje: (.*)$/s.exec(p.user)?.[1]??'""');return m in respuestas?v(respuestas[m]):null;};
+const lineasEn=c=>c.estado.datos.lineas.map(l=>`${l.cantidad} ${l.descripcion} ${l.precio}`);
+test('cotización: una corrección cambia la línea, nunca agrega otra ni toma un descuento como precio',async()=>{
+ servidorFalso();
+ for(const ia of [undefined,async()=>null]){
+  const c=charla(cot,ctxDe(pro,ia?{ia}:{}));await c.abre('hacer una cotización');await c.dice('cambio de 3 llantas a 45 mil cada una y mano de obra 40 mil');
+  await c.dice('las llantas son 4');assert.equal(c.estado.datos.lineas.length,2);assert.equal(c.estado.datos.lineas[0].cantidad,'4');assert.equal(c.estado.datos.lineas[0].precio,'45000');
+  const antes=JSON.stringify(c.estado.datos.lineas);let r=await c.dice('descuento de 5 mil');assert.match(r.result.text,/no lleva descuentos/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
+  r=await c.dice('todo por 100 mil');assert.match(r.result.text,/Cada trabajo lleva su precio/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
+  await c.dice('las llantas a 40 mil');assert.deepEqual(c.estado.datos.lineas.map(l=>l.precio),['40000','40000']);
+ }
+});
+test('cotización: lo que el modelo inventa o deja por fuera no cambia nada, y se dice',async()=>{
+ servidorFalso();const L=(...l)=>l.map(([descripcion,cantidad,precio])=>({descripcion,cantidad,precio}));
+ const c=charla(cot,ctxDe(pro,{ia:lee({
+  'mejor 85 las puertas':{tipo:'cambio',lineas:L(['Puertas',2,99000])},
+  'la instalación 20 mil':{tipo:'cambio',lineas:L(['Puertas',2,80000])},
+  'agregue flete 10 mil':{tipo:'cambio',lineas:L(['Flete',1,10000])},
+  'y la instalacion 20 mil':{tipo:'cambio',lineas:L(['Puertas',2,80000],['Instalacion',1,20000])},
+  'don Beto':{tipo:'cambio',cliente:'Don Beto'},
+ })}));
+ await c.abre('hacer una cotización');await c.dice('2 puertas a 80 mil cada una');
+ for(const t of ['mejor 85 las puertas','la instalación 20 mil','agregue flete 10 mil']){const r=await c.dice(t);assert.match(r.result.text,/no cambié nada/,t);assert.deepEqual(lineasEn(c),['2 Puertas 80000'],t);}
+ await c.dice('y la instalacion 20 mil');assert.deepEqual(lineasEn(c),['2 Puertas 80000','1 Instalacion 20000']);
+ await c.dice('don Beto');assert.equal(c.estado.datos.lineas.length,2);assert.equal(c.estado.datos.cliente,'Don Beto');
+});
+test('currículum: lo que contesta de más va a su lugar y lo que no dijo no entra',async()=>{
+ servidorFalso();const c=charla(cv,ctxDe(cliente,{ia:lee({
+  'no he trabajado nunca':{tipo:'dato',no_tiene:['trabajos']},
+  'mesera en soda La Amistad':{tipo:'dato',trabajos:[{puesto:'Mesera',lugar:'Soda La Amistad',fechas:'2015 a 2019',funciones:'Atendía a 200 clientes'}]},
+  'del 2021 al 2022, y tengo sexto grado':{tipo:'dato',trabajos:[{puesto:'Mesera',lugar:'Soda La Amistad',fechas:'2021 a 2022',funciones:''}],estudios:['Sexto grado']},
+ })}));
+ await c.abre('Hacer mi currículum');await c.dice('mesera');await c.dice('mesera en soda La Amistad');
+ assert.deepEqual(c.estado.fila,{puesto:'Mesera',lugar:'Soda La Amistad'});
+ await c.dice('del 2021 al 2022, y tengo sexto grado');assert.match(JSON.stringify(c.estado.fila??c.estado.datos.trabajos),/2021 – 2022/);assert.equal(c.estado.datos.estudios[0].estudio,'Sexto grado');
+ const v=charla(cv,c.ctx);await v.abre('Hacer mi currículum');await v.dice('no he trabajado nunca');assert.ok(v.estado.omitidos.includes('trabajos'));assert.match(v.ultima.text,/No hay problema/);
+ await v.dice('cuanto cuesta esto');assert.match(v.ultima.text,/gratis/);
+});
+test('cotización: «cada bajante», sin IVA y los días, sin perder el monto',async()=>{
+ servidorFalso();const c=charla(cot,ctxDe(pro,{ia:lee({'cada bajante a 15 mil':{tipo:'cambio',lineas:[{descripcion:'3 bajantes',cantidad:1,precio:15000}]}})}));
+ await c.abre('hacer una cotización');await c.dice('3 bajantes en 45 mil');assert.deepEqual(lineasEn(c),['1 3 bajantes 45000']);
+ await c.dice('cada bajante a 15 mil');assert.deepEqual(lineasEn(c),['3 Bajantes 15000']);
+ await c.dice('sin iva');assert.equal(c.estado.datos.iva,'exento');await c.dice('por 8 dias');assert.equal(JSON.parse(c.estado.datos.extras).dias,8);assert.deepEqual(lineasEn(c),['3 Bajantes 15000']);
 });

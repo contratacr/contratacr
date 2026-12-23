@@ -3,8 +3,9 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
-import { campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
+import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
+import { leerCarta } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -96,7 +97,7 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   let r: ReturnType<typeof validarCarta> = null;
   if (ctx.ia) {
     const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
-    r = await ctx.ia({ ...p, user: `${p.user}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato):\n${pide}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
+    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full sentences in the first person, always with "I" ("I worked", "I have").' : 'Escriba oraciones completas en primera persona ("Tengo", "Trabajé"), en tono cordial.'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato):\n${pide}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
   }
   // Sin anuncio no se cita ninguno.
   const citaAnuncio = (x: string) => !oferta && /\b(?:oferta (?:de empleo|laboral|de trabajo)|su (?:oferta|anuncio|publicaci[oó]n)|(?:job|your) (?:post(?:ing)?|ad(?:vertisement)?|offer))\b/i.test(x);
@@ -104,7 +105,7 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   const p = { apertura: de("apertura"), encajo: de("porQueEncajo"), empresa: de("porQueLaEmpresa"), cierre: de("cierre") };
   // Everything the person asked to say is in the letter, even if the model left it out.
   const raices = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), todo = plano(Object.values(p).join(" "));
-  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+/).filter((x) => { const w = raices(x); return w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 2; });
+  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+|,\s+|\s+(?:y|and|pero|but)\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => { const w = raices(x); return x.split(" ").length >= 2 && !/^(?:no tengo|sin|i have no|i don'?t have|no) /i.test(x) && w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 2; });
   if (r && faltan.length) p.encajo = `${p.encajo.replace(/[.\s]*$/, ".")} ${faltan.join(" ")}`.trim();
   if (/\b(?:mas (?:corta|breve|pequena)|shorter|briefer|resum\w*)\b/.test(plano(txt(d.ajuste)))) { p.empresa = ""; p.cierre = en ? "Thank you for your time." : "Muchas gracias por su tiempo."; }
   return [p.apertura, p.encajo, p.empresa, p.cierre].map((x) => x.trim()).filter(Boolean).join("\n\n");
@@ -131,6 +132,8 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
   if (mas) return { ...d, destacar: `${txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ` : ""}${mayuscula(sinPunto(mas))}.`.slice(0, 1200) };
   // «No hable de la soda», «quite lo del inglés»: the sentence with those words goes out.
   const fuera = /^\s*(?:y\s+)?(?:no\s+(?:hable|diga|mencione|ponga)|quite|quitar|saque|borre|remove|delete|don'?t\s+(?:mention|say))\s+(?:lo\s+)?(?:de(?:l)?\s+|que\s+|about\s+)?(.{3,80})$/i.exec(t0)?.[1];
+  // «No ponga los años»: only the number goes, the experience stays.
+  if (fuera && /^(?:los |las |the |de los |cuantos )*(?:anos|years)\b/.test(plano(fuera))) return { ...d, destacar: txt(d.destacar).replace(/\s*(?:por |durante |de |for )?\b(?:\d{1,2}|un|dos|tres|cuatro|cinco|seis|one|two|three|four|five)\s+(?:a[ñn]os?|years?)\b(?:\s+de(?= experiencia))?/giu, "").trim(), ajuste: una(t0, 200) };
   if (fuera) {
     const claves = (plano(fuera).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), toca = (x: string) => claves.some((w) => plano(x).includes(w));
     const antes = txt(d.destacar), queda = antes.split(/(?<=[.!?])\s+|,\s+|\s+y\s+/).filter((x) => !toca(x)).join(", ").replace(/([.!?]),/g, "$1");
@@ -154,7 +157,8 @@ export default definirFlujo({
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
   campos: async (d, ctx) => [campoDocumento, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
-  siempre: (t, d) => { const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
+  lector: leerCarta,
+  siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
   async preparar(d, ctx) {
     // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
     const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
