@@ -235,6 +235,7 @@ export function Modal({
         centeredMobile && "app-centered-modal-screen",
         compactSheet && "app-sheet-compact-screen",
         className,
+        size === "page" && "ccr-ventana-pagina",
         size === "page" ? "items-stretch" : fullscreenMobile ? "items-stretch sm:items-center sm:p-4" : centeredMobile ? "items-center p-4" : "items-end sm:items-center sm:p-4"
       )}
     >

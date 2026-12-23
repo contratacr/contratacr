@@ -369,7 +369,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   ].filter((f) => f !== null) : [];
 
   return (
-    <ModalComponent open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
+    <ModalComponent className="ccr-ventana-pagina" open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
       footerClassName="px-4 sm:flex sm:justify-end sm:gap-3 sm:px-6"
       // Todos los pasos con el mismo alto en computadora: la ventana no crece ni se encoge al avanzar.

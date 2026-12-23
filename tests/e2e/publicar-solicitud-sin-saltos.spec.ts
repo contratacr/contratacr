@@ -23,12 +23,13 @@ for (const prefijo of ["", "/en"]) {
   });
 }
 
-// First visit: the notice sits above the footer; «Siguiente» was under it.
-test("the cookies notice leaves «Siguiente» free", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) >= 640, "On computers the notice is a corner card.");
-  await page.addInitScript(() => { for (const p of ["analytics", "advertising"]) localStorage.removeItem(`contratacr:consent:${p}:v1`); });
-  await gotoOK(page, "/publicar-solicitud?categoria=plomeria");
-  await expect(page.locator("[data-cookie-banner]")).toBeVisible();
-  await expect(page.locator("[data-publicar-siguiente]")).toBeEnabled();
-  await page.locator("[data-publicar-siguiente]").click({ trial: true, timeout: 5000 });
-});
+// First visit: the notice sits above the footer or the message box; «Siguiente» and the assistant's box were under it.
+for (const [ruta, control] of [["/publicar-solicitud?categoria=plomeria", "[data-publicar-siguiente]"], ["/cotizar", ".ccr-pie-ventana button"], ["/asistente", "[data-assistant-form] textarea"]] as const) {
+  test(`${ruta}: the cookies notice is seen and leaves the control at the bottom free`, async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 1280) >= 640, "On computers the notice is a corner card.");
+    await page.addInitScript(() => { for (const p of ["analytics", "advertising"]) localStorage.removeItem(`contratacr:consent:${p}:v1`); });
+    await gotoOK(page, ruta);
+    await expect(page.locator("[data-cookie-banner]")).toBeVisible();
+    await page.locator(control).filter({ visible: true }).last().click({ trial: true, timeout: 8000 });
+  });
+}

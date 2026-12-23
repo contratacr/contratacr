@@ -92456,7 +92456,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 242,
+          "line": 243,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClose}",
@@ -92464,7 +92464,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 245,
+          "line": 246,
           "tag": "div",
           "label": "{ariaLabel ?? (typeof title === \"string\" ? title : undefined)}",
           "handler": "",
@@ -106136,11 +106136,11 @@
           "title": "`${prefijo || \"/es\"}: the options do not move when the count arrives`"
         },
         {
-          "line": 27,
-          "title": "\"the cookies notice leaves «Siguiente» free\""
+          "line": 28,
+          "title": "`${ruta}: the cookies notice is seen and leaves the control at the bottom free`"
         },
         {
-          "line": 28,
+          "line": 29,
           "title": "(page.viewportSize()?.width ?? 1280) >= 640"
         }
       ]
