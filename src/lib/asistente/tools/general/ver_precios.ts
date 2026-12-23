@@ -8,7 +8,7 @@ import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 
 /** «¿Cuánto cuesta un plomero?» → the figures of the published price guide (/guias-de-precios), each with its source there.
  *  Nothing is calculated or estimated: without a range or an official rate, only the link. */
-const POR:Record<string,[string,string]>={visita:['por visita','per visit'],hora:['por hora','per hour'],m2:['por m²','per m²'],mes:['al mes','per month'],sesion:['por sesión','per session'],equipo:['por equipo','per unit'],unidad:['por unidad','each'],tramite:['por trámite','per procedure']};
+const POR:Record<string,[string,string]>={visita:['por visita','per visit'],hora:['por hora','per hour'],m2:['por m²','per m²'],mes:['al mes','per month'],sesion:['por sesión','per session'],equipo:['por equipo','per unit'],unidad:['por unidad','each'],tramite:['por trámite','per procedure'],noche:['por noche','per night']};
 export default defineTool({
  name:'ver_precios',
  group:'buscar',
@@ -21,8 +21,8 @@ export default defineTool({
   if(!ruta)return respuestaFija('precios',ctx.locale);
   const {priceGuide,money}=await import('@/lib/price-guides/guides');
   const guia=priceGuide(servicio),nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
-  const filas=(guia?.jobs??[]).flatMap(j=>j.level==='range'?[`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency):l(`de ${money(j.low,j.currency)} a ${money(j.high,j.currency)}`,`${money(j.low,j.currency)} to ${money(j.high,j.currency)}`)}${POR[j.unit]?` ${POR[j.unit]![en?1:0]}`:''}`]:[]).slice(0,3);
-  if(!filas.length)filas.push(...(guia?.official??[]).slice(0,1).map(o=>`${en?o.en:o.es}: ${money(o.low,'CRC')} ${en?o.unitEn:o.unitEs}`));
+  const filas=(guia?.jobs??[]).flatMap(j=>j.level==='range'?[`${en?j.en:j.es}: ${j.low===j.high?money(j.low,j.currency,en):l(`de ${money(j.low,j.currency,en)} a ${money(j.high,j.currency,en)}`,`${money(j.low,j.currency,en)} to ${money(j.high,j.currency,en)}`)}${POR[j.unit]?` ${POR[j.unit]![en?1:0]}`:''}`]:[]).slice(0,3);
+  if(!filas.length)filas.push(...(guia?.official??[]).slice(0,1).map(o=>`${en?o.en:o.es}: ${money(o.low,'CRC',en)} ${en?o.unitEn:o.unitEs}`));
   const cierre=l('El precio final lo pone cada quien según el trabajo.','Each one sets the final price depending on the job.');
   const texto=filas.length?`${l('Estos son precios publicados en Costa Rica, no una cotización:','These are prices published in Costa Rica, not a quote:')}\n${filas.map(f=>`• ${f}`).join('\n')}\n${cierre}`
    :`${l(`En la guía de precios de ${nombre} hay precios publicados, cada uno con su fuente.`,`The ${nombre} price guide has published prices, each with its source.`)} ${cierre}`;
