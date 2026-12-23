@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLocale } from "next-intl";
+import { useGruposQuietos } from "@/hooks/use-grupos-quietos";
 import { ChipSheet, FiltersButton, FiltersColumn, FiltersSidebar, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { offered, opcionesDeCategoria } from "@/lib/marketplace/opciones-de-tablero";
@@ -94,6 +95,7 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
 }) {
   const en = useLocale() === "en";
   const [open, setOpen] = useState(false);
+  const shownGroups = useGruposQuietos(groups, (group) => group.id, open);
   const title = en ? "Filters" : "Filtros";
   const count = total == null ? null : String(total).replace(/\B(?=(\d{3})+(?!\d))/g, en ? "," : ".");
   const see = count == null
@@ -104,7 +106,7 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
       <FiltersButton kind={kind} count={activeCount} label={title} compact={compact} onOpen={() => setOpen(true)} />
       {open && (
         <ChipSheet title={title} onClose={() => setOpen(false)} footer={<SheetFooter clear={en ? "Clear" : "Limpiar"} onClear={onClear} seeLabel={see} onSee={() => setOpen(false)} />}>
-          <BoardFilterGroups groups={groups} />
+          <BoardFilterGroups groups={shownGroups} />
         </ChipSheet>
       )}
     </>
