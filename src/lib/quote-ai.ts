@@ -58,15 +58,20 @@ Devuelve SOLO este JSON: {"cliente":"","titulo":"el trabajo en pocas palabras","
 const TELEFONO = /(?<![\d₡.,])(?:\+?506[\s-]?)?([245678]\d{3})[\s-]?(\d{4})(?![\d.,]*\d)(?!\s*(?:colones|mil\b))/;
 const DOLARES = /(?:US\s*)?\$\s*\d[\d.,]*(?:\s*(?:mil|k)\b)?|\b\d[\d.,]*(?:\s*mil)?\s*(?:d[oó]lares|dollars|usd)\b/gi;
 
+const EN_INGLES: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+/** Un número suelto, en cifras o en palabras, en español o en inglés. */
+const numeroDe = (w: string) => EN_INGLES[w.toLowerCase()] ?? numeroCR(w);
+
 /** El mensaje como lo entiende el motor: sin teléfonos ni dólares, y con «thousand» y «each» en español. */
 function paraElMotor(detalle: string): string {
   return detalle.replace(TELEFONO, " ").replace(DOLARES, " ")
+    .replace(/\b[a-z]+\b/gi, (w) => (Object.hasOwn(EN_INGLES, w.toLowerCase()) ? String(EN_INGLES[w.toLowerCase()]) : w))
     .replace(/\bthousand\b/gi, "mil").replace(/\bmillion\b/gi, "millones")
     .replace(/\b(?:each|apiece|per unit)\b/gi, "cada uno").replace(/\s+/g, " ").trim();
 }
 
 /** Las cifras de un texto, en dígitos o en palabras. */
-const numeros = (t: string) => new Set((fold(t).match(/\d+(?:[.,]\d+)*|[a-z]+/g) ?? []).map((w) => (/^(un|uno|una|media|medio)$/.test(w) ? null : numeroCR(w))).filter((n): n is number => n !== null));
+const numeros = (t: string) => new Set((fold(t).match(/\d+(?:[.,]\d+)*|[a-z]+/g) ?? []).map((w) => (/^(un|uno|una|media|medio)$/.test(w) ? null : numeroDe(w))).filter((n): n is number => n !== null));
 /** Dice lo mismo que el mensaje: al menos la mitad de sus palabras y todas sus cifras salen de ahí. */
 export function salioDelMensaje(frase: string, detalle: string): boolean {
   const cifras = numeros(detalle);
@@ -92,7 +97,7 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
     const lugar = dicho === null ? -1 : libres.indexOf(dicho);
     const precio = lugar >= 0 ? libres.splice(lugar, 1)[0] : null;
     // «45 mil cada uno» multiplica; «3 cuartos, 135 mil» es el total y no se divide.
-    const pedida = numeroCR(l.cantidad) ?? 1;
+    const pedida = numeroDe(l.cantidad.trim()) ?? 1;
     const porUnidad = precio === null ? null : motor.find((m) => m.unit_price === precio);
     const cantidad = precio === null
       ? (pedida > 0 && pedida <= 9999 && numeros(detalle).has(pedida) ? pedida : 1)
@@ -100,7 +105,7 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
     let description = l.descripcion.replace(/[\s,.;:]+$/, "");
     if (cantidad !== 1) {
       // «Cambiar 3 tomas» × 3 se leería como nueve: el número pasa a la cantidad.
-      const sinNumero = description.split(" ").filter((w) => numeroCR(w) !== cantidad).join(" ");
+      const sinNumero = description.split(" ").filter((w) => numeroDe(w) !== cantidad).join(" ");
       if (sinNumero) description = sinNumero;
     }
     rows.push({ description: mayuscula(description), quantity: String(cantidad), unit_price: precio === null ? "" : String(precio) });
@@ -110,7 +115,7 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
   const tel = TELEFONO.exec(detalle);
   const f = fold(detalle);
   const iva = parseIva(detalle.replace(/\bplus (?:tax|vat)\b/gi, "más IVA").replace(/\b(?:no tax|tax[ -]exempt|without tax)\b/gi, "exento"));
-  const dias = /\b(?:valid[ao]?|vigencia|vence)\b[^.;\d]{0,25}(\d{1,2})\s*(?:dias|days)/.exec(f);
+  const dias = /\b(?:valid[ao]?|vale|vigencia|vence)\b[^.;\d]{0,25}(\d{1,2})\s*(?:dias|days)/.exec(f);
   const validDays = dias && [7, 15, 30].includes(Number(dias[1])) ? (Number(dias[1]) as 7 | 15 | 30) : null;
   const notes = r.data.notas.split(/(?<=[.;!?])\s+/).filter((o) => o && salioDelMensaje(o, detalle) && !montosEn(o).length).join(" ");
   // Un año suelto («enero 2027») no es un monto.
