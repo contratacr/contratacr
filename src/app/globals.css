@@ -2028,11 +2028,11 @@ body.ccr-search-sheet-page {
    arriba se encogían y la lista «se devolvía» (Safari en iPhone no compensa el
    desplazamiento). El rendimiento lo cuida la ventana de search-results-
    infinite, que ya cambia por marcadores con la altura medida las tarjetas
-   lejanas. En computadora sigue, con la altura real (~154 px). */
+   lejanas. En computadora sigue, con la altura real (~190 px). */
 @media (min-width: 1024px) {
   .ccr-search-card-slot {
     content-visibility: auto;
-    contain-intrinsic-size: auto 154px;
+    contain-intrinsic-size: auto 190px;
   }
 }
 
@@ -3093,6 +3093,8 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
   .ccr-toque-tarjeta { transition-property: border-color, background-color, scale; transition-duration: 200ms; }
   .ccr-toque-tarjeta:hover { border-color: #8fcfec; background-color: #f8fcff; }
+  /* Pasar por un pin del mapa enciende su tarjeta exactamente igual. */
+  .ccr-toque-tarjeta.is-from-map, .is-from-map .ccr-toque-tarjeta { border-color: #8fcfec; background-color: #f8fcff; }
 }
 
 /* Aparecer al bajar, SOLO debajo de la primera pantalla y solo donde el navegador lo sabe

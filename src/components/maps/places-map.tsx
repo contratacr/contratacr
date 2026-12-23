@@ -7,6 +7,7 @@
 // one finger keeps scrolling the page on mobile, and the OpenStreetMap /
 // OpenFreeMap attribution comes from the tile source.
 
+import { monogramInitials } from "@/lib/directory/monogram";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +17,7 @@ import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { createMap, loadMapLibre, paddingBox, puntosParaEncuadrar, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 // The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import { attachUserLocation } from "@/lib/maps/user-location";
@@ -92,9 +93,8 @@ function labeledPins(ctx: Ctx): LabeledPin[] {
 function highlightCard(id: string, on: boolean, scroll: boolean) {
   const el = document.querySelector<HTMLElement>(`[data-search-item="p:${CSS.escape(id)}"]`);
   if (!el) return;
-  el.classList.toggle("ring-2", on);
-  el.classList.toggle("ring-[#008ce0]", on);
-  el.classList.toggle("shadow-lg", on);
+  // The same look as the mouse over the card (globals.css), never a second ring.
+  el.classList.toggle("is-from-map", on);
   if (on && scroll) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function setActive(ctx: Ctx, id: string | null, on: boolean, scroll = false) {
@@ -123,13 +123,21 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
   const rate = p.rating != null && (p.ratingCount ?? 0) > 0
     ? `<div class="ccr-pop-rate"><span class="star">★</span><span class="score">${esc(p.rating.toFixed(1))}</span><span class="count">${esc(`${p.ratingCount} ${ctx.en ? (p.ratingCount === 1 ? "review" : "reviews") : (p.ratingCount === 1 ? "reseña" : "reseñas")}`)}</span></div>`
     : "";
+  // Never more than two buttons, of the same width: the contact and «Cómo llegar», which turns into Google Maps | Waze in the
+  // same row (owner 2026-12-22: three did not fit and «Google Maps» came out of its button).
+  const link = (a: NonNullable<PlacesMapPoint["actions"]>[number], main: boolean) =>
+    `<a class="ccr-pop-act${main ? " is-main" : ""}" href="${esc(a.href)}"${a.external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(a.label)}</a>`;
+  const nav = (p.actions ?? []).filter((a) => a.id === "waze" || a.id === "maps").sort((a) => (a.id === "maps" ? -1 : 1));
+  const contact = (p.actions ?? []).filter((a) => !nav.includes(a)).slice(0, nav.length ? 1 : 2);
+  const acts = !contact.length && !nav.length ? "" : `<div class="ccr-pop-acts">` + contact.map((a, i) => link(a, i === 0)).join("") +
+    (nav.length ? `<button type="button" class="ccr-pop-act${contact.length ? "" : " is-main"}" data-pop-directions>${ctx.en ? "Directions" : "Cómo llegar"}</button>` : "") + `</div>`;
   const wrap = document.createElement("div");
   wrap.className = "ccr-popwrap";
   wrap.innerHTML =
     `<div class="ccr-pop">` +
       `<button type="button" class="ccr-pop-x" aria-label="${ctx.en ? "Close" : "Cerrar"}">×</button>` +
       `<div class="ccr-pop-top">` +
-        `<div class="ccr-av">${esc(initials(name))}</div>` +
+        `<div class="ccr-av">${esc(monogramInitials(name))}${p.photo || p.logo ? `<img src="${esc((p.photo || p.logo) as string)}" alt=""${p.photo ? "" : ' class="is-logo"'} />` : ""}</div>` +
         `<div style="min-width:0;">` +
           `<div class="ccr-pop-name"><a href="${esc(p.href ?? "#")}" class="ccr-pop-name-text" style="color:inherit;text-decoration:none">${esc(name)}</a></div>` +
           (p.sub ? `<div class="ccr-pop-prof"><span>${esc(p.sub)}</span></div>` : "") +
@@ -137,10 +145,15 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
           (p.open ? `<div class="ccr-pop-open" style="font-size:12px;font-weight:700;margin-top:2px;color:${p.openNow ? "#047857" : "#b91c1c"}">${esc(p.open)}</div>` : "") +
         `</div>` +
       `</div>` +
-      (p.actions?.length ? `<div class="ccr-pop-acts" style="display:flex;gap:6px;margin-top:10px">` + p.actions.map((a, i) =>
-        `<a class="ccr-pop-act" href="${esc(a.href)}"${a.external ? ' target="_blank" rel="noopener noreferrer"' : ""} style="flex:1;display:inline-flex;align-items:center;justify-content:center;height:36px;border-radius:9999px;font-size:13px;font-weight:800;text-decoration:none;${i === 0 ? "background:#009FD9;color:#fff" : "border:1px solid #d7e1ea;color:#162543;background:#fff"}">${esc(a.label)}</a>`).join("") + `</div>` : "") +
+      acts +
     `</div>`;
   wrap.querySelector(".ccr-pop-x")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(ctx); });
+  wrap.querySelector<HTMLElement>("[data-pop-directions]")?.addEventListener("click", (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const row = wrap.querySelector<HTMLElement>(".ccr-pop-acts");
+    if (row) { row.innerHTML = nav.map((a, i) => link(a, i === 0)).join(""); row.querySelector<HTMLElement>("a")?.focus({ preventScroll: true }); }
+  });
+  wrap.querySelector<HTMLImageElement>(".ccr-av img")?.addEventListener("error", (e) => (e.currentTarget as HTMLElement).remove());
   wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => {
     // The action buttons (Llamar, Cómo llegar) follow their own link; the rest of the card opens the place.
     if ((e.target as Element | null)?.closest?.(".ccr-pop-act")) { e.stopPropagation(); return; }
@@ -184,7 +197,6 @@ function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): M
   const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
   const name = p.name ?? p.label;
   const el = roundPinEl({ label: p.rank != null ? `${p.rank}. ${name}` : name, tag: interactive ? "a" : "button", glyph, num: p.rank, name, sub: p.sub });
-  el.title = name;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
   else { el.setAttribute("role", "img"); el.setAttribute("tabindex", "-1"); }
   if (p.rank != null) { el.dataset.basez = String(1000 - p.rank); el.style.zIndex = el.dataset.basez; }

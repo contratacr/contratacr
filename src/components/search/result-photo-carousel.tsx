@@ -77,7 +77,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
             </>
           );
           return (
-            <span key={`${i}-${src}`} className="relative block aspect-[4/5] shrink-0 basis-[calc((100%-0.75rem)/3)] snap-start overflow-hidden rounded-xl bg-[#EBF5FB] sm:aspect-[4/3] sm:basis-[calc((100%-1rem)/3)]">
+            <span key={`${i}-${src}`} className="relative block aspect-square shrink-0 basis-[calc((100%-0.75rem)/3)] snap-start overflow-hidden rounded-xl bg-[#EBF5FB] sm:aspect-[4/3] sm:basis-[calc((100%-1rem)/3)]">
               {intlLink
                 ? <Link href={href} prefetch={false} tabIndex={-1} aria-hidden draggable={false} className={slideClass}>{image}</Link>
                 : <NextLink href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" draggable={false} className={slideClass}>{image}</NextLink>}

@@ -13,7 +13,7 @@ import { primaryPricingLabel, splitPricingLabel, type PricingTier } from "@/lib/
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { ResultThumb, ResultPhotoStrip, RESULT_CARD } from "@/components/search/result-card-parts";
 import { RESULT_MEDIA_SLOT } from "@/components/search/result-media-slot";
-import { ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
+import { ResultSquarePhoto } from "@/components/search/result-square-photo";
 import { BIZ, Stars } from "@/components/directory/biz-ui";
 import { ResponsiveServiceSummary } from "@/components/professionals/responsive-service-summary";
 
@@ -482,21 +482,19 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       fallback={getInitials(displayName.primaryMobile)}
     />
   ) : (
-    <Link href={profileHref} tabIndex={-1} aria-hidden className={`relative z-10 grid place-items-center rounded-xl bg-[#EBF5FB] text-[44px] font-bold text-[#162543] ${RESULT_MEDIA_SLOT}`} data-testid="professional-card-desktop-avatar">
+    <Link href={profileHref} tabIndex={-1} aria-hidden className={`relative z-10 grid place-items-center rounded-xl bg-[image:var(--ccr-tono-hielo)] text-[44px] font-bold text-[#162543] ${RESULT_MEDIA_SLOT}`} data-testid="professional-card-desktop-avatar">
       {getInitials(displayName.primaryMobile)}
       {!rankInName && rank != null && <span className="absolute left-2 top-2 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
     </Link>
   );
-  // Under the location: today's hours and the price on one meta line, then up to 4 small work photos (all of them when
-  // the big one is the profile photo); the last says «Ver portafolio» when there are more.
-  const thumbPhotos = profilePhoto ? casePhotos.slice(0, 4) : casePhotos.slice(1, 5);
-  const thumbTotal = Math.max(portfolioCount, casePhotos.length) - (profilePhoto ? 0 : 1);
+  // Under the location: today's hours, years and price on one meta line. No row of small photos (owner 2026-12-22: lower
+  // cards): the work photos are behind «›» of the big one.
   // What a person compares before writing (Yelp's card, owner 2026-12-22): years, what the professional says of the work and, in
   // the professions with a college, the number they registered. That number is the professional's own statement: no check mark.
   const licensed = (candidateExperienceServices ?? []).find((service) => service.professionalCredentialNumber?.trim());
-  const aboutText = professional.bio?.trim() ? snippetCut(professional.bio) : null;
+  const aboutText = professional.bio?.trim() ? snippetCut(professional.bio, 62) : null;
   const showYears = yearsExperience > 0 && highlightMetric !== "experience";
-  const desktopAfterLocation = (workStatus || desktopPrice || showYears || licensed || aboutText || thumbPhotos.length > 0) ? (
+  const desktopAfterLocation = (workStatus || desktopPrice || showYears || licensed || aboutText) ? (
     <>
       {licensed && (
         <p data-card-credential className="flex min-w-0 items-start gap-1.5 text-[12.5px] leading-snug text-[#526277]">
@@ -516,19 +514,12 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
           {aboutText.text}{aboutText.cut && <>{" "}<Link href={profileHref} tabIndex={-1} className="relative z-10 font-semibold text-[#007fae] hover:underline">{tCard("aboutMore")}</Link></>}
         </p>
       )}
-      {thumbPhotos.length > 0 && (
-        <ResultThumbRow
-          photos={thumbPhotos}
-          total={thumbTotal}
-          href={localeHref(casesHref)}
-          moreLabel={tCard("seeSuccessStories")}
-          className="mt-1"
-        />
-      )}
     </>
   ) : null;
   // Bottom-left: the services as pills (the searched one alone when the search named it), «+N» to the profile.
-  const pillLabels = displayProfessions.slice(0, 3).map((cat) => catLabel(cat)).filter(Boolean);
+  // Two services, or one plus «+N»: the pills share their row with the buttons.
+  const pillCount = displayProfessions.length > 2 ? 1 : 2;
+  const pillLabels = displayProfessions.slice(0, pillCount).map((cat) => catLabel(cat)).filter(Boolean);
   const pillsMore = allProfessions.length - pillLabels.length;
   const desktopFooterStart = (pillLabels.length > 0 || professional.isFeatured) ? (
     <div data-testid="professional-card-desktop-service-summary" className="flex min-w-0 flex-wrap items-center gap-1.5">

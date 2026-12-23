@@ -144,16 +144,16 @@ function positionFor(pro: MapProfessional): { lat: number; lng: number } | null 
   return null;
 }
 
-// Highlight the matching result CARD (ring + scroll into view).
+// Highlight the matching result CARD (the same look as the mouse over it, globals.css; + scroll into view).
 function highlightCard(proId: string | undefined, on: boolean, scroll: boolean) {
   if (!proId || typeof document === "undefined") return;
   const el = document.getElementById(`pro-card-${proId}`);
   if (!el) return;
   if (on) {
-    el.classList.add("ring-2", "ring-[#008ce0]", "shadow-lg");
+    el.classList.add("is-from-map");
     if (scroll) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } else {
-    el.classList.remove("ring-2", "ring-[#008ce0]", "shadow-lg");
+    el.classList.remove("is-from-map");
   }
 }
 
@@ -537,10 +537,10 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       }
 
       const showPinPopup = () => {
-        if (activePinRef.current && activePinRef.current !== proId) setPinActive(activePinRef.current, false);
+        if (activePinRef.current && activePinRef.current !== proId) setActive(activePinRef.current, false, false);
         activePinRef.current = proId;
         activeAnchorElRef.current = el;
-        setPinActive(proId, true);
+        setActive(proId, true, false);
         openPopup(lib, map, pro, pos);
       };
       if (canHover) {

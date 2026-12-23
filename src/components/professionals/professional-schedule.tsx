@@ -460,7 +460,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // misma pantalla en todas las secciones y tiene que medir lo mismo en todas.
   const secondaryContactBase = "w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white py-0 text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60";
   // Card only: from lg the button sits at the bottom right of the card at its own width (owner 2026-12-12, Yelp model).
-  const secondaryContactClass = `h-11 text-[13px] font-bold ${secondaryContactBase} lg:w-auto lg:px-5`;
+  const secondaryContactClass = `h-11 text-[13px] font-bold ${secondaryContactBase} lg:h-9 lg:w-auto lg:px-4`;
   // En la franja el botón es el mismo que «Publicar» en Crear proyecto: 48 px
   // de alto y el rótulo a 16 px semibold. A 13 px la acción que trajo a la
   // persona se leía como una nota al pie.
@@ -481,7 +481,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     />
   );
   const messageButtonBase = "w-full rounded-full py-0";
-  const messageButtonClass = `h-11 text-[13px] font-bold ${messageButtonBase} lg:w-auto lg:px-5`;
+  const messageButtonClass = `h-11 text-[13px] font-bold ${messageButtonBase} lg:h-9 lg:w-auto lg:px-4`;
   const messageButtonBarClass = `h-12 text-base font-semibold ${messageButtonBase}`;
   // El verde lo pone la variante «whatsapp» del botón, igual que en el resto
   // del app: aquí solo va la medida de la tarjeta.
@@ -489,16 +489,13 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // El rótulo «WhatsApp» lo pone el propio lanzador y es el mismo en todo el
   // app; aquí solo se le da la medida de la tarjeta.
   const whatsappDeLaTarjeta = (
-    <DirectChatLauncher categoryId={activeCategory} searchArea={analyticsArea} professionalId={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} contextTitle={categoryName} isOwn={isOwn} onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)} analyticsSource={stacked ? "profile" : "search"} className={searchMessageButtonClass} buttonLabel={directoryOn ? "WhatsApp" : t("whatsappLong")} />
+    <DirectChatLauncher categoryId={activeCategory} searchArea={analyticsArea} professionalId={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} contextTitle={categoryName} isOwn={isOwn} onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)} analyticsSource={stacked ? "profile" : "search"} className={searchMessageButtonClass} buttonLabel={directoryOn || showCall ? "WhatsApp" : t("whatsappLong")} />
   );
   const contactButtonsClassic = showCall ? (
-    // Uno arriba del otro, en todos los tamaños, con el rótulo que dice qué
-    // pasa: «Contactar por WhatsApp» / «Contactar por llamada». Lado a lado
-    // cabían solo «WhatsApp» y «Llamar», y en /buscar es la primera vez que la
-    // persona ve al profesional: conviene que el botón lo diga entero.
-    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end lg:[&>*]:grow">
+    // Uno al lado del otro, con el rótulo corto (dueño, 22-dic-2026: tarjetas más bajas para que quepan más en pantalla).
+    <div className="grid grid-cols-2 gap-2 lg:flex lg:justify-end">
       {whatsappDeLaTarjeta}
-      {renderCall(undefined, t("call"))}
+      {renderCall()}
     </div>
   ) : (
     whatsappDeLaTarjeta
@@ -546,7 +543,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
   // cotización» (it ends in WhatsApp or the app) and Llamar; elsewhere WhatsApp and Llamar as before.
   const botonesDeTarjeta = servicioDeCotizacion ? (
-    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end lg:[&>*]:grow" data-pro-card-quote>
+    <div className={`grid gap-2 lg:flex lg:justify-end ${showCall ? "grid-cols-2" : "grid-cols-1"}`} data-pro-card-quote>
       <SolicitarCotizacion
         professionalId={professional.id}
         professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
@@ -556,9 +553,10 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
         services={serviciosDeCotizacion}
         isOwn={isOwn}
         onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
-        className={`${messageButtonClass} !min-h-11 !text-[13px]`}
+        className={`${messageButtonClass} !min-h-11 !text-[13px] lg:!min-h-9`}
+        corto={showCall}
       />
-      {showCall && renderCall(undefined, t("call"))}
+      {showCall && renderCall()}
     </div>
   ) : contactButtons;
   const chatLauncher = (
@@ -667,13 +665,13 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           `hidden` there, so the phone card renders as before. */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
         {desktopMedia && <div className="hidden shrink-0 lg:block">{desktopMedia}</div>}
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-2.5">
-          <div className="flex min-w-0 flex-col gap-2.5 lg:gap-1.5">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-2">
+          <div className="flex min-w-0 flex-col gap-2.5 lg:gap-1">
             {info}
             {locationControl}
-            {desktopAfterLocation && <div className="hidden min-w-0 flex-col gap-1.5 lg:flex">{desktopAfterLocation}</div>}
+            {desktopAfterLocation && <div className="hidden min-w-0 flex-col gap-1 lg:flex">{desktopAfterLocation}</div>}
           </div>
-          <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:gap-3">
+          <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
             {desktopFooterStart && <div className="hidden min-w-0 lg:flex">{desktopFooterStart}</div>}
             <div className="min-w-0 lg:ml-auto">
               {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}

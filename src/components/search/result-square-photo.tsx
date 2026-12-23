@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { originalDeMiniatura } from "@/lib/r2-image-url";
 import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
@@ -58,7 +57,7 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
       {/* An in-app navigation, like the name: a full page load forgot the place in the list on the way back. */}
       <Link ref={box} href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
         {/* The first photo paints with the page; the next ones (arrows) fade in over the tinted box. */}
-        {!shown ? <span className="absolute inset-0 grid place-items-center text-[44px] font-bold text-[#162543]">{fallback}</span> : <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} onError={(e) => drop(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />}
+        {!shown ? <span className="absolute inset-0 grid place-items-center bg-[image:var(--ccr-tono-hielo)] text-[44px] font-bold text-[#162543]">{fallback}</span> : <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} onError={(e) => drop(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />}
       </Link>
       {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
       {n > 1 && (
@@ -74,29 +73,6 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
           <span aria-hidden="true" className="absolute bottom-2 right-2 z-20 rounded-full bg-[#162543]/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{i + 1}/{n}</span>
         </>
       )}
-    </div>
-  );
-}
-
-/**
- * Row of up to 4 small square work photos under the meta lines of a computer result card (Yelp model). When there are
- * more photos than fit, the last square carries `moreLabel` («Ver portafolio», «Ver fotos») over a dark overlay. Nothing
- * without photos. Decorative links to the card's page (the name stays the card's tab stop).
- */
-export function ResultThumbRow({ photos, total, href, moreLabel, className = "" }: { photos: string[]; total: number; href: string; moreLabel: string; className?: string }) {
-  const list = photos.filter(Boolean).slice(0, 4);
-  if (!list.length) return null;
-  const more = total > list.length;
-  return (
-    <div data-result-thumb-row={list.length} className={`relative z-10 flex gap-1.5 ${className}`}>
-      {list.map((src, k) => (
-        <Link key={`${k}-${src}`} href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#EBF5FB]">
-          <SafeImg src={src} alt="" width={64} height={64} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-          {more && k === list.length - 1 && (
-            <span data-result-thumb-row-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/65 px-1 text-center text-[11px] font-bold leading-tight text-white">{moreLabel}</span>
-          )}
-        </Link>
-      ))}
     </div>
   );
 }

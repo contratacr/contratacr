@@ -30,7 +30,7 @@ export function SearchCardContactBoundary({ professionalId, children }: { profes
  *  shape per size, so a wait that passes from one of them to another never changes its drawing. */
 export function ProfessionalCardSkeleton() {
   return (
-    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4" aria-hidden>
+    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3" aria-hidden>
       {/* Phones: photo, name and rating, the row of photos, place and price, the button. */}
       <div className="lg:hidden">
         <div className="flex items-start gap-3">
@@ -42,7 +42,7 @@ export function ProfessionalCardSkeleton() {
           </div>
         </div>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-[4/5] rounded-xl" />)}
+          {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-square rounded-xl" />)}
         </div>
         <div className="mt-6 flex items-center justify-between gap-4">
           <Skeleton immediate className="h-3 w-1/3 rounded" />
@@ -53,17 +53,16 @@ export function ProfessionalCardSkeleton() {
       {/* Computers: the square photo slot, the lines and the buttons on the right. */}
       <div className="hidden items-start gap-4 lg:flex">
         <Skeleton immediate className={`shrink-0 rounded-xl ${RESULT_MEDIA_SLOT}`} />
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5 self-stretch">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 self-stretch">
           <Skeleton immediate className="h-5 w-1/2 rounded" />
           <Skeleton immediate className="h-4 w-2/5 rounded" />
           <Skeleton immediate className="h-4 w-1/3 rounded" />
           <Skeleton immediate className="h-3 w-full rounded" />
-          <Skeleton immediate className="h-3 w-4/5 rounded" />
-          <Skeleton immediate className="h-6 w-1/2 rounded-full" />
-          {/* As on the card: side by side at 1024-1279 px, one under the other from 1280 px (the map takes the room). */}
-          <div className="ml-auto mt-auto grid w-full max-w-[403px] grid-cols-2 gap-2 xl:max-w-none xl:grid-cols-1">
-            <Skeleton immediate className="h-11 w-full rounded-full" />
-            <Skeleton immediate className="h-11 w-full rounded-full" />
+          {/* As on the card: the categories on the left and the two buttons on the right, in one row. */}
+          <div className="mt-auto flex items-center gap-2">
+            <Skeleton immediate className="mr-auto h-6 w-1/4 rounded-full" />
+            <Skeleton immediate className="h-9 w-24 rounded-full" />
+            <Skeleton immediate className="h-9 w-24 rounded-full" />
           </div>
         </div>
       </div>

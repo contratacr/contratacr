@@ -3632,3 +3632,9 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Ventanas en computadora: la X va plana, igual que los tres puntos; al pasar el mouse sale el círculo gris.
 - [ ] El PDF de una cotización y el del currículum llevan el enlace del sitio donde se está (test.contratacr.com o contratacr.com), nunca una dirección «workers.dev».
 - [ ] Computadora: «Explorar» ya no repite «Categorías» (tiene su propio menú al lado). En el teléfono sigue de primera.
+
+## 2026-12-22 · Tarjetas de resultados más bajas y ficha del mapa
+- Computadora: foto de 148 px, una línea de texto, categorías y botones en un solo renglón; sin fila de fotos pequeñas (las demás se ven con «›»). Deben caber 4 o 5 tarjetas.
+- Teléfono: los dos botones van lado a lado («Cotizar» o «WhatsApp» y «Llamar») y las fotos son cuadradas.
+- Mapa: la ficha del pin muestra la foto, el logo o las iniciales de la tarjeta, y máximo dos botones. «Cómo llegar» cambia a Google Maps y Waze ahí mismo.
+- Pasar por un pin enciende la tarjeta con el mismo borde celeste que al pasar el cursor sobre ella; antes salía un borde azul cortado.
