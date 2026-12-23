@@ -2059,6 +2059,76 @@
     }
    ],
    "official": []
+  },
+  {
+   "service": "reparacion_computadoras",
+   "jobs": [
+    {
+     "id": "formateo-compu",
+     "es": "Formateo de una computadora",
+     "en": "Wiping and reinstalling a computer",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Pavas Computer",
+       "url": "https://pavascomputer.wixsite.com/website",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Reparación de Computadoras CR, con respaldo de datos",
+       "url": "https://www.reparaciondecomputadorascr.com/",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "mantenimiento-compu",
+     "es": "Mantenimiento de una computadora",
+     "en": "Computer maintenance",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Reparación de Computadoras CR, limpieza y pasta térmica",
+       "url": "https://www.reparaciondecomputadorascr.com/",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Pavas Computer, precio de oferta",
+       "url": "https://pavascomputer.wixsite.com/website",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
   }
  ]
 }
