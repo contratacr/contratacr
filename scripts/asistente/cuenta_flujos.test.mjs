@@ -120,7 +120,7 @@ test('proposal: price, date and message; sent once with the data of the form',as
 });
 test('proposal: range, visit, English, and the cases where it cannot be sent',async()=>{
  perfil();conSolicitud();const datos={solicitud:'una-fuga-11111111'};
- const x=await abre('enviar_propuesta','Le cobro de 40 a 60 mil, puedo hoy',ctx(),datos);await x.dice('Con garantía.');assert.equal(valorDe(x.ultima,'Precio máximo'),'₡40.000 a ₡60.000');assert.equal(valorDe(x.ultima,'Precio'),undefined);
+ const x=await abre('enviar_propuesta','Le cobro de 40 a 60 mil, puedo hoy',ctx(),datos);await x.dice('Con garantía.');assert.equal(valorDe(x.ultima,'Precio'),'₡40.000 a ₡60.000');assert.equal(valorDe(x.ultima,'Precio máximo'),undefined);
  const y=await abre('enviar_propuesta','send a proposal',ctx(pro,{locale:'en'}),datos);await y.dice('I need to visit to quote');await y.dice('This week');await y.dice('I can go on Tuesday.');assert.equal(valorDe(y.ultima,'Price'),'Needs a visit to quote');
  for(const [o,re] of [[{suya:true},/es suya/],[{abierta:false},/ya se cerró/],[{recibePropuestas:false},/no recibe propuestas/],[{propia:'otra'},/ya no se puede cambiar/]]){conSolicitud(o);assert.match((await abre('enviar_propuesta','Enviar propuesta',ctx(),datos)).ultima.text,re);}
  conSolicitud();assert.match((await abre('enviar_propuesta','Enviar propuesta',ctx(cliente),datos)).ultima.href,/registro\/profesional/);

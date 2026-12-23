@@ -1,6 +1,6 @@
 import { definirFlujo, type Campo, type Datos, type Fila } from "@/lib/asistente/flujos/tipos";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, plano, sinPunto, txt, una, CORREO } from "./_comun";
-import { PRECIO_VALIDO, SIN_EXTRAS, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
+import { PRECIO_VALIDO, SIN_EXTRAS, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
 import { servidorDeDocumentos, suyo } from "./servidor";
 import { colones } from "@/lib/asistente/tools/negocio/_comun";
 import { TELEFONO } from "@/lib/quote-ai";
@@ -84,7 +84,7 @@ const lineas: Campo = {
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
     if (!PEDIDO.test(t)) return null;
-    const cliente = nombreTras(t, DE_QUIEN), pedido = t.replace(ORDEN, ""), trabajo = soloTrabajo(pedido, cliente);
+    const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, ""), trabajo = soloTrabajo(pedido, cliente);
     if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |for )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
@@ -116,10 +116,10 @@ const iva: Campo = {
   mostrar: () => "",
 };
 const extras: Campo = {
-  clave: "extras", tipo: "texto", obligatorio: false, max: 1600, etiqueta: dicho("Nota", "Note"),
+  clave: "extras", tipo: "texto", obligatorio: false, delModelo: false, max: 1600, etiqueta: dicho("Nota", "Note"),
   pregunta: (d) => { const c = extrasEn(d); return dicho(`¿Agrego algo más? Puede ser ${c.telefono ? "" : "el WhatsApp del cliente, "}una nota (garantía, plazo, forma de pago) o por cuántos días vale. Si no me dice, vale 15 días.`, `Anything else to add? It can be ${c.telefono ? "" : "the client's WhatsApp, "}a note (warranty, timing, payment) or how many days it is valid. If you don't say, it is valid for 15 days.`); },
   leer: (t, _ctx, d) => JSON.stringify(extrasDe(t, extrasEn(d))),
-  extraer: (t) => { const telefono = telefonoEn(t), correo = correoEn(t), dias = Number(DIAS_RE.exec(t)?.[1] ?? 0); return PEDIDO.test(t) && (telefono || correo || dias) ? JSON.stringify({ ...SIN_EXTRAS, telefono, correo, ...(dias ? { dias } : {}) }) : null; },
+  extraer: (t) => { const telefono = telefonoEn(t), correo = correoEn(t), { nota: notas, resto } = notaDicha(t), dias = Number(DIAS_RE.exec(resto)?.[1] ?? 0); return PEDIDO.test(t) && (telefono || correo || dias || notas) ? JSON.stringify({ ...SIN_EXTRAS, telefono, correo, notas, ...(dias ? { dias } : {}) }) : null; },
   mostrar: (_v, _ctx, d) => extrasEn(d).notas,
 };
 

@@ -32,7 +32,7 @@ export default definirFlujo({
  campos:async datos=>[
   {clave:'empleo',tipo:'texto',generado:true,etiqueta:{es:'',en:''},pregunta:{es:'',en:''},mostrar:()=>'',extraer:false},
   ...((await empleo(datos))?.preguntas??[]).map(campoDe),
-  {clave:'nota',tipo:'texto',etiqueta:{es:'Nota',en:'Note'},obligatorio:false,max:MAX_NOTA,extraer:false,pregunta:{es:'¿Quiere agregar una nota para quien contrata?',en:'Would you like to add a note for the employer?'}},
+  {clave:'nota',tipo:'texto',delModelo:false,etiqueta:{es:'Nota',en:'Note'},obligatorio:false,max:MAX_NOTA,extraer:false,pregunta:{es:'¿Quiere agregar una nota para quien contrata?',en:'Would you like to add a note for the employer?'}},
   {clave:'cv',tipo:'opcion',etiqueta:{es:'Currículum',en:'Résumé'},conSesion:true,extraer:false,opciones:(_,ctx)=>documentos(ctx,'cv'),pregunta:{es:'¿Con cuál currículum?',en:'With which résumé?'},deLaCuenta:async ctx=>{const d=await documentos(ctx,'cv');return d.length===1?d[0]!.id:null;}},
   {clave:'carta',tipo:'opcion',etiqueta:{es:'Carta de presentación',en:'Cover letter'},conSesion:true,callado:true,extraer:false,opciones:(_,ctx)=>documentos(ctx,'carta'),pregunta:{es:'¿Con cuál carta?',en:'With which letter?'}},
  ],

@@ -61,7 +61,7 @@ export const agregar_servicio=definirFlujo({
   precio,unidad(false),
   {clave:'experiencia',tipo:'numero',etiqueta:{es:'Experiencia',en:'Experience'},pregunta:{es:'¿Cuánto tiempo tiene de experiencia en eso? Por ejemplo "5 años" u "8 meses".',en:'How long have you been doing it? For example "5 years" or "8 months".'},noEntendi:{es:'Escriba los años o los meses, por ejemplo "5 años".',en:'Write the years or months, for example "5 years".'},
    deLaCuenta:async(ctx,d)=>{const n=mesesDe(de(await cuenta.ficha(ctx),d.servicio));return n?String(n):null;},leer:(t,ctx)=>/^\d{2,3}$/.test(t)&&Number(t)>60?t:meses(t,ctx,true),extraer:(t,ctx)=>meses(t,ctx,false),mostrar:(v,ctx)=>tiempo(Number(v),ctx)},
-  {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},obligatorio:false,max:DESCRIPCION_MAX,extraer:false,pregunta:{es:'¿Quiere agregar una descripción? Qué hace y qué incluye.',en:'Would you like to add a description? What you do and what it includes.'}},
+  {clave:'descripcion',tipo:'texto',delModelo:false,etiqueta:{es:'Descripción',en:'Description'},obligatorio:false,max:DESCRIPCION_MAX,extraer:false,pregunta:{es:'¿Quiere agregar una descripción? Qué hace y qué incluye.',en:'Would you like to add a description? What you do and what it includes.'}},
  ],
  confirmar:{es:'Guardar servicio',en:'Save service'},
  impide:async(_,ctx)=>soloConPerfil(ctx),

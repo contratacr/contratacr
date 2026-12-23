@@ -25,7 +25,7 @@ export default definirFlujo({
  // With an account the case goes with its name and email: the server takes them from there.
  campos:(_,ctx)=>[
   {clave:'tema',tipo:'opcion',etiqueta:{es:'Asunto',en:'Subject'},opciones:TEMA,pregunta:{es:'¿Sobre qué es?',en:'What is it about?'}},
-  {clave:'mensaje',tipo:'texto',etiqueta:{es:'Qué pasó',en:'What happened'},min:10,max:LONG_TEXT_MAX_LENGTH,extraer:false,pregunta:{es:'Cuénteme qué pasó: en qué pantalla, qué esperaba y qué salió. No escriba contraseñas ni números de tarjeta.',en:'Tell me what happened: on which screen, what you expected and what you got. Do not write passwords or card numbers.'}},
+  {clave:'mensaje',tipo:'texto',etiqueta:{es:'Qué pasó',en:'What happened'},min:10,max:LONG_TEXT_MAX_LENGTH,/* «Reportar un problema: la página no carga». */extraer:t=>/^[^:,.]{0,50}\b(?:problema|error|falla|caso|ticket|queja|soporte|problem|issue|bug|case|complaint|support)\s*[:,.]\s*(\S[\s\S]{14,})$/i.exec(t)?.[1]??null,pregunta:{es:'Cuénteme qué pasó: en qué pantalla, qué esperaba y qué salió. No escriba contraseñas ni números de tarjeta.',en:'Tell me what happened: on which screen, what you expected and what you got. Do not write passwords or card numbers.'}},
   ...(ctx.user?[]:contacto),
  ],
  parameters:{type:'object',properties:{tema:{type:'string',enum:TEMA.map(t=>t.id),description:TEMA.map(t=>`${t.id}: ${t.es}`).join('; ')},mensaje:{type:'string',description:'Qué pasó, con las palabras de la persona; texto vacío si no lo contó.'}},required:['tema','mensaje']},

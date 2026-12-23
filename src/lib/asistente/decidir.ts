@@ -3,6 +3,7 @@ import {temaFijo,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {DETALLE,PARA,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
 import {lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
@@ -17,7 +18,7 @@ export type Decision={idioma:'es'|'en'}&(
  |{via:'fija';tema:TemaFijo}
  |{via:'guiada'}
  |{via:'herramienta';tool:string;input:Record<string,string>;confianza:'alta'|'baja';plan:PlanBusqueda|null}
- |{via:'flujo';flujo:string;datos?:Record<string,string>}
+ |{via:'flujo';flujo:string;datos?:Record<string,string>;/** What to read the facts from, when it is more than this message. */texto?:string}
  |{via:'pregunta';lugar:Lugar|null;/** The need is known and only its zone is missing («plomero cerca de mí»). */que?:string}
  |{via:'modelo';grupo:'crear'|'buscar'});
 
@@ -52,7 +53,16 @@ const POSTULAR=/\b(postular\w*|aplicar|apply|application)\b/;
 /** «Le cobro 45 mil», «me interesa»: on the page of a request, an answer for that client. */
 const PROPONER=/\b((enviar|envio|mandar|mando|hacer|hago|send|make|submit) .{0,12}(propuesta|proposal|oferta|offer)|cotizar\w*|cotizo|responder\w*|respondo|me interesa|puedo hacerlo|yo lo hago|le cobro|cobraria|i can do (it|this)|im interested|i am interested|i would charge|reply to (it|this|the client))\b/;
 
-export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
+/** «Publicar una solicitud con esto»: the button under a list of results. */
+const CON_ESTO=/\b(con esto|con eso|with this|with that)\b/;
+const PAIS=/\b(todo (el )?(pais|costa rica)|cualquier (lugar|zona)|all (of )?costa rica|whole country|anywhere)\b/;
+/** The request opens with everything already told: service, zone, description and date. */
+const solicitudDe=(h:Hilo,text:string,lugar:Lugar|null)=>{
+ const zona=lugar??h.lugar,detalle=detalleDelHilo(h);
+ return {texto:[...h.textos,text].join('. '),datos:{...(h.plan.categoria?{servicio:h.plan.categoria.id}:{}),...(zona?{zona:zonaDe(zona)}:{}),...(detalle?{detalle}:{})}};
+};
+
+export function decidir(text:string,o:{/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
@@ -61,7 +71,13 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
  if(o.slug&&/\b(cotiz\w*|presupuest\w*|quote)\b/.test(t)&&!/\b(hacer|haga|hagame|make)\b/.test(t))return {idioma,via:'flujo',flujo:'pedir_cotizacion'};
  if(/\/empleos\/[a-z0-9-]*[0-9a-f]{8}/.test(o.path??'')&&POSTULAR.test(t))return {idioma,via:'flujo',flujo:'postularme'};
  if(/\/solicitudes\/[a-z0-9-]*[0-9a-f]{8}$/.test(o.path??'')&&PROPONER.test(t))return {idioma,via:'flujo',flujo:'enviar_propuesta'};
- const flujo=flujoDe(text);if(flujo)return {idioma,via:'flujo',flujo:flujo.id};
+ const antes=o.anteriores??(o.anterior?[o.anterior]:[]);
+ const flujo=flujoDe(text);
+ if(flujo?.id==='crear_solicitud'&&CON_ESTO.test(t)){
+  const hilo=hiloDe(antes,idioma);
+  return {idioma,via:'flujo',flujo:flujo.id,...(hilo?solicitudDe(hilo,text,null):antes.length?{texto:`${antes.at(-1)}. ${text}`}:{})};
+ }
+ if(flujo)return {idioma,via:'flujo',flujo:flujo.id};
  const pantalla=pantallaDe(text),suyo=flujoDePantalla(pantalla);
  if(suyo)return {idioma,via:'flujo',flujo:suyo.id};
  // A long message with the facts of the CV, the letter or the vacancy: the drafting tools work with them (and ask to confirm).
@@ -84,13 +100,25 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
   if(!CLIENTE_PIDE.test(t))return {idioma,via:'modelo',grupo:'crear'};
   const solo=planBusqueda(text,idioma,{soloServicio:true});
   // «Quiero una cotización» after «plomero en Heredia»: the request opens with that service and zone.
-  const antes=!solo.categoria&&o.anterior&&!temaFijo(o.anterior)?planBusqueda(o.anterior,idioma,{soloServicio:true}):null;
-  const plan=antes?{...antes,lugar:solo.lugar??antes.lugar}:solo;
+  const hilo=solo.categoria?null:hiloDe(antes,idioma);
+  if(hilo)return {idioma,via:'flujo',flujo:'crear_solicitud',...solicitudDe(hilo,text,solo.lugar)};
+  const plan=solo;
   return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{...(plan.categoria?{servicio:plan.categoria.id}:{}),...(plan.lugar?{zona:zonaDe(plan.lugar)}:{})}};
  }
 
  const plan=planBusqueda(text,idioma);
  if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
+ // More about the same need: the list keeps its service and its zone.
+ const hilo=plan.tool==='buscar_opciones'&&!PAIS.test(t)?hiloDe(antes,idioma):null;
+ if(hilo){
+  const detalle=(DETALLE.test(t)||PARA.test(t)&&!plan.objetivo)&&!plan.lugar,misma=!!plan.objetivo&&plan.objetivo.etiqueta.es===hilo.plan.objetivo?.etiqueta.es;
+  // «Mañana», «Heredia»: nothing else in the message.
+  const suelta=!plan.objetivo&&text.length<60&&!!(plan.lugar||plan.input.cuando||plan.input.abierto_ahora)&&!nucleo(plan.lugar?` ${t} `.replace(` ${lugarEnFrase(text)!.frase} `,' '):t,['manana','tomorrow','para','for']);
+  if(detalle||suelta||misma&&!plan.lugar&&hilo.lugar){
+   const lugar=plan.lugar??hilo.lugar,input={...hilo.plan.input,lugar:lugar?.etiqueta??'',cuando:plan.input.cuando||hilo.plan.input.cuando||'',abierto_ahora:plan.input.abierto_ahora||hilo.plan.input.abierto_ahora||''};
+   return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,input,lugar}};
+  }
+ }
  if(plan.confianza==='alta')return {idioma,via:'herramienta',tool:plan.tool,input:plan.input,confianza:'alta',plan};
  // A short answer («Heredia», «para hoy») goes with what the person asked before.
  if(o.anterior&&text.length<60&&!temaFijo(o.anterior)){
