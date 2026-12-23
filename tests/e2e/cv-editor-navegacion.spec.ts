@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "playwright/test";
 import { loginAs, isMobileProject } from "./helpers";
-import { llenarPorMiCuenta } from "./cv-por-mi-cuenta";
+import { llenarPorMiCuenta, sinDocumentosEnLaCuenta } from "./cv-por-mi-cuenta";
 
 /**
  * EL EDITOR DE CURRÍCULUM EN EL TELÉFONO (18-nov-2026).
@@ -57,6 +57,7 @@ async function borrarLosDeLaPrueba(page: Page) {
 test.describe("editor de currículum", () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(!isMobileProject(testInfo), "la flecha de la barra es del teléfono");
+    await sinDocumentosEnLaCuenta(EMAIL);
     await loginAs(page, EMAIL, PASSWORD);
   });
 
@@ -83,7 +84,11 @@ test.describe("editor de currículum", () => {
 
     // Paso a paso con «Siguiente», como «Publicar empleo» (22-dic-2026).
     const alPaso = async (id: string) => {
-      for (let i = 0; i < 8 && !(await page.getByTestId(`cv-paso-${id}`).isVisible()); i++) await page.locator("[data-pasos-siguiente]").click();
+      // Las preguntas llevan a la revisión: de ahí cada fila abre su paso y «Siguiente» devuelve a la revisión.
+      for (let i = 0; i < 8 && !(await page.getByTestId(`cv-paso-${id}`).isVisible()); i++) {
+        if (await page.getByTestId("cv-paso-revisar").isVisible()) await page.locator(`[data-resumen-editar="${id}"]`).click();
+        else await page.locator("[data-pasos-siguiente]").click();
+      }
       await expect(page.getByTestId(`cv-paso-${id}`)).toBeVisible();
     };
     await alPaso("extras");

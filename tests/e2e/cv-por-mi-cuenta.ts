@@ -1,4 +1,5 @@
 import { expect, type Page } from "playwright/test";
+import { regressionAdminClient } from "./seed";
 
 /** «Llenarlo por mi cuenta» de principio a fin, con lo que ya dice el perfil, hasta el editor en sus datos de contacto. */
 export async function llenarPorMiCuenta(page: Page) {
@@ -17,4 +18,13 @@ export async function llenarPorMiCuenta(page: Page) {
   await expect(page.getByTestId("cv-paso-revisar")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("cv-paso-revisar").locator('[data-resumen-editar="contacto"]').click();
   await expect(page.getByTestId("cv-paso-contacto")).toBeVisible();
+}
+
+/** Deja la cuenta de pruebas sin currículums ni cartas: otra prueba pudo dejar los suyos y entonces se abre la lista. */
+export async function sinDocumentosEnLaCuenta(correo: string) {
+  const admin = regressionAdminClient();
+  const { data, error } = await admin.from("profiles").select("id").eq("email", correo).single();
+  if (error) throw error;
+  const borrado = await admin.from("cv_documents").delete().eq("user_id", (data as { id: string }).id);
+  if (borrado.error) throw borrado.error;
 }

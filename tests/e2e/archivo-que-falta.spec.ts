@@ -11,7 +11,7 @@ async function abrir(page: Page, fallos: number) {
     if (url === negado && negados < fallos) { negados += 1; await ruta.fulfill({ status: 404, contentType: "text/plain", body: "" }); return; }
     await ruta.continue();
   });
-  await page.goto("/ingresar");
+  await page.goto("/login");
   return () => pedidas;
 }
 
