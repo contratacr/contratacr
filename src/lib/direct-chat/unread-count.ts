@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ConversationUnread = {
+  id?: string;
   client_id?: string | null;
   client_unread_count?: number | null;
   professional_unread_count?: number | null;
@@ -20,8 +21,14 @@ export function sumarMensajesSinLeer(conversations: readonly ConversationUnread[
  * `null` si no se pudo saber: el navegador lo pregunta entonces como siempre.
  */
 export async function contarMensajesDirectosSinLeer(db: SupabaseClient, userId: string): Promise<number | null> {
+  const filas = await conversacionesSinLeer(db, userId);
+  return filas && sumarMensajesSinLeer(filas, userId);
+}
+
+/** Lo mismo, con las conversaciones que tienen algo sin leer. */
+export async function conversacionesSinLeer(db: SupabaseClient, userId: string): Promise<ConversationUnread[] | null> {
   const { data, error } = await db.from("direct_conversations")
-    .select("client_id, client_unread_count, professional_unread_count")
+    .select("id, client_id, client_unread_count, professional_unread_count")
     .or(`client_id.eq.${userId},professional_profile_id.eq.${userId}`)
     .neq("status", "blocked")
     .or(`and(client_id.eq.${userId},client_archived_at.is.null),and(professional_profile_id.eq.${userId},professional_archived_at.is.null)`)
@@ -30,5 +37,5 @@ export async function contarMensajesDirectosSinLeer(db: SupabaseClient, userId: 
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) return null;
-  return sumarMensajesSinLeer((data ?? []) as ConversationUnread[], userId);
+  return ((data ?? []) as ConversationUnread[]).filter((c) => sumarMensajesSinLeer([c], userId) > 0);
 }

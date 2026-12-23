@@ -26,6 +26,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials, cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useNotLongHidden } from "@/hooks/use-not-long-hidden";
 import { isNativeAppRuntime, useNativeApp } from "@/hooks/use-native-app";
 import { useDashboardCacheSnapshot } from "@/hooks/use-cached-resource";
 import { getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
@@ -279,6 +280,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const canalAbierto = useNotLongHidden();
   const nativeApp = useNativeApp();
   const userId = user?.id ?? null;
   const initialPendingDraft = useMemo(() => buildPendingDraft(searchParams, user?.id, isEn), [isEn, searchParams, user?.id]);
@@ -982,7 +984,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     });
   }, []);
   useEffect(() => {
-    if (!user) return;
+    // Dos minutos con la pestaña oculta: el canal se cierra; al volver se abre y al unirse vuelve a pedir la lista y el hilo.
+    if (!user || !canalAbierto) return;
     const supabase = createClient();
     // Los avisos en vivo llegan de a ráfagas: al enviar un mensaje caen un
     // INSERT y un UPDATE casi juntos, y cada uno recargaba la lista entera
@@ -1073,7 +1076,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (pendiente) window.clearTimeout(pendiente);
       void supabase.removeChannel(channel);
     };
-  }, [activeId, loadConversations, loadThread, user]);
+  }, [activeId, canalAbierto, loadConversations, loadThread, user]);
 
   // Desbloquear devuelve la conversación a la bandeja y deja que las dos partes
   // se escriban otra vez. El REPORTE no se retira: que dos personas vuelvan a

@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { prepararTiempoReal } from "@/lib/supabase/realtime-auth";
+import { LIVE_FRESH_MS, POLL_FRESH_MS, sharedChannel } from "@/lib/supabase/shared-channel";
 
 export type Aviso = {
   id: string;
@@ -19,12 +19,9 @@ export type Aviso = {
  * La campana se dibuja dos veces —la del escritorio y la del teléfono viven en
  * la misma barra— y cada copia abría su propio canal de tiempo real y repetía
  * la consulta en cada evento: dos canales y cuatro lecturas por cada aviso.
- * Aquí viven ambas cosas una sola vez y las campanas se cuelgan; la última en
- * irse cierra el canal.
+ * Aquí viven ambas cosas una sola vez y las campanas se cuelgan.
  *
- * Presupuesto de disco (2026-11-30, docs/infra/supabase-io-budget.md 2.7): el canal solo está abierto mientras la
- * pestaña se ve. Al ocultarse se cierra; al volver se abre de nuevo y avisa «resync» para que cada campana vuelva a
- * pedir sus avisos una vez (lo que llegó mientras tanto no se pierde).
+ * El canal solo está abierto con la pestaña en uso (shared-channel.ts); al volver avisa «resync».
  */
 
 type Cambio =
@@ -33,65 +30,40 @@ type Cambio =
   | { tipo: "delete"; id: string }
   | { tipo: "resync" };
 
-type Suscripcion = {
-  oyentes: Set<(cambio: Cambio) => void>;
-  cerrar: () => void;
-};
-
-const suscripciones = new Map<string, Suscripcion>();
 const enVuelo = new Map<string, Promise<Aviso[] | null>>();
 
-export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) => void) {
-  let suscripcion = suscripciones.get(userId);
-  if (!suscripcion) {
-    const oyentes = new Set<(cambio: Cambio) => void>();
-    const supabase = createClient();
-    const avisar = (cambio: Cambio) => { for (const oyente of oyentes) oyente(cambio); };
-    let canal: ReturnType<typeof supabase.channel> | null = null;
-    let abriendo = false;
-    const abrir = () => {
-      if (canal || abriendo) return;
-      abriendo = true;
-      void prepararTiempoReal(supabase, userId).then((listo) => {
-        abriendo = false;
-        if (!listo || canal || !visible() || suscripciones.get(userId) !== suscripcion) return;
-        canal = crearCanal();
-      });
-    };
-    const crearCanal = () => supabase
-        .channel(`notifications-${userId}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-          (payload) => avisar({ tipo: "insert", aviso: payload.new as Aviso }))
-        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-          (payload) => avisar({ tipo: "update", aviso: payload.new as Aviso }))
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-          (payload) => avisar({ tipo: "delete", id: (payload.old as { id: string }).id }))
-        .subscribe();
-    const cerrarCanal = () => { if (canal) { void supabase.removeChannel(canal); canal = null; } };
-    const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
-    const alCambiarVisibilidad = () => {
-      if (!visible()) { cerrarCanal(); return; }
-      if (!canal) { abrir(); avisar({ tipo: "resync" }); }
-    };
-    if (visible()) abrir();
-    if (typeof document !== "undefined") document.addEventListener("visibilitychange", alCambiarVisibilidad);
-    suscripcion = { oyentes, cerrar: () => {
-      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", alCambiarVisibilidad);
-      cerrarCanal();
-    } };
-    suscripciones.set(userId, suscripcion);
-  }
-  suscripcion.oyentes.add(alCambiar);
-  return () => {
-    const actual = suscripciones.get(userId);
-    if (!actual) return;
-    actual.oyentes.delete(alCambiar);
-    if (actual.oyentes.size === 0) {
-      actual.cerrar();
-      suscripciones.delete(userId);
-    }
-  };
+const canal = sharedChannel<Cambio>({
+  topic: (userId) => `notifications-${userId}`,
+  reopened: { tipo: "resync" },
+  listen: (channel, userId, avisar) => channel
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+      (payload) => { avisar({ tipo: "insert", aviso: payload.new as Aviso }); anunciarCambioDeAvisos(); })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+      (payload) => { avisar({ tipo: "update", aviso: payload.new as Aviso }); anunciarCambioDeAvisos(); })
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+      (payload) => { avisar({ tipo: "delete", id: (payload.old as { id: string }).id }); anunciarCambioDeAvisos(); }),
+});
+
+let anuncio: ReturnType<typeof setTimeout> | null = null;
+/**
+ * «Algo cambió» para toda la pantalla (contadores, listas, panel). Marcar veinte como leídas trae veinte cambios seguidos,
+ * y cada campana avisaba por cada uno: aquí se juntan y se avisa una vez.
+ */
+export function anunciarCambioDeAvisos() {
+  if (anuncio) clearTimeout(anuncio);
+  anuncio = setTimeout(() => { anuncio = null; window.dispatchEvent(new CustomEvent("notificationsChanged")); }, 250);
 }
+
+/** Cada cambio llega a `alCambiar` y, junto con los demás, como «notificationsChanged»: con eso basta para volver a pedir. */
+export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) => void = () => {}) {
+  return canal.subscribe(userId, (cambio) => {
+    alCambiar(cambio);
+    if (cambio.tipo === "resync") anunciarCambioDeAvisos();
+  });
+}
+
+/** Cuánto vale lo ya pedido: con el canal abierto los cambios llegan solos. */
+export const frescuraDeAvisos = (userId: string | null | undefined) => (userId && canal.live(userId) ? LIVE_FRESH_MS : POLL_FRESH_MS);
 
 /**
  * Una consulta hecha antes de que el SDK lea la sesión de las cookies sale como anónima y, con RLS, devuelve una

@@ -115,9 +115,9 @@ export function NotificationCenter(){
 /** Header bell of the Pro space: unread count (polled every 60 s and on focus); opens Avisos. */
 export function NotificationBell(){
  const en=useLocale()==='en',[unread,setUnread]=useState<number|null>(null);
- useEffect(()=>{let alive=true;const load=()=>fetch('/api/pro/notifications?view=count',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(body=>{if(alive&&body&&typeof body.unread==='number')setUnread(body.unread);}).catch(()=>{});
-  void load();const timer=setInterval(load,60000);window.addEventListener('focus',load);window.addEventListener(PRO_NOTIFICATIONS_CHANGED,load);
-  return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',load);window.removeEventListener(PRO_NOTIFICATIONS_CHANGED,load);};},[]);
+ useEffect(()=>{let alive=true;const load=()=>document.visibilityState==='hidden'?undefined:fetch('/api/pro/notifications?view=count',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(body=>{if(alive&&body&&typeof body.unread==='number')setUnread(body.unread);}).catch(()=>{});
+  void load();const timer=setInterval(load,60000);window.addEventListener('focus',load);document.addEventListener('visibilitychange',load);window.addEventListener(PRO_NOTIFICATIONS_CHANGED,load);
+  return()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',load);document.removeEventListener('visibilitychange',load);window.removeEventListener(PRO_NOTIFICATIONS_CHANGED,load);};},[]);
  const label=en?(unread?`Notifications, ${unread} unread`:'Notifications'):(unread?`Avisos, ${unread} sin leer`:'Avisos');
  return <button type="button" data-pro-notification-bell aria-label={label} onClick={()=>navigatePro('pro_notifications')} className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f3f8fb]"><Bell className="h-5 w-5"/>{!!unread&&<span data-pro-notification-count className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-[#e5484d] px-1.5 text-center text-xs font-bold leading-5 text-white">{unread>99?'99+':unread}</span>}</button>;
 }
