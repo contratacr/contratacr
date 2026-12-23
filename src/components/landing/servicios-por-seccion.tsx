@@ -1,5 +1,6 @@
 "use client";
 
+import { moverCarril, posicionDeCarril } from "@/lib/mover-carril";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HeroTile } from "@/components/directory/biz-ui";
@@ -78,7 +79,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
     <div>
       <div data-b3 style={{ ["--b3" as string]: 1 }} className="relative lg:flex lg:items-center lg:gap-2">
       {(hayAntes || hayMas) && (
-        <FlechaFila lado="izq" visible={hayAntes} label={masSecciones} onClick={() => fila.current?.scrollBy({ left: -fila.current.clientWidth * 0.7, behavior: "smooth" })} />
+        <FlechaFila lado="izq" visible={hayAntes} label={masSecciones} onClick={() => { const f = fila.current; if (f) moverCarril(f, posicionDeCarril(f) - f.clientWidth * 0.7); }} />
       )}
       <div
         ref={fila}
@@ -118,7 +119,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
         })}
       </div>
       {(hayAntes || hayMas) && (
-        <FlechaFila lado="der" visible={hayMas} label={masSecciones} onClick={() => fila.current?.scrollBy({ left: fila.current.clientWidth * 0.7, behavior: "smooth" })} />
+        <FlechaFila lado="der" visible={hayMas} label={masSecciones} onClick={() => { const f = fila.current; if (f) moverCarril(f, posicionDeCarril(f) + f.clientWidth * 0.7); }} />
       )}
       </div>
 

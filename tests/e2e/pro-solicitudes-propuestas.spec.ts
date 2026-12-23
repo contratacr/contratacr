@@ -73,7 +73,7 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await expectInstantLoad(page, `/publicar-solicitud?categoria=${CATEGORY}&provincia=al`);
   // 2026-12-11: publicar es por pasos (testing-notes «Solicitudes: textos, orden y publicar por pasos»): una pantalla
   // por paso — servicio, cada pregunta del servicio, ¿Dónde?, Detalles, Revisar y publicar. Plomería tiene 3 preguntas,
-  // así que son 7 pasos. Tocar una opción la responde y avanza sola.
+  // así que son 7 pasos. Tocar una opción solo la marca; se avanza con «Siguiente».
   const steps = page.locator("[data-publicar-pasos]");
   const next = page.locator("[data-publicar-siguiente]");
   const question = page.locator("[data-guided-question]");
@@ -94,6 +94,11 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await expect(next).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await question.locator('[data-guided-option="leak"]').click();
+  // La opción queda marcada y la pantalla no cambia sola.
+  await expect(next).toBeEnabled();
+  await page.waitForTimeout(500);
+  await expect(question).toHaveAttribute("data-guided-question", "issue");
+  await next.click();
   await expect(question).toHaveAttribute("data-guided-question", "area");
   // «Atrás» vuelve a la pregunta con la respuesta marcada; «Siguiente» queda activo.
   await page.locator("[data-publicar-atras]").click();
@@ -103,8 +108,10 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   await next.click();
   await expect(question).toHaveAttribute("data-guided-question", "area");
   await question.locator('[data-guided-option="bathroom"]').click();
+  await next.click();
   await expect(question).toHaveAttribute("data-guided-question", "when");
   await question.locator('[data-guided-option="this_week"]').click();
+  await next.click();
   // Paso 5: ¿Dónde? (opcional; la provincia viene del enlace).
   await expect(steps).toHaveAttribute("data-publicar-paso", "5");
   await expect(question).toHaveCount(0);

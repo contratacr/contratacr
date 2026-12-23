@@ -517,12 +517,17 @@ function guardarDocumentos(uid: string, lista: Documento[]) {
 }
 
 type EstadoNube = "cargando" | "guardando" | "guardado" | "local" | "error";
-/** «Guardado en tu cuenta», «Guardando…» o que quedó solo en este dispositivo. */
-function EstadoGuardado({ estado, en, className }: { estado: EstadoNube; en: boolean; className?: string }) {
-  if (estado === "cargando") return <p className={cn("min-h-5 text-xs text-transparent", className)} aria-hidden>.</p>;
+/** Los cambios se guardan solos. En la lista solo se avisa si algo quedó sin subir; en el editor, además, «Guardando…» y
+    «Guardado» desde el primer cambio: sin haber tocado nada, el aviso no decía para qué era (2026-12-22). */
+function EstadoGuardado({ estado, en, className, enLista = false }: { estado: EstadoNube; en: boolean; className?: string; enLista?: boolean }) {
+  const [huboCambios, setHuboCambios] = useState(false);
+  if (estado === "guardando" && !huboCambios) setHuboCambios(true);
+  const problema = estado === "local" || estado === "error";
+  if (enLista && !problema) return null;
+  if (estado === "cargando" || (estado === "guardado" && !huboCambios)) return <p className={cn("min-h-5 text-xs text-transparent", className)} aria-hidden>.</p>;
   const texto = {
     guardando: en ? "Saving…" : "Guardando…",
-    guardado: en ? "Saved to your account" : "Guardado en su cuenta",
+    guardado: en ? "Saved" : "Guardado",
     local: en ? "Saved on this device only" : "Guardado solo en este dispositivo",
     error: en ? "No connection: saved on this device, it will upload later" : "Sin conexión: se guarda en este dispositivo y se sube después",
   }[estado];
@@ -888,7 +893,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
         <div className="min-w-0">
           <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}</h2>
           <p className="text-[13px] leading-5 text-[#667085]">{en ? "One per job type, if you like." : "Puede tener uno para cada tipo de puesto."}</p>
-          <EstadoGuardado estado={nube} en={en} className="mt-1" />
+          <EstadoGuardado estado={nube} en={en} enLista className="mt-1" />
         </div>
         <button type="button" disabled={lleno} onClick={crear} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-nuevo">
           <Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo currículum") : (en ? "New letter" : "Nueva carta")}

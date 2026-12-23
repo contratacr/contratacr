@@ -680,11 +680,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                 selected={offerType}
                 options={Object.keys(OFFER_TYPES).map((value) => ({ id: value, label: offerTypeLabel(value as keyof typeof OFFER_TYPES, locale) }))}
                 onSelect={(id) => {
-                  // Tocar una opción es responder: se ve marcada y pasa sola. Solo desde este paso: un segundo toque
-                  // rápido no se salta el siguiente.
                   setOfferType(id);
                   setConCambios(true);
-                  window.setTimeout(() => setPaso((p) => (p === 2 ? 3 : p)), 180);
                 }}
               />
             ) : (
