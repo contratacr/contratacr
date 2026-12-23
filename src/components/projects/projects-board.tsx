@@ -109,12 +109,6 @@ const COPY = {
     todosLosServicios: "Todos los servicios",
     zona: "Zona",
     nuevas: "Nuevas",
-    comoFunciona: "Cómo funciona",
-    pasos: [
-      "Cuente qué necesita en unos pocos pasos.",
-      "Los profesionales de su zona le responden.",
-      "Usted compara y elige con quién trabajar.",
-    ],
   },
   en: {
     titulo: "Requests",
@@ -164,12 +158,6 @@ const COPY = {
     todosLosServicios: "All services",
     zona: "Area",
     nuevas: "New",
-    comoFunciona: "How it works",
-    pasos: [
-      "Tell us what you need in a few steps.",
-      "Professionals in your area reply.",
-      "You compare and choose who to work with.",
-    ],
   },
 } as const;
 
@@ -681,20 +669,6 @@ export function ProjectsBoard({
       }}
     />
   );
-  // Al final de la lista, solo para quien nunca publicó: cómo funciona, en tres renglones.
-  const comoFunciona = detalle || misProyectos.length > 0 ? null : (
-    <div data-solicitudes-como-funciona className="px-4 pb-10 pt-6 lg:hidden">
-      <h2 className="text-base font-extrabold text-[#162543]">{copy.comoFunciona}</h2>
-      <ol className="mt-3 space-y-2.5">
-        {copy.pasos.map((paso, i) => (
-          <li key={paso} className="flex items-start gap-3 text-sm leading-6 text-[#43536b]">
-            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#eaf7fc] text-xs font-extrabold text-[#007fae]">{i + 1}</span>
-            <span className="min-w-0 break-words">{paso}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 
   return (
     // El MISMO lienzo que Empleos y Promociones. Proyectos se quedaba con el
@@ -918,7 +892,6 @@ export function ProjectsBoard({
                     <MarketplaceFeedFeedback feed={feed}/>
                   </div>
                 )}
-                {comoFunciona}
               </section>
               {ficha && (
                 <section className={cn(
