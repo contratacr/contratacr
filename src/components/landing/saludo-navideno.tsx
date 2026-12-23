@@ -9,6 +9,9 @@ import { hayAlguienEnTurno, alCambiarElTurno } from "@/lib/turno-en-pantalla";
 const DESDE = Date.UTC(2026, 11, 24, 6), HASTA = Date.UTC(2026, 11, 26, 6);
 const VISTO = "ccr:saludo-navidad-2026";
 
+/** El menú cerrado también está en la página, escondido. */
+const seVe = (el: Element) => (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? el.getClientRects().length > 0) && !el.closest("[inert],[aria-hidden=true]");
+
 /**
  * SALUDO DE NAVIDAD (dueño, 2026-12-23): una tarjeta pequeña en la portada, una sola vez por persona. No tapa la página ni pide
  * nada. Espera a que la portada esté quieta y cede el lugar a la bienvenida de la app, las cookies y los demás avisos.
@@ -21,7 +24,7 @@ export function SaludoNavideno() {
     const ahora = Date.now();
     if (ahora < DESDE || ahora >= HASTA) return;
     try { if (localStorage.getItem(VISTO)) return; } catch { return; }
-    const ocupada = () => document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || !!document.querySelector('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio');
+    const ocupada = () => document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || [...document.querySelectorAll('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio')].some(seVe);
     const id = window.setInterval(() => {
       if (ocupada()) return;
       window.clearInterval(id);

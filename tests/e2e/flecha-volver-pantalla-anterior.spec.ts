@@ -138,7 +138,7 @@ test.describe('la flecha de arriba vuelve a la pantalla anterior', () => {
     test.setTimeout(180_000);
     await nativa(page, baseURL!);
     const html = await (await page.request.get('/profesionales/electricidad')).text();
-    const perfil = html.match(/href="(\/profesionales\/[a-z0-9-]+-[a-z0-9]{8})["?]/)?.[1];
+    const perfil = html.match(/href="(\/profesionales\/[a-z0-9-]+-[a-z0-9]{8,12})["?]/)?.[1];
     test.skip(!perfil, 'Sin profesionales en este ambiente.');
     const salir = page.locator('[data-quick-nav-back]').filter({ visible: true }).first();
 
