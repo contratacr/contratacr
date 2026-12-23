@@ -1185,7 +1185,7 @@
      "en": "Monthly accounting for a business",
      "unit": "mes",
      "currency": "CRC",
-     "count": 3,
+     "count": 5,
      "sources": [
       {
        "name": "Montealegre Servicios Contables",
@@ -1210,6 +1210,27 @@
        "readOn": "2026-12-23"
       },
       {
+       "name": "S&B Asociados, plan empresarial",
+       "url": "https://sybasociados-cr.com/",
+       "type": "negocio",
+       "low": 98000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "FacturaSimple, guía para negocios",
+       "url": "https://facturasimple.com/cr/blog/cr-contador-cpa-costa-rica-cuanto-cuesta-cuando-necesitar-rol-empresa",
+       "type": "guia",
+       "low": 80000,
+       "high": 400000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-03-29",
+       "readOn": "2026-12-23"
+      },
+      {
        "name": "Rappi, guía para negocios",
        "url": "https://merchants.rappi.com/es-cr/cuanto-cuesta-negocio-formal-costa-rica",
        "type": "guia",
@@ -1221,7 +1242,10 @@
        "readOn": "2026-12-23"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 45000,
+     "typical": 98000,
+     "high": 240000
     }
    ],
    "official": [
@@ -1247,7 +1271,7 @@
      "en": "Setting up a company, total cost",
      "unit": "tramite",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
       {
        "name": "CR Trámites",
@@ -1258,6 +1282,17 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-08",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "GoPuntoLegal",
+       "url": "https://gopuntolegal.com/cuanto-cuesta-crear-sa-o-srl-costa-rica-2026/",
+       "type": "negocio",
+       "low": 200000,
+       "high": 450000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-07-17",
        "readOn": "2026-12-23"
       },
       {
@@ -1293,7 +1328,10 @@
        "readOn": "2026-12-23"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 325000,
+     "typical": 345000,
+     "high": 397000
     }
    ],
    "official": [
@@ -1419,6 +1457,608 @@
      "validFrom": "2019-02-01"
     }
    ]
+  },
+  {
+   "service": "psicologia",
+   "jobs": [
+    {
+     "id": "psico-sesion",
+     "es": "Sesión individual de psicología",
+     "en": "Individual psychology session",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Psicolegal, sesión virtual",
+       "url": "https://psicolegalcr.com/tele-psicologia/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2024-04-13",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Psicoplenitud",
+       "url": "https://www.psicoplenitud.net/psicologos-en-san-jose-costa-rica-psicoplenitud/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-09-18",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Clínica Casa Bienestar",
+       "url": "https://www.clinicacasabienestar.com/psicologos-en-san-jose/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-11-26",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Psicología Hoy, promedio de San José",
+       "url": "https://www.psicologiahoy.com/cr/guia-terapia/cuanto-cuesta-terapia",
+       "type": "guia",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-09-28",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Thompson Psicología",
+       "url": "https://thompsonpsicologia.com/terapia-individual/",
+       "type": "negocio",
+       "low": 38000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": "2026-09-22",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 30000,
+     "typical": 35000,
+     "high": 35000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "nutricion",
+   "jobs": [
+    {
+     "id": "nutri-primera",
+     "es": "Primera consulta con un nutricionista",
+     "en": "First visit with a nutritionist",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "2Fitness Center",
+       "url": "https://www.2fitnesscenter.com/",
+       "type": "negocio",
+       "low": 29000,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "PJS Salud Integral",
+       "url": "https://pjssaludintegral.com/consultas-nutricionales-1",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Monitor Nutricional, directorio",
+       "url": "https://www.monitornutricional.com/nutriologo/nutricionista-en-heredia-costa-rica/",
+       "type": "anuncio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": "2026-05-29",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Nayi Nutrición",
+       "url": "https://nayinutricion.com/consulta-nutricional-presencial/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "maquillaje",
+   "jobs": [
+    {
+     "id": "maquillaje-social",
+     "es": "Maquillaje para un evento, sin peinado",
+     "en": "Makeup for an event, hairstyle not included",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 8,
+     "sources": [
+      {
+       "name": "Glow Studio",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
+       "type": "negocio",
+       "low": 13000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Krla Salon",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 20000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Olaizza's Studio Salon",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Chic Beauty",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Almivar Beauty Center",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica/p-2",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Juvens Salón, maquillaje básico",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 28250,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Dushi Salón",
+       "url": "https://dushisaloncr.com/servicios/maquillaje-y-peinado",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Rivalbo",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 20000,
+     "typical": 25000,
+     "high": 28500
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "desarrollo_web",
+   "jobs": [
+    {
+     "id": "web-informativa",
+     "es": "Página web informativa de varias secciones",
+     "en": "Informational website with several sections",
+     "unit": "trabajo",
+     "currency": "USD",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Avendaño Design, hasta 5 páginas",
+       "url": "https://avendanodesign.com/agencia/precios-diseno-web-apps-y-seo-en-costa-rica/",
+       "type": "negocio",
+       "low": 399,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-03",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Indexa Web",
+       "url": "https://indexaweb.com/guias/cuanto-cuesta-una-pagina-web-en-costa-rica/",
+       "type": "negocio",
+       "low": 400,
+       "high": 900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-15",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Fénix Estudio, 5 páginas",
+       "url": "https://fenixestudio.com/cuanto-cuesta-una-pagina-web-en-costa-rica/",
+       "type": "negocio",
+       "low": 500,
+       "high": 1000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-08-31",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "AraWeb CR",
+       "url": "https://arawebcr.com/cuanto-cuesta-una-pagina-web-en-costa-rica-precios-y-factores-a-considerar/",
+       "type": "negocio",
+       "low": 700,
+       "high": 1000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-06-05",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Crovana, según Luminon Studios",
+       "url": "https://luminonstudios.com/blog/cuanto-cuesta-pagina-web-costa-rica/",
+       "type": "negocio",
+       "low": 1200,
+       "high": 2500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-10-14",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 650,
+     "typical": 750,
+     "high": 850
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "peluqueria",
+   "jobs": [
+    {
+     "id": "corte-hombre",
+     "es": "Corte de cabello de hombre",
+     "en": "Men's haircut",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Visionary Studio",
+       "url": "https://www.visionarystudiobarbershop.com/",
+       "type": "negocio",
+       "low": 4000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Barber Club CR",
+       "url": "https://barberclubcr.com/",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Krla Salon",
+       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
+       "type": "negocio",
+       "low": 5000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Maynor Barber Studio",
+       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Karlita HairStyles",
+       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Dream Home",
+       "url": "https://dhbarberiacr.com/",
+       "type": "negocio",
+       "low": 7500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Hibiscus Barbería & Salón",
+       "url": "https://www.fresha.com/lp/en/bt/barbers/in/costa-rica",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 5000,
+     "typical": 7000,
+     "high": 7300
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "cuido_mascotas",
+   "jobs": [
+    {
+     "id": "hotel-perro",
+     "es": "Hotel para un perro pequeño, temporada regular",
+     "en": "Boarding for a small dog, regular season",
+     "unit": "noche",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Hotel Hábitat Natural, según El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/desde-8000-hasta-52000-la-noche-vea-los-precios-de/OJH5YTTM5VCYHKSFBBX26ZRZTE/story/",
+       "type": "prensa",
+       "low": 8000,
+       "tax": "mas_iva",
+       "zone": "Cartago",
+       "published": "2025-12-02",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Perrutribu, según El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/desde-8000-hasta-52000-la-noche-vea-los-precios-de/OJH5YTTM5VCYHKSFBBX26ZRZTE/story/",
+       "type": "prensa",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2025-12-02",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Best For Pets",
+       "url": "https://www.bestforpetscr.com/hospedaje",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Perro Tico, según El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/desde-8000-hasta-52000-la-noche-vea-los-precios-de/OJH5YTTM5VCYHKSFBBX26ZRZTE/story/",
+       "type": "prensa",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-12-02",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Hotel Roof, según El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/desde-8000-hasta-52000-la-noche-vea-los-precios-de/OJH5YTTM5VCYHKSFBBX26ZRZTE/story/",
+       "type": "prensa",
+       "low": 16000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2025-12-02",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Ruffinn",
+       "url": "https://ruffinnhotel.com/",
+       "type": "negocio",
+       "low": 18000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Dogmático Boutique Hotel & Spa, según El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/desde-8000-hasta-52000-la-noche-vea-los-precios-de/OJH5YTTM5VCYHKSFBBX26ZRZTE/story/",
+       "type": "prensa",
+       "low": 18100,
+       "tax": "mas_iva",
+       "zone": "Santa Ana",
+       "published": "2025-12-02",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 10000,
+     "typical": 15000,
+     "high": 17000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "veterinaria",
+   "jobs": [
+    {
+     "id": "consulta-vet",
+     "es": "Consulta general de un perro o gato",
+     "en": "General visit for a dog or cat",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "PetsApp, guía de precios",
+       "url": "https://petsapp.uno/blog/cuanto-cuesta-veterinario-costa-rica",
+       "type": "guia",
+       "low": 15000,
+       "high": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-08-12",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "El Financiero",
+       "url": "https://www.elfinancierocr.com/estilo-de-vida/cuanto-cuesta-tener-un-perro-en-costa-rica-este-es/6F6Z3OWCYFA3JOEHQWJKOTZLNM/story/",
+       "type": "prensa",
+       "low": 20000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-10-18",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "topografia",
+   "jobs": [
+    {
+     "id": "topo-lote",
+     "es": "Levantamiento de un lote o terreno pequeño",
+     "en": "Survey of a small lot",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Topógrafos Costa Rica",
+       "url": "https://topografoscostarica.com/",
+       "type": "negocio",
+       "low": 50000,
+       "high": 300000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Consultécnicos, lote de 200 a 500 m²",
+       "url": "https://www.consultecnicosms.com/post/cuanto-cobra-un-topografo-en-costa-rica",
+       "type": "negocio",
+       "low": 112000,
+       "high": 330000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-10-20",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "traduccion",
+   "jobs": [
+    {
+     "id": "traduccion-pagina",
+     "es": "Traducción oficial de una página",
+     "en": "Official translation of one page",
+     "unit": "unidad",
+     "currency": "USD",
+     "count": 2,
+     "sources": [
+      {
+       "name": "TecPlus",
+       "url": "https://tecpluscr.wixsite.com/traducciones/preguntas-frecuentes",
+       "type": "negocio",
+       "low": 20,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "FMP, hasta 430 palabras",
+       "url": "https://www.fmp.cr/tarifas.html",
+       "type": "negocio",
+       "low": 30,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
   }
  ]
 }
