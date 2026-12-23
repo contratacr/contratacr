@@ -18,7 +18,7 @@ const has=(p:string,terms:readonly string[])=>terms.some(term=>p.includes(` ${te
 // ------------------------------------------------------------------ servicio → categoría del catálogo
 /** Palabras que solo rodean la necesidad («ocupo un», «diay mae», «en Heredia»). */
 const RELLENO=new Set(('ocupo ocupamos necesito necesitamos busco buscamos buscando quiero queria quisiera ando ocuparia hay alguien algun alguna alguno quien que me se le lo la las los el un una unos unas de del para por con en a al y o mi mis su sus nos '
- +'diay mae mop pura vida porfa por favor favor urgente hoy mañana manana ahora ya rapido toque un toque donde cerca zona sector barato barata bueno buena buenos buenas recomienden recomiendan recomendacion '
+ +'si claro dale yes ok okay ahorita diay mae mop pura vida porfa por favor favor urgente hoy mañana manana ahora ya rapido toque un toque donde cerca zona sector barato barata bueno buena buenos buenas recomienden recomiendan recomendacion '
  +'conocen conoce saben sabe alguien conozca algo tipo como mas muy es son esta estan tengo tiene tienen hacer haga hagan arreglar arregle arreglen reparar repare revisar revise instalar instale cambiar cambie '
  +'servicio servicios profesional profesionales negocio negocios lugar lugares sitio persona gente señor senor señora senora muchacho muchacha joven ver mostrar muestre muestreme deme dame '
  +'ayuda ayudeme ayudarme atiende atienden atienda disponible disponibles urgencia emergencia cotizacion cotizaciones available quote quotes urgency emergency abierto abierta abiertos abiertas mejor mejores bonito bonita tuanis casa comprar compro venden vende conseguir consigo puedo '
@@ -49,7 +49,7 @@ const nombreCanton=(id:string)=>CANTONES.find(c=>c.id===id)?.label??null;
 const APODOS:Record<string,string>={chepe:'San José','chepe centro':'San José',josefino:'San José',pz:'Pérez Zeledón','perez':'Pérez Zeledón','san isidro del general':'Pérez Zeledón',
  'ciudad quesada':'San Carlos',quesada:'San Carlos','la fortuna':'San Carlos',guanacastle:'Guanacaste','heredia centro':'Heredia','alajuela centro':'Alajuela','cartago centro':'Cartago',
  'limon centro':'Limón','puerto limon':'Limón','puntarenas centro':'Puntarenas','san jose centro':'San José','el puerto':'Puntarenas',coronado:'Vásquez de Coronado',
- goico:'Goicoechea',desampa:'Desamparados',guada:'Goicoechea',escazu:'Escazú',tama:'Santa Cruz','manuel antonio':'Quepos','puerto viejo':'Talamanca',fortuna:'San Carlos',arenal:'San Carlos',
+ goico:'Goicoechea',curri:'Curridabat','el coco':'Carrillo','playas del coco':'Carrillo','playa del coco':'Carrillo','coco beach':'Carrillo',desampa:'Desamparados',guada:'Goicoechea',escazu:'Escazú',tama:'Santa Cruz','manuel antonio':'Quepos','puerto viejo':'Talamanca',fortuna:'San Carlos',arenal:'San Carlos',
  'zona sur':'Puntarenas','zona norte':'Alajuela',caribe:'Limón'};
 /** Apodos que nombran el CANTÓN central (no la provincia). */
 const CENTRO=/^(.+) centro$|^centro de (.+)$/;
@@ -125,12 +125,17 @@ export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
   const start=['de','del','to'].includes(words[i+1]??'')?i+2:i+1;
   const hit=tryNgrams(start,Math.min(words.length,start+4),false,true);if(hit)return hit;
  }
- return tryNgrams(0,words.length,true,false);
+ const admin=tryNgrams(0,words.length,true,false);if(admin)return admin;
+ // «We just moved to Playas del Coco»: a town of two words or more after these; one alone is also a common word.
+ for(let i=0;i<words.length-2;i++)if(['to','from','de','desde','hasta','hacia','a'].includes(words[i]!))for(let n=Math.min(4,words.length-i-1);n>=2;n--){
+  const frase=words.slice(i+1,i+1+n).join(' '),s=porApodo(frase)??exacto(frase,false);if(s)return {lugar:aLugar(s),frase};
+ }
+ return null;
 }
 
 // ------------------------------------------------------------------ qué herramienta
 export type HerramientaBuscar='buscar_opciones'|'buscar_empleos'|'buscar_solicitudes'|'buscar_promociones';
-const EMPLEO=['trabajo de','trabajo como','trabajo en','trabajo para mi','busco trabajo','ocupo trabajo','necesito trabajo','quiero trabajar','empleo','empleos','vacante','vacantes','puesto de','plaza de','plazas de','contratan','contratando','brete','chamba','oferta de empleo','ofertas de empleo','oferta de trabajo','ofertas de trabajo','medio tiempo','tiempo completo','teletrabajo','trabajo remoto','trabajos remotos','pasantia','chances','chance de','jobs','job openings','remote job','part time job','full time job','job as','work as','hiring','vacancies','internship'];
+const EMPLEO=['looking for a job','looking for work','need a job','find a job','trabajo de','trabajo como','trabajo en','trabajo para mi','busco trabajo','ocupo trabajo','necesito trabajo','quiero trabajar','empleo','empleos','vacante','vacantes','puesto de','plaza de','plazas de','contratan','contratando','brete','chamba','oferta de empleo','ofertas de empleo','oferta de trabajo','ofertas de trabajo','medio tiempo','tiempo completo','teletrabajo','trabajo remoto','trabajos remotos','pasantia','chances','chance de','jobs','job openings','remote job','part time job','full time job','job as','work as','hiring','vacancies','internship'];
 const SOLICITUD=['solicitudes','solicitud de','clientes que','clientes para','busco clientes','conseguir clientes','gente que ocupa','gente que necesita','personas que necesitan','quien ocupa','quien necesita','trabajos para hacer','trabajos publicados','proyectos publicados','trabajos de clientes','requests','find clients','new clients','people who need'];
 const PROMO=['promo','promos','promocion','promociones','descuento','descuentos','oferta','ofertas','rebaja','rebajas','2x1','ganga','gangas','especial del dia','promotion','promotions','deal','deals','discount','discounts','offers','specials'];
 /** Modalidad, tipo y experiencia de un empleo, en las llaves que lee /empleos (workplace, employment, experience). */
@@ -168,7 +173,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const cuando=has(p,['ahora','ahorita','ya mismo','en este momento','right now','now'])?'ahora':has(p,['hoy','today'])?'hoy':has(p,['mañana','manana','tomorrow'])?'mañana':'';
  if(!o.soloServicio&&has(p,EMPLEO)){
   const f=filtrosDeEmpleo(text);
-  const puesto=nucleo(sinLugar,['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','años','ano','anos','año',
+  const puesto=nucleo(sinLugar,['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
    'job','jobs','work','working','remote','part','full','time','hiring','vacancies','openings','as','experience','no'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }

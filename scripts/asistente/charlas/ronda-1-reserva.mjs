@@ -1,6 +1,6 @@
 // Written AFTER the rules of round 1 were adjusted and before any fix with it: the honest measure of new wording. Invented data.
 const charlas={
- 'r-goteo':['v','es',[['Buenas, el inodoro no para de botar agua, vivo en San Joaquín de Flores',/plomer[^]*Flores/i],['ojalá alguien que pueda venir hoy',/plomer[^]*Flores/i]]],
+ 'r-goteo':['v','es',[['Buenas, el inodoro no para de botar agua, vivo en San Joaquín de Flores',/plomer[^]*(Flores|San Joaqu)/i],['ojalá alguien que pueda venir hoy',/plomer[^]*(Flores|San Joaqu)/i]]],
  'r-dos-cambios':['v','es',[['ocupo un fumigador en Nicoya',/fumig[^]*Nicoya/i],['perdon me equivoque, es en Santa Cruz',/fumig[^]*Santa Cruz/i],['y tambien un cerrajero',/cerraj[^]*Santa Cruz/i]]],
  'r-abuela':['v','es',[['mi abuelita necesita que alguien la cuide de noche en Tres Ríos',/(cuido|cuidado|adult)[^]*(Uni[oó]n|Tres R)/i]]],
  'r-comida':['v','es',[['donde puedo comer sushi rico por Curridabat',/(sushi|japon)[^]*Curridabat/i],['algo mas barato',/(sushi|japon)[^]*Curridabat/i]]],

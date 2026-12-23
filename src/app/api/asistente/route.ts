@@ -218,6 +218,8 @@ export async function POST(req:Request){
    return Response.json({replies:[respuestaFija(decision.tema,locale)],group:'general'},{headers});
   }
   if(decision?.via==='pregunta'){
+   // Not understood in the middle of a flow: only its question comes back, without «what do you need?».
+   if(otra)return Response.json({replies:[],group:'buscar'},{headers});
    const texto=decision.que?copia('enQueZona',{que:decision.que}):decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
    return Response.json({replies:[pregunta(texto)],group:'buscar'},{headers});
   }

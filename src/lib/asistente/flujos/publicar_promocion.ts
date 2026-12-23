@@ -1,5 +1,5 @@
 import {definirFlujo,type Campo,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
-import {leerNumero,partesDeZona} from '@/lib/asistente/flujos/leer';
+import {fold,leerNumero,leerOpcion,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {SIN_PERFIL,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {MAX_MONEY_AMOUNT,MAX_OFFER_QUANTITY} from '@/lib/forms/numeric-validation';
@@ -16,13 +16,15 @@ async function pro(ctx:ToolContext):Promise<{id:string;servicios:string[]}|null>
 }
 const limpio=(t:string)=>t.replace(/₡|colones/gi,' ').replace(/\b[245678]\d{3}-?\d{4}\b/g,' ');
 /** «A 15 mil, antes 20 mil»: the amount after «antes» is the previous price. */
-const ANTES=/\b(?:antes|precio anterior|before|was|regular)\b[^\d₡]{0,16}(₡?\s?\d[\d.,]*(?:\s\d{3}\b)*\s*(?:mil\b|k\b)?)/i;
+const ANTES=/\b(?:antes|precio anterior|en vez de|en lugar de|before|was|regular|instead of)\b[^\d₡]{0,16}(₡?\s?\d[\d.,]*(?:\s\d{3}\b)*\s*(?:mil\b|k\b)?)/i;
 const antesDe=(t:string)=>{const m=ANTES.exec(t),n=m?montos(limpio(m[1]!))[0]:null;return n?String(n):null;};
 const ahora=(t:string)=>{const sin=t.replace(ANTES,' ');if(!/₡|\bcolones\b|\d\s*mil\b|\d\s*k\b|\d{1,3}[ .,]\d{3}\b|\d{4,}/i.test(sin))return null;const n=montos(limpio(sin)).find(x=>x>=500);return n?String(n):null;};
 const rango=(v:unknown)=>Number(v)>=1&&Number(v)<=MAX_MONEY_AMOUNT?null:{es:'Escriba un monto válido en colones.',en:'Enter a valid amount in colones.'};
-const TITULO=/(?:promoci[oó]n|promo|oferta|promotion|offer|deal)\s+(?:de|del|para|en|for|on|of)\s+(?:un |una |el |la |a |an )?(.+?)(?=\s+(?:a|por|at|for|hasta|until|antes|con|with)\s+[₡\d]|\s+(?:hasta|until|antes|before)(?![a-z])|[,.;:]|$)/i;
+const TITULO=/(?:promoci[oó]n|promo|oferta|promotion|offer|deal)(?:\s*:\s*|\s+(?:de|del|para|en|for|on|of)\s+)(?:un |una |el |la |a |an )?(.+?)(?=\s+(?:(?:a|por|at|for|hasta|until|antes|con|with)\s+)?₡?\d|\s+(?:hasta|until|antes|before)(?![a-z])|[,.;:]|$)/i;
 const CAMPOS:Campo[]=[
  {clave:'titulo',tipo:'texto',etiqueta:{es:'Promoción',en:'Promotion'},pregunta:{es:'¿Qué promociona? Un título corto, por ejemplo "Limpieza de sillones".',en:'What are you promoting? A short title, for example "Sofa cleaning".'},min:3,max:120,
+  // «Es un servicio» answers the next question, not this one.
+  desvio:t=>{const m=/^(?:(?:es|son|it s|its|it is) )?(?:una? |an? )?(servicio|producto|paquete|combo|service|product|package)$/.exec(fold(t)),v=m&&leerOpcion(m[1]!,TIPO);return v?{datos:{tipo:v}}:null;},
   extraer:t=>{const m=TITULO.exec(t)?.[1]?.trim();return m&&m.length>=3&&m.length<=100&&!/^\d/.test(m)?m.charAt(0).toUpperCase()+m.slice(1):null;}},
  {clave:'servicio',tipo:'categoria',etiqueta:{es:'Categoría',en:'Category'},pregunta:{es:'¿A cuál de sus servicios pertenece?',en:'Which of your services is it for?'},conSesion:true,
   opciones:async(_,ctx)=>((await pro(ctx))?.servicios??[]).map(id=>({id,es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')})),deLaCuenta:async ctx=>{const s=(await pro(ctx))?.servicios??[];return s.length===1?s[0]!:null;}},

@@ -12,21 +12,24 @@ import type {ToolContext} from '@/lib/asistente/types';
 export const DETALLE_MAX=300; // PROJECT_DESCRIPTION_MAX_LENGTH of /api/projects
 const EMPIEZA=/\b(publicar|publique|publica|publico|poner|pongo|hacer|hago|crear|creo|mandar|enviar|post|create|make|send|publish)\b.{0,20}\b(solicitud|request)\b/;
 
+/** How people say the options of the guided questions. */
+const ALIAS:Record<string,string[]>={exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
+const conAlias=(o:{id:string;es:string;en:string}):Opcion=>ALIAS[o.id]?{...o,alias:ALIAS[o.id]}:o;
 const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b/.test(fold(t))?'this_week':null);
 /** The questions of the service, as fields «g_<id>». */
 export const preguntasDelServicio=(servicio:unknown):Campo[]=>typeof servicio!=='string'||!servicio||!DIR_ENABLED?[]:guidedSetFor(servicio).questions.map(q=>({
- clave:`g_${q.id}`,tipo:'opcion',etiqueta:{es:q.label.es.replace(/[¿?]/g,''),en:q.label.en.replace(/\?/g,'')},pregunta:q.label,opciones:q.options as readonly Opcion[],
+ clave:`g_${q.id}`,tipo:'opcion',etiqueta:{es:q.label.es.replace(/[¿?]/g,''),en:q.label.en.replace(/\?/g,'')},pregunta:q.label,opciones:q.options.map(conAlias),
  // «Mañana» is not one of the dates offered: it is this week, and the description keeps the word.
- ...(q.id==='when'&&q.options.some(o=>o.id==='this_week')?{extraer:(t:string)=>cuandoDe(t,q.options as readonly Opcion[],true),leer:(t:string)=>cuandoDe(t,q.options as readonly Opcion[],false)}:{}),
+ ...(q.id==='when'&&q.options.some(o=>o.id==='this_week')?{extraer:(t:string)=>cuandoDe(t,q.options.map(conAlias),true),leer:(t:string)=>cuandoDe(t,q.options.map(conAlias),false)}:{}),
 }));
 export const respuestasGuiadas=(datos:Datos)=>Object.fromEntries(Object.entries(datos).filter(([k])=>k.startsWith('g_')).map(([k,v])=>[k.slice(2),String(v)]));
 /** What the person already told, without «quiero publicar una solicitud para»: their own words, never rewritten. */
 export function detalleDicho(texto:string):string|null{
  const lugar=partesDeZona(extraerValor(campoZona,texto,{locale:'es',user:null,today:{date:'',weekday:''}},[])??undefined);
  // The date and the place are answers of their own: here they would contradict them once one is changed.
- const sin=[lugar?.canton,lugar?.provincia].filter((x):x is string=>!!x).reduce((t,n)=>t.replace(new RegExp(`,?\\s+(?:en|in)\\s+(?:el\\s+|la\\s+)?${[...n].map(c=>({á:'[aá]',é:'[eé]',í:'[ií]',ó:'[oó]',ú:'[uú]',ñ:'[nñ]'} as Record<string,string>)[c.toLowerCase()]??c).join('')}(?![\\p{L}])`,'giu'),''),texto)
+ const sin=[lugar?.canton,lugar?.provincia].filter((x):x is string=>!!x).reduce((t,n)=>t.replace(new RegExp(`,?\\s+(?:en|in|de)\\s+(?:el\\s+|la\\s+)?${[...n].map(c=>({á:'[aá]',é:'[eé]',í:'[ií]',ó:'[oó]',ú:'[uú]',ñ:'[nñ]'} as Record<string,string>)[c.toLowerCase()]??c).join('')}(?![\\p{L}])`,'giu'),''),texto)
   .replace(/,?\s+(?:para |for )?(?:hoy(?: mismo)?|esta semana|lo antes posible|today|this week|as soon as possible)(?![\p{L}])/giu,'');
- const resto=sin.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/i,'').trim();
+ const resto=sin.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
  return resto.length>=20&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
 }
 export const campoDetalle:Campo={

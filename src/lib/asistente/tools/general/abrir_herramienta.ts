@@ -41,7 +41,7 @@ const PEDIDOS:[Pantalla,RegExp][]=[
  ['promocion',/ (public\w*|crear|cree|subir|poner|hacer|post|publish|create|add) (una |mi |a |my )?(promo|promocion|oferta|descuento|promotion|deal|offer|discount)(?! (de|of) (empleo|trabajo)) /],
  ['empleo',/ (public\w*|crear|cree|subir|poner|post|publish|create) (una |un |mi |a |my )?(oferta de )?(empleo|vacante|puesto|trabajo|job|vacancy|position)( offer| opening)? | (contratar|hire|necesito|busco|ocupo) (personal|un empleado|una empleada|empleados|staff|an employee|employees) /],
  ['cotizacion',/ (hacer|haga|hagame|crear|cree|armar|enviar|mandar|preparar|make|create|send|prepare|write) (una |la |a |an |my )?(cotizacion|factura proforma|proforma|presupuesto|quote|estimate)( (para|a|for|to) (un|mi|el|una|a|my|the) (cliente|clienta|client|customer))? /],
- ['favoritos',/ (favoritos?|guardados|favou?rites|saved) /],
+ ['favoritos',/ (favoritos?|guardados|favou?rites|saved) | donde \w+ (lo|los|las) que guard\w+ /],
  ['registro',/ (registrar(me)?|registro|inscribir(me)?|unirme|sign up|join|register) .{0,24}(ofrecer|mis servicios|como profesional|trabajar|offer|my services|as a professional) | (quiero|want to) (ofrecer|vender|offer|sell) (mis|my) (servicios|services) | (anunciar|publicar|advertise) (mis|my) (servicios|services) /],
  ['mis_solicitudes',/^ (mis|my) (solicitudes|propuestas|requests|proposals) $/],
  ['soporte',/ (hablar|chatear|comunicarme|talk|speak|chat) (con|to|with) (una |a |un )?(persona|humano|human|person|agente|agent|asesor|alguien de contratacr|someone from contratacr) /],
