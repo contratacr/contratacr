@@ -25,10 +25,10 @@ const clave=(t:string)=>fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(
 
 /** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
 const DICHOS:Record<string,string[]>={
- aire_acondicionado:['aire','aires','a c','minisplit','split','ac repair','air conditioner','air conditioning','clima'],
- plomeria:['fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
+ aire_acondicionado:['ac','aire','aires','a c','minisplit','split','ac repair','air conditioner','air conditioning','clima'],
+ plomeria:['tubo','bota agua','botando agua','se sale el agua','water leak','pipe','fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
  electricidad:['electricista','corto circuito','cortocircuito','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
- mecanica:['mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
+ mecanica:['tubo de escape','mufla','muffler','exhaust pipe','mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
  cambio_llantas:['llanta','pinchazo','ponchado','flat tire','tires'],
  hojalateria:['enderezado','enderezar','chapista','pintura de carro','choque','body shop'],
  grua:['remolque','tow truck','towing'],
@@ -41,11 +41,11 @@ const DICHOS:Record<string,string[]>={
  odontologia:['dentista','muela','calza','dentist'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
  carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','carpenter'],
- pintura:['pintor','pintar','house painter','painter','paint my house'],
+ pintura:['me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
  cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
  reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
- reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','iphone','phone repair','phone screen'],
+ reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
  mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
@@ -90,12 +90,13 @@ const DICHOS:Record<string,string[]>={
  musica:['clases de guitarra','clases de piano','clases de canto','guitar lessons','piano lessons'],
  sistemas_contra_incendio:['extintor','fire extinguisher','sistema contra incendio'],
  traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
- lavado_muebles:['lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
+ lavado_muebles:['lave muebles','lave los muebles','lave sillones','lave el sillon','lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
  fisioterapia:['fisio','physical therapist','physiotherapist'],
  zapateria:['arreglar zapatos','arreglar unos zapatos','zapatero','shoe repair'],
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
+ '@hospedaje':['donde dormir','dormir','hospedaje','hospedarme','quedarme a dormir','place to sleep','to sleep','place to stay','somewhere to stay','where to stay'],
  '@restaurantes':['comer','almorzar','cenar','donde como','casado','buffet','where to eat','eat','dinner','lunch','breakfast'],
  '@restaurantes?cuisine=japonesa':['sushi','ramen'],
  '@restaurantes?cuisine=pizza':['pizza','pizzeria'],
@@ -120,6 +121,7 @@ const DICHOS:Record<string,string[]>={
  '@supermercados':['super','grocery store','groceries'],
  '@gasolineras':['bomba de gasolina','echar gasolina','gas station'],
  '@bancos':['cajero','atm','bank'],
+ '@talleres':['repair shop','auto shop','taller'],
  '@talleres?kind=motorcycle_repair':['taller de moto'],
  '@tiendas?kind=shoes':['tienda de zapato','comprar zapato','shoe store'],
  '@tiendas?kind=second_hand':['ropa americana','thrift store'],
@@ -212,7 +214,7 @@ function distancia(a:string,b:string,max:number){
 /** The verb or adjective of a known trade: «polarizar» → «polarizado», «cuidando» → «cuidado». Seven letters in common. */
 function mismaFamilia(text:string):Entrada|null{
  let mejor:Entrada|null=null,comun=6;
- for(const w of fold(text).split(' '))if(w.length>=8)for(const e of terminos().entradas.values()){
+ for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional)/.test(w))for(const e of terminos().entradas.values()){
   if(e.palabras!==1)continue;
   let n=0;while(n<w.length&&n<e.clave.length&&w[n]===e.clave[n])n++;
   if(n>comun&&n>=e.clave.length-3){comun=n;mejor=e;}
@@ -257,12 +259,30 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
  return {servicio:fila?.row.services?.[0]??ids[0]??null,vistas:[{section:f.section,filtro:f.filtro}],etiqueta:nombreDeFila(f),pagina:{section:f.section,query}};
 }
 
+/** What surrounds the need and is not it: who is asking («soy adulta mayor»), the room («el tubo de la cocina») and the language
+ *  the person wants to be served in. */
+const ALREDEDOR=[
+ // «El teléfono de un plomero» is about the plumber.
+ /\b(?:deme |digame |paseme |give me |whats |what is )?(?:el |los |un |the |a )?(?:numeros?|telefonos?|celular|whatsapp|contactos?|phone(?: number)?|number|contact) (?:de|for|of) (?=(?:un|una|algun|alguna|a|an|some)\b)/g,
+ /\b(?:soy|somos)(?: (?!y\b|pero\b|necesit|busc|ocup)\w+){1,4}?(?= (?:y|pero|necesit\w*|busc\w*|ocup\w*|se|tengo|vivo|quiero)\b|$)/g,
+ /\b(?:(?:de|en) (?:la|el|mi|una?)|del|in (?:the|my|our)|of the|from the) (?:cocina|bano|sala|cuarto|dormitorio|patio|cochera|kitchen|bathroom|bedroom|living room|garage)\b/g,
+ /\b(?:que |who |and )?(?:hablen?|speaks?|speaking) (?:good )?(?:ingles|espanol|english|spanish)\b/g,
+];
+const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/g,' ').trim();
+
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  if(fold(text).length<2)return null;
+ // «Un cerrajero en Escazú y también alguien que lave muebles»: one thing at a time, the first one first.
+ const [primera,...resto]=text.split(/[,.;]?\s+(?:(?:y|and)\s+)?(?:tambi[eé]n|adem[aá]s|also)\s+/i);
+ if(resto.length){const o=objetivoDe(primera!,locale);if(o)return o;}
  // Selling one's own things is not a category here («vender mi carro» is not a mechanic).
  if(/\b(vender|vendo|sell|selling) (mi|mis|my|un|una)\b/.test(fold(text)))return null;
- const e=frase(text)??mismaFamilia(text)??conError(text)??frase(text,true);
+ // «Mi abuelita necesita que alguien la cuide de noche».
+ if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b/.test(fold(text)))return deServicio('cuidado_adultos');
+ // «It» is not the trade «IT».
+ const dicho=/[A-Z]{2}/.test(text)?text:text.replace(/\bit\b/g,' ');
+ const base=fold(conUnas(dicho)),solo=foco(base),e=(solo&&solo!==base?frase(solo)??mismaFamilia(solo):null)??frase(dicho)??mismaFamilia(dicho)??conError(dicho)??frase(dicho,true);
  if(e)return e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!);
  // Whole sentences the search box already understands («la ducha no calienta»).
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;

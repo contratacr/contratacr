@@ -2,6 +2,8 @@ import {z} from 'zod';
 import {defineTool,params} from '@/lib/asistente/define';
 import {allowsAuth} from '@/lib/asistente/permiso';
 import {temaFijo} from '@/lib/asistente/limites';
+import {objetivoDe} from '@/lib/asistente/objetivo';
+import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerValor,mostrarValor,noEntendi,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {Campo,Datos,Fila,Flujo,Hecho,Opcion,Texto2,Valor} from '@/lib/asistente/flujos/tipos';
@@ -19,9 +21,23 @@ export type Turno={via:'flujo';result:ToolResult}|{via:'cancelado';result:ToolRe
 export type RespuestaDirecta={campo:string;valor:string[]};
 
 const di=(ctx:Pick<ToolContext,'locale'>,t:Texto2)=>t[ctx.locale];
-const SI=/^(si|claro|correcto|ok|dale|yes|yep|sure|y)\b/,NO=/^(no|ninguna?|nada mas|eso es todo|ya no|listo|asi esta bien|nope|none|that is all|thats all|no more|done)\b/;
-const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it)$/;
+const SI=/^(si|claro|correcto|ok|dale|yes|yep|sure|y)\b/,NO=/^(no|ninguna?|nada mas|eso es todo|ya no|listo|asi esta bien|nope|none|that is all|that ?s all|no more|done)\b/;
+const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later)$/;
 const OMITIR=/^(omitir|omitala|omitalo|saltar|sin eso|no tengo|no aplica|ninguno|ninguna|no por ahora|skip|skip it|none|not now|i dont have one|i don t have one)$/;
+/** The same said with its name: «no tengo el anuncio», «I don't have the ad», «nunca he trabajado». Only where a question can be skipped. */
+const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){0,3}|i (?:dont|don t|do not) have(?: \w+){0,3}|mejor no|(?:no|nunca) (?:he )?(?:trabajado|trabaje|estudiado|estudie)|i (?:have )?never worked)$/;
+/** «No, eso es todo» in the middle of a row: the row stays as it is and there are no more. */
+const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more)$/;
+const NO_ENTIENDE=/^(?:no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$/;
+/** Back to what was being done: the same question again. */
+const VOLVER=/^(?:(?:ok|bueno|listo|ahora si|now) )*(?:sigamos|seguimos|sigo|continuemos|continuar|volvamos|volver|volviendo|back to|lets continue|let s continue|continue)\b.{0,40}$/;
+/** Another need said in the middle of an open answer: «espere, antes busque un dentista en Liberia». A person who looks for a job is
+ *  answering, and in a flow about a service, «busco alguien que…» is its description. */
+const ANTES_DE=/^(?:(?:ok|pero|but) )*(?:espere|espereme|un momento|antes|primero|wait|hold on|first)\b/,PIDE_BUSCAR=/\b(?:busco|busque(?:me)?|buscar|buscame|ocupo|necesito|donde (?:hay|queda)|hay (?:algun|una?)|find(?: me)?|look for|looking for|i need|where)\b/;
+function esOtraNecesidad(texto:string,t:string,datos:Datos,ctx:ToolContext):boolean{
+ if(datos.servicio!==undefined||!PIDE_BUSCAR.test(t)||/\b(?:trabajo|empleo|puesto|brete|job|work|position)\b/.test(t)||!objetivoDe(texto,ctx.locale))return false;
+ return ANTES_DE.test(t)||/^(?:busco|busque(?:me)?|donde|find|where)\b/.test(t)&&!!lugarEnFrase(texto);
+}
 const CAMBIAR=/^(?:quiero |deseo |i want to |please )?(?:cambiar|cambie|corregir|corrija|editar|modificar|change|edit|fix)\b ?(?:algo|something|la respuesta|the answer)?(?: ?(.*))?$/;
 const CORRIGE=/^(?:no,? |perdon,? |mejor |en realidad |disculpe,? |sorry,? |actually,? )/;
 const PREGUNTA=/^(¿|(que|cual|cuales|como|cuando|cuanto|cuanta|cuantos|por que|para que|quien|donde|se puede|puedo|es gratis|hay que|tengo que|what|which|how|when|why|who|where|can i|do i|is it|does|should i)\b)/;
@@ -114,6 +130,7 @@ function elegirFila(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,i:number,ctx:Too
  return (c.campos??[]).length>1?preguntaCual(f,c,s,datos,ctx):pregunta(f,c,{...s,fila:{}},datos,ctx);
 }
 
+const SALTAR:Texto2={es:'Omitir',en:'Skip'};
 async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,antes=''):Promise<ToolResult>{
  const chips:Chip[]=[];const chip=(t:Texto2)=>chips.push({label:di(ctx,t),text:di(ctx,t)});
  if(c.tipo==='grupo'&&e.cual&&!e.fila&&(datos[c.clave] as Fila[]|undefined)?.length)return preguntaCual(f,c,e,datos,ctx,antes);
@@ -140,7 +157,7 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   }else if(actual.tipo==='zona'&&!opciones.length)for(const p of ['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'])chip({es:p,en:p});
   else for(const o of opciones.slice(0,24))chip(o);
   for(const s of actual.sugerencias??[])chip(s);
-  if(actual.obligatorio===false)chip({es:'Omitir',en:'Skip'});
+  if(actual.obligatorio===false)chips.push({label:di(ctx,actual.saltar??SALTAR),text:di(ctx,actual.saltar??SALTAR)});
  }
  return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,
   flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,...(fila?{fila}:{}),...(indice!==undefined?{indice}:{}),...(otra?{otra:true}:{}),...(e.cual&&fila?{cual:true}:{})},trabajando:di(ctx,await loQueHace(f,c,e,datos,ctx,actual.tipo==='grupo'||!!fila)),
@@ -175,6 +192,7 @@ export async function seguir(f:Flujo,e:EstadoDeFlujo,ctx:ToolContext,antes=''):P
  if(no)return {kind:'answer',text:no.text,href:no.href??null,ctaLabel:no.ctaLabel??null};
  const c=e.fila||e.otra||e.cual?campos.find(x=>x.clave===e.campo)??null:await falta(campos,datos,e,ctx);
  if(c)return pregunta(f,c,e,datos,ctx,antes);
+ if(f.resultado)return f.resultado(datos,ctx);
  if(!f.preparar)return resumen(f,campos,datos,e,ctx);
  const previas=e.preparado?.claves??campos.filter(x=>x.generado).map(x=>x.clave),marca=huella(datos,previas);
  if(e.preparado?.huella===marca)return resumen(f,campos,datos,e,ctx);
@@ -228,8 +246,12 @@ export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Dat
  await tomarHechos(campos,datos,texto,ctx,null);
  const conDatos=await camposDe(f,datos,ctx);
  await tomarHechos(conDatos,datos,texto,ctx,null);
- // The model only for a message that tells something: a bare «quiero publicar un empleo» has nothing else to read.
- if(texto.trim().split(/\s+/).length>8)await tomarDelModelo(conDatos,datos,texto,ctx,o.extraer,f);
+ // The model takes 3 to 9 seconds: only for a long message of which the rules read nothing. What it could add is one question more.
+ if(texto.trim().split(/\s+/).length>8&&campos.every(c=>c.conSesion||datos[c.clave]===undefined||o.datos?.[c.clave]!==undefined)){
+  await tomarDelModelo(conDatos,datos,texto,ctx,o.extraer,f);
+  // Some facts only apply once another is known («la hora», after the salary).
+  await tomarHechos(await camposDe(f,datos,ctx),datos,texto,ctx,null);
+ }
  return seguir(f,{...e,datos},ctx);
 }
 
@@ -238,7 +260,7 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  const llenos=campos.filter(c=>di(ctx,c.etiqueta)&&datos[c.clave]!==undefined&&aplica(c,datos,ctx));
  if(!r)return {kind:'question',text:di(ctx,{es:'¿Qué quiere cambiar?',en:'What do you want to change?'}),
   chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}};
- const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
+ const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en,...(c.alias??[])].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;
  if(c.tipo==='grupo'&&(datos[c.clave] as Fila[]|undefined)?.length){
@@ -258,7 +280,7 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
 /** «Anotado: 2 años o más.» What was taken from an answer to another question. */
 async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolContext):Promise<string>{
  const v:string[]=[];
- for(const c of campos)if(ahora[c.clave]!==undefined&&antes[c.clave]===undefined){const t=c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx));if(t)v.push(t.split('\n')[0]!.replace(/[.\s]+$/,''));}
+ for(const c of campos)if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=(c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx))).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
  return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
 
@@ -292,6 +314,10 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
  if(temaFijo(texto))return {via:'duda',pregunta:await repetir()};
 
+ if(VOLVER.test(t))return listo(await repetir());
+ if(c&&NO_ENTIENDE.test(t))return listo(await pregunta(f,c,e,datos,ctx,c.ayuda?di(ctx,c.ayuda):''));
+ if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&esOtraNecesidad(texto,t,datos,ctx))return {via:'duda',pregunta:await repetir()};
+
  const cambio=CAMBIAR.exec(t);
  if(cambio){
   // «Cambiar experiencia: en Walmart fue de 2018 a 2022» already says the new thing: the flow reads it, the rest stays.
@@ -301,22 +327,40 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const r=await cambiar(f,campos,datos,e,fold(cambio[1]??'')?resto.replace(/^\S+\s*/,''):'',ctx);
   if(r)return listo(r);
  }
+ // «No, mejor un plomero»: another service, and the questions of the first one no longer apply.
+ const oficio=campos.find(x=>x.tipo==='categoria'&&x!==c&&!x.generado&&typeof datos[x.clave]==='string');
+ if(oficio&&CORRIGE.test(t)&&t.split(' ').length<=6){
+  const otro=objetivoDe(texto,ctx.locale)?.servicio;
+  if(otro&&otro!==datos[oficio.clave]&&!await problemaDe(oficio,otro,datos,ctx))return avanzar({datos:{...datos,[oficio.clave]:otro}},await anotado(campos,datos,{...datos,[oficio.clave]:otro},ctx));
+ }
  // «No, el precio es 30 mil»: a correction names the answer it changes.
  if(CORRIGE.test(t)&&t.split(' ').length>2){
-  const r=await cambiar(f,campos.filter(x=>x!==c),datos,e,texto.trim().replace(/^(no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually)[, ]+/i,''),ctx);
+  const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually)[, ]+)+/i,'');
+  // «No, son 3 cuartos» at the next question: the flow knows what of the earlier answers it changes.
+  const nuevos=c&&c.tipo!=='grupo'&&!PREGUNTA.test(t)?await f.corregir?.(dice,datos,ctx):null;
+  if(nuevos)return avanzar({datos:nuevos});
+  const r=await cambiar(f,campos.filter(x=>x!==c),datos,e,dice,ctx);
   if(r)return listo(r);
+  // «Mejor en Barva» while something else is asked: a new value for what was already answered.
+  if(c&&c.tipo!=='grupo'&&(c.tipo==='texto'?t.split(' ').length<=6:(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,await opcionesDe(c,datos,ctx)))===null)){
+   const otros:Datos={};await tomarHechos(campos.filter(x=>datos[x.clave]!==undefined&&['zona','fecha','opcion','numero','monto','telefono','correo'].includes(x.tipo)),otros,texto,ctx,c.clave);
+   if(Object.keys(otros).length){const con={...datos,...otros};return listo(await pregunta(f,c,e,con,ctx,await anotado(campos,datos,con,ctx)));}
+  }
  }
  if(!c){
+  if(/^no$/.test(t)){const r=await cambiar(f,campos,datos,e,'',ctx);if(r)return listo(r);}
   const corregidos=PREGUNTA.test(t)?null:await f.corregir?.(texto,datos,ctx);
   if(corregidos)return avanzar({datos:corregidos});
   // On the summary: a new fact changes the answer it names; the rest is a question or something else.
   const nuevos:Datos={};await tomarHechos(campos.filter(x=>x.tipo!=='categoria'),nuevos,texto,ctx,null);
   if(Object.keys(nuevos).length&&!PREGUNTA.test(t))return avanzar({datos:{...datos,...nuevos}});
+  // The same thing asked for again («quiero hablar con alguien» with the support case ready): its summary.
+  if(f.empieza.test(t))return listo(await seguir(f,{...e,datos},ctx));
   return {via:'duda',pregunta:await seguir(f,{...e,datos},ctx)};
  }
 
  if(c.tipo==='grupo')return turnoDeGrupo(f,c,e,datos,texto,ctx);
- if(OMITIR.test(t)||(c.obligatorio===false&&/^(no|nada)$/.test(t))){
+ if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
   if(c.obligatorio!==false)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'Este dato hace falta para continuar.',en:'This is needed to continue.'})));
   const sin={...datos};delete sin[c.clave];
   return avanzar({datos:sin,omitidos:[...new Set([...e.omitidos,c.clave])]});
@@ -335,11 +379,15 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  const v=(zona&&!zona.cantonId?leerOpcion(texto,cantonesDe(zona.provinciaId)):null)??(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,opciones));
  const con={...datos};
  // Several answers in one message: «Escazú, para hoy, 50 mil».
- if(c.conOtros||c.tipo!=='texto'||texto.length>80){if(c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
+ if(v===null||c.conOtros||c.tipo!=='texto'||texto.length>80){if(v===null||c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
  if(v===null){
-  await tomarDelModelo([c],con,texto,ctx,texto.length>12?o.extraer:undefined,null);
+  await tomarDelModelo([c],con,texto,ctx,t.split(' ').length>4?o.extraer:undefined,null);
   if(con[c.clave]!==undefined)return avanzar({datos:con});
-  if(duda||Object.keys(con).length===Object.keys(datos).length&&t.split(' ').length>5)return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};
+  const largo=t.split(' ').length>5;
+  if(duda||largo&&PIDE_BUSCAR.test(t)&&Object.keys(con).length===Object.keys(datos).length)return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};
+  // «Atender mesas, cobrar y limpiar…» at the question before: it is the long answer the flow still needs, and it is not asked again.
+  const abierta=largo&&(Object.keys(con).length===Object.keys(datos).length||/^[a-z]+(?:ar|er|ir)\b/.test(t))?campos.find(x=>x!==c&&x.tipo==='texto'&&(x.min??0)>=20&&x.obligatorio!==false&&con[x.clave]===undefined&&aplica(x,con,ctx)):undefined;
+  if(abierta&&!await problemaDe(abierta,texto.trim(),con,ctx))con[abierta.clave]=texto.trim();
   return listo(await pregunta(f,c,{...e},con,ctx,await anotado(campos,datos,con,ctx)||di(ctx,noEntendi(c))));
  }
  const mal=await problemaDe(c,v,datos,ctx);
@@ -382,6 +430,8 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  if(Array.isArray(varias)&&varias.length){
   const nuevas=(varias as Fila[]).filter(x=>x&&typeof x==='object').slice(0,(c.max??40)-filas.length);
   if(vieja)return cambiada(nuevas);
+  const antes=c.aviso?.(texto);
+  if(c.sigue?.(nuevas))return listo(await seguir(f,{...e,datos:{...datos,[c.clave]:[...filas,...nuevas]},campo:null,fila:null,otra:undefined},ctx,antes?di(ctx,antes):''));
   return listo(await pregunta(f,c,{...e,fila:null,otra:true},{...datos,[c.clave]:[...filas,...nuevas]},ctx));
  }
  const fila:Fila={...(e.fila??{})},i=e.fila&&e.indice!==undefined&&filas[e.indice]?e.indice:-1;
@@ -389,7 +439,16 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  if(!x)return listo(await pregunta(f,c,{...e,fila:null,otra:true},datos,ctx));
  const opciones=await opcionesDe(x,datos,ctx);
  if(PREGUNTA.test(t)&&/\?\s*$/.test(texto))return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};
- if(!Object.keys(fila).length&&!filas.length&&c.obligatorio===false&&(OMITIR.test(t)||/^no$/.test(t)))return listo(await seguir(f,{...e,datos,campo:null,fila:null,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx));
+ if(TERMINA.test(t)&&Object.keys(fila).length&&!vieja){
+  // What is left of the row is skipped, if it can be.
+  const cerrada:Fila={...fila};
+  for(const y of c.campos??[])if(aplica(y,cerrada,ctx)&&cerrada[y.clave]===undefined){const v=y.obligatorio===false?'':await y.leer?.('omitir',ctx,cerrada);if(typeof v==='string'&&(!v||!y.validar?.(v,cerrada,ctx)))cerrada[y.clave]=v;}
+  if((c.campos??[]).every(y=>!aplica(y,cerrada,ctx)||cerrada[y.clave]!==undefined)){
+   const limpia=Object.fromEntries(Object.entries(cerrada).filter(([,v])=>v!==''));
+   return listo(await seguir(f,{...e,datos:{...datos,[c.clave]:i>=0?filas.map((y,n)=>n===i?limpia:y):[...filas,limpia]},campo:null,fila:null,otra:undefined,indice:undefined},ctx));
+  }
+ }
+ if(!Object.keys(fila).length&&!filas.length&&c.obligatorio===false&&(OMITIR.test(t)||/^no$/.test(t)||TERMINA.test(t)||SIN_ESO.test(t)))return listo(await seguir(f,{...e,datos,campo:null,fila:null,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx));
  if(OMITIR.test(t)&&x.obligatorio===false)fila[x.clave]='';
  else{
   const v=x.leer?await x.leer(texto,ctx,fila):leerValor(x,texto,ctx,opciones),valorTxt=typeof v==='string'?v:null;

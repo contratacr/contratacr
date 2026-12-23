@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { unirDictado } from "../../src/lib/voz/unir-dictado.ts";
+import { limpiarDictado } from "../../src/lib/voz/texto-dictado.ts";
 import { portadaPrimero } from "../../src/lib/portada-del-perfil.ts";
 
-test("dictado: Android repite la frase entera en cada trozo y no se duplica", () => {
-  assert.equal(unirDictado(["quiero", "Quiero un", "quiero un plomero"]), "quiero un plomero");
-  assert.equal(unirDictado(["Necesito un plomero.", " para mañana en Atenas"]), "Necesito un plomero. para mañana en Atenas");
-  assert.equal(unirDictado(["una", "unas sillas"]), "una unas sillas");
-  assert.equal(unirDictado(["", "  "]), "");
+test("dictado: lo que el modelo inventa en silencio no llega a la caja", () => {
+  assert.equal(limpiarDictado(" Necesito  un plomero. "), "Necesito un plomero.");
+  for (const t of ["¡Gracias por ver el video!", "Subtítulos realizados por la comunidad", "Thanks for watching!", "", null]) assert.equal(limpiarDictado(t), "");
+  assert.equal(limpiarDictado("Gracias por ver mi caso, necesito ayuda"), "Gracias por ver mi caso, necesito ayuda");
 });
 test("portada: la foto elegida va primero y no se pierde nada", () => {
   const casos = [{ id: "a", photos: ["1", "2"] }, { id: "b", photos: ["3", "4"] }];

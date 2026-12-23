@@ -1,4 +1,5 @@
 // Loads the assistant's TypeScript in node without a build: «@/…» and relative imports, and no server modules.
+import './_json.mjs';
 import {registerHooks} from 'node:module';
 /** `dobles`: { '@/lib/…': 'source of the module' } replaces a server module in a test. */
 export function cargar(raiz,dobles={}){

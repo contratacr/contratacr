@@ -1,4 +1,4 @@
-import type {ArchivoDeRespuesta,CardField,EstadoDeFlujo,ToolContext,ToolParameters} from '@/lib/asistente/types';
+import type {ArchivoDeRespuesta,CardField,EstadoDeFlujo,ToolContext,ToolParameters,ToolResult} from '@/lib/asistente/types';
 
 /**
  * A guided flow: the assistant asks for what a form would ask, one question at a time, shows a summary and, after «Confirmar»,
@@ -38,6 +38,8 @@ export type Campo={
  etiqueta:Texto2;
  pregunta:Texto2|((datos:Datos,ctx:ToolContext)=>Texto2);
  opciones?:readonly Opcion[]|((datos:Datos,ctx:ToolContext)=>readonly Opcion[]|Promise<readonly Opcion[]>);
+ /** Other names a correction uses for it («cambiar el precio»). */
+ alias?:readonly string[];
  /** Tappable examples for an open answer; each is sent as written. */
  sugerencias?:readonly Texto2[];
  /** Default true. Optional ones are asked once and can be skipped («Omitir»). */
@@ -77,6 +79,14 @@ export type Campo={
  maxArchivos?:number;
  /** texto: the model may write it from what the person said (a description). Without it, the words must be theirs. */
  redactar?:boolean;
+ /** What the button that skips it says; without it, «Omitir». */
+ saltar?:Texto2;
+ /** What to say when the person asks what the question means. */
+ ayuda?:Texto2;
+ /** grupo: true = these rows still miss something the next question asks for; «¿agrega otra?» waits. */
+ sigue?:(filas:Fila[])=>boolean;
+ /** grupo: what has to be said about the rows just read («the quote is in colones»). */
+ aviso?:(texto:string)=>Texto2|null;
  /** grupo: the fields of a row, and the question after each complete one. */
  campos?:readonly Campo[];
  otra?:Texto2;
@@ -119,6 +129,8 @@ export type Flujo={
  /** The same «Confirmar» arrived again (the first answer was lost): what it already made, if it can be found. Flows with
   *  `documento` do not need it: they save on the same record. */
  yaHecho?:(datos:Datos,ctx:ToolContext)=>Promise<Hecho|null>;
+ /** With it there is no summary and nothing is saved: once nothing is missing, this is the answer and the flow ends. */
+ resultado?:(datos:Datos,ctx:ToolContext)=>Promise<ToolResult>;
  /** What `preparar` is doing, while the person waits: «Redactando su carta...». */
  trabajando?:Texto2;
  /** Phrases that start it (folded: no accents, lower case, single spaces). */

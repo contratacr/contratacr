@@ -8,7 +8,7 @@ import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
-import { ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
+import { ClipboardList, History, Loader2, Menu, ArrowUp, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -246,7 +246,7 @@ function AssistantScreenContent() {
             onSend={(texto) => { const todo = `${borrador} ${texto}`.trim().slice(0, MENSAJE_MAX); if (loading) setBorrador(todo); else enviar(todo); }} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
             className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
           </button>
         </div>
       </form>

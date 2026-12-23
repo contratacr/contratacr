@@ -3754,6 +3754,16 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
 - /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.
 
+## Asistente: voz, ubicación y copiar (2026-12-23)
+
+- **Dictado** (asistente, cotización y CV): se graba el audio y `/api/asistente/voz` lo pasa a texto con Workers AI; el audio no se guarda. Probar en iPhone dos y tres dictados seguidos, cancelar, silencio y sin permiso.
+- **Mensajes**: un solo micrófono, el de la nota de voz. Grabar varias seguidas.
+- **«Cerca de mí»** pide la ubicación, la convierte en cantón en el teléfono y la escribe en el mensaje. Sin permiso quedan las provincias. «Usar mi ubicación» sale cuando el asistente pregunta la zona.
+- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa la voz del teléfono.
+- **Teléfono**: el asistente abre a pantalla completa y enviar es una flecha hacia arriba.
+- **Límites**: 60 búsquedas por minuto por conexión (antes 10; varias personas comparten conexión).
+- Pruebas: `tests/e2e/barra-de-voz.spec.ts`, `scripts/asistente/cerca_de_mi.test.mjs`, `tests/direct-chat/barra-de-voz.test.mjs`.
+
 ## Guías de precios de servicios (2026-12-23)
 - /guias-de-precios: índice por categoría, solo con los servicios que tienen guía. /guias-de-precios/plomeria y las demás, en español e inglés.
 - [ ] Cada trabajo con 5 fuentes o más muestra bajo, típico y alto; "Ver las 5 fuentes" abre cada precio con su enlace y su fecha. Con 2 a 4 fuentes solo salen los precios sueltos, sin precio típico.
@@ -3772,3 +3782,11 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Mi negocio > "Contacto, horario y descripción": marcar una comodidad, guardar el contacto, guardar el horario y por último guardar las comodidades: las tres cosas quedan guardadas y no sale "La ficha cambió mientras editaba". Con algo sin guardar, un enlace, la flecha y el "atrás" preguntan antes de salir; "Seguir editando" conserva lo escrito. Prueba: `pro-dir-perfil-sin-perder-cambios.spec.ts`.
 - [ ] Teléfono: abrir directamente la dirección de una sección (`/dashboard/profesional?tab=appointments`, `soporte`, `sent_projects`, `jobs`): un solo esqueleto con la forma de esa sección, sin cambiar de forma antes de los datos. "Ofrecer mis servicios" y las páginas de registro ya no enseñan una rueda en la pantalla vacía y otra en la tarjeta: se ve la forma de la tarjeta y luego los campos. Prueba: `panel-una-sola-carga.spec.ts`.
 - [ ] Mi panel > Currículum (y Carta) sin documentos: del esqueleto se pasa directo a "¿Cómo quiere empezar?"; ya no aparece un instante la lista "Mis currículums" que cambiaba sola. Con documentos sale la lista de una vez. Prueba: `panel-una-sola-carga.spec.ts`.
+
+## Base de datos más liviana (2026-12-23)
+Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
+- [ ] Una ficha de negocio con "Fuentes" y horario; buscar negocios; reclamar una página.
+- [ ] Panel: analítica (7 días y todo el tiempo), recorridos (filtrar por una persona), usuario → cambiar un dato y ver "antes" y "después" en su historial.
+- [ ] Panel: convertir una solicitud en empleo dos veces; la segunda reconoce el empleo ya creado.
+- [ ] Editar el perfil profesional, publicar una solicitud y eliminar una cuenta de prueba.
+- [ ] Agenda del profesional: horario semanal y citas, igual que antes.
