@@ -11,7 +11,7 @@ import {packageQuoteRows} from "@/lib/pro/service-packages";
 import { CatalogSelect } from "@/components/pro/catalog-select";
 import type {Client,Product} from "@/lib/pro/business";
 import type {Business} from "@/lib/pro/business";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
@@ -22,7 +22,9 @@ import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
+import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { cleanId, isValidId } from "@/lib/cedula";
+import { sacudirCampo } from "@/lib/motion/campo";
 import { CotizarConIa } from "@/components/quotes/cotizar-con-ia";
 import type { CotizacionIa } from "@/lib/quote-ai";
 import { Totales } from "@/components/quotes/quote-detail-modal";
@@ -33,12 +35,17 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 /**
  * Nueva cotización: lo mismo que piden Jobber o Square — cliente, líneas,
- * total, vigencia y nota — en DOS tarjetas: el cliente y el trabajo (con sus
- * condiciones). Antes «Condiciones» era una tercera tarjeta para tres datos. La cédula trae el nombre del padrón (como en el registro),
+ * total, vigencia y nota. Desde el 22-dic-2026 va por pasos, como «Publicar empleo»:
+ * cliente, trabajo y precios, condiciones y revisar. En Pro sigue en una sola
+ * pantalla con dos tarjetas. La cédula trae el nombre del padrón (como en el registro),
  * el teléfono lleva su código de país, y el IVA es una sola fila de tres
  * opciones cortas en vez de tres tarjetas.
  */
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
+
+type PasoCotizacion = "cliente" | "trabajo" | "condiciones" | "revisar";
+/** Lo que impide seguir: en qué paso está, a qué campo se lleva a la persona y qué se le dice. */
+type Fallo = { paso: PasoCotizacion; campo: string; texto: string };
 
 type Row = { id: number; description: string; quantity: string; unit_price: string };
 let seq = 1;
@@ -167,6 +174,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     const b = antesDeIa.current; if (!b) return;
     setClientName(b.clientName); setClientPhone(b.clientPhone); setTitle(b.title); setNotes(b.notes); setTaxMode(b.taxMode); setValidDays(b.validDays); setRows(b.rows);
     antesDeIa.current = null; setLlenadaConIa(false);
+    // La caja de la IA vuelve a abrirse con lo que se contó: vive en el primer paso.
+    if (porPasos) irA(1);
   }
 
   function chooseCustomer(c:Client|undefined){setProClientId(c?.id||'');setArchivedCustomer(!!c?.archived);setKnownIdentification(c?.identification||'');setCedula(c?.identification||'');setClientName(c?.name.slice(0,80)||'');setClientEmail(c?.email||'');setClientPhone(c?.phone||'');}
@@ -201,21 +210,88 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const setRow = (id: number, patch: Partial<Row>) => setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   const ModalComponent=proForm?ProModal:Modal;
   const recoveringDirect=!!onProCreate&&proCreationPending;
-  const listo = recoveringDirect || (proForm ? rows.some(r=>r.description.trim()&&Number(r.quantity)>0&&r.unit_price!=="") : rows.some((r) => r.description.trim() || r.unit_price.trim())) && (!suelta || clientName.trim().length > 0);
+  // Por pasos el botón final siempre responde: si falta algo, lleva al paso y lo dice.
+  const listo = !proForm || recoveringDirect || rows.some(r=>r.description.trim()&&Number(r.quantity)>0&&r.unit_price!=="") && (!suelta || clientName.trim().length > 0);
+
+  // ── POR PASOS ── (Pro sigue en una sola pantalla: tiene su propia recuperación de borradores.)
+  // Dentro de una solicitud el cliente ya se sabe y no se pregunta: se empieza por el trabajo.
+  const porPasos = !proForm;
+  const pasos: PasoCotizacion[] = suelta ? ["cliente", "trabajo", "condiciones", "revisar"] : ["trabajo", "condiciones", "revisar"];
+  const numero = (p: PasoCotizacion) => pasos.indexOf(p) + 1;
+  const nombreDePaso: Record<PasoCotizacion, string> = { cliente: t("stepClient"), trabajo: t("stepWork"), condiciones: t("stepTerms"), revisar: suelta ? t("stepReview") : t("stepReviewSend") };
+  function buscarFallo(): Fallo | null {
+    if (suelta) {
+      if (!clientName.trim()) return { paso: "cliente", campo: "nombre", texto: t("errorNeedsClient") };
+      if (clientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim())) return { paso: "cliente", campo: "correo", texto: t("errorClientEmail") };
+    }
+    // Una línea a medias (precio sin descripción, cantidad en 0) se descartaba
+    // en silencio y el total salía de menos.
+    const tocadas = rows.filter((r) => r.description.trim() || r.unit_price.trim());
+    const enLinea = (r: Row, campo: string, texto: string): Fallo => ({ paso: "trabajo", campo: `${campo}-${r.id}`, texto });
+    if (!tocadas.length) return enLinea(rows[0], "descripcion", t("errorNeedsItems"));
+    for (const r of tocadas) {
+      if (!r.description.trim()) return enLinea(r, "descripcion", t("errorNeedsDescriptions"));
+      if (!(Number(r.quantity) > 0 && Number(r.quantity) <= 9999)) return enLinea(r, "cantidad", t("errorNeedsQuantities"));
+      // No se bloquea el ítem gratis a propósito (se escribe con un 0), sino el campo VACÍO, que es un descuido.
+      if (!r.unit_price.trim()) return enLinea(r, "precio", t("errorNeedsPrices"));
+    }
+    return null;
+  }
+  // Una cotización que llega escrita (copia, sin terminar o de antes de entrar) abre donde falta algo, o ya en la revisión.
+  const [paso, setPaso] = useState(() => (inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1));
+  const pasoActual = pasos[paso - 1];
+  const enRevision = pasoActual === "revisar";
+  const [vieneDeRevisar, setVieneDeRevisar] = useState(false);
+  const [fallo, setFallo] = useState<(Fallo & { datos: string }) | null>(null);
+  // Al corregir cualquier dato el aviso se quita solo.
+  const falloVisible = fallo && fallo.datos === datosLocales ? fallo : null;
+  const cuerpo = useRef<HTMLDivElement>(null);
+  const tituloDelPaso = useRef<HTMLHeadingElement>(null);
+  const pasoPintado = useRef(paso);
+  function irA(n: number, desdeRevision = false) {
+    setError(null); setFallo(null); setVieneDeRevisar(desdeRevision);
+    setPaso(Math.max(1, Math.min(n, pasos.length)));
+  }
+  const atras = () => irA(vieneDeRevisar ? pasos.length : paso - 1);
+  function siguiente() {
+    if (conIaOcupada) return;
+    const f = buscarFallo();
+    if (f?.paso === pasoActual) { setFallo({ ...f, datos: datosLocales }); return; }
+    irA(vieneDeRevisar ? pasos.length : paso + 1);
+  }
+  /** En el teléfono la flecha de arriba retrocede un paso, como en «Publicar solicitud»; en computadora la equis cierra. */
+  function salir() {
+    if (porPasos && paso > 1 && !sending && window.matchMedia("(max-width: 639px)").matches) atras(); else closeEditor();
+  }
+  function alTeclear(e: KeyboardEvent) {
+    if (!porPasos || enRevision || e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
+    e.preventDefault(); siguiente();
+  }
+  // Cada paso empieza arriba y con el foco en su título, para el teclado y los lectores de pantalla.
+  useLayoutEffect(() => {
+    if (pasoPintado.current === paso) return;
+    pasoPintado.current = paso;
+    cuerpo.current?.parentElement?.scrollTo({ top: 0 });
+    tituloDelPaso.current?.focus({ preventScroll: true });
+  }, [paso]);
+  useLayoutEffect(() => {
+    if (!fallo) return;
+    const campo = cuerpo.current?.querySelector<HTMLElement>(`[data-campo="${fallo.campo}"]`);
+    if (!campo) return;
+    campo.focus({ preventScroll: true }); campo.scrollIntoView({ block: "center" }); sacudirCampo(campo);
+  }, [fallo]);
+  const avisoDe = (campo: string) => (falloVisible?.campo === campo ? <p role="alert" className="mt-1.5 text-[13px] font-semibold text-red-600">{falloVisible.texto}</p> : null);
+  const malo = (campo: string) => falloVisible?.campo === campo || undefined;
 
   async function enviar() {
     if(submitLock.current)return;
     if(archivedCustomer&&!requestPending&&!proCreationPending&&!createdQuote){setError(t("proArchivedCustomer"));return;}
-    if (!recoveringDirect && suelta && !clientName.trim()) { setError(t("errorNeedsClient")); return; }
+    if (proForm && !recoveringDirect && suelta && !clientName.trim()) { setError(t("errorNeedsClient")); return; }
     if(!recoveringDirect&&proForm&&rows.some(r=>(r.description.trim()||r.unit_price.trim()||r.quantity!=="1")&&(!r.description.trim()||!Number.isFinite(Number(r.quantity))||Number(r.quantity)<=0))){setError(forms("incompleteLine"));return;}
     if(!recoveringDirect&&proForm&&rows.some(r=>r.unit_price!==""&&parseQuotePriceInput(r.unit_price)===null)){setError(t("proWholePriceError"));return;}
-    // Una línea a medias (precio sin descripción, cantidad en 0) se descartaba
-    // en silencio y el total salía de menos.
-    if (!proForm && !recoveringDirect) {
-      const tocadas = rows.filter((r) => r.description.trim() || r.unit_price.trim());
-      if (tocadas.some((r) => !r.description.trim())) { setError(t("errorNeedsDescriptions")); return; }
-      if (tocadas.some((r) => !(Number(r.quantity) > 0 && Number(r.quantity) <= 9999))) { setError(t("errorNeedsQuantities")); return; }
-      if (suelta && clientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim())) { setError(t("errorClientEmail")); return; }
+    if (porPasos) {
+      const f = buscarFallo();
+      if (f) { irA(numero(f.paso), true); setFallo({ ...f, datos: datosLocales }); return; }
     }
     if (!recoveringDirect && items.length === 0) { setError(t("errorNeedsItems")); return; }
     // Una línea sin precio se enviaba en ₡0 sin decir nada: el cliente recibía
@@ -277,13 +353,37 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // ella, las tarjetas de esta ventana eran las únicas planas del app y la
   // ventana parecía de otro producto.
   const bloque = "rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm sm:p-5";
+  const tarjeta = porPasos ? "min-w-0" : bloque;
   const tituloBloque = "mb-3 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#8a94a6]";
 
+  // Lo que va a decir la cotización, con «Editar» en cada fila.
+  const filasDelResumen: FilaDeResumen[] = porPasos && enRevision ? [
+    suelta
+      ? { id: "cliente", label: t("forWhomLabel"), value: [clientName.trim() || t("notSpecified"), cedula.trim(), clientPhone.trim() && `+${clientPhone.replace(/\D/g, "")}`, clientEmail.trim()].filter(Boolean).join("\n"), paso: numero("cliente") }
+      : null,
+    { id: "titulo", label: t("titleLabel"), value: title.trim() || t("notSpecified"), paso: numero("trabajo") },
+    { id: "lineas", label: t("itemsLabel"), value: items.map((it) => `${it.quantity} × ${it.description}: ${formatColones(Math.round(it.quantity * it.unit_price))}`).join("\n") || t("notSpecified"), paso: numero("trabajo") },
+    { id: "impuesto", label: t("taxLabel"), value: taxMode === "incluido" ? t("taxIncludedShort") : taxMode === "mas_iva" ? t("taxAddShort") : t("taxExemptShort"), paso: numero("condiciones") },
+    { id: "vigencia", label: t("validLabel"), value: `${t("days", { count: validDays })}, ${t("validUntilShort", { date: validaHasta })}`, paso: numero("condiciones") },
+    { id: "nota", label: t("notesLabel"), value: notes.trim() || t("notSpecified"), paso: numero("condiciones") },
+  ].filter((f) => f !== null) : [];
+
   return (
-    <ModalComponent open={open} onClose={closeEditor} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
+    <ModalComponent open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
       footerClassName="px-4 sm:flex sm:justify-end sm:gap-3 sm:px-6"
-      footer={(
+      // Todos los pasos con el mismo alto en computadora: la ventana no crece ni se encoge al avanzar.
+      bodyClassName={porPasos ? "sm:basis-[36rem]" : undefined}
+      footer={porPasos ? (
+        <>
+          {paso > 1
+            ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} disabled={sending} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{t("previous")}</Button>
+            : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={closeEditor} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{t("cancel")}</Button>}
+          {enRevision
+            ? <Button key="crear" type="button" size="lg" onClick={() => void enviar()} disabled={sending || conIaOcupada} loading={sending} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-pasos-publicar>{sending ? (suelta ? t("creating") : t("sending")) : (suelta ? t("create") : t("send"))}</Button>
+            : <Button key="siguiente" type="button" size="lg" onClick={siguiente} disabled={conIaOcupada} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{t("next")}</Button>}
+        </>
+      ) : (
         <>
           {/* La salida acompaña a la acción en computadora; en el teléfono basta
               la equis de arriba y el botón se queda con todo el ancho. */}
@@ -298,19 +398,30 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       {proNotice}
       {(sourceRequestId&&requestPending||proCreationPending)&&!sending&&<p role="status" className="text-sm text-[#52627a]">{qc("checkPreviousAttempt")}</p>}
       {archivedCustomer&&<p role="alert" className="text-sm text-red-700">{t("proArchivedCustomer")}</p>}
-      <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className="flex min-w-0 flex-col gap-3.5 sm:gap-4">
-        {!proForm && suelta && !sinSesion && <CotizarConIa abiertaAlInicio={iaAbierta} alLlenar={llenarConIa} alDeshacer={deshacerIa} onOcupada={setConIaOcupada} />}
+      <div ref={cuerpo} onKeyDown={alTeclear} data-form-pasos={porPasos ? "cotizacion" : undefined} data-form-paso={porPasos ? pasoActual : undefined}>
+      <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className={porPasos ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3.5 sm:gap-4"}>
+        {porPasos && (
+          <>
+            <ProgresoDePasos paso={paso} total={pasos.length} en={locale === "en"} />
+            {/* Ya viene llena (copia, borrador o IA): se puede ir directo a cualquier paso. */}
+            {(!!inicial || llenadaConIa) && <SaltoDePasos nombres={pasos.map((p) => nombreDePaso[p])} actual={paso} onElegir={(n) => irA(n)} en={locale === "en"} />}
+            <h3 ref={tituloDelPaso} tabIndex={-1} className={`${TITULO_PASO} outline-none`}>{nombreDePaso[pasoActual]}</h3>
+          </>
+        )}
+        {/* Montada en todos los pasos para no perder lo que se contó; llena, su aviso acompaña también a los precios. */}
+        {!proForm && suelta && !sinSesion && <div hidden={!(pasoActual === "cliente" || (llenadaConIa && pasoActual === "trabajo"))}><CotizarConIa abiertaAlInicio={iaAbierta} alLlenar={llenarConIa} alDeshacer={deshacerIa} onOcupada={setConIaOcupada} /></div>}
         {/* 1 · Para quién. Desde una cita o un proyecto el cliente ya se sabe:
             se muestra en vez de preguntarse, y la caja no cambia de sitio. */}
-        {(!suelta||sourceManualLeadId) && clienteConocido && (
-          <section className={bloque}>
+        {(!suelta||sourceManualLeadId) && clienteConocido && (!porPasos || pasoActual === "trabajo") && (
+          <section className={tarjeta}>
             <p className={tituloBloque}><User className="h-3.5 w-3.5" />{t("forWhomLabel")}</p>
             <p className="text-[15px] font-bold text-[#162543]">{clienteConocido}</p>
           </section>
         )}
         {suelta && !sourceManualLeadId && (
-          <section className={bloque}>
-            <p className={tituloBloque}><User className="h-3.5 w-3.5" />{t("forWhomLabel")}</p>
+          <GrupoDePaso activo={porPasos} paso={numero("cliente")} actual={paso}>
+          <section className={tarjeta}>
+            {!porPasos && <p className={tituloBloque}><User className="h-3.5 w-3.5" />{t("forWhomLabel")}</p>}
             {proRemote?<CatalogSelect kind="clients" label={t("proSavedCustomer")} value={proClientId} disabled={!!createdQuote} selected={initialCustomer?.id===proClientId?initialCustomer:undefined} onChange={chooseCustomer}/>:proData&&<label className="mb-3 block"><span className={rotulo}>{t("proSavedCustomer")}</span><select aria-label={t("proSavedCustomer")} className={campo} value={proClientId} disabled={!!createdQuote} onChange={e=>chooseCustomer(proData.clients.find(c=>c.id===e.target.value))}><option value="">{t("proChooseCustomer")}</option>{proData.clients.filter(c=>!c.archived).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
             {proForm?<div className="space-y-3">
               <label className="block"><span className={rotulo}><EtiquetaObligatoria>{t("clientNameLabel")}</EtiquetaObligatoria></span><input aria-required value={clientName} onChange={event=>setClientName(event.target.value.slice(0,80))} placeholder={t("clientNamePlaceholder")} className={campo}/></label>
@@ -331,25 +442,33 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                 {buscandoCedula && <p className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0089bb]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{t("clientCedulaSearching")}</p>}
                 {cedulaSinRegistro && <p className="mt-1.5 text-[12px] text-[#68778d]">{t("clientCedulaNotFound")}</p>}
               </div>
-              <label className="block sm:col-span-2">
-                <span className={rotulo}><EtiquetaObligatoria>{t("clientNameLabel")}</EtiquetaObligatoria></span>
-                <input aria-required value={clientName} onChange={(e) => {setClientName(e.target.value.slice(0, 80));}} placeholder={t("clientNamePlaceholder")} className={campo} />
-              </label>
+              <div className="sm:col-span-2">
+                <label className="block">
+                  <span className={rotulo}><EtiquetaObligatoria>{t("clientNameLabel")}</EtiquetaObligatoria></span>
+                  <input aria-required aria-invalid={malo("nombre")} data-campo="nombre" value={clientName} onChange={(e) => {setClientName(e.target.value.slice(0, 80));}} placeholder={t("clientNamePlaceholder")} className={campo} />
+                </label>
+                {avisoDe("nombre")}
+              </div>
               <PhoneInput className={proForm?"[&>div]:h-[46px]":undefined} language={proForm?locale:undefined} value={clientPhone} onChange={setClientPhone} label={t("clientPhoneLabel")} optional />
-              <label className="block">
-                <span className={rotulo}><EtiquetaOpcional>{t("clientEmailLabel")}</EtiquetaOpcional></span>
-                <input type="email" inputMode="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value.slice(0, 120))} placeholder={t("clientEmailPlaceholder")} className={campo} />
-              </label>
+              <div>
+                <label className="block">
+                  <span className={rotulo}><EtiquetaOpcional>{t("clientEmailLabel")}</EtiquetaOpcional></span>
+                  <input type="email" inputMode="email" aria-invalid={malo("correo")} data-campo="correo" value={clientEmail} onChange={(e) => setClientEmail(e.target.value.slice(0, 120))} placeholder={t("clientEmailPlaceholder")} className={campo} />
+                </label>
+                {avisoDe("correo")}
+              </div>
               <p className="-mt-1 text-[12px] leading-snug text-[#68778d] sm:col-span-2 sm:mt-0">{t("clientContactHint")}</p>
             </div>
             </>}
           </section>
+          </GrupoDePaso>
         )}
 
         {/* 2 · Qué incluye. Cada línea muestra su propio total: es lo que hace
             que una cotización se lea como un documento y no como un formulario. */}
-        <section className={bloque}>
-          <p className={tituloBloque}><ListChecks className="h-3.5 w-3.5" />{t("sectionWork")}</p>
+        <section className={porPasos ? "contents" : bloque}>
+          {!porPasos && <p className={tituloBloque}><ListChecks className="h-3.5 w-3.5" />{t("sectionWork")}</p>}
+          <GrupoDePaso activo={porPasos} paso={numero("trabajo")} actual={paso}>
           <label className="block">
             <span className={rotulo}><EtiquetaOpcional>{t("titleLabel")}</EtiquetaOpcional></span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={t("titlePlaceholder")} className={campo} />
@@ -380,19 +499,20 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                    <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} aria-label={t("itemDescription")} className={campo} />
+                    <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} aria-label={t("itemDescription")} aria-invalid={malo(`descripcion-${r.id}`)} data-campo={`descripcion-${r.id}`} className={campo} />
                     {/* Rótulos a la vista en vez de dentro del campo: «Precio (₡)»
                         no cabía como marcador y se cortaba en el teléfono. */}
                     <div className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-2">
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemQty")}</span>
-                        <input inputMode="decimal" value={r.quantity} onChange={(e) => setRow(r.id, { quantity: e.target.value.replace(/[^\d.,]/g, "").replace(",", ".") })} className={campo} />
+                        <input inputMode="decimal" aria-invalid={malo(`cantidad-${r.id}`)} data-campo={`cantidad-${r.id}`} value={r.quantity} onChange={(e) => setRow(r.id, { quantity: e.target.value.replace(/[^\d.,]/g, "").replace(",", ".") })} className={campo} />
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemPrice")}</span>
-                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" aria-invalid={llenadaConIa && !!r.description.trim() && !r.unit_price.trim() || undefined} className={llenadaConIa && r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
+                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" data-campo={`precio-${r.id}`} aria-invalid={malo(`precio-${r.id}`) || llenadaConIa && !!r.description.trim() && !r.unit_price.trim() || undefined} className={llenadaConIa && r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
                       </label>
                     </div>
+                    {avisoDe(`descripcion-${r.id}`) ?? avisoDe(`cantidad-${r.id}`) ?? avisoDe(`precio-${r.id}`)}
                     {llenadaConIa && r.description.trim() && !r.unit_price.trim() && <p className="mt-1.5 text-right text-[12px] font-semibold text-[#93370d]">{t("aiPriceMissing")}</p>}
                     <p className="mt-2 flex items-baseline justify-between text-[13px]">
                       <span className="text-[#68778d]">{t("itemLineTotal")}</span>
@@ -407,36 +527,47 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
             )}
           </div>
 
-          {/* Las condiciones van en la misma tarjeta: son tres datos del mismo
-              documento y no ameritaban una caja aparte. */}
-          <div className="mt-5 grid gap-4 border-t border-[#eef2f6] pt-4 sm:grid-cols-2">
+          {/* El total acompaña mientras se escriben las líneas. */}
+          {porPasos && (
+            <p className="sticky -bottom-5 z-[1] -mx-1 after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-white mt-4 flex items-baseline justify-between border-t border-[#e5e7eb] bg-white px-1 py-3 text-[17px] font-extrabold text-[#162543]" data-testid="cotizacion-total-parcial">
+              <span>{t("total")}</span><span>{formatColones(totals.total)}</span>
+            </p>
+          )}
+          </GrupoDePaso>
+
+          {/* Impuesto, vigencia y nota: en Pro siguen en la misma tarjeta del trabajo. */}
+          <GrupoDePaso activo={porPasos} paso={numero("condiciones")} actual={paso}>
+          <div className={porPasos ? "grid gap-5 sm:grid-cols-2 sm:gap-4" : "mt-5 grid gap-4 border-t border-[#eef2f6] pt-4 sm:grid-cols-2"}>
             <div>
               <span className={rotulo}>{t("taxLabel")}</span>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setTaxMode("incluido")} className={pastilla(taxMode === "incluido")}>{t("taxIncludedShort")}</button>
-                <button type="button" onClick={() => setTaxMode("mas_iva")} className={pastilla(taxMode === "mas_iva")}>{t("taxAddShort")}</button>
-                <button type="button" onClick={() => setTaxMode("exento")} className={pastilla(taxMode === "exento")}>{t("taxExemptShort")}</button>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("taxLabel")}>
+                <button type="button" aria-pressed={taxMode === "incluido"} onClick={() => setTaxMode("incluido")} className={pastilla(taxMode === "incluido")}>{t("taxIncludedShort")}</button>
+                <button type="button" aria-pressed={taxMode === "mas_iva"} onClick={() => setTaxMode("mas_iva")} className={pastilla(taxMode === "mas_iva")}>{t("taxAddShort")}</button>
+                <button type="button" aria-pressed={taxMode === "exento"} onClick={() => setTaxMode("exento")} className={pastilla(taxMode === "exento")}>{t("taxExemptShort")}</button>
               </div>
             </div>
             <div>
               <span className={rotulo}>{t("validLabel")}</span>
               <div className="flex flex-wrap items-center gap-2">
                 {[7, 15, 30].map((d) => (
-                  <button key={d} type="button" onClick={() => setValidDays(d)} className={pastilla(validDays === d)}>{t("days", { count: d })}</button>
+                  <button key={d} type="button" aria-pressed={validDays === d} onClick={() => setValidDays(d)} className={pastilla(validDays === d)}>{t("days", { count: d })}</button>
                 ))}
                 <span className="text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
               </div>
             </div>
           </div>
 
-          <label className="mt-4 block">
+          <label className={porPasos ? "mt-5 block" : "mt-4 block"}>
             <span className={rotulo}><EtiquetaOpcional>{t("notesLabel")}</EtiquetaOpcional></span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} placeholder={t("notesPlaceholder")} className={`${campo} resize-none`} />
           </label>
+          </GrupoDePaso>
         </section>
 
-        <Totales quote={{ ...totals, tax_mode: taxMode }} />
+        {porPasos && enRevision && <ResumenDePasos en={locale === "en"} onEditar={(n) => irA(n, true)} filas={filasDelResumen} />}
+        {(!porPasos || pasoActual === "condiciones" || enRevision) && <Totales quote={{ ...totals, tax_mode: taxMode }} />}
       </fieldset>
+      </div>
       {/* /cotizar es una pantalla suelta: cerrar (equis, Escape, clic fuera, «atrás») sale a otra página. */}
       {sinSesion&&<UnsavedChangesGuard dirty={datosLocales!==datosAlAbrir&&!sending}/>}
     </ModalComponent>

@@ -18,7 +18,7 @@ import { CvConIa } from "./cv-relato";
  */
 
 export type Inicio = { cv: CvDocumento; carta: Carta };
-export type ComoAbrir = { paso?: "contacto" | "revisar" | "contenido"; intacto?: boolean; aviso?: string };
+export type ComoAbrir = { paso?: "contacto" | "revisar" | "puesto" | "contenido"; intacto?: boolean; aviso?: string };
 
 const pastilla = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
 const campo = "w-full rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] outline-none transition-colors placeholder:text-[#98a2b3] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15";
@@ -145,7 +145,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
           <Opcion recomendada en={en} testid="carta-empezar-ayuda" icono={<Sparkles className="h-5 w-5" />} onClick={() => setModo("carta")}
             titulo={en ? "Make it with AI" : "Hacerla con IA"}
             texto={en ? "Tell us the job and paste or photograph the post. AI writes it from your resume and you review it." : "Díganos el puesto y pegue o fotografíe el anuncio. La IA la escribe con lo que dice su currículum y usted la revisa."} />
-          <Opcion en={en} testid="carta-empezar-plantilla" icono={<PenLine className="h-5 w-5" />} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "contenido", intacto: true })}
+          <Opcion en={en} testid="carta-empezar-plantilla" icono={<PenLine className="h-5 w-5" />} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "puesto", intacto: true })}
             titulo={en ? "Write it by hand" : "Escribirla a mano"}
             texto={en ? "A ready letter with the usual parts. You fill in each paragraph." : "Una carta lista con sus partes de siempre. Usted completa cada párrafo."} />
         </div>

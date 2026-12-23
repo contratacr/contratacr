@@ -106,4 +106,61 @@ test.describe("@seeded cotizaciones", () => {
       expect(borrada.status, JSON.stringify(borrada.body)).toBe(200);
     }
   });
+
+  test("nueva cotización por pasos: los errores salen en su paso y Atrás no borra nada", async ({ page }) => {
+    test.slow();
+    const marca = `Por pasos ${test.info().project.name} ${Date.now()}`;
+    await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
+    await gotoOK(page, "/dashboard/profesional?tab=quotes&nueva=1");
+    const editor = page.getByRole("dialog");
+    const paso = editor.locator("[data-form-paso]");
+    const siguiente = editor.locator("[data-pasos-siguiente]"), atras = editor.locator("[data-pasos-atras]");
+    await expect(paso).toHaveAttribute("data-form-paso", "cliente", { timeout: 20_000 });
+    await waitForInteractivePage(page);
+
+    // Sin nombre no avanza: el error sale en ese campo, con el foco puesto.
+    await siguiente.click();
+    const nombre = editor.getByRole("textbox", { name: "Nombre" });
+    await expect(editor.getByRole("alert")).toHaveText("Escriba el nombre del cliente.");
+    await expect(nombre).toBeFocused();
+    await nombre.fill("Cliente por pasos");
+    await expect(editor.getByRole("alert")).toHaveCount(0);
+    await nombre.press("Enter");
+    await expect(paso).toHaveAttribute("data-form-paso", "trabajo");
+
+    await editor.getByLabel("Título").fill(marca);
+    await editor.getByLabel("Descripción").fill("Revisión eléctrica");
+    await siguiente.click();
+    await expect(editor.getByRole("alert")).toContainText("Hay líneas sin precio");
+    await editor.getByLabel("Precio (₡)").fill("20000");
+    await expect(editor.getByTestId("cotizacion-total-parcial")).toContainText(/20[\s.,]?000/);
+    await atras.click();
+    await expect(nombre).toHaveValue("Cliente por pasos");
+    await siguiente.click();
+    await expect(editor.getByLabel("Precio (₡)")).toHaveValue("20000");
+    await siguiente.click();
+
+    // Elegir una opción no cambia de paso.
+    await editor.getByRole("button", { name: "Sumar 13%" }).click();
+    await editor.getByRole("button", { name: "30 días" }).click();
+    await page.waitForTimeout(600);
+    await expect(paso).toHaveAttribute("data-form-paso", "condiciones");
+    await siguiente.click();
+    await expect(editor.locator('[data-resumen-fila="impuesto"]')).toContainText("Sumar 13%");
+    // «Editar» abre su paso y «Siguiente» vuelve a la revisión.
+    await editor.locator('[data-resumen-editar="cliente"]').click();
+    await expect(paso).toHaveAttribute("data-form-paso", "cliente");
+    await siguiente.click();
+    await expect(paso).toHaveAttribute("data-form-paso", "revisar");
+
+    const creada = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/quotes" && r.request().method() === "POST");
+    await editor.getByRole("button", { name: "Crear cotización" }).click();
+    const quote = (await (await creada).json()).quote as Quote;
+    try {
+      expect(Number(quote.total)).toBe(22600);
+      await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
+    } finally {
+      await apiJson(page, "/api/quotes", { method: "PATCH", body: { id: quote.id, action: "delete" } });
+    }
+  });
 });

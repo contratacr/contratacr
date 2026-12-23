@@ -155,8 +155,12 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       await ficha.getByRole("button", { name: "Más opciones" }).click();
       await page.getByText("Duplicar y editar").filter({ visible: true }).first().click();
       // El editor abre lleno, sin el aviso de borrador.
-      await expect(page.getByRole("textbox", { name: "Nombre" })).toHaveValue("Cliente de la copia");
+      // Completa, abre en la revisión y se puede ir a cualquier paso.
+      const editor = page.getByRole("dialog");
+      await expect(editor.locator('[data-resumen-fila="cliente"]')).toContainText("Cliente de la copia");
+      await editor.getByRole("button", { name: "Trabajo y precios" }).click();
       await expect(page.getByRole("textbox", { name: "Descripción" }).nth(1)).toHaveValue("Tomacorriente doble");
+      await editor.getByRole("button", { name: "Revisar y crear" }).click();
       await page.getByRole("button", { name: "Crear cotización" }).last().click();
       await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
 
