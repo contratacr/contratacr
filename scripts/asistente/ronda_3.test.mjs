@@ -57,3 +57,31 @@ test('jobs: who the person is and when they can work is not the name of the job'
  assert.match(d('trabajo de cajera para fines de semana').input.puesto,/^cajera$/);
  assert.notEqual(d('necesito un trabajo de pintura para mi casa').input?.puesto,'empleo');
 });
+test('without a price for a product, the answer does not talk about a job that was never described',async()=>{
+ const {respuestaFija}=await c('lib/asistente/limites.ts');
+ for(const l of ['es','en']){const r=respuestaFija('precio_de_algo',l);assert.match(r.text,l==='es'?/^No tengo un precio publicado/:/^I do not have a published price/);assert.doesNotMatch(r.text,/₡|\$|\d/);assert.equal(r.followUps.length,1);}
+});
+test('a price guide only answers for what it prices, and "printing" is not "painting"',()=>{
+ for(const [t,l] of [['cuánto cuesta un tatuaje','es'],['how much does a tattoo cost','en'],['cuánto cuesta la comida para perros','es']])assert.notEqual(d(t,[],l).tool,'ver_precios',t);
+ assert.equal(d('cuánto cuesta un barbero').tool,'ver_precios');assert.equal(d('cuánto cuesta un veterinario').tool,'ver_precios');
+ for(const t of ['commercial printing in Heredia','how much is business card printing'])assert.doesNotMatch(JSON.stringify(d(t,[],'en')),/paint|pintura/i,t);
+ assert.match(d('house paintin in Heredia',[],'en').input.que,/paint/i);
+});
+test('courtesy, a robot, private numbers and trust have their own answer',()=>{
+ for(const [t,l,tema] of [['muchas gracias, muy amable','es','gracias'],['thanks so much','en','gracias'],['are you a real person?','en','robot'],['¿hablo con una persona real?','es','robot'],['me puede dar el celular de Juan Pérez de Heredia','es','privado'],['phone number of Susan Reed','en','privado'],['me aseguran que el precio de la guía es ese?','es','precios']])assert.equal(d(t,[],l).tema,tema,t);
+ assert.notEqual(d('el teléfono de Soda Rosa en Grecia').tema,'privado');assert.equal(d('how do I know a professional is legit?',[],'en').via,'guiada');
+ assert.notEqual(d('gracias, ahora busco un plomero').tema,'gracias');assert.equal(d('what do house cleaners charge here?',[],'en').tool,'ver_precios');
+});
+test('flows: "ya no quiero, gracias" stops, "wait, it is in Sarchi" corrects the place',async()=>{
+ const f=getFlujo('crear_solicitud');let r=await iniciar(f,'post a job request: my roof leaks in Grecia',ctx('en'));
+ r=(await turno(f,r.flujo.estado,'wait, it is in Sarchi',ctx('en'))).result;assert.equal(r.flujo.estado.datos.zona,'canton:al-va');
+ let e=await iniciar(f,'publicar una solicitud de pintura',ctx('es'));assert.equal((await turno(f,e.flujo.estado,'ya no quiero, gracias',ctx('es'))).via,'cancelado');
+});
+test('a job told in one line: the title ends where the other facts start',async()=>{
+ const f=getFlujo('publicar_empleo');let r=await iniciar(f,'post a job',ctx('en'));r=(await turno(f,r.flujo.estado,'front desk agent in Tamarindo, full time, $900 a month',ctx('en'))).result;
+ const x=r.flujo.estado.datos;assert.equal(x.puesto,'Front desk agent');assert.equal(x.jornada,'full_time');assert.equal(x.salario,'USD900');assert.match(x.zona,/gu-/);
+ const p=f.campos.find(y=>y.clave==='puesto');assert.equal(p.leer('asistente administrativa',ctx('es'),{}),'Asistente administrativa');
+});
+test('"I also work in Naranjo now" adds an area',async()=>{
+ for(const [t,l] of [['I also work in Naranjo now','en'],['también atiendo en Naranjo','es']])assert.equal(d(t,[],l).flujo,'cambiar_zonas',t);
+});

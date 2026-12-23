@@ -47,6 +47,12 @@ test('open now drops what is known to be closed; failing sources do not break th
  const r=await pedir('farmacia','Heredia',{abierto_ahora:'sí'});
  assert.deepEqual(r.items.map(i=>i.title),['Abierto Ejemplo']);
 });
+test('open now: a profile, or a place without known hours, is not presented as open',async()=>{
+ pon(()=>[perfil('Ana Ficticia',5,90)],(s,o)=>[lugar('Sin Horario',4.9,80),lugar('Abierto Ejemplo',4,5,true)]);
+ assert.deepEqual((await pedir('uñas','Heredia',{abierto_ahora:'sí'})).items.map(i=>i.title),['Abierto Ejemplo']);
+ pon(()=>[perfil('Ana Ficticia',5,90)],()=>[]);
+ const r=await pedir('uñas','Heredia',{abierto_ahora:'sí'});assert.match(r.text,/^No encontré opciones con horario abierto confirmado/);assert.equal(r.items[0].title,'Ana Ficticia');
+});
 test('nobody open: the same places with their state, and the answer says so',async()=>{
  pon(()=>[],(s,o)=>o.abierto?[]:[lugar('Cerrado Ejemplo',5,50,false)]);
  const r=await pedir('farmacia','Heredia',{abierto_ahora:'sí'});

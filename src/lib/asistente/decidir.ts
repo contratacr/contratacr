@@ -1,5 +1,5 @@
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {temaDeCharla,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
+import {cortesia,temaDeCharla,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
@@ -37,6 +37,7 @@ const PRODUCTO=[
  /^(y |and |pero |but )?((esto|eso|usar esto|using this) )?(es gratis|es gratuito|is (it|this)( really)? free|cuesta algo|cobran algo|tiene( algun)? costo|hay que pagar|does (it|this) cost)\b/,
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
  /\b(me estafaron|estafa|scam|reportar|report a)\b/,
+ /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
  // What happens with what the person writes, and what it costs to be here.
  /\b(que hacen con|usan|venden|guardan|comparten|what (do|happens)|do you (save|store|sell|share|keep))\b.{0,30}\b(mis datos|mi informacion|lo que escribo|este chat|esta conversacion|my (data|information|info)|this (chat|conversation)|what i (write|type))\b/,
@@ -69,11 +70,13 @@ const CONTINUA=/^(?:(?:no|perdon|mejor|mas bien|y|tambien|ahora|and|also|actuall
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
+/** Things the guide of their section does not price: a tattoo is not a haircut, and dog food is not a visit to the vet. */
+const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebrows?|brows?|microblading|pestanas|eyelash\w*|lash(?:es)?|alimento|comida|food|adiestra\w*|training|mural(?:es|s)?)\b/;
 const PALABRAS_DE_PRECIO=['cuanto','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
-const PRECIO_DE=/\b(cuanto (me )?(cobran?|cuesta|cuestan|sale|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what does .{2,40} cost|(cost|price|prices) (of|for|to))\b/;
+const PRECIO_DE=/\b(cuanto (me )?(cobran?|cuesta|cuestan|sale|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to))\b/;
 /** «With a pool», «que tenga parqueo»: something the place should have. The list cannot be filtered by it. */
 const QUE_TENGA=/^(?:(?:y|and|pero|but) )?(?:(?:que )?(?:tenga|tengan|con)|with|that has|has|have) (?:(?:un|una|a|an) )?(?:parqueo|estacionamiento|piscina|wifi|internet|aire( acondicionado)?|terraza|juegos|area de ninos|vista|desayuno|parking|(?:swimming )?pool|air conditioning|ac|breakfast|a view|view|outdoor seating|playground)\b/;
 /** «How much will the electrician charge me»: an exact amount nobody can give; not «cuánto cuesta un plomero», where seeing who does it also helps. */
@@ -87,7 +90,7 @@ const solicitudDe=(h:Hilo,text:string,lugar:Lugar|null)=>{
 
 export function decidir(text:string,o:{/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
- const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
+ const tema=temaFijo(text)??cortesia(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
  // What the assistant does in the chat, one question at a time (flujos/).
  // On a profile, «pedir cotización» is for that professional.
@@ -140,6 +143,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
+  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
  }

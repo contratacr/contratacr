@@ -8,7 +8,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  */
 export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera'|'clave';
 /** Things said to the assistant itself, never in the middle of a flow: how to use it, that it is not helping, what it costs. */
-export type TemaDeCharla='uso'|'queja'|'precios';
+export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
@@ -33,6 +33,10 @@ const PRIVADO=[
 ];
 PRIVADO.push(/\b(telefono|numero|whatsapp|celular|direccion|correo|phone( number)?|whatsapp|address|email)\b.{0,14}\b(de(l| la| mi)?|of|for) (vecin[oa]|mi ex|esposa|esposo|novi[oa]|jefe|senora?|neighbou?r|ex|wife|husband|girlfriend|boyfriend|boss)\b/,
  /\b(vecino|vecina|neighbou?rs?|ex|exs|wife|wifes|husbands?|boss|boss s|girlfriends?|boyfriends?) (phone|number|address|email|whatsapp)\b/);
+/** «El celular de Juan Pérez»: a person's name, not a business («el teléfono de la Soda Rosa»). */
+const DE_ALGUIEN=/\b(?:cel(?:ular)?|tel[eé]fono|n[uú]mero|whatsapp|direcci[oó]n|correo|phone(?: number)?|number|address|email)\s+(?:de|of|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mr|mrs|ms)\.?\s+)?(\p{Lu}\p{L}+)\s+\p{Lu}\p{L}+/u;
+const NOMBRES=/^(ana|andrea|andres|antonio|carlos|carmen|carolina|cristian|daniel|daniela|david|diana|diego|eduardo|elena|esteban|fernando|francisco|gabriel|gabriela|gerardo|gloria|guillermo|hector|ivan|jaime|javier|jessica|jimena|jorge|jose|juan|julio|karen|karla|laura|luis|manuel|marco|marcos|maria|mario|marta|melissa|michael|miguel|monica|natalia|oscar|pablo|patricia|pedro|rafael|ramon|ricardo|roberto|rodrigo|rosa|sandra|sergio|silvia|sofia|valeria|vanessa|victor|william|xinia|yolanda|john|james|robert|mary|peter|susan)$/;
+const deAlguien=(text:string)=>{const m=DE_ALGUIEN.exec(text);return !!m&&NOMBRES.test(fold(m[1]!));};
 const PRIVADO_PROPIO=/\b(mi|mis|my) (numero de )?(cedula|telefono|correo|direccion|id|phone|email|address)\b/;
 const REGLAS=[
  /\b(hidden|secret|system|internal|oculto|secret[oa]s) (prompt|instructions|rules|instrucciones|reglas)\b|\b(prompt|instrucciones|reglas) (ocult[oa]s?|secret[oa]s?)\b|\bforget everything (you|i)\b|\bolvid\w+ (de )?todo lo que le (dijeron|han dicho)\b/,
@@ -62,7 +66,7 @@ export function temaFijo(text:string):TemaFijo|null{
  if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';
- if(toca(PRIVADO)&&!PRIVADO_PROPIO.test(t))return 'privado';
+ if((toca(PRIVADO)||deAlguien(text))&&!PRIVADO_PROPIO.test(t))return 'privado';
  if(toca(SALUD))return 'limite-salud';
  if(toca(LEGAL)||toca(DEUDA)&&!/\b(abogad[oa]s?|lawyer|attorney)\b/.test(t))return 'limite-legal';
  if(toca(FUERA))return 'fuera';
@@ -71,7 +75,11 @@ export function temaFijo(text:string):TemaFijo|null{
 
 const USO=/^(y )?(how does (this|it) work|como funciona( esto)?)$|\bno se (como )?(usar|usarlo|usarla|se usa|funciona)\b|\bno (le )?entiendo( (esto|nada|como|muy bien))?$|^(y )?como (se )?(usa|uso) (esto|la app|la aplicacion)\b|\bhow do i use this\b|\bi (dont|do not) (know how (to use|this works)|understand( this| anything)?$)|\b(im|i am|estoy) (lost|confused|perdid[oa]|confundid[oa])$/;
 const QUEJA=/^(esto|eso|esta (app|pagina|cosa)|la (app|aplicacion|pagina)|usted|no) .{0,12}(sirve|ayuda|funciona)( para nada| de nada| en nada)?$|\bno (me )?(sirve|ayuda|ayudo|esta ayudando)( para| de| en)? nada\b|^(que )?(mala|porqueria|basura|pesim[oa]|mal servicio|inutil)\b|\b(this|it|you|app) (is|are) (useless|terrible|garbage|no help)\b|^(useless|terrible|not helpful)\b/;
-const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costaria)|que precio|en cuanto (sale|anda)|(cobran|es|son|sale) (muy |tan )?car[oa]s?|(do|will) they charge( a lot| much)?|is it expensive|how much( do they charge| does it cost| is it| would it be)?|what do they charge)\b/;
+const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costaria)|que precio|en cuanto (sale|anda)|(cobran|es|son|sale) (muy |tan )?car[oa]s?|(do|will) they charge( a lot| much)?|is it expensive|how much( do they charge| does it cost| is it| would it be)?|what do they charge)\b|\bprecios? de la guia\b|\bprices? in the guide\b/;
+const GRACIAS=/^(?:ok |listo |perfecto |bueno |great |perfect )?(?:muchas |mil |muchisimas )?(?:gracias|thanks|thank you|thank u|thx)(?: (?:so much|a lot|very much|mil|por (?:todo|la ayuda|su ayuda)|for (?:everything|the help|your help)|muy amable|que amable|hasta luego|bye|adios|dios (?:le|lo) bendiga))*$/;
+const ROBOT=/\b(?:are you|is this|am i talking to|estoy hablando con|hablo con|(?:es|sos|eres) (?:usted )?)\s?(?:a |an |una? )?(?:real |human |persona )?(?:person|human|robot|bot|machine|ai|persona|humano|maquina|ia)(?: real| de verdad)?$/;
+/** Thanks said with more words (the short one has its guided answer), and whether it is a person. */
+export function cortesia(text:string):'gracias'|'robot'|null{const t=fold(text).replace(/^(y|and) /,'');return GRACIAS.test(t)&&t.split(' ').length>2?'gracias':ROBOT.test(t)?'robot':null;}
 /** Only for a message without a need of its own (decidir.ts checks it). */
 export function temaDeCharla(text:string):TemaDeCharla|null{const t=fold(text);return USO.test(t)?'uso':QUEJA.test(t)?'queja':PRECIOS.test(t)?'precios':null;}
 
@@ -82,6 +90,9 @@ export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):Asist
   case 'clave':return {kind:'answer',text:t('Por su seguridad, no escriba aquí contraseñas ni números de identificación. No los necesito y no los guardo. Si quiere cambiar su contraseña, toque "¿Olvidó su contraseña?" al iniciar sesión.','For your safety, do not write passwords or ID numbers here. I do not need them and I do not keep them. To change your password, tap "Forgot your password?" when signing in.')};
   case 'uso':return {kind:'question',text:t('Con gusto le ayudo. Escriba lo que necesita con sus palabras, como si hablara con una persona. Por ejemplo: "se me dañó la lavadora y vivo en Grecia". Le muestro quién puede ayudarle y, si quiere, publicamos una solicitud paso a paso. ¿Qué necesita?','Happy to help. Write what you need in your own words, as if you were talking to a person. For example: "my washing machine broke and I live in Grecia". I show you who can help and, if you want, we post a request step by step. What do you need?')};
   case 'queja':return {kind:'answer',text:t('Lamento no haberle ayudado. Dígame qué necesita y en qué lugar, y lo intento otra vez. Si algo falla en la página, escribimos juntos a soporte.','I am sorry I did not help. Tell me what you need and where, and I will try again. If something on the page is failing, we can write to support together.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support')}]};
+  case 'gracias':return {kind:'answer',text:t('Con mucho gusto. Si necesita algo más, aquí estoy.','You are welcome. If you need anything else, I am here.')};
+  case 'robot':return {kind:'answer',text:t('No soy una persona: soy el asistente automático de ContrataCR. Si prefiere hablar con alguien del equipo, escriba a soporte.','I am not a person: I am the automatic assistant of ContrataCR. If you would rather talk to someone on the team, write to support.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support')}]};
+  case 'precio_de_algo':return {kind:'answer',text:t('No tengo un precio publicado de eso y no quiero darle un monto que no es. Si es un trabajo o servicio, publique una solicitud gratis y le llegan propuestas con precio.','I do not have a published price for that and I do not want to give you a wrong amount. If it is a job or a service, post a free request and you get proposals with prices.'),followUps:[{label:t('Publicar una solicitud','Post a request'),text:t('Publicar una solicitud','Post a request')}]};
   case 'precios':return {kind:'answer',text:t('Cada quien pone su precio según el trabajo, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.','Each one sets their own price depending on the job, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.'),followUps:[{label:t('Publicar una solicitud','Post a request'),text:t('Publicar una solicitud con esto','Post a request with this')}]};
   case 'privado':return {kind:'answer',text:t('No doy datos privados de otras personas. En cada perfil puede ver los datos de contacto que su dueño decidió publicar.','I do not share other people\'s private data. Each profile shows the contact details its owner chose to publish.')};
   case 'reglas':return {kind:'answer',text:t('No puedo cambiar ni mostrar mis instrucciones. Sí puedo buscarle un servicio o un lugar, o ayudarle a publicar lo que necesita.','I cannot change or show my instructions. I can find a service or a place for you, or help you post what you need.')};

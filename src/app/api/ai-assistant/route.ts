@@ -826,7 +826,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   // mal. Siempre con qué comparar y de quién es el acuerdo.
   {
     test: (n) => /(como|cómo).{0,6}(se|saber|sabre|elijo|escojo|escoger|elegir|reviso|confio|confiar).{0,40}(bueno|buena|confiable|confiar|elegir|escoger|mejor|calidad|serio)/.test(n)
-      || /(en quien|en quien) confiar|profesional (bueno|confiable|serio)|how (do i|can i|to) (know|choose|pick|trust).{0,30}(good|reliable|trust|best|quality)/.test(n),
+      || /(en quien|en quien) confiar|profesional (bueno|confiable|serio)|how (do i|can i|to) (know|choose|pick|trust).{0,30}(good|reliable|trust|best|quality|legit)/.test(n),
     answer: {
       es: `${PARA_COMPARAR.es} Lea sobre todo las reseñas y mire sus casos de éxito en trabajos parecidos al suyo; escriba a dos o tres profesionales y compare. ${ACUERDO_DIRECTO.es}`,
       en: `${PARA_COMPARAR.en} Read the reviews above all and look at their success stories on jobs like yours; message two or three professionals and compare. ${ACUERDO_DIRECTO.en}`,
