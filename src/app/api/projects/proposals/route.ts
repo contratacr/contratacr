@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (!UUID.test(projectId)) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Entre con su cuenta profesional para enviar una propuesta.", en: "Sign in with your professional account to send a proposal." }) }, { status: 401 });
 
   const admin = createAdminClient();
@@ -148,7 +149,7 @@ export async function PATCH(req: NextRequest) {
   if (body.action !== "choose" || !UUID.test(proposalId)) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const admin = createAdminClient();
 

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { extDeLlave, leerRango, puedeEscucharVoz, tipoDeExt } from "@/lib/direct-chat/voz";
 import { bucketDeVoz } from "@/lib/direct-chat/voz-r2";
@@ -14,7 +15,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return vacio(404);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return vacio(401);
   const db = createAdminClient();
   const { data: m } = await db.from("direct_messages")

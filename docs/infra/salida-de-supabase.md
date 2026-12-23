@@ -54,6 +54,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 6 | Tiempo real a Durable Objects | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
 | 8 | Pro (camino A o B) | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
+| 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
 | 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
 
@@ -69,3 +70,43 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 ## 6. Límites de Cloudflare que hay que confirmar antes
 
 D1: 10 GB por base en el plan pagado y una sola escritura a la vez por base; conviene una base por área. El precio y los límites de Durable Objects están en `docs/pro/rate-limits.md`; los de Queues, Analytics Engine y Hyperdrive no se verificaron para este documento.
+
+## 7. Puerta de sesión (2026-12-23)
+
+Las cuentas siguen en Supabase. El servidor pregunta quién es la persona en un solo lugar: `src/lib/session/`.
+
+| Función | Qué hace | Para qué |
+|---|---|---|
+| `livePerson` (`safeGetUser` es la misma) | pregunta a Supabase en cada petición; ve al momento una cuenta bloqueada o una sesión cerrada | todo lo que no esté en la lista de lectura |
+| `liveSession` | persona, rol y doble factor, en vivo | `getSessionMfa` |
+| `readingPerson` | con la variable encendida revisa el token en el Worker; devuelve solo el id | lecturas no sensibles |
+| `cookie.ts` | nombre y formato de la cookie `sb-…-auth-token` | navegador y servidor |
+
+**Regla:** la revisión local solo puede decir "sí". Token vencido, alterado, de otro emisor o audiencia, llave desconocida, firma simétrica o llaves caídas: se pregunta a Supabase como siempre. Por eso no puede sacar a nadie. No se guarda ningún resultado entre peticiones, solo las llaves públicas (10 minutos). Dentro de una misma página, la respuesta en vivo se reutiliza solo para el mismo token completo.
+
+**Lo que se acepta al encenderla:** en las lecturas de la lista, una cuenta bloqueada o una sesión cerrada en otro aparato se sigue reconociendo hasta que vence el token (1 hora según `supabase/config.toml`; el valor del proyecto alojado no se comprobó).
+
+**Con revisión local**
+- Middleware: portada, profesionales, negocios y sus secciones, empleos, promociones, solicitudes, guías y páginas informativas, si al token le quedan más de 2 minutos. La renovación sigue en el camino de siempre. No entran publicar, editar, postular, reclamar ni "mis-…".
+- Páginas: `listas`, `mis-reservas`, `herramientas`, `continuar-perfil`, `contratacr-pro`, `marca/[slug]`, listas de `promociones`, `solicitudes` y `empleos`, `mis-promociones`, `mis-empleos`, empleo cerrado; cuentas en las secciones del directorio y el bloque que dice si hay chat.
+- API, solo GET: `marketplace/results`, `listas`, `reviews`, `reviews/votos`, `review-reactions`, `lugar/[slug]/resenas`, `lugar/[slug]/checkin`, `anuncios/guardados`, `anuncios/[code]/guardar`, `jobs/posts` (conteo).
+
+**Siempre en vivo:** el armazón de cada página y el doble factor, panel y Mi panel, Pro, pagos, cuenta, seguridad, registro, eliminación, documentos de identidad, reclamos, archivos, mensajes, datos de contacto, cotizaciones, reservas y toda escritura.
+
+**Llamadas a Supabase Auth por visita** (middleware y ayudantes reales con un servidor inventado, `tests/direct-chat/puerta-de-sesion.test.mjs`; el armazón y la página se imitan con sus mismas llamadas):
+
+| Visita con sesión | Antes | Ahora, apagada | Ahora, encendida |
+|---|---|---|---|
+| Página pública de la lista, abierta | 4 | 2 | 1 |
+| La misma, desde un enlace interno | 2 | 2 | 0 |
+| Mi panel, abierto | 4 | 2 | 2 |
+| API de lectura | 1 | 1 | 0 |
+| API sensible | 1 | 1 | 1 |
+
+Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
+
+**Encender en test:** `SESSION_LOCAL_VERIFY=1` como secreto en `contratacr-preview`, `contratacr-pro-preview` y `contratacr-aux-preview` (`npx wrangler secret put SESSION_LOCAL_VERIFY --name <worker>`). **Apagar:** el mismo comando con `0`, o borrar el secreto. No hace falta publicar código.
+
+**Llaves:** el proyecto de test publica una llave ES256. Que esté publicada no prueba que sea la que firma: puede estar en espera. Si en Supabase, "JWT Keys", la llave actual sigue siendo la secreta heredada (HS256), nada falla, pero no se ahorra ninguna llamada; el dueño tendría que rotar para que la ES256 sea la actual. Producción no se revisó.
+
+**Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.

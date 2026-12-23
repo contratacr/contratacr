@@ -1,5 +1,6 @@
 import { recordServiceContact } from "@/lib/analytics/growth-server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   const tel = row.allow_phone_call && digits ? `tel:+${digits.length === 8 ? `506${digits}` : digits}` : null;
   const email = (row.contact_email ?? "").trim() || null;
   const method = new URL(req.url).searchParams.get("method");
-  const { data: { user } } = await (await createClient()).auth.getUser();
+  const user = await safeGetUser(await createClient());
   const available = method === "phone" ? Boolean(tel) : method === "email" ? Boolean(email) : false;
   const metaConversion = available && user?.id !== data.profile_id ? await recordServiceContact(req,professionalId,user?.id) : null;
   return NextResponse.json({ tel, email, metaConversion }, { headers: { "Cache-Control": "no-store" } });

@@ -9,6 +9,7 @@ import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { SelfActionModal, SELF_MSG } from "@/components/professionals/self-action-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { isSessionCookie } from "@/lib/session/cookie";
 
 const STORAGE_PREFIX = "contratacr_saved_pros";
 const PENDING_SAVE_KEY = "contratacr:pending-save-pro";
@@ -43,7 +44,7 @@ function currentUserId(): string {
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+      if (k && isSessionCookie(k)) {
         const raw = localStorage.getItem(k);
         if (!raw) continue;
         const parsed = JSON.parse(raw);

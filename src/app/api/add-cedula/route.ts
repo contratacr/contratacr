@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
 
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const limited = await enforceRateLimit(req, "add-cedula", 10, 600000);
   if (limited) return limited;
   const session = await createServerClient();
-  const { data: { user } } = await session.auth.getUser();
+  const user = await safeGetUser(session);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));

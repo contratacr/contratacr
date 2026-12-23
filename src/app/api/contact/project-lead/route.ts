@@ -5,6 +5,7 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { TABLERO_PUBLICO_DESDE } from "@/lib/queries/proyectos-publicos";
 
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "Necesita una cuenta profesional." }, { status: 401 });
 
   const db = createAdminClient();

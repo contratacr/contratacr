@@ -3,7 +3,7 @@ import type { FeedPage } from "@/lib/marketplace/feed";
 import { getLocale } from "next-intl/server";
 import { JobsBoard } from "@/components/jobs/jobs-board";
 import { type JobPost } from "@/lib/jobs";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { cargarCandidato } from "@/lib/jobs/candidato-server";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -32,7 +32,7 @@ async function Tablero({searchParams}:{searchParams:Promise<Record<string,string
 
   let props:{jobs:JobPost[];initialFeed?:FeedPage<JobPost>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;candidato?:Candidato|null;loadFailed?:boolean}={jobs:[],canPost:false,currentProfessionalId:null,currentUserId:null};
   try {
-    const params=await searchParams;const locale=await getLocale();const db=await createClient();const user=await safeGetUser(db);
+    const params=await searchParams;const locale=await getLocale();const db=await createClient();const user=await readingPerson(db);
     const [feed,{data:professional},candidato]=await Promise.all([
       // A transient failure (timeout, database briefly unavailable) is retried once before «No pudimos cargar» (QA prod 2026-12-21).
       conReintentoTransitorio(()=>marketplacePage("empleos",{q:params.q,location:params.location,published:params.published,workplace:params.workplace,experience:params.experience,employment:params.employment,categoria:sitemapSections().length?params.categoria:undefined},user?.id,locale,{selectedId:params.job??params.apply})),

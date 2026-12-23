@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { PRO_ENABLED, PRO_PUBLIC_ENABLED } from "@/lib/pro/enabled";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
 import { rowIconTono } from "@/lib/visuals/row-icon";
@@ -33,7 +33,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
   // screen and the Pro groups only show while Pro is open to all. A signed-in admin reaches Pro from Mi panel.
   const showPro = PRO_PUBLIC_ENABLED;
   const grupoValido = isToolsGroupId(grupo) && (showPro || grupo === "free") ? grupo : null;
-  const user = await safeGetUser(await createClient());
+  const user = await readingPerson(await createClient());
   // The Pro row takes a signed-in person straight into Pro (owner 2026-12-11), not to a list inside «Mi panel».
   if (user && !grupoValido && vista === "pro" && showPro) redirect(`${prefix}/dashboard/pro`, RedirectType.replace);
   if (user) redirect(`${prefix}/dashboard/profesional?tab=tools${grupoValido ? `&grupo=${grupoValido}` : ""}`, RedirectType.replace);

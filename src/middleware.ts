@@ -22,6 +22,8 @@ import { routing } from "./i18n/routing";
 import { isUnsafeLocalProductionWrite, unsafeLocalProductionWriteResponse } from "./lib/security/write-guard";
 import { PromiseTimeoutError, withPromiseTimeout } from "./lib/promise-timeout";
 import { boundedSupabaseFetch } from "./lib/supabase/bounded-fetch";
+import { hasAuthCookie as hayCookieDeSesion, isAuthCookie } from "./lib/session/cookie";
+import { readingSessionIsValid } from "./lib/session/local-person";
 
 const handleI18n = createIntlMiddleware(routing);
 
@@ -565,9 +567,7 @@ export async function middleware(request: NextRequest) {
   // Anonymous visitors (incognito or simply logged out) have NO Supabase cookie
   // — skip all auth work (same fast path as before). Protected routes still go
   // to login.
-  const hasAuthCookie = request.cookies
-    .getAll()
-    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+  const hasAuthCookie = hayCookieDeSesion(request.cookies.getAll());
 
   if (!hasAuthCookie) {
     if (needsAuthGate) return redirectToLogin(locale, request, response);
@@ -590,6 +590,10 @@ export async function middleware(request: NextRequest) {
     }
     return response;
   }
+
+  // SESSION_LOCAL_VERIFY=1 (off by default, docs/infra/salida-de-supabase.md): on a public reading page, a token that is
+  // valid beyond doubt and not about to expire needs nothing else here. Everything else, renewals included, goes on below.
+  if (!needsAuthGate && await readingSessionIsValid(withoutLocale, request.cookies.getAll())) return response;
 
   const supabase = createServerClient(
     supabaseUrl,
@@ -679,7 +683,7 @@ export async function middleware(request: NextRequest) {
 // exchange fail (the auth=error a user hit when arriving from a deep-link).
 function clearAuthCookies(request: NextRequest, response: NextResponse) {
   for (const c of request.cookies.getAll()) {
-    if (c.name.startsWith("sb-") && c.name.includes("-auth-token") && !c.name.includes("code-verifier")) {
+    if (isAuthCookie(c.name) && !c.name.includes("code-verifier")) {
       response.cookies.set(c.name, "", { maxAge: 0, path: "/" });
     }
   }

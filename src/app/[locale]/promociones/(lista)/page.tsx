@@ -1,5 +1,5 @@
 import { OffersBoard } from "@/components/offers/offers-board";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { getLocale } from "next-intl/server";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
@@ -16,7 +16,7 @@ async function Tablero({searchParams}:{searchParams:Promise<Record<string,string
   const serviceOptions=getAllCategories().map(category=>({value:category.id,label:getCategoryLabel(category.id,locale)}));
   let props:{offers:ProfessionalOffer[];initialFeed?:FeedPage<ProfessionalOffer>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;loadFailed?:boolean}={offers:[],canPost:false,currentProfessionalId:null,currentUserId:null};
   if(hasSupabaseServerConfig())try{
-    const db=await createClient();const user=await safeGetUser(db);
+    const db=await createClient();const user=await readingPerson(db);
     const [feed,{data:professional}]=await Promise.all([
       marketplacePage("promociones",{q:params.q,location:params.location,categoria:params.categoria,descuento:params.descuento,orden:params.orden,...(sitemapSections().length?{tipo:params.tipo,published:params.published}:{})},user?.id,locale,{selectedId:params.offer}),
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),

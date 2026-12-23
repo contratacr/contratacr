@@ -1,6 +1,7 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -15,7 +16,7 @@ import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-ro
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  const limited=await enforceRateLimit(req,'dir-lists-read',60,60_000);if(limited)return limited;
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await readingPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const slug=new URL(req.url).searchParams.get('slug');if(slug&&!placeSlugSchema.safeParse(slug).success)return dirFail(400,'invalid');
  // ?sugerencias=es|en: «Mi panel» (Mis listas) also needs the «¿Ya ha estado aquí?» suggestions of the old page.
  const sugerencias=new URL(req.url).searchParams.get('sugerencias');

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/contact-followup";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { formatPersonDisplayName } from "@/lib/display-name";
@@ -12,7 +13,7 @@ const CONTACT_METHODS = new Set(["whatsapp", "phone", "email"]);
 
 async function currentUserId() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   return user?.id ?? null;
 }
 

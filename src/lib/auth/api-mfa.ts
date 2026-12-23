@@ -1,10 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSessionCookie } from "@/lib/session/cookie";
 
 /** Service-role API handlers must also respect live account MFA enrollment. */
 export async function enforceApiMfa(request: NextRequest): Promise<NextResponse | null> {
   if (["/api/auth/session-mfa", "/api/auth/admin-mfa"].includes(request.nextUrl.pathname)) return null;
-  if (!request.cookies.getAll().some(cookie => /^sb-.*-auth-token(?:\.\d+)?$/.test(cookie.name))) return null;
+  if (!request.cookies.getAll().some(cookie => isSessionCookie(cookie.name))) return null;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;

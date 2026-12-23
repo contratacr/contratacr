@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -164,7 +166,7 @@ export async function POST(req: NextRequest) {
   const cleanComment = reviewText.comment;
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) {
     return reseñaSinCuenta(req, { professionalId: String(professionalId), rating: r, comment: cleanComment, contactId, clientName });
   }
@@ -343,7 +345,7 @@ export async function GET(req: Request) {
   const mine = url.searchParams.get("mine");
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await readingPerson(supabase);
   if (!user) return NextResponse.json({ review: null, reviews: [] });
 
   if (mine) {

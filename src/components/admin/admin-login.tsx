@@ -6,14 +6,12 @@ import { useTranslations } from "next-intl";
 import { ShieldCheck, AlertCircle, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
+import { headerHasAuthCookie } from "@/lib/session/cookie";
 
 async function waitForAuthCookie(maxMs = 2000): Promise<void> {
   const hasAuthCookie = () =>
     typeof document !== "undefined" &&
-    document.cookie.split(";").some((cookie) => {
-      const name = cookie.trim();
-      return name.startsWith("sb-") && name.includes("-auth-token");
-    });
+    headerHasAuthCookie(document.cookie);
 
   const start = Date.now();
   while (!hasAuthCookie() && Date.now() - start < maxMs) {

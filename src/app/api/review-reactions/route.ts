@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -21,7 +22,7 @@ export async function GET(req:Request){
  if(kind!=='place'&&kind!=='pro')return dirFail(400,'invalid');
  const ids=idsSchema.safeParse((url.searchParams.get('ids')??'').split(',').filter(Boolean));
  if(!ids.success)return dirFail(400,'invalid');
- const user=await safeGetUser(await createClient());
+ const user=await readingPerson(await createClient());
  const reactions=await reviewReactionCounts(createAdminClient(),kind,ids.data,user?.id??null);
  if(!reactions)return dirFail(503,'unavailable');
  return dirOk({reactions});

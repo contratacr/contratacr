@@ -6,7 +6,7 @@ import {notFound,redirect} from 'next/navigation';
 import {cache} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {BrandClaim} from '@/components/directory/brand-claim';
@@ -59,7 +59,7 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
  const b=await load(slug);if(!b)notFound();
  if('mergedInto' in b)redirect(`${prefix}/marca/${b.mergedInto}`);
  const sp=await searchParams,wanted=typeof sp.provincia==='string'?sp.provincia:null;
- const user=await safeGetUser(await createClient());
+ const user=await readingPerson(await createClient());
  const loginHref=user?null:`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/marca/${slug}`)}`;
  const provinces=[...new Set(b.branches.map(x=>x.province).filter((p):p is string=>!!p))];
  const province=wanted&&provinces.includes(wanted)?wanted:null;

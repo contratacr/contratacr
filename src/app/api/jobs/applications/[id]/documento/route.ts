@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { quarantinedPaths } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX } from "@/lib/cv/file-validation";
@@ -24,7 +25,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const tipo = new URL(req.url).searchParams.get("tipo") === "carta" ? "carta" : "cv";
   if (!UUID.test(id)) return fail(404);
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return fail(401);
   // Con la sesión: la regla de lectura de la base (solo postulante y empleador)
   // decide si la fila existe para esta persona.

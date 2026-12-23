@@ -6,7 +6,7 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { OffersManager } from "@/components/offers/offers-manager";
 import { type ProfessionalOffer } from "@/lib/offers";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
@@ -17,7 +17,7 @@ export default async function MyOffersPage() {
   const tSecciones = await getTranslations("sectionTitles");
   const locale = await getLocale();
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await readingPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/promociones/mis-promociones`)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/promociones`);

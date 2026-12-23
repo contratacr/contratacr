@@ -5,17 +5,12 @@
 // Production: both flags are off, so the route 404s (middleware, Pro prefix), the buttons and banner never render and
 // the demo-session guard below is a no-op.
 import { PRO_ENABLED } from "@/lib/pro/enabled";
+import { base64UrlText, isSessionCookie } from "@/lib/session/cookie";
 
 export const PRO_DEMO_ENABLED = PRO_ENABLED && process.env.PRO_DEMO_ENABLED === "true";
 export const PRO_DEMO_EMAIL = "demo-pro@contratacr.test";
 
 type CookieLike = { name: string; value: string };
-
-function b64urlDecode(value: string): string {
-  const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-}
 
 /**
  * E-mail claim of the Supabase session in the auth cookies (sb-<ref>-auth-token[.N], "base64-" JSON), decoded
@@ -24,16 +19,16 @@ function b64urlDecode(value: string): string {
  */
 export function sessionEmailFromCookies(all: CookieLike[]): string | null {
   const parts = all
-    .filter((c) => /^sb-[^.]+-auth-token(?:\.\d+)?$/.test(c.name))
+    .filter((c) => isSessionCookie(c.name))
     .sort((a, b) => Number(a.name.split(".")[1] ?? -1) - Number(b.name.split(".")[1] ?? -1));
   if (!parts.length) return null;
   try {
     let raw = parts.map((c) => c.value).join("");
-    if (raw.startsWith("base64-")) raw = b64urlDecode(raw.slice(7));
+    if (raw.startsWith("base64-")) raw = base64UrlText(raw.slice(7));
     const token = (JSON.parse(raw) as { access_token?: string }).access_token;
     const payload = token?.split(".")[1];
     if (!payload) return null;
-    const email = (JSON.parse(b64urlDecode(payload)) as { email?: string }).email;
+    const email = (JSON.parse(base64UrlText(payload)) as { email?: string }).email;
     return typeof email === "string" ? email.toLowerCase() : null;
   } catch {
     return null;

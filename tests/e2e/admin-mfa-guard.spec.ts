@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { hasAdminSessionMfa } from "../../src/lib/auth/admin-mfa-policy";
+import { isAuthCookie } from "../../src/lib/session/cookie";
 
 function guard({ user = true, role = "admin", disabled = false, factor = true, aal = "aal2", age = 20, signatureError = false, subject = "admin", cookie = false, slowFirst = false, failedReads = 0 } = {}) {
   let asked = 0;
@@ -14,6 +15,7 @@ function guard({ user = true, role = "admin", disabled = false, factor = true, a
     "next-intl/server": {}, "@/lib/prefijo-de-idioma": {}, "next/navigation": {},
     "next/headers": { cookies: async () => ({ getAll: () => cookie ? [{ name: "sb-synthetic-auth-token", value: "synthetic" }] : [] }) },
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getClaims: async () => ({ error: signatureError ? new Error("Invalid JWT") : null, data: { claims: { sub: subject, aal, amr: [{ method: "totp", timestamp: Date.now() / 1000 - age }] } } }) } }) },
+    "@/lib/session/cookie": { isAuthCookie },
     "@/lib/supabase/get-user": { safeGetUser: async () => user && !(slowFirst && asked++ === 0) ? { id: "admin", factors: factor ? [{ factor_type: "totp", status: "verified" }] : [] } : null },
     "@/lib/supabase/admin": { createAdminClient: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => failedReads-- > 0 ? { data: null, error: new Error("unavailable") } : { data: { role, is_disabled: disabled }, error: null } }) }) }) }) },
   };

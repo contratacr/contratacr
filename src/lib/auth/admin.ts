@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { isAuthCookie } from "@/lib/session/cookie";
 
 /** The database did not answer who this account is. Access stays denied. */
 export class AdminCheckUnavailable extends Error { constructor() { super("Admin check unavailable"); } }
@@ -29,7 +30,7 @@ export const getAdminAccess = cache(async (): Promise<{ authenticated: boolean; 
   // A slow answer looks the same as a closed session and sent a signed-in administrator to the sign-in screen (2026-12-22).
   // With a session cookie present, ask once more, with more time, before saying there is no session. It grants nothing: the
   // account, its role and its second step are verified below as always.
-  if (!user && (await cookies()).getAll().some((c) => /^sb-.+-auth-token/.test(c.name) && c.value)) user = await safeGetUser(supabase, 12_000);
+  if (!user && (await cookies()).getAll().some((c) => isAuthCookie(c.name) && c.value)) user = await safeGetUser(supabase, 12_000);
   if (!user) return { authenticated: false, admin: null, mfaRequired: false, enrolled: false };
 
   const admin = createAdminClient();

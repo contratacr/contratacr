@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { auditUserAction } from "@/lib/audit/user-action";
@@ -43,7 +44,7 @@ function tableMissing(message?: string | null) {
 
 async function whoAmI() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return null;
   const admin = createAdminClient();
   const { data: pro } = await admin.from("professionals").select("id, slug, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();

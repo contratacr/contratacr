@@ -1,6 +1,7 @@
 import { scanUpload } from "@/lib/moderation/files";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSupportAdmin as getApiAdmin } from "@/lib/moderation/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (rl) return rl;
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "Inicie sesión para adjuntar archivos." }, { status: 401 });
 
   const formData = await req.formData().catch(() => null);

@@ -24,6 +24,7 @@ import { OtpVerification } from "@/components/auth/otp-verification";
 import { AuthenticationLoading } from "@/components/auth/authentication-loading";
 import type { User } from "@supabase/supabase-js";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
+import { headerHasAuthCookie } from "@/lib/session/cookie";
 
 type FormData = { email: string; password: string };
 
@@ -36,10 +37,7 @@ type FormData = { email: string; password: string };
 async function waitForAuthCookie(maxMs = 2000): Promise<void> {
   const has = () =>
     typeof document !== "undefined" &&
-    document.cookie.split(";").some((c) => {
-      const n = c.trim();
-      return n.startsWith("sb-") && n.includes("-auth-token");
-    });
+    headerHasAuthCookie(document.cookie);
   const start = Date.now();
   while (!has() && Date.now() - start < maxMs) {
     await new Promise((r) => setTimeout(r, 40));

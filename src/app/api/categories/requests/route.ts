@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
 
 export async function GET() {
-  const { data: { user } } = await (await createClient()).auth.getUser();
+  const user = await safeGetUser(await createClient());
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const db = createAdminClient();
   const [{ data: requests, error }, { data: pro, error: professionalError }] = await Promise.all([
@@ -31,7 +32,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-  const { data: { user } } = await (await createClient()).auth.getUser();
+  const user = await safeGetUser(await createClient());
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (typeof body?.suggestionId !== "string") return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });

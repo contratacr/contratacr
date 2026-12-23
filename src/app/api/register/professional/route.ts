@@ -8,6 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
 import { reconcileProfileEmail } from "@/lib/auth/reconcile-profile-email";
 import { parseMoneyAmount } from "@/lib/money-limits";
@@ -196,7 +197,7 @@ export async function POST(req: Request) {
     //       session only starts AFTER email confirmation, so there are no cookies
     //       yet. Validate the userId from the POST body via admin.getUserById().
     const sessionClient = await createServerClient();
-    const { data: { user: sessionUser } } = await sessionClient.auth.getUser();
+    const sessionUser = await safeGetUser(sessionClient);
 
     const supabase = createAdminClient();
 

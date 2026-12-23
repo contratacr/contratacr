@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processAccountDeletion } from "@/lib/account-deletion/process";
 
@@ -20,7 +21,7 @@ async function processWithOneTransientRetry(requestId: string) {
 
 export async function POST() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const { data: requestId, error: requestError } = await supabase.rpc("request_my_account_deletion");

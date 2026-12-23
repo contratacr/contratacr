@@ -3,6 +3,7 @@ import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
@@ -30,7 +31,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
   const sort=reviewSortSchema.safeParse(orden);if(!sort.success)return dirFail(400,'invalid');
   const rawOffset=query.get('cursor');let offset:unknown=null;
   if(rawOffset){try{offset=z.object({offset:z.number().int().min(0).max(10000)}).strict().parse(JSON.parse(atob(rawOffset.replace(/-/g,'+').replace(/_/g,'/'))));}catch{return dirFail(400,'invalid');}}
-  const user=await safeGetUser(await createClient());
+  const user=await readingPerson(await createClient());
   const sorted=await createAdminClient().rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:sort.data,p_after:offset,p_actor:user?.id??null});
   if(sorted.error)return dirDbError(sorted.error);
   if(!sorted.data)return dirFail(404,'not_found');

@@ -60,6 +60,7 @@ import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
 import {reviewReactionCounts} from '@/lib/directory/review-reactions';
+import { hasAuthCookie } from '@/lib/session/cookie';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
 // Only published (or permanently closed) places; every pharmacy since the owner decision of 2026-11-17 (its permit
@@ -109,7 +110,7 @@ async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:st
 // The public page from the D1 copy (docs/infra/directorio-d1.md; off by default), only for a visitor without a session: whoever
 // has one (the owner, a reviewer) gets everything live. null = not there: every block is read as before.
 const copyOf=cache(async function copyOf(slug:string):Promise<PlacePageCopy|null>{
- if(process.env.DIRECTORY_D1_READ!=='1'||(await cookies()).getAll().some(c=>c.name.startsWith('sb-')&&c.name.includes('-auth-token')))return null;
+ if(process.env.DIRECTORY_D1_READ!=='1'||hasAuthCookie((await cookies()).getAll()))return null;
  return ((await readDirectoryCopy('place_page',{slug}))?.data??null) as PlacePageCopy|null;
 });
 /** A block that the copy already answered, shaped like the database's answer. */

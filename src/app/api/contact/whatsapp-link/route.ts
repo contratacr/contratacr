@@ -3,6 +3,7 @@ import { formatPersonDisplayName } from "@/lib/display-name";
 import { qualifiesServiceContact } from "@/lib/analytics/growth-contract";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -76,9 +77,7 @@ function defaultMessage(locale: string, recipientName?: string | null, contextTi
 
 async function currentUserId() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   return user?.id ?? null;
 }
 

@@ -1,5 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
+import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeReportSchema,placeSlugSchema} from '@/lib/directory/schemas';
@@ -19,7 +20,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return fail(400,'invalid','Revise los datos.');}
  const parsed=placeReportSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del reporte.');
  // Signed-in reporter is recorded when present; anonymous reports are allowed.
- const user=(await (await createClient()).auth.getUser()).data.user;
+ const user=await safeGetUser(await createClient());
  const result=await createAdminClient().rpc('dir_report_create',{p_actor:user?.id??null,p_slug:slug,p_input:{...parsed.data,email:parsed.data.email??null}});
  if(result.error){
   const code=(result.error as {code?:string}).code;

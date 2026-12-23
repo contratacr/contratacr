@@ -5,6 +5,7 @@ import { verifiedProfileName } from "@/lib/verification/profile-name";
 import { NextRequest, NextResponse, after } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { getCategoryLabel, isHealthCategory, OTHER_CATEGORY } from "@/lib/data/categories";
@@ -127,7 +128,7 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
     const uid = user.id;
@@ -467,7 +468,7 @@ async function crearSolicitudDirecta(
   const limited = await enforceRateLimit(req, "solicitud-directa", 10, 3_600_000);
   if (limited) return limited;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
   const admin = createAdminClient();
   const professionalId = String(body.targetProfessionalId);
@@ -540,7 +541,7 @@ export async function GET(req: NextRequest) {
   const categoryId = searchParams.get("category");
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   // Público: quien llena el formulario sin sesión también lo ve.
   // Cuántos profesionales recibirían el aviso (el formulario lo muestra al
   // elegir el servicio). La MISMA regla que el POST de arriba.
@@ -680,7 +681,7 @@ export async function PATCH(req: NextRequest) {
   if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Datos inválidos", en: "Invalid data." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const uid = user.id;
@@ -848,7 +849,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: mensajeDeError(req, { es: "Falta el id", en: "The id is missing." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Sign in to continue." }) }, { status: 401 });
 
   const admin = createAdminClient();

@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import {getTranslations} from 'next-intl/server';
 import {notFound,redirect,RedirectType} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
@@ -19,7 +19,7 @@ const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-
 export default async function MyReservationsRoute({params}:{params:Promise<{locale:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,en=locale==='en',prefix=en?'/en':'',t=(es:string,english:string)=>en?english:es;
- const user=await safeGetUser(await createClient());
+ const user=await readingPerson(await createClient());
  if(user)redirect(`${prefix}/dashboard/profesional?tab=mis_reservas`,RedirectType.replace);
  return <DirectoryShell section={{title:t('Mis reservas','My reservations')}}><SectionHeaderTitle title={t('Mis reservas','My reservations')} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-my-reservations className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
   <header className="space-y-2"><h1 className="text-3xl font-extrabold max-lg:sr-only">{t('Mis reservas','My reservations')}</h1>

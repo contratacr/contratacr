@@ -7,6 +7,7 @@ import {proSameOrigin} from '@/lib/pro/route-common';
 import {listingCodeSchema} from '@/lib/directory/listing-schemas';
 import {isBotView} from '@/lib/directory/listing-bot';
 import {dirDbError,dirDeviceId,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
+import { headerHasSessionCookie } from '@/lib/session/cookie';
 
 // Multivertical V7 (migration 599): one page view of a public listing, sent by the detail page from the browser
 // (ListingClient). Counted once per device, listing and Costa Rica day (dir_listing_activity_record); the seller is
@@ -22,7 +23,7 @@ export async function POST(req:Request,{params}:{params:Promise<{code:string}>})
  const pepper=dirPepper('DIR_VISITOR_PEPPER');if(!pepper)return dirFail(503,'unavailable');
  const limited=await enforceRateLimit(req,'dir-listing-view',120,60_000);if(limited)return limited;
  const device=(await dirDeviceId(true))!,visitor=await hmacHex(pepper,'listing-view:'+device);
- const authed=/(?:^|;\s*)sb-[^=;]*-auth-token(?:\.\d+)?=/.test(req.headers.get('cookie')??'');
+ const authed=headerHasSessionCookie(req.headers.get('cookie'));
  const user=authed?await safeGetUser(await createClient()):null;
  const r=await createAdminClient().rpc('dir_listing_activity_record',{p_code:code,p_metric:'view',p_visitor:visitor,p_actor:user?.id??null});
  if(r.error)return dirDbError(r.error);

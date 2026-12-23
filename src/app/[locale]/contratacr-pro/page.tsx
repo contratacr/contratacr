@@ -12,7 +12,7 @@ import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import { rutaImagenSocial } from "@/lib/seo/imagen-social";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 
 // Public offer page of ContrataCR Pro (owner decision 2026-11-22: a logged-out visitor is OFFERED Pro). Same gate as the rest of Pro:
 // PRO_ENABLED (the middleware answers 404 where Pro is off, i.e. production). Only features that work today are listed as available;
@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 async function isProfessional(): Promise<boolean> {
   try {
     const db = await createClient();
-    const user = await safeGetUser(db);
+    const user = await readingPerson(db);
     if (!user) return false;
     const { data } = await db.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
     return !!data?.id;

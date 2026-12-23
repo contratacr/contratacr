@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { requestManualVerification } from "@/lib/verification/manual-review";
@@ -9,7 +10,7 @@ import { canRequestIdentityReview } from "@/lib/verification/review-eligibility"
 // Appealing requests a human review, never another automatic lookup/decision.
 export async function POST(req: Request) {
   const session = await createServerClient();
-  const { data: { user } } = await session.auth.getUser();
+  const user = await safeGetUser(session);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const limited = await enforceRateLimit(req, "verification-appeal", 6, 60_000);
   if (limited) return limited;

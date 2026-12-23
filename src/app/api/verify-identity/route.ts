@@ -2,6 +2,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runIdentityVerification } from "@/lib/verification/run-verification";
 
@@ -11,9 +12,7 @@ import { runIdentityVerification } from "@/lib/verification/run-verification";
 // runs for the authenticated user's own professional record (internal use).
 export async function POST(req: Request) {
   const session = await createServerClient();
-  const {
-    data: { user },
-  } = await session.auth.getUser();
+  const user = await safeGetUser(session);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const limited = await enforceRateLimit(req, "verify-identity", 6, 60_000);

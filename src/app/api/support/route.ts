@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
@@ -41,7 +42,7 @@ async function syncUserTicketEmail(db: SupabaseClient, user: User, email: string
 // GET /api/support?id=… — one of THEIR tickets + its message thread.
 export async function GET(req: Request) {
   const supa = await createClient();
-  const { data: { user } } = await supa.auth.getUser();
+  const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const db = createAdminClient();
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
   if (rl) return rl;
 
   const supa = await createClient();
-  const { data: { user } } = await supa.auth.getUser();
+  const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const { ticketId, body, action, attachments } = await req.json();
