@@ -1,4 +1,5 @@
 import type {Seguimiento} from '@/lib/asistente/seguimientos';
+import type {Busqueda} from '@/lib/asistente/memoria';
 import type {z} from 'zod';
 
 /**
@@ -57,6 +58,12 @@ export type EstadoDeFlujo={
  indice?:number;
  /** «Cambiar experiencia»: which row, and what of it, is being asked. */
  cual?:boolean;
+ /** How many times each question was asked: never more than twice. */
+ veces?:Record<string,number>;
+ /** Questions left for the end because the person went on with something else. */
+ despues?:string[];
+ /** Asked twice without an answer: the flow waits and the chat goes on. */
+ pausa?:boolean;
  /** One per summary: the server does each one only once (a double tap, a repeated request). */
  clave?:string;
  /** Already done: the data stay so that «cambie el precio» changes that same record. */
@@ -76,7 +83,7 @@ export type CardField={label:string;value:string};
 export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string};
 
 export type ToolResult=
- |{kind:'answer';/** The need this answer was about, said in one line: the chat sends it back as what the person asked. */hilo?:string;text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:Seguimiento[];/** What this answer covered (seguimientos.ts): it is not offered again. */hecho?:string[]}
+ |{kind:'answer';/** The need this answer was about, said in one line: the chat sends it back as what the person asked. */hilo?:string;text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:Seguimiento[];/** What this answer covered (seguimientos.ts): it is not offered again. */hecho?:string[];/** The search behind this list and the one it talked about (memoria.ts): the chat sends them back. */busqueda?:Busqueda;foco?:string}
  |{kind:'confirm';card:ConfirmCard}
  |{kind:'question';text:string;chips?:(string|Chip)[];flujo?:PedidoDeFlujo}
  /** Un borrador para copiar (WhatsApp, reseña, CV) que no se guarda en ningún lado. */

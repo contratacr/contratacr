@@ -26,6 +26,15 @@ export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false)
  const tocadas=juegos.filter(j=>!/^(other|any|unknown|several)$/.test(j.id)&&[...j.w].some(w=>en.has(w)&&juegos.every(k=>k===j||!k.w.has(w))));
  return tocadas.length===1?tocadas[0]!.id:null;
 }
+/** «Una fuga y cambiar la ducha»: every option said, as ids joined by commas. One that does not combine («No sé») goes alone. */
+export function leerOpciones(texto:string,opciones:readonly Opcion[],solas:readonly string[]=[],suelto=false):string|null{
+ const partes=texto.split(/\s*(?:[,;/\n+]|\s(?:y|e|and|adem[aá]s|tambi[eé]n|also|plus)\s)\s*/i).filter(p=>p.trim().length>1);
+ const entero=leerOpcion(texto,opciones,suelto),ids=new Set(partes.length>1?partes.flatMap(p=>leerOpcion(p,opciones,suelto)??[]):[]);
+ if(entero&&(!ids.size||fold(texto)===fold(opciones.find(o=>o.id===entero)?.es??'')||fold(texto)===fold(opciones.find(o=>o.id===entero)?.en??'')))return entero;
+ if(entero)ids.add(entero);
+ const con=opciones.filter(o=>ids.has(o.id)&&!solas.includes(o.id)).map(o=>o.id);
+ return con.length?con.join(','):[...ids][0]??null;
+}
 const NUMEROS:Record<string,number>={un:1,uno:1,una:1,one:1,dos:2,two:2,tres:3,three:3,cuatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,seven:7,ocho:8,eight:8,nueve:9,nine:9,diez:10,ten:10};
 
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
@@ -73,7 +82,7 @@ export function leerValor(c:Campo,texto:string,ctx:ToolContext,opciones:readonly
  const t=texto.trim();if(!t)return null;
  switch(c.tipo){
   case 'texto':return t.slice(0,c.max??2000);
-  case 'opcion':return leerOpcion(t,opciones);
+  case 'opcion':return c.varias?leerOpciones(t,opciones,c.solas):leerOpcion(t,opciones);
   case 'categoria':return leerOpcion(t,opciones)??objetivoDe(t,ctx.locale)?.servicio??null;
   case 'zona':{if(partesDeZona(t))return t;const l=lugarDe(t)??lugarEnFrase(t)?.lugar;return l?zonaDe(l):null;}
   case 'fecha':return leerFecha(t,ctx.today.date);
@@ -89,7 +98,7 @@ export function leerValor(c:Campo,texto:string,ctx:ToolContext,opciones:readonly
 /** The same fact inside a longer message. Open texts and numbers are never taken from there without their own `extraer`. */
 export function extraerValor(c:Campo,texto:string,ctx:ToolContext,opciones:readonly Opcion[]):Valor|null{
  switch(c.tipo){
-  case 'opcion':return leerOpcion(texto,opciones,true);
+  case 'opcion':return c.varias?leerOpciones(texto,opciones,c.solas,true):leerOpcion(texto,opciones,true);
   case 'categoria':{const z=lugarEnFrase(texto);return objetivoDe(z?` ${fold(texto)} `.replace(` ${z.frase} `,' '):texto,ctx.locale)?.servicio??null;}
   case 'zona':{const l=lugarEnFrase(texto)?.lugar;return l?zonaDe(l):null;}
   case 'fecha':return leerFecha(texto,ctx.today.date);
@@ -116,7 +125,7 @@ export function formaValida(c:Campo,v:Valor,ctx:ToolContext,opciones:readonly Op
  if(c.tipo==='lista'||c.tipo==='archivo')return Array.isArray(v)&&v.length<=(c.maxArchivos??c.max??30)&&v.every(x=>typeof x==='string'&&x.length<=2000);
  if(typeof v!=='string'||!v||v.length>(c.max??5000))return false;
  switch(c.tipo){
-  case 'opcion':return opciones.some(o=>o.id===v);
+  case 'opcion':{const ids=c.varias?v.split(','):[v];return ids.every(i=>opciones.some(o=>o.id===i))&&(ids.length<2||!ids.some(i=>c.solas?.includes(i)));}
   case 'categoria':return opciones.length?opciones.some(o=>o.id===v):getCategoryLabel(v,'es')!==v&&/^[a-z0-9_-]{2,80}$/.test(v);
   case 'zona':return !!partesDeZona(v);
   case 'fecha':return !!fechaValida(v,ctx.today.date);
@@ -132,7 +141,7 @@ export function mostrarValor(c:Campo,v:Valor,ctx:ToolContext,opciones:readonly O
  if(c.tipo==='grupo')return (v as Fila[]).map(f=>(c.campos??[]).filter(x=>f[x.clave]).map(x=>x.mostrar?x.mostrar(f[x.clave]!,ctx,f):mostrarValor(x,f[x.clave]!,ctx,Array.isArray(x.opciones)?x.opciones:[])).join(' · ')).join('\n');
  if(Array.isArray(v))return (v as string[]).join(', ');
  switch(c.tipo){
-  case 'opcion':{const o=opciones.find(x=>x.id===v);return o?o[ctx.locale]:v;}
+  case 'opcion':{const ids=c.varias?v.split(','):[v],o=opciones.filter(x=>ids.includes(x.id));return o.length?o.map(x=>x[ctx.locale]).join('; '):v;}
   case 'categoria':return getCategoryLabel(v,ctx.locale);
   case 'zona':return partesDeZona(v)?.etiqueta??v;
   case 'fecha':return fechaDicha(v,en);

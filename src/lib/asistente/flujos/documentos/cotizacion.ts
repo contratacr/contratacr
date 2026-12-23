@@ -79,7 +79,7 @@ function campoDePrecio(l: LineaC): Campo {
 }
 
 const lineas: Campo = {
-  clave: "lineas", tipo: "grupo", max: QUOTE_MAX_ITEMS,
+  clave: "lineas", tipo: "grupo", max: QUOTE_MAX_ITEMS, conOtros: true,
   etiqueta: dicho("Trabajos", "Work"),
   pregunta: dicho("¿Qué trabajo va a cotizar y cuánto cobra?", "What work are you quoting and how much do you charge?"),
   // A line without its price: the price is the next question.
@@ -92,12 +92,12 @@ const lineas: Campo = {
     validar: (v) => (lineasDichas(txt(v)).lineas.some((l) => !/^(Otro trabajo|Trabajo)$/.test(l.descripcion)) ? null : dicho("Dígame también qué trabajo es, por ejemplo: revisar el tablero, 25 mil.", "Tell me what the work is too, for example: check the panel, 25,000.")),
   }],
   desvio: (t) => { const cliente = soloCliente(t); return cliente ? { datos: { cliente } } : null; },
-  leer: async (t, ctx) => { if (/\?\s*$/.test(t)) return null; const l = await leerLineas(t, "", ctx); return l.length ? l.map(aFila) : null; },
+  leer: async (t, ctx) => { if (/\?\s*$/.test(t)) return null; const l = await leerLineas(t.replace(/^\s*(?:y|and)\s+/i, ""), nombreTras(t, DE_QUIEN), ctx); return l.length ? l.map(aFila) : null; },
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
     if (!PEDIDO.test(t)) return null;
     const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, ""), trabajo = soloTrabajo(pedido, cliente);
-    if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |for )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
+    if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
   },
@@ -105,7 +105,7 @@ const lineas: Campo = {
 };
 
 const cliente: Campo = {
-  clave: "cliente", tipo: "texto", max: 240, etiqueta: dicho("Cliente", "Client"),
+  clave: "cliente", tipo: "texto", max: 240, alias: ["nombre", "nombre del cliente", "clienta", "name"], etiqueta: dicho("Cliente", "Client"),
   pregunta: dicho("¿Para quién es la cotización? Con el nombre basta. Si quiere, agregue el WhatsApp o el correo.", "Who is the quote for? The name is enough. You can add their WhatsApp or email."),
   leer: (t) => {
     const nombre = una(sinPunto(t.replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone)\b\s*:?/gi, " ").replace(/\|/g, " ").replace(/^\s*(?:es\s+|it's\s+)?(?:para|for|el cliente es|la clienta es|the client is|se llama)\s+/i, "")).replace(/\s*[,;]\s*(?=[,;]|$)/g, ""), 80);
@@ -145,6 +145,11 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   const cambiaPrecio = /^(?:y )?(?:pong|dej)\w*\s/.test(t) && montos.length === 1 && / (?:en|a|at) \S*\d/.test(t) && lineaNombrada(texto, hay) >= 0;
   if (!cambiaPrecio && /^(y )?(agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) && !nota && !contacto && !ivaDicho(texto) && !DIAS_RE.test(texto)) {
     const mas = await leerLineas(texto.replace(/^\s*(?:y\s+)?\S+\s+(?:tambi[eé]n\s+|also\s+)?(?:(?:una?|otra|another|a)\s+(?:l[ií]nea|line)\s*(?:de|of|for|:)?\s*)?/i, ""), quien.nombre, ctx);
+    return mas.length && hay.length + mas.length <= QUOTE_MAX_ITEMS ? conLineas(d, [...hay, ...mas]) : null;
+  }
+  // «Y una puerta en 25 mil»: one more line, not a new price for the one there is.
+  if (/^(?:y|mas|tambien|ademas|and|plus|also) (?:una?|otr[oa]s?|unos|unas|\d+|an?|la|el|las|los)\s/.test(t) && montos.length && lineaNombrada(texto, hay) < 0) {
+    const mas = await leerLineas(texto.replace(/^\s*(?:y|m[aá]s|tambi[eé]n|adem[aá]s|and|plus|also)\s+/i, ""), quien.nombre, ctx);
     return mas.length && hay.length + mas.length <= QUOTE_MAX_ITEMS ? conLineas(d, [...hay, ...mas]) : null;
   }
   if (/^(por favor )?(quit|elimin|borr|saqu|remov|delet|take off)\w*/.test(t)) {

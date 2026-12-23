@@ -1,6 +1,6 @@
 import {definirFlujo,type Datos,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {l,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
-import {campoDetalle,campoFotos,preguntasDelServicio,respuestasGuiadas} from '@/lib/asistente/flujos/crear_solicitud';
+import {campoDetalle,campoFotos,presupuestoDicho,preguntasDelServicio,respuestasGuiadas} from '@/lib/asistente/flujos/crear_solicitud';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {canonicalServiceId} from '@/lib/data/service-id-aliases';
@@ -21,7 +21,7 @@ const servicios=(p:Ficha|null):Opcion[]=>[...new Set((p?.professions?.length?p.p
  .map(id=>({id,es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')}));
 
 export default definirFlujo({
- id:'pedir_cotizacion',
+ id:'pedir_cotizacion',notas:'detalle',siempre:presupuestoDicho,
  titulo:{es:'Revise su pedido de cotización',en:'Review your quote request'},
  description:'Pedir cotización a UN profesional desde su perfil. No es para buscar ni para publicar una solicitud abierta.',
  // Without an account the message goes by WhatsApp, as in the profile.

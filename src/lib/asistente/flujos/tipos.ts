@@ -38,6 +38,8 @@ export type Campo={
  etiqueta:Texto2;
  pregunta:Texto2|((datos:Datos,ctx:ToolContext)=>Texto2);
  opciones?:readonly Opcion[]|((datos:Datos,ctx:ToolContext)=>readonly Opcion[]|Promise<readonly Opcion[]>);
+ /** opcion: several can be chosen; the value is their ids joined by commas. `solas`: the ones that do not combine. */
+ varias?:boolean;solas?:readonly string[];
  /** Other names a correction uses for it («cambiar el precio»). */
  alias?:readonly string[];
  /** Tappable examples for an open answer; each is sent as written. */
@@ -67,10 +69,14 @@ export type Campo={
  noEntendi?:Texto2;
  /** The answer may carry others («45 mil, mañana»): the rest of the message is read too, however short. */
  conOtros?:boolean;
+ /** Required, but asked twice without an answer: what the rest of the answers already say. It is in the summary and can be changed. */
+ porDefecto?:(datos:Datos,ctx:ToolContext)=>Valor|null;
  /** false = never filled by the model from the first message: a note or a message to a client is only what the person says for it. */
  delModelo?:boolean;
  /** The answer talks about something else that the flow also needs: where it goes, and if this question is then done. */
  desvio?:(texto:string,ctx:ToolContext,datos:Datos)=>{datos:Datos;omitir?:boolean}|null;
+ /** grupo: the whole row said while one part of it was asked («chofer en Dos Pinos de 2018 a 2023» at «¿en qué lugar?»). */
+ filaEntera?:(texto:string,fila:Fila)=>Fila|null;
  max?:number;min?:number;
  /** zona: the smallest detail needed. Default 'provincia'. */
  precision?:'provincia'|'canton';
@@ -109,6 +115,11 @@ export type Flujo={
  campos:readonly Campo[]|((datos:Datos,ctx:ToolContext)=>readonly Campo[]|Promise<readonly Campo[]>);
  /** On the summary, or after it is done: a change said in free words («las tomas a 18 mil»). null = it was not a change. */
  corregir?:(texto:string,datos:Datos,ctx:ToolContext)=>Datos|null|Promise<Datos|null>;
+ /** Facts of the person said at any question («me llamo…», «vivo en…»): where they go. null = the message is the answer. `clave` is
+  *  the field being asked. */
+ siempre?:(texto:string,datos:Datos,ctx:ToolContext,clave:string)=>{datos:Datos;/** What to say instead of «Anotado». */aviso?:Texto2}|null;
+ /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */
+ notas?:string;
  /** Once nothing is missing, before the summary (writes the letter). Runs again only if the answers changed; the fields it
   *  writes are `generado`. Without a model it returns the plain version or the same data. */
  preparar?:(datos:Datos,ctx:ToolContext)=>Promise<Datos>;

@@ -8,7 +8,7 @@ import {l,prefijo} from '@/lib/asistente/tools/crear/_comun';
  * opcional «Nombre comercial o de su negocio» que busca el negocio en el directorio y lleva al reclamo al terminar;
  * ?negocio=1 enfoca ese campo). No hay registro aparte de negocio.
  */
-const TEMAS=['elegir','registrarse_cliente','registrarse_profesional','iniciar_sesion','recuperar_contrasena'] as const;
+const TEMAS=['elegir','registrarse_cliente','registrarse_profesional','registrar_negocio','negocio_requisitos','negocio_reclamar','negocio_menu','iniciar_sesion','recuperar_contrasena'] as const;
 
 export default defineTool({
  name:'ayuda_registro',
@@ -31,6 +31,16 @@ export default defineTool({
    return {kind:'answer',text:l(ctx,'Puede entrar con su correo y contraseña, o con Google o Apple si se registró así.','You can sign in with your email and password, or with Google or Apple if you registered that way.'),href:`${p}/login`,ctaLabel:l(ctx,'Iniciar sesión','Sign in')};
   }
   if(i.tema==='recuperar_contrasena')return {kind:'answer',text:l(ctx,'Escriba el correo de su cuenta y le enviaremos un enlace para crear una contraseña nueva. Si no lo ve, revise la carpeta de correo no deseado.','Enter the email of your account and we will send you a link to create a new password. If you do not see it, check your spam folder.'),href:`${p}/olvide-contrasena`,ctaLabel:l(ctx,'Recuperar contraseña','Reset password')};
+  // An owner: how the business gets listed, free, and then only the steps that are left.
+  if(i.tema.startsWith('negocio')||i.tema==='registrar_negocio'){
+   const paso=(tema:string,es:string,en:string)=>({label:l(ctx,es,en),text:l(ctx,es,en),clave:`negocio:${tema}`}),abrir={href:`${p}/registro/profesional?negocio=1`,ctaLabel:l(ctx,'Registrar mi negocio','Register my business')};
+   const pasos=[paso('negocio_requisitos','¿Qué necesito para registrarlo?','What do I need to register it?'),paso('negocio_reclamar','¿Y si mi negocio ya aparece?','What if my business is already listed?')];
+   const texto={registrar_negocio:l(ctx,'Puede poner su negocio en ContrataCR gratis. Toque "Registrar mi negocio" y escriba el nombre: si ya aparece en el directorio, lo elige y lo reclama; si no, completa sus datos, zona y contacto.','You can list your business on ContrataCR for free. Tap "Register my business" and type its name: if it is already in the directory, pick it and claim it; if not, fill in your details, area and contact.'),
+    negocio_requisitos:l(ctx,'Para empezar bastan su correo, el nombre del negocio, qué ofrece, la zona y un teléfono o WhatsApp para que le contacten. Las fotos y el horario los puede agregar después. Es gratis.','To start you only need your email, the name of the business, what it offers, the area and a phone or WhatsApp so people can reach you. You can add photos and hours later. It is free.'),
+    negocio_reclamar:l(ctx,'Si su negocio ya aparece, abra su página y toque "Reclamar este negocio". Es gratis; se le pide una prueba de que es suyo, por ejemplo un código al correo del negocio. Si otra persona ya lo administra y no debería, escriba a soporte para que lo revisen.','If your business is already listed, open its page and tap "Claim this business". It is free; you are asked for proof that it is yours, for example a code sent to the business email. If someone else manages it and should not, write to support so it can be reviewed.'),
+    negocio_menu:l(ctx,'El menú se agrega cuando el negocio ya está a su nombre: primero lo registra o lo reclama, y después lo edita desde Mi panel. Si no encuentra dónde, escriba a soporte y le ayudan.','The menu is added once the business is yours: first register or claim it, and then edit it from My panel. If you cannot find where, write to support and they will help.')}[i.tema as 'registrar_negocio'];
+   return {kind:'answer',text:texto,...abrir,hecho:[`negocio:${i.tema}`],followUps:[...pasos,...(i.tema==='negocio_reclamar'||i.tema==='negocio_menu'?[{label:l(ctx,'Escribir a soporte','Write to support'),text:l(ctx,'Escribir a soporte','Write to support'),clave:'flujo:caso_soporte'}]:[])].filter(x=>x.clave!==`negocio:${i.tema}`)};
+  }
   if(i.tema==='registrarse_profesional'){
    if(ctx.user?.isProfessional)return {kind:'answer',text:l(ctx,'Su cuenta ya ofrece servicios. Desde Mi panel puede completar su perfil y agregar servicios.','Your account already offers services. From My panel you can complete your profile and add services.'),href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:l(ctx,'Ir a Mi panel','Go to My panel')};
    if(conSesion)return {kind:'answer',text:l(ctx,'Con su misma cuenta puede ofrecer servicios: en Mi panel cambie a "Ofrecer servicios" y complete su perfil profesional.','You can offer services with this same account: in My panel switch to "Offer services" and complete your profile.'),href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:l(ctx,'Ofrecer mis servicios','Offer my services')};

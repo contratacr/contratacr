@@ -21,6 +21,19 @@ Dispositivos y anchos:
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
+Asistente, ronda 7: conversación con contexto (2026-12-23):
+- [ ] Buscar "ocupo un electricista en san pedro" y seguir: "hay otros?" muestra personas distintas o dice que ya no hay; "el segundo que tal es", "cual es el mejor calificado" y "como lo contacto" hablan de esa lista; "mejor un pintor" conserva la zona; "y en curridabat?" conserva el servicio.
+- [ ] Contar algo más ("es un yaris 2012", "tengo 50 mil de presupuesto", "en la cocina") no cambia de categoría ni abre una solicitud sola. "Publicar una solicitud con esto" la abre con el servicio, la zona y lo que se contó.
+- [ ] Dos cosas en un mensaje ("una fuga y pintar la casa"): busca la primera y ofrece la segunda.
+- [ ] En inglés desde la página en español ("cheaper", "any others?"): contesta en inglés.
+- [ ] "Tengo una soda y quiero que salga en la pagina": explica cómo registrarla o reclamarla, y después contesta qué se necesita, si ya aparece y cómo se agrega el menú.
+- [ ] Dentro de una solicitud, cotización, currículum o carta: ninguna pregunta sale más de dos veces; después sigue con otra o queda en pausa ("sigamos" continúa). "Ya no, mejor déjelo así" la cancela.
+- [ ] "Quiero publicar un trabajo de pintura" abre una solicitud; "un trabajo de salonera", una oferta de empleo.
+- [ ] En las preguntas con varias opciones: "una fuga y cambiar la ducha" anota las dos; "también un destaqueo" agrega; "quite la fuga" quita.
+- [ ] Cotización: "y un breaker de 15 mil" agrega la línea, "quite el breaker" la quita, "pongale 13% de iva" y "sin iva mejor" cambian el IVA, "ya esta" muestra el resumen.
+- [ ] Currículum: "me llamo...", "vivo en...", "bachillerato completo" y "tengo licencia B3" quedan en su lugar en cualquier pregunta. Carta: "no se" no queda como empresa y sin anuncio no se cita ninguno.
+- Repetir las conversaciones: `node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --url https://test.contratacr.com`.
+
 Asistente, ronda 6 (2026-12-23):
 - [ ] Abrir un perfil, volver a la búsqueda (`/profesionales/electricidad`) y abrir el asistente: los 4 ejemplos de siempre. "¿Qué dicen las reseñas?" ahí pregunta de cuál negocio; en un perfil contesta sobre ese perfil.
 - [ ] Bajo una respuesta, 3 sugerencias como mucho, solo en la última, y ninguna ya preguntada o contestada, aunque la respuesta fuera que no hay. En otro negocio vuelven a salir. Sin reseñas, teléfono, horario o dirección no se ofrece esa pregunta. Igual en el teléfono, en la ventana de computadora y en inglés.

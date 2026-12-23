@@ -1,4 +1,4 @@
-import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion,type Texto2} from '@/lib/asistente/flujos/tipos';
 import {extraerValor,fold,leerOpcion,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {l,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {acceptsRequests,requestRefusalMessage} from '@/lib/data/accepts-requests';
@@ -15,10 +15,11 @@ const EMPIEZA=/\b(publicar|publique|publica|publico|poner|pongo|hacer|hago|crear
 /** How people say the options of the guided questions. */
 const ALIAS:Record<string,string[]>={exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
 const conAlias=(o:{id:string;es:string;en:string}):Opcion=>ALIAS[o.id]?{...o,alias:ALIAS[o.id]}:o;
-const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b/.test(fold(t))?'this_week':null);
+const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b|\b(?:lo )?(?:antes|mas pronto|mas rapido) posible\b|\bcuanto antes\b|\burgent\w*\b|\basap\b|\bsoon as possible\b/.test(fold(t))?'this_week':/\b(?:otro|proximo) mes\b|\bmes que viene\b|\bmas adelante\b|\bnext month\b/.test(fold(t))&&o.some(x=>x.id==='no_rush')?'no_rush':null);
+const PRESUPUESTO=/\b(?:presupuesto|budget)\b/,SIN_PRESUPUESTO=/\b(?:no|sin|not|without|dont)\b.{0,24}\b(?:presupuesto|budget)\b/;
 /** The questions of the service, as fields «g_<id>». */
 export const preguntasDelServicio=(servicio:unknown):Campo[]=>typeof servicio!=='string'||!servicio||!DIR_ENABLED?[]:guidedSetFor(servicio).questions.map(q=>({
- clave:`g_${q.id}`,tipo:'opcion',etiqueta:{es:q.label.es.replace(/[¿?]/g,''),en:q.label.en.replace(/\?/g,'')},pregunta:q.label,opciones:q.options.map(conAlias),
+ clave:`g_${q.id}`,tipo:'opcion',etiqueta:{es:q.label.es.replace(/[¿?]/g,''),en:q.label.en.replace(/\?/g,'')},pregunta:q.label,opciones:q.options.map(conAlias),conOtros:true,...(q.multi?{varias:true,solas:q.alone??[]}:{}),
  // «Mañana» is not one of the dates offered: it is this week, and the description keeps the word.
  ...(q.id==='when'&&q.options.some(o=>o.id==='this_week')?{extraer:(t:string)=>cuandoDe(t,q.options.map(conAlias),true),leer:(t:string)=>cuandoDe(t,q.options.map(conAlias),false)}:{}),
 }));
@@ -31,8 +32,15 @@ export function detalleDicho(texto:string):string|null{
   .replace(/,?\s+(?:para |for )?(?:hoy(?: mismo)?|esta semana|lo antes posible|today|this week|as soon as possible)(?![\p{L}])/giu,'');
  // The greeting and the order itself are not part of the job.
  const cuerpo=sin.trim().replace(/^(?:(?:hola|buenas(?: tardes| noches)?|buenos d[ií]as|hello|hi|hey|vea|mire|es que)(?![\p{L}])[,.!\s]*)+/iu,'').replace(/[,.;\s]*(?:y )?(?:quiero|necesito|ocupo|i want to|i need to)\s+(?:publicar|hacer|crear|post|make|create)\s+(?:una|a)\s+(?:solicitud|request)[.!\s]*$/iu,'');
- const resto=cuerpo.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
+ const resto=cuerpo.trim().replace(/^.{0,30}?(?:publicar|publique|poner|post|publish)\s+(?:un|una|a)\s+(?:trabajo|trabajito|job)\s+(?:de|for|of)\s+[\p{L}]+[,.\s]*(?:que\s+)?/iu,'').replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
  return resto.length>=20&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
+}
+/** «Tengo 80 mil de presupuesto» goes with the description; «no tengo presupuesto» needs no answer. */
+export function presupuestoDicho(texto:string,datos:Datos):{datos:Datos;aviso?:Texto2}|null{
+ const t=fold(texto);if(!PRESUPUESTO.test(t)||t.split(' ').length>9)return null;
+ if(SIN_PRESUPUESTO.test(t))return {datos,aviso:{es:'No hace falta: cada propuesta le llega con su precio.',en:'It is not needed: each proposal comes with its price.'}};
+ const hay=typeof datos.detalle==='string'?`${datos.detalle.replace(/[.\s]*$/,'.')} `:'',junto=`${hay}${texto.trim().charAt(0).toUpperCase()}${texto.trim().slice(1).replace(/[.\s]*$/,'.')}`;
+ return junto.length<=DETALLE_MAX?{datos:{...datos,detalle:junto}}:null;
 }
 export const campoDetalle:Campo={
  clave:'detalle',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},max:DETALLE_MAX,obligatorio:!DIR_ENABLED,
@@ -55,7 +63,7 @@ export const campoWhatsapp:Campo={
  validar:v=>pareceFijoDeCostaRica(String(v))?{es:'Ese número parece de teléfono fijo. Escriba un celular con WhatsApp.',en:'That looks like a landline. Enter a mobile number with WhatsApp.'}:null,
 };
 export const campoServicio:Campo={
- clave:'servicio',tipo:'categoria',etiqueta:{es:'Servicio',en:'Service'},
+ clave:'servicio',tipo:'categoria',conOtros:true,etiqueta:{es:'Servicio',en:'Service'},
  pregunta:{es:'¿Qué servicio necesita?',en:'Which service do you need?'},
  sugerencias:[{es:'Plomería',en:'Plumbing'},{es:'Electricidad',en:'Electrical work'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}],
 };
@@ -68,7 +76,7 @@ export default definirFlujo({
  titulo:{es:'Revise su solicitud',en:'Review your request'},
  description:'Publicar una solicitud para que le coticen un trabajo: servicio, detalle y lugar. Solo cuando la persona pide publicar o crear una solicitud; si solo busca a alguien, use buscar_opciones.',
  auth:'signed_in',
- empieza:EMPIEZA,pantalla:'solicitud',
+ empieza:EMPIEZA,pantalla:'solicitud',notas:'detalle',siempre:presupuestoDicho,
  campos:datos=>[campoServicio,...preguntasDelServicio(datos.servicio),campoDetalle,campoZona,campoFotos,campoWhatsapp],
  parameters:{type:'object',properties:{servicio:{type:'string',description:'Servicio que necesita, con las palabras de la persona.'},detalle:{type:'string',description:'Qué hay que hacer, sin inventar; texto vacío si no lo dijo.'},zona:{type:'string',description:'Cantón o provincia como lo escribió; texto vacío si no lo dijo.'}},required:['servicio']},
  confirmar:{es:'Publicar',en:'Post'},
