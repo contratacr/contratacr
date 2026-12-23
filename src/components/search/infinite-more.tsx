@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { claveDeRuta, regresoPorHistorial } from "@/lib/volver-por-historial";
 
 // COMING BACK INSIDE THE APP: the batches already loaded are still there, so the list has its height at once and
@@ -9,23 +10,11 @@ type Loaded = { desde: string; chunks: ReactNode[]; next: string | null; rank: n
 const cargadas = new Map<string, Loaded>();
 const MAX_LISTAS = 4;
 
-/** Grey placeholder rows shown while the next page loads: the shape of a place result (circle, name, address, button). */
+/** The rows shown while the next page loads: the one skeleton of a result card (professional-card-loading.tsx). */
 export function ResultSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <>
-      {Array.from({ length: rows }, (_, i) => (
-        <li key={i} aria-hidden className="min-w-0 animate-pulse border-b-8 border-[#f1f4f7] bg-white p-4 lg:rounded-2xl lg:border lg:border-[#eef2f6]">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 shrink-0 rounded-full bg-[#e8eef3]" />
-            <div className="min-w-0 flex-1">
-              <div className="h-4 w-2/3 rounded bg-[#e8eef3]" />
-              <div className="mt-2 h-3 w-1/3 rounded bg-[#eef2f6]" />
-            </div>
-          </div>
-          <div className="mt-3 h-3 w-1/2 rounded bg-[#eef2f6]" />
-          <div className="mt-4 h-11 w-full rounded-full bg-[#eef2f6]" />
-        </li>
-      ))}
+      {Array.from({ length: rows }, (_, i) => <li key={i} aria-hidden data-more-skeleton className="min-w-0 border-b-8 border-[#f1f4f7] lg:border-b-0"><ProfessionalCardSkeleton /></li>)}
     </>
   );
 }

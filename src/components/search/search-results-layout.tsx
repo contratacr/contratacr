@@ -3,8 +3,6 @@
 import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { manageModalFocus } from "@/lib/modal-focus";
 import { useLateResults } from "@/components/search/late-results";
-import { Skeleton } from "@/components/ui/content-loading";
-import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { RESULTS_PENDING } from "@/lib/search/results-pending";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { PantallaFija } from "@/components/util/pantalla-fija";
@@ -17,7 +15,6 @@ import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { FiltersColumn } from "@/components/directory/result-chips";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
-import { animar, recordar, valorPrevio } from "@/lib/motion/animar";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
@@ -51,8 +48,6 @@ interface SearchResultsLayoutProps {
   /** The icon inside every pin of the professionals map (what is being searched). */
   mapPinIcon?: PinIconKey;
   resetKey?: string;
-  /** The count waits for the businesses that stream in after the professionals (late-results.tsx): a skeleton line. */
-  countPending?: boolean;
   /** Set only while part of the results streams in: what arrives for this search completes the map and the counts. */
   lateKey?: string;
   /** Sin resultados el mapa no tiene nada que enseñar: el panel abre extendido
@@ -71,8 +66,8 @@ interface SearchResultsLayoutProps {
   /** Mobile title row of the sheet header (Yelp app model): bold category, grey place and a Map/List toggle that
    *  moves the sheet between its lowest and highest stops. */
   titleRow?: { title: string; subtitle?: string; mapLabel: string; listLabel: string };
-  /** Movimiento 2026-12-16, each page its own combination: «busqueda» (/buscar) staggers the first rows and crossfades
-   *  the count when the results change (C3, C5); «seccion» (section map pages) compacts the sheet header as the list
+  /** Movimiento 2026-12-16, each page its own combination: «busqueda» (/buscar) crossfades the
+   *  count when the results change (C5); «seccion» (section map pages) compacts the sheet header as the list
    *  scrolls (C4). Without it, neither. */
   movimiento?: "busqueda" | "seccion";
 }
@@ -249,33 +244,17 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
 export function SearchResultsLayout(props: SearchResultsLayoutProps) {
   // Businesses that streamed in after the first paint (late-results.tsx) complete the map, the numbers and the counts.
   const late = useLateResults(props.lateKey);
-  const countPending = !!props.countPending && !late;
-  return <SearchResultsLayoutInner {...props} countPending={countPending}
+  return <SearchResultsLayoutInner {...props}
     mapData={late?.mapData ?? props.mapData} numbering={late?.numbering ?? props.numbering}
     countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
     sinResultados={late?.sinResultados ?? props.sinResultados} />;
 }
 
-function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, countPending = false, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
+function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
-
-  // C3 (/buscar only): when the results change after a filter or a page (resetKey), the first 6 rows rise 8 px and fade
-  // in, 30 ms apart (reglas.md §8: 24–40 ms, at most 6). Never on the first paint of a visit, never on rows the infinite list appends later. The page
-  // remounts on each filter, so the previous key is remembered for a moment (valorPrevio). A layout effect: with a passive
-  // one the rows could paint whole for a frame, vanish and only then rise (a flash between two searches).
-  useLayoutEffect(() => {
-    if (movimiento !== "busqueda" || !resetKey) return;
-    if (valorPrevio("busqueda-filas", resetKey) !== undefined) {
-      const filas = listRef.current?.querySelectorAll<HTMLElement>(".ccr-search-results-list > .ccr-search-card-slot");
-      Array.from(filas ?? []).slice(0, 6).forEach((fila, i) => {
-        animar(fila, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: i * 30, fill: "backwards" });
-      });
-    }
-    return () => recordar("busqueda-filas", resetKey);
-  }, [movimiento, resetKey]);
 
   // C4 (section map pages only): the sheet header compacts once its list has scrolled (a discrete switch, CSS does the rest).
   useEffect(() => {
@@ -415,17 +394,18 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
 
-  // Card skeletons while a filter's results arrive (results-pending.ts). A 150 ms grace: a fast answer shows none. `resetKey`
-  // is the new list; the limit brings the old cards back if it never arrives.
+  // THE CARDS STAY while a filter, another order or another text is on its way (owner 2026-12-22: «sale skeleton en todo y
+  // luego parpadea»; results-pending.ts): slightly dimmed and not clickable until the new ones take their place. A 150 ms
+  // grace: a fast answer changes nothing. `resetKey` is the new list; the limit wakes the old cards if it never arrives.
   const [pendingFor, setPendingFor] = useState<string | null>(null);
-  const loadingCards = pendingFor !== null && pendingFor === (resetKey ?? "");
+  const updating = pendingFor !== null && pendingFor === (resetKey ?? "");
   const pendingTimers = useRef<number[]>([]);
   useEffect(() => {
     const clear = () => { pendingTimers.current.forEach((id) => window.clearTimeout(id)); pendingTimers.current = []; };
     const start = () => {
       clear();
       pendingTimers.current = [
-        window.setTimeout(() => { setPendingFor(resetKey ?? ""); listRef.current?.scrollTo({ top: 0, behavior: "instant" }); }, 150),
+        window.setTimeout(() => setPendingFor(resetKey ?? ""), 150),
         window.setTimeout(() => setPendingFor(null), 20_000),
       ];
     };
@@ -760,7 +740,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
         {/* With the filters sidebar, between 1024 and 1279 px there is no room for three columns (the cards broke their names
             letter by letter): the map shows from 1280 px; below that the list and the filters share the width. */}
         <aside className={`max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2] ${sidebar ? "lg:hidden xl:block" : ""}`}>
-          <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-transparent">
+          <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb]">
             {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} pinIcon={mapPinIcon} />}
           </div>
         </aside>
@@ -864,28 +844,22 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
               </div>
             )}
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
-            {(quickFilters || countLabel || countPending) && (
+            {(quickFilters || countLabel) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {(countPending || loadingCards) && <div data-results-count-pending className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
-                {countLabel && !loadingCards && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
+                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
                 {countLabel && limpiar && <Link replace href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
-                {quickFilters && <div className={countLabel || countPending ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
+                {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
             <div data-sheet-drag-handle aria-hidden="true" className="ccr-search-results-divider" />
           </div>
 
           {/* Cards — mobile: the sheet's scrolling body. Desktop: the middle column (order-2). */}
-          <div ref={listRef} className={`${soloMapa ? "max-lg:hidden " : ""}ccr-search-sheet-scroll min-w-0 flex-1 [touch-action:pan-x_pan-y] overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 pb-0 pt-0 lg:order-2 lg:flex-[3] lg:max-w-4xl lg:overflow-visible lg:overscroll-auto lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0`}>
+          <div ref={listRef} data-results-updating={updating || undefined} aria-busy={updating || undefined} className={`${soloMapa ? "max-lg:hidden " : ""}ccr-lista-viva ccr-search-sheet-scroll min-w-0 flex-1 [touch-action:pan-x_pan-y] overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 pb-0 pt-0 lg:order-2 lg:flex-[3] lg:max-w-4xl lg:overflow-visible lg:overscroll-auto lg:bg-transparent lg:px-0 lg:pb-0 lg:pt-0`}>
             {/* En computadora los filtros viven en la fila del título (ver
                 buscar/page.tsx). Aquí ya no se dibujan: quedaban en un renglón
                 propio encima de la lista, que solo empujaba los resultados. */}
-            {loadingCards && (
-              <div data-results-pending aria-busy="true" className="-mx-4 flex w-[calc(100%+2rem)] flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">
-                {[0, 1, 2, 3, 4].map((n) => <ProfessionalCardSkeleton key={n} />)}
-              </div>
-            )}
-            <div className={loadingCards ? "hidden" : "contents"}>{children}</div>
+            <div className="contents" inert={updating}>{children}</div>
           </div>
         </div>
         {soloMapa && floatingFilters && (

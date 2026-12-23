@@ -1,7 +1,6 @@
 "use client";
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
-import { Skeleton } from "@/components/ui/content-loading";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 
@@ -47,12 +46,10 @@ export function LateResultsRegistrar(props: LateResults) {
 }
 
 /**
- * The desktop headline («287 profesionales en Costa Rica»). While the businesses are on their way it keeps the same
- * skeleton line the loading frame drew (loading.tsx), so nothing flashes between the frame, the page and the count.
+ * The desktop headline («287 profesionales en Costa Rica»). While the businesses are on their way it says
+ * what is already known («Restaurantes en Heredia»), the same line as the loading frame; the count joins it when it arrives.
  */
-export function LateHeadline({ resultsKey, fallback, canal }: { resultsKey: string; fallback: string | null; canal: string }) {
+export function LateHeadline({ resultsKey, fallback, canal }: { resultsKey: string; fallback: string; canal: string }) {
   const late = useLateResults(resultsKey);
-  const texto = late?.headline ?? fallback;
-  if (texto == null) return <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />;
-  return <TextoCruzado canal={canal} texto={texto} />;
+  return <TextoCruzado canal={canal} texto={late?.headline ?? fallback} />;
 }

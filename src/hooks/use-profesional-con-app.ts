@@ -12,15 +12,16 @@ export function ContactAvailabilityProvider({ children, ...initial }: InitialAva
 // A result owns one channel lookup. Its contact button consumes that resolved
 // value instead of subscribing a second time or entering its own loading state.
 const ResolvedContactContext = createContext<{ professionalId: string; value: boolean } | null>(null);
-export function ResolvedContactAvailabilityProvider({ children, ...resolved }: { professionalId: string; value: boolean; children: ReactNode }) {
-  return createElement(ResolvedContactContext.Provider, { value: resolved }, children);
+/** `value` null: not known yet, nothing is handed down (the tree keeps its shape, so the card is not mounted again when it is). */
+export function ResolvedContactAvailabilityProvider({ children, professionalId, value }: { professionalId: string; value: boolean | null; children: ReactNode }) {
+  return createElement(ResolvedContactContext.Provider, { value: value === null ? null : { professionalId, value } }, children);
 }
 
 // Inside a search result whose channel is still unknown: the message button draws a skeleton pill of its own size
 // instead of the «Cargando…» spinner, and the rest of the card shows (SearchCardContactBoundary).
 const ContactSkeletonContext = createContext(false);
-export function ContactSkeletonProvider({ children }: { children: ReactNode }) {
-  return createElement(ContactSkeletonContext.Provider, { value: true }, children);
+export function ContactSkeletonProvider({ activo = true, children }: { activo?: boolean; children: ReactNode }) {
+  return createElement(ContactSkeletonContext.Provider, { value: activo }, children);
 }
 export function useContactSkeleton() {
   return useContext(ContactSkeletonContext);

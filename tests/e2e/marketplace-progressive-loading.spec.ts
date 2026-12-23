@@ -27,7 +27,7 @@ async function mount(page:import("playwright/test").Page,section:FeedSection,isM
     const initial=${JSON.stringify(initial)};
     function App(){const [filters,setFilters]=useState({});window.changeFeed=q=>setFilters({q});const feed=useMarketplaceFeed('${section}',initial,filters,'es');return <><output data-total>{feed.total}</output><div id="list" className="ccr-lista-tablero" style={${isMobile?"{}":"{height:450,overflowY:'auto'}"}}>{(feed.items??[]).map(i=><article key={i.id} data-feed-row={i.id}>{i.title}</article>)}<MarketplaceFeedFeedback feed={feed}/></div></>};createRoot(document.getElementById('root')).render(<App/>);`,resolveDir:process.cwd(),loader:"tsx"},bundle:true,write:false,format:"iife",platform:"browser",jsx:"automatic",plugins:[{name:"feed-harness",setup(b){
     b.onResolve({filter:/^(next-intl|@\/hooks\/use-profesional-con-app)$/},a=>({path:a.path,namespace:"feed-harness"}));
-    b.onLoad({filter:/.*/,namespace:"feed-harness"},a=>({contents:a.path==="next-intl"?`export const useLocale=()=> 'es';export const useTranslations=()=>key=>key;`:`export const useProfesionalConApp=()=>false;export const ContactAvailabilityProvider=({children})=>children;export const ResolvedContactAvailabilityProvider=({children})=>children;`,resolveDir:process.cwd()}));
+    b.onLoad({filter:/.*/,namespace:"feed-harness"},a=>({contents:a.path==="next-intl"?`export const useLocale=()=> 'es';export const useTranslations=()=>key=>key;`:`export const useProfesionalConApp=()=>false;export const ContactAvailabilityProvider=({children})=>children;export const ResolvedContactAvailabilityProvider=({children})=>children;export const ContactSkeletonProvider=({children})=>children;`,resolveDir:process.cwd()}));
   }}]});
   await page.route("**/marketplace-harness",r=>r.fulfill({contentType:"text/html",body:'<!doctype html><style>article{height:300px;border-bottom:1px solid #ccc}.ccr-skeleton-shimmer{display:block;min-height:15px;background:#eee}</style><div id="root"></div>'}));
   await page.goto("/marketplace-harness");await page.addScriptTag({content:bundle.outputFiles[0].text});
@@ -62,3 +62,11 @@ for(const section of ["proyectos","promociones","empleos"] as const){
     await mount(page,section,isMobile);await scrollEnd(page,isMobile);await expect(page.getByRole('button',{name:'Reintentar',exact:true})).toBeVisible();await expect(page.locator('[data-feed-row]')).toHaveCount(20);await page.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(page.locator('[data-feed-row]')).toHaveCount(40);expect(requests).toBe(2);await expect(page.locator('[data-marketplace-skeleton]')).toHaveCount(0);
   });
 }
+test("a filter change keeps the rows until the new ones replace them: never blank, never a skeleton",async({page,isMobile})=>{
+  let release=()=>{};const gate=new Promise<void>(resolve=>{release=resolve;});let asked=false;
+  await page.route("**/api/marketplace/results?*",async route=>{asked=true;await gate;await route.fulfill({json:paginateFeed(catalogue("empleos"),"empleos",{q:"Latehit"},asOf)});});
+  try{await mount(page,"empleos",isMobile);await page.evaluate(()=>(window as unknown as {changeFeed:(q:string)=>void}).changeFeed('Latehit'));await expect.poll(()=>asked).toBe(true);
+    await page.waitForTimeout(800);await expect(page.locator('[data-feed-row]')).toHaveCount(20);await expect(page.locator('[data-marketplace-skeleton]')).toHaveCount(0);
+    release();await expect(page.locator('[data-feed-row]')).toHaveCount(5);
+  }finally{release();await page.unrouteAll({behavior:'wait'});}
+});

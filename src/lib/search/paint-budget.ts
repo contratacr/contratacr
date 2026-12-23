@@ -13,6 +13,9 @@ export const PAINT_BUDGET_MS = 300;
  */
 export const CONTACTS_BUDGET_MS = 1000;
 
+/** The same wait when the results are changed in place (a filter, the order): the cards on screen stay until the new ones come. */
+export const SAME_SCREEN_BUDGET_MS = 3000;
+
 export type Settled<T> = { done: true; value: T } | { done: false; promise: Promise<T> };
 
 /** Resolves with the value if `promise` settles before `budget`; otherwise with the still-pending promise. */

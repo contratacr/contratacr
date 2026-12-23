@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { NAVIGATING } from "@/components/layout/tap-feedback";
 import { esRutaDeBusqueda, esRutaDeSeccion } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
+import { withPendingResults } from "@/lib/search/results-pending";
 import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
 
 /** If the new screen never arrives (offline, an aborted navigation), the old one comes back after this. Generous: between
@@ -18,17 +19,17 @@ const LIMITE_MS = 30_000;
  * that was tapped) for a moment and only then the new results. Two causes:
  *
  * 1. Every search is the SAME page for the router (/profesionales/x and /profesionales/y are both rewritten to /buscar).
- *    Next keeps a page's boundary when only its data changes, so buscar/loading.tsx never shows between two searches:
+ *    Next keeps a page's boundary when only its data changes, so no loading frame shows between two searches:
  *    React keeps the old results on screen until the new ones have arrived whole.
  * 2. Links do not prefetch (src/i18n/navigation.ts), so from any other screen the loading frame only arrives with the
  *    server's first answer; until then the tapped list stays.
  *
- * So the destination's loading frame (the same SearchLoadingFrame as buscar/loading.tsx) goes up FROM THE TAP, over
+ * So the destination's loading frame (the same SearchLoadingFrame a slow document gets, primera-pintura.tsx) goes up FROM THE TAP, over
  * everything, and comes down in the very render in which the router shows the new address (the new results or Next's
  * loading frame, which looks the same). Back and forward never show it: they come from the router's cache at once.
  *
- * ONE FRAME PER TRIP (owner 2026-12-21, iPhone): from any other screen the router first shows buscar/loading.tsx, a second
- * copy of the same frame. Dropping this one in the render where the address changed mounted that copy fresh, and its
+ * ONE FRAME PER TRIP (owner 2026-12-21, iPhone): the router could first show the route's own copy of the frame (since
+ * 2026-12-22 only a slow document has one, primera-pintura.tsx). Dropping this one in the render where the address changed mounted that copy fresh, and its
  * skeleton waits its 180 ms grace again (ccr-delayed-loading): skeleton, blank, skeleton, results, measured on every
  * section → search trip of the app. So after the address changes this frame stays up while the route's own loading frame
  * is in the document, and comes down in the same frame the page replaces it (or at once when there is none: between two
@@ -71,7 +72,14 @@ export function SearchPendingScreen() {
     };
     const alNavegar = (evento: Event) => {
       const href = (evento as CustomEvent<{ href?: string } | null>).detail?.href;
-      if (href) empezar(href);
+      if (!href) return;
+      // Another text typed on the results themselves (owner 2026-12-22): the cards stay, dimmed, until the new ones replace
+      // them (SearchResultsLayout), like a filter. The frame is for a tap on another category or from another screen.
+      let destino: URL;
+      try { destino = new URL(href, window.location.href); } catch { return; }
+      const enResultados = !!document.querySelector(".ccr-search-results-layout") && [window.location.pathname, destino.pathname].every((ruta) => esRutaDeBusqueda(ruta, esServicioDelCatalogo));
+      if (enResultados) withPendingResults(destino.href);
+      else empezar(href);
     };
     const soltar = () => setDesde(null);
     window.addEventListener("click", alTocar);
@@ -94,7 +102,7 @@ export function SearchPendingScreen() {
     if (habiaMarco.current && !visible) window.dispatchEvent(new Event("resize"));
     habiaMarco.current = visible;
   }, [visible]);
-  // The router moved on: stay over buscar/loading.tsx until the page takes its place (see ONE FRAME PER TRIP). Layout
+  // The router moved on: stay over a loading frame of the route until the page takes its place (see ONE FRAME PER TRIP). Layout
   // effect and flushSync: the frame comes down before the browser paints the commit that removed the route's frame.
   useLayoutEffect(() => {
     if (desde === null || desde === actual) return;

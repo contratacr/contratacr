@@ -1,9 +1,8 @@
 import { LandingNavbar } from "@/components/landing/landing-navbar";
-import { MarcoDelTelefono } from "@/components/search/search-loading-phone";
+import { FiltrosDelMarco, MarcoDelTelefono, TituloDelMarco } from "@/components/search/search-loading-phone";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
-import { Skeleton } from "@/components/ui/content-loading";
 
-// The loading frame of the professionals search: buscar/loading.tsx (Next shows it while the page streams in) and
+// The loading frame of the professionals search: buscar/page.tsx (only when a document's search takes long, primera-pintura.tsx) and
 // SearchPendingScreen (shown from the tap itself, see search-pending-screen.tsx) draw this same frame.
 //
 // Instant load of the professionals search (/profesionales?q=…, which the middleware rewrites to this route).
@@ -25,9 +24,9 @@ export function SearchLoadingFrame({ sobrePantalla = false, destino }: { sobrePa
       <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden />
       <div className="hidden bg-white lg:block">
         <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
-          <div className="ccr-delayed-loading flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
             <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />
-            <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />
+            <TituloDelMarco destino={destino} />
           </div>
         </div>
       </div>
@@ -35,10 +34,7 @@ export function SearchLoadingFrame({ sobrePantalla = false, destino }: { sobrePa
         <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8">
           <div className="relative flex h-[calc(100dvh-var(--ccr-native-header-height,64px))] flex-col overflow-hidden bg-white lg:block lg:h-auto lg:overflow-visible">
             <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-5">
-              <aside className="ccr-delayed-loading hidden min-w-0 shrink-0 space-y-4 lg:order-1 lg:block lg:w-[220px] lg:pr-1 xl:w-[250px]">
-                <Skeleton immediate className="h-6 w-24 rounded-full" />
-                {[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-11 w-full rounded-xl" />)}
-              </aside>
+              <FiltrosDelMarco />
               <aside className="min-h-0 min-w-0 flex-1 max-lg:fixed max-lg:inset-0 max-lg:z-0 lg:order-3 lg:hidden lg:flex-[2] xl:block">
                 <div className="h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb]" />
               </aside>

@@ -4,7 +4,7 @@ import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import { nearbyContext, nearbyRank } from "@/lib/search/nearby";
 import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/components/search/professional-card-loading";
 import { LateHeadline, LateResultsRegistrar } from "@/components/search/late-results";
-import { CONTACTS_BUDGET_MS, PAINT_BUDGET_MS, withinBudget } from "@/lib/search/paint-budget";
+import { CONTACTS_BUDGET_MS, PAINT_BUDGET_MS, SAME_SCREEN_BUDGET_MS, withinBudget } from "@/lib/search/paint-budget";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
@@ -30,7 +30,7 @@ import { ProfessionalCard } from "@/components/professionals/professional-card";
 import { SaveableCard } from "@/components/professionals/save-button";
 import type { ProService } from "@/lib/queries/professionals";
 import { primaryPricingLabel } from "@/lib/pricing";
-import { getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
+import { esServicioDelCatalogo, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
@@ -42,7 +42,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
-import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { despuesDeResponder } from "@/lib/after-response";
 import { orLate } from "@/lib/directory/business-mix-core";
@@ -58,6 +58,8 @@ import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
 import type { CardExtra } from "@/lib/directory/card-extras";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { placeInText } from "@/lib/directory/vertical-vocabulary";
+import { comoSePidio, pintarConNombres } from "@/lib/ui/primera-pintura";
+import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import { treeGroup, treeGroupLabel } from "@/lib/directory/group-tree";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters, type PlaceResults } from "@/components/directory/place-results";
@@ -195,7 +197,7 @@ async function Streamed<T>({ promise, render }: { promise: Promise<T>; render: (
   return render(await promise);
 }
 
-/** The results column while a place search's places are on their way: the loading frame's own rows (loading.tsx). */
+/** The results column while a place search's places are on their way: the loading frame's own rows. */
 function ResultsColumnSkeleton() {
   return (
     <div data-results-streaming role="status" aria-busy="true" className="-mx-4 flex w-[calc(100%+2rem)] max-w-none flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">
@@ -213,7 +215,14 @@ function MixBlockSkeleton() {
   );
 }
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
+// The cards come with the first HTML; the loading frame only when the search takes long (primera-pintura.tsx). Inside the app
+// SearchPendingScreen draws the same frame from the tap, and a change on the results keeps the cards.
+export default async function SearchPage(props: SearchPageProps) {
+  const asked = Object.entries(await props.searchParams).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1]);
+  return pintarConNombres(Resultados(props), <SearchLoadingFrame destino={rutaDeBusqueda(new URLSearchParams(asked))} />, { alNavegar: "esperar", mismaPantalla: (ruta) => esRutaDeBusqueda(ruta, esServicioDelCatalogo) });
+}
+
+async function Resultados({ searchParams }: SearchPageProps) {
   // The live catalogue (already being read by the layout, same request) before deciding whether the text is a service.
   const [asked] = await Promise.all([searchParams, ensureServerCategoryCatalog()]);
   const params = withServiceFromText(asked);
@@ -375,7 +384,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // search) get PAINT_BUDGET_MS more and the contact lookups CONTACTS_BUDGET_MS; what is back by then is painted with the list, as before.
   // What is not does not hold the page: the businesses stream in below with their skeleton (still within the 6 s
   // DIRECTORY_READ_DEADLINE_MS of each read), and the contact buttons are completed by the browser (skeleton pills).
-  const presupuesto = new Promise<void>((resolve) => setTimeout(resolve, PAINT_BUDGET_MS));
+  // A filter or another order on the results already on screen: those cards stay meanwhile, so the businesses get longer
+  // before the column falls back to grey rows.
+  const pedido = await comoSePidio();
+  const enElSitio = !pedido.documento && esRutaDeBusqueda(pedido.desde, esServicioDelCatalogo);
+  const presupuesto = new Promise<void>((resolve) => setTimeout(resolve, enElSitio && (businessSection || results.length === 0) ? SAME_SCREEN_BUDGET_MS : PAINT_BUDGET_MS));
   const presupuestoContactos = new Promise<void>((resolve) => setTimeout(resolve, CONTACTS_BUDGET_MS));
   const [contactsS, contactosS, mixS, placesS] = await Promise.all([
     withinBudget(initialContactAvailability(viewerProfileId, [...shownBusinessPros, ...results]), presupuestoContactos),
@@ -1042,6 +1055,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // The place-list frame (chips instead of the professionals' filters) is known before the places arrive.
   const placeChrome = !!d.placeResults || (placesPending && expectPlaces);
   const placeSection = d.placeResults?.section ?? (placeChrome ? businessSection ?? undefined : undefined);
+  // What is known before the count: «Restaurantes en Heredia», then «128 restaurantes en Heredia». Never a grey line.
+  const headlineSinConteo = t("title.inPlace", { what: pageTitle, place: areaName ?? "Costa Rica" });
   const lateCountLabel = (dl: Derived) => dl.nothingLoaded || (dl.placeResults && dl.sectionEntries.length === 0) ? undefined : dl.phoneCountLabel;
   const lateResultsTotal = (dl: Derived) => dl.placeResults || dl.nothingLoaded ? undefined : dl.listTotal;
   const registrar = (dl: Derived) => (
@@ -1089,7 +1104,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />
             {/* One line (owner 2026-12-11): «287 profesionales en Costa Rica». Long names wrap; nothing is cut. */}
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{streaming ? <LateHeadline resultsKey={lateKey} canal="busqueda-titulo" fallback={null} /> : <TextoCruzado canal="busqueda-titulo" texto={d.nothingLoaded ? pageTitle : d.subtitle} />}</h1>
+              <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{streaming ? <LateHeadline resultsKey={lateKey} canal="busqueda-titulo" fallback={headlineSinConteo} /> : <TextoCruzado canal="busqueda-titulo" texto={d.nothingLoaded ? pageTitle : d.subtitle} />}</h1>
               {/* The filters sidebar has its own «Limpiar filtros»; a business section's sidebar does not know these filters. */}
               {hayFiltrosDePastilla && placeSection && <Link replace href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
             </div>
@@ -1108,8 +1123,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={d.numbering}
-            countLabel={streaming ? undefined : lateCountLabel(d)}
-            countPending={streaming}
+            countLabel={streaming ? headlineSinConteo : lateCountLabel(d)}
             lateKey={streaming ? lateKey : undefined}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             resultsTotal={streaming ? undefined : lateResultsTotal(d)}
@@ -1120,17 +1134,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={!streaming && allResults.length === 0 && !d.businessMix && !d.hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
-            filters={<Suspense fallback={null}><SearchFilters initialValues={filterInitialValues} /></Suspense>}
+            // No <Suspense> around the filters: with one they left the first paint and the column popped in after the cards.
+            filters={<SearchFilters initialValues={filterInitialValues} />}
             sidebar={placeSection
-              ? <Suspense fallback={null}><ResultChips sidebar section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} /></Suspense>
-              : <Suspense fallback={null}><SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
+              ? <ResultChips sidebar section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} />}
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeSection
-              ? <Suspense fallback={null}><ResultChips section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} /></Suspense>
-              : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
+              ? <ResultChips section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} />}
             // No title row on phones (owner 2026-12-11): the count row already says what and where in one line.
-            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
+            drawerFilters={<SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel /> : undefined} />}
           >
 
             {column}

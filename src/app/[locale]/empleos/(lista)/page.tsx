@@ -10,9 +10,12 @@ import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import type { Candidato } from "@/components/jobs/candidato-context";
 import { conReintentoTransitorio } from "@/lib/supabase/reintento-transitorio";
 
+import { MarketplaceListLoading } from "@/components/marketplace/marketplace-loading";
+import { pintarConNombres } from "@/lib/ui/primera-pintura";
+
 export const dynamic = "force-dynamic";
 
-export default async function JobsPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
+async function Tablero({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   if (!hasSupabaseServerConfig()) {
     return (
       <JobsBoard
@@ -39,4 +42,9 @@ export default async function JobsPage({searchParams}:{searchParams:Promise<Reco
     props={jobs:feed.items as JobPost[],initialFeed:feed as FeedPage<JobPost>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null,candidato};
   } catch(error){console.error("Could not initialize jobs page",error);props.loadFailed=true;}
   return <JobsBoard {...props}/>;
+}
+
+// The rows come with the first HTML; the frame only when they take long, or while arriving from another screen (primera-pintura.tsx).
+export default function JobsPage(props:{searchParams:Promise<Record<string,string|undefined>>}) {
+  return pintarConNombres(Tablero(props),<MarketplaceListLoading section="empleos" />,{alNavegar:"marco",mismaPantalla:(ruta)=>ruta==="/empleos"});
 }

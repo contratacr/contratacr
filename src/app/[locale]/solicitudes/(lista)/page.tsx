@@ -8,13 +8,16 @@ import { idsDeMisProyectos } from "@/lib/queries/proyectos-publicos";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 
+import { MarketplaceListLoading } from "@/components/marketplace/marketplace-loading";
+import { pintarConNombres } from "@/lib/ui/primera-pintura";
+
 export const dynamic = "force-dynamic";
 
 // 2026-12-10 (decisión del dueño): en el teléfono /solicitudes abre la LISTA, como Empleos, también con el directorio
 // encendido. El hub de antes (oficios, carruseles, plan y la pastilla del Asistente) era para buscar profesionales, y eso
 // ya vive en Servicios, Profesionales y la barra de abajo; lo útil de solicitudes (publicar, las suyas, las recientes)
 // quedó dentro del tablero. «?vista=comunidad» se sigue aceptando y abre lo mismo.
-export default async function ProyectosPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
+async function Tablero({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   const params=await searchParams;const locale=await getLocale();
   if (!hasSupabaseServerConfig()) return <ProjectsBoard proyectos={[]} currentUserId={null} />;
   let props:{proyectos:ProyectoPublico[];initialFeed?:FeedPage<ProyectoPublico>;currentUserId:string|null;misProyectos:string[];loadFailed?:boolean}={proyectos:[],currentUserId:null,misProyectos:[]};
@@ -28,4 +31,9 @@ export default async function ProyectosPage({searchParams}:{searchParams:Promise
     props.loadFailed=true;
   }
   return <ProjectsBoard {...props}/>;
+}
+
+// The rows come with the first HTML; the frame only when they take long, or while arriving from another screen (primera-pintura.tsx).
+export default function ProyectosPage(props:{searchParams:Promise<Record<string,string|undefined>>}) {
+  return pintarConNombres(Tablero(props),<MarketplaceListLoading section="solicitudes" />,{alNavegar:"marco",mismaPantalla:(ruta)=>ruta==="/solicitudes"});
 }

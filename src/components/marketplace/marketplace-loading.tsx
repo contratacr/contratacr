@@ -6,13 +6,17 @@ import { usePathname } from "next/navigation";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { MarketplaceRowSkeleton } from "@/components/marketplace/feed-loading";
+import { useSiteFeatures } from "@/components/site-features";
+import { FiltersColumn, FiltersSidebar } from "@/components/directory/result-chips";
+import { BOARD_COLUMNS } from "@/components/marketplace/board-filters";
 import { Skeleton } from "@/components/ui/content-loading";
 
 // The same section names as the site header (messages: header.*).
 const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos: "jobs" } as const;
 
 /**
- * loading.tsx of /solicitudes, /promociones and /empleos (instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
+ * The loading frame of /solicitudes, /promociones and /empleos (sent by their page only when needed, primera-pintura.tsx;
+ * instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
  * The section layout (navbar) is already on screen. Before, a refresh waited for the whole list on the server and
  * painted nothing. Now the board's own frame paints at once, built from the same pieces the boards use: the real
  * title (SectionBrand on phones, CABECERA_TITULO on computers), and the search, button and rows as the prod
@@ -24,6 +28,9 @@ const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos
 export function MarketplaceListLoading({ section }: { section: keyof typeof TITLE_KEYS }) {
   const pathname = usePathname();
   const t = useTranslations("header");
+  const tBusqueda = useTranslations("search");
+  // The same switch as the boards: with the directory on, the filters live in the left column.
+  const columna = useSiteFeatures().directorySections.length > 0;
   if (!new RegExp(`^(?:/(?:es|en))?/${section}/?$`).test(pathname)) return null;
   const title = t(TITLE_KEYS[section]);
   const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} square={section === "promociones"} />);
@@ -47,15 +54,23 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
         </div>
       </section>
       <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+        <div className={`mx-auto flex items-center justify-between gap-4 py-2.5 ${columna ? BOARD_COLUMNS.width : "max-w-7xl px-6"}`}>
           <h1 className={CABECERA_TITULO}>{title}</h1>
           <Skeleton className="h-11 w-44 rounded-full" />
         </div>
       </div>
-      <div className="mx-auto hidden w-full max-w-7xl lg:block lg:min-h-0 lg:flex-1 lg:px-6">
-        <div className="lg:grid lg:h-full lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-          <section className="ccr-delayed-loading min-w-0 border-x border-[#e5e7eb] bg-white">{rows}</section>
-          <section className="hidden min-w-0 space-y-4 p-8 lg:block">
+      <div className={`mx-auto hidden w-full lg:min-h-0 lg:flex-1 ${columna ? BOARD_COLUMNS.body : "max-w-7xl lg:block lg:px-6"}`}>
+        {/* The board's own columns (BOARD_COLUMNS): filters and list from 1024 px, and the publication from 1280 px. */}
+        {columna && (
+          <FiltersColumn className="lg:pt-4">
+            <FiltersSidebar title={tBusqueda("filters.title")}>
+              <div className="ccr-delayed-loading space-y-4 pt-4">{[0, 1, 2, 3, 4, 5].map((n) => <Skeleton immediate key={n} className="h-9 w-full rounded-full" />)}</div>
+            </FiltersSidebar>
+          </FiltersColumn>
+        )}
+        <div className={`lg:h-full ${columna ? `${BOARD_COLUMNS.frame} ${BOARD_COLUMNS.grid}` : "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]"}`}>
+          <section className={`ccr-delayed-loading min-w-0 border-x border-[#e5e7eb] bg-white ${columna ? BOARD_COLUMNS.list : ""}`}>{rows}</section>
+          <section className={`min-w-0 space-y-4 p-8 ${columna ? "hidden xl:block" : "hidden lg:block"}`}>
             <Skeleton className="h-60 w-full rounded-2xl" />
             <Skeleton className="h-7 w-2/3 rounded-full" />
             <Skeleton className="h-5 w-1/3 rounded-full" />
