@@ -80,7 +80,8 @@ jobs:
         run: npm run supabase:templates:validate
 
       - name: Build
-        run: npm run build
+        # The type check of `next build` uses 4.4 GB (2026-12-23), over the default heap.
+        run: NODE_OPTIONS="--max-old-space-size=7168" npm run build
 
       - name: Audit high and critical vulnerabilities
         run: npm run audit:high

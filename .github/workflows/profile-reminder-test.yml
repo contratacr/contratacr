@@ -97,7 +97,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build application against the synthetic database
-        run: npm run build
+        run: NODE_OPTIONS="--max-old-space-size=7168" npm run build
 
       - name: Exercise profile continuation on desktop and mobile
         run: npx playwright test tests/e2e/profile-reminder.spec.ts tests/e2e/lifecycle-email-policy.spec.ts tests/e2e/campaign-delivery-contract.spec.ts --project=chromium-desktop --project=chromium-mobile

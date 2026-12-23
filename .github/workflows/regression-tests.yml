@@ -201,7 +201,7 @@ jobs:
         run: node scripts/testing-inventory.mjs --check
 
       - name: Typecheck application and regression contracts
-        run: npx tsc --noEmit
+        run: NODE_OPTIONS="--max-old-space-size=7168" npx tsc --noEmit
 
       - name: Lint regression contracts
         run: npx eslint tests/e2e playwright.config.ts scripts/ci/verify-app-surface-ownership.mjs scripts/seed-local-regression-foundation.js scripts/verify-local-regression-foundation.js
@@ -213,7 +213,7 @@ jobs:
         run: npm run lint:vocabulario
 
       - name: Build the production application locally
-        run: npm run build
+        run: NODE_OPTIONS="--max-old-space-size=7168" npm run build
 
       - name: Install browser engines for planned push checks
         if: github.event_name == 'push'

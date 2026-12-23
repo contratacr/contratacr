@@ -62,7 +62,7 @@ jobs:
       - run: npm ci
       - run: npm run security:env
       - run: npm run mobile:validate
-      - run: npx tsc --noEmit --pretty false
+      - run: NODE_OPTIONS="--max-old-space-size=7168" npx tsc --noEmit --pretty false
 
   mobile-webview:
     name: Native webview shell and direct chat
@@ -159,7 +159,7 @@ jobs:
         run: node scripts/ci/verify-local-realtime.mjs
 
       - name: Build the exact mobile commit locally
-        run: npm run build
+        run: NODE_OPTIONS="--max-old-space-size=7168" npm run build
       - name: Install WebView browser engines
         timeout-minutes: 10
         run: npx playwright install --with-deps chromium webkit
