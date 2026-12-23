@@ -26,6 +26,17 @@ const goneKey=(key:Request)=>new Request(key.url+'/gone');
 const LAST_GOOD_REWRITE_MS=600_000;
 const lastGoodKey=(key:Request)=>'public-rpc'+new URL(key.url).pathname.replace(/^\/__ccr-edge-cache/,'');
 const refreshing=new Map<string,Promise<unknown>>();
+// One refresh per data center at a time, and none for a minute after one that failed: on a slow database every visit used to
+// send the same heavy read again (2026-12-22).
+const ATTEMPT_SECONDS=60;
+const attemptKey=(key:Request)=>new Request(key.url+'/attempt');
+async function claimRefresh(cache:Cache,key:Request):Promise<boolean>{
+ try{
+  if(await cache.match(attemptKey(key)))return false;
+  await cache.put(attemptKey(key),new Response('1',{headers:{'Cache-Control':`public, max-age=${ATTEMPT_SECONDS}`}}));
+ }catch{/* without the mark the refresh runs as before */}
+ return true;
+}
 
 function edgeCache():Cache|null{
  try{return (globalThis as unknown as {caches?:{default?:Cache}}).caches?.default??null;}catch{return null;}
@@ -100,9 +111,11 @@ async function readLastGood(source:RpcSource,key:Request,maxSeconds:number):Prom
 
 function refreshInBackground(source:RpcSource,cache:Cache,key:Request,name:string,args:Record<string,unknown>,opts:PublicRpcOptions){
  if(refreshing.has(key.url))return;
- const startedAt=Date.now()-1;
- const work=source.call(name,args).then(r=>{
+ const work=claimRefresh(cache,key).then(async mine=>{
+  if(!mine)return;
+  const startedAt=Date.now()-1,r=await source.call(name,args);
   if(r.error)return;
+  await cache.delete(attemptKey(key)).catch(()=>false);
   if(r.data==null)return Promise.all([noteGone(cache,key),opts.lastGoodSeconds?source.lastGood?.().then(k=>k?.delete(lastGoodKey(key))):undefined]);
   return Promise.all([store(cache,key,r.data,startedAt),opts.lastGoodSeconds?keepLastGood(source,key,r.data,startedAt):undefined]);
  }).finally(()=>refreshing.delete(key.url));

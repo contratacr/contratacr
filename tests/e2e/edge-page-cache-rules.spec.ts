@@ -56,6 +56,8 @@ const keep = async (seconds: number, url = PLACE, body = PAGE) => {
   expect((await ask(() => html(body), url)).state).toBe("MISS");
   for (const [k, r] of stored) if (isCopy(k)) stored.set(k, new Response(await r.arrayBuffer(), { headers: { ...Object.fromEntries(r.headers), "x-ccr-stored-at": String(Date.now() - seconds * 1000) } }));
 };
+/** As if the minute between two attempts to render an expired page had passed. */
+const nextAttempt = () => { for (const k of [...stored.keys()]) if (k.includes("/attempt")) stored.delete(k); };
 const error500 = () => { fail(); return html("raw error", { status: 500 }); };
 
 test("an ad click id is rendered live and never kept; campaign tags are kept under their own address", async () => {
@@ -91,6 +93,29 @@ for (const [name, handle] of [["a 500", error500], ["a thrown error", () => { th
       expect(after.headers.get("retry-after")).toBe("30");
       expect(after.headers.get("cache-control")).toContain("no-store");
     });
+
+test("an expired page is rendered once at a time: the other visits get the kept copy at once, and nobody insists for a minute after a failure", async () => {
+  await keep(2 * 3600, LIST);
+  let renders = 0;
+  const slow = () => { renders++; return new Promise<Response>((r) => setTimeout(() => r(html("new")), 300)); };
+  const answers = await Promise.all([ask(slow, LIST), ask(slow, LIST), ask(slow, LIST)]);
+  expect(renders).toBe(1);
+  expect(answers.map((a) => a.text).sort()).toEqual([PAGE, PAGE, "new"].sort());
+  stored.clear(); await keep(2 * 3600, LIST);
+  expect((await ask(error500, LIST)).state).toBe("STALE-IF-ERROR");
+  over();
+  expect(await ask(() => { throw new Error("must not render"); }, LIST)).toMatchObject({ status: 200, state: "STALE", text: PAGE });
+  nextAttempt();
+  expect((await ask(() => html("recovered"), LIST)).text).toBe("recovered");
+});
+
+test("an expired answer of the database is asked for once a minute while it fails", async () => {
+  let calls = 0;
+  const source: RpcSource = { call: async () => { calls++; return calls === 1 ? { data: "first", error: null } : { data: null, error: { message: "timeout" } }; }, later: (work) => { pending.push(work); } };
+  const read = async () => { const a = await readThroughCache<string>(source, "dir_search", { p_vertical: "restaurant" }, { freshSeconds: 0, maxStaleSeconds: 3600 }); await Promise.all(pending.splice(0)); return a.data; };
+  for (let i = 0; i < 5; i++) expect(await read()).toBe("first");
+  expect(calls).toBe(2);
+});
 
 test("a slow render serves the kept copy", async () => {
   await keep(3600 * 2, LIST);
@@ -223,6 +248,7 @@ test("a 5xx stays visible behind a copy or the 503: header and log tell a bug fr
     const copy = await ask(bug, PLACE + "?token=secret");
     expect(copy).toMatchObject({ status: 200, state: "STALE-IF-ERROR" });
     expect([copy.headers.get("x-ccr-origin-status"), copy.headers.get("x-ccr-origin-supabase")]).toEqual(["500", "ok"]);
+    nextAttempt();
     const outage = await ask(error500, PLACE + "?token=secret");
     expect([outage.headers.get("x-ccr-origin-status"), outage.headers.get("x-ccr-origin-supabase")]).toEqual(["500", "failing"]);
     over();
