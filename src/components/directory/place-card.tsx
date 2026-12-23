@@ -9,10 +9,13 @@ import {openStatus,openStatusText} from '@/lib/directory/open-status';
 import {PlaceCardButtons} from './place-card-buttons';
 import {PlaceSaveBookmark} from './place-save-bookmark';
 import {BusinessAvatar} from './business-avatar';
+import {monogramInitials} from '@/lib/directory/monogram';
+import {horaJunta} from '@/lib/clock-time';
 import {SEAL_BESIDE_NAME,VerifiedSeal} from '@/components/ui/verified-seal';
 import {BIZ,RatingLine,Stars,reviewsLabel} from './biz-ui';
 import {snippetCut} from '@/lib/text/snippet-cut';
-import {RESULT_MEDIA_SLOT,ResultSquarePhoto,ResultThumbRow} from '@/components/search/result-square-photo';
+import {RESULT_MEDIA_SLOT} from '@/components/search/result-media-slot';
+import {ResultSquarePhoto,ResultThumbRow} from '@/components/search/result-square-photo';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
 import {placePriceLevel} from '@/lib/directory/place-amenities';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
@@ -75,7 +78,7 @@ export const CHIP='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowr
 export function PlaceStatusLine({status,className='',children,...rest}:{status:{label:string;detail:string|null;open:boolean};className?:string;children?:ReactNode}&Record<`data-${string}`,string|undefined>){
  return <p className={`font-semibold leading-snug ${className}`} data-open={status.open?'open':'closed'} {...rest}>
   <span className={status.open?'text-[#047857]':'text-[#b91c1c]'}>{status.label.replace(/ ahora$/,'').replace(/ now$/,'')}</span>
-  {status.detail&&<span className="text-[#526277]"> · {status.detail}</span>}{children}</p>;
+  {status.detail&&<span className="text-[#526277]"> · {horaJunta(status.detail)}</span>}{children}</p>;
 }
 export const DAYS_ES=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] as const;
 export const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] as const;
@@ -124,7 +127,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
   className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543] lg:flex-row lg:items-start lg:gap-4`}>
   {/* Save, top right (out of the name row so it adds no height). */}
   <PlaceSaveBookmark slug={item.slug} name={item.name} locale={locale} className="!absolute right-2 top-2"/>
-  {photos.length>0&&<div className="hidden shrink-0 lg:block"><ResultSquarePhoto photos={photos} href={href} alt={item.name} en={en} priority={rank!=null&&rank<=2} className={RESULT_MEDIA_SLOT}/></div>}
+  {photos.length>0&&<div className="hidden shrink-0 lg:block"><ResultSquarePhoto photos={photos} href={href} alt={item.name} en={en} priority={rank!=null&&rank<=2} className={RESULT_MEDIA_SLOT} fallback={monogramInitials(item.name)}/></div>}
   {avatarLeft&&<div className="hidden shrink-0 lg:block"><BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className={`!rounded-xl ${RESULT_MEDIA_SLOT}`}/></div>}
   <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-1">
   {/* Logo, or the monogram of a place without photos (owner 2026-12-10), beside the name, same size on every card. */}

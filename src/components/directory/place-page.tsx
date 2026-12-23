@@ -22,7 +22,8 @@ import {PlaceSectionAvatar} from './place-section-avatar';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {checkPlacePhone} from '@/lib/directory/phone';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
-import {clockTime} from '@/lib/clock-time';
+import {clockTime,horaJunta} from '@/lib/clock-time';
+import {monogramInitials} from '@/lib/directory/monogram';
 import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/place-amenities';
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
@@ -165,7 +166,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   <div className="mb-2">
    <div className="min-w-0">
     <h3 id="place-hours" className="text-xl font-extrabold tracking-tight text-[#162543] lg:text-[22px]">{t('Horario','Opening hours')}</h3>
-    {statusText&&<p className="mt-1 text-sm font-semibold leading-snug"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
+    {statusText&&<p className="mt-1 text-sm font-semibold leading-snug"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {horaJunta(statusText.detail)}</span>}</p>}
    </div>
   </div>
   <dl className="grid grid-cols-[max-content_1fr] py-2 text-[14.5px] lg:max-w-2xl lg:text-[15px]">
@@ -423,7 +424,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   </nav>
 
   {/* The search's «Recientes» lists the businesses opened, like the profiles (owner 2026-11-26). */}
-  <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:place.name.slice(0,2).toUpperCase(),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
+  <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:monogramInitials(place.name),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
 
   {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name and rating; tapping it opens
       the photos large; the bar shows the name once the cover is gone. */}

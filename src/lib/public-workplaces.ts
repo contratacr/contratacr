@@ -59,3 +59,15 @@ export function serviceAreaSentence(areas: ServiceAreaName[], english = false): 
   const body = onlyCantons ? `${names.join(', ')} ${english ? 'and nearby areas' : 'y alrededores'}` : list(names);
   return english ? `Serves ${body}` : `Atiende en ${body}`;
 }
+
+/** Google answers a point without a street with its map code first («XJHG+9FV, Provincia de Alajuela, Atenas»): people read the rest. */
+const CODIGO_DE_MAPA = /^\s*[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(?:\s*,\s*|\s+|$)/i;
+export function sinCodigoDeMapa(address: string | null | undefined): string {
+  return (address ?? '').replace(CODIGO_DE_MAPA, '').trim();
+}
+/** What is left of a map-code address names only the province, the canton or the country: no street. */
+export function soloNombraLaZona(address: string, ...zona: (string | null | undefined)[]): boolean {
+  const plano = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(?:provincia|canton) de /, '').trim();
+  const conocidas = new Set(['costa rica', ...zona.flatMap(z => (z ?? '').split(',')).map(plano)]);
+  return address.split(',').map(plano).every(p => !p || /^\d{5}$/.test(p) || conocidas.has(p));
+}

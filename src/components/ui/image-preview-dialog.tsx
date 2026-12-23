@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DarkStatusBar } from "@/lib/native-status-bar";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 type ImagePreviewDialogProps = {
   src?: string | null;
@@ -59,10 +60,16 @@ export function ImagePreviewDialog({
 }: ImagePreviewDialogProps) {
   const galeria = Boolean(onPrev && onNext);
   const inicio = useRef<number | null>(null);
-  if (!src) return <>{children}</>;
+  // Con o sin dueño de fuera, el visor sabe si está abierto: «atrás» del teléfono lo cierra, no saca de la página.
+  const [abiertoPropio, setAbiertoPropio] = useState(false);
+  const abierto = Boolean(src) && (open ?? abiertoPropio);
+  const cambiar = (siguiente: boolean) => { setAbiertoPropio(siguiente); onOpenChange?.(siguiente); };
+  useCerrarConAtras(abierto, () => cambiar(false));
+  // Without a photo there is nothing to open, but the slot keeps the caller's classes (its place, or «hidden»).
+  if (!src) return className ? <span className={cn("relative inline-flex shrink-0", className)}>{children}</span> : <>{children}</>;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={abierto} onOpenChange={cambiar}>
       {children ? <Dialog.Trigger asChild>
         <button
           type="button"

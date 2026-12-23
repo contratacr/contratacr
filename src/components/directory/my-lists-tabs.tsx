@@ -44,7 +44,7 @@ export function MyListsTabs({locale,initial,origin,suggestions,embedded=false}:{
   const text=tab==='want'?t('Lugares a los que quiero ir: ','Places I want to go: ')+names:t('Lugares donde he estado: ','Places I have been: ')+names;
   try{if(navigator.share){await navigator.share({title:t('Mis listas','My lists'),text});return;}await navigator.clipboard.writeText(text);setMsg({ok:true,text:t('Copiado.','Copied.')});}catch{/* share cancelled */}
  };
- const hint=suggestions.filter(s=>!lists.some(l=>l.places.some(p=>p.slug===s.slug&&(l.name===BEEN_NAME)))).slice(0,6);
+ const hint=suggestions.filter(s=>!lists.some(l=>l.places.some(p=>p.slug===s.slug&&(l.name===BEEN_NAME)))&&!places.some(p=>p.slug===s.slug)).slice(0,6);
  const tabBtn=(id:Tab,label:string,icon:React.ReactNode)=><button key={id} type="button" role="tab" aria-selected={tab===id} data-lists-tab={id} onClick={()=>setTab(id)}
   className={`flex flex-1 items-center justify-center gap-1.5 border-b-2 px-2 py-3 text-sm font-bold ${ring} ${tab===id?'border-[#009FD9] text-[#162543]':'border-transparent text-slate-600'}`}>{icon}{label}</button>;
  return <div data-my-lists data-ready={ready||undefined} className="space-y-4">

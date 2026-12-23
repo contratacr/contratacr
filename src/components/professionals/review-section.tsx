@@ -224,7 +224,7 @@ export function ReviewSection({
               createdAt={review.createdAt}
               subtitle={jobTitle ? t("reviewOf", { title: jobTitle }) : null}
               comment={locale === "en" ? translatedComments[review.id] ?? review.comment : review.comment}
-              report={<button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
+              report={votes?.own.includes(review.id) ? null : <button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
               helpful={REVIEW_EXTRAS && directory ? (
                 <div className="flex flex-wrap items-start gap-2" data-review-actions>
                 <ReviewHelpfulButton

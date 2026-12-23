@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {featureReasonText,type ReservationConfig} from '@/lib/directory/place-features';
 import {useAuth} from '@/hooks/use-auth';
+import {clockTime} from '@/lib/clock-time';
 import {PANEL_MIS_RESERVAS} from '@/lib/directory/panel-links';
 
 /**
@@ -26,7 +27,9 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
  const [mode,setMode]=useState<'booking'|'waitlist'>('booking'),[day,setDay]=useState(''),[times,setTimes]=useState<{time:string;left:number}[]|null>(null);
  const [copied,setCopied]=useState(false),[nonce,setNonce]=useState(0),[time,setTime]=useState(''),[party,setParty]=useState(2),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false),[done,setDone]=useState<Done|null>(null);
- const ids=useRef<{actionId:string;reservationId:string;key:string}|null>(null),form=useRef<HTMLFormElement>(null);
+ const ids=useRef<{actionId:string;reservationId:string;key:string}|null>(null),form=useRef<HTMLFormElement>(null),sent=useRef<HTMLDivElement>(null);
+ // The form is much taller than the answer: without this the page shrinks and the private link, shown only once, is off screen.
+ useEffect(()=>{if(!done)return;sent.current?.focus({preventScroll:true});sent.current?.scrollIntoView({block:'center'});},[done]);
  useEffect(()=>{
   if(!day){return;}
   let alive=true;
@@ -53,7 +56,7 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
  const fmtDay=(d:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
  return <section aria-labelledby="place-reservations" data-place-reservations data-ready={ready||undefined} className="space-y-4 text-[#162543]">
   <h2 id="place-reservations" className="text-lg font-bold">{t('Reservar mesa','Book a table')}</h2>
-  {done?<div role="status" data-reservation-done={done.kind} className="space-y-2 rounded-xl bg-emerald-50 p-4 text-emerald-950">
+  {done?<div ref={sent} tabIndex={-1} role="status" data-reservation-done={done.kind} className="scroll-mt-24 space-y-2 outline-none rounded-xl bg-emerald-50 p-4 text-emerald-950">
    <p className="font-semibold">{done.kind==='booking'?t('Solicitud enviada. El negocio la confirmará.','Request sent. The business will confirm it.'):t('Está en la lista de espera de hoy.','You are on today’s waitlist.')}</p>
    <p>{t('Referencia','Reference')}: <strong data-reservation-reference>{done.reference}</strong>{done.position?` · ${t('Puesto','Position')} ${done.position}`:''}</p>
    <p className="text-sm">{done.kind==='booking'?t('Le avisaremos cuando el negocio confirme o rechace la reserva.','We will let you know when the business confirms or declines the reservation.')
@@ -86,7 +89,7 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
        :times===null?<p className="text-sm text-slate-700" role="status">{t('Buscando horarios…','Looking for times…')}</p>
        :times.length===0?<p className="text-sm text-slate-700" data-reservation-no-times>{t('No hay horarios ese día. Pruebe otra fecha.','No times that day. Try another date.')}</p>
        :<div className="flex flex-wrap gap-2">{times.map(s=>{const full=s.left<party;return <label key={s.time} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 ${time===s.time?'border-[#162543] bg-[#eaf6fb]':'border-slate-300'} ${full?'opacity-50':''}`}>
-        <input type="radio" name="time" value={s.time} data-reservation-time={s.time} disabled={full} checked={time===s.time} onChange={()=>setTime(s.time)} className="h-4 w-4"/>{s.time}
+        <input type="radio" name="time" value={s.time} data-reservation-time={s.time} disabled={full} checked={time===s.time} onChange={()=>setTime(s.time)} className="h-4 w-4"/>{clockTime(s.time)}
         <span className="text-xs text-slate-700">{full?t('lleno','full'):`${s.left} ${t('cupos','seats')}`}</span></label>;})}</div>}
      </fieldset>
     </>}
