@@ -89,6 +89,7 @@ test.describe("@seeded herramientas más fáciles", () => {
       const chat = page.locator("[data-assistant-screen]");
       await expect(chat.getByText(pedido, { exact: true })).toBeVisible();
       await expect(chat.getByText(/[¿?]/).last()).toBeVisible({ timeout: 25_000 });
+      await expect(chat.getByText("Solicitar cotización")).toHaveCount(0);
     }
   });
 

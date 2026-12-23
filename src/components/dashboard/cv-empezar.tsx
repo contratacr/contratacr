@@ -98,7 +98,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
       <div className="grid gap-3">
         <Opcion recomendada en={en} testid="empezar-asistente" icono={<Sparkles className="h-5 w-5" />} href={alAsistente}
           titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
-          texto={en ? "It uses AI. It asks you questions, you type or speak, and it gives you the PDF. It is also saved here." : "Usa inteligencia artificial. Le hace preguntas, usted escribe o habla, y le entrega el PDF. También queda guardado aquí."} />
+          texto={en ? "AI asks the questions, you type or speak, and you get the PDF." : "La inteligencia artificial le pregunta, usted escribe o habla, y recibe el PDF."} />
         {tipo === "cv"
           ? <Opcion en={en} testid="cv-empezar-preguntas" icono={<PenLine className="h-5 w-5" />} onClick={() => setPreguntas(true)}
               titulo={en ? "On my own" : "Llenarlo por mi cuenta"}

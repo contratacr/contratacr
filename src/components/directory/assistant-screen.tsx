@@ -59,6 +59,8 @@ const T = {
 } as const;
 
 type Guardada = ConversacionGuardada<ChatMessage>;
+/** Opened by a tool to make a document: a conversation of its own, without the service-search offer («Solicitar cotización»). */
+const DESDE_DOCUMENTOS = new Set(["curriculum", "carta"]);
 const leerHistorial = () => leerConversaciones<ChatMessage>();
 
 
@@ -82,7 +84,7 @@ function AssistantScreenContent() {
   const [historial, setHistorial] = useState<Guardada[]>([]);
   const [panel, setPanel] = useState(false);
   const [categoriaServicio] = useState(() => params.get("cat") || "");
-  const [vieneDeServicios] = useState(() => !!params.get("q"));
+  const [vieneDeServicios] = useState(() => !!params.get("q") && !DESDE_DOCUMENTOS.has(params.get("desde") ?? ""));
   const scrollRef = useRef<HTMLDivElement>(null);
   const enviado = useRef(false);
 
@@ -102,7 +104,7 @@ function AssistantScreenContent() {
         url.searchParams.delete("desde");
         window.history.replaceState(null, "", url.pathname + url.search);
       } catch { /* sin historial del navegador */ }
-      void ask(q.slice(0, MENSAJE_MAX), { nueva: desde === "curriculum" || desde === "carta" });
+      void ask(q.slice(0, MENSAJE_MAX), { nueva: DESDE_DOCUMENTOS.has(desde ?? "") });
     }
     // En computadora se escribe de una vez; en el teléfono enfocar la caja subiría el teclado.
     if (window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus({ preventScroll: true });

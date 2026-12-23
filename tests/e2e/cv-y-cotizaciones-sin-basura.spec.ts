@@ -94,7 +94,7 @@ test.describe("@seeded currículum sin documentos basura", () => {
     if (await page.getByTestId("cv-documentos").isVisible()) await page.getByTestId("cv-nuevo").click();
     await llenarPorMiCuenta(page);
     // Tocarlo sí lo guarda en la cuenta.
-    const subida = page.waitForResponse((r) => CV_DOCS.test(r.url()) && r.request().method() === "POST", { timeout: 15_000 });
+    const subida = page.waitForResponse((r) => CV_DOCS.test(r.url()) && r.request().method() === "PUT", { timeout: 15_000 });
     await page.getByLabel("Título profesional").fill("Prueba de la lista");
     expect((await subida).ok()).toBe(true);
     const id = await page.evaluate(() => {
