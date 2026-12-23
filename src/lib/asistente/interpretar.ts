@@ -13,6 +13,7 @@ import type {Turno} from '@/lib/asistente/respuesta';
  * - `interpretar`: one small call to the model with the last turns, the open flow and the last list. Its answer is a proposal:
  *   `validar` drops what is not in the list, in the flow or in the person's words.
  */
+type TemaDeNegocio='negocio_requisitos'|'negocio_reclamar'|'negocio_menu'|'negocio_costo'|'negocio_sin_local'|'negocio_ingles';
 export type Accion=
  |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string}
  /** «Más cerca»: closer to where. */
@@ -28,14 +29,14 @@ export type Accion=
  /** n: position in the last list, from 1; 0 = they did not say which one. */
  |{a:'detalle';n:number;tema:TemaDeFicha|'general'|'otro'}
  |{a:'buscar';servicio:string;lugar:string;tambien?:string}
- |{a:'negocio_propio';tema?:'negocio_requisitos'|'negocio_reclamar'|'negocio_menu'}|{a:'no_claro'}|{a:'otra_cosa'}
+ |{a:'negocio_propio';tema?:TemaDeNegocio}|{a:'no_claro'}|{a:'otra_cosa'}
  // Only inside a guided flow.
  |{a:'cancelar'}|{a:'valor';valor:string}|{a:'editar';campo:string;valor:string};
 export type FlujoAbierto={titulo:string;/** Name of the field being asked and its question; null = the summary is on screen. */campo:string|null;pregunta:string;/** The closed answers of that question. */opciones:string[];/** The question is the trade: the model may name it. */oficio?:boolean;llenos:{nombre:string;valor:string}[];/** The rest of what the form can keep, still empty. */otros:string[]};
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const NOMBRE_DE_NEGOCIO='(?:negocio|empresa|local|emprendimiento|business|company|shop|store|restaurant|soda|barberia|barbershop|salon|taller|tienda|restaurante|cafeteria|farmacia|veterinaria|gimnasio|hotel|hostal|lavacar|academia|escuela|food truck|bakery|cafe|[a-z]{3,}eria|cabinas?|spa|clinica|consultorio|pizzeria|bar|floristeria|libreria)';
-const SALIR='(?:salg\\w*|salir|aparezc\\w*|aparec\\w*|registr\\w*|inscrib\\w*|anunci\\w*|promocion\\w*|reclam\\w*|publicit\\w*|se vea|vean|agreg\\w*|met(?:er|a|erl[oa])|pon(?:er|erl[oa]|ga|gan)|listed|list|appear|show up|register|claim|advertise|add)';
+const SALIR='(?:nadie (?:me|nos) conoce|conozcan|darme a conocer|mas clientes|more (?:clients|customers)|salg\\w*|salir|aparezc\\w*|aparec\\w*|registr\\w*|inscrib\\w*|anunci\\w*|promocion\\w*|reclam\\w*|publicit\\w*|se vea|vean|agreg\\w*|met(?:er|a|erl[oa])|pon(?:er|erl[oa]|ga|gan)|listed|list|appear|show up|register|claim|advertise|add)';
 const MIO=new RegExp(`\\b(?:tengo|tenemos|abri|abrimos|somos|soy (?:el |la )?duen[oa] de|mi|nuestr[oa]|i (?:have|own|run|opened)|we (?:have|own|run)|my|our)\\b(?: \\w+){0,3} ${NOMBRE_DE_NEGOCIO}\\b`),QUE_SALGA=new RegExp(`\\b${SALIR}\\b`);
 const TIPO=new RegExp(`^${NOMBRE_DE_NEGOCIO}$`);
 /** «Hotelito», «sodita», «negocito»: the same business. */
@@ -49,10 +50,13 @@ export const esCotizacionPropia=(text:string):boolean=>/(?:^|\s)(?:para|pa|a nom
 /** «Alquilo toldos, ¿cómo me anuncio?», «soy electricista y quiero conseguir clientes»: someone who offers, not who needs. */
 const OFREZCO=/\b(?:alquilo|hago|hacemos|vendo|vendemos|ofrezco|ofrecemos|doy|damos|soy|somos|arreglo|reparo|instalo|trabajo|corto|pinto|limpio|cuido|i (?:do|sell|rent|am|offer|make|run|fix|clean|teach)|im an?|we (?:do|sell|rent|offer|make))\b/,ANUNCIARME=/\b(?:(?:me|nos) (?:anuncio|anunciamos|registro|inscribo|apunto|publicito)|anunciarme|anunciarnos|publicitarme|darme a conocer|(?:ofrecer|anunciar|publicar|promocionar) (?:mis?|nuestros?|el) (?:servicios?|trabajos?|productos?)|(?:conseguir|tener|buscar|busco|quiero|ocupo|get|find|more|mas) (?:mas |more )?(?:clientes|clients|customers)|(?:salir|aparecer|estar|vender|be|appear|get listed|list) (?:en|por|on|in|aqui|here) ?(?:la |esta |the |this )?(?:pagina|app|contratacr|contrata cr|aqui|here|site|platform)?|advertise|offer my services)\b/;
 const esOferente=(t:string)=>OFREZCO.test(t)&&ANUNCIARME.test(t)&&!/\b(?:empleo|vacante|puesto|curriculum|job|vacancy|resume)\b/.test(t);
-const DE_NEGOCIO:[RegExp,'negocio_requisitos'|'negocio_reclamar'|'negocio_menu'][]=[
+const DE_NEGOCIO:[RegExp,TemaDeNegocio][]=[
+ [/\b(?:in english|en ingles)\b/,'negocio_ingles'],
+ [/\b(?:(?:no tengo|sin) (?:un |una )?(?:local|oficina|lugar)|local fijo|desde (?:mi |la )?casa|ambulante|no (?:shop|store|office|fixed)|from home|mobile)\b/,'negocio_sin_local'],
+ [/\b(?:cuanto (?:cobran|cuesta|vale|sale|es|hay que pagar)|how much|(?:is there|any) (?:a )?(?:fee|cost|charge))\b/,'negocio_costo'],
  [/\b(?:ya (?:esta|aparece|sale|existe|la|lo)|registrad[oa] por|otr[oa] persona|por otro|reclam\w*|claim|already|someone else)\b/,'negocio_reclamar'],
  [/\b(?:menu|carta|platillos?|platos|fotos?|photos?|horario|hours|precios de)\b/,'negocio_menu'],
- [/\b(?:que (?:ocupo|necesito|piden|me piden|papeles|requisitos|datos|hay que|tengo que)|requisitos|what (?:do|would) i need|requirements|como (?:lo |la )?(?:hago|registro|inscribo)|pasos|steps|how do i)\b/,'negocio_requisitos'],
+ [/\b(?:que (?:ocupo|necesito|piden|me piden|papeles|requisitos|datos|hay que|tengo que)|requisitos|what (?:do|would) i need|requirements|como (?:lo |la )?(?:hago|registro|inscribo|empiezo|empezamos|comienzo)|por donde empiezo|where do i start|pasos|steps|how do i)\b/,'negocio_requisitos'],
 ];
 /** After «tengo una soda y quiero que salga»: the next questions are about that business. */
 export function sobreSuNegocio(text:string,turnos:readonly Turno[]):Accion|null{
@@ -106,11 +110,12 @@ export function laOfrecida(text:string,turnos:readonly Turno[]):Accion|null{
  if(!que||t.split(' ').length>7)return null;
  return fold(que).split(' ').some(w=>w.length>=5&&t.split(' ').some(x=>x.length>=5&&x.slice(0,5)===w.slice(0,5)))?{a:'buscar',servicio:que,lugar:''}:null;
 }
+const COMO_LO_QUIERE=/^(?:(?:y|pero|ok|and|but) )*(?:(?:solo|solamente|unicamente|que sean?|tiene que ser|preferiblemente|prefiero|only|must be|preferably) \w+|(?:alguien |uno |una |quien |anyone |someone )?(?:que |who )?(?:venga|vengan|llegue|pueda venir|can come|comes) (?:ya|hoy|ahora|ahorita|rapido|de una vez|now|today))\b/;
 /** «Primero lo de mi papá», «y lo del zacate»: the need whose message had that word. */
-export function laDeAntes(text:string,turnos:readonly Turno[]):Accion|null{
- const m=/^(?:(?:y|pero|bueno|ok|primero|mejor|volvamos a|and|first|back to) )+(?:(?:con |a )?lo (?:de|del)|the) (?:(?:el|la|los|las|mi|mis|un|una|my) )?([a-z ]{4,40})$/.exec(fold(text));if(!m)return null;
+export function laDeAntes(text:string,turnos:readonly Turno[],publica=false):Accion|null{
+ const m=/^(?:(?:y|pero|bueno|ok|primero|mejor|volvamos a|and|first|back to) )+(?:(?:con |a )?lo (?:de|del)|the|(?<=primero )(?=(?:el|la|los|las) )) ?(?:(?:el|la|los|las|mi|mis|un|una|my) )?([a-z ]{4,40})$/.exec(publica?fold(text).replace(/ (?:y )?(?:publi\w*|post) ?(?:lo|la|eso|it)?$/,''):fold(text));if(!m)return null;
  const sueltas=m[1]!.split(' ').filter(w=>w.length>=4);
- for(const x of turnos.filter(y=>y.role==='user').toReversed())for(const parte of x.content.split(/\s(?:y|and)\s|[,.;]/i)){
+ for(const x of turnos.filter(y=>y.role==='user').toReversed())for(const parte of [...x.content.split(/\s(?:y|and)\s|[,.;]/i),x.content]){
   if(!sueltas.some(w=>fold(parte).split(' ').includes(w))||!certezaDe(parte))continue;
   const o=objetivoDe(parte,'es');if(o)return {a:'buscar',servicio:o.etiqueta.es,lugar:''};
  }
@@ -140,6 +145,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const ambigua=!!lugar&&fold(text)===lugar.frase&&!!objetivoDe(text,'es');
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
+ // «Solo mujeres», «que sea mujer», «alguien que venga ya»: how they want it, about the same need.
+ if(m.tool==='buscar_opciones'&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
  // Nothing was found: there is nothing to sort nor to open.
  if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||NO_CONTESTA.test(t)||COMO_PIDO.test(t)||ORDEN.some(([r])=>r.test(t))&&!otraNecesidad(text,m)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};

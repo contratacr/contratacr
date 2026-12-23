@@ -415,6 +415,17 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  // «También la ducha», «quite la fuga»: one more or one less of an answer that takes several.
  const varias=PREGUNTA.test(t)?null:await cambiaVarias(f,campos,datos,t,texto,c,ctx);
  if(varias)return listo(await seguir(f,{...e,datos:varias,campo:null},ctx,await anotado(campos,datos,varias,ctx)));
+ // «Quite lo de los dos pisos»: a sentence of the description goes out.
+ if(!f.corregir&&f.notas&&typeof datos[f.notas]==='string'&&/^(?:(?:no|y|mejor|por favor|please) )*(?:quit|elimin|borr|saqu|remov|delet)/.test(t)){
+  const claves=t.split(' ').slice(1).filter(w=>w.length>=4&&!/^(?:quit|elim|borr|saqu|remo|dele|dice|parte|about|that)/.test(w)),frases=String(datos[f.notas]).split(/(?<=[.!?])\s+/),quedan=frases.filter(x=>!claves.some(w=>fold(x).split(' ').includes(w)));
+  if(claves.length&&quedan.length<frases.length){const nuevo={...datos};if(quedan.length)nuevo[f.notas]=quedan.join(' ');else delete nuevo[f.notas];return listo(await seguir(f,{...e,datos:nuevo,campo:null,omitidos:quedan.length?e.omitidos:[...new Set([...e.omitidos,f.notas])]},ctx,di(ctx,{es:'Listo, lo quité.',en:'Done, I took it out.'})));}
+ }
+ // «El tinte es 30 mil»: a line that is there, with another price.
+ if(c?.tipo==='grupo'&&f.corregir&&!(e.fila&&Object.keys(e.fila).length)&&/^(?:(?:no|y|perdon) )*(?:el|la|los|las|the) .{3,40} (?:es|son|era|eran|vale|valen|cuesta|sale|is|are|was|costs?) .*\d/.test(t)){
+  const hay=(datos[c.clave] as Fila[]|undefined)??[],suya=hay.some(x=>fold(Object.values(x).join(' ')).split(' ').some(w=>w.length>=4&&t.split(' ').includes(w)));
+  const nuevos=suya?await f.corregir(texto,datos,ctx):null;
+  if(nuevos&&(nuevos[c.clave] as Fila[]|undefined)?.length===hay.length)return listo(await seguir(f,{...e,datos:nuevos,campo:e.otra?c.clave:null},ctx,await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)));
+ }
  // «No, el precio es 30 mil»: a correction names the answer it changes.
  if((CORRIGE.test(t)||!f.corregir&&/^pong\w* .*\d/.test(t))&&t.split(' ').length>2){
   const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually|wait|espere|oops)[, ]+)+/i,'');

@@ -131,6 +131,8 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
   if (mas) return { ...d, destacar: `${txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ` : ""}${mayuscula(sinPunto(mas))}.`.slice(0, 1200) };
   // «No hable de la soda», «quite lo del inglés»: the sentence with those words goes out.
   const fuera = /^\s*(?:y\s+)?(?:no\s+(?:hable|diga|mencione|ponga)|quite|quitar|saque|borre|remove|delete|don'?t\s+(?:mention|say))\s+(?:lo\s+)?(?:de(?:l)?\s+|que\s+|about\s+)?(.{3,80})$/i.exec(t0)?.[1];
+  // «No ponga los años»: only the number goes, the experience stays.
+  if (fuera && /^(?:los |las |the |de los |cuantos )*(?:anos|years)\b/.test(plano(fuera))) return { ...d, destacar: txt(d.destacar).replace(/\s*(?:por |durante |de |for )?\b(?:\d{1,2}|un|dos|tres|cuatro|cinco|seis|one|two|three|four|five)\s+(?:a[ñn]os?|years?)\b(?:\s+de(?= experiencia))?/giu, "").trim(), ajuste: una(t0, 200) };
   if (fuera) {
     const claves = (plano(fuera).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), toca = (x: string) => claves.some((w) => plano(x).includes(w));
     const antes = txt(d.destacar), queda = antes.split(/(?<=[.!?])\s+|,\s+|\s+y\s+/).filter((x) => !toca(x)).join(", ").replace(/([.!?]),/g, "$1");

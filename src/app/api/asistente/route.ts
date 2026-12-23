@@ -235,11 +235,17 @@ export async function POST(req:Request){
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
-  if(decision&&!temaFijo(text)&&!cortesia(text)){
-   let accion:Accion|null=sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
-   if(!accion&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
+  // «Dele», after offering to post it: that is the request.
+  const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
+  const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿La preparamos\?|precio final lo pone|post a (?:free )?request|final price|shall we prepare it/i.test(ultima);
+  // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
+  const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
+  if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
+  if(decision&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
+   let accion:Accion|null=loPide||vuelta?null:sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
-   if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
+   if(!accion&&!loPide&&!vuelta&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
    // A guess and nothing before it: one question.
    if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};
@@ -268,9 +274,10 @@ export async function POST(req:Request){
    // The zone already said goes on, unless the message names another.
    if(memoria?.input.lugar&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:memoria.input.lugar}};
    // «Publicar una solicitud con esto» is about the service and the zone of the list.
-   if(memoria?.tool==='buscar_opciones'&&decision.via==='flujo'&&decision.flujo==='crear_solicitud'&&(CON_ESTO.test(text)||!decision.datos?.servicio)){
-    const o=objetivoDe(memoria.input.que??'',locale),l=memoria.input.lugar?lugarDe(memoria.input.lugar):null;
-    const detalle=detallesDelChat(anteriores,memoria),texto=[detalle,text].filter(Boolean).join('. ');
+   if(memoria?.tool==='buscar_opciones'&&decision.via==='flujo'&&decision.flujo==='crear_solicitud'&&(CON_ESTO.test(text)||!decision.datos?.servicio||!certezaDe(text,locale))){
+    const otraVez=laDeAntes(text,history,true),que=otraVez?.a==='buscar'?otraVez.servicio:memoria.input.que??'';
+    const o=objetivoDe(que,locale)??objetivoDe(que,'es'),l=memoria.input.lugar?lugarDe(memoria.input.lugar):null;
+    const detalle=detallesDelChat(anteriores,otraVez?{...memoria,input:{...memoria.input,que}}:memoria),texto=[detalle,text].filter(Boolean).join('. ');
     decision={...decision,texto,datos:{...decision.datos,...(o?.servicio?{servicio:o.servicio}:{}),...(l?{zona:zonaDe(l)}:{}),...(detalle.length>12?{detalle:detalle.slice(0,300)}:{})}};
    }
   }
