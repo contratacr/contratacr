@@ -417,7 +417,7 @@ export function herramientaDeFlujo(f:Flujo):AssistantTool{
    const mismo=!!f.documento&&!!datos[f.documento.campo];
    const vez=!mismo&&i.clave&&ctx.unaVez?await ctx.unaVez(`${f.id}:${i.clave}`):'nueva';
    const antes=vez==='repetida'?await f.yaHecho?.(datos,ctx).catch(()=>null):null;
-   if(antes?.ok){const {datos:_,...resto}=antes;return resto;}
+   if(antes?.ok){return {ok:true,text:antes.text,href:antes.href,ctaLabel:antes.ctaLabel};}
    if(vez==='repetida')return {ok:false,error:di(ctx,{es:'Esto ya se envió una vez. Revise en Mi panel que haya quedado.',en:'This was already sent once. Check in My panel that it was saved.'}),href:`${prefijoDeIdioma(ctx.locale)}/dashboard/profesional`,ctaLabel:di(ctx,{es:'Abrir Mi panel',en:'Open My panel'})};
    if(vez==='sin_respuesta')return {ok:false,error:di(ctx,{es:'No se pudo guardar en este momento. Inténtelo de nuevo.',en:'It could not be saved right now. Try again.'})};
    let r:Hecho;

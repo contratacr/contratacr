@@ -5,7 +5,7 @@ import type {ArchivoDeRespuesta,CardField,EstadoDeFlujo,ToolContext,ToolParamete
  * does it. A flow is ONLY this definition; motor.ts asks, reads, corrects and validates, and herramientaDeFlujo() turns it into
  * a normal tool of the registry (same card, same «Confirmar», same server checks).
  *
- * How to add one (docs/asistente/flujos.md):
+ * How to add one (docs/asistente/plan.md, "Hacer cosas en la conversación"):
  *  1. src/lib/asistente/flujos/<name>.ts exporting `definirFlujo({...})`; heavy imports inside the functions (`await import()`).
  *  2. Add it to FLUJOS in flujos/registro.ts, with `empieza` (the phrases that start it).
  *  3. A test with scripts/asistente/_flujos.mjs (`conversar`).

@@ -3691,3 +3691,15 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
 - Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
 - Portada, «Los mejor calificados» y las demás filas con flechas: tocar la flecha 5 veces rápido avanza 5 tarjetas (o llega al final), sin trabarse.
+
+### El asistente publica y pide cotizaciones en la conversación (2026-12-22)
+- [ ] "Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy": solo pregunta por fotos y muestra el resumen. "Publicar" la publica una vez aunque se toque dos.
+- [ ] En el resumen, "Cambiar algo" pregunta qué; al cambiar la fecha o el lugar, la descripción no dice lo contrario.
+- [ ] Sin cuenta: contesta todo, "Iniciar sesión y seguir" y vuelve al mismo punto.
+- [ ] Cuenta sin identidad verificada: "Terminar la solicitud" abre el formulario lleno, con las fotos; solo falta la cédula.
+- [ ] En el perfil de un profesional, "Quiero una cotización...": con cuenta y si él usa el app, llega a Mensajes; si no, "Abrir WhatsApp" con el mensaje listo en otra pestaña.
+- [ ] "Publicar un empleo de...": un profesional lo publica; un cliente lo envía a revisión. "Publicar una promoción...": pide precio y foto.
+- [ ] En un empleo, "quiero postularme": hace las preguntas de ese empleo y usa el currículum guardado.
+- [ ] Una respuesta larga (una descripción de empleo) cabe completa: la caja de texto crece.
+- [ ] Currículum: "Cambiar experiencia" pregunta cuál trabajo y qué cambia; los demás quedan. Mientras escribe dice "Redactando su currículum...".
+- [ ] Sin conexión al confirmar: al tocar otra vez sale el resultado, sin duplicar. Todo igual en inglés.

@@ -6,7 +6,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {expectNoHorizontalOverflow} from './helpers';
 
-// Guided flows of the assistant (docs/asistente/flujos.md), end to end against the LOCAL stack with disposable accounts:
+// Guided flows of the assistant (docs/asistente/plan.md, "Hacer cosas en la conversación"), end to end against the LOCAL stack with disposable accounts:
 // the chat asks, shows the summary, and only the tap on the card writes. The rules read these messages; no model is needed.
 test.use({serviceWorkers:'block'});
 const db=regressionAdminClient();
@@ -138,7 +138,7 @@ for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(tarjeta(page).locator('[data-asistente-confirmar]')).toBeEnabled({timeout:60000});
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:60000});
  const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cv-listo',p);
- expect((await db.from('cv_documents').select('id').eq('user_id',pro.id).eq('tipo','cv').throwOnError()).data).toHaveLength(en?2:1);
+ expect((await db.from('cv_documents').select('id').eq('user_id',pro.id).eq('tipo','cv').eq('titulo',t('Cajera','Cashier')).throwOnError()).data,'the repeat did not make another one').toHaveLength(1);
  await di(page,t('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA','Make a quote for Rosa Mora: 3 outlets at 15,000 each and labor 40,000, plus tax'));
  await expect(panel(page)).toContainText(t('¿Agrego algo más','Anything else to add'),{timeout:60000});await chip(page,t('Omitir','Skip'));
  await expect(tarjeta(page)).toContainText('96 050',{timeout:60000});await captura(page,'cot-resumen',p);
