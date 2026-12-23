@@ -108,6 +108,11 @@ export type Flujo={
  impide?:(datos:Datos,ctx:ToolContext)=>Promise<{text:string;href?:string;ctaLabel?:string}|null>;
  /** Does it, through the same endpoint or function as the form. Data arrives already validated. */
  execute(datos:Datos,ctx:ToolContext):Promise<Hecho>;
+ /** The same «Confirmar» arrived again (the first answer was lost): what it already made, if it can be found. Flows with
+  *  `documento` do not need it: they save on the same record. */
+ yaHecho?:(datos:Datos,ctx:ToolContext)=>Promise<Hecho|null>;
+ /** What `preparar` is doing, while the person waits: «Redactando su carta...». */
+ trabajando?:Texto2;
  /** Phrases that start it (folded: no accents, lower case, single spaces). */
  empieza:RegExp;
  /** The screen of abrir_herramienta.ts this flow replaces («cv», «cotizacion»): what opened it now starts the flow. */

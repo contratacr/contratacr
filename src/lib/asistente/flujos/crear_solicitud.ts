@@ -1,4 +1,4 @@
-import {definirFlujo,type Campo,type Datos,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {partesDeZona} from '@/lib/asistente/flujos/leer';
 import {l,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {acceptsRequests,requestRefusalMessage} from '@/lib/data/accepts-requests';
@@ -33,8 +33,7 @@ export const campoFotos:Campo={
 };
 async function cuentaDe(ctx:ToolContext):Promise<{phone:string;identidad:boolean}>{
  if(!ctx.user)return {phone:'',identidad:false};
- const db=await servidor.db();
- const {data}=await db.from('profiles').select('phone,cedula,client_identity_status').eq('id',ctx.user.id).maybeSingle();
+ const data=await servidor.miPerfil(ctx);
  return {phone:String(data?.phone??'').replace(/[^\d+]/g,''),identidad:data?.client_identity_status==='verified'&&!!data?.cedula};
 }
 export const campoWhatsapp:Campo={
@@ -49,6 +48,8 @@ export const campoServicio:Campo={
  sugerencias:[{es:'Plomería',en:'Plumbing'},{es:'Electricidad',en:'Electrical work'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}],
 };
 export const campoZona:Campo={clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'Location'},pregunta:{es:'¿En qué cantón o provincia es?',en:'In which canton or province is it?'}};
+
+const publicada=(id:string,ctx:ToolContext):Hecho=>({ok:true,text:l(ctx,'Listo: su solicitud quedó publicada. Le avisaremos cuando lleguen propuestas.','Done: your request is posted. We will notify you when proposals arrive.'),href:`${prefijo(ctx)}/dashboard/profesional?mode=use&tab=sent_projects&project=${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver mi solicitud','See my request')});
 
 export default definirFlujo({
  id:'crear_solicitud',
@@ -77,6 +78,7 @@ export default definirFlujo({
   },ctx);
   const id=typeof r.data.id==='string'?r.data.id:'';
   if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo publicar la solicitud. Inténtelo de nuevo.','The request could not be posted. Try again.')};
-  return {ok:true,text:l(ctx,'Listo: su solicitud quedó publicada. Le avisaremos cuando lleguen propuestas.','Done: your request is posted. We will notify you when proposals arrive.'),href:`${prefijo(ctx)}/dashboard/profesional?mode=use&tab=sent_projects&project=${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver mi solicitud','See my request')};
+  return publicada(id,ctx);
  },
+ async yaHecho(datos,ctx){const p=ctx.user?await servidor.reciente('projects',{client_id:ctx.user.id,category_id:String(datos.servicio)}):null;return p?publicada(String(p.id),ctx):null;},
 });

@@ -1,4 +1,4 @@
-import {definirFlujo,type Campo,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {definirFlujo,type Campo,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {leerNumero,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {SESION,SIN_PERFIL,colones,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {objetivoDe} from '@/lib/asistente/objetivo';
@@ -26,7 +26,7 @@ const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').split('-').map(Num
 async function cuentaDe(ctx:ToolContext):Promise<{nombre:string;whatsapp:string}>{
  if(!ctx.user)return {nombre:'',whatsapp:''};
  const db=await servidor.db();
- const [{data:emp},{data:perfil}]=await Promise.all([db.rpc('my_employer_profile'),db.from('profiles').select('full_name, phone').eq('id',ctx.user.id).maybeSingle()]);
+ const [{data:emp},perfil]=await Promise.all([db.rpc('my_employer_profile'),servidor.miPerfil(ctx)]);
  const e=Array.isArray(emp)?emp[0]:emp;
  return {nombre:String(e?.display_name??perfil?.full_name??'').trim(),whatsapp:String(e?.whatsapp??perfil?.phone??'').replace(/[^\d+]/g,'')};
 }
@@ -52,6 +52,10 @@ const CAMPOS:Campo[]=[
  {clave:'whatsapp',tipo:'telefono',etiqueta:{es:'WhatsApp de contacto',en:'Contact WhatsApp'},conSesion:true,aplica:(_,ctx)=>!ctx.user||cliente(ctx),pregunta:{es:'¿A qué WhatsApp le pueden escribir?',en:'Which WhatsApp number can people write to?'},extraer:false,deLaCuenta:async ctx=>(await cuentaDe(ctx)).whatsapp||null,
   validar:v=>pareceFijoDeCostaRica(String(v))?{es:'Ese número parece de teléfono fijo. Escriba un celular con WhatsApp.',en:'That looks like a landline. Enter a mobile number with WhatsApp.'}:null},
 ];
+
+const publicado=(id:string,enRevision:boolean,ctx:ToolContext):Hecho=>enRevision
+ ?{ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando salga publicada.','Done: your job post is in review. We will notify you when it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`,ctaLabel:l(ctx,'Ver mis empleos','See my jobs')}
+ :{ok:true,text:l(ctx,'Listo: su empleo quedó publicado.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver el empleo','See the job')};
 
 export default definirFlujo({
  id:'publicar_empleo',pantalla:'empleo',
@@ -85,7 +89,11 @@ export default definirFlujo({
   const r=await servidor.ruta(async()=>(await import('@/app/api/jobs/posts/route')).POST,'/api/jobs/posts',body,ctx);
   const id=typeof r.data.id==='string'?r.data.id:'';
   if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo guardar el empleo. Inténtelo de nuevo.','The job could not be saved. Try again.')};
-  if(r.data.enRevision===true||r.data.status==='pending_review')return {ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando salga publicada.','Done: your job post is in review. We will notify you when it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`,ctaLabel:l(ctx,'Ver mis empleos','See my jobs')};
-  return {ok:true,text:l(ctx,'Listo: su empleo quedó publicado.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver el empleo','See the job')};
+  return publicado(id,r.data.enRevision===true||r.data.status==='pending_review',ctx);
  },
+ async yaHecho(d,ctx){
+  if(!ctx.user)return null;
+  const db=await servidor.db(),{data:dueno}=await db.from(ctx.user.isProfessional?'professionals':'employer_profiles').select('id').eq('profile_id',ctx.user.id).maybeSingle();
+  const p=dueno?await servidor.reciente('job_posts',{title:String(d.puesto),[ctx.user.isProfessional?'employer_id':'employer_profile_id']:dueno.id},'id, status'):null;
+  return p?publicado(String(p.id),p.status==='pending_review',ctx):null;},
 });

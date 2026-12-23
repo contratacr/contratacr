@@ -1,4 +1,5 @@
 "use client";
+import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 
@@ -334,6 +335,14 @@ export function flujoAbierto(messages: ChatMessage[]): EstadoDeFlujo | null {
   return null;
 }
 
+/** While the open flow works on the last answer: what it is doing (the server says it with each question). null = no flow. */
+function esperaDe(messages: ChatMessage[]): string | null {
+  const abierto = flujoAbierto(messages);
+  if (!abierto || abierto.hecho) return null;
+  const m = messages.findLast((x) => x.flujo || x.card?.flujo);
+  return m?.flujo?.trabajando ?? m?.card?.trabajando ?? null;
+}
+
 /** Núcleo de la conversación (mensajes, envío, tarjetas, sugerir servicio): lo comparten la ventana flotante y la pantalla /asistente.
  *  Habla con el asistente único (/api/asistente) y le dice desde dónde se abrió. */
 export function useAssistantChat(opciones: { desde?: string | null; contexto?: ContextoAsistente } = {}) {
@@ -344,6 +353,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   const lang = language(locale);
   const copy = COPY[lang];
   const [loading, setLoading] = useState(false);
+  const enviando = useRef(false), confirmando = useRef(false);
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
   const contexto: ContextoAsistente = opciones.contexto === "negocio" ? "negocio" : "publico";
   const clave = claveDeConversacion(user?.id, lang, contexto);
@@ -371,7 +381,9 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   /** `fotos`: photos already uploaded for a flow. `retomar`: back from signing in, the flow goes on from where it was. */
   async function ask(prefilled: string, extra: { fotos?: { campo: string; valor: string[] }; retomar?: ChatMessage[] } = {}) {
     const text = prefilled.trim();
-    if ((!text && !extra.retomar) || loading) return;
+    // `loading` arrives with the next render; two taps in the same instant do not send twice.
+    if ((!text && !extra.retomar) || loading || enviando.current) return;
+    enviando.current = true;
     const previous = extra.retomar ?? messages;
     const abierto = flujoAbierto(previous);
     if (extra.retomar) setMessages(previous);
@@ -438,6 +450,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
     } catch {
       setMessages((current) => [...current, errorMessage()]);
     } finally {
+      enviando.current = false;
       setLoading(false);
     }
   }
@@ -448,13 +461,14 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   /** «Confirmar»: lo ÚNICO que guarda. La ruta revisa otra vez el permiso y los datos. */
   async function confirmCard(index: number) {
     const card = messages[index]?.card;
-    if (!card || messages[index]?.cardState !== "pending") return;
+    if (!card || messages[index]?.cardState !== "pending" || confirmando.current) return;
     if (card.pideSesion && !user) {
       // Everything is answered: the conversation waits in this browser and continues in the same point after signing in.
       await guardarBorrador("asistente", { messages: messages.slice(-MAX_STORED_MESSAGES) });
       window.location.assign(rutaParaEntrar(prefijoDeIdioma(lang), "/asistente"));
       return;
     }
+    confirmando.current = true;
     setCardState(index, "saving");
     try {
       const response = await fetch("/api/asistente", {
@@ -485,6 +499,8 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
     } catch {
       setCardState(index, "pending");
       setMessages((current) => [...current, errorMessage()]);
+    } finally {
+      confirmando.current = false;
     }
   }
 
@@ -540,7 +556,8 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
   const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user) });
-  return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
+  const espera = esperaDe(messages);
+  return { loading, espera, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
 }
 
 /** La ventana del asistente. En el armazón la monta `components/asistente/lanzador.tsx`, que la baja solo cuando hace falta;
@@ -566,7 +583,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
   const [sessionHydrated, setSessionHydrated] = useState(false);
   const [compactViewport, setCompactViewport] = useState(false);
   const hidratado = useSyncExternalStore(subscribeHydration, () => true, () => false);
-  const { loading, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, starters } = useAssistantChat();
+  const { loading, espera, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, starters } = useAssistantChat();
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -913,7 +930,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             <div className="flex gap-3">
               <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>
               <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693] shadow-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" />{copy.thinking}
+                <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
               </div>
             </div>
           )}

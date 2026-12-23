@@ -191,3 +191,11 @@ test('guardar: repetir actualiza el mismo, otra cuenta no puede y lo cambiado en
  base('u-cliente',filas);filas.get(id).datos.cv.b=2;const r=await srv.guardarDocumento(o,ctx);assert.equal(r.ok,false);assert.match(r.error,/Mi panel/);
  assert.equal((await srv.guardarDocumento({...o,id:'x'},ctx)).ok,false);assert.equal(huella({a:1,b:2}),huella({b:2,a:1}));
 });
+test('confirmar repetido (se perdió la respuesta): el mismo documento y su PDF, no un aviso',async()=>{
+ const s=servidorFalso(),c=charla(cv,{...ctxDe(cliente),unaVez:async()=>'repetida'});
+ await c.abre('hacer mi currículum',{puesto:'Cajera',habilidades:['Excel']});for(let i=0;i<8&&c.ultima.kind!=='confirm';i++)await c.dice('omitir');
+ assert.equal(c.ultima.kind,'confirm',c.ultima.text);const tarjeta=c.ultima;
+ const a=await c.confirma(registro);c.ultima.card=tarjeta.card;
+ const b=await registro.applyConfirmed({tool:tarjeta.card.tool,input:tarjeta.card.input},c.ctx);
+ assert.equal(a.ok,true);assert.equal(b.ok,true);assert.equal(a.archivo.url,b.archivo.url);assert.equal(s.docs.size,1);
+});

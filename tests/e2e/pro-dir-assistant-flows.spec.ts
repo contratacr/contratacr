@@ -83,7 +83,7 @@ test('without an account, in English: the summary, sign in at the end and the sa
 });
 
 test('quote from a professional, from their profile and without an account',async({page},info)=>{
- test.setTimeout(240000);await abrir(page,`/${slug}`);
+ test.setTimeout(240000);await abrir(page,`/profesionales/${slug}`);
  await di(page,'Quiero una cotización para arreglar una fuga en el baño, para hoy');
  await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'cotizacion-resumen',info.project.name);
  await tarjeta(page).locator('[data-asistente-confirmar]').click();

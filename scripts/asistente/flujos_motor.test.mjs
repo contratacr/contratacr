@@ -78,3 +78,29 @@ test('what the browser sends back is checked again',async()=>{
  assert.equal(r.result.kind,'question');assert.equal(r.result.flujo.estado.datos.vence,undefined);assert.equal(r.result.flujo.estado.datos.otro,undefined);
  const s=await registry.applyConfirmed({input:{datos:{cliente:'Ana'},omitidos:[]}},ctx());assert.equal(s.ok,false);assert.equal(s.siguiente.kind,'question');
 });
+
+test('changing a group: which row, what of it, and the rest stays',async()=>{
+ const cv=(await src('lib/asistente/flujos/documentos/cv.ts')).default;
+ const datos={puesto:'Cajera',trabajos:[{puesto:'Cajera',lugar:'Walmart',fechas:'2019 - 2022',funciones:'Cobrar'},{puesto:'Salonera',lugar:'Soda Lila',fechas:'2017 - 2018',funciones:'Atender'}],habilidades:['Excel']};
+ const ctx={locale:'es',user:null,today:{date:'2026-12-22',weekday:'martes'}},omitidos=['estudios','idiomas','plantilla'];
+ const c=conversar(motor,cv,ctx);
+ const inicio=async()=>{await c.abre('hacer mi currículum',datos);for(let i=0;i<4&&c.ultima.kind!=='confirm';i++)await c.dice('omitir');assert.equal(c.ultima.kind,'confirm',c.ultima.text);};
+ await inicio();
+ await c.dice('Cambiar experiencia');assert.deepEqual(c.ultima.chips.map(x=>x.label),['Cajera, Walmart (2019 - 2022)','Salonera, Soda Lila (2017 - 2018)','Agregar otra']);
+ await c.dice('Salonera, Soda Lila (2017 - 2018)');assert.deepEqual(c.ultima.chips.map(x=>x.label),['Trabajo','Lugar','Años','Qué hacía','Quitar']);
+ await c.dice('Lugar');assert.match(c.ultima.text,/Ahora dice: Soda Lila/);await c.dice('Soda Rosa');
+ assert.equal(c.ultima.kind,'confirm');assert.deepEqual(c.estado.datos.trabajos,[datos.trabajos[0],{...datos.trabajos[1],lugar:'Soda Rosa'}]);
+ await c.dice('Cambiar experiencia');await c.dice('la de Walmart');await c.dice('Quitar');assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.trabajos.length,1);
+ await c.dice('Cambiar experiencia');assert.match(c.ultima.text,/¿Qué cambia de "Salonera/,'one row: no need to choose it');
+ await c.dice('Quitar');assert.equal(c.ultima.kind,'question');
+ await inicio();
+ await c.dice('Cambiar experiencia: en Walmart fue de 2018 a 2023');assert.equal(c.ultima.kind,'confirm');assert.match(c.estado.datos.trabajos[0].fechas,/2018.*2023/);assert.equal(c.estado.datos.trabajos.length,2);
+ await c.dice('Cambiar experiencia');await c.dice('Agregar otra');assert.equal(c.ultima.kind,'question');assert.equal(c.estado.datos.trabajos.length,2);
+ assert.equal((await c.dice('cancelar')).via,'cancelado');
+});
+test('while it waits: writing is announced only when the last answer leads to it',async()=>{
+ const cv=(await src('lib/asistente/flujos/documentos/cv.ts')).default,c=conversar(motor,cv,{locale:'en',user:null,today:{date:'2026-12-22',weekday:'martes'}});
+ await c.abre('make my resume',{puesto:'Cashier'});assert.equal(c.ultima.flujo.trabajando,'Reading your answer...');
+ for(let i=0;i<12&&c.ultima.kind==='question'&&c.estado.campo!=='plantilla';i++)await c.dice(c.estado.campo==='habilidades'?'Excel':'skip');
+ assert.equal(c.estado.campo,'plantilla');assert.equal(c.ultima.flujo.trabajando,'Writing your resume...');
+});

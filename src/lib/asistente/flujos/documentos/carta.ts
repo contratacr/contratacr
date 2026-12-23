@@ -124,6 +124,7 @@ export default definirFlujo({
   description: "Hacer la carta de presentación de la persona en la conversación, para un puesto o un anuncio pegado. Entrega el PDF ahí mismo.",
   auth: "signed_in",
   pantalla: "carta",
+  trabajando: dicho("Redactando su carta...", "Writing your letter..."),
   confirmar: dicho("Crear carta", "Create letter"),
   empieza: /\b(carta de presentacion|cover letter)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },

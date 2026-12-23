@@ -38,7 +38,8 @@ export const servidorDeDocumentos = {
     if (!user || user.id !== ctx.user.id) return null;
     const [perfil, pro] = await Promise.all([
       db.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-      db.from("professionals").select("whatsapp, call_phone, slug, canton_id, provincia_id").eq("profile_id", user.id).maybeSingle(),
+      // El teléfono no se lee de la tabla con la sesión (permisos por columna): esta función da solo la ficha propia.
+      db.rpc("get_my_professional").maybeSingle(),
     ]);
     const [{ getCantonById, getProvinceById }, { formatFullPersonName }] = await Promise.all([import("@/lib/data/cr-geography"), import("@/lib/display-name")]);
     const p = (pro.data ?? {}) as Record<string, string | null>;

@@ -1,4 +1,4 @@
-import {definirFlujo,type Campo,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {definirFlujo,type Campo,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
 import {leerNumero,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {SIN_PERFIL,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {getCategoryLabel} from '@/lib/data/categories';
@@ -38,6 +38,8 @@ const CAMPOS:Campo[]=[
   validar:v=>Number(v)>=1&&Number(v)<=MAX_OFFER_QUANTITY?null:{es:'Escriba una cantidad válida.',en:'Enter a valid quantity.'}},
  {clave:'fotos',tipo:'archivo',etiqueta:{es:'Fotos',en:'Photos'},pregunta:{es:'Agregue al menos una foto real de lo que ofrece.',en:'Add at least one real photo of what you offer.'},conSesion:true,subida:'promocion',maxArchivos:5},
 ];
+const publicada=(id:string,ctx:ToolContext):Hecho=>({ok:true,text:l(ctx,'Listo: su promoción quedó publicada.','Done: your promotion is published.'),href:`${prefijo(ctx)}/promociones/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver la promoción','See the promotion')});
+
 export default definirFlujo({
  id:'publicar_promocion',pantalla:'promocion',
  titulo:{es:'Revise su promoción',en:'Review your promotion'},
@@ -60,6 +62,7 @@ export default definirFlujo({
    price_now:Number(d.precio),price_before:d.antes?Number(d.antes):null,currency:'CRC',price_unit:d.unidad??'total',location_label:partesDeZona(d.zona)?.etiqueta??null,valid_until:d.vence??null,quantity_available:d.cantidad?Number(d.cantidad):null,contact_whatsapp:null,status:'published'},ctx);
   const id=typeof r.data.id==='string'?r.data.id:'';
   if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo publicar la promoción. Inténtelo de nuevo.','The promotion could not be published. Try again.')};
-  return {ok:true,text:l(ctx,'Listo: su promoción quedó publicada.','Done: your promotion is published.'),href:`${prefijo(ctx)}/promociones/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver la promoción','See the promotion')};
+  return publicada(id,ctx);
  },
+ async yaHecho(d,ctx){const p=await pro(ctx),o=p?await servidor.reciente('professional_offers',{professional_id:p.id,title:String(d.titulo)}):null;return o?publicada(String(o.id),ctx):null;},
 });

@@ -35,11 +35,12 @@ export function dbFalsa({userId,email='persona@example.com',tablas={},rpc={},err
  const db={
   writes,
   auth:{async getUser(){return {data:{user:userId?{id:userId,email}:null}};}},
-  async rpc(nombre){return {data:rpc[nombre]??null,error:null};},
+  async rpc(nombre){return {data:nombre==='get_my_profile'&&tablas.profiles?{id:userId,...tablas.profiles}:rpc[nombre]??null,error:null};},
   from(tabla){
    let op='select',payload=null;const filtros=[];
    const q={
-    select(){return q;},
+    // As in the database (migration 047): the private columns are not readable with a session.
+    select(cols=''){if(tabla==='profiles'&&/phone|cedula|email|client_identity/.test(cols)||tabla==='professionals'&&/whatsapp|call_phone/.test(cols))throw Error(`permission denied for table ${tabla}`);return q;},
     eq(col,val){filtros.push([col,val]);if(op!=='select')return fin();return q;},
     update(p){op='update';payload=p;return q;},
     insert(p){op='insert';payload=p;return fin();},

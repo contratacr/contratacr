@@ -45,6 +45,10 @@ export default definirFlujo({
   if(ctx.user&&!(await documentos(ctx,'cv')).length)return {text:l(ctx,'Para postularse necesita un currículum. Dígame "hacer mi currículum" o adjunte un archivo en el formulario.','You need a résumé to apply. Tell me "make my résumé" or attach a file in the form.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(String(datos.empleo))}/postular`,ctaLabel:l(ctx,'Adjuntar un archivo','Attach a file')};
   return null;
  },
+ async yaHecho(datos,ctx){
+  const e=await empleo(datos),p=e&&ctx.user?await servidor.reciente('job_applications',{job_id:e.id,applicant_id:ctx.user.id}):null;
+  return e&&p?{ok:true,text:l(ctx,`Listo: su postulación a "${e.title}" quedó enviada.`,`Done: your application to "${e.title}" was sent.`)}:null;
+ },
  async execute(datos,ctx){
   const e=(await empleo(datos))!;
   const r=await servidor.formulario(async()=>(await import('@/app/api/jobs/applications/route')).POST,`/api/jobs/applications?locale=${ctx.locale}`,{jobId:e.id,

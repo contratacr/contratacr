@@ -164,6 +164,7 @@ export default definirFlujo({
   description: "Hacer el currículum de la persona en la conversación: puesto, trabajos, estudios, habilidades e idiomas. Entrega el PDF ahí mismo.",
   auth: "signed_in",
   pantalla: "cv",
+  trabajando: dicho("Redactando su currículum...", "Writing your resume..."),
   confirmar: dicho("Crear currículum", "Create resume"),
   empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| mi| my| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },

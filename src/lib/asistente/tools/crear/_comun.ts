@@ -47,6 +47,19 @@ export const servidor={
  async recibeEnLaApp(viewerId:string,professionalId:string,profileId:string):Promise<boolean>{
   try{const {contactAvailability}=await import('@/lib/direct-chat/availability');return (await contactAvailability(viewerId,[{id:professionalId,profileId}]))[professionalId]===true;}catch{return false;}
  },
+ /** The newest record of today with these values, for a «Confirmar» whose answer was lost. RLS and the owner column keep it own. */
+ async reciente(tabla:string,valores:Record<string,string>,columnas='id'):Promise<Record<string,unknown>|null>{
+  let q=(await this.db()).from(tabla).select(columnas);
+  for(const [k,v] of Object.entries(valores))q=q.eq(k,v);
+  const {data}=await q.gte('created_at',new Date(Date.now()-86400000).toISOString()).order('created_at',{ascending:false}).limit(1);
+  return data?.[0]??null;
+ },
+ /** The private data of the own account. `phone` and `cedula` cannot be read from the tables with a session (migration 047). */
+ async miPerfil(ctx:ToolContext):Promise<Record<string,unknown>|null>{
+  if(!ctx.user)return null;
+  const {data}=await (await this.db()).rpc('get_my_profile'),p=Array.isArray(data)?data[0]:data;
+  return p&&p.id===ctx.user.id?p:null;
+ },
  /** Vacía la caché de perfiles públicos después de cambiar un perfil (mejor esfuerzo). */
  async refrescarPerfiles(){
   try{const {invalidateProfessionalCache}=await import('@/lib/cache/professional-revision');await invalidateProfessionalCache();}catch{/* la ficha se refresca sola al vencer */}

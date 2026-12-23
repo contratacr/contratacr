@@ -52,6 +52,8 @@ export type EstadoDeFlujo={
  otra?:boolean;
  /** `fila` corrects this row of the group instead of adding one. */
  indice?:number;
+ /** «Cambiar experiencia»: which row, and what of it, is being asked. */
+ cual?:boolean;
  /** One per summary: the server does each one only once (a double tap, a repeated request). */
  clave?:string;
  /** Already done: the data stay so that «cambie el precio» changes that same record. */
@@ -60,7 +62,7 @@ export type EstadoDeFlujo={
  preparado?:{huella:string;claves:string[]};
 };
 /** What a question of a flow needs on screen besides its text. */
-export type PedidoDeFlujo={estado:EstadoDeFlujo;subida?:{campo:string;tipo:'solicitud'|'promocion';max:number}};
+export type PedidoDeFlujo={estado:EstadoDeFlujo;subida?:{campo:string;tipo:'solicitud'|'promocion';max:number};/** What the assistant does with the answer, said only while it is really taking long. */trabajando?:string};
 /** A file made by an action: a url, or a generator that runs in the browser (src/components/asistente/archivos.ts). */
 export type ArchivoDeRespuesta={name:string;mime:string;url?:string;generar?:{tipo:string;datos:unknown}};
 /** A tappable answer: what the button says and the message it sends. */
@@ -68,7 +70,7 @@ export type Chip={label:string;text:string};
 
 export type CardField={label:string;value:string};
 /** Tarjeta «Confirmar»: lo que la persona revisa. `input` vuelve tal cual a apply() y se valida de nuevo. */
-export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo};
+export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string};
 
 export type ToolResult=
  |{kind:'answer';text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:{label:string;text:string}[]}

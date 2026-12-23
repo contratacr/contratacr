@@ -1,5 +1,6 @@
 "use client";
 
+import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { withBar } from "@/components/layout/tap-feedback";
@@ -75,7 +76,7 @@ function AssistantScreenContent() {
   const nativeApp = useNativeApp();
   const [desde] = useState(() => params.get("desde"));
   const chat = useAssistantChat({ desde });
-  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters } = chat;
+  const { loading, espera, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters } = chat;
   const { user } = useAuth();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [borrador, setBorrador] = useState("");
@@ -230,7 +231,7 @@ function AssistantScreenContent() {
             )}
             {loading && (
               <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" />{copy.thinking}
+                <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
               </div>
             )}
           </div>
@@ -244,7 +245,7 @@ function AssistantScreenContent() {
           {/* Dictado del navegador: el texto cae en la caja y la persona lo revisa y envía (nunca se envía solo). */}
           <VoiceButton lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
-            className="grid h-10 w-10 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
+            className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
           </button>
         </div>

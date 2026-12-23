@@ -36,7 +36,7 @@ export const estadoVacio=(id:string):EstadoDeFlujo=>({id,datos:{},campo:null,omi
 const huella=(d:Datos,sin:readonly string[])=>JSON.stringify(Object.keys(d).filter(k=>!sin.includes(k)).sort().map(k=>[k,d[k]]));
 /** Shape of what the browser sends back; its content is checked field by field in `limpiar`. */
 const valor=z.union([z.string().max(5000),z.array(z.string().max(2000)).max(40),z.array(z.record(z.string().max(40),z.string().max(5000))).max(40)]);
-export const esquemaDeEstado=z.object({id:z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),datos:z.record(z.string().max(60),valor),campo:z.string().max(60).nullable().default(null),omitidos:z.array(z.string().max(60)).max(60).default([]),fila:z.record(z.string().max(40),z.string().max(5000)).nullable().optional(),otra:z.boolean().optional(),indice:z.number().int().min(0).max(100).optional(),clave:z.string().max(60).optional(),hecho:z.boolean().optional(),preparado:z.object({huella:z.string().max(30000),claves:z.array(z.string().max(60)).max(20)}).optional()});
+export const esquemaDeEstado=z.object({id:z.string().regex(/^[a-z][a-z0-9_]{2,40}$/),datos:z.record(z.string().max(60),valor),campo:z.string().max(60).nullable().default(null),omitidos:z.array(z.string().max(60)).max(60).default([]),fila:z.record(z.string().max(40),z.string().max(5000)).nullable().optional(),otra:z.boolean().optional(),cual:z.boolean().optional(),indice:z.number().int().min(0).max(100).optional(),clave:z.string().max(60).optional(),hecho:z.boolean().optional(),preparado:z.object({huella:z.string().max(30000),claves:z.array(z.string().max(60)).max(20)}).optional()});
 
 function validarFila(c:Campo,fila:Fila,ctx:ToolContext):Campo|null{
  for(const x of c.campos??[]){
@@ -91,8 +91,31 @@ async function falta(campos:readonly Campo[],datos:Datos,e:EstadoDeFlujo,ctx:Too
  return null;
 }
 
+/** One row of a group, in one line: the same words as the summary. */
+function nombreDeFila(c:Campo,fila:Fila,datos:Datos,ctx:ToolContext):string{
+ const t=c.mostrar?c.mostrar([fila],ctx,{...datos,[c.clave]:[fila]}):Object.values(fila).filter(Boolean).slice(0,2).join(', ');
+ return t.split('\n')[0]!.trim()||Object.values(fila)[0]||'';
+}
+const AGREGAR:Texto2={es:'Agregar otra',en:'Add another'},QUITAR:Texto2={es:'Quitar',en:'Remove'};
+const ES_AGREGAR=/^(agreg|sum|anad|add|otr[ao]\b|another)/,ES_QUITAR=/^(quit|elimin|borr|remov|delet)/;
+const filasComoOpciones=(c:Campo,filas:readonly Fila[],datos:Datos,ctx:ToolContext):Opcion[]=>filas.map((f,i)=>{const n=nombreDeFila(c,f,datos,ctx);return {id:String(i),es:n,en:n};});
+const partesDeFila=(c:Campo,fila:Fila,ctx:ToolContext):Opcion[]=>(c.campos??[]).filter(x=>fila[x.clave]!==undefined&&aplica(x,fila,ctx)).map(x=>({id:x.clave,...x.etiqueta}));
+/** «Cambiar experiencia»: which row, then what of it; the other rows and the rest of that one stay. */
+function preguntaCual(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,antes=''):ToolResult{
+ const filas=datos[c.clave] as Fila[],fila=e.indice===undefined?undefined:filas[e.indice];
+ const chips:Chip[]=[...(fila?partesDeFila(c,fila,ctx):filasComoOpciones(c,filas,datos,ctx)),fila?QUITAR:AGREGAR].map(o=>({label:di(ctx,o),text:di(ctx,o)}));
+ const texto=fila?di(ctx,{es:`¿Qué cambia de "${nombreDeFila(c,fila,datos,ctx)}"?`,en:`What do you want to change in "${nombreDeFila(c,fila,datos,ctx)}"?`}):di(ctx,{es:'¿Cuál cambia?',en:'Which one do you want to change?'});
+ return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,cual:true,...(fila?{indice:e.indice}:{})}}};
+}
+/** A row was chosen. With a single field there is nothing to choose inside it: it is said again. */
+function elegirFila(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,i:number,ctx:ToolContext):ToolResult|Promise<ToolResult>{
+ const s={...e,campo:c.clave,fila:null,otra:undefined,cual:true,indice:i};
+ return (c.campos??[]).length>1?preguntaCual(f,c,s,datos,ctx):pregunta(f,c,{...s,fila:{}},datos,ctx);
+}
+
 async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,antes=''):Promise<ToolResult>{
  const chips:Chip[]=[];const chip=(t:Texto2)=>chips.push({label:di(ctx,t),text:di(ctx,t)});
+ if(c.tipo==='grupo'&&e.cual&&!e.fila&&(datos[c.clave] as Fila[]|undefined)?.length)return preguntaCual(f,c,e,datos,ctx,antes);
  let texto=preguntaDe(c,datos,ctx),fila=e.fila?{...e.fila}:null,otra=false,indice:number|undefined;
  let actual=c;
  if(c.tipo==='grupo'){
@@ -100,11 +123,13 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   // Rows that came incomplete: one by one, only what each is missing.
   let i=fila?e.indice:undefined;
   if(!fila){const j=filas.findIndex(x=>validarFila(c,x,ctx));if(j>=0){i=j;fila={...filas[j]};}}
-  const pendiente=i!==undefined&&fila?validarFila(c,fila,ctx):null;
+  const vieja=e.cual&&i!==undefined?filas[i]:undefined;
+  const pendiente=vieja&&fila?campoDeLaFila(c,fila,vieja,ctx):i!==undefined&&fila?validarFila(c,fila,ctx):null;
   if(pendiente&&fila){delete fila[pendiente.clave];indice=i;}
   const siguiente=pendiente??(fila||!filas.length||e.otra===false?(c.campos??[]).find(x=>aplica(x,fila??{},ctx)&&fila?.[x.clave]===undefined):undefined);
-  if(siguiente){fila??={};actual=siguiente;texto=preguntaDe(siguiente,fila,ctx);const cual=indice===undefined?'':Object.values(fila)[0]??'';if(cual)texto=`${cual}: ${texto}`;}
-  else{fila=null;otra=true;texto=di(ctx,c.otra??{es:'¿Agrega otra?',en:'Add another one?'});chip({es:'Sí, agregar otra',en:'Yes, add another'});chip({es:'No, eso es todo',en:'No, that is all'});}
+  if(siguiente){fila??={};actual=siguiente;texto=preguntaDe(siguiente,fila,ctx);const cual=indice===undefined||vieja?'':Object.values(fila)[0]??'';if(cual)texto=`${cual}: ${texto}`;
+   if(vieja){const v=vieja[siguiente.clave]??'';antes=[antes,di(ctx,{es:'Ahora dice: ',en:'Now it says: '})+(siguiente.mostrar?.(v,ctx,vieja)||((c.campos??[]).length>1?v:nombreDeFila(c,vieja,datos,ctx)))].filter(Boolean).join('\n');chip(QUITAR);}}
+  else{fila=null;otra=true;texto=di(ctx,c.otra??{es:'¿Agrega otra?',en:'Add another one?'});chip({es:'Sí, agregar',en:'Yes, add'});chip({es:'No, eso es todo',en:'No, that is all'});}
  }
  if(!otra){
   const opciones=await opcionesDe(actual,datos,ctx),zona=actual.tipo==='zona'?partesDeZona(datos[c.clave]):null;
@@ -117,8 +142,18 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   if(actual.obligatorio===false)chip({es:'Omitir',en:'Skip'});
  }
  return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,
-  flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,...(fila?{fila}:{}),...(indice!==undefined?{indice}:{}),...(otra?{otra:true}:{})},
+  flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,...(fila?{fila}:{}),...(indice!==undefined?{indice}:{}),...(otra?{otra:true}:{}),...(e.cual&&fila?{cual:true}:{})},trabajando:di(ctx,await loQueHace(f,c,e,datos,ctx,actual.tipo==='grupo'||!!fila)),
    ...(actual.tipo==='archivo'&&actual.subida&&ctx.user?{subida:{campo:c.clave,tipo:actual.subida,max:actual.maxArchivos??1}}:{})}};
+}
+
+/** The field of the row being changed: the one taken out of it. */
+const campoDeLaFila=(c:Campo,fila:Fila,vieja:Fila,ctx:ToolContext):Campo|null=>(c.campos??[]).find(x=>aplica(x,fila,ctx)&&fila[x.clave]===undefined&&((c.campos??[]).length===1||vieja[x.clave]!==undefined))??null;
+const LEYENDO:Texto2={es:'Leyendo su respuesta...',en:'Reading your answer...'};
+/** What will take the time after this answer: writing, only if nothing else is left to ask. */
+async function loQueHace(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,enFila:boolean):Promise<Texto2>{
+ if(!f.preparar||!f.trabajando||enFila)return LEYENDO;
+ const quedan=(await camposDe(f,datos,ctx)).some(x=>x.clave!==c.clave&&!x.generado&&!x.callado&&datos[x.clave]===undefined&&!e.omitidos.includes(x.clave)&&aplica(x,datos,ctx)&&!(x.conSesion&&!ctx.user)&&!!di(ctx,x.etiqueta));
+ return quedan?LEYENDO:f.trabajando;
 }
 
 /** The summary card. Nothing is saved: applyConfirmed() is the only door. */
@@ -130,7 +165,7 @@ async function resumen(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  }
  fields.push(...(await f.review?.(datos,ctx)??[]));
  const estado:EstadoDeFlujo={id:f.id,datos,campo:null,omitidos:e.omitidos,clave:e.clave??crypto.randomUUID(),preparado:e.preparado};
- return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,typeof f.confirmar==='function'?f.confirmar(datos,ctx):f.confirmar),flujo:estado,...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
+ return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,typeof f.confirmar==='function'?f.confirmar(datos,ctx):f.confirmar),flujo:estado,trabajando:di(ctx,f.trabajando??LEYENDO),...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
 }
 
 /** The next question or the summary, from a state. */
@@ -138,7 +173,7 @@ export async function seguir(f:Flujo,e:EstadoDeFlujo,ctx:ToolContext,antes=''):P
  const {campos,datos}=await limpiar(f,e,ctx);
  const no=await f.impide?.(datos,ctx);
  if(no)return {kind:'answer',text:no.text,href:no.href??null,ctaLabel:no.ctaLabel??null};
- const c=e.fila||e.otra?campos.find(x=>x.clave===e.campo)??null:await falta(campos,datos,e,ctx);
+ const c=e.fila||e.otra||e.cual?campos.find(x=>x.clave===e.campo)??null:await falta(campos,datos,e,ctx);
  if(c)return pregunta(f,c,e,datos,ctx,antes);
  if(!f.preparar)return resumen(f,campos,datos,e,ctx);
  const previas=e.preparado?.claves??campos.filter(x=>x.generado).map(x=>x.clave),marca=huella(datos,previas);
@@ -199,14 +234,18 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;
+ if(c.tipo==='grupo'&&(datos[c.clave] as Fila[]|undefined)?.length){
+  const s={...e,campo:c.clave,fila:null,otra:undefined,cual:true,indice:undefined};
+  return (datos[c.clave] as Fila[]).length===1?elegirFila(f,c,s,datos,0,ctx):preguntaCual(f,c,s,datos,ctx);
+ }
  const omitidos=e.omitidos.filter(x=>x!==c.clave),sin={...datos};delete sin[c.clave];
  // «Cambiar precio a 30 mil»: the new answer is already there.
  const nuevo=/\b(?:a|por|es|to|is)\s+(.+)$/i.exec(resto)?.[1];
  if(nuevo&&c.tipo!=='grupo'&&c.tipo!=='archivo'){
   const v=c.leer?await c.leer(nuevo,ctx,datos):leerValor(c,nuevo,ctx,await opcionesDe(c,datos,ctx));
-  if(v!==null&&!await problemaDe(c,v,sin,ctx))return seguir(f,{...e,datos:{...datos,[c.clave]:v},campo:null,omitidos,fila:null,otra:false},ctx);
+  if(v!==null&&!await problemaDe(c,v,sin,ctx))return seguir(f,{...e,datos:{...datos,[c.clave]:v},campo:null,omitidos,fila:null,otra:false,cual:undefined,indice:undefined},ctx);
  }
- return pregunta(f,c,{...e,omitidos,fila:null,otra:undefined},sin,ctx);
+ return pregunta(f,c,{...e,omitidos,fila:null,otra:undefined,cual:undefined,indice:undefined},sin,ctx);
 }
 
 /** One turn: the message of the person on top of the state the browser kept. */
@@ -215,7 +254,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  const {campos,datos}=await limpiar(f,e,ctx);
  const t=fold(texto),c=campos.find(x=>x.clave===e.campo)??null;
  const listo=(result:ToolResult):Turno=>({via:'flujo',result});
- const avanzar=async(cambio:Partial<EstadoDeFlujo>,antes='')=>listo(await seguir(f,{...e,campo:null,fila:null,otra:undefined,...cambio},ctx,antes));
+ const avanzar=async(cambio:Partial<EstadoDeFlujo>,antes='')=>listo(await seguir(f,{...e,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,...cambio},ctx,antes));
 
  if(o.respuesta){
   const a=campos.find(x=>x.clave===o.respuesta!.campo&&x.tipo==='archivo');
@@ -241,6 +280,9 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
 
  const cambio=CAMBIAR.exec(t);
  if(cambio){
+  // «Cambiar experiencia: en Walmart fue de 2018 a 2022» already says the new thing: the flow reads it, the rest stays.
+  const nombre=fold(cambio[1]??'').replace(/^(el|la|los|las|mi|the|my) /,'');
+  if(nombre&&f.corregir&&!campos.some(x=>[x.etiqueta.es,x.etiqueta.en].map(fold).includes(nombre))){const nuevos=await f.corregir(texto,datos,ctx);if(nuevos)return avanzar({datos:nuevos});}
   const resto=texto.trim().replace(/^\S*(?:quiero|deseo|please|i want to)?\s*/i,m=>/quiero|deseo|please/i.test(m)?'':m);
   const r=await cambiar(f,campos,datos,e,fold(cambio[1]??'')?resto.replace(/^\S+\s*/,''):'',ctx);
   if(r)return listo(r);
@@ -292,6 +334,26 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
 async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:string,ctx:ToolContext):Promise<Turno>{
  const t=fold(texto),filas=(datos[c.clave] as Fila[]|undefined)??[];
  const listo=(result:ToolResult):Turno=>({via:'flujo',result});
+ if(e.cual&&filas.length){
+  const i=e.indice,fila=i===undefined?undefined:filas[i];
+  if(fila&&ES_QUITAR.test(t)){
+   const quedan=filas.filter((_,n)=>n!==i),sin={...datos};if(quedan.length)sin[c.clave]=quedan;else delete sin[c.clave];
+   return listo(await seguir(f,{...e,datos:sin,campo:null,fila:null,cual:undefined,indice:undefined,omitidos:quedan.length||c.obligatorio!==false?e.omitidos:[...new Set([...e.omitidos,c.clave])]},ctx));
+  }
+  if(!e.fila){
+   if(!fila&&ES_AGREGAR.test(t))return listo(await pregunta(f,c,{...e,cual:undefined,fila:{},otra:undefined},datos,ctx));
+   const elegida=leerOpcion(texto,fila?partesDeFila(c,fila,ctx):filasComoOpciones(c,filas,datos,ctx));
+   if(elegida!==null&&!fila)return listo(await elegirFila(f,c,e,datos,Number(elegida),ctx));
+   if(elegida!==null&&fila){const resto={...fila};delete resto[elegida];return listo(await pregunta(f,c,{...e,fila:resto},datos,ctx));}
+   const nuevos=PREGUNTA.test(t)?null:await f.corregir?.(texto,datos,ctx);
+   if(nuevos)return listo(await seguir(f,{...e,datos:nuevos,campo:null,cual:undefined,indice:undefined},ctx));
+   if(PREGUNTA.test(t))return {via:'duda',pregunta:preguntaCual(f,c,e,datos,ctx)};
+   return listo(preguntaCual(f,c,e,datos,ctx,di(ctx,{es:'Elija una de estas opciones.',en:'Choose one of these options.'})));
+  }
+ }
+ const vieja=e.cual&&e.indice!==undefined?filas[e.indice]:undefined;
+ /** A changed row: back to what was next (the summary). */
+ const cambiada=async(nuevas:Fila[])=>listo(await seguir(f,{...e,datos:{...datos,[c.clave]:filas.flatMap((y,n)=>n===e.indice?nuevas:[y])},campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx));
  if(e.otra){
   if(NO.test(t)||OMITIR.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
   if(SI.test(t))return listo(await pregunta(f,c,{...e,fila:{},otra:undefined},datos,ctx));
@@ -300,10 +362,11 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  const varias=e.fila&&Object.keys(e.fila).length?null:await c.leer?.(texto,ctx,datos);
  if(Array.isArray(varias)&&varias.length){
   const nuevas=(varias as Fila[]).filter(x=>x&&typeof x==='object').slice(0,(c.max??40)-filas.length);
+  if(vieja)return cambiada(nuevas);
   return listo(await pregunta(f,c,{...e,fila:null,otra:true},{...datos,[c.clave]:[...filas,...nuevas]},ctx));
  }
  const fila:Fila={...(e.fila??{})},i=e.fila&&e.indice!==undefined&&filas[e.indice]?e.indice:-1;
- const x=i>=0?validarFila(c,fila,ctx):(c.campos??[]).find(y=>aplica(y,fila,ctx)&&fila[y.clave]===undefined);
+ const x=vieja?campoDeLaFila(c,fila,vieja,ctx):i>=0?validarFila(c,fila,ctx):(c.campos??[]).find(y=>aplica(y,fila,ctx)&&fila[y.clave]===undefined);
  if(!x)return listo(await pregunta(f,c,{...e,fila:null,otra:true},datos,ctx));
  const opciones=await opcionesDe(x,datos,ctx);
  if(PREGUNTA.test(t)&&/\?\s*$/.test(texto))return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};
@@ -315,6 +378,7 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
   if(mal)return listo(await pregunta(f,c,{...e,fila},datos,ctx,di(ctx,mal)));
   fila[x.clave]=valorTxt!;
  }
+ if(vieja)return cambiada([Object.fromEntries(Object.entries(fila).filter(([,v])=>v!==''))]);
  if(i>=0){
   // The row stays in the list; the next question is what it, or the next incomplete one, is missing.
   return listo(await pregunta(f,c,{...e,fila:null,indice:undefined,otra:true},{...datos,[c.clave]:filas.map((y,n)=>n===i?fila:y)},ctx));
@@ -349,7 +413,11 @@ export function herramientaDeFlujo(f:Flujo):AssistantTool{
    const no=await f.impide?.(datos,ctx);if(no)return {ok:false,error:no.text,href:no.href,ctaLabel:no.ctaLabel};
    if(await falta(campos,datos,e,ctx))return {ok:false,error:di(ctx,{es:'Falta un dato para terminar.',en:'One detail is missing.'}),siguiente:await seguir(f,{...e,datos},ctx)};
    if(f.documento&&i.datos[f.documento.campo]&&!datos[f.documento.campo])return {ok:false,error:di(ctx,{es:'Ese documento no es de su cuenta o ya no existe.',en:'That document is not in your account or no longer exists.'})};
-   const vez=i.clave&&ctx.unaVez?await ctx.unaVez(`${f.id}:${i.clave}`):'nueva';
+   // A document has its id before being saved: a repeated «Confirmar» saves the same one again and gives the file.
+   const mismo=!!f.documento&&!!datos[f.documento.campo];
+   const vez=!mismo&&i.clave&&ctx.unaVez?await ctx.unaVez(`${f.id}:${i.clave}`):'nueva';
+   const antes=vez==='repetida'?await f.yaHecho?.(datos,ctx).catch(()=>null):null;
+   if(antes?.ok){const {datos:_,...resto}=antes;return resto;}
    if(vez==='repetida')return {ok:false,error:di(ctx,{es:'Esto ya se envió una vez. Revise en Mi panel que haya quedado.',en:'This was already sent once. Check in My panel that it was saved.'}),href:`${prefijoDeIdioma(ctx.locale)}/dashboard/profesional`,ctaLabel:di(ctx,{es:'Abrir Mi panel',en:'Open My panel'})};
    if(vez==='sin_respuesta')return {ok:false,error:di(ctx,{es:'No se pudo guardar en este momento. Inténtelo de nuevo.',en:'It could not be saved right now. Try again.'})};
    let r:Hecho;

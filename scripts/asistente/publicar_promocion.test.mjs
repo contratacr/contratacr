@@ -40,3 +40,8 @@ test('no session: photos after signing in; a client is sent to create the profil
  assert.equal(c.ultima.card.pideSesion,true);c.ctx.user=pro;await c.dice('');assert.match(c.ultima.text,/foto/);
  const d=conversar(motor,flujo,ctxDe(cliente));await d.abre(todo);assert.equal(d.ultima.kind,'answer');assert.match(d.ultima.href,/registro/);
 });
+test('the answer of «Confirmar» was lost: the repeat gives the link and publishes nothing',async()=>{
+ const ll=con();const c=conversar(motor,flujo,{...ctxDe(pro),unaVez:async()=>'repetida'});await c.abre(todo);await c.dice('Servicio');await c.dice('Incluye lavado y secado de un sillón de tres plazas.');await c.dice('',foto);
+ const db=dbFalsa({userId:pro.id,tablas:{professionals:{id:'pro-1',professions:['limpieza']},professional_offers:[{id:'o-7'}]}});const ll2=conServidor({db});
+ const r=await c.confirma(registry);assert.equal(r.ok,true);assert.equal(r.href,'/promociones/o-7');assert.equal(ll.rutas.length+ll2.rutas.length,0);
+});
