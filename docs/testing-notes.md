@@ -3518,3 +3518,7 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Con sesión de cliente a 1280, 1366, 1440 y 1536 de ancho, en español y en inglés: el texto del buscador se lee completo y nada se sale de la barra.
 - [ ] Con sesión, "Sobre ContrataCR" sale desde 1536 de ancho (también está en el pie) y "Descargar app" es solo el ícono hasta 1439.
 - [ ] Escape cierra Notificaciones y el menú de la cuenta, y el foco vuelve a su botón.
+
+## Secciones grandes: una sola visita recalcula a la vez (2026-12-22)
+- [ ] Cuando la copia guardada de una página venció, una visita la recalcula y las demás reciben la copia de inmediato.
+- [ ] Si el recálculo falla, no se vuelve a intentar durante un minuto en ese centro de datos.

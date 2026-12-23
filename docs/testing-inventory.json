@@ -96349,131 +96349,139 @@
       "file": "tests/e2e/edge-page-cache-rules.spec.ts",
       "cases": [
         {
-          "line": 61,
+          "line": 63,
           "title": "\"an ad click id is rendered live and never kept; campaign tags are kept under their own address\""
         },
         {
-          "line": 73,
+          "line": 75,
           "title": "\"fresh copy is a HIT, a 5 minute one is STALE and refreshes behind\""
         },
         {
-          "line": 83,
+          "line": 85,
           "title": "`${name} on a ${kind} serves the kept copy up to ${kind === \"place\" ? \"1 h\" : \"6 h\"} old, and a 503 after that`"
         },
         {
-          "line": 95,
+          "line": 97,
+          "title": "\"an expired page is rendered once at a time: the other visits get the kept copy at once, and nobody insists for a minute after a failure\""
+        },
+        {
+          "line": 112,
+          "title": "\"an expired answer of the database is asked for once a minute while it fails\""
+        },
+        {
+          "line": 120,
           "title": "\"a slow render serves the kept copy\""
         },
         {
-          "line": 106,
+          "line": 131,
           "title": "\"a partial page (Supabase failing) prefers a copy up to 1 h old, is never stored, then the live page wins\""
         },
         {
-          "line": 140,
+          "line": 165,
           "title": "\"a removed place never comes back from any variant: user agent, query, /en, /menu\""
         },
         {
-          "line": 146,
+          "line": 171,
           "title": "\"the same when the 404 arrives on another variant, behind a STALE answer, on a HEAD, or to somebody with cookies\""
         },
         {
-          "line": 162,
+          "line": 187,
           "title": "\"a removed place is not served fresh (HIT) or STALE from another variant either\""
         },
         {
-          "line": 170,
+          "line": 195,
           "title": "\"a republished place is kept again, and copies from before its removal stay dead\""
         },
         {
-          "line": 180,
+          "line": 205,
           "title": "\"a page that started rendering before the removal and ended after it is not kept\""
         },
         {
-          "line": 189,
+          "line": 214,
           "title": "\"a menu that is gone only drops the menu's copies; a 404 during a failure drops nothing; another place is untouched\""
         },
         {
-          "line": 201,
+          "line": 226,
           "title": "\"the mark of a removed place outlives every copy, and place copies do not outlive 1 h\""
         },
         {
-          "line": 210,
+          "line": 235,
           "title": "\"without its mark readable, a place's copy is not used\""
         },
         {
-          "line": 217,
+          "line": 242,
           "title": "\"a 5xx stays visible behind a copy or the 503: header and log tell a bug from an outage, and show no query or cookie\""
         },
         {
-          "line": 260,
+          "line": 286,
           "title": "\"a removed place found by an RSC navigation, in any form, leaves the mark\""
         },
         {
-          "line": 273,
+          "line": 299,
           "title": "\"an RSC status 404 or 410 also counts, and a 308 to another place; not a redirect to the same one, a 307 or a failure\""
         },
         {
-          "line": 298,
+          "line": 324,
           "title": "\"a failed read, another place or an invalid slug leave no mark; a menu read marks only the menu; requests do not mix\""
         },
         {
-          "line": 323,
+          "line": 349,
           "title": "\"the kept list data (dir_search) is used for at most 6 h when the database fails\""
         },
         {
-          "line": 330,
+          "line": 356,
           "title": "\"the kept place data is used for at most 1 h, only when the database fails, and that page is never stored\""
         },
         {
-          "line": 340,
+          "line": 366,
           "title": "\"a clean not-found drops the kept place data, also against a slower read that started before it\""
         },
         {
-          "line": 354,
+          "line": 380,
           "title": "\"without a copy: 503 for a 500 and for a 404 during a failure; a clean 404 stays 404; English copy on /en\""
         },
         {
-          "line": 364,
+          "line": 390,
           "title": "\"section lists and the home follow the same rule; the home copy is STALE for 6 h\""
         },
         {
-          "line": 377,
+          "line": 403,
           "title": "\"signed-in, cookie and authorization requests never read or leave a copy; their documents get the 503, RSC does not\""
         },
         {
-          "line": 389,
+          "line": 415,
           "title": "\"a response with any cookie but this URL's NEXT_LOCALE is never stored\""
         },
         {
-          "line": 398,
+          "line": 424,
           "title": "\"a copy whose build files are gone (earlier deploy) is not used, fresh or not\""
         },
         {
-          "line": 418,
+          "line": 444,
           "title": "\"HEAD uses a kept copy but never stores; other paths are untouched\""
         },
         {
-          "line": 426,
+          "line": 452,
           "title": "\"only this request's own failures count: another request failing at the same time does not stop the page from being kept\""
         },
         {
-          "line": 437,
+          "line": 463,
           "title": "\"a page not kept says why: a log line, and on the test Worker the X-CCR-Not-Kept header of the next answer\""
         },
         {
-          "line": 458,
+          "line": 484,
           "title": "\"the 503 page reloads itself at most 3 times, and never when storage is blocked or does not keep what it writes\""
         },
         {
-          "line": 480,
+          "line": 506,
           "title": "\"a value read while Supabase failed is not kept across requests: request B neither gets it from the cache nor is kept on it\""
         },
         {
-          "line": 540,
+          "line": 566,
           "title": "\"an empty data center answers with the last good copy at once and refreshes behind\""
         },
         {
-          "line": 562,
+          "line": 588,
           "title": "\"a failed read is never kept as the last good answer, and one too old is not used\""
         }
       ]

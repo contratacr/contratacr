@@ -74,6 +74,14 @@ const staleIfErrorSeconds = (pathname: string) => (PLACE_PATH.test(pathname) ? P
 type Ctx = { waitUntil(promise: Promise<unknown>): void };
 type Handle<E, C> = (request: Request, env: E, ctx: C) => Promise<Response>;
 const refreshing = new Set<string>();
+// While one visit renders an expired page (or just failed to), the others of this data center get the kept copy at once for
+// this long. Before, every visit started the same heavy reads again on a database that was already late (2026-12-22).
+const ATTEMPT_SECONDS = 60;
+function attemptKey(key: Request): Request {
+  const url = new URL(key.url);
+  url.pathname = url.pathname.replace("/v1/page", "/v1/attempt");
+  return new Request(url.href);
+}
 
 function edgeCache(): Cache | null {
   try {
@@ -408,6 +416,11 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
     ctx.waitUntil(store(cache, key, response, forCache, run, startedAt, pathname).catch(() => undefined));
     return why(withState(new Response(forClient, response), "MISS"));
   }
+  const attempt = attemptKey(key);
+  // Asked again after the wait: visits of the same instant all found no mark.
+  if (refreshing.has(key.url) || await cache.match(attempt).then(Boolean, () => false) || refreshing.has(key.url)) return why(kept("STALE"));
+  refreshing.add(key.url);
+  ctx.waitUntil(cache.put(attempt, new Response("1", { headers: { "Cache-Control": `public, max-age=${ATTEMPT_SECONDS}` } })).catch(() => undefined));
   // There is an earlier copy: wait for the whole page, so a failure half-way can still be replaced.
   const startedAt = Date.now() - 1;
   const work = renderWhole(request, env, ctx, handle, run);
@@ -415,7 +428,7 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
   const patience = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), usable(STALE_IF_DEGRADED_SECONDS) ? RENDER_PATIENCE_RECENT_MS : RENDER_PATIENCE_MS); });
   const rendered = await Promise.race([work, patience]);
   clearTimeout(timer);
-  const settled = work.then((r) => keepRendered(cache, key, request, r)).catch(() => undefined);
+  const settled = work.then((r) => keepRendered(cache, key, request, r)).catch(() => undefined).finally(() => refreshing.delete(key.url));
   if (removed(request, rendered?.response)) await settled; // the mark is there before the visitor reads the 404
   else ctx.waitUntil(settled);
   const status = rendered?.response?.status ?? 0;
