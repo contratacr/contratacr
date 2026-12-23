@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import {
   searchCategories,
@@ -25,9 +24,9 @@ export type SearchSuggestion =
 // IMPORTANT: the static `searchCategories()` taxonomy lives in code; the DYNAMIC
 // overlay of admin-approved custom categories is loaded CLIENT-SIDE (via
 // `useCustomCategories`) and is therefore EMPTY on the server. So this endpoint
-// must read the approved categories straight from the DB (`category_suggestions`,
-// the same source `/api/categories/approved` exposes) — otherwise the home search
-// would miss newly-approved categories that the other searches already show.
+// reads the published catalogue (approved-catalog-cache.ts, the same source
+// `/api/categories/approved` exposes, renewed by every admin edit) — otherwise the home
+// search would miss newly-approved categories that the other searches already show.
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const q = (url.searchParams.get("q") ?? "").trim();
@@ -36,19 +35,6 @@ export async function GET(req: NextRequest) {
 
   const norm = normalizeText(q);
 
-  // Create the client once (RLS lets anyone read approved category_suggestions).
-  // Best-effort: static category matches always return regardless.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let supabase: any = null;
-  if (SUPABASE_CONFIGURED) {
-    try {
-      const { createClient } = await import("@/lib/supabase/server");
-      supabase = await createClient();
-    } catch (err) {
-      console.error("[GET /api/search/suggestions] client init failed:", err);
-    }
-  }
-
   // Load the operational catalogue before resolving synonyms. A cold API
   // process otherwise knows only fixed services, unlike the browser registry.
   await ensureServerCategoryCatalog();
@@ -56,19 +42,11 @@ export async function GET(req: NextRequest) {
   // 1. Matching service categories and their reviewed synonyms, localized.
   const inferredCat = resolveCategoryIntent(q, locale);
   const dbCategoryLabels = new Map<string, { label: string; labelEn?: string }>();
-  if (supabase) {
+  if (SUPABASE_CONFIGURED) {
     try {
-      // La lista de categorías no cambia con cada tecla: se lee una vez cada dos
-      // minutos para todo el mundo. Antes cada letra del buscador de la portada
-      // era una consulta a la base. Se lee con la llave de servicio, sin cookies,
-      // porque lo cacheado no puede depender de quién pregunta.
-      const data = await categoriasVisiblesCacheadas();
-      for (const row of data ?? []) {
-        const id = String(row.id ?? "");
-        const label = String(row.name ?? "").trim();
-        if (!id || !label) continue;
-        dbCategoryLabels.set(id, { label, labelEn: typeof row.name_en === "string" ? row.name_en : undefined });
-      }
+      // The snapshot kept in Cloudflare: typing never reads the database, and a rename shows at once.
+      const { getApprovedCatalog } = await import("@/lib/data/approved-catalog-cache");
+      for (const row of (await getApprovedCatalog()).categories) dbCategoryLabels.set(row.id, { label: row.label, labelEn: row.labelEn });
     } catch (err) {
       console.error("[GET /api/search/suggestions] categories lookup failed:", err);
     }
@@ -90,11 +68,11 @@ export async function GET(req: NextRequest) {
     .slice(0, 6)
     .map((c) => ({ type: "category", id: c.id, label: categoryLabel(c.id) }));
 
-  // 1b. Matching admin-managed categories read LIVE from the DB, so newly approved
+  // 1b. Matching admin-managed categories of that catalogue, so newly approved
   //     services and label overrides appear here just like in the other searches.
   const customCats: SearchSuggestion[] = [];
   const customIds: string[] = [];
-  if (supabase) {
+  if (SUPABASE_CONFIGURED) {
     try {
       const seen = new Set(staticCats.map((c) => (c.type === "category" ? c.id : "")));
       const scoredCustoms: Array<{ id: string; label: string; score: number }> = [];
@@ -130,17 +108,3 @@ export async function GET(req: NextRequest) {
     suggestions: categorySuggestions.slice(0, 8),
   });
 }
-
-const categoriasVisiblesCacheadas = cleanCache(
-  async () => {
-    const { createAdminClient } = await import("@/lib/supabase/admin");
-    const { data, error } = await createAdminClient()
-      .from("categories")
-      .select("id, name, name_en, is_hidden")
-      .eq("is_hidden", false);
-    if (error) throw error; // an empty list is never kept for two minutes
-    return (data ?? []) as Array<{ id: string; name: string | null; name_en: string | null }>;
-  },
-  ["search-suggestions-categorias-visibles"],
-  { revalidate: 120 },
-);

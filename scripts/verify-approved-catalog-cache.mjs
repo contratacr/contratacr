@@ -19,10 +19,11 @@ function setup({ r2 = true } = {}) {
       if (onlyIf.etagDoesNotMatch === '*' && stored) return null;
       stored = { key, value, etag: ++etag }; return { etag };
     },
+    async delete() { stored = null; },
   };
   let nodeCache = null;
   const memo = fn => async (...args) => {
-    if (!nodeCache || nodeCache.expires <= time) nodeCache = { value: await fn(...args), expires: time + 20000 };
+    if (!nodeCache || nodeCache.expires <= time) nodeCache = { value: await fn(...args), expires: time + 900000 };
     return nodeCache.value;
   };
   const load = () => {
@@ -47,7 +48,7 @@ function setup({ r2 = true } = {}) {
     });
     return exports;
   };
-  return { load, bucket, advance: () => { time += 20001; }, setBuild(fn) { build = fn; }, builds: () => builds, snapshot: () => stored && JSON.parse(stored.value) };
+  return { load, bucket, step: ms => { time += ms; }, advance: () => { time += 900001; }, setBuild(fn) { build = fn; }, builds: () => builds, snapshot: () => stored && JSON.parse(stored.value) };
 }
 test('separate Worker instances reuse the same R2 snapshot without database reads', async () => {
   const s = setup(); await s.load().getApprovedCatalog(); await s.load().getApprovedCatalog();
@@ -79,6 +80,16 @@ test('failed database reads never poison the shared snapshot', async () => {
   s.setBuild(async () => { throw new Error('database unavailable'); });
   await assert.rejects(api.getApprovedCatalog(), /database unavailable/);
   assert.equal(s.snapshot().catalog.categories[0].label, 'Original');
+});
+test('an ordinary visit within the period never reads the database', async () => {
+  const s = setup(); await s.load().getApprovedCatalog(); s.step(14 * 60_000); await s.load().getApprovedCatalog();
+  assert.equal(s.builds(), 1);
+});
+test('an edit whose publication failed is still seen by the next visit', async () => {
+  const s = setup(); await s.load().getApprovedCatalog();
+  s.setBuild(async () => { throw new Error('slow'); }); await s.load().refreshApprovedCatalog();
+  s.setBuild(async () => catalog('Edited'));
+  assert.equal((await s.load().getApprovedCatalog()).categories[0].label, 'Edited');
 });
 test('R2 failure falls back to the database', async () => {
   const s = setup(); s.bucket.get = async () => { throw new Error('R2 down'); };
