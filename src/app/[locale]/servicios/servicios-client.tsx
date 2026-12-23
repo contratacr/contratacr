@@ -164,6 +164,12 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   const enlace = (id: string) => itemByKey.get(id)?.href ?? rutaDeBusqueda({ categoria: id });
   const icono = (id: string) => itemByKey.get(id)?.icon ?? categoryIcon(id);
   const tieneServicios = (ids: readonly string[]) => !dirOn || ids.some((id) => itemByKey.get(id)?.services?.length);
+  // Owner 2026-12-22 («por qué restaurantes se repite»): the row of the whole section, named like its group (Restaurantes,
+  // Supermercados), is not listed inside the group: «Ver todo» opens it. A typed search still finds it.
+  const filaDelGrupo = (group: { label: string; ids: readonly string[] }) => dirOn ? group.ids.find((id) => normalizeText(etiqueta(id)) === normalizeText(group.label)) : undefined;
+  const filasDe = (group: { label: string; ids: readonly string[] }) => { const propia = filaDelGrupo(group); return propia ? group.ids.filter((id) => id !== propia) : group.ids; };
+  const hayVerTodo = (group: { label: string; ids: readonly string[] }) => !!filaDelGrupo(group) || tieneServicios(group.ids);
+  const verTodo = (group: { key: string; label: string; ids: readonly string[] }) => { const propia = filaDelGrupo(group); return propia ? enlace(propia) : `/profesionales?grupo=${group.key}`; };
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
@@ -352,7 +358,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         <section data-services-mobile="" className="mx-auto min-h-[100dvh] w-full bg-[#f4f7fa] pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
           <header ref={cabeceraRef} className={cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
             {mobileGroup ? (
-              <div className={cn(CABECERA_FILA_CENTRADA, tieneServicios(mobileGroup.ids) && "pr-[88px]")}>
+              <div className={cn(CABECERA_FILA_CENTRADA, hayVerTodo(mobileGroup) && "pr-[88px]")}>
                 <button
                   type="button"
                   onClick={volverDelGrupo}
@@ -366,13 +372,13 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 <h1
                   data-group-title
                   className={cn(CABECERA_TITULO, "whitespace-nowrap text-center")}
-                  style={{ fontSize: `min(19px, calc((100vw - ${tieneServicios(mobileGroup.ids) ? 148 : 116}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
+                  style={{ fontSize: `min(19px, calc((100vw - ${hayVerTodo(mobileGroup) ? 148 : 116}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
                 >{mobileGroup.label}</h1>
                 {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
                     the group name. Only for a group with trades: a heading made only of places has no professional search. */}
-                {tieneServicios(mobileGroup.ids) && (
+                {hayVerTodo(mobileGroup) && (
                   <Link
-                    href={`/profesionales?grupo=${mobileGroup.key}`}
+                    href={verTodo(mobileGroup)}
                     data-group-see-all=""
                     aria-label={en ? `See all of ${mobileGroup.label}` : `Ver todo en ${mobileGroup.label}`}
                     className="absolute right-3 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-xl px-2 text-[15px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
@@ -471,7 +477,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
               <PanelEmptyState plano tamano="compacto" icon={mobileGroup.Icon} title={tp("emptyHeading")} className="mx-4 mt-3 min-h-[9rem] rounded border border-[#d7e1ea] bg-white" />
             ) : (
             <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              {mobileGroup.visibleIds.map((id) => {
+              {(matchedIds ? mobileGroup.visibleIds : filasDe(mobileGroup)).map((id) => {
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
                 <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
@@ -629,7 +635,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
-                                {(!dirOn || group.ids.length > 0) && tp("optionsCount", { count: group.ids.length })}
+                                {(!dirOn || group.ids.length > 0) && tp("optionsCount", { count: filasDe(group).length })}
                               </span>
                             </span>
                             <ChevronRight className={`h-4 w-4 shrink-0 ${active ? "text-[#009FD9]" : "text-[#cbd5e1]"}`} />
@@ -648,13 +654,13 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                           {activeGroup.label}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
-                          {(!dirOn || activeGroup.ids.length > 0) && tp("optionsCount", { count: activeGroup.ids.length })}
+                          {(!dirOn || activeGroup.ids.length > 0) && tp("optionsCount", { count: filasDe(activeGroup).length })}
                         </p>
                       </div>
                       {/* «Ver todo», as on the phone group bar (parity audit 2026-12-11): only for a group with trades. */}
-                      {tieneServicios(activeGroup.ids) && (
+                      {hayVerTodo(activeGroup) && (
                         <Link
-                          href={`/profesionales?grupo=${activeGroup.key}`}
+                          href={verTodo(activeGroup)}
                           data-group-see-all-desktop=""
                           aria-label={en ? `See all of ${activeGroup.label}` : `Ver todo en ${activeGroup.label}`}
                           className="inline-flex min-h-9 shrink-0 items-center rounded-xl px-3 text-[14px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
@@ -667,7 +673,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                     {activeGroup.ids.length > 0 ? (
                       // The tree reads down each column (a category, then the ones inside it); production keeps its grid.
                       <div className={dirOn ? "columns-2 gap-3" : "grid grid-cols-1 gap-1.5 sm:grid-cols-2"}>
-                        {activeGroup.ids.map((id) => {
+                        {filasDe(activeGroup).map((id) => {
                           const IconoFila = dirOn ? icono(id) : null;
                           return (
                           <Link

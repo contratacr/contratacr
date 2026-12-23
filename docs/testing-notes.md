@@ -3560,3 +3560,7 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] La foto crece despacio mientras se ve; al cambiar no da saltos. Con «reducir movimiento» se queda quieta.
 - [ ] Al bajar la página la foto sube un poco más rápido que su marco y nunca se ve un borde vacío.
 - [ ] Construcción, en computadora: se ven el casco, las manos y las herramientas.
+
+### Categorías sin repetidos y tarjetas al pasar el ratón (2026-12-22)
+- [ ] Categorías: «Restaurantes» y «Supermercados» no se repiten dentro de su grupo; «Ver todo» abre la lista completa de esa sección. Al escribir «restaurantes» en el buscador sí aparece.
+- [ ] Computadora: al pasar el ratón por una tarjeta de resultados el borde se pone celeste, sin cuadro gris en las esquinas.

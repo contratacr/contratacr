@@ -3043,22 +3043,12 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   .ccr-toque-tarjeta:active { transition-duration: 150ms, 120ms; }
   .ccr-toque-tarjeta:active:not(:has(button:active, [role="button"]:active, [data-result-square-photo]:active, [role="dialog"])) { scale: 0.985; }
 }
-/* Al pasar el ratón solo la sombra, sin levantar: un `translate` haría de la tarjeta el marco de
-   la hoja «Guardar en una lista» (position: fixed, vive dentro de la tarjeta) y la descolocaría.
-   La sombra alzada es una capa `::after` (la tarjeta ya es `relative`) que solo cambia de opacidad: nunca se anima
-   box-shadow. Solo dibuja la sombra exterior, así que no tapa nada de adentro. */
+/* Al pasar el ratón (dueño 2026-12-22): borde celeste y un fondo apenas teñido. Sin sombra: `content-visibility` de
+   .ccr-search-card-slot recorta lo que sale de la tarjeta y la sombra quedaba cortada, como un cuadro gris en las esquinas.
+   Sin levantar: un `translate` descolocaría la hoja «Guardar en una lista» (position: fixed, vive dentro). */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .ccr-toque-tarjeta::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: var(--ccr-sombra-alzada);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms var(--ease-ccr);
-  }
-  .ccr-toque-tarjeta:hover::after { opacity: 1; }
+  .ccr-toque-tarjeta { transition-property: border-color, background-color, scale; transition-duration: 200ms; }
+  .ccr-toque-tarjeta:hover { border-color: #8fcfec; background-color: #f8fcff; }
 }
 
 /* Aparecer al bajar, SOLO debajo de la primera pantalla y solo donde el navegador lo sabe
@@ -3087,7 +3077,6 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 @media (prefers-reduced-motion: reduce) {
   /* Quieto, pero el color de hover/activo sigue cambiando (respuesta de estado) y la sombra aparece sin fundido. */
   .ccr-toque, .ccr-toque-tarjeta { transition-property: color, background-color, border-color; scale: none !important; translate: none !important; }
-  .ccr-toque-tarjeta::after { transition: none !important; }
   .ccr-revelar { animation: none !important; }
   img[data-ccr-fundido] { transition: none !important; }
 }
