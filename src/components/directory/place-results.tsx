@@ -79,7 +79,7 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
  // A failed read is not «Sin resultados».
  if(rows.length===0&&results.failed)return <div data-place-empty><LoadFailed what="businesses"/></div>;
  if(rows.length===0)return <div data-place-empty className="px-1 py-5">
-  <p className="text-[16px] font-extrabold text-[#162543]">{t('Sin resultados para: ','No results for: ')}{query}</p>
+  <p className="text-[16px] font-extrabold text-[#162543]">{query.trim()?`${t('Sin resultados para: ','No results for: ')}${query.trim()}`:t('Sin resultados','No results')}</p>
   {nearText&&<p className="mt-0.5 text-[14px] font-semibold text-[#6b7280]">{t('Cerca de: ','Near: ')}{nearText}</p>}
   <p className="mt-2 text-[14px] leading-snug text-[#475569]">{results.failed?t('La búsqueda no está disponible en este momento. Intente de nuevo en unos minutos.','Search is not available right now. Please try again in a few minutes.'):t('Pruebe con otras palabras o mueva el mapa y repita la búsqueda aquí.','Try other words or move the map and search here again.')}</p>
   <div className="-mx-5 mt-5 border-y border-[#dbe4ec]"><AddListingCard kind="business" locale={locale}/></div>

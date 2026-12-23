@@ -9,6 +9,8 @@ import { useSiteFeatures } from "@/components/site-features";
 import { guardarBusquedaReciente, leerBusquedasRecientesConFecha, olvidarBusquedaReciente, readRecentVisits, type RecentVisit } from "@/lib/recent-visits";
 import { getCategoryLabel, searchCategories } from "@/lib/data/categories";
 import { suggestDirectorySections } from "@/lib/search/directory-search";
+import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { resolveLocation } from "@/lib/data/location-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 
 const RestaurantIcon = sectionIcon("restaurantes");
@@ -81,7 +83,11 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
     const params = new URLSearchParams({ q: value });
     if (place.trim()) params.set("ubicacion", place.trim());
     if (mod) params.set("mod", mod);
-    router.push(withBar(`/buscar?${params.toString()}`));
+    // «pizza», «farmacia»: the businesses, like the home and the navbar. A place we do not recognise stays in the text search.
+    const donde = place.trim() ? resolveLocation(place) : null;
+    const lugares = mod || (place.trim() && !donde) ? null : exactPlaceHref(value, directorySections,
+      !donde ? {} : donde.type === "province" ? { provinceId: donde.id } : { provinceId: donde.provinceId, cantonId: donde.id });
+    router.push(withBar(lugares ?? `/buscar?${params.toString()}`));
     onClose();
   };
 

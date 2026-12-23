@@ -144,6 +144,9 @@ test("a cold autocomplete API loads approved aliases before answering", async ()
       if (name === "next/cache") return { unstable_cache: fn => fn };
       if (name === "@/lib/data/server-category-catalog") return { ensureServerCategoryCatalog: async () => api.setCustomCategories(approved) };
       if (name === "@/lib/data/categories") return api;
+      // Only the section names are read here (no directory in this test).
+      if (name === "@/lib/search/directory-search") return { DIRECTORY_SECTION_LABELS: {} };
+      if (name === "@/lib/search/suggestion-dedupe") return loadModule("lib/search/suggestion-dedupe");
       throw new Error(`Unexpected dependency: ${name}`);
     },
   });

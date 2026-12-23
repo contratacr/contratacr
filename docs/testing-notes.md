@@ -3892,3 +3892,9 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] App del iPhone: en Guías, "Crear cuenta", "Dejar una reseña", los filtros de negocios y cualquier ventana que ocupa toda la pantalla, la flecha y el título quedan debajo de la hora. Prueba: `tests/e2e/ventanas-bajo-la-hora.spec.ts`.
 - [ ] Guías: 27 temas con una línea cada uno; al tocar uno salen sus pasos y su botón lleva a esa pantalla. El buscador encuentra sin tildes y por lo que dicen los pasos (por ejemplo "cotizacion"). Ya no hay capturas viejas.
 - [ ] App: al abrirla, el logo de carga no salta ni cambia: mismo gorro (en temporada), mismo tamaño y mismo lugar que la imagen con la que abre. Al pasar a una página que se carga completa con la app ya abierta, no vuelve a salir el logo. Prueba: `tests/e2e/native-link-launch.spec.ts`.
+
+## Búsqueda: negocios, comida y volver a la lista (2026-12-23)
+- [ ] Computadora y teléfono: en Profesionales (también con "electricista" y en Electricidad) baje más de 25 tarjetas, abra un perfil y vuelva: salen las mismas tarjetas, a la misma altura y ya dibujadas, nunca cuadros vacíos. Prueba: `tests/e2e/busqueda-negocios-y-regreso.spec.ts`.
+- [ ] Portada y barra de arriba: escriba "pizza", "hamburguesa", "sushi", "pollo", "zapatos", "ropa" o "café" y presione Enter: se abren los negocios de eso, y mientras escribe la primera sugerencia es ese tipo de negocio. "Plomero", "zapatero", "chef" y "clases de cocina" siguen abriendo su servicio. Pruebas: la misma y `tests/e2e/negocio-antes-que-servicio-unit.spec.ts`.
+- [ ] Un servicio sin profesionales pero con negocios (por ejemplo Spa): los negocios salen de primero y ya no dice "Aún no hay profesionales". Si no hay nada, el mensaje sigue saliendo.
+- [ ] Una lista de negocios vacía sin texto escrito dice "Sin resultados", no "Sin resultados para:" sin nada después.
