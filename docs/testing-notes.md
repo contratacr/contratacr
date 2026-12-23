@@ -3987,3 +3987,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Si se acaba el tope diario del modelo a mitad de un currículum, lo dicho sigue anotado y se termina con preguntas de una en una.
 - [ ] Currículum y Carta: solo la primera vez de la sesión se ve la carga; al volver a entrar la lista sale de una vez y no cambia de alto.
 - [ ] Abrir una página justo cuando se publica una versión: si falta un archivo, la página se vuelve a cargar sola una vez (antes el ingreso quedaba bloqueado).
+- [ ] Cotizaciones: si la base falla un instante, el aviso pide intentar de nuevo; ya no dice que solo los profesionales envían cotizaciones.

@@ -20,7 +20,8 @@ const fallo = (status: number, error: string) => Response.json({ error }, { stat
 export async function POST(req: Request) {
   const user = await safeGetUser(await createClient());
   if (!user) return fallo(401, "sesion");
-  const { data: pro } = await createAdminClient().from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+  const { data: pro, error } = await createAdminClient().from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+  if (error) return fallo(503, "sin-datos");
   if (!pro) return fallo(403, "sesion");
 
   let crudo: unknown;

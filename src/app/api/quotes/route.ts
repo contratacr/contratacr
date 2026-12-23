@@ -47,7 +47,11 @@ async function whoAmI() {
   const user = await safeGetUser(supabase);
   if (!user) return null;
   const admin = createAdminClient();
-  const { data: pro } = await admin.from("professionals").select("id, slug, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
+  // A failed read is not "this person is not a professional": it told a professional that only professionals send quotes.
+  const leer = () => admin.from("professionals").select("id, slug, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
+  let { data: pro, error } = await leer();
+  if (error) ({ data: pro, error } = await leer());
+  if (error) { console.error("[quotes] professional lookup failed", error.message); return "sin-datos" as const; }
   const proName = (pro?.profiles as { full_name?: string | null } | null)?.full_name ?? null;
   // La foto o logo del profesional va en el PDF de la cotización (14-dic-2026).
   const proPhoto = (pro?.profiles as { avatar_url?: string | null } | null)?.avatar_url ?? null;
@@ -59,6 +63,7 @@ async function whoAmI() {
 export async function GET(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
+  if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
   const url = new URL(req.url);
   const projectId = url.searchParams.get("projectId");
   // Con el nombre de quien cotiza: el cliente lo ve en "De X" y el profesional
@@ -127,6 +132,7 @@ function rangoDeMonto(total: number): string {
 export async function POST(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
+  if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
   if (!me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo los profesionales envían cotizaciones.", en: "Only professionals send quotes." }) }, { status: 403 });
   const limited = await enforceRateLimit(req, `quotes-${me.user.id}`, 40, 3_600_000);
   if (limited) return limited;
@@ -263,6 +269,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   const me = await whoAmI();
   if (!me) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión.", en: "Sign in." }) }, { status: 401 });
+  if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
   const body = await req.json().catch(() => ({})) as { id?: string; action?: string; projectId?: string; clientActionId?:string; expectedUpdatedAt?:string };
   const id = String(body.id ?? ""); const action = String(body.action ?? "");
   if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: "Acción no válida." }, { status: 400 });
