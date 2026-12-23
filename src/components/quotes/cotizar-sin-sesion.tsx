@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "@/i18n/navigation";
+import { cerrarPaginaDeFormulario } from "@/lib/volver-por-historial";
 import { QuoteEditorModal } from "@/components/quotes/quote-editor-modal";
 
 /** El editor de cotización para quien aún no tiene cuenta (ver /cotizar). */
@@ -11,7 +12,7 @@ export function CotizarSinSesion({ volverA }: { volverA: string }) {
       <QuoteEditorModal
         open
         sinSesion
-        onClose={() => router.push(volverA)}
+        onClose={() => cerrarPaginaDeFormulario(() => router.replace(volverA))}
         onSent={() => {}}
       />
     </div>

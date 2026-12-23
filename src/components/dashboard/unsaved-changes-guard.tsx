@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
 import { CAPA_CONFIRMACION } from "@/lib/capas";
 
 declare global {
@@ -141,10 +142,12 @@ export function UnsavedChangesGuard({
     // entrada centinela encima de la actual: el primer «atrás» la consume y
     // dispara el diálogo; si la persona decide salir, se retrocede de verdad
     // (dos entradas: el centinela repuesto y la pantalla).
+    // Una ventana abierta con su propia entrada (cerrar-con-atras.ts) ya atiende «atrás» y pregunta por su cuenta.
+    const conCapa = hayCapaAbierta();
     const centinela = { ...(window.history.state ?? {}), ccrUnsavedGuard: true };
-    if (!window.history.state?.ccrUnsavedGuard) window.history.pushState(centinela, "", window.location.href);
+    if (!conCapa && !window.history.state?.ccrUnsavedGuard) window.history.pushState(centinela, "", window.location.href);
     function onPopState() {
-      if (bypass.current || navigationBypassActive()) return;
+      if (conCapa || bypass.current || navigationBypassActive()) return;
       window.history.pushState(centinela, "", window.location.href);
       pendingAnchor.current = null;
       pendingAction.current = () => window.history.go(-2);

@@ -1,17 +1,16 @@
 "use client";
 
 import { withBar } from "@/components/layout/tap-feedback";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, FileText } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { RequestPhotosField } from "@/components/projects/guided-request-fields";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
-import { crearControlDePasos, type ControlDePasos } from "@/lib/pasos-historial";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
@@ -91,8 +90,6 @@ let pedidoTomado = false;
  */
 type EnCurso = { categoryId: string; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
 const enCurso = new Map<string, EnCurso>();
-/** La entrada del historial que queda debajo del primer paso: al llegar a ella la ventana se cierra. */
-const CERRADO = -1;
 
 export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
@@ -112,7 +109,6 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const [abierto, setAbierto] = useState(false);
-  useCerrarConAtras(abierto, () => setAbierto(false));
   useEffect(() => {
     if (isOwn) return;
     const abrir = () => {
@@ -157,7 +153,7 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   );
 }
 
-function Formulario({ onClose: cerrar, professionalId, professionalName, saludo, categoryId: categoriaDelPerfil, categoryName: nombreInicial, services: serviciosDelPerfil = [] }: {
+function Formulario({ onClose, professionalId, professionalName, saludo, categoryId: categoriaDelPerfil, categoryName: nombreInicial, services: serviciosDelPerfil = [] }: {
   onClose: () => void;
   professionalId: string;
   professionalName: string;
@@ -202,42 +198,12 @@ function Formulario({ onClose: cerrar, professionalId, professionalName, saludo,
   const esFinal = paso === total - 1;
   const respondido = esServicio ? !!categoryId : pregunta ? !!respuestas[pregunta.id] : true;
 
-  // «Atrás» paso a paso, como en «Publicar solicitud» (pasos-historial.ts). Aquí la ventana se abre sobre el perfil o la
-  // lista, así que el primer paso también es una entrada: «atrás» desde él cierra la ventana y no sale de la página.
-  const control = useRef<ControlDePasos | null>(null);
-  const recogiendo = useRef(false);
-  const alCerrar = useRef(cerrar);
-  useEffect(() => { alCerrar.current = cerrar; });
-  useEffect(() => {
-    let c: ControlDePasos | null = null;
-    const abrir = window.setTimeout(() => {
-      c = crearControlDePasos(window.history, Math.random().toString(36).slice(2), CERRADO, () => window.location.href);
-      for (let n = 0; n <= paso; n += 1) c.ir(n);
-      control.current = c;
-    }, 0);
-    const alRecorrer = () => {
-      if (!c || recogiendo.current) return;
-      const n = c.alRecorrerHistorial();
-      setError(null);
-      if (n === null || n === CERRADO) alCerrar.current(); else setPaso(n);
-    };
-    window.addEventListener("popstate", alRecorrer);
-    return () => { window.clearTimeout(abrir); window.removeEventListener("popstate", alRecorrer); control.current = null; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
-  }, []);
-  /** Recoge las entradas de los pasos con un solo salto y luego ejecuta `despues`. */
-  const recoger = useCallback((despues: () => void) => {
-    const c = control.current;
-    if (recogiendo.current) return;
-    if (!c || c.indice === 0) { despues(); return; }
-    recogiendo.current = true;
-    let hecho = false;
-    const fin = () => { if (hecho) return; hecho = true; window.removeEventListener("popstate", fin); recogiendo.current = false; despues(); };
-    window.addEventListener("popstate", fin);
-    window.setTimeout(fin, 400);
-    c.colapsar();
-  }, []);
-  const onClose = useCallback(() => recoger(cerrar), [recoger, cerrar]);
+  // «Atrás» (del navegador, del gesto o del formulario) sube un paso y desde el primero cierra la ventana: cada paso es una
+  // entrada del historial (use-cerrar-con-atras.ts). La equis, Escape y tocar fuera cierran todo de una vez.
+  const soltar = usePasosConAtras({
+    camino: caminoDePasos(paso),
+    alVolver: (n) => { setError(null); if (n === null) onClose(); else setPaso(n); },
+  });
   const enviado = useRef(false);
   const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); };
   useEffect(() => {
@@ -246,15 +212,11 @@ function Formulario({ onClose: cerrar, professionalId, professionalName, saludo,
   }, [professionalId, categoryId, paso, respuestas, fotos, extra]);
 
   const avanzar = () => {
-    if (recogiendo.current) return;
-    const destino = Math.min(paso + 1, total - 1);
     setError(null);
-    control.current?.ir(destino);
-    setPaso(destino);
+    setPaso(Math.min(paso + 1, total - 1));
   };
   const atras = () => {
     setError(null);
-    if (control.current?.atras(paso - 1) === "historial") return; // el paso cambia en popstate
     setPaso(paso - 1);
   };
   // Tapping an option is the answer: a short pause to see it marked, then the next screen. Only from the step that was
@@ -296,7 +258,7 @@ function Formulario({ onClose: cerrar, professionalId, professionalName, saludo,
         if (!res.ok) { setError(data.error || t.error); return; }
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
         olvidar();
-        recoger(() => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`)));
+        soltar(() => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`)));
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.

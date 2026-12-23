@@ -38,6 +38,7 @@ import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
 import { cn } from "@/lib/utils";
 import { OtpVerification } from "@/components/auth/otp-verification";
 import { useAuth } from "@/hooks/use-auth";
+import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { Modal } from "@/components/ui/modal";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
@@ -69,6 +70,9 @@ import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/bu
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
+
+/** The e-mail code screen in the history: on top of the first step, not one of the numbered ones. */
+const PASO_CODIGO = 9;
 
 // Category data lives in src/lib/data/categories.ts (single source of truth).
 // The service catalog picker shares the same taxonomy and grouped UI used in
@@ -753,6 +757,20 @@ export default function RegisterProfessionalPage() {
     });
   }, [currentUser, borradorListo, step, redirecting, noCrId, identityMismatch, businessName, publicBusinessNameOnly, claimPlace, watchedPrimaryCategory, extraCategories, whatsappValue, aceptaLlamadas, workplaces, aDomicilio, videoCoverageCountry, tarifaEscrita, unidadEscrita, unidadTocada]);
 
+  // «Atrás» del navegador y del gesto hacen lo mismo que la flecha: un paso, y desde el primero salen de la página. La
+  // pantalla del código va encima del primer paso y, dejada atrás, no vuelve con «adelante».
+  function irAlPaso(n: number) {
+    setOtpEmail(null);
+    if (n === 0 && !currentUser) { form1.setValue("password", ""); form1.setValue("confirmPassword", ""); }
+    setStep(n);
+  }
+  usePasosConAtras({
+    camino: otpEmail ? [0, PASO_CODIGO] : caminoDePasos(Math.max(step, 0)),
+    activo: step >= 0 && !redirecting,
+    pagina: true,
+    alVolver: (n) => { if (n !== null) irAlPaso(n); },
+  });
+
   const [noProfile, setNoProfile] = useState(false);
   // Registro guard — a user who is ALREADY a professional must never land on the
   // registration/convert flow; bounce them to their professional panel. A client
@@ -1266,7 +1284,7 @@ export default function RegisterProfessionalPage() {
   return (
     <div className="ccr-account-page min-h-dvh flex flex-col bg-white">
       {/* 15-nov-2026: «Atrás» en el paso 0 va al inicio, no al panel: el panel manda una cuenta que puede ofrecer pero aún no tiene fila de profesional de vuelta a /registro/profesional, y se formaba un bucle. */}
-      {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => { form1.setValue("password", ""); form1.setValue("confirmPassword", ""); setStep(step - 1); } : undefined} />}
+      {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => irAlPaso(step - 1) : undefined} />}
       {/* Con sesión la tarjeta se pega arriba, debajo del título: `ccr-centrado-seguro`
           la centra a lo alto de la pantalla y en un paso corto eso dejaba un
           hueco enorme entre la cabecera y el formulario. Sin sesión sigue
@@ -1648,10 +1666,7 @@ export default function RegisterProfessionalPage() {
                     size="lg"
                     type="button"
                     className="hidden lg:inline-flex"
-                    onClick={() => {
-                      if (!currentUser) { form1.setValue("password", ""); form1.setValue("confirmPassword", ""); }
-                      setStep(0);
-                    }}
+                    onClick={() => irAlPaso(0)}
                   >
                     <ArrowLeft className="h-4 w-4" /> {t("back")}
                   </Button>

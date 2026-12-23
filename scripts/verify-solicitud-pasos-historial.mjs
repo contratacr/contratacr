@@ -1,40 +1,47 @@
-// Simula el historial del navegador para probar que «atrás» sube UN paso de «Publicar solicitud», conserva lo escrito
-// (el estado no vive en el historial) y que al cerrar no quedan entradas de pasos que hagan saltar dos pantallas.
+// Simula el historial del navegador (go() asíncrono, como el real) para probar src/lib/cerrar-con-atras.ts: «atrás» sube UN
+// paso, cerrar recoge todas las entradas, y ni «Editar» desde la revisión ni una recarga dejan entradas sin dueño.
 import fs from 'node:fs';import ts from 'typescript';import assert from 'node:assert/strict';
-const src=fs.readFileSync(new URL('../src/lib/pasos-historial.ts',import.meta.url),'utf8');
-const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
-const mod={exports:{}};new Function('exports','module',js)(mod.exports,mod);
-const {crearControlDePasos}=mod.exports;
-let stack,index;
-const hist={get state(){return stack[index].state;},
- pushState(s,_,u){stack.length=index+1;stack.push({state:s,url:u});index++;},
- replaceState(s,_,u){stack[index]={state:s,url:u??stack[index].url};},
- go(n){index=Math.max(0,Math.min(stack.length-1,index+n));}};
-const url=()=>stack[index].url;
-function abrir(){ // pantalla anterior + panel con estado de Next
- stack=[{state:{__NA:true,t:'prev'},url:'/prev'},{state:{__NA:true,t:'panel'},url:'/panel?tab=sent_projects'}];index=1;
- return crearControlDePasos(hist,'A',0,url);
+const js=(f)=>ts.transpileModule(fs.readFileSync(new URL('../src/lib/'+f,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText;
+const espera=(ms=5)=>new Promise(r=>setTimeout(r,ms));
+/** Un documento nuevo sobre una pila de entradas (la misma pila: una recarga). */
+function documento(stack,index){
+ const oyentes=[];const nav={stack,index};
+ const location={get href(){return 'https://x'+stack[nav.index].url;},get pathname(){return new URL(this.href).pathname;}};
+ const window={location,sessionStorage:{},setTimeout,clearTimeout,addEventListener:(t,f)=>{if(t==='popstate')oyentes.push(f);}};
+ const escribir=(tipo,s,u)=>{const url=u==null?stack[nav.index].url:new URL(u,location.href).href.slice(9);const m=mod.marcarEntrada(tipo,s,url===stack[nav.index].url,url);
+  if(tipo==='push'){stack.length=nav.index+1;stack.push({state:m,url});nav.index++;}else stack[nav.index]={state:m,url};};
+ window.history={get state(){return stack[nav.index].state;},pushState:(s,_,u)=>escribir('push',s,u),replaceState:(s,_,u)=>escribir('replace',s,u),
+  go(n){setTimeout(()=>{const a=nav.index+n;if(a<0||a>=stack.length||n===0)return;nav.index=a;let alto=false;const e={state:stack[a].state,cancelBubble:false,stopImmediatePropagation(){alto=true;this.cancelBubble=true;}};for(const f of oyentes){f(e);if(alto)break;}},1);}};
+ const cargar=(f,req)=>{const m={exports:{}};new Function('exports','module','require','window','sessionStorage','performance',js(f))(m.exports,m,req,window,{getItem:()=>null,setItem(){},removeItem(){}},{getEntriesByType:()=>[]});return m.exports;};
+ const primero=cargar('popstate-first.ts');const mod=cargar('cerrar-con-atras.ts',()=>primero);
+ return {...mod,history:window.history,nav,ir:async n=>{window.history.go(n);await espera(12);}};
 }
-// la entrada del panel conserva lo de Next y se etiqueta
-let c=abrir();assert.equal(stack[1].state.__NA,true);assert.equal(stack.length,2);
-// 0 -> 1 -> 2: dos entradas, misma dirección
-c.ir(1);c.ir(2);assert.equal(stack.length,4);assert.equal(url(),'/panel?tab=sent_projects');assert.equal(c.indice,2);
-// atrás desde el paso 2 -> paso 1 (por historial), sigue en el panel
-assert.equal(c.atras(1),'historial');assert.equal(c.alRecorrerHistorial(),1);assert.equal(index,2);assert.equal(url(),'/panel?tab=sent_projects');
-// gesto del sistema (otro atrás) -> paso 0; otro más -> sale a la pantalla anterior
-hist.go(-1);assert.equal(c.alRecorrerHistorial(),0);hist.go(-1);assert.equal(c.alRecorrerHistorial(),null);assert.equal(url(),'/prev');
-// adelante del navegador repone el paso
-hist.go(1);assert.equal(c.alRecorrerHistorial(),0);hist.go(1);assert.equal(c.alRecorrerHistorial(),1);
-// «Editar» desde el resumen salta a un paso anterior: se abre como entrada; atrás vuelve al resumen
-c=abrir();c.ir(1);c.ir(2);c.ir(3);c.ir(1);assert.equal(c.atras(0),'abierto');
-c=abrir();c.ir(1);c.ir(2);c.ir(3);c.ir(1);hist.go(-1);assert.equal(c.alRecorrerHistorial(),3);
-// cerrar: se recogen las entradas y el siguiente atrás va a la pantalla anterior, no a un paso
-c=abrir();c.ir(1);c.ir(2);assert.equal(c.colapsar(),2);assert.equal(url(),'/panel?tab=sent_projects');hist.go(-1);assert.equal(url(),'/prev');
-// sin pasos abiertos no hay nada que recoger
-c=abrir();assert.equal(c.colapsar(),0);assert.equal(index,1);
-// borrador restaurado en la revisión: la entrada lo recuerda y atrás sale (no hay paso anterior en el historial) sin duplicar entradas
-c=abrir();c.reemplazar(99);assert.equal(stack.length,2);assert.equal(c.atras(98),'abierto');assert.equal(stack.length,3);
-// marcas de otros guardianes no se copian; entradas de otro formulario se ignoran
-stack=[{state:{ccrUnsavedGuard:true,__NA:true},url:'/x'}];index=0;c=crearControlDePasos(hist,'B',0,url);c.ir(1);assert.equal(stack[1].state.ccrUnsavedGuard,undefined);assert.equal(stack[1].state.__NA,true);
-const otro=crearControlDePasos(hist,'C',0,url);hist.go(-1);assert.equal(c.alRecorrerHistorial(),0);assert.equal(otro.alRecorrerHistorial(),null);
+const pila=()=>[{state:{__NA:true},url:'/prev'},{state:{__NA:true,ccrPasoInterno:'t'},url:'/lista'}];
+/** Un formulario como los de la app: su paso y su camino. */
+function form(d,camino,pagina=false){const f={camino,cerrado:false};f.capa=d.abrirCapa({camino,pagina,alVolver:p=>{if(p===null){f.cerrado=true;f.capa.cerrar();}else{f.camino=f.camino.slice(0,f.camino.indexOf(p)+1);f.capa.poner(f.camino);}}});
+ f.a=async c=>{f.camino=c;f.capa.poner(c);await espera(12);};return f;}
+let s=pila(),d=documento(s,1),f=form(d,[0]);await espera();
+assert.equal(s.length,3);assert.equal(s[2].state.ccrPasoInterno,undefined);assert.equal(s[2].state.__NA,true);
+await f.a([0,1]);await f.a([0,1,2]);assert.equal(d.nav.index,4);
+// la flecha del formulario y el atrás del navegador: una entrada cada uno
+await f.a([0,1]);assert.equal(d.nav.index,3);await d.ir(-1);assert.deepEqual(f.camino,[0]);
+// desde el primer paso se cierra; adelante no lo reabre
+await d.ir(-1);assert.equal(f.cerrado,true);assert.equal(d.nav.index,1);await d.ir(1);assert.equal(d.nav.index,1);
+// cerrar desde el paso 4: un salto, y el siguiente atrás sale
+f=form(d,[0,1,2,3]);await espera();assert.equal(d.nav.index,5);f.capa.cerrar();let hecho=false;d.trasHistorial(()=>{hecho=true;});assert.equal(hecho,false);await espera(12);assert.equal(hecho,true);assert.equal(d.nav.index,1);
+// «Editar» desde la revisión: atrás vuelve a ella y adelante no regresa al paso editado
+f=form(d,[0,1,2,3]);await espera();await f.a([0,1,2,3,1]);await d.ir(-1);assert.deepEqual(f.camino,[0,1,2,3]);const enRevision=d.nav.index;await d.ir(1);assert.equal(d.nav.index,enRevision);f.capa.cerrar();await espera(12);
+// abrir otra página mientras se recogen las entradas: queda abierta, encima de la lista
+f=form(d,[0,1,2]);await espera();f.capa.cerrar();await Promise.resolve();await Promise.resolve();d.history.pushState({__NA:true},'','/otra');await espera(20);
+assert.equal(s[d.nav.index].url,'/otra');assert.equal(s[d.nav.index-1].url,'/lista');
+// una ventana encima de otra: atrás cierra solo la de arriba
+s=pila();d=documento(s,1);f=form(d,[0,1]);await espera();const foto=form(d,[0]);await espera();await d.ir(-1);assert.equal(foto.cerrado,true);assert.equal(f.cerrado,false);assert.deepEqual(f.camino,[0,1]);
+const foto2=form(d,[0]);await espera();foto2.capa.cerrar();await espera(12);assert.equal(d.nav.index,3);assert.equal(f.cerrado,false);
+// Next reescribe la entrada con solo lo suyo: conserva su profundidad
+d.history.replaceState({__NA:true},'');assert.equal(d.history.state.ccrCapa,2);
+// recargar con el formulario abierto: el documento nuevo suelta las entradas
+d=documento(s,3);await espera(12);assert.equal(d.nav.index,1);
+// el formulario es la página: el primer paso no agrega entrada y atrás desde él sale
+s=pila();d=documento(s,1);f=form(d,[0],true);await espera();assert.equal(s.length,2);await f.a([0,1]);await d.ir(-1);assert.deepEqual(f.camino,[0]);assert.equal(f.cerrado,false);await d.ir(-1);assert.equal(s[d.nav.index].url,'/prev');
 console.log('verify-solicitud-pasos-historial: ok');
+process.exit(0);

@@ -7,7 +7,7 @@ import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { deslizarPaso, sacudirCampo } from "@/lib/motion/campo";
-import { crearControlDePasos, type ControlDePasos } from "@/lib/pasos-historial";
+import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -95,9 +95,12 @@ type DatosDeSolicitud = { categoryId: string; description: string; provinciaId: 
  * Nunca guarda la identificación ni el teléfono.
  */
 let enCurso: { cuenta: string | null; form: DatosDeSolicitud; respuestas: GuidedAnswers; fotos: string[]; paso: number } | null = null;
+const recordar = (solicitud: typeof enCurso) => { enCurso = solicitud; };
 
-export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar, guiado: guiadoPedido }: {
+export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado: guiadoPedido, pagina = false }: {
   onClose: () => void;
+  /** El formulario es la propia ruta (/publicar-solicitud): «atrás» desde el primer paso sale de la página. */
+  pagina?: boolean;
   onSuccess?: () => void;
   editar?: ProyectoParaEditar;
   /** Solicitud guiada (2026-11-30): preguntas del servicio, fotos y "algo más". Por omisión, encendida donde el
@@ -143,51 +146,22 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
   // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
   // where, details, review. Same state, same handleSubmit and the same POST as the single form.
   const [paso, setPaso] = useState(conPreguntas ? previa?.paso ?? 0 : 0);
-  // «Atrás» paso a paso (ver pasos-historial.ts): cada paso abierto es una entrada del historial de esta pantalla.
-  const control = useRef<ControlDePasos | null>(null);
-  const recogiendo = useRef(false);
-  useEffect(() => {
-    if (!guiado || editar) return;
-    const c = crearControlDePasos(window.history, Math.random().toString(36).slice(2), 0, () => window.location.href);
-    control.current = c;
-    const alRecorrer = () => {
-      if (recogiendo.current) return;
-      const n = c.alRecorrerHistorial();
-      if (n !== null) { setError(null); setErrorField(null); setPaso(n); requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 })); }
-    };
-    window.addEventListener("popstate", alRecorrer);
-    // Retomada a medio llenar: sus pasos vuelven a ser entradas, para que «atrás» suba uno y no salga de la solicitud.
-    const reponer = window.setTimeout(() => { for (let n = 1; n <= (previa?.paso ?? 0); n += 1) c.ir(n); }, 0);
-    return () => { window.clearTimeout(reponer); window.removeEventListener("popstate", alRecorrer); if (control.current === c) control.current = null; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
-  }, []);
-  /** Recoge las entradas de pasos del historial (si hay) y luego ejecuta `despues`. */
-  const recoger = useCallback((despues: () => void) => {
-    const c = control.current;
-    if (!c || c.indice === 0) { despues(); return; }
-    recogiendo.current = true;
-    let hecho = false;
-    const fin = () => { if (hecho) return; hecho = true; window.removeEventListener("popstate", fin); recogiendo.current = false; despues(); };
-    window.addEventListener("popstate", fin);
-    window.setTimeout(fin, 400);
-    c.colapsar();
-  }, []);
   // Corrigiendo una solicitud publicada no se guarda a medias: si cambió algo, se pregunta antes de cerrar.
   const { confirm, dialogNode } = useAppDialog();
   const preguntando = useRef(false);
   const guardada = useRef(false);
   const conCambios = !!editar && (form.categoryId !== inicial.categoryId || form.description !== inicial.description || form.provinciaId !== inicial.provinciaId || form.cantonId !== inicial.cantonId);
   const onClose = useCallback(() => {
-    if (!conCambios || guardada.current) { recoger(cerrarSinPasos); return; }
+    if (!conCambios || guardada.current) { cerrar(); return; }
     if (preguntando.current) return;
     preguntando.current = true;
     void confirm({ title: t("salirSinGuardar"), tone: "discard" }).then(({ confirmed }) => {
       // Escape cierra el aviso y llega también aquí: hasta que ese toque termine no se vuelve a preguntar.
       window.setTimeout(() => { preguntando.current = false; }, 0);
-      if (confirmed) recoger(cerrarSinPasos);
+      if (confirmed) cerrar();
     });
-  }, [conCambios, confirm, recoger, cerrarSinPasos, t]);
-  const cancelar = () => { enCurso = null; recoger(cerrarSinPasos); };
+  }, [conCambios, confirm, cerrar, t]);
+  const cancelar = () => { recordar(null); cerrar(); };
   // Identificación obligatoria: reutilizar la de la cuenta si ya está verificada.
   const [cedula, setCedula] = useState("");
   const [cedulaDeLaCuenta, setCedulaDeLaCuenta] = useState(false);
@@ -199,7 +173,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
   useEffect(() => {
     if (editar || published) return;
     const algo = !!form.description.trim() || Object.keys(respuestas).length > 0 || fotos.length > 0 || form.categoryId !== inicial.categoryId;
-    if (algo) enCurso = { cuenta: user?.id ?? null, form, respuestas, fotos, paso };
+    if (algo) recordar({ cuenta: user?.id ?? null, form, respuestas, fotos, paso });
   }, [editar, published, user?.id, form, respuestas, fotos, paso, inicial.categoryId]);
   // Esta ventana se dibuja a mano, no con `Modal`, así que nunca recibía la
   // marca que enciende la sombra del pie: era la franja de referencia del
@@ -261,7 +235,6 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       if (b.datos.respuestas) setRespuestas(b.datos.respuestas);
       // Back from signing in: everything is answered, so the review screen opens with «Publicar» at hand.
       setPaso(PASO_FINAL);
-      control.current?.reemplazar(PASO_FINAL);
       if (b.datos.telefono) { telefonoDelBorrador.current = true; setTelefono(b.datos.telefono); }
       setDesdeBorrador(true);
     });
@@ -320,43 +293,41 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
   function irA(n: number) {
     setError(null);
     setErrorField(null);
-    const destino = Math.max(0, Math.min(n, total - 1));
-    control.current?.ir(destino);
-    setPaso(destino);
+    setPaso(Math.max(0, Math.min(n, total - 1)));
     requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
   }
   // «Editar» desde la revisión: contestado ese paso se vuelve a la revisión, no se recorren otra vez los demás. Si el
   // servicio cambió, antes se contestan sus preguntas nuevas.
-  const vieneDeRevisar = useRef(false);
-  useEffect(() => { if (esRevisar) vieneDeRevisar.current = false; }, [esRevisar]);
+  const [vieneDeRevisar, setVieneDeRevisar] = useState(false);
+  if (esRevisar && vieneDeRevisar) setVieneDeRevisar(false);
   const sinContestarAhora = missingGuidedAnswers(form.categoryId, respuestas);
   const primeraSinContestar = sinContestarAhora.length > 0 ? 1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestarAhora[0])) : null;
   /** «Atrás» (botón y flecha de la cabecera): un paso, por el historial cuando se puede. */
+  const editandoDesdeRevisar = vieneDeRevisar && primeraSinContestar === null;
   function atras() {
-    volverA(vieneDeRevisar.current && primeraSinContestar === null ? total - 1 : pasoActual - 1);
+    irA(editandoDesdeRevisar ? total - 1 : pasoActual - 1);
   }
-  function volverA(destino: number) {
-    setError(null);
-    setErrorField(null);
-    const c = control.current;
-    if (c && c.atras(destino) === "historial") return; // el paso cambia en popstate
-    setPaso(destino);
-    requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
-  }
+  // El «atrás» del navegador y el gesto hacen lo mismo que la flecha: cada paso es una entrada del historial
+  // (use-cerrar-con-atras.ts). Un paso abierto con «Editar» va encima de la revisión y vuelve a ella.
+  usePasosConAtras({
+    camino: published || !conPreguntas ? [0] : caminoDePasos(pasoActual, editandoDesdeRevisar ? total - 1 : undefined),
+    pagina,
+    alVolver: (n) => { if (n === null) onClose(); else irA(n); },
+  });
   const avanzar = () => {
-    if (!vieneDeRevisar.current) irA(pasoActual + 1);
+    if (!vieneDeRevisar) irA(pasoActual + 1);
     else if (primeraSinContestar !== null) irA(primeraSinContestar);
-    else volverA(total - 1);
+    else irA(total - 1);
   };
   // El avance de un toque ocurre un momento después, con la respuesta ya puesta: usa el `avanzar` de ese momento.
-  const avanzarAhora = useRef(avanzar);
-  useEffect(() => { avanzarAhora.current = avanzar; });
+  const avanzarAhora = useRef({ avanzar, pasoActual });
+  useEffect(() => { avanzarAhora.current = { avanzar, pasoActual }; });
   // Tapping an option is the answer: a short pause to see it marked, then the next screen.
   // Only from the step that was tapped: a quick second tap must not skip a question.
   const elegirYAvanzar = (aplicar: () => void) => {
     const desde = pasoActual;
     aplicar();
-    window.setTimeout(() => { if (Math.min(control.current?.paso ?? desde, total - 1) === desde) avanzarAhora.current(); }, 180);
+    window.setTimeout(() => { if (avanzarAhora.current.pasoActual === desde) avanzarAhora.current.avanzar(); }, 180);
   };
 
   // C14: adelante entra desde la derecha, atrás desde la izquierda. Al abrir no se mueve nada.
@@ -397,7 +368,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       setFaltan(sinContestar);
       if (sinContestar.length > 0) {
         // The first unanswered question, on its own screen; answered, back to the review.
-        vieneDeRevisar.current = true;
+        setVieneDeRevisar(true);
         irA(1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestar[0])));
         setError(t("guiadoFaltan"));
         return;
@@ -470,7 +441,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       }
       invalidateAppData("projects");
       borrarBorrador("proyecto");
-      enCurso = null;
+      recordar(null);
       try {
         window.localStorage.setItem(LAST_ZONE_KEY, JSON.stringify({ provinciaId: form.provinciaId, cantonId: form.cantonId }));
       } catch { /* sin almacenamiento */ }
@@ -482,8 +453,6 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       };
       trackMetaConversion(data.metaConversion);
       setAvisoDeIdentidad(typeof data.identidad === "string" ? avisos[data.identidad] ?? null : null);
-      // Publicada: las entradas de pasos se recogen antes de la pantalla de éxito, para que el siguiente «atrás» no vuelva a un paso.
-      await new Promise<void>((listo) => recoger(listo));
       setPublished({
         notifiedCount: typeof data.notifiedCount === "number" ? data.notifiedCount : 0,
         service: getCategoryLabel(form.categoryId, locale),
@@ -567,7 +536,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
           </div>
           <button
             type="button"
-            onClick={conPreguntas && pasoActual > 0 ? atras : onClose}
+            onClick={() => { if (conPreguntas && !published && pasoActual > 0 && window.matchMedia("(max-width: 639px)").matches) atras(); else onClose(); }}
             data-native-back="publish-project"
             aria-label={t("dismiss")}
             className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
@@ -691,7 +660,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                           <dt className="text-[13px] text-[#68778d]">{fila.label}</dt>
                           <dd className="mt-0.5 whitespace-pre-line break-words text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{fila.value}</dd>
                         </div>
-                        <button type="button" onClick={() => { vieneDeRevisar.current = true; irA(fila.paso); }} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
+                        <button type="button" onClick={() => { setVieneDeRevisar(true); irA(fila.paso); }} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
                           {t("editarFila")}
                         </button>
                       </div>

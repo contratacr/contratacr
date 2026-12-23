@@ -15,6 +15,7 @@ import { conservarEnlaces, type AdjuntoDeSoporte } from "@/lib/support/adjuntos"
 import { AdminFilterTabs } from "@/components/admin/admin-filter-tabs";
 import { useAdminAutoRefresh } from "@/hooks/use-admin-auto-refresh";
 import { useAppDialog } from "@/hooks/use-app-dialog";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { SUPPORT_MESSAGE_MAX_LENGTH } from "@/lib/text-limits";
 
 type Ticket = {
@@ -89,6 +90,9 @@ export function AdminSupport() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
   const { dialogNode, showMessage } = useAppDialog();
+  const cerrarHilo = () => { setOpenId(null); setTicket(null); setMessages([]); };
+  // The phone's back with a case open returns to the list, like «Volver a la lista».
+  useCerrarConAtras(!!openId, cerrarHilo);
 
   const load = useCallback((s: string, silent = false) => {
     if (!silent) setLoading(true);
@@ -155,7 +159,7 @@ export function AdminSupport() {
       void showMessage({ title: "No se pudo eliminar el caso", description: "Inténtelo de nuevo en unos segundos.", tone: "danger" });
       return;
     }
-    setOpenId(null); setTicket(null); setMessages([]);
+    cerrarHilo();
     load(status);
   }
 
@@ -195,7 +199,7 @@ export function AdminSupport() {
     return (
       <>
       <div>
-        <button onClick={() => { setOpenId(null); setTicket(null); setMessages([]); }} className="inline-flex items-center gap-1.5 text-sm text-[#374151] hover:text-[#0f172a] mb-4">
+        <button onClick={cerrarHilo} className="inline-flex items-center gap-1.5 text-sm text-[#374151] hover:text-[#0f172a] mb-4">
           <ArrowLeft className="h-4 w-4" /> Volver a la lista
         </button>
 
