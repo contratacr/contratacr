@@ -1,6 +1,8 @@
 # Guías de precios de servicios («¿Cuánto cuesta X en Costa Rica?»)
 
-Estado: diseño y recolector piloto, 2026-12-16. Solo en `test`. Producción no se toca.
+Estado: primera versión publicada en `/guias-de-precios` y `/guias-de-precios/[servicio]` (2026-12-23), con datos estáticos del repositorio. Solo en `test`. Producción no se toca.
+
+Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
 El comparador de supermercados quedó detenido. Su código sigue en `scripts/directory/prices/` y no se borra.
 Este proyecto reutiliza sus reglas de cortesía (`prices/lib.mjs`).
 

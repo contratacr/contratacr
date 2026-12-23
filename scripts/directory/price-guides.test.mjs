@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildGuides, checkGuideObservation, observationValue, roundPrice } from './service-prices/guide-rules.mjs';
 
 const today = '2026-12-23';
@@ -29,4 +30,11 @@ test('"+ IVA" is brought to the final price and a range counts as its midpoint',
   assert.equal(Math.round(observationValue(obs(10, { tax: 'mas_iva' }))), 11300);
   assert.equal(observationValue(obs(10, { high: 20000 })), 15000);
   assert.equal(roundPrice(28250, 'CRC'), 28500); assert.equal(roundPrice(1012, 'USD'), 1010);
+});
+test('every published service has its question and factors, and its id in the light list', () => {
+  const read = (f) => readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8');
+  const { guides } = JSON.parse(read('data.json')); const copy = read('copy.ts');
+  assert.ok(guides.length > 0);
+  assert.deepEqual(JSON.parse(read('services.json')), guides.map((g) => g.service));
+  for (const { service } of guides) assert.match(copy, new RegExp(`^  ${service}: \\{\\n    question:`, 'm'));
 });

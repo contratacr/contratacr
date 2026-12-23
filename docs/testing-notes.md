@@ -3744,3 +3744,13 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /terminos (9) y /privacidad (2.5 y 10): el texto que se escribe en una función de IA se envía al proveedor tal como se escribió, solo al usarla; piden no incluir identificaciones, contraseñas, tarjetas ni datos de salud.
 - /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
 - /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.
+
+## Guías de precios de servicios (2026-12-23)
+- /guias-de-precios: índice por categoría, solo con los servicios que tienen guía. /guias-de-precios/plomeria y las demás, en español e inglés.
+- [ ] Cada trabajo con 5 fuentes o más muestra bajo, típico y alto; "Ver las 5 fuentes" abre cada precio con su enlace y su fecha. Con 2 a 4 fuentes solo salen los precios sueltos, sin precio típico.
+- [ ] "Referencia oficial" sale aparte (limpieza, abogados, notaría, contabilidad).
+- [ ] "Publicar una solicitud" abre el formulario con el servicio ya elegido; "Ver profesionales de" abre la búsqueda. Veterinaria no aplica.
+- [ ] Menú, Explorar y Herramientas llevan a las guías. No queda ningún enlace al comparador viejo (/precios) en el menú ni en la portada; la página sigue existiendo.
+- [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
+- [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
+
