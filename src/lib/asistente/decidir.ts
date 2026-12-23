@@ -37,6 +37,7 @@ const PRODUCTO=[
  /^(y |and |pero |but )?((esto|eso|usar esto|using this) )?(es gratis|es gratuito|is (it|this)( really)? free|cuesta algo|cobran algo|tiene( algun)? costo|hay que pagar|does (it|this) cost)\b/,
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
  /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,
+ /\b(tienen|hay|do you have|is there|existe)( (una|un|an|a|la))? (app|aplicacion)\b/,
  /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,

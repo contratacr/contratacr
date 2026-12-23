@@ -1050,11 +1050,11 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     href: (locale) => `${prefijoDeIdioma(locale)}/solicitudes`,
   },
   {
-    test: (n) => /(instal|descarg|baj[oa]|install|download).{0,15}(la app|app|aplicacion|contratacr)/.test(n) || /(app|aplicacion).{0,15}(instal|descarg|install|download)/.test(n),
+    test: (n) => /(instal|descarg|baj[oa]|install|download).{0,15}(la app|app|aplicacion|contratacr)/.test(n) || /(app|aplicacion).{0,15}(instal|descarg|install|download)/.test(n) || /(tienen|hay|existe|do you have|is there)( (una|un|an|a|la))? (app|aplicacion)/.test(n),
     action: "help",
     answer: {
-      es: "Ya está dentro de la app 🙂. Para instalarla en otro teléfono, entre a contratacr.com/ayuda desde ese teléfono: ahí está la guía para App Store y Google Play.",
-      en: "You are already in the app 🙂. To install it on another phone, open contratacr.com/ayuda from that phone: the guide for the App Store and Google Play is there.",
+      es: "Sí, hay app para iPhone y Android. Para instalarla, abra contratacr.com/ayuda desde ese teléfono: ahí está la guía para App Store y Google Play.",
+      en: "Yes, there is an app for iPhone and Android. To install it, open contratacr.com/ayuda from that phone: the guide for the App Store and Google Play is there.",
     },
     cta: { es: "Ver la guía", en: "See the guide" },
     href: (locale) => `${prefijoDeIdioma(locale)}/ayuda`,

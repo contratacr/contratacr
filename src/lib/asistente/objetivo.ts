@@ -92,7 +92,7 @@ const DICHOS:Record<string,string[]>={
  traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
  lavado_muebles:['lave muebles','lave los muebles','lave sillones','lave el sillon','lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
  fisioterapia:['fisio','physical therapist','physiotherapist'],
- zapateria:['arreglar zapatos','arreglar unos zapatos','zapatero','shoe repair'],
+ zapateria:['arreglar zapatos','arregle zapatos','repare zapatos','reparar zapatos','reparen zapatos','fix my shoes','arreglar unos zapatos','zapatero','shoe repair'],
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
