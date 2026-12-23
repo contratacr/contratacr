@@ -3951,3 +3951,10 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 
 ## Direcciones con el oficio (2026-12-23)
 - [ ] `/profesionales/electricista/alajuela/poas` lleva a `/profesionales/electricidad/alajuela/poas`; igual con albañilería, costurera, plomero, en computadora, teléfono y `/en`. Un perfil abre igual que antes. Prueba: `tests/direct-chat/oficio-en-la-direccion.test.mjs`.
+
+## Notificaciones que llegan (2026-12-23)
+- [ ] Dos mensajes seguidos sin abrir el primero: los dos suenan en el teléfono; en la campana queda un solo aviso. Migración 798. Prueba: `tests/direct-chat/avisos-que-llegan.test.mjs`.
+- [ ] Solicitar cotización, enviar propuesta, elegir una propuesta y postularse: a quien no tiene la app (o la tiene con las notificaciones apagadas) le llega un correo; a quien sí, solo la notificación.
+- [ ] Negocios: mensaje, pedido de cotización, reseña y reserva llegan al teléfono de quien administra el negocio.
+- [ ] App, notificaciones apagadas: en Notificaciones sale "Las notificaciones están apagadas" con el botón Activar. Si el teléfono ya las negó, el botón Abrir Ajustes lleva a los ajustes de ContrataCR (Android desde la 1.0.14 con el archivo nuevo); al volver con ellas activas, la tarjeta y la hoja desaparecen.
+- [ ] App: la hoja para activarlas vuelve a salir sola como mucho una vez al mes después de las primeras veces, y tras pedir una cotización, enviar una propuesta o postularse.

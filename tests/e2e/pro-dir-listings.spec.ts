@@ -207,7 +207,7 @@ test('V3/V5: inventory photo upload, public gallery and buyer requests',async({p
   expect((await buyerContext.request.post(`${origin}/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'visit',name:'Comprador E2E'}})).status()).toBe(400);
   // In-app notice to the seller (migration 598): exactly one for the request, push suppressed.
   const notices=(await db.from('notifications').select('type,data').eq('user_id',owner.id).eq('type','dir_listing_request_received')).data??[];
-  expect(notices).toHaveLength(1);expect(notices[0].data).toMatchObject({listing_code:code,request_kind:'test_drive',push_suppressed:true,link:'/dashboard/pro/inventario/vehiculos'});
+  expect(notices).toHaveLength(1);expect(notices[0].data).toMatchObject({listing_code:code,request_kind:'test_drive',link:'/dashboard/pro/inventario/vehiculos'});
   // EN request page.
   await gotoOK(bp,`/en/vehiculos/v/x-${code}/solicitar?accion=interes`);
   await expect(bp.locator('[data-listing-request-form="interest"]').getByRole('heading',{level:1})).toHaveText('I am interested in this listing');
@@ -267,7 +267,7 @@ test('V6/R1/R2/R3: private seller without Pro, property visit request and agent 
   await form.locator('[data-listing-request-send]').click();await expect(bp.locator('[data-listing-request-done="sent"]')).toBeVisible({timeout:45000});
   expect((await bc.request.post(`${origin}/api/anuncios/${rental.code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'test_drive',name:'Inquilina'}})).status()).toBe(400);
   const notice=(await db.from('notifications').select('data').eq('user_id',seller.id).eq('type','dir_listing_request_received')).data??[];
-  expect(notice).toHaveLength(1);expect(notice[0].data).toMatchObject({request_kind:'visit',link:'/dashboard/pro/inventario/inmuebles',push_suppressed:true});
+  expect(notice).toHaveLength(1);expect(notice[0].data).toMatchObject({request_kind:'visit',link:'/dashboard/pro/inventario/inmuebles'});
   await sp.reload();const item=sp.locator('[data-listing-request]').filter({hasText:'Inquilina E2E '+tag});
   await expect(item).toBeVisible({timeout:45000});await expect(item).toContainText('Visita');
   // R2: agency with the real-estate edition, claimed page and a team member.

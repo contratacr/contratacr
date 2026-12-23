@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Mi negocio extras: amenities, r
   const res=await postJson(guest,`/api/lugar/${slug}/reservas`,{kind:'booking',actionId:uid(),reservationId,day:crDay(2),time:'19:00',partySize:3,name:'Visita Extras',phone:'+506 8800 0411'});
   expect(res.status,JSON.stringify(res.body)).toBe(200);
   const notes=(await db.from('notifications').select('id,data').eq('user_id',owner.id).eq('type','dir_reservation_received')).data!;
-  expect(notes.length).toBe(1);expect((notes[0]!.data as {push_suppressed:boolean;link:string})).toMatchObject({push_suppressed:true,link:'/dashboard/negocio/reservas'});
+  expect(notes.length).toBe(1);expect((notes[0]!.data as {link:string})).toMatchObject({link:'/dashboard/negocio/reservas'});
   expect((await db.from('notification_push_outbox').select('status').eq('notification_id',notes[0]!.id)).data?.map(r=>r.status)).toEqual(['suppressed']);
   {const np=await context.newPage();await gotoOK(np,`${prefix}/notificaciones`);
    await expect(np.getByText(t(`"Soda Extras ${tag}": reserva para 3 personas`,`"Soda Extras ${tag}": reservation for 3`))).toBeVisible({timeout:30000});await np.close();}

@@ -5,9 +5,10 @@ import { soltarElTurno, tomarElTurno } from "@/lib/turno-en-pantalla";
 import { createPortal } from "react-dom";
 import { PushNotifications, type Token } from "@capacitor/push-notifications";
 import { Capacitor } from "@capacitor/core";
-import { Bell, BellRing, FileText, CheckCircle2, MessageCircle, Settings, Star } from "lucide-react";
+import { Bell, BellRing, FileText, MessageCircle, Settings, Star } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { abrirAjustesDeAvisos, anotarPermisoDeAvisos, EVENTO_PEDIR_AVISOS } from "@/lib/push-permiso";
 import { EVENTO_MOMENTO_AVISO, type MotivoDeAviso } from "@/lib/push-moment";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -78,18 +79,21 @@ function permissionGrantedKey(userId: string) {
   return `ccr:push-permission-granted:${userId}`;
 }
 
-// Cuántas veces se preguntó y cuándo fue la última. Se pregunta como máximo
-// tres veces por cuenta, con al menos una semana entre una y otra: pedirlo
-// una sola vez y rendirse dejaba sin avisos a quien tocó "Ahora no" por
-// reflejo, y pedirlo siempre es la forma más rápida de que lo apaguen.
+// Cuántas veces se preguntó y cuándo fue la última. Las tres primeras, con al
+// menos una semana entre una y otra; después, una vez al mes. Rendirse dejaba
+// sin avisos para siempre a quien tocó "Ahora no" por reflejo, y pedirlo
+// seguido es la forma más rápida de que lo apaguen. A quien ya le negó el
+// permiso al teléfono se le enseña el camino por Ajustes, también una vez al mes.
 function askStateKey(userId: string) {
   return `ccr:push-ask:v4:${userId}`;
 }
 function deniedExplainedKey(userId: string) {
   return `ccr:push-denied-explained:v1:${userId}`;
 }
-const MAX_ASKS = 3;
+const FIRST_ASKS = 3;
 const DAYS_BETWEEN_ASKS = 7;
+const DAYS_BETWEEN_REMINDERS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type AskState = { veces: number; ultima: number };
 
@@ -106,9 +110,16 @@ function readAskState(userId: string): AskState {
 
 function canAskAgain(userId: string) {
   const { veces, ultima } = readAskState(userId);
-  if (veces >= MAX_ASKS) return false;
   if (veces === 0) return true;
-  return Date.now() - ultima > DAYS_BETWEEN_ASKS * 24 * 60 * 60 * 1000;
+  return Date.now() - ultima > (veces >= FIRST_ASKS ? DAYS_BETWEEN_REMINDERS : DAYS_BETWEEN_ASKS) * DAY_MS;
+}
+
+/** El camino por Ajustes, una vez al mes. El "1" que guardaban las versiones anteriores cuenta como ya vencido. */
+function canExplainSettings(userId: string) {
+  return Date.now() - (Number(window.localStorage.getItem(deniedExplainedKey(userId))) || 0) > DAYS_BETWEEN_REMINDERS * DAY_MS;
+}
+function markSettingsExplained(userId: string) {
+  window.localStorage.setItem(deniedExplainedKey(userId), String(Date.now()));
 }
 
 function markAsked(userId: string) {
@@ -265,6 +276,7 @@ export function PushTokenManager() {
     setRequesting(true);
     try {
       const result = await PushNotifications.requestPermissions();
+      anotarPermisoDeAvisos(result.receive);
       if (result.receive === "granted") {
         window.localStorage.setItem(permissionGrantedKey(user.id), "1");
         void vibrar("logrado");
@@ -274,8 +286,8 @@ export function PushTokenManager() {
         return;
       }
       // El sistema ya no vuelve a preguntar: se explica el camino por Ajustes
-      // una sola vez y no se insiste más.
-      window.localStorage.setItem(deniedExplainedKey(user.id), "1");
+      // y no se vuelve a mostrar hasta dentro de un mes.
+      markSettingsExplained(user.id);
       setPantalla((actual) => (actual ? { ...actual, modo: "ajustes" } : null));
     } catch (error) {
       console.error("[push] permission request failed", error);
@@ -308,10 +320,11 @@ export function PushTokenManager() {
       if (!motivo) return;
       if (window.localStorage.getItem(permissionGrantedKey(user.id)) === "1") return;
       void PushNotifications.checkPermissions().then((permissions) => {
+        anotarPermisoDeAvisos(permissions.receive);
         if (permissions.receive === "granted") return;
         if (permissions.receive === "denied") {
-          if (window.localStorage.getItem(deniedExplainedKey(user.id)) === "1") return;
-          window.localStorage.setItem(deniedExplainedKey(user.id), "1");
+          if (!canExplainSettings(user.id)) return;
+          markSettingsExplained(user.id);
           timer = setTimeout(() => abrirPantalla(motivo, "ajustes"), 900);
           return;
         }
@@ -319,12 +332,36 @@ export function PushTokenManager() {
         timer = setTimeout(() => abrirPantalla(motivo, "pedir"), 900);
       }).catch(() => {});
     };
+    // «Activar» en Notificaciones: lo pide la persona, así que no cuenta límites.
+    const onPedir = () => {
+      void PushNotifications.checkPermissions().then((permissions) => {
+        anotarPermisoDeAvisos(permissions.receive);
+        if (permissions.receive === "granted") void registerCurrentDevice();
+        else abrirPantalla("panel", permissions.receive === "denied" ? "ajustes" : "pedir");
+      }).catch(() => {});
+    };
+    // Al volver de Ajustes la app no se reinicia: sin esto, quien acababa de
+    // activarlas seguía sin registrarse hasta el próximo arranque.
+    const onVolver = () => {
+      if (document.visibilityState !== "visible") return;
+      void PushNotifications.checkPermissions().then((permissions) => {
+        anotarPermisoDeAvisos(permissions.receive);
+        if (permissions.receive !== "granted") return;
+        window.localStorage.setItem(permissionGrantedKey(user.id), "1");
+        setPantalla((actual) => { if (actual) soltarElTurno(); return null; });
+        void registerCurrentDevice();
+      }).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVolver);
+    window.addEventListener(EVENTO_PEDIR_AVISOS, onPedir);
     window.addEventListener(EVENTO_MOMENTO_AVISO, onMomento);
     return () => {
+      document.removeEventListener("visibilitychange", onVolver);
+      window.removeEventListener(EVENTO_PEDIR_AVISOS, onPedir);
       window.removeEventListener(EVENTO_MOMENTO_AVISO, onMomento);
       if (timer) clearTimeout(timer);
     };
-  }, [abrirPantalla, loading, user]);
+  }, [abrirPantalla, loading, registerCurrentDevice, user]);
 
   useEffect(() => {
     if (promptTimerRef.current) {
@@ -354,7 +391,8 @@ export function PushTokenManager() {
     // Sigue siendo nuestra hoja primero: el del sistema solo sale si la
     // persona toca «Activar», así no se gasta la única pregunta que iOS deja.
     const puedePreguntar = canAskAgain(user.id);
-    if (puedePreguntar) tomarElTurno();
+    const puedeRecordar = canExplainSettings(user.id);
+    if (puedePreguntar || puedeRecordar) tomarElTurno();
 
     let cancelled = false;
     const grantedKey = permissionGrantedKey(user.id);
@@ -363,6 +401,7 @@ export function PushTokenManager() {
       try {
         const permissions = await PushNotifications.checkPermissions();
         if (cancelled) return;
+        anotarPermisoDeAvisos(permissions.receive);
         if (permissions.receive === "granted") {
           soltarElTurno();
           window.localStorage.setItem(grantedKey, "1");
@@ -370,7 +409,15 @@ export function PushTokenManager() {
           return;
         }
         window.localStorage.removeItem(grantedKey);
-        if (permissions.receive === "denied") { soltarElTurno(); return; }
+        if (permissions.receive === "denied") {
+          if (!puedeRecordar) { soltarElTurno(); return; }
+          promptTimerRef.current = setTimeout(() => {
+            if (cancelled) return;
+            markSettingsExplained(user.id);
+            abrirPantalla("panel", "ajustes");
+          }, 2500);
+          return;
+        }
         // Pregunta de respaldo, sin acción de por medio, respetando los
         // mismos límites de frecuencia.
         if (!puedePreguntar) { soltarElTurno(); return; }
@@ -537,11 +584,11 @@ export function PushTokenManager() {
           {ajustes ? (
             <button
               type="button"
-              onClick={dismissPrompt}
+              onClick={() => { void abrirAjustesDeAvisos().then((abierto) => { if (!abierto) dismissPrompt(); }); }}
               className="inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#009FD9] text-[16px] font-bold text-white transition active:scale-[0.98]"
             >
-              <CheckCircle2 className="h-5 w-5" />
-              {t("understood")}
+              <Settings className="h-5 w-5" />
+              {t("openSettings")}
             </button>
           ) : (
             <button
@@ -557,15 +604,13 @@ export function PushTokenManager() {
               {requesting ? t("activating") : t("activate")}
             </button>
           )}
-          {!ajustes && (
-            <button
+          <button
               type="button"
               onClick={dismissPrompt}
               className="h-11 w-full rounded-2xl text-[15px] font-semibold text-[#64748b] transition hover:bg-[#f8fafc] active:scale-[0.98]"
             >
               {t("later")}
             </button>
-          )}
         </div>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12px] text-[#94a3b8]">
           <Settings className="h-3.5 w-3.5" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
@@ -428,6 +429,7 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
       if (!res.ok) { setError({ field: data.field, text: data.error || t.errorEnviar }); return; }
+      avisarMomentoDeNotificacion("mensaje");
       onDone();
       router.refresh();
     } catch {

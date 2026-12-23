@@ -16,7 +16,7 @@ async function noticeFor(db:ReturnType<typeof dirDb>,userId:string,type:string,c
  const n=(await db.from('notifications').select('id,data').eq('user_id',userId).eq('type',type).order('created_at')).data??[];
  expect(n.length,`${type} for ${userId}`).toBe(count);
  for(const row of n){
-  expect((row.data as {push_suppressed?:boolean}).push_suppressed).toBe(true);
+  expect((row.data as {push_suppressed?:boolean}).push_suppressed).toBeUndefined();
   expect((await db.from('notification_push_outbox').select('status').eq('notification_id',row.id)).data?.map(r=>r.status)).toEqual(['suppressed']);
  }
  return n.map(r=>r.data as {link:string;thread_id:string});

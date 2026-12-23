@@ -7,7 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * "Elegir" en la comparación.
  *
  * No pasa por POST /api/direct-chat a propósito: esa ruta avisa por correo o WhatsApp fuera del app, y estas tarjetas
- * solo avisan dentro del app (la notificación "Nuevo mensaje" que escribe el disparador de direct_messages).
+ * avisan en el app y al teléfono (la notificación "Nuevo mensaje" que escribe el disparador de direct_messages); el correo
+ * a quien no tiene la app lo manda cada ruta, con el contenido del pedido (avisarPorCorreoSinApp).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = SupabaseClient<any, any, any>;
