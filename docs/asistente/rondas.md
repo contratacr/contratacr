@@ -21,10 +21,26 @@ al corregir. La reserva en su primer intento es la medida más honesta de cómo 
 - Privacidad, costo, verificación, nombre y mensajes tienen respuesta en vez de una búsqueda.
 - El corrector de letras cambiaba palabras buenas ("cuánto", "change").
 
+## Tiempos en test (los mismos mensajes de la ronda 1, uno cada 6,5 s, medidos desde una computadora en Costa Rica)
+| | Mitad de las respuestas | 90 % | Más de 3 s | La más lenta |
+|---|---|---|---|---|
+| Antes (151 mensajes) | 1156 ms | 2520 ms | 14 | 11,7 s |
+| Después, 0c7b2771 (152 mensajes) | 1032 ms | 1634 ms | 5 | 4,3 s |
+
+Las que pasan de 3 s son sobre todo cartas y formularios largos que lee el modelo, y alguna búsqueda. Esa misma pasada, con
+estas frases ya conocidas: 56 de 57 conversaciones; la otra fue una falsa alarma del corredor ("le escribe"), ya corregida.
+
+## Arreglado en la ronda 3 (pantallas vistas una por una y lo que dejó abierto la 2)
+- "¿Cuánto cuesta el arroz?" pregunta primero a los comercios con precio; la respuesta fija queda para cuando no hay (falla de la ronda 2).
+- "Usar mi ubicación" sale también en las conversaciones guiadas.
+- Horario: "sábados medio día" y "domingos no". Sin la hora de apertura, se pregunta.
+- Empleo: el salario en dólares se guarda en dólares. Ningún monto en dólares se lee como colones.
+- "Presupuesto familiar" no abre una cotización; "una persona que arregle techos" es una búsqueda, no soporte.
+- Cotización: el nombre con su contacto, dicho donde se piden los trabajos, es el cliente.
+- Empleos: "for english speakers", "para estudiantes", "sin experiencia", "weekend" no son el nombre del puesto.
+- En inglés: el archivo se llama "Quote-..." y el currículum y la carta dicen "worked as a cashier".
+
 ## Abierto
-- Horario con "sábados medio día" pierde el resto y vuelve a preguntar.
-- Salario en dólares de un empleo no se toma.
 - Promoción: toma el único servicio del profesional aunque no tenga relación.
-- "Quiero hacer un presupuesto familiar" abre una cotización.
-- Cotización: un nombre con correo escrito donde se piden trabajos se toma como un trabajo.
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
+- Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).

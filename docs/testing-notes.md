@@ -152,6 +152,15 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Si la base falla al leer la cuenta, se pregunta otra vez; si sigue fallando nadie entra, pero dice que hay un problema temporal, no «Acceso restringido».
 - [ ] Si la lista de usuarios no carga, dice «No pudimos cargar los usuarios» con Reintentar, nunca «No hay usuarios».
 
+## Asistente: conversaciones preparadas y precios (2026-12-23)
+- [ ] Cada sección abre el asistente con sus propios 3 o 4 ejemplos. Tocar uno lleva, tocando opciones, hasta un resultado; en inglés todo sale en inglés.
+- [ ] Abrir un resultado y volver con la flecha: la conversación sigue igual.
+- [ ] La pregunta del lugar ofrece "Usar mi ubicación".
+- [ ] En la página de un negocio o profesional contesta sobre esa página (servicios, zonas, horario, reseñas).
+- [ ] "¿Cuánto cuesta un plomero?" contesta con la guía de precios y sus fuentes; "¿Cuánto cuesta el arroz?" con los comercios que tienen precio. Sin datos no da montos.
+- [ ] Un salario en dólares sale en dólares en el resumen y en el empleo publicado.
+- Automático: pro-dir-assistant-flows.spec.ts ("prepared conversations") y scripts/asistente/*.test.mjs. Rondas y tiempos: docs/asistente/rondas.md.
+
 ## Una sola pantalla de carga (2026-12-22)
 - [ ] Toda espera de pantalla completa muestra el mismo símbolo grande sobre fondo claro que la apertura del app: comprobar la sesión, abrir desde un enlace, entrar y cerrar sesión. Nunca el logo pequeño con un circulito.
 - [ ] Portada, Categorías, Profesionales, Restaurantes, Tiendas, Empleos, Promociones y Solicitudes no se tapan mientras se comprueba la sesión. Mi panel, Mensajes y administración sí esperan. Con segundo paso pendiente se pide en todas.
