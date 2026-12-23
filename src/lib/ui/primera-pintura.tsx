@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { Suspense, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { MarcoEstable } from "@/components/ui/marco-estable";
 import { withinBudget } from "@/lib/search/paint-budget";
 
 /**
@@ -15,6 +16,8 @@ import { withinBudget } from "@/lib/search/paint-budget";
  * A navigation inside the app never gets the frame over a list that is already there: a change on the same screen
  * (filters, order, text) keeps its cards until the new ones arrive. From another screen, `alNavegar` says who draws the
  * wait: "marco" sends the frame at once; "esperar" when something else already shows it from the tap (SearchPendingScreen).
+ *
+ * Every answer goes inside MarcoEstable, so a filter after a slow opening keeps the same screen instead of building it again.
  */
 export const PRIMERA_PINTURA_MS = 1000;
 
@@ -35,10 +38,10 @@ export async function pintarConNombres(contenido: Promise<ReactElement>, marco: 
   // Whatever happens below, the content is awaited; a failure before that is not an unhandled one.
   contenido.catch(() => undefined);
   const { documento, desde } = await comoSePidio();
-  if (!documento && (alNavegar === "esperar" || (desde !== null && mismaPantalla(desde)))) return await contenido;
+  if (!documento && (alNavegar === "esperar" || (desde !== null && mismaPantalla(desde)))) return <MarcoEstable listo marco={null}>{await contenido}</MarcoEstable>;
   if (documento) {
     const listo = await withinBudget(contenido, new Promise<void>((resolve) => setTimeout(resolve, PRIMERA_PINTURA_MS)));
-    if (listo.done) return listo.value;
+    if (listo.done) return <MarcoEstable listo marco={null}>{listo.value}</MarcoEstable>;
   }
-  return <Suspense fallback={marco}><Tarde contenido={contenido} /></Suspense>;
+  return <MarcoEstable listo={false} marco={marco}><Tarde contenido={contenido} /></MarcoEstable>;
 }

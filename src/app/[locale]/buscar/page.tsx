@@ -167,8 +167,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     const tg = await getTranslations("search");
     // La tarjeta propia de la sección: esta página se sirve por una
     // reescritura (/profesionales → /buscar) y Next no le enchufa el archivo.
-    const title = tg("metaTitleGeneral");
-    const description = tg("metaDescGeneral");
+    // A place without a service («Profesionales en Alajuela»): the link says the place, not «Costa Rica».
+    const conLugar = place !== "Costa Rica";
+    const title = conLugar ? tg("metaTitle", { category: tg("title.default"), place }) : tg("metaTitleGeneral");
+    const description = conLugar ? tg("metaDesc", { category: tg("title.default").toLocaleLowerCase(locale), place }) : tg("metaDescGeneral");
     const social = imagenDeSeccion(locale, "/profesionales");
     const general = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
     return indexable ? general : { ...general, robots: { index: false, follow: true } };

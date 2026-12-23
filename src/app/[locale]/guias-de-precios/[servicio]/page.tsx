@@ -47,8 +47,8 @@ const COPY = {
   },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
-const PRIMARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full bg-[#0083b0] px-6 py-2 text-center text-[15px] font-bold leading-5 text-white hover:bg-[#00749d]";
-const SECONDARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full border border-[#0083b0] bg-white px-6 py-2 text-center text-[15px] font-bold leading-5 text-[#00749d] hover:bg-[#EBF5FB]";
+const PRIMARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full bg-[#009FD9] px-6 py-2 text-center text-[15px] font-bold leading-5 text-white hover:bg-[#0089bb]";
+const SECONDARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full border border-[#e5e7eb] bg-white px-6 py-2 text-center text-[15px] font-bold leading-5 text-[#162543] hover:bg-[#f3f4f6]";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, servicio } = await params;
