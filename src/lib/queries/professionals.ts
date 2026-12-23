@@ -20,6 +20,8 @@ import { getProvinceById, PROVINCES, haversineKm } from "@/lib/data/cr-geography
 import { languageSearchValues } from "@/lib/data/languages";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { compareByRating } from "@/lib/search/ranking";
+import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
+import { readsAsOwnName } from "@/lib/search/service-from-text";
 
 // Build the real travel-coverage summary for "me desplazo" pros (item 16):
 // whole country, specific provinces, and/or specific cantones (display names).
@@ -668,7 +670,10 @@ async function searchProfessionalsUncached(
         for (const id of getMatchingCategoryIds(filters.query.trim())) for (const same of serviceIdsFor(id)) requestedCategoryIds.add(same);
       }
       if (requestedCategoryIds.size > 0) {
-        mapped = mapped.filter((p) => (p.professions ?? []).some((id) => requestedCategoryIds.has(id)));
+        // A search by somebody's name keeps whoever carries that name, whatever service its words suggest.
+        const nameWords = filters.query && !filters.categoryId && readsAsOwnName(filters.query) ? typedNameWords(filters.query) : [];
+        mapped = mapped.filter((p) => (p.professions ?? []).some((id) => requestedCategoryIds.has(id))
+          || (nameWords.length > 0 && [p.businessName, p.fullName].some((name) => !!name && nameHasWords(name, nameWords))));
       }
 
       if (selectedLanguageIds.length > 0) {

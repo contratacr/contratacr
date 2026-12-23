@@ -11,7 +11,7 @@ import type { SearchSuggestion } from "@/app/api/search/suggestions/route";
 import { searchLocations, resolveLocation, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { matchProvinceCanton } from "@/lib/data/cr-geography";
-import { resolveCategoryIntent } from "@/lib/data/categories";
+import { serviceForTypedText } from "@/lib/search/service-from-text";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
@@ -670,7 +670,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
     } else {
       const svc = service.trim();
       if (svc) {
-        const inferred = resolveCategoryIntent(svc, locale);
+        const inferred = serviceForTypedText(svc, locale);
         if (inferred) params.set("categoria", inferred.id);
         else params.set("q", svc);
       }

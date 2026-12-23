@@ -25,13 +25,21 @@ const EXACT_PLACE_WORDS: Record<string, readonly string[]> = {
 const PLACE_WORD_QUERY: Record<string, string> = { bn: "banco nacional" };
 const LEADING_ARTICLE = /^(?:el|la|los|las|un|una|unos|unas) /;
 
+// Two more sections of the site whose name is not a service: «empleos» opened pawnshops and «promociones» found nothing.
+const SITE_SECTIONS: Record<string, readonly string[]> = {
+  "/empleos": ["empleo", "empleos", "vacante", "vacantes", "bolsa de empleo", "ofertas de empleo", "ofertas de trabajo", "job", "jobs", "job openings", "vacancies"],
+  "/promociones": ["promocion", "promociones", "promo", "promos", "ofertas", "descuentos", "promotions", "deals", "discounts"],
+};
+
 /**
  * Section page for a search that is ONLY a place word or brand («la pulpería», «bac cerca de mí», «banco en Heredia»),
- * or null. A place typed in the search wins over `location` (the location field).
+ * or null (also the jobs and promotions sections). A place typed in the search wins over `location` (the location field).
  */
 export function exactPlaceHref(text: string, enabled: readonly string[], location: DirectoryLocation = {}): string | null {
   const full = stripSearchNoise(text, false);
   const bare = stripSearchNoise(text);
+  const siteSection = Object.keys(SITE_SECTIONS).find((href) => SITE_SECTIONS[href].includes(bare));
+  if (siteSection) return siteSection;
   for (const word of [bare, bare.replace(LEADING_ARTICLE, "")]) {
     const section = enabled.find((s) => EXACT_PLACE_WORDS[s]?.includes(word));
     if (!section) continue;

@@ -372,11 +372,10 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
             repetida: seis zonas gastaban tres renglones del sitio más caro de
             la ficha y empujaban los botones de contactar hacia abajo. Arriba
             queda lo justo para saber si sirve, y «+N zonas» lleva a la lista.
-            En la tarjeta, con el precio a la derecha, la fila no salta de
-            línea: la zona se recorta con «…» antes que el precio, que pesa
-            más en la decisión (8-oct-2026). */}
-          <div data-testid="professional-card-location-row" className="flex min-w-0 items-center gap-3">
-          <p className={`flex min-w-0 items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold leading-5 text-[#6b7280] ${alLadoDeLaZona ? "flex-1 flex-nowrap" : "flex-wrap"}`} aria-label={t("location")}>
+            En la tarjeta el precio va a la derecha; si no caben los dos, baja
+            el precio a su propia línea y la zona se lee entera con su «+N». */}
+          <div data-testid="professional-card-location-row" className={`flex min-w-0 items-center gap-x-3 gap-y-1.5 ${alLadoDeLaZona ? "flex-wrap" : ""}`}>
+          <p className={`flex min-w-0 items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold leading-5 text-[#6b7280] ${alLadoDeLaZona ? "max-w-full flex-auto flex-nowrap" : "flex-wrap"}`} aria-label={t("location")}>
             <span className="inline-flex min-w-0 items-center gap-1">
               {sinIcono ? null : zonaPrincipalEsVideo ? <Video className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
               <span className={alLadoDeLaZona ? "min-w-0 break-words" : "min-w-0"}>{locTabLabel(primaryLocationTabs[0].label)}</span>

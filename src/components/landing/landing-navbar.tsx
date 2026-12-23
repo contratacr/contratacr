@@ -47,7 +47,7 @@ import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { NativeAppInicial } from "@/hooks/native-app-inicial";
-import { ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, resolveCategoryIntent, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
+import { ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 
@@ -62,6 +62,7 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { serviceForTypedText } from "@/lib/search/service-from-text";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { CategoriesMegaMenu } from "./categories-mega-menu";
 import { getProfessionalDisplayName } from "@/lib/display-name";
@@ -1507,7 +1508,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (servicioElegido && categoriaElegida) {
       params.set("categoria", categoriaElegida);
     } else if (svc) {
-      const inferred = resolveCategoryIntent(svc, locale);
+      const inferred = serviceForTypedText(svc, locale);
       if (inferred) params.set("categoria", inferred.id);
       else params.set("q", svc);
     }
@@ -2665,6 +2666,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </div>
                 ) : (
                 <div id="native-location-suggestions" className="space-y-1" role="listbox" aria-label={locale === "en" ? "Suggested locations" : "Ubicaciones sugeridas"}>
+                  {/* Typed text with no suggested service: a row that searches it, never an empty screen. */}
+                  {searchFocused && searchQuery.trim().length >= 2 && (
+                    <button type="button" data-search-typed-text onClick={() => runCompactSearch()} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-[#eef9fd]">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center">
+                        <Search className="h-5 w-5 text-[#009FD9]" />
+                      </span>
+                      <span className="min-w-0 flex-1 break-words text-[16px] font-bold text-[#1A2744]">
+                        {locale === "en" ? `Search "${searchQuery.trim()}"` : `Buscar "${searchQuery.trim()}"`}
+                      </span>
+                    </button>
+                  )}
                   {/* Lo de abajo pertenece al campo que tiene el cursor, UNA cosa
                       a la vez. Antes salían los recientes y, pegada debajo, la
                       lista de provincias —que es del otro campo—: con el cursor

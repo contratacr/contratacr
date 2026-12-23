@@ -12,10 +12,10 @@ import { PanelEmptyState } from "@/components/ui/content-loading";
  * por eso el vacío estaba copiado a mano y se había quedado con un mosaico de
  * 80px que empujaba el botón fuera de la pantalla.
  */
-// SIN «LIMPIAR FILTROS» AQUÍ. La fila de pastillas de arriba ya lo tiene
-// siempre a la vista, y repetido abajo eran dos botones para lo mismo en la
-// misma pantalla: el vacío ofrece UNA salida, publicar lo que se necesita.
-export function SearchEmptyState({ title, description, cta, href, compact = false }: { title: string; description: string; cta?: string; href?: string; /** Something follows it (the «Negocios» block, 2026-12-21): its own height, not the column's. */ compact?: boolean }) {
+// UNA SOLA SALIDA. Si lo que dejó la lista vacía fueron los filtros, el botón los
+// quita (`replace`: la flecha atrás no los vuelve a poner); si no, publica lo que
+// se necesita.
+export function SearchEmptyState({ title, description, cta, href, replace = false, compact = false }: { title: string; description: string; cta?: string; href?: string; /** The way out changes this same screen (its filters): no history step. */ replace?: boolean; /** Something follows it (the «Negocios» block, 2026-12-21): its own height, not the column's. */ compact?: boolean }) {
   return (
     // EN COMPUTADORA LLENA LA COLUMNA. El mapa de al lado mide
     // `calc(100vh-104px)`; la tarjeta del vacío medía 20rem y debajo quedaba
@@ -38,6 +38,7 @@ export function SearchEmptyState({ title, description, cta, href, compact = fals
           <div className="flex justify-center">
             <Link
               href={href}
+              replace={replace}
               className="inline-flex h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-[#0089bb]"
             >
               {cta}

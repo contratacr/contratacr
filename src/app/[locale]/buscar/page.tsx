@@ -710,6 +710,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     (!!params.aseguradora && canFilterByInsurer) ||
     (!!params.sortBy && params.sortBy !== "rating" && params.sortBy !== "cercania") ||
     (!!params.modalidad && params.modalidad !== "any");
+  // What can leave the list empty: the same filters without the order, plus the map area, which that way out also drops.
+  const filtrosQueRecortan =
+    !!workHours.active ||
+    languageIds.length > 0 ||
+    !!mapBounds ||
+    (!!params.aseguradora && canFilterByInsurer) ||
+    (!!params.modalidad && params.modalidad !== "any");
   // La salida del vacío: se queda lo que la persona BUSCÓ —el texto, la
   // categoría y la ubicación— y se sueltan los filtros que recortaron la lista.
   // Borrarlo todo la devolvía al catálogo entero, que no es lo que pidió.
@@ -836,9 +843,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   // plainly, then the businesses as their own block, never «0 resultados» above them.
                   compact={!!dc.businessMix}
                   title={dc.businessMix ? t("noProsYet", { service: pageTitle, place: typeof areaName === "string" && areaName ? areaName : "Costa Rica" }) : t("noResults.title")}
-                  description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}
-                  cta={sinSolicitudes ? undefined : t("noResults.publishCta")}
-                  href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
+                  description={filtrosQueRecortan
+                    ? t("noResults.descFiltros")
+                    : areaName
+                      ? t(sinSolicitudes ? "noResults.descSinSolicitud" : "noResults.desc")
+                      : queryText
+                        ? t(sinSolicitudes ? "noResults.descTextoSinSolicitud" : "noResults.descTexto", { q: queryText })
+                        : t(sinSolicitudes ? "noResults.descPaisSinSolicitud" : "noResults.descPais")}
+                  cta={filtrosQueRecortan ? t("filters.clearAll") : sinSolicitudes ? undefined : t("noResults.publishCta")}
+                  replace={filtrosQueRecortan}
+                  href={filtrosQueRecortan ? sinFiltrosHref : `/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
                 {!dc.placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:mx-auto lg:mb-6 lg:max-w-xl" />}
                 </>}
@@ -1076,8 +1090,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {/* One line (owner 2026-12-11): «287 profesionales en Costa Rica». Long names wrap; nothing is cut. */}
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{streaming ? <LateHeadline resultsKey={lateKey} canal="busqueda-titulo" fallback={null} /> : <TextoCruzado canal="busqueda-titulo" texto={d.nothingLoaded ? pageTitle : d.subtitle} />}</h1>
-              {/* La salida de los filtros, al lado del conteo (ver MarketplaceClearFilters). */}
-              {hayFiltrosDePastilla && <Link href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
+              {/* The filters sidebar has its own «Limpiar filtros»; a business section's sidebar does not know these filters. */}
+              {hayFiltrosDePastilla && placeSection && <Link replace href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
             </div>
             {/* No chips beside the title (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
           </div>

@@ -4,7 +4,8 @@ import { searchProfessionals, type ProService } from "@/lib/queries/professional
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
-import { withServiceFromText } from "@/lib/search/service-from-text";
+import { readsAsOwnName, withServiceFromText } from "@/lib/search/service-from-text";
+import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { workHoursIndex } from "@/lib/work-hours-server";
 import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type WorkFilter, type WorkStatus } from "@/lib/work-hours";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -215,8 +216,13 @@ export function ordenFinal(results: SearchResult[], filters: SearchFiltersResolv
   for (const pro of results) tier.set(pro, localityTier(pro, filters));
   const venia = new Map<SearchResult, number>();
   results.forEach((pro, i) => venia.set(pro, i));
+  // Somebody's name typed in the search («Redes Bahía»): whoever carries it goes before the rest of that service.
+  const nameWords = (!filters.sortBy || filters.sortBy === "rating") && filters.effectiveQuery && readsAsOwnName(filters.effectiveQuery) ? typedNameWords(filters.effectiveQuery) : [];
+  const carriesName = (pro: SearchResult) => nameWords.length > 0 && [pro.businessName, pro.fullName].some((name) => !!name && nameHasWords(name, nameWords));
 
   return [...results].sort((a, b) => {
+    const byName = Number(carriesName(b)) - Number(carriesName(a));
+    if (byName) return byName;
     const criterion = filters.sortBy === "experience"
       ? experienceMonths(b) - experienceMonths(a) || compareByRating(a, b)
       : compareByRating(a, b);
