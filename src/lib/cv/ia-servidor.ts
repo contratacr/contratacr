@@ -5,12 +5,12 @@ import { enforceRateLimitKey } from "@/lib/rate-limit";
 import { proBoundedJson } from "@/lib/pro/route-common";
 import type { CvDocumento } from "./documento";
 import {
-  LIMITE_DIARIO, MAX_OFERTA, MIN_OFERTA, MODELO_IA_CV, cvParaIa, leerJson, promptAdaptar, promptCarta, promptMejorar,
-  validarAdaptacion, validarCarta, validarMejora, type AccionIa,
+  LIMITE_DIARIO, MAX_OFERTA, MAX_RELATO, MIN_OFERTA, MIN_RELATO, MODELO_IA_CV, cvParaIa, leerJson, promptAdaptar, promptCarta, promptCrear, promptMejorar,
+  validarAdaptacion, validarCarta, validarCrear, validarMejora, type AccionIa,
 } from "./ia";
 
 /**
- * EL SERVIDOR DE LA IA DEL CV (20-nov-2026): /api/cv/ai/{adaptar,mejorar,carta}.
+ * EL SERVIDOR DE LA IA DEL CV (20-nov-2026): /api/cv/ai/{adaptar,mejorar,carta,crear}.
  *  1. Sesión obligatoria.
  *  2. Límite por cuenta y por día (LIMITE_DIARIO), en el mismo contador de
  *     Postgres que el resto de los límites (lib/rate-limit): no se pierde
@@ -51,6 +51,7 @@ const CUERPOS = {
   adaptar: z.object({ cv: CvEntrada, oferta: Oferta }),
   mejorar: z.object({ texto: z.string().trim().min(15).max(3000), tipo: z.enum(["resumen", "logros"]), idioma: z.enum(["es", "en"]), contexto: z.string().max(400).default("") }),
   carta: z.object({ cv: CvEntrada, oferta: Oferta, puesto: z.string().max(160).default(""), empresa: z.string().max(160).default(""), destinatario: z.string().max(160).default("") }),
+  crear: z.object({ relato: z.string().trim().min(MIN_RELATO).max(MAX_RELATO), idioma: z.enum(["es", "en"]) }),
 } as const;
 
 async function binding(): Promise<WorkersAi | null> {
@@ -136,6 +137,11 @@ export async function manejarIaCv(req: Request, accion: AccionIa): Promise<Respo
     } else if (accion === "mejorar") {
       const { texto, tipo, idioma, contexto } = cuerpo.data as z.infer<typeof CUERPOS.mejorar>;
       const r = await conCorreccion(ai, promptMejorar(texto, tipo, idioma, contexto), 2000, (j) => validarMejora(j, texto, contexto, tipo, idioma));
+      ({ uso, intentos } = r);
+      if (r.valido) { datos = r.valido; descartadas = r.valido.descartadas; }
+    } else if (accion === "crear") {
+      const { relato, idioma } = cuerpo.data as z.infer<typeof CUERPOS.crear>;
+      const r = await conCorreccion(ai, promptCrear(relato, idioma), 3500, (j) => validarCrear(j, relato, idioma));
       ({ uso, intentos } = r);
       if (r.valido) { datos = r.valido; descartadas = r.valido.descartadas; }
     } else {

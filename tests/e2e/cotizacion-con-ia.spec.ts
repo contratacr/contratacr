@@ -1,0 +1,55 @@
+import { expect, test } from "playwright/test";
+import { gotoOK, loginAs, resetAuth, waitForInteractivePage } from "./helpers";
+import { canRunSeededRegression, E2E_USERS } from "./seed";
+
+/**
+ * "HACERLA CON IA" en Cotizaciones (22-dic-2026). La respuesta del modelo va
+ * simulada: lo que revisa esa respuesta está en scripts/asistente/cotizacion_con_ia.test.mjs.
+ * Aquí: que llene el mismo formulario, que un precio que falta se señale y no
+ * deje crear, y que sin IA el formulario siga sirviendo.
+ */
+const DETALLE = "Cambiar 3 tomas y revisar el tablero, materiales 20 mil, para María";
+
+test("la IA de cotizaciones pide sesión", async ({ request }) => {
+  const res = await request.post("/api/quotes/ai", { data: { detalle: DETALLE } });
+  expect(res.status()).toBe(401);
+});
+
+test.describe("@seeded cotización con IA", () => {
+  test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
+
+  test("llena el formulario, señala el precio que falta y se puede deshacer", async ({ page }) => {
+    await resetAuth(page);
+    await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
+    let responde = false;
+    await page.route("**/api/quotes/ai", (r) => responde
+      ? r.fulfill({ json: { clientName: "María", clientPhone: "", title: "Cambio de 3 tomas", notes: "", rows: [{ description: "Cambiar tomas", quantity: "3", unit_price: "" }, { description: "Materiales", quantity: "1", unit_price: "20000" }], taxMode: null, validDays: null, sinUbicar: [], dolares: false } })
+      : r.fulfill({ status: 503, json: { error: "no_disponible" } }));
+    await gotoOK(page, "/dashboard/profesional?tab=quotes&nueva=1&ia=1");
+    await waitForInteractivePage(page);
+    const caja = page.getByTestId("cotizacion-ia");
+    await expect(caja).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("cotizacion-ia-llenar")).toBeDisabled();
+    await caja.locator("textarea").fill(DETALLE);
+    await page.getByTestId("cotizacion-ia-llenar").click();
+    await expect(caja.getByRole("alert")).toContainText("La IA no está disponible");
+    await expect(caja.locator("textarea")).toHaveValue(DETALLE);
+
+    responde = true;
+    await page.getByTestId("cotizacion-ia-llenar").click();
+    await expect(page.getByTestId("cotizacion-ia-hecha")).toContainText("Falta el precio de 1 línea");
+    const editor = page.getByRole("dialog").filter({ hasText: "Nueva cotización" });
+    await expect(editor.getByLabel("Descripción").first()).toHaveValue("Cambiar tomas");
+    await expect(editor.getByText("Falta el precio", { exact: true })).toHaveCount(1);
+    const enviadas: string[] = [];
+    page.on("request", (r) => { if (r.method() === "POST" && new URL(r.url()).pathname === "/api/quotes") enviadas.push(r.url()); });
+    await editor.getByRole("button", { name: "Crear cotización" }).click();
+    await expect(editor.getByText(/Hay líneas sin precio/)).toBeVisible();
+    expect(enviadas, "nada se crea sin precio ni sin la persona").toEqual([]);
+
+    await editor.getByRole("button", { name: "Deshacer" }).click();
+    await expect(editor.getByLabel("Descripción").first()).toHaveValue("");
+    // El servidor de verdad (page.request no pasa por la respuesta simulada) rechaza un texto demasiado corto.
+    expect((await page.request.post("/api/quotes/ai", { data: { detalle: "corto" } })).status()).toBe(400);
+  });
+});

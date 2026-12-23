@@ -10,7 +10,7 @@ import { moverEnLista } from "../../src/components/dashboard/cv-arrastrar";
 import { aplicarPlantilla, DISENO_BASE, disenoDe, esAptaAts, PLANTILLAS } from "../../src/lib/cv/diseno";
 import { maquetar, nuevoDocumento, type Op } from "../../src/lib/cv/maquetar";
 import { empresaProbable, imagenValida, limpiarTextoLeido, puestoProbable } from "../../src/lib/cv/leer-imagen";
-import { aplicarSugerencias, cifras, cvParaIa, enPrimeraPersona, hechosNuevos, leerJson, nombresPropios, preguntaDeUsted, promptAdaptar, sinOracionesInventadas, validarAdaptacion, validarCarta, validarMejora } from "../../src/lib/cv/ia";
+import { aplicarSugerencias, cifras, cvParaIa, enPrimeraPersona, hechosNuevos, leerJson, nombresPropios, preguntaDeUsted, promptAdaptar, sinOracionesInventadas, validarAdaptacion, validarCarta, validarCrear, validarMejora } from "../../src/lib/cv/ia";
 import { empresaDeLaOferta } from "../../src/components/dashboard/cv-ia";
 
 // El generador de CV del panel: se prellena con el perfil, señala lo que suele
@@ -595,6 +595,35 @@ test("IA: forma de la respuesta, mejoras y carta sin datos ajenos", () => {
   expect(empresaDeLaOferta("Se necesita soldador")).toBe("");
   expect(empresaDeLaOferta("Empresa de logística busca Chofer")).toBe("");
   expect(empresaDeLaOferta("Gorilla Logic is hiring a Mid Frontend Engineer")).toBe("Gorilla Logic");
+});
+
+test("IA: con un anuncio corto o un currículum vacío, la carta deja corchetes en vez de inventar", () => {
+  const f = cvParaIa(prellenar(perfil, "es"));
+  const d = { puesto: "Electricista", empresa: "", destinatario: "" };
+  const crudo = { apertura: "Postulo al puesto de Electricista en Heredia.", porQueEncajo: "Atiendo a los clientes con orden.", porQueLaEmpresa: "Admiro su compromiso con la calidad y la innovación.", cierre: "Quedo atento a una entrevista." };
+  const corta = validarCarta(crudo, f, "Se busca electricista en Heredia", d)!;
+  expect(corta.carta.apertura).toContain("Heredia");
+  expect(corta.carta.porQueLaEmpresa).toMatch(/^\[/);
+  const vacio = { ...f, resumen: "", titular: "", entradas: [], habilidades: [], educacion: [] };
+  expect(validarCarta(crudo, vacio, "Se busca electricista en Heredia", d)!.carta.porQueEncajo).toMatch(/^\[/);
+});
+
+test("IA: el currículum desde lo que la persona cuenta lleva solo lo que dijo", () => {
+  const relato = "Fui cajera en Super Atenas del 2019 al 2022, manejaba la caja y atendía a los clientes. Saqué el bachillerato en el Liceo de Atenas.";
+  const r = validarCrear({
+    titular: "Cajera", resumen: "Experiencia en caja. Trabajé 9 años en Walmart.",
+    experiencia: [
+      { puesto: "Cajera", empresa: "Super Atenas", desde: "2019", hasta: 2022, logros: ["Manejó la caja", "Aumenté las ventas un 30 %"] },
+      { puesto: "Gerente regional", empresa: "Walmart", desde: "2010", hasta: "" },
+    ],
+    educacion: [{ titulo: "Bachillerato", institucion: "Liceo de Atenas", desde: "2005", hasta: null }],
+    habilidades: ["Manejo de caja", "SAP"],
+  }, relato, "es")!;
+  expect(r.resumen).toBe("Experiencia en caja.");
+  expect(r.perfil.experience).toEqual([{ title: "Cajera", organization: "Super Atenas", period: "2019 – 2022", description: "- Manejé la caja" }]);
+  expect(r.perfil.education).toEqual([{ title: "Bachillerato", organization: "Liceo de Atenas", period: "", description: "" }]);
+  expect(r.perfil.skills).toEqual(["Manejo de caja"]);
+  expect(validarCrear({ experiencia: [{ puesto: "Piloto", empresa: "", desde: "", hasta: "" }] }, relato, "es")).toBeNull();
 });
 
 // La app trata de usted (19-nov-2026): si el modelo pregunta de tú o de vos,

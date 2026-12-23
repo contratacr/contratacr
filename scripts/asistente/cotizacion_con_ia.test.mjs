@@ -1,11 +1,11 @@
-// Run: node --test scripts/cotizacion-ia.test.mjs
+// Run: node --test scripts/asistente/cotizacion_con_ia.test.mjs
 // Cotización con IA: lo que devuelve el modelo se revisa contra el mensaje; un precio que no se dijo nunca entra.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-const src=new URL('../src/',import.meta.url).href;
+const src=new URL('../../src/',import.meta.url).href;
 registerHooks({resolve(spec,ctx,next){
  let url=null;
  if(spec.startsWith('@/'))url=src+spec.slice(2);

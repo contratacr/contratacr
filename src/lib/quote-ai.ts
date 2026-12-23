@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fold, montosEn, numeroCR, parseIva, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
+import { dichoTalCual, seApoyaEn } from "@/lib/texto-fuente";
 import { QUOTE_MAX_ITEMS, type QuoteTaxMode } from "@/lib/quotes";
 
 /**
@@ -64,15 +65,12 @@ function paraElMotor(detalle: string): string {
     .replace(/\b(?:each|apiece|per unit)\b/gi, "cada uno").replace(/\s+/g, " ").trim();
 }
 
-const VACIAS = new Set(["para", "con", "los", "las", "del", "una", "uno", "que", "por", "the", "and", "for", "with", "obra", "mano", "trabajo", "work"]);
-const raices = (t: string) => (fold(t).match(/[a-z]{3,}/g) ?? []).filter((w) => !VACIAS.has(w)).map((w) => w.slice(0, 4));
 /** Las cifras de un texto, en dígitos o en palabras. */
 const numeros = (t: string) => new Set((fold(t).match(/\d+(?:[.,]\d+)*|[a-z]+/g) ?? []).map((w) => (/^(un|uno|una|media|medio)$/.test(w) ? null : numeroCR(w))).filter((n): n is number => n !== null));
 /** Dice lo mismo que el mensaje: al menos la mitad de sus palabras y todas sus cifras salen de ahí. */
 export function salioDelMensaje(frase: string, detalle: string): boolean {
-  const base = raices(detalle), propias = raices(frase), cifras = numeros(detalle);
-  if ([...numeros(frase)].some((n) => !cifras.has(n))) return false;
-  return !propias.length || propias.filter((r) => base.includes(r)).length * 2 >= propias.length;
+  const cifras = numeros(detalle);
+  return [...numeros(frase)].every((n) => cifras.has(n)) && seApoyaEn(frase, detalle);
 }
 
 const mayuscula = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
@@ -81,9 +79,8 @@ export function validarCotizacion(crudo: unknown, detalle: string): CotizacionIa
   const r = RespuestaCotizacion.safeParse(crudo);
   if (!r.success) return null;
   const base = paraElMotor(detalle);
-  const dichas = new Set(fold(detalle).match(/[a-z]+/g) ?? []);
   const cliente = r.data.cliente.replace(/^(?:para|for|cliente:?)\s+/i, "");
-  const clientName = cliente && (fold(cliente).match(/[a-z]+/g) ?? []).every((w) => dichas.has(w)) ? mayuscula(cliente) : "";
+  const clientName = cliente && dichoTalCual(cliente, detalle) ? mayuscula(cliente) : "";
 
   // Cada monto dicho se puede usar una sola vez; uno que no se dijo, ninguna.
   const libres = montosEn(base).map((m) => m.value);
