@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Smartphone,
   Star,
+  Store,
   Tags,
   UserCheck,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import { rowIcon } from "@/lib/visuals/row-icon";
 const TOPICS = [
   { icon: UserCheck, faq: 1, cat: 0 },
   { icon: Search, faq: 3, cat: 1 },
+  { icon: Store, faq: 17, cat: 11 },
   { icon: Check, faq: 2, cat: 2 }, // inside the circle this reads as the verified seal
   { icon: FileText, faq: 6, cat: 3 },
   { icon: Star, faq: 5, cat: 4 },
@@ -43,7 +45,7 @@ const TOPICS = [
   { icon: ShieldCheck, faq: 16, cat: 10 },
 ].filter((topic) => EMPLEOS_VISIBLE || topic.cat !== 6);
 // La pregunta 9 es sobre postularse a un empleo.
-const FAQS = [0, 1, 2, 15, 16, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter((faq) => EMPLEOS_VISIBLE || faq !== 9);
+const FAQS = [3, 0, 1, 17, 2, 15, 16, 18, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter((faq) => EMPLEOS_VISIBLE || faq !== 9);
 
 export default function AyudaPage() {
   const tSeccion = useTranslations("sectionTitles");

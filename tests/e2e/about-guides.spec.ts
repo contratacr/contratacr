@@ -4,7 +4,7 @@ import { gotoOK, waitForInteractivePage } from './helpers';
 test('about pages explain the four sections and help topics open their answers', async ({ page }) => {
   await gotoOK(page, '/como-funciona');
   const main = page.locator('main');
-  for (const href of ['/profesionales', '/solicitudes', '/empleos', '/promociones']) {
+  for (const href of ['/servicios', '/solicitudes', '/empleos', '/promociones']) {
     await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
   }
   await expect(main).toContainText('cuenta de cliente o profesional');
