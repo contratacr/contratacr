@@ -1,4 +1,5 @@
 "use client";
+import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
@@ -567,7 +568,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
   const hidratado = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const { loading, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, starters } = useAssistantChat();
   const [draft, setDraft] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sessionHydratedRef = useRef(false);
@@ -889,7 +890,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
               busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={index === messages.length - 1}
-              onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, 240)); inputRef.current?.focus(); } }} />
+              onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
           ))}
 
           {/* Guided index, shown only while the thread is empty: each row states what
@@ -920,14 +921,9 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
 
         <footer className={cn("ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3", ventanaDePc && "sm:px-4")}>
           <form onSubmit={submitDraft} className="flex items-center gap-2">
-            <input
-              ref={inputRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value.slice(0, 240))}
-              placeholder={copy.placeholder}
-              className="min-h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
-            />
-            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, 240))} />
+            <CajaDeTexto caja={inputRef} value={draft} onChange={setDraft} placeholder={copy.placeholder}
+              className="min-h-12 rounded-2xl border-2 border-[#0585a0] bg-white px-4 py-[11px] text-[15px] font-medium leading-[22px] text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" />
+            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
             <button
               type="submit"
               disabled={loading || !draft.trim()}
