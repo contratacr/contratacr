@@ -3727,3 +3727,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
+- Teléfono (web): el asistente es un botón celeste «Pregúnteme» con el robot asomado, abajo a la derecha; se aparta al bajar y vuelve al subir, y no tapa las barras de contacto. En computadora sigue el robot suelto.
