@@ -7,3 +7,6 @@ export function clockTime(hhmm: string): string {
 
 /** Spanish says «a la 1 pm», not «a las 1 pm». */
 export const aLas = (hhmm: string) => `${/^(1|13):/.test(hhmm) ? "a la" : "a las"} ${clockTime(hhmm)}`;
+
+/** «cierra a las 10 pm» on screen: the number and its «pm» never split in two lines. */
+export const horaJunta = (texto: string) => texto.replace(/(\d) (am|pm)\b/g, "$1\u00a0$2");

@@ -85,7 +85,7 @@ export function PlacePhotoUpload({slug,locale,signedIn,loginHref,isManager,popov
  let summary:ReactNode=null;
  if(result){
   summary=<div role="status" data-place-photo-result className={`space-y-1 rounded-xl bg-[#F7FAFC] p-3 text-sm`}>
-   {result.ok>0&&<p className="font-semibold text-emerald-900">{t(`${result.ok===1?'Se publicó 1 foto':`Se publicaron ${result.ok} fotos`}. Recargue la página para verlas.`,`${result.ok===1?'1 photo was':`${result.ok} photos were`} published. Reload the page to see them.`)}</p>}
+   {result.ok>0&&<p className="font-semibold text-emerald-900">{t(`${result.ok===1?'Se publicó 1 foto':`Se publicaron ${result.ok} fotos`}.`,`${result.ok===1?'1 photo was':`${result.ok} photos were`} published.`)}</p>}
    {result.pending>0&&<p className="font-semibold text-[#162543]" data-place-photo-pending>{t(`Gracias. ${result.pending===1?'Su foto quedó':`Sus ${result.pending} fotos quedaron`} pendiente${result.pending===1?'':'s'} de revisión; aparecerá${result.pending===1?'':'n'} cuando el equipo de ContrataCR la${result.pending===1?'':'s'} apruebe.`,`Thank you. ${result.pending===1?'Your photo is':`Your ${result.pending} photos are`} awaiting review and will appear once the ContrataCR team approves ${result.pending===1?'it':'them'}.`)}</p>}
    {result.errors.map(e=><p key={e} className="text-red-800">{e}</p>)}
   </div>;

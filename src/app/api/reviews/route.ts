@@ -4,6 +4,9 @@ import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { revalidatePath } from "next/cache";
+import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
+import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
@@ -12,6 +15,13 @@ import { sendNotificationPush } from "@/lib/push/notify";
 import { WHATSAPP_CONTACT_COOKIE, hashContactToken } from "@/lib/contact-followup";
 import { NAME_MAX_LENGTH } from "@/lib/text-limits";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
+
+/** The public profile and the cards keep the average, the bars and the list for minutes: a new or edited review drops them. */
+async function refrescarFicha(slug: string | null | undefined) {
+  await invalidateProfessionalCache().catch(() => undefined);
+  if (!slug) return;
+  for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${slug}`)) revalidatePath(path);
+}
 
 /**
  * Una reseña sin cuenta, para quien ya contactó por WhatsApp.
@@ -90,6 +100,8 @@ async function reseñaSinCuenta(
       { status: yaEstaba ? 409 : 500 },
     );
   }
+
+  await refrescarFicha((pro as { slug?: string | null }).slug);
 
   await admin
     .from("whatsapp_contact_followups")
@@ -220,6 +232,7 @@ export async function POST(req: NextRequest) {
       .eq("id", existing.id)
       .eq("client_id", user.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await refrescarFicha(targetPro.slug);
 
     await auditUserAction(createAdminClient(), req, {
       actorUserId: user.id,
@@ -253,6 +266,7 @@ export async function POST(req: NextRequest) {
 
   const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await refrescarFicha(targetPro.slug);
 
   if (reviewContactId) {
     await createAdminClient()

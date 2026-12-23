@@ -3,10 +3,12 @@
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { SEAL_BESIDE_NAME, VerifiedSeal } from "@/components/ui/verified-seal";
 
 export function VerificationExplanation({ open, onClose, audience = "professional" }: { open: boolean; onClose: () => void; audience?: "client" | "professional" }) {
   const t = useTranslations("verificationBadge");
+  useCerrarConAtras(open, onClose);
   return <Modal manageFocus open={open} onClose={onClose} title={t("title")} closeLabel={t("close")} size="sm" mobilePresentation="center">
     <p className="text-sm leading-6 text-[#374151]">{t("description")}</p>
     <p className="mt-3 text-sm leading-6 text-[#68778d]">{t(audience === "client" ? "clientScope" : "scope")}</p>
@@ -16,12 +18,13 @@ export function VerificationExplanation({ open, onClose, audience = "professiona
 
 const subscribeReady = () => () => {};
 
-export function VerificationInfo({ educational = false, audience = "professional" }: { educational?: boolean; audience?: "client" | "professional" } = {}) {
+/** `soloToque`: the copy over a cover, whose title is hidden from screen readers; the page's own seal keeps the keyboard stop. */
+export function VerificationInfo({ educational = false, audience = "professional", soloToque = false }: { educational?: boolean; audience?: "client" | "professional"; soloToque?: boolean } = {}) {
   const ready = useSyncExternalStore(subscribeReady, () => true, () => false);
   const t = useTranslations("verificationBadge");
   const [open, setOpen] = useState(false);
   return <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-    <button type="button" disabled={!ready} data-verification-badge aria-label={t(educational ? "educationAction" : "action")} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full text-[#009FD9] pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+    <button type="button" disabled={!ready} tabIndex={soloToque ? -1 : undefined} data-verification-badge aria-label={t(educational ? "educationAction" : "action")} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full text-[#009FD9] pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
       {/* Only the seal, no circle behind it (owner 2026-12-11): the same mark as the cards, covers and map. */}
       <VerifiedSeal className={SEAL_BESIDE_NAME} />
     </button>

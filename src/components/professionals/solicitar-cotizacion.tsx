@@ -8,6 +8,7 @@ import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { RequestPhotosField } from "@/components/projects/guided-request-fields";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
@@ -100,6 +101,7 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const [abierto, setAbierto] = useState(false);
+  useCerrarConAtras(abierto, () => setAbierto(false));
   useEffect(() => {
     if (isOwn) return;
     const abrir = () => {

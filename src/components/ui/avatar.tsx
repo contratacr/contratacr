@@ -29,13 +29,15 @@ Avatar.displayName = AvatarPrimitive.Root.displayName;
 // Un logo con fondo transparente dejaba ver las iniciales a través (2026-12-22): ya cargada, la foto lleva fondo blanco.
 // Antes de cargar, o si falla, no: ahí las iniciales son lo que se ve.
 const taparIniciales = (img: HTMLImageElement) => {
-  if (img.complete && img.naturalWidth > 0) img.style.backgroundColor = "#fff";
+  if (img.complete && img.naturalWidth > 0) { img.style.backgroundColor = "#fff"; img.style.visibility = ""; }
 };
 
 // An avatar never downloads the original photo (2026-12-22): its small copy, and the original only when there is no copy.
 const volverAlOriginal = (img: HTMLImageElement) => {
   const original = originalDeMiniatura(img.src);
   if (original) img.src = original;
+  // The original is gone too: the initials behind show, not the browser's broken-image icon.
+  else img.style.visibility = "hidden";
 };
 
 const AvatarImage = React.forwardRef<

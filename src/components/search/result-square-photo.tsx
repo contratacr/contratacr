@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
+import { originalDeMiniatura } from "@/lib/r2-image-url";
 import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
-
-/** The media slot of a computer result card: the same place and size on EVERY card, with a photo, a logo or initials (owner 2026-12-22). */
-export const RESULT_MEDIA_SLOT = "lg:h-[168px] lg:w-[168px] xl:h-[208px] xl:w-[208px]";
 
 /**
  * Computer result card (owner 2026-12-12, Yelp model): ONE square, rounded photo at the left of the card, with «‹ ›»
@@ -16,7 +14,7 @@ export const RESULT_MEDIA_SLOT = "lg:h-[168px] lg:w-[168px] xl:h-[208px] xl:w-[2
  * The photo is a link to the card's page (out of the tab order: the name is the card's one tab stop); the arrows sit
  * above the card's stretched link and do not open the page. `rank` is the navy map-pin number, when the card shows it.
  */
-export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = false, en = false, className = "" }: {
+export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = false, en = false, className = "", fallback }: {
   photos: string[];
   href: string;
   alt?: string;
@@ -24,29 +22,40 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   priority?: boolean;
   en?: boolean;
   className?: string;
+  /** What fills the box when no photo loads: the initials. */
+  fallback?: ReactNode;
 }) {
-  const list = photos.filter(Boolean);
-  const [i, setI] = useState(0);
+  // A photo whose file is gone leaves the list: the next one takes the place, or the initials.
+  const [failed, setFailed] = useState<string[]>([]);
+  const list = photos.filter((p) => p && !failed.includes(p));
+  const [index, setI] = useState(0);
+  const i = Math.min(index, Math.max(0, list.length - 1));
   // A banner-shaped logo («MiPedido», 800×261) lost its ends in the square: anything wider than twice its height is shown whole.
   const [wide, setWide] = useState<string | null>(null);
   const box = useRef<HTMLAnchorElement | null>(null);
   const shown = list[i];
   const measure = (img: HTMLImageElement | null | undefined) => { if (img && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown); };
-  // Already loaded before React was alive: `onLoad` does not come.
+  const drop = useCallback((img: HTMLImageElement) => {
+    // The small copy failed: ProgressiveImage asks for the original first.
+    if (!shown || originalDeMiniatura(img.currentSrc || img.src)) return;
+    setFailed((f) => (f.includes(shown) ? f : [...f, shown]));
+  }, [shown]);
+  // Already loaded, or already failed, before React was alive: `onLoad` and `onError` do not come.
   useEffect(() => {
     const img = box.current?.querySelector("img");
+    if (img?.complete && img.currentSrc && img.naturalWidth === 0) drop(img);
     if (img?.complete && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown);
-  }, [shown]);
-  if (!list.length) return null;
+  }, [shown, drop]);
+  if (!list.length && !fallback) return null;
   const n = list.length;
-  const go = (e: MouseEvent, d: number) => { e.preventDefault(); e.stopPropagation(); setI((v) => (v + d + n) % n); };
+  const go = (e: MouseEvent, d: number) => { e.preventDefault(); e.stopPropagation(); setI((i + d + n) % n); };
   const arrow = "ccr-boton-tactil absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
   return (
     <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
       {/* An in-app navigation, like the name: a full page load forgot the place in the list on the way back. */}
       <Link ref={box} href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
         {/* The first photo paints with the page; the next ones (arrows) fade in over the tinted box. */}
-        <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />
+        {!shown ? <span className="absolute inset-0 grid place-items-center text-[44px] font-bold text-[#162543]">{fallback}</span> : <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} onError={(e) => drop(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />}
       </Link>
       {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
       {n > 1 && (

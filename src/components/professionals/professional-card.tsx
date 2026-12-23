@@ -12,7 +12,8 @@ import { supportsVideoConsultCategory, getCategoryLabel } from "@/lib/data/categ
 import { primaryPricingLabel, splitPricingLabel, type PricingTier } from "@/lib/pricing";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { ResultThumb, ResultPhotoStrip, RESULT_CARD } from "@/components/search/result-card-parts";
-import { RESULT_MEDIA_SLOT, ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
+import { RESULT_MEDIA_SLOT } from "@/components/search/result-media-slot";
+import { ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
 import { BIZ, Stars } from "@/components/directory/biz-ui";
 import { ResponsiveServiceSummary } from "@/components/professionals/responsive-service-summary";
 
@@ -387,7 +388,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                   delayMs={0}
                   className="rounded-full font-bold data-[delayed-open]:animate-pulse"
                 >
-                  {getInitials(professional.fullName)}
+                  {getInitials(displayName.primaryMobile)}
                 </AvatarFallback>
               </Avatar>
             }
@@ -478,10 +479,11 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       priority={rank != null && rank <= 2}
       en={locale === "en"}
       className={RESULT_MEDIA_SLOT}
+      fallback={getInitials(displayName.primaryMobile)}
     />
   ) : (
     <Link href={profileHref} tabIndex={-1} aria-hidden className={`relative z-10 grid place-items-center rounded-xl bg-[#EBF5FB] text-[44px] font-bold text-[#162543] ${RESULT_MEDIA_SLOT}`} data-testid="professional-card-desktop-avatar">
-      {getInitials(professional.fullName)}
+      {getInitials(displayName.primaryMobile)}
       {!rankInName && rank != null && <span className="absolute left-2 top-2 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
     </Link>
   );

@@ -532,7 +532,7 @@
     "location": "Location",
     "videoconsulta": "Video consultation",
     "callShort": "Call",
-    "call": "Contact us by phone",
+    "call": "Contact by phone",
     "contactPending": "Contact",
     "whatsappLong": "Contact via WhatsApp",
     "moreZones": "+{count, plural, one {# more area} other {# more areas}}",

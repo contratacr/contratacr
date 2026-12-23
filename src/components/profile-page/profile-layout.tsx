@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {ChevronRight,Globe,Star} from 'lucide-react';
 import {cn} from '@/lib/utils';
+import {horaJunta} from '@/lib/clock-time';
 import {GoogleMapsIcon,WazeIcon} from '@/components/ui/nav-app-icons';
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
@@ -48,7 +49,7 @@ export function ProfileMetaLine({items,className,...data}:{items:ReactNode[];cla
 export function ProfileStatusLine({open,label,detail,hoursHref,hoursLabel,className,...data}:{open:boolean;label:string;detail?:string|null;hoursHref?:string;hoursLabel?:string;className?:string}&Record<`data-${string}`,string|undefined>){
  return <p className={cn('mt-1 text-[13.5px] font-semibold leading-snug',className)} {...data}>
   <span className={cn('inline-flex items-center gap-1.5 font-bold',open?'text-[#047857]':'text-[#b91c1c]')}><span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full',open?'bg-[#10b981]':'bg-[#ef4444]')}/>{label}</span>
-  {detail&&<span className="font-medium text-[#526277]"> · {detail}</span>}
+  {detail&&<span className="font-medium text-[#526277]"> · {horaJunta(detail)}</span>}
   {hoursHref&&hoursLabel&&<>{' '}<a href={hoursHref} className="ml-1 whitespace-nowrap font-semibold text-[#007fae] underline-offset-2 hover:underline">{hoursLabel}</a></>}
  </p>;
 }

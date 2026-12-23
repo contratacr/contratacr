@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Carril } from "@/components/ui/carril";
 import { useLocale, useTranslations } from "next-intl";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 export type ShowcaseCase = {
   id: string;
@@ -86,10 +87,13 @@ export function CaseShowcase({
   const selectedActive = distinctProfs.includes(active) ? active : (distinctProfs[0] ?? "");
   const shown = selectedActive ? cases.filter((c) => c.profession === selectedActive) : cases;
 
+  // The case of the link (?case=) opens once: closing it must not open it again.
+  const abiertoPorEnlace = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialCaseId || detail) return;
+    if (!initialCaseId || detail || abiertoPorEnlace.current === initialCaseId) return;
     const target = cases.find((item) => item.id === initialCaseId);
     if (!target) return;
+    abiertoPorEnlace.current = initialCaseId;
     setActive(target.profession);
     setDetail(target);
     setPi(0);
@@ -98,6 +102,7 @@ export function CaseShowcase({
   // ── Detail modal nav (Esc / ← / →) ──
   function openCase(c: ShowcaseCase) { setAncho(window.matchMedia("(min-width: 640px)").matches); setDetail(c); setPi(0); }
   const close = useCallback(() => setDetail(null), []);
+  useCerrarConAtras(!!detail, close);
   // The photo viewer owns the whole screen in the app: without this the app
   // header floated above it and covered the close button.
   useNativeFullscreenLayer(Boolean(detail));
@@ -244,7 +249,7 @@ export function CaseShowcase({
           {/* PHONE (owner 2026-12-10, «mejorar el contenedor y la foto»): one white page like Houzz — a bar with close and
               the photo count, the photos full width and swipeable (native scroll-snap), their thumbnails, then the text.
               The whole page scrolls; no dark blurred backdrop, no fake sheet handle. */}
-          <div className="fixed inset-0 z-[300] flex flex-col bg-white sm:hidden" role="dialog" aria-modal="true" aria-label={c.title || profLabel(c.profession)} data-case-detail-phone>
+          <div className="fixed inset-0 z-[300] flex flex-col bg-white sm:hidden" role="dialog" aria-modal="true" aria-label={c.title || profLabel(c.profession)} data-state="open" data-case-detail-phone>
             <div className="flex h-14 shrink-0 items-center gap-2 border-b border-[#eef2f6] px-2 pt-[env(safe-area-inset-top)] [box-sizing:content-box]">
               <button type="button" onClick={close} aria-label={tg("close")} className="grid h-11 w-11 place-items-center rounded-full text-[#162543] hover:bg-[#f1f4f8]"><X className="h-6 w-6" /></button>
               <p className="min-w-0 flex-1 text-[16px] font-extrabold text-[#162543] [overflow-wrap:anywhere]">{profLabel(c.profession)}</p>
