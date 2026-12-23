@@ -39422,7 +39422,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 42,
+          "line": 45,
           "tag": "button",
           "label": "{t(\"cerrar\")}",
           "handler": "{() => setListo(false)}",
