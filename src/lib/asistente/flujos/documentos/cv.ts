@@ -6,7 +6,7 @@ import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDo
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
-import { leerCv } from "./lector";
+import { campoDichos, leerCv } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -169,7 +169,7 @@ export function resumenSimple(d: Datos, en: boolean): string {
   const reciente = masRecientePrimero(trabajosDe(d).filter((x) => x.puesto).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${y} ${x.at(-1)}` : x[0] ?? "");
   return [
-    t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : txt(d.puesto) && !trabajosDe(d).length ? (en ? `I am looking for a job as ${conArticulo(minus(txt(d.puesto)))}.` : `Busco trabajo como ${minus(txt(d.puesto))}.`) : "",
+    t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : txt(d.puesto) && !trabajosDe(d).length && !/^(?:Disponible para|Open to)/.test(txt(d.puesto)) ? (en ? `I am looking for a job as ${conArticulo(minus(txt(d.puesto)))}.` : `Busco trabajo como ${minus(txt(d.puesto))}.`) : "",
     h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
   ].filter(Boolean).join(" ");
 }
@@ -223,7 +223,7 @@ export default definirFlujo({
   confirmar: dicho("Crear currículum", "Create resume"),
   empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| mi| my| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },
-  campos: (d) => [campoDocumento, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, ubicacion, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
+  campos: (d) => [campoDocumento, campoDichos, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, ubicacion, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
   corregir: corregirCv,
   lector: leerCv,
   siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },

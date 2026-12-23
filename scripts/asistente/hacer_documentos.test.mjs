@@ -129,7 +129,7 @@ test('currículum: en un mensaje, en inglés y sin cuenta; el nombre se toma al 
 });
 test('currículum: el modelo no puede agregar lugares ni años; vacío no se crea',async()=>{
  servidorFalso();const inventa=async(_p,_n,validar)=>validar({titular:'Gerente',resumen:'Trabajé 15 años en Google.',experiencia:[{puesto:'Cocinero',empresa:'Google',desde:'2001',hasta:'2020',logros:['Dirigí a 40 personas']}],educacion:[],habilidades:[]});
- const c=charla(cv,ctxDe(cliente,{ia:async(p,n,v)=>/toma los datos/.test(p.system)?!/Soda Mary/.test(p.user)?null:v({tipo:'dato',trabajos:[{puesto:'Gerente',lugar:'Google',fechas:'2001 a 2020',funciones:'Dirigía a 40 personas'},{puesto:'Cocinero',lugar:'Soda Mary',fechas:'2018 a 2020',funciones:'Cocinaba casados y limpiaba la cocina'}]}):inventa(p,n,v)}));await c.abre('hacer currículum');await dice(c,'cocinero');
+ const c=charla(cv,ctxDe(cliente,{ia:async(p,n,v)=>/lleva el curr/.test(p.system)?!/Soda Mary/.test(p.user)?null:v({tipo:'dato',trabajos:[{puesto:'Gerente',lugar:'Google',fechas:'2001 a 2020',funciones:'Dirigía a 40 personas'},{puesto:'Cocinero',lugar:'Soda Mary',fechas:'2018 a 2020',funciones:'Cocinaba casados y limpiaba la cocina'}]}):inventa(p,n,v)}));await c.abre('hacer currículum');await dice(c,'cocinero');
  let r=await dice(c,'Trabajé como cocinero en la Soda Mary de 2018 a 2020, cocinaba casados y limpiaba la cocina');
  r=await dice(c,'No, eso es todo','Omitir','Omitir','Omitir');
  const todo=JSON.stringify(r.card.fields);assert.doesNotMatch(todo,/Google|2001|40|15 a/);assert.match(todo,/Soda Mary|2018/);
@@ -206,7 +206,7 @@ test('in English the tax is VAT in the chat, as in the PDF',async()=>{
 });
 
 // 2026-12-23: the amounts of a quote. The model reads, the code checks; what it cannot check changes nothing.
-const lee=respuestas=>async(p,_n,v)=>{const m=JSON.parse(/Mensaje: (.*)$/s.exec(p.user)?.[1]??'""');return m in respuestas?v(respuestas[m]):null;};
+const lee=respuestas=>async(p,_n,v)=>{const m=JSON.parse(/Mensaje: (.*)/.exec(p.user)?.[1]??'""');return m in respuestas?v(respuestas[m]):null;};
 const lineasEn=c=>c.estado.datos.lineas.map(l=>`${l.cantidad} ${l.descripcion} ${l.precio}`);
 test('cotización: una corrección cambia la línea, nunca agrega otra ni toma un descuento como precio',async()=>{
  servidorFalso();
@@ -218,19 +218,47 @@ test('cotización: una corrección cambia la línea, nunca agrega otra ni toma u
   await c.dice('las llantas a 40 mil');assert.deepEqual(c.estado.datos.lineas.map(l=>l.precio),['40000','40000']);
  }
 });
+const L=(...l)=>({tipo:'cotizacion',lineas:l.map(([trabajo,cantidad,cada,total=null])=>({trabajo,cantidad,cada,total}))});
 test('cotización: lo que el modelo inventa o deja por fuera no cambia nada, y se dice',async()=>{
- servidorFalso();const L=(...l)=>l.map(([descripcion,cantidad,precio])=>({descripcion,cantidad,precio}));
+ servidorFalso();
  const c=charla(cot,ctxDe(pro,{ia:lee({
-  'mejor 85 las puertas':{tipo:'cambio',lineas:L(['Puertas',2,99000])},
-  'la instalación 20 mil':{tipo:'cambio',lineas:L(['Puertas',2,80000])},
-  'agregue flete 10 mil':{tipo:'cambio',lineas:L(['Flete',1,10000])},
-  'y la instalacion 20 mil':{tipo:'cambio',lineas:L(['Puertas',2,80000],['Instalacion',1,20000])},
-  'don Beto':{tipo:'cambio',cliente:'Don Beto'},
+  'mejor 85 las puertas':L(['Puertas',2,99000]),
+  'la instalación 20 mil':L(['Puertas',2,80000]),
+  'agregue flete 10 mil':L(['Flete',1,10000]),
+  'y la instalacion 20 mil':L(['Puertas',2,80000],['Instalacion',1,20000]),
+  'para don Beto, mas iva':{...L(['Puertas',2,80000],['Instalacion',1,20000]),cliente:'Don Beto',iva:'sumar'},
  })}));
  await c.abre('hacer una cotización');await c.dice('2 puertas a 80 mil cada una');
  for(const t of ['mejor 85 las puertas','la instalación 20 mil','agregue flete 10 mil']){const r=await c.dice(t);assert.match(r.result.text,/no cambié nada/,t);assert.deepEqual(lineasEn(c),['2 Puertas 80000'],t);}
  await c.dice('y la instalacion 20 mil');assert.deepEqual(lineasEn(c),['2 Puertas 80000','1 Instalacion 20000']);
- await c.dice('don Beto');assert.equal(c.estado.datos.lineas.length,2);assert.equal(c.estado.datos.cliente,'Don Beto');
+ const r=await c.dice('para don Beto, mas iva');assert.equal(c.estado.datos.cliente,'Don Beto');assert.equal(c.estado.datos.iva,'mas_iva');assert.match(r.result.text,/Don Beto; IVA aparte/);
+});
+test('cotización: cada mensaje deja la lista completa, y un monto por varias unidades se pregunta',async()=>{
+ servidorFalso();
+ const c=charla(cot,ctxDe(pro,{ia:lee({
+  'arreglar el techo 180 mil y cambiar 5 laminas, 14 mil':L(['Arreglar el techo',1,180000],['Cambio de laminas',5,14000]),
+  'eran 7 laminas':L(['Arreglar el techo',1,180000],['Cambio de laminas',7,14000]),
+  'el techo en 165':L(['Arreglar el techo',1,165000],['Cambio de laminas',7,14000]),
+  'no, dejelo en 180':L(['Arreglar el techo',1,180000],['Cambio de laminas',7,14000]),
+  'quite las laminas':L(['Arreglar el techo',1,180000]),
+  'agregue 4 visitas en 60 mil en total':L(['Arreglar el techo',1,180000],['Visitas',4,null,60000]),
+  'son 5 visitas':L(['Arreglar el techo',1,180000],['Visitas',5,null,60000]),
+ })}));
+ await c.abre('hacer una cotización');let r=await c.dice('arreglar el techo 180 mil y cambiar 5 laminas, 14 mil');
+ assert.match(c.ultima.text,/por cada unidad o por las 5 juntas/);r=await c.dice('cada una');assert.doesNotMatch(c.ultima.text,/juntas/);
+ r=await c.dice('eran 7 laminas');assert.match(r.result.text,/7 × ₡14.000 = ₡98.000/);
+ await c.dice('el techo en 165');assert.match(lineasEn(c)[0],/165000/);await c.dice('no, dejelo en 180');assert.match(lineasEn(c)[0],/180000/);
+ await c.dice('quite las laminas');assert.deepEqual(lineasEn(c),['1 Arreglar el techo 180000']);
+ await c.dice('agregue 4 visitas en 60 mil en total');assert.deepEqual(lineasEn(c)[1],'1 4 visitas 60000');
+ // The total was for four: with five it is asked again.
+ r=await c.dice('son 5 visitas');assert.match(r.result.text,/Son 5|cada unidad de "Visitas"/);
+});
+test('cotización: el descuento se rebaja solo con el sí, y la nota lo dice',async()=>{
+ const s=servidorFalso();const c=charla(cot,ctxDe(pro,{ia:lee({'pintar la casa 200 mil':L(['Pintar la casa',1,200000]),'hagale 10% de descuento':{...L(['Pintar la casa',1,200000]),descuento:{porcentaje:10}}})}));
+ await c.abre('hacer una cotización');await c.dice('pintar la casa 200 mil');const r=await c.dice('hagale 10% de descuento');
+ assert.match(r.result.text,/de ₡200.000 pasa a ₡180.000/);assert.deepEqual(lineasEn(c),['1 Pintar la casa 200000']);
+ await c.dice('sí');await c.dice('Ana Mora');await c.dice('sin iva');await c.dice('no');assert.match(JSON.stringify(c.ultima.card.fields),/₡180.000/);
+ await c.confirma(registro);const b=s.pedidos.at(-1);assert.equal(b.items[0].unit_price,180000);assert.match(b.notes,/descuento de ₡20.000 \(10 %\)/);
 });
 test('currículum: lo que contesta de más va a su lugar y lo que no dijo no entra',async()=>{
  servidorFalso();const c=charla(cv,ctxDe(cliente,{ia:lee({
@@ -245,8 +273,23 @@ test('currículum: lo que contesta de más va a su lugar y lo que no dijo no ent
  await v.dice('cuanto cuesta esto');assert.match(v.ultima.text,/gratis/);
 });
 test('cotización: «cada bajante», sin IVA y los días, sin perder el monto',async()=>{
- servidorFalso();const c=charla(cot,ctxDe(pro,{ia:lee({'cada bajante a 15 mil':{tipo:'cambio',lineas:[{descripcion:'3 bajantes',cantidad:1,precio:15000}]}})}));
+ servidorFalso();const c=charla(cot,ctxDe(pro,{ia:lee({'cada bajante a 15 mil':L(['Bajantes',3,15000]),'por 8 dias':{...L(['Bajantes',3,15000]),dias:8}})}));
  await c.abre('hacer una cotización');await c.dice('3 bajantes en 45 mil');assert.deepEqual(lineasEn(c),['1 3 bajantes 45000']);
  await c.dice('cada bajante a 15 mil');assert.deepEqual(lineasEn(c),['3 Bajantes 15000']);
  await c.dice('sin iva');assert.equal(c.estado.datos.iva,'exento');await c.dice('por 8 dias');assert.equal(JSON.parse(c.estado.datos.extras).dias,8);assert.deepEqual(lineasEn(c),['3 Bajantes 15000']);
+});
+
+test('currículum: sin un solo trabajo, la conversación avanza y termina',async()=>{
+ servidorFalso();
+ const vacio={tipo:'dato',puesto:'',trabajos:[],estudios:[],habilidades:[],idiomas:[],no_tiene:[]};
+ const c=charla(cv,ctxDe(cliente,{ia:lee(Object.fromEntries(['soy puntual','aprendo rapido','ingles intermedio','me gusta ayudar'].map((t,i)=>[t,{...vacio,habilidades:['Soy puntual','Aprendo rapido','Ingles intermedio','Me gusta ayudar'].slice(0,i+1)}])))}));
+ await c.abre('Hacer mi currículum');await c.dice('cajera');
+ for(const t of ['soy puntual','aprendo rapido','ingles intermedio','me gusta ayudar']){await c.dice(t);assert.doesNotMatch(c.ultima.text??'',/otro trabajo/);}
+ assert.ok(c.estado.omitidos.includes('trabajos'));
+});
+test('currículum: los años se guardan como se dijeron',async()=>{
+ servidorFalso();
+ const c=charla(cv,ctxDe(cliente,{ia:lee({'pegue block con mi tio 1 año y medio, en la farmacia no me acuerdo cuando':{tipo:'dato',puesto:'',trabajos:[{puesto:'',lugar:'',fechas:'1 año y medio',funciones:'Pegaba block'},{puesto:'',lugar:'La farmacia',fechas:'-',funciones:''}]}})}));
+ await c.abre('Hacer mi currículum');await c.dice('peón');await c.dice('pegue block con mi tio 1 año y medio, en la farmacia no me acuerdo cuando');
+ const todo=JSON.stringify([c.estado.datos.trabajos,c.estado.fila]);assert.match(todo,/1 año y medio/);assert.match(todo,/"fechas":"-"/);assert.doesNotMatch(todo,/"1 año"/);
 });

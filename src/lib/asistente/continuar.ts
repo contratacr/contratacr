@@ -36,15 +36,20 @@ export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boole
  if(!d)return false;
  const palabras=fold(text).split(' ').length;
  if(d.via==='fija')return d.tema==='sin_ficha'&&!!m;
- if(d.via==='pregunta')return !!m&&!d.que||palabras>=3&&!d.que&&!d.lugar;
+ if(d.via==='pregunta')return !!m&&!d.que||palabras>=3&&!d.que;
+ if(d.via==='modelo')return palabras>=3;
  if(d.via!=='herramienta')return false;
  if(d.confianza==='baja')return true;
+ // «No tengo bachillerato», after looking for a job: not the name of a position.
+ if(m?.tool==='buscar_empleos'&&d.tool==='buscar_empleos'&&palabras>=3)return true;
  if(d.tool!=='buscar_opciones')return false;
  if(cambiaDeTema(d,m)&&!esNueva(text,d))return true;
  const lugar=lugarEnFrase(text);
  if(m&&lugar&&fold(text)===lugar.frase&&objetivoDe(text,d.idioma))return true;
  const certeza=certezaDe(lugar?` ${fold(text)} `.replace(` ${lugar.frase} `,' '):text,d.idioma);
  if(certeza==='dudosa')return true;
+ // A long message says more than its best known word («algo para que mi mamá no esté sola»).
+ if(palabras>(lugar?10:8))return true;
  if(m&&SOBRE_ELLOS.test(fold(text)))return true;
  return !certeza&&(!m||mismaBusqueda(d,m)||!lugar);
 }
@@ -156,6 +161,13 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const encargo=accion.tema==='telefono'&&/\b(?:(?:escrib|llam|mand|contact|pregunt|avis)[ae]\w*(?:le|lo|la)|pida(?:le|les)|diga(?:le|les))\b|\b(?:message|text|write|call|contact|ask)\b.*\bfor me\b/.test(fold(text));
    return [{...r,text:agenda?`${copia('noAgendo')} ${cuerpo}`:encargo?`${copia('noEscribo')} ${cuerpo}`:cuerpo,href:r.href??x.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:x.href}];
   }
+  case 'sin_categoria':return [{kind:'answer',text:copia('sinCategoria'),followUps:[]}];
+  case 'pregunta_a_todos':{
+   if(!m?.items.length)return null;
+   const nota=copia('noLoDicen');
+   return [e.dichos.includes(nota)||!pide?{kind:'question',text:copia('preguntaleACual'),chips:nombres(m)}:{kind:'answer',text:nota,followUps:[PUBLICAR,{label:copia('comoContacto'),text:copia('comoContacto')}]}];
+  }
+  case 'empleo':return [await buscar('buscar_empleos',{puesto:accion.puesto||'empleo',lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
   case 'buscar':{
    const lugar=accion.lugar||m?.input.lugar||'';
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
@@ -172,12 +184,16 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const repite=!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
    const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
-   const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?objetivoDe(accion.tambien,ctx.locale)??objetivoDe(accion.tambien,'es'):null;
+   const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?objetivoDe(accion.tambien,ctx.locale)??objetivoDe(accion.tambien,'es'):(o2=>o2?objetivoDe(o2.que,ctx.locale):null)(segundaNecesidad(text,ctx.locale));
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
    const suyos=r.kind==='answer'?r.items??[]:[];
    if(m?.items.length&&suyos.length&&fold(m.input.lugar??'')===fold(lugar)&&suyos.every(x=>m.items.some(y=>y.href===x.href)))return continuar({a:'dato'},m,text,e);
-   return [conSegunda(r,dos&&dos.etiqueta.es!==o?.etiqueta.es?{que:dos.etiqueta[ctx.locale],servicio:dos.servicio}:null,lugar,e)];
+   const listo=conSegunda(r,dos&&dos.etiqueta.es!==o?.etiqueta.es?{que:dos.etiqueta[ctx.locale],servicio:dos.servicio}:null,lugar,e);
+   // The other category that also serves, one tap away.
+   const otra=!dos&&accion.otra?objetivoDe(accion.otra,'es'):null;
+   if(otra&&listo.kind==='answer'&&otra.etiqueta.es!==o?.etiqueta.es)return [{...listo,followUps:[{label:copia('buscarOtra',{que:otra.etiqueta[ctx.locale].toLowerCase()}),text:`${otra.etiqueta[ctx.locale]}${lugar?` ${en?'in':'en'} ${lugar}`:''}`,...(otra.servicio?{clave:`quien:${otra.servicio}`}:{})},...(listo.followUps??[])].slice(0,3)}];
+   return [listo];
   }
   case 'dato':{
    if(!m)return null;

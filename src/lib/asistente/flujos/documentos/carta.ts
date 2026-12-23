@@ -5,7 +5,7 @@ import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
-import { leerCarta } from "./lector";
+import { campoDichos, leerCarta } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -71,13 +71,14 @@ const ajuste: Campo = { clave: "ajuste", tipo: "texto", max: 200, extraer: false
 /** Lo que contó, en primera persona y como oraciones; no agrega nada. */
 const enOraciones = (t: string) => una(t, 1000).split(/(?<=[.!?])\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => /\p{L}{2}/u.test(x)).join(" ");
 
+const ABIERTO = /^(?:cualquier puesto|any available)/i;
 /** Los párrafos sin modelo: solo hechos del currículum y lo que la persona contó. */
 export function cartaSimple(d: Datos, cv: CvDocumento | null, en: boolean): Pick<Carta, "apertura" | "porQueEncajo" | "porQueLaEmpresa" | "cierre"> {
   const p = minus(txt(d.puesto)), e = txt(d.empresa), t = cv?.experiencia.find((x) => !x.hidden && x.title.trim()), h = (cv?.habilidades ?? []).slice(0, 3).map(minus);
   const propia = /^(por cuenta propia|self-employed)$/i.test(t?.organization ?? ""), donde = t?.organization ? (propia ? (en ? ", self-employed" : " por cuenta propia") : ` ${en ? "at" : "en"} ${t.organization}`) : "";
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${en ? "and" : "y"} ${x.at(-1)}` : x[0] ?? "");
   return {
-    apertura: en ? `I am writing to apply for the ${txt(d.puesto)} position${e ? ` at ${e}` : ""}.` : `Les escribo para postularme al puesto de ${p}${e ? ` en ${e}` : ""}.`,
+    apertura: ABIERTO.test(txt(d.puesto)) ? (en ? `I am writing because I would like to work ${e ? `at ${e}` : "with your team"}.` : `Les escribo porque me interesa trabajar ${e ? `en ${e}` : "en su equipo"}.`) : en ? `I am writing to apply for the ${txt(d.puesto)} position${e ? ` at ${e}` : ""}.` : `Les escribo para postularme al puesto de ${p}${e ? ` en ${e}` : ""}.`,
     porQueEncajo: [
       txt(d.destacar) ? enOraciones(txt(d.destacar)) : "",
       t ? (en ? `I have worked as ${conArticulo(minus(t.title))}${donde}.` : `Tengo experiencia como ${minus(t.title)}${donde}.`) : "",
@@ -97,7 +98,7 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   let r: ReturnType<typeof validarCarta> = null;
   if (ctx.ia) {
     const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
-    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full sentences in the first person, always with "I" ("I worked", "I have").' : 'Escriba oraciones completas en primera persona ("Tengo", "Trabajé"), en tono cordial.'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato):\n${pide}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
+    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full, connected sentences in the first person, always with "I" ("I worked", "I have"). It must sound like a person talking to another one: say why the experience serves for this position instead of listing facts, and do not repeat a fact in two paragraphs. Keep the years, places and alternative position exactly as told.' : 'Escriba oraciones completas y enlazadas, en primera persona ("Tengo", "Trabajé"), en tono cordial. Debe sonar a una persona que le habla a otra: diga por qué esa experiencia sirve para el puesto en vez de enumerar datos, y no repita un mismo dato en dos párrafos. Conserve los años, los lugares y el puesto alternativo tal como los dijo. Palabras de todos los días: nada de "Postulo", "concertar", "desempeño de mis funciones" ni "me brindó".'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato; el cambio se debe notar):\n${pide}${txt(d.carta) ? `\n\nCARTA ANTERIOR, que pidió cambiar:\n${txt(d.carta).slice(0, 1800)}` : ""}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
   }
   // Sin anuncio no se cita ninguno.
   const citaAnuncio = (x: string) => !oferta && /\b(?:oferta (?:de empleo|laboral|de trabajo)|su (?:oferta|anuncio|publicaci[oó]n)|(?:job|your) (?:post(?:ing)?|ad(?:vertisement)?|offer))\b/i.test(x);
@@ -105,7 +106,7 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   const p = { apertura: de("apertura"), encajo: de("porQueEncajo"), empresa: de("porQueLaEmpresa"), cierre: de("cierre") };
   // Everything the person asked to say is in the letter, even if the model left it out.
   const raices = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), todo = plano(Object.values(p).join(" "));
-  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+|,\s+|\s+(?:y|and|pero|but)\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => { const w = raices(x); return x.split(" ").length >= 2 && !/^(?:no tengo|sin|i have no|i don'?t have|no) /i.test(x) && w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 2; });
+  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+|,\s+|\s+(?:y|and|pero|but)\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => { const w = raices(x); return x.split(" ").length >= 2 && !/^(?:no tengo|sin|i have no|i don'?t have|no) /i.test(x) && w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 3; });
   if (r && faltan.length) p.encajo = `${p.encajo.replace(/[.\s]*$/, ".")} ${faltan.join(" ")}`.trim();
   if (/\b(?:mas (?:corta|breve|pequena)|shorter|briefer|resum\w*)\b/.test(plano(txt(d.ajuste)))) { p.empresa = ""; p.cierre = en ? "Thank you for your time." : "Muchas gracias por su tiempo."; }
   return [p.apertura, p.encajo, p.empresa, p.cierre].map((x) => x.trim()).filter(Boolean).join("\n\n");
@@ -155,7 +156,7 @@ export default definirFlujo({
   confirmar: dicho("Crear carta", "Create letter"),
   empieza: /\b(carta de presentacion|cover letter)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
-  campos: async (d, ctx) => [campoDocumento, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
+  campos: async (d, ctx) => [campoDocumento, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
   lector: leerCarta,
   siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },

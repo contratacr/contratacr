@@ -11,7 +11,7 @@ const HOY = String.raw`(?:(?:la\s+)?(?:fecha|actualidad)|actual(?:mente)?|(?:el\
 const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
 const DESDE = new RegExp(String.raw`\b(?:desde|since|from)\s+(?:el\s+)?(${PARTE})(?!\d)`, "i");
 const SOLO = new RegExp(String.raw`(?:\b(?:en|in|del?|el|a[ñn]o|hasta|until)\s+)?\b(${PARTE})(?!\d)`, "i");
-const DURACION = /(?:\b(?:por|durante|for|hace)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))/i;
+const DURACION = /(?:\b(?:por|durante|for|hace)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
 
 const fechaCorta = (t: string) => {
   const anio = /(?:19|20)\d{2}/.exec(t)![0], num = /^(\d{1,2})\//.exec(t.trim())?.[1], mes = num ? Number(num) : MESES.findIndex((m) => new RegExp(`^(?:${m})`).test(plano(t))) + 1;
@@ -30,7 +30,7 @@ export function periodoEn(texto: string): { fechas: string; resto: string } {
   const s = SOLO.exec(texto);
   if (s) return { fechas: fechaCorta(s[1]), resto: texto.replace(s[0], " ") };
   const n = DURACION.exec(texto);
-  return n ? { fechas: `${n[1]} ${n[2]}`.toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
+  return n ? { fechas: n[0].replace(/^(?:por|durante|for|hace)\s+/i, "").toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
 }
 export const periodoVisible = (f: string, en: boolean) => f.replace(/Present$/, en ? "Present" : "Actualidad");
 

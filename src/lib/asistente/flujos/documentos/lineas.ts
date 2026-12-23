@@ -9,7 +9,7 @@ import type { QuoteTaxMode } from "@/lib/quotes";
  * Los montos y las cantidades los lee el motor de siempre, nunca el modelo: una
  * línea sin precio queda sin precio (null) y se pregunta. Puro.
  */
-export type LineaC = { descripcion: string; cantidad: number; precio: number | null };
+export type LineaC = { descripcion: string; cantidad: number; precio: number | null; /** An amount said for several units, not clear if each or in total: it is asked. */ duda?: number };
 export const PRECIO_MAX = 222_222_222;
 
 const IVA_RE = /(?:\b(?:m[aá]s|con|sin|incluye[n]?|lleva[n]?|plus|with|without|no)|\+)\s*(?:el\s+|incluir\s+(?:el\s+)?)?(?:iva|impuestos?|tax(?:es)?|vat)\b(?:\s+(?:incluid[oa]s?|aparte|included))?|\b(?:iva|impuestos?|tax(?:es)?|vat)\s+(?:incluid[oa]s?|aparte|included|extra)\b|\bexent[oa]s?(?:\s+de\s+iva)?\b|\btax[ -]exempt\b/gi;
@@ -116,7 +116,7 @@ export function conPrecio(l: LineaC, dicho: string): LineaC | null {
   if (!PRECIO_VALIDO.test(dicho)) return l;
   if (dicho.startsWith("=")) return { descripcion: `${l.cantidad} ${l.descripcion.charAt(0).toLowerCase()}${l.descripcion.slice(1)}`.slice(0, 140), cantidad: 1, precio: Number(dicho.slice(1)) };
   const [a, b] = dicho.split("x");
-  return b === undefined ? { ...l, precio: Number(a) } : { descripcion: mayuscula(sinPunto(l.descripcion.replace(CUANTOS, " ").replace(/\s+/g, " "))), cantidad: Number(a), precio: Number(b) };
+  return b === undefined ? { descripcion: l.descripcion, cantidad: l.cantidad, precio: Number(a) } : { descripcion: mayuscula(sinPunto(l.descripcion.replace(CUANTOS, " ").replace(/\s+/g, " "))), cantidad: Number(a), precio: Number(b) };
 }
 
 /** «la segunda», «línea 2» o las palabras de la línea; -1 si no es clara. */

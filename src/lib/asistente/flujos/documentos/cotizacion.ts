@@ -2,7 +2,8 @@ import { definirFlujo, type Campo, type Datos, type Fila, type Lectura, type Tex
 import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, plano, sinPunto, txt, una, CORREO } from "./_comun";
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
-import { leerCotizacion, tocaLaCotizacion } from "./lector";
+import { leerCotizacion } from "./estado-cotizacion";
+import { QUITA, campoDichos, recordar } from "./lector";
 import { servidorDeDocumentos, suyo } from "./servidor";
 import { colones } from "@/lib/asistente/tools/negocio/_comun";
 import { TELEFONO } from "@/lib/quote-ai";
@@ -25,7 +26,7 @@ function soloCliente(t: string): string {
   const nombre = una(t.replace(para, "").replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|tel|correo|email|phone)\b\s*:?/gi, " ").replace(/[,;|]+/g, " "), 120);
   return NOMBRE_PROPIO.test(nombre) ? armarCliente(nombre, telefonoEn(t), correoEn(t)) : "";
 }
-const aFila = (l: LineaC): Fila => ({ descripcion: l.descripcion, cantidad: String(l.cantidad), ...(l.precio === null ? {} : { precio: String(l.precio) }) });
+const aFila = (l: LineaC): Fila => ({ descripcion: l.descripcion, cantidad: String(l.cantidad), ...(l.precio === null ? {} : { precio: String(l.precio) }), ...(l.precio === null && l.duda ? { duda: String(l.duda) } : {}) });
 
 /** Las filas guardadas; una contestada en una sola frase («mano de obra 40 mil») se lee aquí. */
 function filas(d: Datos): LineaC[] {
@@ -33,23 +34,47 @@ function filas(d: Datos): LineaC[] {
   return v.slice(0, QUOTE_MAX_ITEMS).flatMap((f): LineaC[] => {
     if (f.cantidad === undefined) return lineasDichas(f.descripcion ?? "").lineas;
     const cantidad = Number(f.cantidad), precio = f.precio === undefined ? null : Number(f.precio);
-    return f.descripcion && cantidad > 0 && cantidad <= 9999 && (precio === null || (Number.isInteger(precio) && precio >= 0)) ? [{ descripcion: f.descripcion.slice(0, 140), cantidad, precio }] : [];
+    return f.descripcion && cantidad > 0 && cantidad <= 9999 && (precio === null || (Number.isInteger(precio) && precio >= 0)) ? [{ descripcion: f.descripcion.slice(0, 140), cantidad, precio, ...(precio === null && Number.isInteger(Number(f.duda)) && Number(f.duda) > 0 ? { duda: Number(f.duda) } : {}) }] : [];
   }).slice(0, QUOTE_MAX_ITEMS);
 }
 const claveDePrecio = (l: LineaC) => `precio_${sinTildes(l.descripcion).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 48)}`;
 /** Las líneas con los precios que se contestaron aparte. */
-export const lineasDe = (d: Datos): LineaC[] => filas(d).flatMap((l) => { const p = l.precio === null ? txt(d[claveDePrecio(l)]) : ""; const r = p ? conPrecio(l, p) : l; return r ? [r] : []; });
-const conLineas = (d: Datos, l: LineaC[]): Datos => ({ ...Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("precio_"))), lineas: l.slice(0, QUOTE_MAX_ITEMS).map(aFila) });
+const sinRebajar = (d: Datos): LineaC[] => filas(d).flatMap((l) => { const p = l.precio === null ? txt(d[claveDePrecio(l)]) : ""; const r = p ? conPrecio(l, p) : l; return r ? [r] : []; });
+const sumaDe = (l: LineaC[]) => l.reduce((n, x) => n + x.cantidad * (x.precio ?? 0), 0);
+/**
+ * A discount has no line of its own in the document: with the person's yes it comes off the prices, and the note says how much. A
+ * percentage comes off every price; an amount, off the largest work priced once. null = it does not fit.
+ */
+function rebajadas(l: LineaC[], de: string): LineaC[] | null {
+  const n = parseFloat(de); if (!(n > 0) || !l.length || l.some((x) => x.precio === null)) return null;
+  if (de.includes("%")) return n < 100 ? l.map((x) => ({ ...x, precio: Math.round((x.precio ?? 0) * (1 - n / 100)) })) : null;
+  const suya = /#(\d+)/.exec(de), propia = suya ? l[Number(suya[1])] : null;
+  if (propia && propia.cantidad === 1 && (propia.precio ?? 0) > n) return l.map((x) => (x === propia ? { ...x, precio: (x.precio ?? 0) - n } : x));
+  const i = l.reduce((m, x, k) => (x.cantidad === 1 && (x.precio ?? 0) > n && (m < 0 || (x.precio ?? 0) > (l[m].precio ?? 0)) ? k : m), -1);
+  return i < 0 ? null : l.map((x, k) => (k === i ? { ...x, precio: (x.precio ?? 0) - n } : x));
+}
+/** Las líneas con los precios que se contestaron aparte, y la rebaja ya aceptada. */
+export const lineasDe = (d: Datos): LineaC[] => { const l = sinRebajar(d); return (d.rebaja === "si" ? rebajadas(l, txt(d.rebaja_de)) : null) ?? l; };
+const notaDeRebaja = (d: Datos): string => {
+  const de = txt(d.rebaja_de), l = sinRebajar(d), r = d.rebaja === "si" ? rebajadas(l, de) : null;
+  const en = de.endsWith("en"), cuanto = colones(sumaDe(l) - sumaDe(r ?? l)), parte = de.includes("%") ? ` (${parseFloat(de)}${en ? "%" : " %"})` : "";
+  return !r ? "" : en ? `Includes a discount of ${cuanto}${parte}.` : `Incluye un descuento de ${cuanto}${parte}.`;
+};
+const conLineas = (d: Datos, l: LineaC[]): Datos => {
+  const nota = notaDeRebaja(d), e = extrasGuardados(d);
+  return { ...Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith("precio_") && k !== "rebaja" && k !== "rebaja_de")), ...(nota ? { extras: JSON.stringify({ ...e, notas: [e.notas, nota].filter(Boolean).join("\n") }) } : {}), lineas: l.slice(0, QUOTE_MAX_ITEMS).map(aFila) };
+};
 
 /** «Rosa Mora | 88887777 | rosa@correo.com» */
 const clienteDe = (d: Datos) => { const [nombre = "", telefono = "", correo = ""] = txt(d.cliente).split("|").map((x) => x.trim()); return { nombre: una(nombre, 80), telefono, correo }; };
 const armarCliente = (nombre: string, telefono = "", correo = "") => (telefono || correo ? [nombre, telefono, correo].join(" | ").trim() : nombre);
-export function extrasEn(d: Datos): Extras {
+function extrasGuardados(d: Datos): Extras {
   let e = SIN_EXTRAS;
   try { const x = JSON.parse(txt(d.extras) || "{}") as Partial<Extras>; e = { telefono: String(x.telefono ?? ""), correo: String(x.correo ?? ""), dias: Math.min(90, Math.max(1, Math.round(Number(x.dias)) || 15)), notas: String(x.notas ?? "").slice(0, 1000) }; } catch { /* sin extras */ }
   const c = clienteDe(d);
   return { ...e, telefono: e.telefono || c.telefono, correo: e.correo || c.correo };
 }
+export const extrasEn = (d: Datos): Extras => { const e = extrasGuardados(d), n = notaDeRebaja(d); return n ? { ...e, notas: [e.notas, n].filter(Boolean).join("\n") } : e; };
 const telefonoBonito = (t: string) => t.replace(/^(\d{4})(\d{4})$/, "$1-$2");
 
 export function totalesDe(d: Datos) {
@@ -59,6 +84,19 @@ export function totalesDe(d: Datos) {
 
 function campoDePrecio(l: LineaC): Campo {
   const de = l.descripcion;
+  // «5 láminas, 70 mil»: each one or all of them changes the total, so it is asked.
+  if (l.duda) {
+    const m = l.duda;
+    return {
+      clave: claveDePrecio(l), tipo: "opcion", extraer: false, etiqueta: dicho(`Precio de ${de}`, `Price of ${de}`),
+      pregunta: dicho(`${de}: ¿los ${colones(m)} son por cada unidad o por las ${l.cantidad} juntas?`, `${de}: is ${colones(m)} for each one or for all ${l.cantidad} together?`),
+      opciones: [
+        { id: String(m), es: `Cada unidad (${colones(m * l.cantidad)} en total)`, en: `Each one (${colones(m * l.cantidad)} in total)`, alias: ["cada una", "cada uno", "cada unidad", "por unidad", "por cada una", "la unidad", "each", "each one", "per unit", "apiece"] },
+        { id: `=${m}`, es: `Todas juntas (${colones(m)} en total)`, en: `All together (${colones(m)} in total)`, alias: ["en total", "todas", "todos", "todas juntas", "por todas", "por todo", "juntas", "el total", "total", "all", "in total", "all together", "for all", "together"] },
+      ],
+      mostrar: () => "",
+    };
+  }
   return {
     clave: claveDePrecio(l), tipo: "texto", extraer: false, max: 40,
     etiqueta: dicho(`Precio de ${de}`, `Price of ${de}`),
@@ -106,7 +144,7 @@ const lineas: Campo = {
   },
   mostrar: (_v, _ctx, d) => verLineas(d),
 };
-const verLineas = (d: Datos) => lineasDe(d).map((l) => (l.precio === null ? `${l.cantidad === 1 ? "" : `${l.cantidad} `}${l.cantidad === 1 ? l.descripcion : l.descripcion.toLowerCase()}` : l.cantidad === 1 ? `${l.descripcion}: ${colones(l.precio ?? 0)}` : `${l.descripcion}: ${l.cantidad} × ${colones(l.precio ?? 0)} = ${colones(l.cantidad * (l.precio ?? 0))}`)).join("\n");
+const verLineas = (d: Datos) => lineasDe(d).map((l) => (l.precio === null ? (l.cantidad === 1 ? l.descripcion : `${l.descripcion} × ${l.cantidad}`) : l.cantidad === 1 ? `${l.descripcion}: ${colones(l.precio ?? 0)}` : `${l.descripcion}: ${l.cantidad} × ${colones(l.precio ?? 0)} = ${colones(l.cantidad * (l.precio ?? 0))}`)).join("\n");
 
 const cliente: Campo = {
   clave: "cliente", tipo: "texto", max: 240, alias: ["nombre", "nombre del cliente", "clienta", "name"], etiqueta: dicho("Cliente", "Client"),
@@ -119,6 +157,18 @@ const cliente: Campo = {
   validar: (v) => (/\p{L}{2}/u.test(txt(v).split("|")[0]) ? null : dicho("¿Cómo se llama el cliente?", "What's the client's name?")),
   mostrar: (_v, _ctx, d) => { const c = clienteDe(d), e = extrasEn(d); return [c.nombre, telefonoBonito(e.telefono), e.correo].filter(Boolean).join("\n"); },
 };
+const campoRebajaDe: Campo = { clave: "rebaja_de", tipo: "texto", generado: true, extraer: false, max: 12, etiqueta: dicho("", ""), pregunta: dicho("", ""), validar: (v) => (/^\d{1,9}(?:\.\d+)?%?(?:#\d{1,2})?(?:en)?$/.test(txt(v)) ? null : dicho("Descuento no válido.", "Invalid discount.")), mostrar: () => "" };
+const rebaja: Campo = {
+  clave: "rebaja", tipo: "opcion", extraer: false, etiqueta: dicho("Descuento", "Discount"),
+  aplica: (d) => { const l = sinRebajar(d); return !!d.rebaja_de && !!rebajadas(l, txt(d.rebaja_de)); },
+  pregunta: (d) => {
+    const l = sinRebajar(d), r = rebajadas(l, txt(d.rebaja_de)) ?? l, de = colones(sumaDe(l)), a = colones(sumaDe(r));
+    const cual = r.filter((x, i) => x.precio !== l[i].precio), una_ = cual.length === 1 && l.length > 1 ? cual[0] : null;
+    return dicho(`El documento no lleva el descuento en una línea aparte. Puedo rebajarlo ${una_ ? `de "${una_.descripcion}", que queda en ${colones(una_.precio ?? 0)}` : "de los precios"}: de ${de} pasa a ${a}, y lo pongo en la nota. ¿Lo hago así?`, `The document has no separate line for a discount. I can take it off ${una_ ? `"${una_.descripcion}", which becomes ${colones(una_.precio ?? 0)}` : "the prices"}: from ${de} to ${a}, and I say it in the note. Shall I?`);
+  },
+  opciones: [{ id: "si", es: "Sí, rebájelo", en: "Yes, take it off", alias: ["si", "yes", "dele", "ok", "claro", "correcto", "asi esta bien", "sure", "please", "si por favor", "hagalo"] }, { id: "no", es: "No, sin descuento", en: "No, without a discount", alias: ["no", "sin descuento", "dejelo igual", "no thanks"] }],
+  mostrar: () => "",
+};
 const iva: Campo = {
   clave: "iva", tipo: "opcion", etiqueta: dicho("IVA", "VAT"),
   pregunta: dicho("¿Los precios ya incluyen el IVA?", "Do the prices already include VAT (IVA)?"),
@@ -129,6 +179,12 @@ const iva: Campo = {
     { id: "exento", es: "Sin IVA", en: "No VAT", alias: ["exento", "no tax", "no cobro iva", "no lleva"] },
   ],
   extraer: (t) => ivaDicho(t),
+  // Only what says it: «no cobro IVA» is not «hay que sumarlo», and a bare «no» can be either.
+  leer: (t) => {
+    const x = plano(t).replace(/[.!,]+/g, " ").replace(/\s+/g, " ").trim(), o = (iva.opciones as { id: string; es: string; en: string; alias?: string[] }[]).find((y) => [y.id, y.es, y.en, ...(y.alias ?? [])].some((z) => plano(z) === x));
+    return ivaDicho(t) ?? o?.id ?? (/^(?:si|yes|ya|claro|correcto)\b.{0,24}$/.test(x) && !/\bno\b/.test(x) ? "incluido" : /\b(?:sumarlo|sumar|sumele|agreguelo|agregarlo|aparte|on top|add it|se suma|mas)\b/.test(x) && !/\bno\b/.test(x) ? "mas_iva" : /\bno (?:lo |le |se )?(?:cobr\w*|llev\w*|pong\w*|charge)\b/.test(x) ? "exento" : null);
+  },
+  noEntendi: dicho("¿El IVA se suma aparte o esta cotización va sin IVA?", "Is VAT added on top, or does this quote go without VAT?"),
   // Ya se lee en las líneas del total.
   mostrar: () => "",
 };
@@ -167,32 +223,85 @@ export async function sobreLasLineas(texto: string, d: Datos, ctx: ToolContext, 
   return nuevos && lineasDe(nuevos).length <= hay.length ? { datos: nuevos } : null;
 }
 
-const porTodo = (asi: string) => dicho(`Cada trabajo lleva su precio. Ahora tengo: ${asi}. Dígame cómo lo reparto, por ejemplo: "la mano de obra a 30 mil".`, `Each work has its own price. Right now I have: ${asi}. Tell me how to split it, for example: "labor at 30,000".`);
-async function leerCambio(texto: string, { datos: d, pregunta }: { datos: Datos; pregunta: string }, ctx: ToolContext): Promise<Lectura | null> {
-  const hay = lineasDe(d), quien = clienteDe(d), siempre = await sobreLasLineas(texto, d, ctx, "", true);
-  if (siempre) return siempre;
-  // «Marta Leiva 8811 2233», «garantía de 3 meses»: the client or a note, with nothing about the work.
-  const contacto = telefonoEn(texto) || correoEn(texto), deQuien = contacto ? una(sinPunto(texto.replace(CORREO, " ").replace(TELEFONO, " ").replace(/^\s*(?:es\s+)?(?:para|for|cliente:?|client:?)\s+/i, "").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone|su|el|n[uú]mero|es|is|the|number)\b\s*:?/gi, " ").replace(/[,;|]+/g, " ")), 80) : "";
-  if (contacto && !/\d/.test(deQuien) && deQuien.split(" ").length <= 5 && (deQuien || quien.nombre)) return { datos: { ...d, cliente: armarCliente(mayuscula(deQuien) || quien.nombre, telefonoEn(texto) || quien.telefono, correoEn(texto) || quien.correo) } };
-  // «Sin IVA», «por 8 días».
-  const solo = ivaDicho(texto), vale = /^\D{0,20}\b(\d{1,2})\s*(?:d[ií]as|days)\W*$/i.exec(texto)?.[1];
-  if (solo && !/\d{3}|\d mil/.test(texto) && texto.trim().split(/\s+/).length <= 6) return { datos: { ...d, iva: solo } };
-  if (vale && Number(vale) >= 1 && Number(vale) <= 90 && !/\b(?:adelanto|garant|entreg|plazo|warranty)/i.test(texto)) return { datos: { ...d, extras: JSON.stringify({ ...extrasEn(d), dias: Number(vale) }) } };
-  const suelta = notaDicha(texto);
-  if (suelta.nota && !/\p{L}{3}/u.test(suelta.resto)) { const e = extrasEn(d); return { datos: { ...d, extras: JSON.stringify({ ...e, notas: [e.notas, suelta.nota].filter(Boolean).join("\n").slice(0, 1000) }) } }; }
-  const r = await leerCotizacion(texto, hay, quien.nombre, pregunta, ctx);
-  if (!r) return null;
-  if (r.via === "otra_cosa") return { datos: d, otra: true };
-  const modo = ivaDicho(texto), telefono = telefonoEn(texto), correo = correoEn(texto);
-  const asi = verLineas(d).replace(/\n/g, "; ");
-  if (r.via === "total") return { datos: d, aviso: porTodo(asi) };
-  if (r.via !== "cambio") return modo ? { datos: { ...d, iva: modo } } : { datos: d, aviso: dicho(`No me quedó claro ese cambio, y no cambié nada. Tengo: ${asi}. Dígalo con el nombre del trabajo, por ejemplo: "${hay[0].descripcion.toLowerCase()} a 30 mil".`, `That change was not clear to me, so I changed nothing. I have: ${asi}. Say it with the name of the work, for example: "${hay[0].descripcion.toLowerCase()} at 30,000".`) };
-  let nuevo: Datos = r.lineas ? conLineas(d, r.lineas) : { ...d };
-  if (r.cliente || ((telefono || correo) && quien.nombre)) nuevo = { ...nuevo, cliente: armarCliente(r.cliente ?? quien.nombre, telefono || quien.telefono, correo || quien.correo) };
-  if (modo) nuevo.iva = modo;
-  if (r.nota || r.dias) { const e = extrasEn(d); nuevo.extras = JSON.stringify({ ...e, notas: r.nota ? [e.notas, `${r.nota}.`].filter(Boolean).join("\n").slice(0, 1000) : e.notas, dias: r.dias ?? e.dias }); }
-  return { datos: nuevo };
+export const porTodo = (asi: string) => dicho(`Cada trabajo lleva su precio. Ahora tengo: ${asi}. Dígame cómo lo reparto, por ejemplo: "la mano de obra a 30 mil".`, `Each work has its own price. Right now I have: ${asi}. Tell me how to split it, for example: "labor at 30,000".`);
+const enUnaLinea = (d: Datos) => verLineas(d).replace(/\n/g, "; ");
+/** The message and how it left the lines: «déjelo como antes» is about them. */
+const conDichos = (antes: Datos, ahora: Datos, texto: string): string => recordar(txt(antes.dichos), `"${una(texto, 240)}"${verLineas(antes) !== verLineas(ahora) ? ` → ${enUnaLinea(ahora).replace(/₡/g, "")}` : ""}`);
+const IVA_DICHO: Record<string, Texto2> = { incluido: dicho("IVA ya incluido", "VAT already included"), mas_iva: dicho("IVA aparte, se suma al total", "VAT added on top"), exento: dicho("sin IVA", "no VAT") };
+/** What this message changed, with the amounts: the person sees at once if something was read wrong. */
+function loQueCambio(antes: Datos, ahora: Datos): Texto2 | undefined {
+  const c = clienteDe(ahora), a = extrasEn(antes), e = extrasEn(ahora), partes = (en: boolean) => [
+    ...(verLineas(antes) !== verLineas(ahora) ? [enUnaLinea(ahora)] : []),
+    ...(c.nombre && c.nombre !== clienteDe(antes).nombre ? [`${en ? "client" : "cliente"}: ${c.nombre}`] : []),
+    ...(e.telefono && e.telefono !== a.telefono ? [`WhatsApp ${telefonoBonito(e.telefono)}`] : []), ...(e.correo && e.correo !== a.correo ? [e.correo] : []),
+    ...(ahora.iva && ahora.iva !== antes.iva ? [IVA_DICHO[txt(ahora.iva)][en ? "en" : "es"]] : []),
+    ...(e.dias !== a.dias ? [en ? `valid for ${e.dias} days` : `vale por ${e.dias} días`] : []),
+    ...(e.notas !== a.notas ? [`${en ? "note" : "nota"}: ${sinPunto(e.notas.split("\n").at(-1) ?? "")}`] : []),
+  ];
+  const es = partes(false), en = partes(true);
+  return es.length ? dicho(`Anotado: ${es.join("; ")}.`, `Noted: ${en.join("; ")}.`) : undefined;
 }
+async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos: Datos; pregunta: string; clave?: string }, ctx: ToolContext): Promise<Lectura | null> {
+  const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
+  const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
+  const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos = { ...x, dichos: conDichos(d, x, texto) }; return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
+  if (enDolares(texto)) return null;
+  // «Marta Leiva 8811 2233»: the client, with nothing about the work.
+  const contacto = telefonoEn(texto) || correoEn(texto), deQuien = contacto ? una(sinPunto(texto.replace(CORREO, " ").replace(TELEFONO, " ").replace(/^\s*(?:es\s+)?(?:para|for|cliente:?|client:?)\s+/i, "").replace(/\b(?:whats?app|tel[eé]fono|tel|correo|email|phone|su|el|n[uú]mero|es|is|the|number|del cliente)\b\s*:?/gi, " ").replace(/[,;|]+/g, " ")), 80) : "";
+  if (contacto && !/\d/.test(deQuien) && deQuien.split(" ").length <= 4 && (deQuien || quien.nombre) && (!deQuien || NOMBRE_PROPIO.test(deQuien) || clave === "cliente")) return queda({ ...d, cliente: armarCliente(mayuscula(deQuien) || quien.nombre, telefonoEn(texto) || quien.telefono, correoEn(texto) || quien.correo) });
+  const r = await leerCotizacion(texto, { lineas: hay, cliente: quien.nombre, iva: (txt(d.iva) || "") as QuoteTaxMode | "", dias: e.dias, nota: e.notas }, txt(d.dichos), pregunta, clave?.startsWith("precio_") ? "precio" : clave ?? "", ctx);
+  const nadaClaro = (): Lectura => ({ datos: d, aviso: dicho(`No me quedó claro ese cambio, y no cambié nada. Tengo: ${enUnaLinea(d)}. Dígalo con el nombre del trabajo, por ejemplo: "${hay[0].descripcion.toLowerCase()} a 30 mil".`, `That change was not clear to me, so I changed nothing. I have: ${enUnaLinea(d)}. Say it with the name of the work, for example: "${hay[0].descripcion.toLowerCase()} at 30,000".`) });
+  if (!r) {
+    // Without the model, the rules change a line that is there; what they do not understand is not added as another one.
+    if (!hay.length) return null;
+    const siempre = await sobreLasLineas(texto, d, ctx, clave ?? "", true); if (siempre) return siempre;
+    const nuevos = await corregirCotizacion(texto, d, { ...ctx, ia: undefined }); if (nuevos) return { avanza: verLineas(nuevos) === verLineas(d), ...queda(nuevos) };
+    const t = plano(texto), otra = clave === "lineas" && montosDe(soloTrabajo(texto)).length > 0 && lineaNombrada(texto, hay) < 0 && !QUITA.test(t) && !/^(?:actually|en realidad|perdon|sorry|son|eran|a|en|por) /.test(t);
+    return otra || clave === "extras" || clave?.startsWith("precio_") || clave === "cliente" && !/\d/.test(t) ? null : nadaClaro();
+  }
+  if (r.via === "otra_cosa") return { datos: d, otra: true };
+  if (r.via === "listo") return !clave || clave === "extras" || clave === "lineas" ? { datos: d, listo: true } : { datos: d, aviso: asiVa() };
+  if (r.via === "no_sabe") return clave === "extras" ? { datos: d, noSabe: true } : clave === "iva" ? { datos: d, aviso: iva.ayuda } : clave?.startsWith("precio_") ? null : { datos: d, aviso: asiVa() };
+  if (r.via === "por_todo") return { datos: d, aviso: porTodo(enUnaLinea(d)) };
+  if (r.via === "no_claro") {
+    if (!hay.length) return null;
+    const modo = ivaDicho(texto); if (modo && !/\d/.test(texto)) return queda({ ...d, iva: modo });
+    return nadaClaro();
+  }
+  const iguales = JSON.stringify(r.lineas) === JSON.stringify(hay);
+  let nuevo: Datos = iguales || !r.lineas.length ? { ...d } : conLineas(d, r.lineas);
+  const telefono = telefonoEn(texto), correo = correoEn(texto);
+  if (r.cliente || ((telefono || correo) && quien.nombre)) nuevo = { ...nuevo, cliente: armarCliente(r.cliente ?? quien.nombre, telefono || quien.telefono, correo || quien.correo) };
+  if (r.iva) nuevo.iva = r.iva;
+  if (r.nota || r.dias || (telefono || correo) && !quien.nombre && !r.cliente) { const x = extrasGuardados(nuevo); nuevo.extras = JSON.stringify({ ...x, telefono: telefono || x.telefono, correo: correo || x.correo, notas: r.nota ? [x.notas, `${sinPunto(r.nota)}.`].filter(Boolean).join("\n").slice(0, 1000) : x.notas, dias: r.dias ?? x.dias }); }
+  if (r.rebaja) {
+    const de = "porcentaje" in r.rebaja ? `${r.rebaja.porcentaje}%` : String(r.rebaja.monto), base = nuevo.rebaja ? conLineas(nuevo, lineasDe(nuevo)) : nuevo;
+    // With a price still missing it is asked once they are all there.
+    if (!lineasDe(base).some((l) => l.precio === null) && !rebajadas(lineasDe(base), de)) return queda(base, SIN_DESCUENTO);
+    const cual = de.includes("%") ? -1 : lineaNombrada(texto, lineasDe(base));
+    const con = { ...base, rebaja_de: `${de}${cual >= 0 ? `#${cual}` : ""}${ctx.locale === "es" ? "" : "en"}` };
+    return { avanza: true, datos: queda(con).datos, aviso: loQueCambio(d, con) };
+  }
+  if (DESCUENTO.test(texto) && iguales) return { ...queda(nuevo, SIN_DESCUENTO) };
+  if (clave === "iva" && iguales && verLineas(nuevo) === verLineas(d) && !r.iva && !r.cliente && !r.nota && !r.dias) return queda(nuevo, iva.noEntendi);
+  return { avanza: !!(r.cliente || r.iva || r.nota || r.dias), ...queda(nuevo) };
+}
+/** The reader takes every message; a tapped option, a plain price or a plain name does not need it. */
+const paraElLector = (texto: string, clave: string, d: Datos): boolean => {
+  const t = plano(texto);
+  if (/\?\s*$/.test(texto) && !/\d/.test(t)) return false;
+  // What starts the quote: only if it already says some work.
+  if (!clave && !filas(d).length) return /[a-z]{3}/.test(plano(texto.replace(ORDEN, "")).replace(/\b(?:un|una|mi|a|my|el|la|para|pa|for|nuev[oa]|new|cliente|clienta|client|customer|trabajo|job|por favor|please|gracias|quote|estimate|cotizacion|proforma|hacer|quiero|ocupo|necesito|make|need|want)\b/g, " "));
+  if (clave.startsWith("precio_")) {
+    const l = filas(d).find((x) => claveDePrecio(x) === clave);
+    if (l?.duda && /^(?:por |en |for |la |el )?(?:cada\b.*|tod[oa]s?\b.*|total|unidad|junt[oa]s|each.*|all.*|together|in total)$/.test(t) && !/\d{2}/.test(t.replace(/\(.*?\)|\bl[oa]s \d+/g, ""))) return false;
+    if (!l?.duda && /^\D{0,14}\d[\d.,]*\s*(?:mil|thousand|colones|k)?(?: (?:cada un[oa]|each|en total|colones))?$/.test(t)) return false;
+  }
+  if (clave === "iva" && t.split(" ").length <= 4 && (!!ivaDicho(texto) || (iva.opciones as readonly { es: string; en: string; alias?: string[] }[]).some((o) => [o.es, o.en, ...(o.alias ?? [])].map(plano).includes(t)))) return false;
+  if (clave === "rebaja" && t.split(" ").length <= 5 && !/\d/.test(t)) return false;
+  if (clave === "cliente" && !/[\d,;:]/.test(t) && t.split(" ").length <= 5 && (NOMBRE_PROPIO.test(texto.trim().replace(/^(?:a|para|for|es para|don|doña|dona)\s+/i, "")) || /^(?:(?:a|para|es para) )?(?:don|dona) [a-z]+(?: [a-z]+)?$/.test(t)) && !/\b(?:quit\w*|borr\w*|elimin\w*|saqu\w*|agreg\w*|anad\w*|pong\w*|cambi\w*|son|eran?|solo|mejor|no|tambien|ademas|iva|tax|remove|delete|add|change|only|not|also|make|instead|y|and)\b/.test(t)) return false;
+  return true;
+};
 
 export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameters<NonNullable<Campo["leer"]>>[1]): Promise<Datos | null> {
   const t = plano(texto), hay = lineasDe(d), quien = clienteDe(d), montos = montosDe(soloTrabajo(texto, quien.nombre)), e = extrasEn(d);
@@ -244,12 +353,12 @@ export default definirFlujo({
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
   empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto(?! (?:familiar|mensual|personal|semanal|del hogar|de (?:la|mi) casa|de gastos))|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b|^(?:cotizacion|proforma|quote|estimate) .*(?:\d mil|\b\d{4,}|\bcolones|\bcada un[oa]|\beach)\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
-  campos: (d) => [campoDocumento, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), cliente, iva, extras],
+  campos: (d) => [campoDocumento, campoDichos, campoRebajaDe, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), rebaja, cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
   lector: leerCambio,
-  lectorPara: (t, clave, d) => lineasDe(d).length > 0 && tocaLaCotizacion(t, clave),
+  lectorPara: paraElLector,
   review: (d, ctx) => {
     const t = totalesDe(d), e = extrasEn(d), en = ctx.locale === "en", sin = d.iva === "exento";
     return [

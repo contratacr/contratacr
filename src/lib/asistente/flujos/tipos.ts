@@ -105,7 +105,7 @@ export type Hecho=
  |{ok:false;error:string;href?:string|null;ctaLabel?:string|null;/** Fields to ask again. */campos?:string[];/** The normal form, already filled, for what cannot be finished here. */borrador?:{tipo:'proyecto'|'empleo'|'promocion'|'cotizacion';datos:unknown}};
 
 /** What an answer said, read knowing the question and everything already noted (see `lector`). */
-export type Lectura={datos:Datos;/** Questions the person has nothing for. */omitidos?:readonly string[];/** Does not know what was asked. */noSabe?:boolean;/** Has finished. */listo?:boolean;/** It is not about this. */otra?:boolean;aviso?:Texto2};
+export type Lectura={datos:Datos;/** Questions the person has nothing for. */omitidos?:readonly string[];/** Does not know what was asked. */noSabe?:boolean;/** Has finished. */listo?:boolean;/** It is not about this. */otra?:boolean;/** grupo: straight to what is next, without asking for another row. */avanza?:boolean;aviso?:Texto2};
 export type Flujo={
  /** snake_case, unique: also the name of the tool. */
  id:string;
@@ -121,7 +121,7 @@ export type Flujo={
   *  the field being asked. */
  siempre?:(texto:string,datos:Datos,ctx:ToolContext,clave:string)=>{datos:Datos;/** What to say instead of «Anotado». */aviso?:Texto2}|null|Promise<{datos:Datos;aviso?:Texto2}|null>;
  /** Reads an open answer with the model, with the question and what is noted. null = the rules read it. */
- lector?:(texto:string,donde:{datos:Datos;pregunta:string},ctx:ToolContext)=>Promise<Lectura|null>;
+ lector?:(texto:string,donde:{datos:Datos;pregunta:string;clave?:string},ctx:ToolContext)=>Promise<Lectura|null>;
  /** Which messages `lector` reads, when it is not every open answer. */
  lectorPara?:(texto:string,clave:string,datos:Datos)=>boolean;
  /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */

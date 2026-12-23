@@ -1,3 +1,4 @@
+import {elegirCategoria} from '@/lib/asistente/categoria';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {getTranslations} from 'next-intl/server';
@@ -14,7 +15,7 @@ import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto
 import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
-import {lugarDe} from '@/lib/asistente/tools/buscar/entender';
+import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
@@ -206,6 +207,12 @@ export async function POST(req:Request){
    console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
    return r?.accion??null;
   };
+  /** The category that solves it, from the closed list (categoria.ts). null = no answer; [] = the directory has none. */
+  const elegir=async():Promise<string[]|null>=>{
+   const run=await modeloDeFlujo(req)(),r=run?await elegirCategoria({text,turnos:history},run,modelEnv):null;
+   console.log('[asistente] categoria',JSON.stringify({n:r?.categorias.length??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
+   return r?.categorias??null;
+  };
   if(enFlujo){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
@@ -249,7 +256,22 @@ export async function POST(req:Request){
    let accion:Accion|null=loPide||vuelta?null:sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
-   if(!accion&&!loPide&&!vuelta&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
+   if(!accion&&!loPide&&!vuelta&&necesitaLeerse(text,decision,memoria)){
+    // The first message goes to both readers at once: most of the time the category is what is missing.
+    const suelto=text.split(/\s+/).length>=3&&certezaDe(text,locale)!=='segura',antes=!memoria&&!yaLeida&&suelto?elegir():null;
+    accion=yaLeida??await leer({flujo:null});
+    const busca=accion?.a==='buscar'&&!!accion.servicio,perdida=!memoria&&(!accion||accion.a==='no_claro'||accion.a==='dato'||accion.a==='buscar');
+    if(busca&&certezaDe(text,locale)!=='segura'||perdida&&suelto){
+     const c=await (antes??elegir()),lugar=accion?.a==='buscar'?accion.lugar:lugarEnFrase(text)?.lugar.etiqueta??'';
+     if(c?.length)accion={...(accion?.a==='buscar'?accion:{}),a:'buscar',servicio:c[0]!,lugar,...(c[1]?{otra:c[1]}:{})};
+     else if(c&&accion?.a==='buscar'&&accion.servicio&&certezaDe(accion.servicio,'es')!=='segura')accion={a:'sin_categoria'};
+    }
+    accion??=deReserva(text,decision,memoria);
+   }
+   if(accion?.a==='flujo'){
+    // «Ocupo una muchacha para la soda»: the form of that, with what the message already says.
+    decision={idioma:decision.idioma,via:'flujo',flujo:accion.id,...(accion.id==='crear_solicitud'&&decision.via==='flujo'&&decision.datos?{datos:decision.datos}:{})};accion=null;
+   }
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
    // A guess and nothing before it: one question.
    if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};

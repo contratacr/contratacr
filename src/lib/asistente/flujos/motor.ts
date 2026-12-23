@@ -40,6 +40,8 @@ const OMITIR=/^(omitir|omitala|omitalo|saltar|sin eso|no tengo|no aplica|ninguno
 /** The same said with its name: «no tengo el anuncio», «I don't have the ad», «nunca he trabajado». Only where a question can be skipped. */
 const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){0,3}|i (?:dont|don t|do not) have(?: \w+){0,3}|mejor no|(?:no|nunca) (?:he )?(?:trabajado|trabaje|estudiado|estudie)|i (?:have )?never worked)$/;
 /** «No, eso es todo» in the middle of a row: the row stays as it is and there are no more. */
+/** «Enséñeme cómo va», «ya hágalo así»: the document with what there is, without the optional questions left. */
+const VERLO=/^(?:(?:ok|bueno|ya|si|y|a ver|please|and|so|well|can you|can i|puede|puedo|podria|quiero|me) )*(?:(?:ensene|muestre|deje|dejeme|let me|show)(?:me|melo|mela|lo|la)?|verl[oa]|ver|see|hagal[oa]|termine(?:l[oa])?|finish|asi dejel[oa]|dejel[oa] asi)(?: (?:me|it|lo|la|ver|see|como|how|va|quedando|quedo|quedaria|esta|it|is|looks?|going|ya|now|asi|el|the|my|mi|curriculum|cv|resume|carta|letter|documento|document|que|lleva|hasta|ahora|so|far|por|favor|please|like|that|this|de|una|vez))*$/;
 const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more)$/;
 const NO_ENTIENDE=/^(?:no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
 /** Back to what was being done: the same question again. */
@@ -191,12 +193,15 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
    const vacio=actual.obligatorio===false?'':await actual.leer?.('omitir',ctx,fila);
    if(typeof vacio==='string'&&(!vacio||!actual.validar?.(vacio,fila,ctx))){
     const llena:Fila={...fila,[actual.clave]:vacio};
+    // Not one row told: there is none, and «¿tuvo otro?» makes no sense.
+    if(c.obligatorio===false&&!filasHay.length&&Object.values(llena).every(x=>!x||x==='-'))return seguir(f,{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,nota.trim());
     return indice===undefined?pregunta(f,c,{...e,fila:llena},datos,ctx,nota.trim()):pregunta(f,c,{...e,fila:null,indice:undefined,otra:true},{...datos,[c.clave]:filasHay.map((y,n)=>n===indice?llena:y)},ctx,nota.trim());
    }
   }
   // «No sé» is one of its answers: it stands, and the summary shows it to be changed.
   const supuesto=c.porDefecto?.(datos,ctx)??(c.tipo==='opcion'?(await opcionesDe(c,datos,ctx)).find(x=>/^(?:unknown|not_sure|unsure|any)$/.test(x.id))?.id:undefined);if(supuesto&&!await problemaDe(c,supuesto,datos,ctx))return seguir(f,{...base,datos:{...datos,[c.clave]:supuesto}},ctx,nota.trim());
-  if(otra)return seguir(f,base,ctx,antes);
+  // Closed for good: without rows it would be asked again from the start, forever.
+  if(otra)return seguir(f,filasHay.length||c.obligatorio!==false?base:{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,antes);
   if(c.obligatorio===false&&(c.tipo!=='grupo'||!fila||!Object.keys(fila).length))return seguir(f,{...base,omitidos:[...new Set([...e.omitidos,c.clave])]},ctx,nota.trim()||di(ctx,{es:'Sigo sin ese dato.',en:'I will go on without that.'}));
   if(c.tipo!=='grupo'&&!e.despues?.includes(c.clave)){
    const despues=[...(e.despues??[]),c.clave];
@@ -290,9 +295,9 @@ async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,c
 export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Datos;extraer?:ExtraerConModelo}={}):Promise<ToolResult>{
  const e=estadoVacio(f.id);
  const {campos,datos}=await limpiar(f,{...e,datos:o.datos??{}},ctx);
+ // A first message that already says it (a pasted résumé, the lines of a quote) is read whole.
+ if(f.lector&&ctx.ia&&(f.lectorPara?f.lectorPara(texto,'',{}):texto.trim().split(/\s+/).length>9||fold(texto).replace(f.empieza,' ').trim().split(/\s+/).filter(w=>w.length>2).length>=3)){const r=await leerAbierta(f,campos,{},null,e,texto,'',ctx);if(r&&r!=='otra')return r;}
  await tomarHechos(campos,datos,texto,ctx,null);
- // A long first message (a pasted résumé or job post) is read whole.
- if(f.lector&&ctx.ia&&texto.trim().split(/\s+/).length>9){const r=await leerAbierta(f,campos,{},null,e,texto,'',ctx);if(r&&r!=='otra')return r;}
  const conDatos=await camposDe(f,datos,ctx);
  await tomarHechos(conDatos,datos,texto,ctx,null);
  // The model takes 3 to 9 seconds: only for a long message of which the rules read nothing. What it could add is one question more.
@@ -337,7 +342,8 @@ async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolC
   v.push(...nueva.map(x=>nombreDeFila(c,x,ahora,ctx)).filter(Boolean));
   const quedan=((ahora[c.clave] as Fila[]|undefined)??[]).map(x=>JSON.stringify(x));
   if(!nueva.length)fuera.push(...((antes[c.clave] as Fila[]|undefined)??[]).filter(x=>!quedan.includes(JSON.stringify(x))).map(x=>nombreDeFila(c,x,antes,ctx)).filter(Boolean));
- }else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?`${di(ctx,c.etiqueta)}: ${enFrase(mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))}`:'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
+ }else if(c.tipo==='lista'){const de=((antes[c.clave] as string[]|undefined)??[]).map(fold);v.push(...((ahora[c.clave] as string[]|undefined)??[]).filter(x=>!de.includes(fold(x))));}
+ else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?`${di(ctx,c.etiqueta)}: ${enFrase(mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))}`:'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
  if(!v.length&&fuera.length)return `${di(ctx,{es:'Quité',en:'Removed'})}: ${fuera.join(', ')}.`;
  return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
@@ -363,10 +369,10 @@ async function leerAbierta(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|n
  const filas=c?.tipo==='grupo'?((datos[c.clave] as Fila[]|undefined)??[]):[],enFila=!!c&&!!e.fila&&Object.keys(e.fila).length>0;
  const i=enFila&&e.indice!==undefined&&filas[e.indice]?e.indice:filas.length,juntas:Datos=enFila?{...datos,[c!.clave]:i<filas.length?filas.map((y,n)=>n===i?e.fila!:y):[...filas,e.fila!]}:datos;
  const pedido=enFila?(c!.campos??[]).find(x=>aplica(x,e.fila!,ctx)&&e.fila![x.clave]===undefined):undefined;
- const dice=!c?'':pedido?preguntaDe(pedido,e.fila!,ctx):e.otra&&c.otra?di(ctx,c.otra):c.campos?.[0]?preguntaDe(c.campos[0],{},ctx):preguntaDe(c,datos,ctx);
- const r=await f.lector(texto,{datos:juntas,pregunta:dice},ctx).catch(()=>null);if(!r)return null;
+ const deCual=pedido?nombreDeFila(c!,e.fila!,datos,ctx):'',dice=!c?'':pedido?`${deCual?`(${deCual}) `:''}${preguntaDe(pedido,e.fila!,ctx)}`:e.otra&&c.otra?di(ctx,c.otra):c.campos?.[0]?preguntaDe(c.campos[0],{},ctx):preguntaDe(c,datos,ctx);
+ const r=await f.lector(texto,{datos:juntas,pregunta:dice,clave:c?.clave??''},ctx).catch(()=>null);if(!r)return null;
  if(r.otra)return 'otra';
- const nuevos={...r.datos},igual=JSON.stringify(nuevos)===JSON.stringify(juntas);
+ const nuevos={...r.datos},visibles=(d:Datos)=>JSON.stringify({...d,dichos:undefined}),igual=visibles(nuevos)===visibles(juntas);
  // What was asked and is not known stays empty, and is not asked again.
  if(pedido&&(r.noSabe||r.listo)){const suyas=(nuevos[c!.clave] as Fila[]|undefined)??[],fila=suyas[i];
   if(fila)nuevos[c!.clave]=suyas.map((y,n)=>{if(n!==i)return y;const z:Fila={...y};for(const x of r.listo?c!.campos??[]:[pedido])if(aplica(x,z,ctx)&&z[x.clave]===undefined)z[x.clave]='-';return z;});}
@@ -374,21 +380,27 @@ async function leerAbierta(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|n
  const omitidos=[...new Set([...e.omitidos.filter(k=>nuevos[k]===undefined),...nada.filter(k=>nuevos[k]===undefined)])];
  // Required and not known: what the other answers already say, or it is asked at the end.
  const despues=[...new Set([...(e.despues??[]),...nada.filter(k=>campos.find(x=>x.clave===k&&x.obligatorio!==false))])];
- const cambiadas=Object.keys(nuevos).filter(k=>JSON.stringify(nuevos[k])!==JSON.stringify(datos[k]));
+ const cambiadas=Object.keys(nuevos).filter(k=>k!=='dichos'&&JSON.stringify(nuevos[k])!==JSON.stringify(datos[k]));
  // Asked for the position and told something else: that job goes without it, and it is not asked again.
  if(pedido&&cambiadas.length&&pedido===c!.campos?.[0]){const suyas=(nuevos[c!.clave] as Fila[]|undefined)??[];if(suyas[i]&&Object.keys(suyas[i]!).length&&suyas[i]![pedido.clave]===undefined)nuevos[c!.clave]=suyas.map((y,n)=>n===i?{...y,[pedido.clave]:'-'}:y);}
- const base:EstadoDeFlujo={...e,datos:nuevos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,omitidos,...(despues.length?{despues}:{})};
+ // Asked for the years or the tasks and told something else that was noted: that detail stays empty, instead of the same question.
+ else if(pedido&&cambiadas.some(k=>k!==c!.clave)){const suyas=(nuevos[c!.clave] as Fila[]|undefined)??[],y=suyas[i];
+  if(y&&y[pedido.clave]===undefined&&(e.veces?.[`${c!.clave}.${pedido.clave}.${i}`]??0)>=1&&typeof await pedido.leer?.('omitir',ctx,y)==='string')nuevos[c!.clave]=suyas.map((z,n)=>n===i?{...z,[pedido.clave]:'-'}:z);}
+ const base:EstadoDeFlujo={...e,datos:nuevos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,omitidos,...(despues.length?{despues}:{}),
+  // Something new was noted: the same question again is not insisting.
+  ...(f.lectorPara&&cambiadas.length?{veces:undefined}:{})};
  const grupo=campos.find(x=>x.tipo==='grupo'&&((nuevos[x.clave] as Fila[]|undefined)??[]).some(y=>validarFila(x,y,ctx)));
  const otras=cambiadas.some(k=>k!==c?.clave),cerradas=!grupo&&c?.tipo==='grupo'&&cambiadas.includes(c.clave);
  // An earlier row that changed is said too, but not the one still being asked.
- const viejas=grupo&&filas.length?((nuevos[grupo.clave] as Fila[]|undefined)??[]).filter((y,n)=>n<filas.length&&n!==i&&!validarFila(grupo,y,ctx)&&JSON.stringify(y)!==JSON.stringify(filas[n])).map(y=>nombreDeFila(grupo,y,nuevos,ctx)):[];
- const dicho=r.aviso?di(ctx,r.aviso):cambiadas.length&&(ES_QUITAR.test(t)||c?.tipo==='grupo'&&((nuevos[c.clave] as Fila[]|undefined)??[]).length<((juntas[c.clave] as Fila[]|undefined)??[]).length)?di(ctx,{es:'Listo, lo quité.',en:'Done, I took it out.'}):viejas.length&&!otras?`${di(ctx,ANOTADO).slice(0,-1)}: ${viejas.join(', ')}.`:otras||cerradas?await anotado(campos.filter(x=>x!==grupo&&x.clave!=='anuncio'),datos,nuevos,ctx):r.noSabe&&igual&&!pedido?di(ctx,{es:'No hay problema, así queda.',en:'No problem, we leave it like that.'}):'';
+ const viejas=grupo&&filas.length?((nuevos[grupo.clave] as Fila[]|undefined)??[]).filter((y,n)=>n<filas.length&&n!==i&&JSON.stringify(y)!==JSON.stringify(filas[n])).map(y=>nombreDeFila(grupo,y,nuevos,ctx)):[];
+ const dicho=r.aviso?di(ctx,r.aviso):cambiadas.length&&(ES_QUITAR.test(t)||c?.tipo==='grupo'&&((nuevos[c.clave] as Fila[]|undefined)??[]).length<((juntas[c.clave] as Fila[]|undefined)??[]).length)?di(ctx,{es:'Listo, lo quité.',en:'Done, I took it out.'}):viejas.length&&!otras?`${di(ctx,ANOTADO).slice(0,-1)}: ${viejas.join(', ')}.`:otras||cerradas||cambiadas.length&&!pedido?await anotado(campos.filter(x=>x!==grupo&&x.clave!=='anuncio'),datos,nuevos,ctx):(r.noSabe||nada.length)&&igual&&!pedido?di(ctx,{es:'No hay problema, así queda.',en:'No problem, we leave it like that.'}):'';
  if(grupo)return pregunta(f,grupo,{...base,campo:grupo.clave,otra:true},nuevos,ctx,dicho);
  if(!c&&r.aviso&&igual)return {kind:'question',text:di(ctx,r.aviso),chips:[],flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}};
- if(c&&igual&&!nada.length&&!r.noSabe&&!r.listo)return r.aviso?pregunta(f,c,e,datos,ctx,dicho):c.tipo==='grupo'?pregunta(f,c,e,datos,ctx,di(ctx,noEntendi(c))):null;
+ if(c&&igual&&!nada.length&&!r.noSabe&&!r.listo)return r.aviso?pregunta(f,c,e,nuevos,ctx,dicho):c.tipo==='grupo'?pregunta(f,c,e,datos,ctx,di(ctx,noEntendi(c))):null;
+ if(!c&&igual&&r.listo)return seguir(f,{...base,...(e.preparado?{preparado:e.preparado}:{})},ctx,di(ctx,{es:'Listo. Revise el resumen y confírmelo para guardarlo.',en:'All set. Check the summary and confirm it to save it.'}));
  if(!c&&igual)return null;
  // «¿Tuvo otro trabajo?» answered with a study: on to what is next. With a name, the same question.
- if(c?.tipo==='grupo'&&!r.listo&&nuevos[c.clave]!==undefined&&(cambiadas.includes(c.clave)||!cambiadas.some(k=>['grupo','lista'].includes(campos.find(x=>x.clave===k)?.tipo??''))&&!nada.length))return pregunta(f,c,{...base,campo:c.clave,otra:true},nuevos,ctx,dicho);
+ if(c?.tipo==='grupo'&&!r.listo&&!r.avanza&&nuevos[c.clave]!==undefined&&!c.sigue?.(nuevos[c.clave] as Fila[])&&(cambiadas.includes(c.clave)&&(!e.otra||((nuevos[c.clave] as Fila[]|undefined)??[]).length!==filas.length)||!cambiadas.some(k=>['grupo','lista'].includes(campos.find(x=>x.clave===k)?.tipo??''))&&!nada.length))return pregunta(f,c,{...base,campo:c.clave,otra:true},nuevos,ctx,dicho);
  return seguir(f,base,ctx,dicho);
 }
 /** One turn: the message of the person on top of the state the browser kept. */
@@ -409,7 +421,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if(e.hecho){
   const sigue={...e,hecho:undefined,clave:crypto.randomUUID()},cambia=CAMBIAR.exec(t);
   if(!t||!f.documento||!datos[f.documento.campo])return {via:'libre'};
-  const leido=ES_ORDEN.test(t)||cambia?await leerAbierta(f,campos,datos,null,sigue,texto,t,ctx):null;
+  const leido=ES_ORDEN.test(t)||cambia||f.lectorPara&&/\d/.test(t)&&!PREGUNTA.test(t)?await leerAbierta(f,campos,datos,null,sigue,texto,t,ctx):null;
   if(leido&&leido!=='otra')return listo(leido);
   const nuevos=PREGUNTA.test(t)||leido==='otra'?null:await f.corregir?.(texto,datos,ctx);
   if(nuevos)return listo(await seguir(f,{...sigue,datos:nuevos,campo:null},ctx));
@@ -424,6 +436,10 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if((CANCELAR.test(t)||YA_NO.test(t))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
  // «Después lo termino»: it stays noted, not thrown away.
  if(c&&LUEGO.test(t)&&Object.keys(datos).length>1)return listo(pausar(f,c,{...e,datos},datos,ctx,di(ctx,{es:'De acuerdo, lo dejo en pausa con lo que ya me dijo. Cuando quiera terminarlo, escriba "sigamos". No se ha publicado nada.',en:'All right, I keep what you told me. To finish it, type "continue". Nothing has been published.'})));
+ if(f.documento&&c&&c.obligatorio===false&&!enPausa&&VERLO.test(t)){
+  const quedan=campos.filter(x=>x.obligatorio===false&&!x.generado&&!x.callado&&(datos[x.clave]===undefined||x===c)).map(x=>x.clave);
+  return avanzar({datos,omitidos:[...new Set([...e.omitidos,...quedan])]});
+ }
  const repetir=async()=>c?pregunta(f,c,e,datos,ctx):seguir(f,{...e,datos},ctx);
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
  if(temaFijo(texto))return {via:'duda',pregunta:await repetir()};
@@ -432,6 +448,10 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
 
  if(VOLVER.test(t)){if(enPausa)e.veces=undefined;return listo(await repetir());}
  // Waiting: only a clear answer to a closed question goes on; the rest of the chat is free.
+ if(enPausa&&f.lector&&!PREGUNTA.test(t)&&!(c&&esOtraNecesidad(texto,t,datos,ctx))){
+  const r=await leerAbierta(f,campos,datos,c,e,texto,t,ctx);
+  if(r)return r==='otra'?{via:'libre'}:listo(r);
+ }
  if(enPausa&&!CAMBIAR.test(t)){
   const directa=c&&(!['texto','grupo','lista','archivo'].includes(c.tipo)||c.tipo==='texto'&&!!c.leer&&!!c.validar&&/\d/.test(t))&&t.split(' ').length<=6?c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,await opcionesDe(c,datos,ctx)):null;
   if(directa===null||c&&await problemaDe(c,directa,datos,ctx)){
