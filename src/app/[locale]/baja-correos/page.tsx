@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { UnsubscribeResult } from "@/components/email/unsubscribe-result";
 
 /**
@@ -42,7 +41,6 @@ export default async function BajaCorreosPage({
         </section>
       </main>
       <div className="hidden sm:block">
-        <FooterSoloWeb soloEscritorio />
       </div>
     </div>
   );

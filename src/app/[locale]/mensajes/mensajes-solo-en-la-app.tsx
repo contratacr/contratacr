@@ -3,7 +3,6 @@
 import { Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -41,7 +40,6 @@ export function MensajesSoloEnLaApp() {
         </section>
       </main>
       <div className="hidden sm:block">
-        <FooterSoloWeb soloEscritorio />
       </div>
     </div>
   );

@@ -615,10 +615,6 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
     margin-bottom: 0 !important;
   }
 
-  body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-dashboard-footer {
-    display: none !important;
-  }
-
   body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-notifications-page-main {
     position: fixed;
     inset-inline: 0;

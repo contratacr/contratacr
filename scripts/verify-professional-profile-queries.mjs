@@ -30,7 +30,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       select(value) { columns = value; if (client !== 'server') assert.doesNotMatch(value, CONTACT); queries.push({ table, columns }); return builder; },
       eq() { return builder; },
       async maybeSingle() {
-        if (columns === 'is_banned') return { data: { is_banned: banned } };
+        if (columns.startsWith('is_banned,')) return { data: { ...metadata, is_banned: banned } };
         if (columns === 'contact_email') {
           assert.ok(signedIn, 'Anonymous readers must never query protected email');
           return { data: { contact_email: 'contact@example.com' } };
@@ -62,6 +62,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/edge-cache/clean-cache') return { cleanCache: memo };
       // A copy kept for when the database fails: search only, not the profile-detail queries exercised here.
       if (name === '@/lib/edge-cache/live-or-kept') return { liveOrKept: (_key, read) => read() };
+      if (name === '@/lib/edge-cache/public-rpc') return { publicValue: (_key, read) => read() };
       if (name === '@/lib/edge-cache/public-rpc-core') return { stableJson: value => JSON.stringify(value) };
       if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
@@ -90,11 +91,12 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
 // Live, uncached reads (docs/features/cv-import.md, 8-nov-2026): suspension, the
 // visible CV file and the current education/workplaces, so saves and removals
 // show at once. Everything else comes from the cached public profile.
-const LIVE = ['professionals:is_banned', 'professional_cv_files:professional_id', 'professionals:cv_profile, certifications, workplaces'];
+// The suspension and the current education travel in one read of the row (2026-12-22).
+const LIVE = ['professionals:is_banned, cv_profile, certifications, workplaces', 'professional_cv_files:professional_id'];
 const live = queries => queries.map(q => `${q.table}:${q.columns}`).filter(k => LIVE.includes(k)).sort();
 test('a cold anonymous profile uses six cached reads plus the live ones, preserves metadata and never probes protected email', async () => {
   const s = setup(); const result = await s.api.getProfessionalBySlug('example');
-  assert.ok(result); assert.equal(s.queries.length, 6 + 2);
+  assert.ok(result); assert.equal(s.queries.length, 6 + 1);
   assert.deepEqual(live(s.queries), [...LIVE].sort());
   assert.equal(result.portfolioItems[0].url, s.metadata.portfolio_items[0].url);
   assert.equal(result.callPhone, s.metadata.call_phone); assert.equal(result.coverage.country, true);

@@ -28,6 +28,8 @@ export function useContactSkeleton() {
 
 // Viewer-scoped, short-lived reachability. Never persist network failures as
 // WhatsApp for the entire session; a newly registered app must become reachable.
+// «No» was asked again every 15 s on every visible result page (2026-12-22); it changes as rarely as «yes».
+const AVAILABILITY_MS = 60_000;
 type Availability = { value: boolean; expiresAt: number; resolvedAt: number };
 const conocidos = new Map<string, Availability>();
 let pendientes = new Set<string>();
@@ -59,7 +61,7 @@ async function preguntar() {
       for (const id of lote) {
         const value = json.conApp?.[id.slice(id.indexOf(":") + 1)];
         if (typeof value !== "boolean") throw new Error("availability-missing");
-        conocidos.set(id, { value, expiresAt: Date.now() + (value ? 60_000 : 15_000), resolvedAt: Date.now() });
+        conocidos.set(id, { value, expiresAt: Date.now() + AVAILABILITY_MS, resolvedAt: Date.now() });
       }
     } catch {
       for (const id of lote) {
@@ -82,7 +84,7 @@ export function useProfesionalConApp(professionalId: string | undefined, activo:
   const inherited = activo && resolved && resolved.professionalId === professionalId ? resolved.value : undefined;
   const seed = initial && initial.viewerId === user?.id && professionalId ? initial.values[professionalId] : undefined;
   const seedResolvedAt = initial?.resolvedAt ?? 0;
-  const seedExpiry = initial ? initial.resolvedAt + (seed ? 60_000 : 15_000) : 0;
+  const seedExpiry = initial ? initial.resolvedAt + AVAILABILITY_MS : 0;
   const consultar = Boolean(inherited === undefined && activo && !loading && user && professionalId);
   const cacheId = user && professionalId ? `${user.id}:${professionalId}` : "";
   useEffect(() => {

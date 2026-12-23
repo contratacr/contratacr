@@ -8,7 +8,9 @@ export type RpcError={code?:string;message?:string}|null;
 export type CachedRpc<T>={data:T|null;error:RpcError;cache:EdgeCacheState;ageSeconds?:number};
 export type PublicRpcOptions={freshSeconds:number;maxStaleSeconds?:number;/** How old an answer may be used when the database fails (default 6 h). */maxErrorSeconds?:number;
  /** Also keep the last good answer outside the data center (R2), and serve it, at most this old, when this data center has none:
-  * nobody waits for a cold database, and one refresh runs behind. Only for a few fixed calls (one object per call). */lastGoodSeconds?:number};
+  * nobody waits for a cold database, and one refresh runs behind. Only for a few fixed calls (one object per call). */lastGoodSeconds?:number;
+ /** With `lastGoodSeconds`: all data centers share one refresh. The copy outside is rewritten every time, and a data center whose
+  * own answer got old takes that copy, if it is still fresh, instead of asking the database again. */sharedRefresh?:boolean};
 
 /** Where the last good answers live between data centers and deploys (R2; null when there is none, as in development). */
 export type LastGoodStore={get(key:string):Promise<string|null>;/** When the kept answer was written, ms; null = none. */writtenAt(key:string):Promise<number|null>;put(key:string,value:string):Promise<unknown>;delete(key:string):Promise<unknown>};
@@ -92,10 +94,10 @@ async function alive(cache:Cache,key:Request,storedAt:number):Promise<boolean>{
 const maxStale=(opts:PublicRpcOptions)=>Math.max(opts.maxStaleSeconds??opts.freshSeconds*10,opts.lastGoodSeconds??0);
 
 /** Only good answers get here. Its own failure never matters to the page. */
-async function keepLastGood(source:RpcSource,key:Request,data:unknown,startedAt:number){
+async function keepLastGood(source:RpcSource,key:Request,data:unknown,startedAt:number,always=false){
  try{
   const kept=await source.lastGood?.();if(!kept)return;
-  const at=await kept.writtenAt(lastGoodKey(key));
+  const at=always?null:await kept.writtenAt(lastGoodKey(key));
   if(at!=null&&Date.now()-at<LAST_GOOD_REWRITE_MS)return;
   await kept.put(lastGoodKey(key),JSON.stringify({at:startedAt,data}));
  }catch(e){console.warn('[public-rpc] last good answer not kept',e instanceof Error?e.message:e);}
@@ -113,11 +115,15 @@ function refreshInBackground(source:RpcSource,cache:Cache,key:Request,name:strin
  if(refreshing.has(key.url))return;
  const work=claimRefresh(cache,key).then(async mine=>{
   if(!mine)return;
+  if(opts.sharedRefresh&&opts.lastGoodSeconds){
+   const good=await readLastGood(source,key,opts.freshSeconds);
+   if(good&&await alive(cache,key,good.storedAt)){await store(cache,key,good.data,good.storedAt);await cache.delete(attemptKey(key)).catch(()=>false);return;}
+  }
   const startedAt=Date.now()-1,r=await source.call(name,args);
   if(r.error)return;
   await cache.delete(attemptKey(key)).catch(()=>false);
   if(r.data==null)return Promise.all([noteGone(cache,key),opts.lastGoodSeconds?source.lastGood?.().then(k=>k?.delete(lastGoodKey(key))):undefined]);
-  return Promise.all([store(cache,key,r.data,startedAt),opts.lastGoodSeconds?keepLastGood(source,key,r.data,startedAt):undefined]);
+  return Promise.all([store(cache,key,r.data,startedAt),opts.lastGoodSeconds?keepLastGood(source,key,r.data,startedAt,opts.sharedRefresh):undefined]);
  }).finally(()=>refreshing.delete(key.url));
  refreshing.set(key.url,work);
  source.later(work,'edge-cache refresh '+name);
@@ -162,7 +168,7 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
  const fresh=await call<T>(source,name,args).catch(e=>({data:null,error:{message:e instanceof Error?e.message:'fetch failed'}}));
  if(!fresh.error&&fresh.data!=null){
   try{await store(cache,key,fresh.data,startedAt);}catch{/* the answer is still good */}
-  if(opts.lastGoodSeconds)source.later(keepLastGood(source,key,fresh.data,startedAt),'edge-cache last good '+name);
+  if(opts.lastGoodSeconds)source.later(keepLastGood(source,key,fresh.data,startedAt,opts.sharedRefresh),'edge-cache last good '+name);
   return {...fresh,cache:'MISS'};
  }
  // A clean «there is nothing» (place removed or hidden): an earlier answer must not come back in the next outage.

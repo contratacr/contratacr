@@ -33,7 +33,6 @@ import { formatFullPersonName } from "@/lib/display-name";
 import { unidadParaCategoria, unidadesDeTarifa, type PricingType } from "@/lib/pricing";
 import { EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
 import { IdentityField } from "@/components/ui/identity-field";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { createClient } from "@/lib/supabase/client";
 import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
 import { cn } from "@/lib/utils";
@@ -1206,7 +1205,6 @@ export default function RegisterProfessionalPage() {
             </div>
           </div>
         </main>
-        <FooterSoloWeb soloEscritorio />
       </div>
     );
   }
@@ -1705,7 +1703,6 @@ export default function RegisterProfessionalPage() {
           </div>
         </div>
       </main>
-      {!currentUser && <FooterSoloWeb soloEscritorio />}
     </div>
   );
 }

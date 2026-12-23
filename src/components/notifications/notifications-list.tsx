@@ -236,8 +236,9 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
   // IO budget (2026-11-30): the shared, visibility-gated channel of notifications-live.ts (one per person, not one per list).
   useEffect(() => {
     if (!user) return;
-    return suscribirseAAvisos(user.id, () => loadNotifications());
-  }, [loadNotifications, user]);
+    // Its changes arrive as notificationsChanged (above), once per burst.
+    return suscribirseAAvisos(user.id);
+  }, [user]);
 
   useEffect(() => {
     if (!globalMenuOpen && !itemMenuOpenId) return;

@@ -3575,3 +3575,5 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] La columna, la lista y la ficha se desplazan cada una por su lado.
 - [ ] Teléfono y tableta: siguen el botón «Filtros» y su hoja, sin cambios.
 - Pruebas: `tests/e2e/tableros-hoja-filtros.spec.ts`.
+- [ ] Pie de página: solo en páginas de contenido y búsqueda (portada, categorías, resultados, perfiles, ayuda, legal). No sale en Mi panel, mensajes, avisos, soporte, ingresar, contraseñas ni registro, en ningún tamaño.
+- [ ] Mi panel en computadora: «Ver perfil» y «Compartir» son botones con borde a la altura del nombre; «Guías» está al final del menú de la izquierda y abre su ventana.

@@ -10,7 +10,6 @@ import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 
 import { Link } from "@/i18n/navigation";
 
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
@@ -454,7 +453,6 @@ export default function RegisterClientPage() {
       </main>
       {/* El pie cierra el documento en computadora; en el teléfono esta
           pantalla es un trámite y el pie estorba bajo el botón. */}
-      <FooterSoloWeb soloEscritorio />
     </div>
   );
 }

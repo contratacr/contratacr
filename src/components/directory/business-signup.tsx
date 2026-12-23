@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import {ChevronLeft,ChevronRight,MapPin,Search,Store} from 'lucide-react';
 import {Navbar} from '@/components/layout/navbar';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
-import {FooterSoloWeb} from '@/components/landing/footer-solo-web';
 import {useSiteFeatures} from '@/components/site-features';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {OwnerPhoneVerify} from './owner-phone-verify';
@@ -98,7 +97,6 @@ function Shell({barTitle,backPath,children}:{barTitle:string;backPath:string;chi
  return <div className="ccr-account-page flex min-h-svh flex-col bg-white" data-business-signup>
   <Navbar mobileSearch={false} seccionInicial={{title:barTitle,centrado:true}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb centrado/>
   <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-14 pt-6 text-[#162543] lg:pt-12">{children}</main>
-  <FooterSoloWeb soloEscritorio/>
  </div>;
 }
 
