@@ -1,5 +1,6 @@
 "use client";
 
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { manageModalFocus } from "@/lib/modal-focus";
 import { useLateResults } from "@/components/search/late-results";
@@ -921,6 +922,8 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
   const [conContenido, setConContenido] = useState(false);
   const hoja = useSheetExit(abierta);
   const cerrar = useCallback(() => setAbierta(false), []);
+  // Phone's back closes it (2026-12-23); the filters chosen in it stay.
+  useCerrarConAtras(abierta, cerrar, { sigueDireccion: true });
   // Movimiento fase 2: en el teléfono la hoja de filtros también se cierra arrastrándola hacia abajo desde arriba.
   const arrastrar = useArrastrarParaCerrar({ cerrar, media: "(max-width: 1023px)" });
   useEffect(() => {

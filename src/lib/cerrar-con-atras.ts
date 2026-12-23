@@ -23,6 +23,7 @@ type Capa = {
   /** Depth of the entry of its first step. */
   desde: number;
   pagina: boolean;
+  sigueDireccion: boolean;
   /** Steps that have an entry (forward ones included) and the one on screen; -1: back already closed it. */
   entradas: number[];
   i: number;
@@ -45,6 +46,12 @@ const esperan: (() => void)[] = [];
 /** Lowest entry of a layer that closed on top of another one that stays open. */
 let sobra: number | null = null;
 let restauracion: ScrollRestoration | null = null;
+/**
+ * A layer whose controls rewrite the address while it is open (the «Filtros» sheet): the page's own entry, underneath,
+ * still has the address it opened with. On the way out it receives the last one, in the same task and before Next hears
+ * the traversal, so nothing is asked again and no filter is lost. `base`: that entry's address (null: any, after a reload).
+ */
+let seguida: { base: string | null; ultima: { estado: unknown; url: string } | null } | null = null;
 
 const objeto = (estado: unknown): Record<string, unknown> => (estado && typeof estado === "object" ? (estado as Record<string, unknown>) : {});
 const profundidadDe = (estado: unknown): number => {
@@ -72,7 +79,7 @@ function restaurarModo() {
 /** Our own silent move to depth `destino`. history.go() is asynchronous: nothing else moves until it lands. */
 function viajar(destino: number, desde = profundidad()) {
   const reloj = window.setTimeout(() => { viaje = null; ultima = profundidad(); terminar(); }, 1500);
-  viaje = { destino, direccion: sinHash(window.location.href), reloj };
+  viaje = { destino, direccion: (destino === 0 && seguida?.base) || sinHash(window.location.href), reloj };
   window.history.go(destino - desde);
 }
 function terminar() {
@@ -87,9 +94,27 @@ function programar() {
   queueMicrotask(() => { programado = false; ajustar(); terminar(); });
 }
 
-function empujar() {
+/** The state on screen without the marks that belong to its entry. */
+function estadoSinMarcas(): Record<string, unknown> {
   const estado = { ...objeto(window.history.state) };
   for (const clave of MARCAS_AJENAS) delete estado[clave];
+  delete estado[MARCA_CAPA];
+  return estado;
+}
+
+/** Back on the page's own entry: it gets the address its layer left. True when it changed. */
+function ponerSeguida(): boolean {
+  const pendiente = seguida;
+  if (!pendiente || profundidad() > 0) return false;
+  seguida = null;
+  const aqui = sinHash(window.location.href);
+  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || pendiente.ultima.url === aqui) return false;
+  window.history.replaceState(pendiente.ultima.estado, "", pendiente.ultima.url);
+  return true;
+}
+
+function empujar() {
+  const estado = estadoSinMarcas();
   estado[MARCA_CAPA] = profundidad() + 1;
   propia = true;
   try { window.history.pushState(estado, ""); } finally { propia = false; }
@@ -119,6 +144,7 @@ function ajustar() {
   if (comun === capa.camino.length) return;
   sinRestaurarAltura();
   capa.entradas.length = capa.i + 1;
+  if (capa.sigueDireccion && d === 0) seguida = { base: capa.direccion, ultima: null };
   for (const paso of capa.camino.slice(comun)) { empujar(); capa.entradas.push(paso); capa.i += 1; }
 }
 
@@ -134,6 +160,7 @@ onPopstateFirst((evento) => {
   const antes = ultima;
   ultima = d;
   const aqui = sinHash(window.location.href);
+  const repuesta = ponerSeguida();
   if (viaje) {
     const { destino, direccion, reloj, empujada } = viaje;
     window.clearTimeout(reloj);
@@ -147,7 +174,7 @@ onPopstateFirst((evento) => {
       return;
     }
     programar();
-    if (d === destino && aqui === direccion) { evento.stopImmediatePropagation(); return; }
+    if (d === destino && (repuesta || aqui === direccion)) { evento.stopImmediatePropagation(); return; }
   }
   if (capas.length === 0) { if (d > 0) programar(); return; }
   if (new URL(capas[0].direccion).pathname !== window.location.pathname) {
@@ -191,8 +218,8 @@ export type CapaAbierta = {
 };
 
 /** `alVolver` receives the step to show, or `null` when back closed it. */
-export function abrirCapa({ camino, pagina = false, alVolver }: { camino: number[]; pagina?: boolean; alVolver: (paso: number | null) => void }): CapaAbierta {
-  const capa: Capa = { desde: 0, pagina, entradas: [], i: -1, camino, direccion: "", alVolver, viva: true, cerrando: false };
+export function abrirCapa({ camino, pagina = false, sigueDireccion = false, alVolver }: { camino: number[]; pagina?: boolean; sigueDireccion?: boolean; alVolver: (paso: number | null) => void }): CapaAbierta {
+  const capa: Capa = { desde: 0, pagina, sigueDireccion, entradas: [], i: -1, camino, direccion: "", alVolver, viva: true, cerrando: false };
   // Deferred: the effect React runs twice in development never leaves an extra entry, and the entries of a window that
   // has just closed (or of the document before a reload) are gone before ours are placed.
   const colocar = () => {
@@ -255,6 +282,11 @@ export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDi
   if (tipo === "push" && viaje && !mismaDireccion) viaje.empujada = { estado, url };
   const n = tipo === "replace" ? d : mismaDireccion && d > 0 ? d + 1 : 0;
   if (tipo === "push") ultima = n;
+  // Noted once written: it is what the page's own entry must say when the layer goes.
+  if (tipo === "replace" && seguida && d > 0) {
+    const de = seguida;
+    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: sinHash(window.location.href) }; });
+  }
   if (!estado || typeof estado !== "object" || (n === 0 && !(MARCA_CAPA in estado))) return estado;
   const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };
   if (n > 0) copia[MARCA_CAPA] = n; else delete copia[MARCA_CAPA];
@@ -277,7 +309,10 @@ function profundidadAlCargar(): number {
 }
 if (typeof window !== "undefined" && window.history) {
   ultima = profundidadAlCargar();
-  if (ultima > 0) viajar(0, ultima);
+  if (ultima > 0) {
+    seguida = { base: null, ultima: { estado: estadoSinMarcas(), url: sinHash(window.location.href) } };
+    viajar(0, ultima);
+  }
   window.addEventListener("pagehide", () => {
     try { if (profundidad() > 0) sessionStorage.setItem(CLAVE_RECARGA, JSON.stringify({ url: sinHash(window.location.href), d: profundidad() })); } catch { /* no storage */ }
   });
