@@ -1,5 +1,6 @@
 // Run: node --test scripts/asistente/actualizar_trabajo.test.mjs
 // Estados de seguimiento (migración 773) y el aviso por WhatsApp (actualizar_trabajo).
+import './_json.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';

@@ -1,5 +1,6 @@
 // Run: node --test scripts/asistente/negocio_auth.test.mjs
 // Puerta de Mi negocio (admin_pro) en las 8 herramientas de escritura y su tarjeta «Confirmar». Sin red.
+import './_json.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';

@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { useRef, useState, type ReactNode } from "react";
 import { ChevronRight, ClipboardPaste, FileUp, Loader2, MessageCircleQuestion, PenLine, Sparkles, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -71,7 +72,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
   const subir = async (f: File) => {
     setError(""); setLeyendo(0);
     try {
-      const { leerArchivoDeCv } = await import("@/lib/cv/leer-archivo-cv");
+      const { leerArchivoDeCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
       conLeido(await leerArchivoDeCv(f, en, (p) => setLeyendo(Math.round(p * 100))));
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : (en ? "We couldn't read it." : "No pudimos leerlo."));

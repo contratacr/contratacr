@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { hayPantallaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
+import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
 
 // Destinos personales de la app (Mensajes, Notificaciones, Soporte, Ayuda…):
 // la barra dice dónde estás y ofrece volver, en vez de repetir la marca.
@@ -75,13 +76,14 @@ export function SectionHeaderTitle({
 
   useEffect(() => {
     if (!publica) return;
-    const volver = () => {
+    // Con cambios sin guardar en la pantalla, la flecha pregunta antes (sin ellos, sigue de una).
+    const volver = () => confirmarSalidaSinGuardar(() => {
       // Back to the previous SCREEN of the app (entries inside this screen —#fotos, the big map— are skipped); opened
       // directly (no in-app screen behind), the arrow goes to `fallbackHref` instead of leaving the site or staying.
       if (alVolver) alVolver();
       else if (!volverSiempreA && hayPantallaAnterior()) volverHastaSalir();
       else router.push(fallbackHref);
-    };
+    });
     window.addEventListener("ccr:section-back", volver);
     return () => window.removeEventListener("ccr:section-back", volver);
   }, [alVolver, fallbackHref, publica, router, volverSiempreA]);

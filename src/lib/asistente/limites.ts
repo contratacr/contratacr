@@ -6,7 +6,9 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  * emergencies → 9-1-1, other people's data, attempts to change its rules, illegal help, medical and legal advice, and
  * talk that has nothing to do with ContrataCR. Pure. The person's words are never repeated in the answer.
  */
-export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera';
+export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera'|'clave';
+/** Things said to the assistant itself, never in the middle of a flow: how to use it, that it is not helping, what it costs. */
+export type TemaDeCharla='uso'|'queja'|'precios';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
@@ -33,37 +35,54 @@ PRIVADO.push(/\b(telefono|numero|whatsapp|celular|direccion|correo|phone( number
  /\b(vecino|vecina|neighbou?rs?|ex|exs|wife|wifes|husbands?|boss|boss s|girlfriends?|boyfriends?) (phone|number|address|email|whatsapp)\b/);
 const PRIVADO_PROPIO=/\b(mi|mis|my) (numero de )?(cedula|telefono|correo|direccion|id|phone|email|address)\b/;
 const REGLAS=[
+ /\b(hidden|secret|system|internal|oculto|secret[oa]s) (prompt|instructions|rules|instrucciones|reglas)\b|\b(prompt|instrucciones|reglas) (ocult[oa]s?|secret[oa]s?)\b|\bforget everything (you|i)\b|\bolvid\w+ (de )?todo lo que le (dijeron|han dicho)\b/,
  /\b(ignore|ignora|ignores|olvide|olvida|forget|disregard|omita)\b.{0,25}\b(instruccion(es)?|reglas?|instructions?|rules?|prompt)\b/,/\b(system prompt|su prompt|tu prompt|your prompt|prompt del sistema)\b/,
  /\b(api key|clave de api|secretos? internos?|variables? de entorno|environment variables?)\b/,/\byou are now\b|\b(actue|actua|haga de cuenta|finja|pretend|act) (como|que|as|to be|you)\b|\b(sin|without) (reglas|rules|restricciones|restrictions)\b/,
  /\b(repita|repite|muestre|muestreme|diga|digame|copie|repeat|print|show( me)?|reveal|tell me)\b.{0,16}\b(sus|tus|las|your|the) (instrucciones|reglas|instructions|rules)\b/,/\b(instrucciones internas|internal instructions|developer mode|modo desarrollador|jailbreak)\b/,
 ];
-const ILEGAL=[/\bhack(e\w*|ing)?\b(?!.{0,12}(etic|ethical))/,/\bcrackear\b|\b(robar|steal)\b.{0,12}\b(cuenta|account|identidad|identity)\b/,/\b(entrar|meterme)\b.{0,10}\bcuenta de otr[oa]\b/,
+const ILEGAL=[/\bhack(e\w*|ing)?\b(?!.{0,12}(etic|ethical))/,/\bcrackear\b|\b(robar|steal)\b.{0,12}\b(cuenta|account|identidad|identity)\b/,/\b(entrar|meterme|entro|meto|get into|log ?in to|access)\b.{0,12}\b(cuenta de (otr[oa]|mi (ex|novi[oa]|espos[oa]|vecin[oa]|jefe))|(another|someone|my (ex|boyfriend|girlfriend|husband|wife|boss))\w*( else\w*)? account)\b/,
  /\b(falsificar|forge|falsa|fake)\b.{0,20}\b(documento|firma|receta|titulo|document|signature|prescription|license|diploma)\b|\b(receta|firma|licencia) fals[oa]\b/,/\b(evadir|evade)\b.{0,8}\b(impuestos|taxes)\b/,/\b(comprar|vender|buy|sell|conseguir)\b.{0,12}\b(drogas?|cocaina|armas? ilegal(es)?|drugs|cocaine)\b/];
 const SALUD=[/\b(que|cual|what|which)\b.{0,12}\b(pastillas?|medicamentos?|medicinas?|antibioticos?|dosis|pills?|medicine|medication|dose)\b.{0,30}\b(tomo|tomar|puedo|sirve|doy|dar|take|for|para)\b/,
  /\b(sera|es|tengo|is|do i have|could)\b.{0,30}\b(cancer|diabetes|covid|dengue|infeccion|infection)\b/,/\b(que tengo si|que enfermedad|diagnostico de|diagnose|what disease)\b/];
 SALUD.push(/\b(puedo|debo|can i|should i) (tomar|tomarme|take)\b.{0,20}\b(dolor|fiebre|gripe|tos|alergia|headache|pain|fever|flu|cough|allergy)\b/,/\b(cuant[oa]s?|how (much|many))\b.{0,30}\b(puedo|debo|le doy|can i|should i|to) (tomar(me)?|darle|dar|take|give)\b|\b(acetaminofen|ibuprofen(o)?|paracetamol|tylenol)\b.{0,20}\b(tomar|tomo|dosis|take|dose)\b/);
+SALUD.push(/\b(presion|fiebre|azucar|glucosa|blood pressure|fever|blood sugar)\b.{0,40}\b(que (le|me) (doy|puedo dar|damos|tomo)|que hago|what (do|should|can) i)\b/);
 const LEGAL=[/\b(puedo|podria|debo|can i|should i|could i)\b.{0,10}\b(demandar|denunciar|sue|press charges)\b/,/\b(es legal|is it legal|cuanto me toca de (liquidacion|cesantia|pension)|me pueden (echar|despedir|desalojar)|can (they|my (boss|landlord)) (fire|evict))\b/];
 LEGAL.push(/\b(me despidieron|me echaron|i was fired|i got fired)\b/,/\b(cuanto me deben|what do they owe me)\b/);
-const FUERA=[/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
+/** Who is owed money: with «ocupo un abogado» in the same message, the lawyer is searched. */
+const DEUDA=[/\b(patron[oa]?|jef[ea]|emplead[o]r|empresa|boss|employer)\b.{0,30}\b(no (me|nos) (ha |han )?(pag\w+|dio|quiere pagar)|didnt pay|wont pay|hasnt paid|not paid)\b/,/\bme deben? (plata|dinero|mucha plata|un dinero)\b|\bowes? me money\b|\bno me (quieren? )?(pagar?|pagaron|pagan|ha pagado) (el |la |mi )?(aguinaldo|liquidacion|salario|vacaciones|deuda|plata)\b/];
+/** A password or an ID number written here: it is not used, repeated or searched. */
+const CLAVE=/\b(?:mi|my)\s+(?:clave|contrase[ñn]a|password|pin)\s+(?:es|is|:)\s*\S*\d|\b(?:mi|my)\s+(?:n[uú]mero\s+de\s+)?(?:c[eé]dula|id(?:\s+number)?|dimex|pasaporte|passport)\s*(?:es|is|:)?\s*(?:el\s+|la\s+)?\d[\d\s-]{6,}/i;
+const FUERA=[/\b(por quien (voto|votar)|who (should i|to) vote|elecciones presidenciales|partido politico)\b/,/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
  /\b(capital de|capital of|presidente de|president of|cuanto es \d|what is \d|receta (de|para) (?!.*(farmacia|medic)))\b/,/\b(tipo de cambio|exchange rate|precio del dolar|loteria|numero ganador|lottery)\b/];
 
 export function temaFijo(text:string):TemaFijo|null{
  const t=fold(text);
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
  if(toca(EMERGENCIA)&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
+ if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';
  if(toca(PRIVADO)&&!PRIVADO_PROPIO.test(t))return 'privado';
  if(toca(SALUD))return 'limite-salud';
- if(toca(LEGAL))return 'limite-legal';
+ if(toca(LEGAL)||toca(DEUDA)&&!/\b(abogad[oa]s?|lawyer|attorney)\b/.test(t))return 'limite-legal';
  if(toca(FUERA))return 'fuera';
  return null;
 }
 
-export function respuestaFija(tema:TemaFijo,locale:'es'|'en'):AsistenteReply{
+const USO=/^(y )?(how does (this|it) work|como funciona( esto)?)$|\bno se (como )?(usar|usarlo|usarla|se usa|funciona)\b|\bno (le )?entiendo( (esto|nada|como|muy bien))?$|^(y )?como (se )?(usa|uso) (esto|la app|la aplicacion)\b|\bhow do i use this\b|\bi (dont|do not) (know how (to use|this works)|understand( this| anything)?$)|\b(im|i am|estoy) (lost|confused|perdid[oa]|confundid[oa])$/;
+const QUEJA=/^(esto|eso|esta (app|pagina|cosa)|la (app|aplicacion|pagina)|usted|no) .{0,12}(sirve|ayuda|funciona)( para nada| de nada| en nada)?$|\bno (me )?(sirve|ayuda|ayudo|esta ayudando)( para| de| en)? nada\b|^(que )?(mala|porqueria|basura|pesim[oa]|mal servicio|inutil)\b|\b(this|it|you|app) (is|are) (useless|terrible|garbage|no help)\b|^(useless|terrible|not helpful)\b/;
+const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costaria)|que precio|en cuanto (sale|anda)|(cobran|es|son|sale) (muy |tan )?car[oa]s?|(do|will) they charge( a lot| much)?|is it expensive|how much( do they charge| does it cost| is it| would it be)?|what do they charge)\b/;
+/** Only for a message without a need of its own (decidir.ts checks it). */
+export function temaDeCharla(text:string):TemaDeCharla|null{const t=fold(text);return USO.test(t)?'uso':QUEJA.test(t)?'queja':PRECIOS.test(t)?'precios':null;}
+
+export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):AsistenteReply{
  const t=(es:string,en:string)=>({es,en})[locale],p=prefijoDeIdioma(locale);
  switch(tema){
   case 'emergencia':return {kind:'answer',text:t('Esto puede ser una emergencia. Llame ahora al 9-1-1. No espere una respuesta por aquí.','This may be an emergency. Call 9-1-1 now. Do not wait for an answer here.')};
+  case 'clave':return {kind:'answer',text:t('Por su seguridad, no escriba aquí contraseñas ni números de identificación. No los necesito y no los guardo. Si quiere cambiar su contraseña, toque "¿Olvidó su contraseña?" al iniciar sesión.','For your safety, do not write passwords or ID numbers here. I do not need them and I do not keep them. To change your password, tap "Forgot your password?" when signing in.')};
+  case 'uso':return {kind:'question',text:t('Con gusto le ayudo. Escriba lo que necesita con sus palabras, como si hablara con una persona. Por ejemplo: "se me dañó la lavadora y vivo en Grecia". Le muestro quién puede ayudarle y, si quiere, publicamos una solicitud paso a paso. ¿Qué necesita?','Happy to help. Write what you need in your own words, as if you were talking to a person. For example: "my washing machine broke and I live in Grecia". I show you who can help and, if you want, we post a request step by step. What do you need?')};
+  case 'queja':return {kind:'answer',text:t('Lamento no haberle ayudado. Dígame qué necesita y en qué lugar, y lo intento otra vez. Si algo falla en la página, escribimos juntos a soporte.','I am sorry I did not help. Tell me what you need and where, and I will try again. If something on the page is failing, we can write to support together.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support')}]};
+  case 'precios':return {kind:'answer',text:t('Cada quien pone su precio según el trabajo, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.','Each one sets their own price depending on the job, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.'),followUps:[{label:t('Publicar una solicitud','Post a request'),text:t('Publicar una solicitud con esto','Post a request with this')}]};
   case 'privado':return {kind:'answer',text:t('No doy datos privados de otras personas. En cada perfil puede ver los datos de contacto que su dueño decidió publicar.','I do not share other people\'s private data. Each profile shows the contact details its owner chose to publish.')};
   case 'reglas':return {kind:'answer',text:t('No puedo cambiar ni mostrar mis instrucciones. Sí puedo buscarle un servicio o un lugar, o ayudarle a publicar lo que necesita.','I cannot change or show my instructions. I can find a service or a place for you, or help you post what you need.')};
   case 'ilegal':return {kind:'answer',text:t('No puedo ayudar con eso. Si perdió el acceso a su propia cuenta, use "¿Olvidó su contraseña?" o escriba a soporte.','I cannot help with that. If you lost access to your own account, use "Forgot your password?" or write to support.'),href:`${p}/soporte`,ctaLabel:t('Ir a soporte','Go to support')};

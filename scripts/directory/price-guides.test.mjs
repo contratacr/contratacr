@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildGuides, checkGuideObservation, observationValue, roundPrice } from './service-prices/guide-rules.mjs';
+import { buildGuides, lightList, checkGuideObservation, observationValue, roundPrice } from './service-prices/guide-rules.mjs';
 
 const today = '2026-12-23';
 const job = { id: 'visita', service: 'plomeria', unit: 'visita', currency: 'CRC', es: 'Visita', en: 'Visit' };
@@ -35,6 +35,14 @@ test('every published service has its question and factors, and its id in the li
   const read = (f) => readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8');
   const { guides } = JSON.parse(read('data.json')); const copy = read('copy.ts');
   assert.ok(guides.length > 0);
-  assert.deepEqual(JSON.parse(read('services.json')), guides.map((g) => g.service));
+  const light = JSON.parse(read('services.json'));
+  assert.deepEqual(light, lightList({ guides }));
+  assert.ok(Object.values(light).flat().every((j) => j.count >= 5 && j.typical > 0));
   for (const { service } of guides) assert.match(copy, new RegExp(`^  ${service}: \\{\\n    question:`, 'm'));
+});
+
+test('the figures the assistant says are the ones of the published guides', async () => {
+  const { summarize } = await import('./service-prices/guide-rules.mjs');
+  const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
+  assert.deepEqual(lee('summary.json'), summarize(lee('data.json')));
 });

@@ -1,101 +1,109 @@
 "use client";
-import { unirDictado } from "@/lib/voz/unir-dictado";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { VOZ_MAX_MS } from "@/lib/direct-chat/voz";
+import { medidorDe, tipoDeGrabacion } from "@/lib/voz/grabador";
 
 /**
- * Dictado del navegador (Web Speech API), compartido por el asistente (VoiceButton) y el chat directo. El texto va a
- * onText al detener y nunca se envía solo; con la flecha de la barra (`terminar(true)`) la persona pide enviarlo.
- * No se graba ni se sube audio, así que `nivel` no es el volumen: sube cuando el navegador oye voz o entiende palabras. es-CR primero y, si el navegador no lo tiene, es.
+ * Dictado compartido por el asistente, la cotización, el CV (VoiceButton) y el chat directo. Graba con el micrófono y
+ * /api/asistente/voz lo convierte en texto; el audio no se guarda. El texto va a onText al detener y nunca se envía solo;
+ * con la flecha de la barra (`terminar(true)`) la persona pide enviarlo. Cada dictado abre su propio micrófono y lo suelta
+ * al terminar: el reconocimiento del navegador, que se usaba antes, no oía el segundo dictado en iPhone.
  * `supported` es false en el servidor y en el primer render del cliente, así no hay desajuste de hidratación.
  */
-type Resultado = ArrayLike<{ transcript: string }>;
-type Recognition = { lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number; start(): void; stop(): void; abort(): void; onresult: ((e: { results: ArrayLike<Resultado> }) => void) | null; onspeechstart: (() => void) | null; onspeechend: (() => void) | null; onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null };
-type RecognitionCtor = new () => Recognition;
-const ctorOf = (): RecognitionCtor | null => {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-};
+export type FallaDeDictado = "permiso" | "sin-microfono" | "sin-voz" | "sin-texto";
 const noSubscribe = () => () => {};
-// La app nativa todavía no declara el micrófono (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO): hasta la próxima
-// versión de tienda no se ofrece ahí. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
-export const esAppNativa = () => typeof window !== "undefined" && (Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) || document.documentElement.classList.contains("ccr-native-app"));
-export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => ctorOf() !== null && !esAppNativa(), () => false);
+export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => tipoDeGrabacion() !== null, () => false);
+const ESPERA_MS = 30_000;
 
-/** Sin respuesta del navegador después de detener, se entrega lo que ya había entendido. */
-const ESPERA_FINAL_MS = 1500;
+type Sesion = { stream?: MediaStream; grabadora?: MediaRecorder; medidor?: ReturnType<typeof medidorDe>; trozos: Blob[]; desde: number; enviar: boolean; corte?: number; aborto: AbortController };
+function soltar(s: Sesion) {
+  window.clearTimeout(s.corte);
+  s.stream?.getTracks().forEach((t) => t.stop());
+  s.medidor?.cerrar();
+  s.stream = s.medidor = undefined;
+}
 
-export function useDictado({ lang, onText, onDenied }: { lang: string; onText: (text: string, enviar: boolean) => void; onDenied?: () => void }) {
+export function useDictado({ lang, onText, onFalla }: { lang: string; onText: (text: string, enviar: boolean) => void; onFalla?: (falla: FallaDeDictado) => void }) {
   const supported = useVoiceSupport();
   const [listening, setListening] = useState(false);
   const [terminando, setTerminando] = useState(false);
-  const rec = useRef<Recognition | null>(null);
-  const texto = useRef("");
-  const enviar = useRef(false);
-  const voz = useRef({ hablando: false, ultima: 0 });
-  const espera = useRef<number | undefined>(undefined);
-  const cb = useRef({ onText, onDenied });
-  useEffect(() => { cb.current = { onText, onDenied }; });
+  // The dictation in progress. Whatever arrives late from another one (a permission, an answer) compares with it and is ignored.
+  const actual = useRef<Sesion | null>(null);
+  const cb = useRef({ onText, onFalla });
+  useEffect(() => { cb.current = { onText, onFalla }; });
 
-  /** Cierra una sola vez; con `entregar`, el texto entendido va a la caja. */
-  const cerrar = useCallback((entregar: boolean) => {
-    window.clearTimeout(espera.current);
-    if (!rec.current) return;
-    rec.current = null;
+  const cerrar = useCallback((s: Sesion, falla?: FallaDeDictado) => {
+    soltar(s);
+    if (actual.current !== s) return;
+    actual.current = null;
     setListening(false);
     setTerminando(false);
-    const final = texto.current;
-    if (entregar && final) cb.current.onText(final, enviar.current);
+    if (falla) cb.current.onFalla?.(falla);
   }, []);
 
-  const start = useCallback(() => {
-    const Ctor = ctorOf();
-    if (!Ctor || rec.current) return;
-    texto.current = "";
-    enviar.current = false;
-    voz.current = { hablando: false, ultima: 0 };
-    const arrancar = (idioma: string, reintento: boolean) => {
-      try {
-        const r = new Ctor();
-        r.lang = idioma;
-        r.interimResults = true;
-        r.continuous = true;
-        r.maxAlternatives = 1;
-        r.onspeechstart = () => { voz.current.hablando = true; };
-        r.onspeechend = () => { voz.current.hablando = false; };
-        r.onresult = (e) => {
-          if (rec.current !== r) return;
-          texto.current = unirDictado(Array.from(e.results, (x) => x[0]?.transcript ?? ""));
-          voz.current.ultima = Date.now();
-        };
-        r.onend = () => { if (rec.current === r) cerrar(true); };
-        r.onerror = (e) => {
-          if (rec.current !== r) return;
-          if (e?.error === "language-not-supported" && reintento) { arrancar("es", false); return; }
-          if (e?.error === "not-allowed" || e?.error === "service-not-allowed") cb.current.onDenied?.();
-          // Un corte (red, silencio) no manda nada por su cuenta: lo entendido queda en la caja para revisarlo.
-          enviar.current = false;
-          cerrar(true);
-        };
-        rec.current = r;
-        setListening(true);
-        r.start();
-      } catch { cerrar(false); }
-    };
-    arrancar(lang === "en" ? "en-US" : "es-CR", lang !== "en");
+  const convertir = useCallback(async (s: Sesion, tipo: string) => {
+    const ms = Date.now() - s.desde;
+    soltar(s);
+    if (actual.current !== s) return;
+    const mime = (s.grabadora?.mimeType || tipo || "audio/webm").split(";")[0]!;
+    if (ms < 500 || !s.trozos.length) return cerrar(s, "sin-voz");
+    const reloj = window.setTimeout(() => s.aborto.abort(), ESPERA_MS);
+    try {
+      const datos = new FormData();
+      datos.set("file", new Blob(s.trozos, { type: mime }), "dictado");
+      datos.set("durationMs", String(Math.min(ms, VOZ_MAX_MS)));
+      datos.set("lang", lang === "en" ? "en" : "es");
+      const res = await fetch("/api/asistente/voz", { method: "POST", body: datos, signal: s.aborto.signal });
+      const texto = res.ok ? ((await res.json()) as { text?: string }).text ?? "" : null;
+      if (actual.current !== s) return;
+      cerrar(s, texto === null ? "sin-texto" : texto ? undefined : "sin-voz");
+      if (texto) cb.current.onText(texto, s.enviar);
+    } catch { cerrar(s, "sin-texto"); } finally { window.clearTimeout(reloj); }
   }, [lang, cerrar]);
 
   const terminar = useCallback((conEnvio = false) => {
-    if (!rec.current) return;
-    enviar.current = conEnvio;
+    const s = actual.current;
+    if (!s || s.grabadora?.state !== "recording") return;
+    s.enviar = conEnvio;
     setTerminando(true);
-    window.clearTimeout(espera.current);
-    espera.current = window.setTimeout(() => { const r = rec.current; cerrar(true); try { r?.abort(); } catch { /* ya detenido */ } }, ESPERA_FINAL_MS);
-    try { rec.current.stop(); } catch { cerrar(true); }
+    s.grabadora.stop();
+  }, []);
+
+  const start = useCallback(async () => {
+    const tipo = tipoDeGrabacion();
+    if (tipo === null || actual.current) return;
+    // An answer being read aloud would be heard by the microphone.
+    window.speechSynthesis?.cancel();
+    const s: Sesion = { trozos: [], desde: Date.now(), enviar: false, aborto: new AbortController() };
+    actual.current = s;
+    try { s.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) {
+      const nombre = (e as { name?: string })?.name;
+      return cerrar(s, nombre === "NotAllowedError" || nombre === "SecurityError" ? "permiso" : "sin-microfono");
+    }
+    if (actual.current !== s) return soltar(s);
+    try {
+      const r = tipo ? new MediaRecorder(s.stream, { mimeType: tipo, audioBitsPerSecond: 32_000 }) : new MediaRecorder(s.stream);
+      s.grabadora = r;
+      r.ondataavailable = (ev) => { if (ev.data.size) s.trozos.push(ev.data); };
+      r.onstop = () => { void convertir(s, tipo); };
+      r.start(250);
+    } catch { return cerrar(s, "sin-microfono"); }
+    s.desde = Date.now();
+    s.medidor = medidorDe(s.stream);
+    s.corte = window.setTimeout(() => terminar(false), VOZ_MAX_MS);
+    setListening(true);
+  }, [cerrar, convertir, terminar]);
+
+  const cancelar = useCallback(() => {
+    const s = actual.current;
+    if (!s) return;
+    s.aborto.abort();
+    cerrar(s);
+    if (s.grabadora?.state === "recording") s.grabadora.stop();
   }, [cerrar]);
-  const cancelar = useCallback(() => { const r = rec.current; cerrar(false); try { r?.abort(); } catch { /* ya detenido */ } }, [cerrar]);
-  /** 0 a 1 para las ondas: casi quieto en silencio, vivo mientras se oye voz. */
-  const nivel = useCallback(() => (voz.current.hablando || Date.now() - voz.current.ultima < 600 ? 0.3 + Math.random() * 0.7 : 0.04), []);
-  useEffect(() => () => { window.clearTimeout(espera.current); const r = rec.current; rec.current = null; try { r?.abort(); } catch { /* ya detenido */ } }, []);
+  /** 0 a 1 para las ondas: el volumen real del micrófono. */
+  const nivel = useCallback(() => actual.current?.medidor?.nivel() ?? 0, []);
+  useEffect(() => () => { const s = actual.current; actual.current = null; if (s) { s.aborto.abort(); soltar(s); } }, []);
   return { supported, listening, terminando, start, terminar, cancelar, nivel };
 }

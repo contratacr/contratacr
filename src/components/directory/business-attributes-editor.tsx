@@ -1,6 +1,8 @@
 'use client';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {attrValueText} from '@/lib/directory/place-questions';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {tellPlaceRevision,useBusinessDirty,usePlaceRevision} from './business-unsaved';
 
 /**
  * Yelp parity Y35 (migration 582): «Mi negocio › Contacto, horario y descripción › Comodidades». The owner states the
@@ -22,6 +24,8 @@ export function BusinessAttributesEditor({locale,expectedActor,placeId}:{locale:
   return ()=>{alive=false;};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[placeId,nonce,expectedActor]);
+ useBusinessDirty('attributes',!!data&&data.keys.some(k=>(values[k]??null)!==(data.values[k]??null)));
+ usePlaceRevision(placeId,useCallback((from,to)=>setData(d=>d&&d.revision===from?{...d,revision:to}:d),[]));
  if(data&&data.keys.length===0)return null;
  const save=async(e:FormEvent)=>{
   e.preventDefault();if(!data)return;
@@ -32,7 +36,7 @@ export function BusinessAttributesEditor({locale,expectedActor,placeId}:{locale:
   try{
    const r=await fetch('/api/negocio/perfil',{method:'POST',headers:{'content-type':'application/json','x-pro-expected-actor':expectedActor},
     body:JSON.stringify({action:'attributes',actionId:action.current.id,placeId,revision:data.revision,attributes:changed})});
-   if(r.ok){const j=await r.json() as {revision:number};setData({...data,revision:j.revision,values:{...data.values,...changed}});action.current=null;
+   if(r.ok){const j=await r.json() as {revision:number};setData({...data,revision:j.revision,values:{...data.values,...changed}});tellPlaceRevision({placeId,from:data.revision,to:j.revision});action.current=null;
     setMsg({ok:true,text:t('Guardado. Ya se ve en su ficha pública.','Saved. It already shows on your public page.')});return;}
    if(r.status===409){action.current=null;setNonce(n=>n+1);setMsg({ok:false,text:t('La ficha cambió mientras editaba. Cargamos la versión actual: revise y guarde de nuevo.','The page changed while you were editing. We loaded the current version: check it and save again.')});return;}
    setMsg({ok:false,text:r.status===403?t('Solo el dueño o los administradores de este negocio pueden editarlo.','Only the owner or managers of this business can edit it.'):t('No se pudo guardar. Reintente.','Could not save. Please retry.')});
@@ -43,7 +47,7 @@ export function BusinessAttributesEditor({locale,expectedActor,placeId}:{locale:
  return <form onSubmit={save} data-business-attributes-form data-ready={data?'':undefined} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
   <h2 className="text-lg font-bold">{t('Servicios y facilidades','Services and amenities')}</h2>
   <p className="text-sm text-slate-700">{t('Lo que indique aquí se muestra en "Servicios y facilidades" de su ficha y tiene prioridad sobre las respuestas de los clientes. "Sin indicar" deja que respondan los clientes.','What you state here shows under "Services and amenities" on your page and takes priority over customer answers. "Not stated" lets customers answer.')}</p>
-  {!data?<p className="text-sm text-[#52627a]">{t('Cargando...','Loading...')}</p>
+  {!data?(msg?null:<PanelListSkeleton compacto rows={3}/>)
   :<fieldset className="space-y-3"><legend className="sr-only">{t('Servicios y facilidades','Services and amenities')}</legend>{data.keys.map(k=><div key={k} data-business-attr={k} className="space-y-1.5">
    <p className="text-[15px] font-semibold">{attrValueText(k,true,en)}</p>
    <div className="flex flex-wrap gap-2">{opt(k,true,t('Sí','Yes'))}{opt(k,false,t('No','No'))}{opt(k,null,t('Sin indicar','Not stated'))}</div></div>)}</fieldset>}

@@ -10,7 +10,7 @@ import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProN
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
-import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -22,7 +22,7 @@ import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
-import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
@@ -553,6 +553,7 @@ function acknowledgedNavbarHeader() {
   return header.__ccrSectionAck ? header.__ccrSectionHeader ?? null : null;
 }
 const emptyExternalSnapshot = () => null;
+const sinCambios = () => () => {};
 
 // Sections that only one tab shows load on demand (same pattern as pro-space.tsx). Imported statically they put the whole
 // Pro suite (agenda, clients, sales, work files), the CV builder and the statistics charts into the panel's first load:
@@ -829,7 +830,11 @@ export default function DashboardPage() {
   // INSTANT PANEL (owner 2026-12-22: «que entre inmediatamente»). The list of Mi panel does not depend on the database: with the
   // session known (name, photo, professional or not) it paints at once, and only the strip of pending steps waits for the record.
   // It decides nothing about permissions: a section opened meanwhile still waits for the real record.
-  const panelAlInstante = !authLoading && !!user && !proLoadError && !pro && canOffer(user) && preferMobileMenuDefault
+  // While HYDRATING it stays off: the server cannot know it is a phone (matchMedia) and paints the skeleton, so the first browser
+  // render must be that same skeleton. React then repaints with the panel before the next frame, instead of throwing away the
+  // whole screen («Hydration failed» right after signing in, 2026-12-23). Mounted by an in-app navigation, it is on from the start.
+  const yaHidratado = useSyncExternalStore(sinCambios, () => true, () => false);
+  const panelAlInstante = yaHidratado && !authLoading && !!user && !proLoadError && !pro && canOffer(user) && preferMobileMenuDefault
     && (visibleRequestedTab === null || visibleRequestedTab === "home") && noProTries === 0;
   const mode: Mode = esProfesional || panelAlInstante ? "offer" : "use";
   // Citas salieron del menú: el panel abre en lo que sí se usa —Oportunidades
@@ -1324,7 +1329,18 @@ export default function DashboardPage() {
     if (window.scrollY > tope + 1) window.scrollTo({ top: tope, behavior: "instant" });
     return true;
   }, []);
-  const scrollDashboardToPageTop = useCallback(() => { if (!seccionArribaEnComputadora()) irAlInicio(); }, [seccionArribaEnComputadora]);
+  // Phone and app: the list of sections comes back where it was left (2026-12-23). Opening «Soporte» from the bottom of the list
+  // and pressing «←» showed the top of the list. Only a return does it (the arrow or the history); any other opening starts at the top.
+  const alturaDelMenu = useRef(0);
+  const flechaAlMenu = useRef(false);
+  const reponiendoMenu = useRef(false);
+  const scrollDashboardToPageTop = useCallback(() => { if (reponiendoMenu.current) return; if (!seccionArribaEnComputadora()) irAlInicio(); }, [seccionArribaEnComputadora]);
+  useLayoutEffect(() => {
+    if (activeTab !== "home") return;
+    const anotar = () => { alturaDelMenu.current = Math.max(window.scrollY, document.querySelector("main")?.scrollTop ?? 0); };
+    window.addEventListener("scroll", anotar, { capture: true, passive: true });
+    return () => window.removeEventListener("scroll", anotar, { capture: true });
+  }, [activeTab]);
 
   // CADA SECCIÓN ABRE ARRIBA DEL TODO. El botón del menú ya lo hacía, pero
   // llegar por un enlace (un aviso, la barra de abajo, atrás/adelante) no, y la
@@ -1338,14 +1354,21 @@ export default function DashboardPage() {
   useLayoutEffect(() => {
     const primera = primeraSeccion.current;
     primeraSeccion.current = false;
+    const vuelveAlMenu = !primera && activeTab === "home" && alturaDelMenu.current > 0 && (flechaAlMenu.current || regresoPorHistorial());
+    reponiendoMenu.current = vuelveAlMenu;
     if (primera && documentoRecienAbierto()) return;
-    if (!seccionArribaEnComputadora()) iniciarSeccionArriba();
+    if (seccionArribaEnComputadora()) return;
+    if (!vuelveAlMenu) { iniciarSeccionArriba(); return; }
+    noInsistirArriba();
+    const altura: ScrollToOptions = { top: alturaDelMenu.current, left: 0, behavior: "instant" };
+    window.scrollTo(altura);
+    document.querySelector("main")?.scrollTo(altura);
   }, [activeTab, mode, seccionArribaEnComputadora]);
 
   useEffect(() => {
     // El contenido llega después de la primera pintura: si la página crece, el
     // navegador puede restaurar el desplazamiento anterior.
-    const tardio = window.setTimeout(scrollDashboardToPageTop, 160);
+    const tardio = window.setTimeout(() => { scrollDashboardToPageTop(); reponiendoMenu.current = false; }, 160);
     return () => window.clearTimeout(tardio);
   }, [activeTab, mode, scrollDashboardToPageTop]);
 
@@ -1816,7 +1839,7 @@ export default function DashboardPage() {
   const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
   const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
-  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />;
+  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} tab={requestedTab} />;
   if (isSigningOut()) return null;
   if (panelCargando || !user) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
@@ -2080,7 +2103,9 @@ export default function DashboardPage() {
       setTab("tools");
       return;
     }
+    flechaAlMenu.current = true;
     setTab("home");
+    flechaAlMenu.current = false;
   }
 
   function desktopPanelNav() {

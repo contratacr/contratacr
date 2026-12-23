@@ -40,7 +40,7 @@ async function captura(page:Page,nombre:string,proyecto:string){await expectNoHo
 test.beforeAll(async()=>{
  client=await createDisposableAccount({prefix:'flujo-cliente'});
  await db.from('profiles').update({phone:'+50670009988',cedula:`1${String(Date.now()).slice(-8)}`,client_identity_status:'verified'}).eq('id',client.id).throwOnError();
- pro=await createDisposableAccount({prefix:'flujo-pro',professional:true,publicDiscoverable:true});
+ pro=await createDisposableAccount({prefix:'flujo-pro',professional:true,publicDiscoverable:true,categoryId:'plomeria'});
  await db.from('professionals').update({business_name:'Tubos Flujo',category_id:'plomeria',professions:['plomeria'],provincia_id:'al',canton_id:'al-al',oculto_del_buscador:false}) .eq('id',pro.professionalId!).throwOnError();
  // The database writes the address again from the business name.
  slug=(await db.from('professionals').select('slug').eq('id',pro.professionalId!).single().throwOnError()).data!.slug;
@@ -275,4 +275,32 @@ test('Mi perfil saves the areas with the same library as the assistant',async({p
  await expect.poll(async()=>(await db.from('professionals').select('search_cantones').eq('id',pro.professionalId!).single().throwOnError()).data!.search_cantones,{timeout:60000}).toEqual(['al-al','he-ba']);
  const {data}=await db.from('professionals').select('provincia_id, canton_id, service_type, coverage_country, coverage_areas, workplaces').eq('id',pro.professionalId!).single().throwOnError();
  expect(data).toMatchObject({provincia_id:'al',canton_id:'al-al',service_type:'mobile',coverage_country:false});expect(data!.workplaces).toHaveLength(2);
+});
+
+for(const en of [false,true])test(`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`,async({page},info)=>{
+ test.setTimeout(300000);
+ const p=en?'/en':'',ejemplo=(n:string)=>page.locator('[data-asistente-starters]').last().getByRole('button',{name:n,exact:true}),dice=(r:RegExp)=>expect(panel(page)).toContainText(r,{timeout:60000});
+ // No step may fail.
+ const fallas:string[]=[];page.on('response',async r=>{if(r.url().endsWith('/api/asistente')&&r.status()>=400)fallas.push(`${r.status()}`);});
+ await abrir(page,`${p}/asistente`);
+ await expect(page.locator('[data-asistente-starters]').last().getByRole('button')).toHaveCount(4);
+ await captura(page,`guiada-inicio-${en?'en':'es'}`,info.project.name);
+ await ejemplo(en?'Find a professional':'Encontrar un profesional').click();
+ await dice(en?/What do you need\?/:/¿Qué necesita\?/);await chip(page,en?'Plumbing':'Plomería');
+ await dice(en?/Where\?/:/¿En qué lugar\?/);await captura(page,`guiada-zona-${en?'en':'es'}`,info.project.name);await chip(page,'Alajuela');
+ await dice(/Tubos Flujo/);await captura(page,`guiada-resultado-${en?'en':'es'}`,info.project.name);
+ // Opening the result and coming back: the conversation is still there.
+ await panel(page).getByRole('link',{name:/Tubos Flujo/}).first().click();await expect(page).toHaveURL(new RegExp(`${p}/profesionales/`),{timeout:60000});
+ await page.goBack();await dice(/Tubos Flujo/);
+ expect(fallas).toEqual([]);
+});
+test('prepared conversations: the examples belong to the section, and a profile answers about itself',async({page},info)=>{
+ test.setTimeout(300000);
+ const ejemplos=()=>page.locator('[data-asistente-starters]').last();
+ await abrir(page,'/empleos');await expect(ejemplos()).toContainText('Buscar empleo');
+ await ejemplos().getByRole('button',{name:'Buscar empleo',exact:true}).click();await expect(panel(page)).toContainText('¿Qué trabajo busca?',{timeout:60000});
+ await page.evaluate(()=>sessionStorage.clear());
+ await abrir(page,`/profesionales/${slug}`);await expect(ejemplos()).toContainText('¿Qué servicios ofrece?');
+ await ejemplos().getByRole('button',{name:'¿Qué servicios ofrece?',exact:true}).click();await expect(panel(page)).toContainText(/Tubos Flujo ofrece: Plomería/,{timeout:60000});
+ await captura(page,'guiada-perfil',info.project.name);
 });

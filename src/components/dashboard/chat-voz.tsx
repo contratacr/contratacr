@@ -1,14 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Loader2, Mic, Pause, Play, SendHorizontal, Speech, Trash2 } from "lucide-react";
+import { Loader2, Mic, Pause, Play, SendHorizontal, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { esAppNativa, useDictado } from "@/hooks/use-dictado";
+import { medidorDe, tipoDeGrabacion } from "@/lib/voz/grabador";
 import { formatoDuracion, VOZ_MAX_MS } from "@/lib/direct-chat/voz";
 import { cn } from "@/lib/utils";
 import { BarraDeVoz } from "@/components/voz/barra-de-voz";
 
 /**
- * Chat directo: dictado (texto a la caja, nunca se envía solo) y notas de voz como WhatsApp.
+ * Chat directo: notas de voz como WhatsApp. Un solo micrófono: el dictado que había al lado se quitó (dueño 2026-12-23).
  *  - Tocar el micrófono empieza a grabar en la barra de voz (X · ondas · reloj · cuadro · flecha). La flecha envía de una
  *    vez; el cuadro abre la vista previa: escuchar, descartar o enviar. Máximo 2 minutos (se detiene solo, sin enviar). Sin «mantener apretado»:
  *    el botón se reemplaza al grabar y perdería el gesto, y tocar funciona igual en teléfono y en PC.
@@ -16,59 +16,10 @@ import { BarraDeVoz } from "@/components/voz/barra-de-voz";
  *  - Sin animaciones salvo el punto de «grabando», quieto con prefers-reduced-motion. Todo control mide 44 px.
  */
 
-const TIPOS = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
-function tipoDeGrabacion(): string | null {
-  if (typeof window === "undefined" || esAppNativa() || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
-  for (const t of TIPOS) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch { /* sigue */ } }
-  return "";
-}
 const noSubscribe = () => () => {};
 export const useGrabacionDisponible = () => useSyncExternalStore(noSubscribe, () => tipoDeGrabacion() !== null, () => false);
 
 const BOTON = "relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition after:absolute after:-inset-1 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] disabled:opacity-45 active:scale-[.97]";
-
-/** Botón de dictado («Dictar mensaje»). Solo aparece donde el navegador tiene SpeechRecognition. Mientras oye, la barra
- *  de voz cubre la fila entera (el padre es `relative`): el cuadro deja el texto en la caja y la flecha lo envía. */
-export function DictadoChat({ lang, disabled, onText, onDenied }: { lang: string; disabled?: boolean; onText: (t: string, enviar: boolean) => void; onDenied: () => void }) {
-  const t = useTranslations("chatVoz");
-  const { supported, listening, terminando, start, terminar, cancelar, nivel } = useDictado({ lang, onText, onDenied });
-  if (!supported) return null;
-  return (
-    <>
-      <button type="button" data-chat-dictado onClick={start} disabled={disabled} aria-label={t("dictate")}
-        className={cn(BOTON, "border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277]")}>
-        <Speech className="h-5 w-5" aria-hidden />
-      </button>
-      {listening && (
-        <div className="absolute inset-0 z-10 flex items-end bg-white">
-          <BarraDeVoz nivel={nivel} ocupada={terminando} onCancelar={cancelar} onDetener={() => terminar(false)} onEnviar={() => terminar(true)}
-            textos={{ grupo: t("dictating"), cancelar: t("cancelDictation"), detener: t("stopDictation"), enviar: t("sendDictation") }} />
-        </div>
-      )}
-    </>
-  );
-}
-
-/** Volumen real del micrófono (0 a 1) mientras se graba. Sin Web Audio, las ondas quedan quietas y la grabación sigue. */
-function medidorDe(stream: MediaStream): { nivel: () => number; cerrar: () => void } {
-  try {
-    const ac = new AudioContext();
-    const analizador = ac.createAnalyser();
-    analizador.fftSize = 512;
-    ac.createMediaStreamSource(stream).connect(analizador);
-    void ac.resume().catch(() => {});
-    const datos = new Uint8Array(analizador.fftSize);
-    return {
-      nivel: () => {
-        analizador.getByteTimeDomainData(datos);
-        let suma = 0;
-        for (const d of datos) suma += ((d - 128) / 128) ** 2;
-        return Math.min(1, Math.sqrt(suma / datos.length) * 5);
-      },
-      cerrar: () => { void ac.close().catch(() => {}); },
-    };
-  } catch { return { nivel: () => 0, cerrar: () => {} }; }
-}
 
 type Estado =
   | { fase: "inactivo" }

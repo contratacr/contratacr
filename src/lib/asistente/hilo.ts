@@ -1,4 +1,4 @@
-import {temaFijo} from '@/lib/asistente/limites';
+import {temaFijo,type TemaFijo} from '@/lib/asistente/limites';
 import {flujoDe} from '@/lib/asistente/flujos/registro';
 import {detalleDicho,DETALLE_MAX} from '@/lib/asistente/flujos/crear_solicitud';
 import {lugarEnFrase,nucleo,planBusqueda,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
@@ -14,6 +14,11 @@ const PREGUNTA=/\?\s*$|^(?:¿|cu[aá]nt|qu[eé] |c[oó]mo|qui[eé]n|how|what|who
 const NUEVA=/\b(busco|ocupo|necesito|quiero|looking for|i need|i want|find)\b/;
 
 /** `mensajes`: what the person wrote before, oldest first. null = no need with a known category. */
+/** After «no doy consejos legales, pero puedo buscarle un abogado», the need of the thread is that lawyer. */
+const POR_LIMITE:Partial<Record<TemaFijo,{es:string;en:string}>>={'limite-legal':{es:'busco un abogado',en:'I need a lawyer'},'limite-salud':{es:'busco un médico',en:'I need a doctor'}};
+export const conLimites=(mensajes:readonly string[],idioma:'es'|'en')=>mensajes.map(m=>{const x=temaFijo(m),y=x&&POR_LIMITE[x];if(!y)return m;const z=lugarEnFrase(m);return z?`${y[idioma]} en ${z.frase}`:y[idioma];});
+/** «Que sea barato», «abiertas ahorita», «cheaper ones», «starting next week»: conditions of the same need. */
+export const CONDICION=/\b(barat\w*|economic\w*|cheap\w*|affordable|less expensive|no (muy )?car[oa]s?|no cobren? (muy |tan )?caro|cercan?[oa]?s?|nearby|closer|abiert\w*|open|ahorita|ahora|hoy|today|manana|tomorrow|tonight|semanas?|weeks?|weekend|weekly|urgente?|urgent|asap|lo antes posible|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sundays?|mejor calificad\w*|best rated|top rated|recomendad\w*|confianza|confiable|reliable|trustworthy|garantia|warranty|otr[oa]s?|mas opciones|more|others?)\b/;
 export function hiloDe(mensajes:readonly string[],idioma:'es'|'en'):Hilo|null{
  const despues:string[]=[];let lugar:Lugar|null=null;
  for(const m of [...mensajes].reverse()){

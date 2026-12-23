@@ -8,6 +8,7 @@
 // MapLibre itself is imported on demand (src/lib/maps/maplibre.ts), so it never
 // weighs on the first paint of the result list, and Google is not loaded here.
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { VERIFIED_SEAL_SVG } from "@/lib/verified-seal";
 
@@ -666,7 +667,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         const draw = (glyphFor: (pro: MapProfessional) => string | undefined) => { if (!cancelled) { try { renderMarkers(lib, glyphFor); } catch { setUnavailable(true); } } };
         // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes). The searched
         // category's icon wins; otherwise a professional shows its own service's icon, else a briefcase (never a bare dot).
-        import("@/lib/maps/pin-glyphs").then(({ loadPinIcons, loadProPinIcon }) => Promise.all([loadPinIcons(), loadProPinIcon()]))
+        (typeof window === "undefined" ? soloNavegador() : import("@/lib/maps/pin-glyphs")).then(({ loadPinIcons, loadProPinIcon }) => Promise.all([loadPinIcons(), loadProPinIcon()]))
           .then(([icons, proIcon]) => {
             const searched = pinIcon ? icons(pinIcon) : undefined;
             draw((pro) => searched ?? (pro.kind === "business" ? undefined : proIcon(pro.categoryId)));

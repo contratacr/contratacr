@@ -14,6 +14,8 @@ import redactar_cv from '@/lib/asistente/tools/crear/redactar_cv';
 import redactar_resena from '@/lib/asistente/tools/crear/redactar_resena';
 import abrir_herramienta from '@/lib/asistente/tools/general/abrir_herramienta';
 import preguntar from '@/lib/asistente/tools/general/preguntar';
+import ver_ficha from '@/lib/asistente/tools/general/ver_ficha';
+import ver_precios from '@/lib/asistente/tools/general/ver_precios';
 import actualizar_trabajo from '@/lib/asistente/tools/negocio/actualizar_trabajo';
 import anotar_en_proyecto from '@/lib/asistente/tools/negocio/anotar_en_proyecto';
 import crear_cita from '@/lib/asistente/tools/negocio/crear_cita';
@@ -30,9 +32,9 @@ import redactar_whatsapp from '@/lib/asistente/tools/negocio/redactar_whatsapp';
  * con write=true solo guarda por applyConfirmed(), que la ruta llama cuando la persona tocó «Confirmar».
  */
 export const ALL_TOOLS:readonly AssistantTool[]=[
- buscar_empleos,buscar_opciones,buscar_promociones,buscar_solicitudes,
+ buscar_empleos,buscar_opciones,buscar_promociones,buscar_solicitudes,ver_precios,
  ayuda_registro,configurar_perfil,redactar_carta,redactar_cv,redactar_resena,
- abrir_herramienta,preguntar,
+ abrir_herramienta,preguntar,ver_ficha,
  actualizar_trabajo,anotar_en_proyecto,crear_cita,crear_cliente,crear_cotizacion,crear_factura,crear_proyecto,crear_tarea,redactar_whatsapp,
  // The guided flows (flujos/registro.ts): the assistant asks, shows the summary and does it.
  ...FLUJOS.map(herramientaDeFlujo),

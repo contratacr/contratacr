@@ -13,7 +13,7 @@ import { sinTildes } from "@/lib/texto-fuente";
  * (/api/quotes: mismos permisos, límites y numeración) y entrega el PDF.
  */
 const PEDIDO = /\b(?:cotizaci[oó]n(?:es)?|cotizar(?:le)?|cotice(?:le)?|presupuesto|proforma|quote|estimate)\b/i;
-const DE_QUIEN = "para|for|cliente|client|a nombre de|[Cc]otizar(?:le)?\\s+al?";
+const DE_QUIEN = "[Cc]otizaci[oó]n a|[Pp]roforma a|para|pa|for|cliente|client|a nombre de|[Cc]otizar(?:le)?\\s+al?";
 const ORDEN = new RegExp(String.raw`^.*?${PEDIDO.source}\s*(?:de|por|of|que diga|with|con)?\s*[:,.]?\s*`, "i");
 const aFila = (l: LineaC): Fila => ({ descripcion: l.descripcion, cantidad: String(l.cantidad), ...(l.precio === null ? {} : { precio: String(l.precio) }) });
 
@@ -74,6 +74,9 @@ const lineas: Campo = {
   clave: "lineas", tipo: "grupo", max: QUOTE_MAX_ITEMS,
   etiqueta: dicho("Trabajos", "Work"),
   pregunta: dicho("¿Qué trabajo va a cotizar y cuánto cobra?", "What work are you quoting and how much do you charge?"),
+  // A line without its price: the price is the next question.
+  sigue: (l) => l.some((x) => !x.precio),
+  aviso: (t) => (enDolares(t) ? dicho("La cotización sale en colones.", "The quote is in colones.") : null),
   otra: dicho("¿Agrega otro trabajo o material?", "Do you want to add more work or materials?"),
   campos: [{
     clave: "descripcion", tipo: "texto", max: 400, etiqueta: dicho("Trabajo", "Work"),
@@ -106,6 +109,7 @@ const cliente: Campo = {
 const iva: Campo = {
   clave: "iva", tipo: "opcion", etiqueta: dicho("IVA", "Tax"),
   pregunta: dicho("¿Los precios ya incluyen el IVA?", "Do the prices already include tax (IVA)?"),
+  ayuda: dicho("El IVA es el impuesto de ventas, el 13 %. Si usted no lo cobra, elija \"Sin IVA\".", "IVA is the sales tax, 13%. If you do not charge it, choose \"No tax\"."),
   opciones: [
     { id: "incluido", es: "Ya lo incluyen", en: "Already included", alias: ["si", "yes", "incluido", "included", "ya incluyen iva"] },
     { id: "mas_iva", es: "Hay que sumarlo", en: "Add it on top", alias: ["mas iva", "plus tax", "no lo incluyen", "sumarlo"] },
@@ -128,7 +132,9 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   if (enDolares(texto)) return null;
   const poner = (x: Extras): Datos => ({ ...d, extras: JSON.stringify(x) });
   const nota = /\b(nota|note|garantia|warranty|plazo|forma de pago|adelanto|deposit)\b/.test(t), contacto = telefonoEn(texto) || correoEn(texto);
-  if (/^(y )?(agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) && !nota && !contacto && !ivaDicho(texto) && !DIAS_RE.test(texto)) {
+  // «Ponga el cielo raso en 55 mil» changes the price of a line that is there; it does not add another.
+  const cambiaPrecio = /^(?:y )?(?:pong|dej)\w*\s/.test(t) && montos.length === 1 && / (?:en|a|at) \S*\d/.test(t) && lineaNombrada(texto, hay) >= 0;
+  if (!cambiaPrecio && /^(y )?(agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) && !nota && !contacto && !ivaDicho(texto) && !DIAS_RE.test(texto)) {
     const mas = await leerLineas(texto.replace(/^\s*(?:y\s+)?\S+\s+(?:tambi[eé]n\s+|also\s+)?(?:(?:una?|otra|another|a)\s+(?:l[ií]nea|line)\s*(?:de|of|for|:)?\s*)?/i, ""), quien.nombre, ctx);
     return mas.length && hay.length + mas.length <= QUOTE_MAX_ITEMS ? conLineas(d, [...hay, ...mas]) : null;
   }
@@ -164,7 +170,7 @@ export default definirFlujo({
   pantalla: "cotizacion",
   confirmar: dicho("Crear cotización", "Create quote"),
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
-  empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write|draft)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b/,
+  empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
   campos: (d) => [campoDocumento, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },

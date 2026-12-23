@@ -3754,6 +3754,16 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
 - /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.
 
+## Asistente: voz, ubicación y copiar (2026-12-23)
+
+- **Dictado** (asistente, cotización y CV): se graba el audio y `/api/asistente/voz` lo pasa a texto con Workers AI; el audio no se guarda. Probar en iPhone dos y tres dictados seguidos, cancelar, silencio y sin permiso.
+- **Mensajes**: un solo micrófono, el de la nota de voz. Grabar varias seguidas.
+- **«Cerca de mí»** pide la ubicación, la convierte en cantón en el teléfono y la escribe en el mensaje. Sin permiso quedan las provincias. «Usar mi ubicación» sale cuando el asistente pregunta la zona.
+- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa la voz del teléfono.
+- **Teléfono**: el asistente abre a pantalla completa y enviar es una flecha hacia arriba.
+- **Límites**: 60 búsquedas por minuto por conexión (antes 10; varias personas comparten conexión).
+- Pruebas: `tests/e2e/barra-de-voz.spec.ts`, `scripts/asistente/cerca_de_mi.test.mjs`, `tests/direct-chat/barra-de-voz.test.mjs`.
+
 ## Guías de precios de servicios (2026-12-23)
 - /guias-de-precios: índice por categoría, solo con los servicios que tienen guía. /guias-de-precios/plomeria y las demás, en español e inglés.
 - [ ] Cada trabajo con 5 fuentes o más muestra bajo, típico y alto; "Ver las 5 fuentes" abre cada precio con su enlace y su fecha. Con 2 a 4 fuentes solo salen los precios sueltos, sin precio típico.
@@ -3761,7 +3771,22 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] "Publicar una solicitud" abre el formulario con el servicio ya elegido; "Ver profesionales de" abre la búsqueda. Veterinaria no aplica.
 - [ ] Menú, Explorar y Herramientas llevan a las guías. No queda ningún enlace al comparador viejo (/precios) en el menú ni en la portada; la página sigue existiendo.
 - [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
+- [ ] Índice: "Trabajos con más precios" primero y después las categorías. Escribir "destaqueo" en el buscador deja solo ese trabajo; al borrar vuelven las categorías; un trabajo sin guía da un aviso.
+- [ ] Guía: hasta 4 profesionales del servicio, solo si hay; preguntas frecuentes que abren y cierran; guías relacionadas y "Ver todas las guías".
+- [ ] Precio típico en una línea en la búsqueda, el perfil y el segundo paso de la solicitud (plomería sí, pintura no, porque tiene menos de 5 fuentes).
+- [ ] Los nombres de categorías son los mismos que en el resto de la aplicación, también en la primera visita.
 - [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
+
+
+## Revisión con sesión iniciada (2026-12-23, `qa-panel`)
+- [ ] Teléfono, cuenta profesional: al entrar (y al recargar `/dashboard/profesional` sin `?tab=`) el panel aparece de una vez y la consola no dice "Hydration failed". Antes el servidor pintaba el esqueleto y el navegador el panel, y la pantalla se rehacía entera. Prueba: `sin-fallos-de-hidratacion.spec.ts`.
+## Base de datos más liviana (2026-12-23)
+Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
+- [ ] Una ficha de negocio con "Fuentes" y horario; buscar negocios; reclamar una página.
+- [ ] Panel: analítica (7 días y todo el tiempo), recorridos (filtrar por una persona), usuario → cambiar un dato y ver "antes" y "después" en su historial.
+- [ ] Panel: convertir una solicitud en empleo dos veces; la segunda reconoce el empleo ya creado.
+- [ ] Editar el perfil profesional, publicar una solicitud y eliminar una cuenta de prueba.
+- [ ] Agenda del profesional: horario semanal y citas, igual que antes.
 
 ## QA pública (2026-12-23, madrugada)
 - [ ] Filtro después de una carga lenta (justo tras publicar una versión, o con mala señal): en Profesionales, Empleos, Promociones y Solicitudes, abra la lista con un filtro, suba la hoja hasta arriba y toque «Limpiar»: la hoja, el mapa y el lugar en la lista no se mueven; solo cambian las fichas. Antes, si la página había tardado más de un segundo en abrir, el primer filtro armaba la pantalla otra vez y la hoja bajaba a la mitad. Causa: `src/lib/ui/primera-pintura.tsx` contestaba con otra estructura; ahora `MarcoEstable` conserva la de la apertura. Prueba: `tests/e2e/filtro-tras-carga-lenta.spec.ts`.
@@ -3774,3 +3799,10 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] "Publicar solicitud", paso 1: al elegir y cambiar de servicio la lista no se mueve cuando llega "N profesionales recibirán su solicitud". Prueba: `tests/e2e/publicar-solicitud-sin-saltos.spec.ts`.
 - [ ] Profesionales: tocar cualquier parte de la tarjeta (también la línea de la ubicación) abre el perfil; solo sus botones hacen otra cosa. Prueba: `tests/e2e/tarjeta-entera-abre-perfil.spec.ts`.
 - [ ] Computadora: pasar el mouse de "Categorías" a "Explorar" y a "Sobre ContrataCR" (y de vuelta) abre siempre el menú donde quedó el mouse. Prueba: `tests/e2e/menus-al-pasar-el-mouse.spec.ts`.
+
+- [ ] Mi panel, teléfono y app: bajar hasta el final de la lista, entrar a "Soporte" (o "Estadísticas") y volver con la flecha y con el "atrás" del teléfono: la lista queda a la misma altura, no arriba. Cada sección se sigue abriendo desde su comienzo. Prueba: `panel-vuelve-a-la-misma-altura.spec.ts`.
+- [ ] Mi panel > Soporte, Servicios y Mis citas: un solo esqueleto y luego los datos; la lista ya no brinca hacia arriba al terminar. Lo que casi nadie tiene (decisiones de moderación, cotizaciones por elegir, servicios aprobados) ya no dibuja un esqueleto que después desaparece. Prueba: `panel-una-sola-carga.spec.ts`.
+- [ ] Teléfono, web: la cabecera de `/mensajes` dice "Mensajes" ("Messages" en inglés), no el nombre del sitio. Misma prueba.
+- [ ] Mi negocio > "Contacto, horario y descripción": marcar una comodidad, guardar el contacto, guardar el horario y por último guardar las comodidades: las tres cosas quedan guardadas y no sale "La ficha cambió mientras editaba". Con algo sin guardar, un enlace, la flecha y el "atrás" preguntan antes de salir; "Seguir editando" conserva lo escrito. Prueba: `pro-dir-perfil-sin-perder-cambios.spec.ts`.
+- [ ] Teléfono: abrir directamente la dirección de una sección (`/dashboard/profesional?tab=appointments`, `soporte`, `sent_projects`, `jobs`): un solo esqueleto con la forma de esa sección, sin cambiar de forma antes de los datos. "Ofrecer mis servicios" y las páginas de registro ya no enseñan una rueda en la pantalla vacía y otra en la tarjeta: se ve la forma de la tarjeta y luego los campos. Prueba: `panel-una-sola-carga.spec.ts`.
+- [ ] Mi panel > Currículum (y Carta) sin documentos: del esqueleto se pasa directo a "¿Cómo quiere empezar?"; ya no aparece un instante la lista "Mis currículums" que cambiaba sola. Con documentos sale la lista de una vez. Prueba: `panel-una-sola-carga.spec.ts`.

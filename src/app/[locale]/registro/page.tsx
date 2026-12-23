@@ -1,5 +1,6 @@
 "use client";
 
+import { RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { useLocale, useTranslations } from "next-intl";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useSearchParams } from "next/navigation";
@@ -39,11 +40,7 @@ export default function RegisterPage() {
   const createTitle = en ? "Create account" : "Crear cuenta";
 
   if (checking || oldProStep || claimSignup) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-white">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />
-      </div>
-    );
+    return <RegistroSkeleton />;
   }
 
   // The first choice speaks the person's language (owner 2026-12-16): «Ofrezco servicios» / «Busco servicios», with no

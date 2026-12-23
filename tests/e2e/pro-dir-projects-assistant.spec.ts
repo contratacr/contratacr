@@ -67,7 +67,7 @@ test.describe('mobile 390',()=>{
   await page.goto('/en/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
   await expect(s.getByPlaceholder('Tell us what you need')).toBeVisible();
-  await expect(s.locator('[data-asistente-starters]')).toContainText('A plumber for today');
+  await expect(s.locator('[data-asistente-starters]')).toContainText('Find a professional');
  });
 });
 

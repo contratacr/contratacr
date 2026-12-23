@@ -1,4 +1,5 @@
 // Ayudas de las pruebas de las herramientas «crear» (no es una prueba). Sin red: Supabase y las rutas son dobles.
+import './_json.mjs';
 import {registerHooks} from 'node:module';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';

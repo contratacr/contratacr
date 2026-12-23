@@ -2,7 +2,7 @@
 import {QuoteChangeRequests} from './quote-change-requests';
 import {QuoteDetailModal} from '@/components/quotes/quote-detail-modal';
 import type {Quote} from '@/lib/quotes';
-import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale,useTranslations} from 'next-intl';
 import {Modal} from '@/components/ui/modal';
 import {Button} from '@/components/ui/button';
@@ -21,12 +21,17 @@ type Mutation=import('zod').z.infer<typeof quoteChoiceMutationSchema>;
 const fresh=()=>({id:crypto.randomUUID(),description:'',quantity:'1',unit_price:''});
 export function QuoteChoices({quoteId,onChanged,onStateChange}:{quoteId:string;onChanged?:()=>void;onStateChange?:StateListener}){const [open,setOpen]=useState(false),en=useLocale()==='en';return <><Button type="button" variant="secondary" onClick={()=>setOpen(true)}>{en?'Optional extras':'Complementos opcionales'}</Button>{open&&<QuoteChoiceDetail quoteId={quoteId} onClose={()=>setOpen(false)} onChanged={onChanged} onStateChange={onStateChange}/>}</>;}
 export function AppointmentQuoteChoices({requestId,onStateChange}:{requestId:string;onStateChange?:StateListener}){return <ChoiceList requestId={requestId} onStateChange={onStateChange}/>;}
-export function ClientQuoteChoices(){return <ChoiceList/>;}
-function ChoiceList({requestId,onStateChange}:{requestId?:string;onStateChange?:StateListener}){
+/** «Mis citas»: nothing is drawn while it is read (most people have none, and a skeleton that vanished moved the whole list);
+ * `onReady` tells the screen it may paint its list, so both arrive together. */
+export function ClientQuoteChoices({onReady}:{onReady?:()=>void}){return <ChoiceList onReady={onReady} quiet/>;}
+function ChoiceList({requestId,onStateChange,onReady,quiet=false}:{requestId?:string;onStateChange?:StateListener;onReady?:()=>void;quiet?:boolean}){
  const en=useLocale()==='en',t=useCallback((es:string,eng:string)=>en?eng:es,[en]);const [rows,setRows]=useState<QuoteChoicePage|null>(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[active,setActive]=useState<{id:string;kind:'ordinary'|'extras'}|null>(null),sequence=useRef(0),busy=useRef(false),[tick,setTick]=useState(0),[failedAfter,setFailedAfter]=useState('');
  const load=useCallback(async(after='')=>{if(busy.current)return;const n=++sequence.current;busy.current=true;setLoading(true);setError('');setFailedAfter(after);try{const r=await fetch(api+'?'+new URLSearchParams(requestId?{requestId,...(after?{after}:{})}:{view:'client',...(after?{after}:{})}),{cache:'no-store'}),b:QuoteChoicePage=await r.json();if(!r.ok||!Array.isArray(b.items))throw Error();if(n!==sequence.current)return;setRows(old=>({...b,items:after&&old?[...old.items,...b.items.filter(row=>!old.items.some(p=>p.quoteId===row.quoteId))]:b.items}));}catch{if(n===sequence.current)setError(t('No se pudieron cargar las cotizaciones.','Quotes could not be loaded.'));}finally{if(n===sequence.current){busy.current=false;setLoading(false);}}},[requestId,t]);
  const invalidate=useCallback(()=>{sequence.current++;busy.current=false;},[]);useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,tick,invalidate]);
  useProServiceRefresh(load);
+ const ready=!!rows||!!error;
+ useLayoutEffect(()=>{if(ready)onReady?.();},[ready,onReady]);
+ if(quiet&&!ready)return null;
  if(rows&&!loading&&!error&&!rows.items.length)return null;
  return <section data-client-quote-choices className="space-y-3"><h3 className="font-bold text-[#162543]">{requestId?t('Cotizaciones con este profesional','Quotes with this professional'):t('Sus cotizaciones','Your quotes')}</h3>{error&&<p role="alert" className="text-sm font-semibold text-red-700">{error} <Button type="button" variant="secondary" disabled={loading} onClick={()=>void load(failedAfter)}>{t('Reintentar','Retry')}</Button></p>}{loading&&!rows?<PanelListSkeleton compacto rows={3} />:rows?.items.map(row=><button type="button" key={row.quoteId} className="block min-h-11 w-full rounded-xl border border-[#d7e1ea] p-3 text-left" onClick={()=>setActive({id:row.quoteId,kind:row.kind??'extras'})}><span className="block font-semibold">{row.title}</span><span className="block text-sm">{row.professionalName} · {row.status==='open'?t('Por responder','Awaiting response'):row.status==='accepted'?t('Aceptada','Accepted'):row.status==='declined'?t('No aceptada','Declined'):row.status==='expired'?t('Vencida','Expired'):t('Retirada','Withdrawn')}</span><span className="block text-sm">{proMoney(row.total)}</span></button>)}{rows&&!rows.items.length&&!error&&<p className="text-sm text-[#52627a]">{t('No hay cotizaciones para mostrar.','There are no quotes to show.')}</p>}{rows?.nextCursor&&<Button type="button" variant="secondary" disabled={loading} onClick={()=>void load(rows.nextCursor!)}>{t('Ver más','Show more')}</Button>}{active&&(active.kind==='ordinary'?<RequestQuoteDetail key={active.id} quoteId={active.id} onClose={()=>setActive(null)} onChanged={()=>setTick(n=>n+1)} onStateChange={onStateChange}/>:<QuoteChoiceDetail key={active.id} quoteId={active.id} onClose={()=>setActive(null)} onChanged={()=>setTick(n=>n+1)} onStateChange={onStateChange}/>)}</section>;
 }

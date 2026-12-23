@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useBusinessDirty} from './business-unsaved';
 
 /**
  * Yelp parity Y35 (migration 581): «Mi negocio › Contacto, horario y descripción › Sobre el negocio». The owner or a
@@ -10,15 +11,16 @@ const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-
 const primary=`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 text-sm font-semibold text-white hover:bg-[#22355c] disabled:opacity-60 ${ring}`;
 export function BusinessAboutEditor({locale,expectedActor,placeId}:{locale:string;expectedActor:string;placeId:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
- const [text,setText]=useState(''),[revision,setRevision]=useState<number|null>(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[nonce,setNonce]=useState(0);
+ const [text,setText]=useState(''),[saved,setSaved]=useState(''),[revision,setRevision]=useState<number|null>(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[nonce,setNonce]=useState(0);
  const action=useRef<{id:string;text:string}|null>(null);
  useEffect(()=>{let alive=true;
   fetch(`/api/negocio/perfil?placeId=${placeId}&parte=descripcion`,{cache:'no-store',headers:{'x-pro-expected-actor':expectedActor}}).then(r=>r.ok?r.json():Promise.reject())
-   .then((j:{about:string|null;revision:number})=>{if(!alive)return;setText(j.about??'');setRevision(j.revision);})
+   .then((j:{about:string|null;revision:number})=>{if(!alive)return;setText(j.about??'');setSaved(j.about??'');setRevision(j.revision);})
    .catch(()=>{if(alive)setMsg({ok:false,text:t('No se pudo cargar la descripción. Recargue la página.','Could not load the description. Please reload.')});});
   return ()=>{alive=false;};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[placeId,nonce,expectedActor]);
+ useBusinessDirty('about',revision!==null&&text!==saved);
  const save=async(e:FormEvent)=>{
   e.preventDefault();if(revision===null)return;
   if(!action.current||action.current.text!==text)action.current={id:crypto.randomUUID(),text};
@@ -26,7 +28,7 @@ export function BusinessAboutEditor({locale,expectedActor,placeId}:{locale:strin
   try{
    const r=await fetch('/api/negocio/perfil',{method:'POST',headers:{'content-type':'application/json','x-pro-expected-actor':expectedActor},
     body:JSON.stringify({action:'about',actionId:action.current.id,placeId,revision,about:text})});
-   if(r.ok){const j=await r.json() as {revision:number};setRevision(j.revision);action.current=null;
+   if(r.ok){const j=await r.json() as {revision:number};setRevision(j.revision);setSaved(text);action.current=null;
     setMsg({ok:true,text:text.trim()?t('Guardado. Ya se ve en su ficha pública.','Saved. It already shows on your public page.'):t('Descripción quitada de su ficha.','Description removed from your page.')});return;}
    if(r.status===409){action.current=null;setNonce(n=>n+1);setMsg({ok:false,text:t('La descripción cambió mientras editaba. Cargamos la versión actual: revise y guarde de nuevo.','The description changed while you were editing. We loaded the current version: check it and save again.')});return;}
    setMsg({ok:false,text:r.status===400?t('Revise el texto: hasta 1500 caracteres y sin enlaces (use el campo Sitio web).','Check the text: up to 1500 characters and no links (use the Website field).')
