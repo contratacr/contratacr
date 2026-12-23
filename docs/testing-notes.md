@@ -158,6 +158,9 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] La pregunta del lugar ofrece "Usar mi ubicación".
 - [ ] En la página de un negocio o profesional contesta sobre esa página (servicios, zonas, horario, reseñas).
 - [ ] "¿Cuánto cuesta un plomero?" contesta con la guía de precios y sus fuentes; "¿Cuánto cuesta el arroz?" con los comercios que tienen precio. Sin datos no da montos.
+- [ ] "Abierto ahora" solo muestra lugares que dicen "Abierto ahora"; si no hay, lo dice y muestra los demás con su estado.
+- [ ] En Tiendas, "Encontrar una tienda" ofrece tiendas; en Tours y otras, "Encontrar un lugar" ofrece lugares. Ninguna ofrece Plomería.
+- [ ] Pedir cotización de "Redes e internet" (asistente y formulario) pregunta por la señal, el WiFi o el cableado, no por qué equipo.
 - [ ] Un salario en dólares sale en dólares en el resumen y en el empleo publicado.
 - Automático: pro-dir-assistant-flows.spec.ts ("prepared conversations") y scripts/asistente/*.test.mjs. Rondas y tiempos: docs/asistente/rondas.md.
 
