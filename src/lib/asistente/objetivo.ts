@@ -21,7 +21,7 @@ const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+
 const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{2}[^e])[oa]$/,'');
 /** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
 const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
-const clave=(t:string)=>fold(conUnas(t)).replace(/\bstores?\b/g,'shop').split(' ').filter(Boolean).map(raiz).join(' ');
+const clave=(t:string)=>fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').split(' ').filter(Boolean).map(raiz).join(' ');
 
 /** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
 const DICHOS:Record<string,string[]>={
@@ -47,7 +47,7 @@ const DICHOS:Record<string,string[]>={
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
  reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
- mudanzas:['trasteo','pasteo','mudar','movers','moving company'],
+ mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
  fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
@@ -89,7 +89,8 @@ const DICHOS:Record<string,string[]>={
  optometria:['examen de la vista','eye doctor','eye exam'],
  musica:['clases de guitarra','clases de piano','clases de canto','guitar lessons','piano lessons'],
  sistemas_contra_incendio:['extintor','fire extinguisher','sistema contra incendio'],
- traduccion:['traductor','translator'],
+ traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
+ lavado_muebles:['lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
  fisioterapia:['fisio','physical therapist','physiotherapist'],
  zapateria:['arreglar zapatos','arreglar unos zapatos','zapatero','shoe repair'],
  diseno:['disenador de interiores','interior designer','interior design'],
@@ -114,6 +115,7 @@ const DICHOS:Record<string,string[]>={
  '@tiendas?kind=copyshop':['copias','sacar copias','fotocopias','imprimir','print documents','photocopies','copies'],
  '@mercados-y-carnicerias?kind=natural':['tienda organica','productos organicos','organic food','organic food store','health food store'],
  '@veterinarias?kind=pet_shop':['tienda de mascotas','pet store'],
+ '@ferreterias':['cemento','cement','materiales de construccion','building materials'],
  '@pulperias':['pulpe','abastecedor'],
  '@supermercados':['super','grocery store','groceries'],
  '@gasolineras':['bomba de gasolina','echar gasolina','gas station'],
@@ -143,7 +145,7 @@ const comoDestino=(ref:string):Destino|null=>{
 /** Words of a name that say nothing alone: «Tiendas de zapatos» is not «tienda». */
 const partesDeNombre=(label:string)=>[label,...label.split(/\s*,\s*|\s+(?:y|e|and|o)\s+/)].filter(p=>fold(p).length>2);
 /** Section words that inside a sentence nearly always say something else. */
-const MUY_SUELTAS=new Set(['tienda','shop','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
+const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
 
 let indice:{de:object;entradas:Map<string,Entrada>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
@@ -182,15 +184,23 @@ function terminos(){
  return indice;
 }
 
-/** Longest known phrase of the text; the same length is decided by how sure its source is, then by which comes first. */
+/** `a` is a narrower view of the whole section `b`. */
+const masEstrecha=(a:Entrada,b:Entrada)=>!!a.destino.fila&&a.destino.fila.section===b.destino.fila?.section&&Object.keys(a.destino.fila.filtro).length>0&&!Object.keys(b.destino.fila.filtro).length;
+/** Longest known phrase of the text; the same length is decided by how sure its source is, then by which comes first. A whole
+ *  section gives way to a narrower view of it in the same text: «dónde como sushi» is sushi, not any restaurant. */
 function frase(text:string,conObjetos=false):Entrada|null{
  const {entradas,cosas,max}=terminos(),w=clave(text).split(' ');
  let mejor:Entrada|null=null;
  for(let n=Math.min(max,w.length);n>=1;n--){
-  for(let i=0;i+n<=w.length;i++){const k=w.slice(i,i+n).join(' '),e=!conObjetos&&cosas.has(k)?undefined:entradas.get(k);if(e&&(!mejor||e.prioridad>mejor.prioridad))mejor=e;}
-  if(mejor)return mejor;
+  let deEste:Entrada|null=null;
+  for(let i=0;i+n<=w.length;i++){
+   const k=w.slice(i,i+n).join(' '),e=!conObjetos&&cosas.has(k)?undefined:entradas.get(k);
+   if(!e||(mejor&&!masEstrecha(e,mejor)))continue;
+   if(!deEste||masEstrecha(e,deEste)||(e.prioridad>deEste.prioridad&&!masEstrecha(deEste,e)))deEste=e;
+  }
+  if(deEste){mejor=deEste;const f=mejor.destino.fila;if(!f||Object.keys(f.filtro).length)return mejor;}
  }
- return null;
+ return mejor;
 }
 
 function distancia(a:string,b:string,max:number){
@@ -235,10 +245,16 @@ function deServicio(id:string):Objetivo{
  ].slice(0,2);
  return {servicio:id,vistas,etiqueta:nombre,pagina:null};
 }
+/** «Mexicana» reads well under «Restaurantes», not alone in a sentence: «comida mexicana». */
+const COCINAS=new Set(['mexicana','china','italiana','japonesa','asiatica','vegetariana','peruana','internacional','fusion']);
+function nombreDeFila(f:NonNullable<Destino['fila']>):{es:string;en:string}{
+ if(!COCINAS.has(f.filtro.cuisine??''))return {es:f.es,en:f.en};
+ return {es:`Comida ${f.es.toLowerCase()}`,en:/ and /.test(f.en)?f.en.replace(' and ',' food and '):`${f.en} food`};
+}
 function deFila(f:NonNullable<Destino['fila']>):Objetivo{
  const query=Object.entries(f.filtro).map(([k,v])=>`${k}=${v}`).join('&');
  const ids=businessIdsForView(f.section,f.filtro),fila=FILAS.find(x=>x.href===`/${f.section}${query?`?${query}`:''}`);
- return {servicio:fila?.row.services?.[0]??ids[0]??null,vistas:[{section:f.section,filtro:f.filtro}],etiqueta:{es:f.es,en:f.en},pagina:{section:f.section,query}};
+ return {servicio:fila?.row.services?.[0]??ids[0]??null,vistas:[{section:f.section,filtro:f.filtro}],etiqueta:nombreDeFila(f),pagina:{section:f.section,query}};
 }
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */

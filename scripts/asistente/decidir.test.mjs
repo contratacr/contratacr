@@ -43,3 +43,11 @@ test('near me: asks only the zone, and the answer keeps the need',()=>{
  const r=di('Heredia','Plomería cerca de mí');assert.equal(r.plan.objetivo.servicio,'plomeria');assert.match(r.input.lugar,/Heredia/);
  assert.equal(di('a restaurant near me').via,'pregunta');
 });
+test('a dish is searched as that dish, also when the sentence says eat, food or dinner',()=>{
+ for(const [frase,cocina] of [['dónde como sushi en Escazú','japonesa'],['where can I eat sushi in Escazu','japonesa'],['comer tacos en Heredia','mexicana'],['Mexican food in Jaco','mexicana'],['cenar pizza en Cartago','pizza'],['comer mariscos en Puntarenas','mariscos']]){
+  const d=di(frase);assert.equal(d.plan.objetivo.pagina.query,`cuisine=${cocina}`,frase);
+  // The tool reads the name again: it must land on the same view.
+  assert.equal(di(d.input.que).plan.objetivo.pagina.query,`cuisine=${cocina}`,d.input.que);
+ }
+ assert.equal(di('dónde comer en Heredia').plan.objetivo.pagina.query,'');
+});

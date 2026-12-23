@@ -131,3 +131,8 @@ crear una cuenta | ayuda | - | -
 hablar con una persona | abrir:soporte | - | -
 quiero agregar un servicio | abrir:servicios | - | -
 mis propuestas | abrir:mis_solicitudes | - | -
+dónde venden cemento en Upala | buscar | @ferreterias | Upala
+lavar los sillones en Curridabat | buscar | lavado_muebles | Curridabat
+quiero vender mis servicios de electricista | abrir:registro | - | -
+heladería en Santo Domingo | buscar | @cafes | Santo Domingo
+cambiar chapa de la puerta en Moravia | buscar | cerrajeria | Moravia

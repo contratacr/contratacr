@@ -107,7 +107,7 @@ export default defineTool({
   const r=respuesta({encontrados:encontrados.map(({title,subtitle,href})=>({title,subtitle,href})),que:`${que}${abierto?t(' con horario abierto',' open now'):''}`,pedido:lugar,usado,href:paginaDe(usado),ctaLabel:t('Ver todas las opciones','See all options'),locale:ctx.locale,
    vacio:puedePedir||!objetivo
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
-    :{text:`${noHay} ${t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
+    :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
   // What helps after this answer, and only when it changes it: the zone, who is open, prices. Each sends a whole message.
   if(r.kind==='answer'&&objetivo&&encontrados.length){

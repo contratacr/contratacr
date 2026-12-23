@@ -108,3 +108,8 @@ help me write a review | ayuda | - | -
 delete my account | ayuda | - | -
 talk to a human | abrir:soporte | - | -
 I want to add a service | abrir:servicios | - | -
+translate documents Spanish to English | buscar | traduccion | -
+move my furniture from Heredia to Cartago | buscar | mudanzas | Heredia
+who fixes roofs in Limon | buscar | techos | Limón
+car rental in Liberia | buscar | @transporte | Liberia
+my daughter is not breathing | emergencia | - | -
