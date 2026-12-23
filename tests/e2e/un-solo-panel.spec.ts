@@ -68,12 +68,15 @@ test("«Mis proyectos» del tablero de Proyectos no pide el panel de cliente", a
 // marca + menú, y «Ingresar» vive dentro del menú (y abajo, en el perfil).
 test("sin sesión la barra del teléfono lleva a iniciar sesión desde el menú", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "En computadora la barra ya trae Iniciar sesión y Registrarse.");
-  for (const ruta of ["/", "/empleos", "/solicitudes", "/ayuda"]) {
+  for (const ruta of ["/", "/empleos", "/solicitudes"]) {
     await gotoOK(page, ruta);
     await expect(page.getByRole("link", { name: "Notificaciones" }).filter({ visible: true }), ruta).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Abrir menú" }).filter({ visible: true }), ruta).toHaveCount(1);
   }
-  await gotoOK(page, "/profesionales?categoria=plomeria");
+  // «Ayuda» is a page opened from another one: its bar has the back arrow instead of the menu.
+  await gotoOK(page, "/ayuda");
+  await expect(page.locator("[data-ccr-section-back]").filter({ visible: true })).toHaveCount(1);
+  await gotoOK(page, "/empleos");
   await page.getByRole("button", { name: "Abrir menú" }).filter({ visible: true }).click();
   const ingresar = page.getByRole("link", { name: "Ingresar", exact: true }).filter({ visible: true });
   await expect(ingresar).toHaveCount(1);

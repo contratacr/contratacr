@@ -169,6 +169,12 @@ export function SupportTickets({
   const items = useMemo(() => cachedItems ?? [], [cachedItems]);
   const loading = pending && cachedItems === null;
   const [loadError, setLoadError] = useState(false);
+  // Las decisiones van ENCIMA de la lista: se pintan las dos juntas, para que la lista no baje cuando llegan. Si esa
+  // consulta tarda, la lista no la espera más de 2,5 s.
+  const [decisionesListas, setDecisionesListas] = useState(false);
+  const marcarDecisionesListas = useCallback(() => setDecisionesListas(true), []);
+  useEffect(() => { const t = window.setTimeout(marcarDecisionesListas, 2500); return () => window.clearTimeout(t); }, [marcarDecisionesListas]);
+  const esperandoLista = loading || !decisionesListas;
   const [filter, setFilter] = useState<string>("open");
   // Ticket ids with an UNREAD admin reply (from the notifications table) → drives
   // the per-ticket "Nueva respuesta" marker and the dashboard Soporte badge
@@ -610,13 +616,13 @@ export function SupportTickets({
   // ── List view ──
   return (
     <div className="mx-auto w-full max-w-[34rem] space-y-4 px-4 sm:max-w-none sm:px-0">
-      <ModerationDecisions/>
+      <ModerationDecisions onListo={marcarDecisionesListas}/>
       {/* Cabecera de la sección: el contexto a la izquierda y la acción a la
           derecha, ARRIBA de los filtros, igual que en Mis proyectos. El filtro
           tiene que quedar pegado a la lista que filtra. No se dibuja mientras
           carga ni en el estado vacío, que ya trae su propio botón. */}
       <SectionHeadline subtitulo={tSub("soporte")}>
-        {!loading && items.length > 0 && (
+        {!esperandoLista && items.length > 0 && (
           <button onClick={openNewTicket} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white sm:w-auto sm:px-6 transition-colors hover:bg-[#0089bb] max-sm:[&>svg]:hidden">
             <Plus className="h-4 w-4" /> {t("newTicket")}
           </button>
@@ -626,7 +632,7 @@ export function SupportTickets({
       {/* Status filter — the SHARED tab style (consistent with solicitudes/proyectos):
           per-status COUNT badge only. Hidden until loading resolves so it never
           flashes before the tickets arrive. */}
-      {!loading && items.length > 0 && (
+      {!esperandoLista && items.length > 0 && (
         <div className="mb-4">
           <StatusFilterTabs
             tabs={SUPPORT_TABS}
@@ -639,7 +645,7 @@ export function SupportTickets({
         </div>
       )}
 
-      {loading && items.length === 0 ? (
+      {esperandoLista ? (
         <PanelListSkeleton rows={3} withTabs />
       ) : loadError ? (
         <div className="rounded-2xl border border-[#e5e7eb] bg-white px-5 py-10 text-center">

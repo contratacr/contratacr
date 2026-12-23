@@ -82,7 +82,7 @@ export const buscar_ofertas=guiado({id:'buscar_ofertas',description:'Ver promoci
   zona({es:'¿En qué lugar?',en:'Where?'})],
  resultado:(d,ctx)=>buscar(()=>import('@/lib/asistente/tools/buscar/buscar_promociones'),{tema:String(d.tema),lugar:lugarDe(d)},`${l(ctx,'promociones','promotions')}${d.tema==='todas'?'':` ${l(ctx,'de','on')} ${String(d.tema)}`}${en_(d,ctx)}`,ctx)});
 
-const CON_GUIA=(guias as string[]).map((id):Opcion=>({id,es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')}));
+const CON_GUIA=Object.keys(guias).map((id):Opcion=>({id,es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')}));
 const PRIMERAS=['plomeria','limpieza','pintura','fumigacion','mudanzas','masajes','fotografia','legal'];
 export const consultar_precio=guiado({id:'consultar_precio',description:'Consultar cuánto cuesta un servicio con la guía de precios.',
  empieza:/^((ver |consultar |saber )?cuanto cuesta un servicio|consultar precios|how much does a service cost|check prices)$/,

@@ -89,12 +89,23 @@ function porApodo(frase:string):LocationSuggestion|null{
  return null;
 }
 
+/** «Escazú, San José», «Barva de Heredia»: the canton said right before its province is the place, not the whole province. */
+function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:string}|null{
+ const t=` ${fold(text)} `;
+ for(const c of CANTONES)for(const n of [`${fold(c.label)} ${frase}`,`${fold(c.label)} de ${frase}`]){
+  if(!t.includes(` ${n} `))continue;
+  const lugar=aLugar(c);if(lugar.provinciaId===provincia.provinciaId)return {lugar,frase:n};
+ }
+ return null;
+}
+
 /** Un lugar YA aislado (el parámetro «lugar» de la herramienta): apodos, nombre exacto (también distritos y barrios) o error de dedo. */
 export function lugarDe(text:string):Lugar|null{
  // «La Unión», «La Cruz», «El Guarco»: the article is part of the name.
  const tal=exacto(text,false);if(tal)return aLugar(tal);
  const f=fold(text).replace(/^(en|de|por|cerca de|para|zona de|el|la|in|near|around|at)\s+/,'').replace(/\s+(costa rica|cr)$/,'').trim();
  if(!f)return null;
+ for(const p of PROVINCIAS){const hit=conCanton(f,aLugar(p),fold(p.label));if(hit?.frase===f)return hit.lugar;}
  const s=porApodo(f)??exacto(f,false)??parecido(f);
  if(s)return aLugar(s);
  // «Heredia, Barva» / «Barva de Heredia»: el más específico que se reconozca.
@@ -107,6 +118,10 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
+ const hit=buscarLugar(text);
+ return hit&&!hit.lugar.cantonId?conCanton(text,hit.lugar,hit.frase)??hit:hit;
+}
+function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
  const f=fold(text);
  const words=f.split(' ');
  const tryNgrams=(from:number,to:number,admin:boolean,fuzzy:boolean)=>{

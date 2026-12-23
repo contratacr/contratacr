@@ -3,6 +3,29 @@
 Estado: primera versión publicada en `/guias-de-precios` y `/guias-de-precios/[servicio]` (2026-12-23), con datos estáticos del repositorio. Solo en `test`. Producción no se toca.
 
 Cómo se actualiza: se leen las páginas una por una, se anota cada precio en `~/contratacr-archivo/guias-precios/observaciones-servicios.json` y se corre `node scripts/directory/service-prices/build-price-guides.mjs`, que escribe `src/lib/price-guides/data.json` y `services.json`. La regla está en `guide-rules.mjs`: 5 fuentes independientes o más dan bajo (p25), típico (mediana) y alto (p75); de 2 a 4 se muestran los precios sueltos; con una no se publica. Un servicio nuevo necesita su pregunta y sus factores en `src/lib/price-guides/copy.ts`. Lo que sigue es el diseño original.
+
+Segunda versión (2026-12-23), con la organización de la guía de Yelp (https://www.yelp.com/costs): primero un bloque destacado, después todas las guías por categoría, cada guía con profesionales del servicio y con la solicitud de cotización. El interior de una guía de Yelp no se pudo leer, así que el orden de las secciones es propio.
+
+- Índice: buscador de trabajos (filtra la lista que ya trae la página, sin consultas), "Trabajos con más precios" y las categorías con sus servicios y trabajos. No dice "populares" porque no tenemos cifras de visitas.
+- Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
+- Entradas: búsqueda, perfil y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
+- Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
+- Tamaño: 28 servicios y 32 trabajos, 15 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
+
+### Diseño: montos propios de cotizaciones (sin construir)
+
+Objetivo: que las cifras salgan de cotizaciones reales de ContrataCR, como en Yelp, sin que nadie pueda reconocer una cotización.
+
+1. Qué se cuenta. Propuestas y cotizaciones enviadas con monto total en colones o dólares. Se excluyen borradores, montos "a convenir", cuentas de prueba, ofertas del dueño de la solicitud y las que se corrigieron (vale la última).
+2. Cómo se sabe el trabajo. La respuesta guiada de la solicitud ("Destaqueo de cañería o inodoro") se une con el trabajo de la guía en una tabla corta escrita a mano. Sin esa respuesta, la cotización no entra: el servicio solo ("Plomería") mezcla trabajos distintos.
+3. Mínimo para publicar, por trabajo: 10 cotizaciones, de 5 profesionales distintos y de 5 solicitudes distintas, en los últimos 12 meses. Cada profesional pesa una vez (su mediana). Con menos no se muestra ni se dice cuántas hay.
+4. Qué se publica. Bajo (p25), típico (mediana) y alto (p75), redondeados, y la cantidad por tramos ("más de 10", "más de 25"). Nunca un monto suelto, un mínimo, un máximo, un cantón ni una fecha exacta.
+5. Provincia: solo si esa provincia cumple el mismo mínimo por sí sola. Si solo una falta, tampoco se publica, porque se podría deducir restando.
+6. Dónde se calcula. Una función del servidor, una vez por semana, escribe la tabla ya agregada. La lectura pública ve solo esa tabla; las cotizaciones siguen cerradas. Las cifras cambian como máximo una vez por semana para que una cotización nueva no se note.
+7. Cómo se muestra. En una fila aparte, "Cotizaciones enviadas en ContrataCR", sin mezclarla con los precios publicados: una es lo que se cobró por un caso y la otra es un precio de lista.
+8. Antes de construir: avisar en la política de privacidad que se usan montos agregados y anónimos, ofrecer al profesional no participar y revisar que haya suficientes cotizaciones. La vista `service_price_own_aggregates` (migración 774) es el punto de partida; hoy usa un mínimo de 5 aportantes.
+
 El comparador de supermercados quedó detenido. Su código sigue en `scripts/directory/prices/` y no se borra.
 Este proyecto reutiliza sus reglas de cortesía (`prices/lib.mjs`).
 
@@ -37,7 +60,7 @@ Reglas para todas las fuentes:
 - Una petición a la vez, con pausa entre peticiones.
 - Ante cualquier bloqueo o verificación humana, la fuente se detiene y no se rodea.
 - Sin cuentas, sin cookies y con agente propio `ContrataCR-precios`.
-- MTSS y CFIA bloquean por nombre a los rastreadores de IA (ClaudeBot y otros), por eso se usa nuestro agente y un ritmo de persona.
+- MTSS y CFIA excluyen por nombre a los rastreadores de IA (ClaudeBot y otros). Cambiar el nombre del agente no resuelve esa exclusión: un agente de IA no lee esos sitios. Si se necesita su dato, una persona abre el documento y lo anota.
 
 ### 1. Datos propios (la mejor fuente a futuro)
 

@@ -10,7 +10,7 @@ import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
-import { Skeleton } from "@/components/ui/content-loading";
+import { PanelListSkeleton, Skeleton } from "@/components/ui/content-loading";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { rutaPostular } from "@/lib/jobs/postulacion";
@@ -865,6 +865,10 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       alCancelar={propios.length > 0 ? () => setEstado((s) => ({ ...s, empezando: false })) : undefined} /></>;
   }
 
+  // Not known yet whether the account has documents: only the section's skeleton. The title «Mis currículums» was drawn first
+  // and, a moment later, an account without documents was moved to «¿Cómo quiere empezar?» on its own (2026-12-23).
+  if (propios.length === 0) return <>{avisoPostulacion}<div data-testid="cv-lista-cargando"><PanelListSkeleton rows={3} compacto /></div></>;
+
   const fecha = (t: number) => new Date(t).toLocaleDateString(en ? "en-US" : "es-CR", { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" data-testid="cv-documentos">
@@ -902,17 +906,6 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
           {avisoPublico && <p role="status" className="pl-[52px] text-[13px] font-semibold text-[#344054]">{avisoPublico}</p>}
         </div>
       )}
-      {propios.length === 0 && nube === "cargando" ? (
-        // Todavía no se sabe si la cuenta tiene documentos: nunca "Todavía no tiene…" antes de tiempo.
-        <div className="grid gap-3" aria-busy="true" data-testid="cv-lista-cargando">
-          <Skeleton className="h-[76px] w-full rounded-2xl" />
-          <Skeleton className="h-[76px] w-full rounded-2xl" />
-        </div>
-      ) : propios.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#d7e1ea] bg-white px-4 py-8 text-center text-sm text-[#667085]">
-          {tipo === "cv" ? (en ? "You have no resumes yet." : "Todavía no tiene currículums.") : (en ? "You have no letters yet." : "Todavía no tiene cartas.")}
-        </p>
-      ) : (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {propios.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white p-3 sm:p-4" data-testid="cv-documento">
@@ -962,7 +955,6 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
             </li>
           ))}
         </ul>
-      )}
     </div>
   );
 }

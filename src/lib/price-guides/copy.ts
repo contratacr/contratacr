@@ -48,8 +48,8 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
   reparacion_electrodomesticos: {
     question: ["¿Cuánto cuesta la revisión de un electrodoméstico en Costa Rica?", "How much does an appliance check cost in Costa Rica?"],
     factors: [
-      ["La distancia: algunas empresas cobran más fuera de su zona.", "The distance: some companies charge more outside their area."],
-      ["Si acepta la reparación: varias empresas descuentan la revisión del total.", "Whether you accept the repair: several companies deduct the check from the total."],
+      ["La distancia: algunos negocios cobran más fuera de su zona.", "The distance: some businesses charge more outside their area."],
+      ["Si acepta la reparación: varios negocios descuentan la revisión del total.", "Whether you accept the repair: several businesses deduct the check from the total."],
       ["Los repuestos, que se cotizan después de la revisión.", "The spare parts, which are quoted after the check."],
     ],
   },
@@ -64,7 +64,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
   limpieza: {
     question: ["¿Cuánto cuesta la limpieza de una casa en Costa Rica?", "How much does house cleaning cost in Costa Rica?"],
     factors: [
-      ["Si contrata a una persona directamente o a una empresa, que incluye personal y seguros.", "Whether you hire a person directly or a company, which includes staff and insurance."],
+      ["Si contrata a una persona directamente o a un negocio, que incluye personal y seguros.", "Whether you hire a person directly or a business, which includes staff and insurance."],
       ["La zona y la cantidad de horas.", "The area and the number of hours."],
       ["El tipo de limpieza: una limpieza profunda cuesta más que una regular.", "The type of cleaning: a deep cleaning costs more than a regular one."],
       ["Quién pone los productos y el equipo.", "Who provides the products and equipment."],
@@ -157,6 +157,79 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["El tipo de caso y su complejidad.", "The type of case and how complex it is."],
       ["El monto en discusión: algunos honorarios son un porcentaje.", "The amount in dispute: some fees are a percentage."],
       ["Los timbres y gastos, que se pagan aparte.", "Stamps and expenses, which are paid separately."],
+    ],
+  },
+  psicologia: {
+    question: ["¿Cuánto cuesta una consulta de psicología en Costa Rica?", "How much does a psychology session cost in Costa Rica?"],
+    factors: [
+      ["Si es una sesión individual, de pareja o de familia.", "Whether it is an individual, couple or family session."],
+      ["La duración de la sesión.", "The length of the session."],
+      ["La especialidad y la experiencia del profesional.", "The professional's specialty and experience."],
+      ["Las evaluaciones y los informes, que se cobran aparte.", "Assessments and reports, which are charged separately."],
+    ],
+  },
+  nutricion: {
+    question: ["¿Cuánto cuesta un nutricionista en Costa Rica?", "How much does a nutritionist cost in Costa Rica?"],
+    factors: [
+      ["Si es la primera consulta o una de seguimiento.", "Whether it is a first visit or a follow-up."],
+      ["Si es presencial o virtual.", "Whether it is in person or online."],
+      ["Lo que incluye: plan de alimentación, mediciones y seguimiento.", "What it includes: meal plan, measurements and follow-up."],
+    ],
+  },
+  maquillaje: {
+    question: ["¿Cuánto cuesta el maquillaje para un evento en Costa Rica?", "How much does event makeup cost in Costa Rica?"],
+    factors: [
+      ["El tipo de evento: novia, quinceañera o graduación.", "The type of event: wedding, quinceañera or graduation."],
+      ["Si incluye peinado, pestañas o prueba.", "Whether it includes hairstyle, lashes or a trial."],
+      ["Si es en el salón o a domicilio.", "Whether it is at the salon or at your home."],
+    ],
+  },
+  desarrollo_web: {
+    question: ["¿Cuánto cuesta una página web en Costa Rica?", "How much does a website cost in Costa Rica?"],
+    factors: [
+      ["La cantidad de páginas y si lleva tienda o reservas.", "The number of pages and whether it has a store or bookings."],
+      ["Si se usa una plantilla o un diseño propio.", "Whether it uses a template or a custom design."],
+      ["El dominio, el alojamiento y el mantenimiento, que suelen ir aparte.", "The domain, hosting and maintenance, which are usually separate."],
+    ],
+  },
+  peluqueria: {
+    question: ["¿Cuánto cuesta un corte de cabello en Costa Rica?", "How much does a haircut cost in Costa Rica?"],
+    factors: [
+      ["El largo del cabello.", "The length of the hair."],
+      ["Si incluye barba, cejas o lavado.", "Whether it includes beard, eyebrows or a wash."],
+      ["La experiencia del barbero o estilista.", "The experience of the barber or stylist."],
+    ],
+  },
+  cuido_mascotas: {
+    question: ["¿Cuánto cuesta un hotel para perros en Costa Rica?", "How much does dog boarding cost in Costa Rica?"],
+    factors: [
+      ["El peso del perro.", "The weight of the dog."],
+      ["La temporada: en vacaciones y fin de año suele costar más.", "The season: holidays and year end usually cost more."],
+      ["El tipo de habitación y los servicios incluidos.", "The type of room and the services included."],
+    ],
+  },
+  veterinaria: {
+    question: ["¿Cuánto cuesta una consulta veterinaria en Costa Rica?", "How much does a vet visit cost in Costa Rica?"],
+    factors: [
+      ["Los exámenes y medicamentos, que se cobran aparte.", "Tests and medicines, which are charged separately."],
+      ["Si es una emergencia o fuera de horario.", "Whether it is an emergency or after hours."],
+      ["Si lo atiende un especialista.", "Whether a specialist sees your pet."],
+    ],
+  },
+  topografia: {
+    question: ["¿Cuánto cobra un topógrafo en Costa Rica?", "How much does a surveyor cost in Costa Rica?"],
+    factors: [
+      ["El tamaño y la forma del terreno.", "The size and shape of the land."],
+      ["La zona y el acceso.", "The area and the access."],
+      ["Si el trabajo incluye inscribir el plano.", "Whether the job includes registering the survey plan."],
+    ],
+  },
+  traduccion: {
+    question: ["¿Cuánto cuesta una traducción oficial en Costa Rica?", "How much does an official translation cost in Costa Rica?"],
+    factors: [
+      ["La cantidad de palabras o páginas.", "The number of words or pages."],
+      ["Los idiomas y si el texto es técnico.", "The languages and whether the text is technical."],
+      ["La urgencia.", "How urgent it is."],
     ],
   },
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { IdentidadEnEspera, RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import {parseQuoteProfileReturn} from "@/lib/pro/manual-lead-quote-capability";
 import { signupLegalAcceptance } from "@/lib/privacy/legal-version";
@@ -16,7 +17,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
-  CheckCircle2, ArrowLeft, Loader2, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
+  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -506,8 +507,17 @@ export default function RegisterProfessionalPage() {
       : authMetadata?.providers?.find((provider) => provider !== "email") ?? null;
   const connectedProviderLabel = connectedProvider ? providerLabel(connectedProvider) : null;
 
+  // Signed out (owner 2026-11-27): the account step is a step of «Crear cuenta»: phones get «← Cuenta profesional»
+  // (back to the account-type choice, through the history or its address) and the code step «← Verificar correo».
+  const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
+  // Came from «Reclamar negocio» (owner test 2026-12-21): signed out, the claim sign-up is the short account form
+  // (/registro/cliente, no personal ID, ends complete and returns to the claim); the business is verified IN the claim.
+  // Signed in with this form half done, its first back arrow returns to that claim instead of the home page.
+  const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
+
   // step: -1=loading, 0=identity/account, 1=service+location, 2=profile+photo
-  const [step, setStep] = useState(-1);
+  // -1 = who is signed in is still being looked up. The server already knows there is nobody: the first step comes in the first HTML.
+  const [step, setStep] = useState(() => (authLoading || currentUser || claimSlug ? -1 : 0));
   const [whatsappValue, setWhatsappValue] = useState("");
   const [aceptaLlamadas, setAceptaLlamadas] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -532,15 +542,8 @@ export default function RegisterProfessionalPage() {
   // A local place with its pin placed but not yet saved with «Guardar lugar».
   const [localDraftPending, setLocalDraftPending] = useState(false);
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
-  // Signed out (owner 2026-11-27): the account step is a step of «Crear cuenta»: phones get «← Cuenta profesional»
-  // (back to the account-type choice, through the history or its address) and the code step «← Verificar correo».
-  const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
   // One registration (owner 2026-12-16): the chooser has no second question any more, so Back goes to /registro itself.
   const choiceHref = `/registro${redirectDelFlujo ? `?redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
-  // Came from «Reclamar negocio» (owner test 2026-12-21): signed out, the claim sign-up is the short account form
-  // (/registro/cliente, no personal ID, ends complete and returns to the claim); the business is verified IN the claim.
-  // Signed in with this form half done, its first back arrow returns to that claim instead of the home page.
-  const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
   const claimHref = claimSlug ? `/negocios/${claimSlug}/reclamar` : null;
 
   useEffect(() => {
@@ -1231,11 +1234,7 @@ export default function RegisterProfessionalPage() {
   // An account that already offers services never sees the form while its profile is being looked up (it used to flash step 1
   // and jump to the panel).
   if (step === -1 || (!noProfile && !submitting && !redirecting && canOffer(currentUser))) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />
-      </div>
-    );
+    return <RegistroSkeleton pasos />;
   }
 
   // ── Post-create redirect — clean loader, never flash the form/step back ──────
@@ -1424,9 +1423,7 @@ export default function RegisterProfessionalPage() {
           {step === 0 && currentUser && (
             <div className="flex flex-col gap-4">
               {accountCedula === null ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#009FD9]" />
-                </div>
+                <IdentidadEnEspera />
               ) : accountCedula ? (
                 <div className="rounded-2xl border border-[#d8eef8] bg-white px-4 py-3">
                   <p className="text-xs font-semibold text-[#6b7280]">{t("identityAlreadyRegistered")}</p>

@@ -3,7 +3,9 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/layout/navbar";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
+import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { cn } from "@/lib/utils";
+import { PanelListSkeleton } from "./content-loading";
 import { useEsqueletoInmediato } from "./skeleton-continuity";
 
 // El esqueleto del panel: lo usa la propia pantalla mientras resuelve sesión y
@@ -25,7 +27,7 @@ function BarraSuperior({ seccion = false }: { seccion?: boolean }) {
   return (
     <div className="border-b border-[#e5e7eb] bg-white">
       {seccion ? (
-        <div className="flex h-16 items-center justify-between px-6 lg:hidden">
+        <div className="flex h-[63px] items-center justify-between px-6 lg:hidden">
           <Hueso className="h-5 w-6 rounded-md" />
           <Hueso className="h-5 w-36 rounded-full" />
           <Hueso className="h-2 w-6 rounded-full" />
@@ -55,10 +57,17 @@ function BarraSuperior({ seccion = false }: { seccion?: boolean }) {
 // Panel: la tarjeta de perfil y las filas de sección, cada una con su círculo.
 /**
  * `seccion`: se entra DIRECTO a una sección del panel (Cotizaciones, Mis
- * solicitudes…), no a su inicio. La espera tiene la forma de lo que viene: la
- * cabecera de sección, el botón principal y una lista.
+ * solicitudes…), no a su inicio. En el teléfono dibuja, en el mismo sitio, el
+ * esqueleto que la propia sección muestra mientras llegan sus datos: antes tenía
+ * otra forma y al abrir la dirección se veían dos esqueletos seguidos (2026-12-23).
  */
-export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
+const LISTA_DE_SECCION: Record<string, Parameters<typeof PanelListSkeleton>[0]> = {
+  sent_projects: { rows: 3, withTabs: true, withPublishedRequests: PRO_UI_ENABLED },
+  soporte: { rows: 3, withTabs: true },
+  jobs: { rows: 2, withHeader: true, withTabs: true },
+  offers: { rows: 2 },
+};
+export function PanelSkeleton({ seccion = false, tab }: { seccion?: boolean; tab?: string | null } = {}) {
   const espera = useEspera();
   if (seccion) {
     // En computadora una sección abierta se ve igual que el panel (cabecera,
@@ -69,16 +78,8 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
       <div className="hidden lg:block"><PanelSkeleton /></div>
       <div className={cn("min-h-screen bg-white lg:hidden", espera)} aria-busy="true" role="status">
         <BarraSuperior seccion />
-        <div className="mx-auto w-full max-w-xl space-y-3 px-4 pt-14">
-          <Hueso className="h-11 w-full rounded-full" />
-          <Hueso className="h-11 w-full rounded-2xl" />
-          {[0, 1, 2, 3].map((fila) => (
-            <div key={fila} className="space-y-2.5 rounded-3xl border border-[#e5e7eb] bg-white p-4">
-              <Hueso className="h-4 w-2/3 rounded-full" />
-              <Hueso className="h-3 w-1/2 rounded-full" />
-              <Hueso className="h-3 w-1/4 rounded-full" />
-            </div>
-          ))}
+        <div className="px-4 pt-4 sm:px-5">
+          <PanelListSkeleton {...(LISTA_DE_SECCION[tab ?? ""] ?? { rows: 3, compacto: true })} inmediato />
         </div>
       </div>
       </>
@@ -137,12 +138,43 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
   );
 }
 
+function CampoEnEspera() {
+  return (
+    <div className="space-y-2">
+      <Hueso className="h-3.5 w-36 rounded-full" />
+      <Hueso className="h-11 w-full rounded-xl" />
+    </div>
+  );
+}
+
+/** Los dos campos de la identidad mientras se sabe si la cuenta ya la tiene. */
+export function IdentidadEnEspera() {
+  return <div aria-busy="true" role="status" className={cn("space-y-4", useEspera())}><CampoEnEspera /><CampoEnEspera /></div>;
+}
+
+/** Registro (cuenta, cliente, «Ofrecer mis servicios») mientras se resuelve la sesión: cabecera, tarjeta y campos en
+ *  su sitio, en vez de una rueda en la pantalla vacía seguida de otra dentro de la tarjeta (2026-12-23). */
+export function RegistroSkeleton({ pasos = false }: { pasos?: boolean }) {
+  return (
+    <div className={cn("min-h-dvh bg-white", useEspera())} aria-busy="true" role="status">
+      <BarraSuperior seccion />
+      <div className="flex justify-center px-4 pt-4 sm:pt-16">
+        <div className="w-full max-w-md space-y-5 rounded-3xl border border-[#e5e7eb] bg-white p-8 shadow-sm sm:max-w-lg">
+          {pasos && <div className="flex items-center justify-center gap-10 pb-3">{[0, 1, 2].map((paso) => <Hueso key={paso} className="h-8 w-8 rounded-full" />)}</div>}
+          {pasos && <Hueso className="h-[62px] w-full rounded-2xl" />}
+          <CampoEnEspera /><CampoEnEspera /><CampoEnEspera />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** El panel según la dirección: inicio o una sección (lo usa la guarda de registro, antes que la propia pantalla). */
 export function PanelRouteSkeleton() {
   const params = useSearchParams();
   const tab = params.get("tab");
   if (tab === "soporte" && params.get("ticket")) return <SupportThreadSkeleton fullPage />;
-  return <PanelSkeleton seccion={!!tab && tab !== "home"} />;
+  return <PanelSkeleton seccion={!!tab && tab !== "home"} tab={tab} />;
 }
 
 /**
