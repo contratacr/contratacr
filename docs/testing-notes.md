@@ -3763,3 +3763,10 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
 - [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
 
+## Base de datos más liviana (2026-12-23)
+Nada cambia a la vista. Después de aplicar las migraciones 790 a 792 y el archivo de espacios de agenda, revisar:
+- [ ] Una ficha de negocio con "Fuentes" y horario; buscar negocios; reclamar una página.
+- [ ] Panel: analítica (7 días y todo el tiempo), recorridos (filtrar por una persona), usuario → cambiar un dato y ver "antes" y "después" en su historial.
+- [ ] Panel: convertir una solicitud en empleo dos veces; la segunda reconoce el empleo ya creado.
+- [ ] Editar el perfil profesional, publicar una solicitud y eliminar una cuenta de prueba.
+- [ ] Agenda del profesional: horario semanal y citas, igual que antes.
