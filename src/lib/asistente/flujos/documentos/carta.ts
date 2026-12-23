@@ -31,7 +31,7 @@ const puesto: Campo = {
   leer: (t) => (esAnuncio(t) ? puestoProbable(t) : sinCola(una(t.replace(new RegExp(`^\\s*${QUITAR}`, "i"), "").replace(/\s+(?:en|at)\s+\p{Lu}.*$/u, ""), 160))),
   extraer: (t) => {
     if (esAnuncio(t)) return puestoProbable(t.replace(new RegExp(`${PEDIDO.source}(?:para|for)?[^\\n]*:\\s*`, "i"), "")) || null;
-    const m = PEDIDO.test(t) ? new RegExp(String.raw`^(?:para|for|de)\s+${QUITAR}([^,.;\n]{3,80}?)(?=\s+(?:en|at)\s|[,.;\n]|$)`, "i").exec(t.replace(PEDIDO, "")) : null;
+    const m = PEDIDO.test(t) ? new RegExp(String.raw`^(?:para|for|de)\s+${QUITAR}([^,.;\n]{3,80}?)(?=\s+(?:en|at)\s|[,.;\n]|$)`, "i").exec(t.replace(PEDIDO, "").replace(/^[,.:;\s]*(?:(?:i am|i'm|estoy|voy a)\s+)?(?:applying|aplicando|postul[aá]ndome|aplicar|aplico)\s+(?:para|for|as|to|a|como)\s+/i, "for ")) : null;
     // «carta para Walmart»: no se sabe si es el puesto o la empresa, y se pregunta.
     return m && !/^(?:mi|my|empresa|company|work|trabajar)\b/i.test(m[1]) && !(/^\p{Lu}/u.test(m[1]) && !/puesto|position|job/i.test(t)) ? sinCola(m[1]) : null;
   },

@@ -10,7 +10,7 @@ import type {ToolContext} from '@/lib/asistente/types';
 /** Readers by type of field. Rules only (0 neurons); null = not understood, never a guess. */
 export const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9@.+]+/g,' ').replace(/(^|\s)[.]+|[.]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
 
-const COMUNES=new Set('para otro otra este esta estos estas hasta desde solo sobre algo with this that from into only just other some more menos mas than tengo have necesito need quiero want electrico electrica electric profesional professional'.split(' '));
+const COMUNES=new Set('para otro otra este esta estos estas hasta desde solo sobre algo with this that from into only just other some more menos mas than tengo have necesito need quiero want electrico electrica electric techo techos roof profesional professional'.split(' '));
 export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false):string|null{
  const t=fold(texto);if(!t)return null;
  const nombres=(o:Opcion)=>[o.es,o.en,...(o.alias??[])].map(fold);

@@ -22,7 +22,7 @@ export type RespuestaDirecta={campo:string;valor:string[]};
 
 const di=(ctx:Pick<ToolContext,'locale'>,t:Texto2)=>t[ctx.locale];
 const SI=/^(si|claro|correcto|ok|dale|yes|yep|sure|y)\b/,NO=/^(no|ninguna?|nada mas|eso es todo|ya no|listo|asi esta bien|nope|none|that is all|that ?s all|no more|done)\b/;
-const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
+const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|(?:ya no )?mejor (?:lo|la) dejo(?: asi| ahi| para despues)?|ya no (?:lo |la )?(?:ocupo|necesito|publico|publique)|(?:actually )?(?:dont|do not) post it|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
 const OMITIR=/^(omitir|omitala|omitalo|saltar|sin eso|no tengo|no aplica|ninguno|ninguna|no por ahora|skip|skip it|none|not now|i dont have one|i don t have one)$/;
 /** The same said with its name: «no tengo el anuncio», «I don't have the ad», «nunca he trabajado». Only where a question can be skipped. */
 const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){0,3}|i (?:dont|don t|do not) have(?: \w+){0,3}|mejor no|(?:no|nunca) (?:he )?(?:trabajado|trabaje|estudiado|estudie)|i (?:have )?never worked)$/;
@@ -218,7 +218,8 @@ async function tomarHechos(campos:readonly Campo[],datos:Datos,texto:string,ctx:
  for(const c of campos){
   if(datos[c.clave]!==undefined||c.clave===salvo||c.generado||c.extraer===false||!aplica(c,datos,ctx))continue;
   const v=c.extraer?await c.extraer(texto,ctx,datos):extraerValor(c,texto,ctx,await opcionesDe(c,datos,ctx));
-  if(v!==null&&(c.tipo==='zona'||!await problemaDe(c,v,datos,ctx)))datos[c.clave]=v;
+  // A zone or a row that is not complete yet is kept: only what is missing is asked.
+  if(v!==null&&(c.tipo==='zona'||(c.tipo==='grupo'?formaValida(c,v,ctx,[]):!await problemaDe(c,v,datos,ctx))))datos[c.clave]=v;
  }
 }
 /** The model gave back the request itself («Hágame una cotización para…») as a note or a description. */

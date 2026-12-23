@@ -199,3 +199,8 @@ test('confirmar repetido (se perdió la respuesta): el mismo documento y su PDF,
  const b=await registro.applyConfirmed({tool:tarjeta.card.tool,input:tarjeta.card.input},c.ctx);
  assert.equal(a.ok,true);assert.equal(b.ok,true);assert.equal(a.archivo.url,b.archivo.url);assert.equal(s.docs.size,1);
 });
+test('in English the tax is VAT in the chat, as in the PDF',async()=>{
+ const c=charla(cot,ctxDe(pro,{locale:'en'}));let r=await c.abre('quote for Tom: fence repair 90000 colones plus tax');
+ for(let n=0;n<8&&c.ultima.kind==='question';n++)r=await dice(c,'Skip');
+ assert.equal(c.ultima.kind,'confirm');const etiquetas=c.ultima.card.fields.map(f=>f.label).join(' | ');assert.match(etiquetas,/VAT/);assert.doesNotMatch(JSON.stringify(c.ultima),/\btax\b/i);
+});

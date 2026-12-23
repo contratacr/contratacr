@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {cargar} from './_carga.mjs';
 const c=cargar(new URL('../../',import.meta.url));
 const {GUIADOS}=await c('lib/asistente/flujos/guiados.ts'),{iniciar,turno}=await c('lib/asistente/flujos/motor.ts'),{decidir}=await c('lib/asistente/decidir.ts');
-const {getFlujo}=await c('lib/asistente/flujos/registro.ts'),{temaDeFicha,fichaAbierta}=await c('lib/asistente/tools/general/ver_ficha.ts');
+const {getFlujo}=await c('lib/asistente/flujos/registro.ts'),{temaDeFicha}=await c('lib/asistente/tools/general/ver_ficha.ts'),{fichaAbierta}=await c('lib/asistente/pagina.ts');
 const ctx=locale=>({locale,user:null,today:{date:'2026-12-23',weekday:'miércoles'},ia:async()=>{throw new Error('model called');}});
 const sinModelo=async()=>{throw new Error('model called');};
 /** Runs a flow with its result replaced by the facts it gathered. */

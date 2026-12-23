@@ -3,7 +3,6 @@ import {fold,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {categoriaDe,nucleo} from '@/lib/asistente/tools/buscar/entender';
-import {priceGuideHref} from '@/lib/price-guides/guide-link';
 import {l} from '@/lib/asistente/tools/crear/_comun';
 import guias from '@/lib/price-guides/services.json';
 import type {AssistantTool,ToolContext,ToolResult} from '@/lib/asistente/types';
@@ -72,7 +71,7 @@ export const buscar_trabajo=guiado({id:'buscar_trabajo',description:'Buscar empl
   {clave:'jornada',tipo:'opcion',etiqueta:{es:'Jornada',en:'Hours'},opciones:JORNADA,pregunta:{es:'¿Tiempo completo o medio tiempo?',en:'Full time or part time?'}}],
  resultado:async(d,ctx)=>{
   const generico=d.puesto==='empleo',r=await buscar(()=>import('@/lib/asistente/tools/buscar/buscar_empleos'),{puesto:String(d.puesto),lugar:lugarDe(d),tipo:d.jornada==='any'?'':String(d.jornada)},`${l(ctx,generico?'empleos':`trabajo de ${String(d.puesto)}`,generico?'jobs':`${String(d.puesto)} jobs`)}${en_(d,ctx)}`,ctx);
-  return r.kind==='answer'?{...r,followUps:[{label:l(ctx,'Hacer mi currículum','Make my résumé'),text:l(ctx,'Hacer mi currículum','Make my résumé')},{label:l(ctx,'Hacer una carta','Write a cover letter'),text:l(ctx,'Hacer una carta de presentación','Write a cover letter')}]}:r;
+  return r.kind==='answer'?{...r,followUps:[{label:l(ctx,'Hacer mi currículum','Make my résumé'),text:l(ctx,'Hacer mi currículum','Make my résumé'),clave:'flujo:hacer_cv'},{label:l(ctx,'Hacer una carta','Write a cover letter'),text:l(ctx,'Hacer una carta de presentación','Write a cover letter'),clave:'flujo:hacer_carta'}]}:r;
  }});
 
 export const buscar_clientes=guiado({id:'buscar_clientes',description:'Ver solicitudes de clientes paso a paso, para un profesional.',
@@ -98,7 +97,7 @@ export const consultar_precio=guiado({id:'consultar_precio',description:'Consult
  campos:[{clave:'servicio',tipo:'texto',max:120,extraer:false,etiqueta:{es:'Servicio',en:'Service'},pregunta:{es:'¿De qué servicio quiere saber el precio?',en:'Which service do you want the price of?'},
    sugerencias:PRIMERAS.flatMap(id=>{const o=CON_GUIA.find(x=>x.id===id);return o?[{es:o.es,en:o.en}]:[];}),
    leer:(t,ctx)=>objetivoDe(t,ctx.locale)?.servicio??CON_GUIA.find(o=>fold(o[ctx.locale])===fold(t))?.id??null,noEntendi:{es:'No reconocí ese servicio. Dígalo de otra forma, por ejemplo "pintar una casa".',en:'I did not recognize that service. Say it another way, for example "paint a house".'}}],
- resultado:async(d,ctx)=>{const id=String(d.servicio),r=await (await import('@/lib/asistente/tools/general/ver_precios')).default.propose({servicio:id,lugar:''},ctx) as ToolResult,nombre=getCategoryLabel(id,ctx.locale);
-  return r.kind!=='answer'?r:priceGuideHref(id)?{...r,hilo:nombre}:{...r,hilo:nombre,text:`${l(ctx,`Todavía no hay guía de precios de ${nombre.toLowerCase()}.`,`There is no ${nombre.toLowerCase()} price guide yet.`)} ${r.text}`};}});
+ resultado:async(d,ctx)=>{const id=String(d.servicio),r=await (await import('@/lib/asistente/tools/general/ver_precios')).default.propose({servicio:id,lugar:'',trabajo:''},ctx) as ToolResult,nombre=getCategoryLabel(id,ctx.locale);
+  return r.kind!=='answer'?r:{...r,hilo:nombre};}});
 
 export const GUIADOS:readonly Flujo[]=[encontrar,encontrar_tienda,encontrar_lugar,donde_comer,buscar_trabajo,buscar_clientes,buscar_ofertas,consultar_precio];

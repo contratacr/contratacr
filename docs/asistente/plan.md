@@ -161,7 +161,9 @@ Para encenderlo en producción: `DIRECTORY_D1_READ=1` con la copia al día y `DI
 
 ### Inicio y seguimiento
 
-- Conversación vacía: escribir es lo principal. `EJEMPLOS` en `src/components/asistente/partes.tsx` tiene 4 como mucho por pantalla; cada uno da resultados o abre una herramienta (lo comprueba `decidir.test.mjs`).
+- Conversación vacía: escribir es lo principal. `EJEMPLOS` en `src/components/asistente/partes.tsx` tiene los mismos 4 en todas las páginas, sin depender de la página ni de la sesión; cada uno empieza una conversación preparada (lo comprueba `decidir.test.mjs`).
+- Página abierta: `pagina.ts` (`fichaAbierta`) es el único lugar que dice si hay un negocio o profesional abierto. `/profesionales/plomeria` es una búsqueda y `/profesionales/ana-mora-k3d9f2a1` un perfil: lo decide el catálogo, en el servidor. Fuera de una ficha, "¿Qué dicen las reseñas?" pregunta de cuál negocio.
+- Sugerencias bajo una respuesta: `seguimientos.ts`. Cada una lleva una clave (`ficha:negocio/soda-lupita:resenas`) y cada respuesta dice qué claves cubrió (`hecho`), también cuando no había nada. El chat quita las cubiertas, muestra 3 como mucho y solo bajo la última respuesta.
 - Después de buscar: `followUps` (3 como mucho). Cada botón envía un mensaje completo, que se entiende sin lo anterior.
 - No se pregunta "a domicilio o en el local": ese dato no está en los perfiles y la respuesta no cambiaría los resultados.
 

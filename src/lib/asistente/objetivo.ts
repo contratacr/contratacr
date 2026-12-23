@@ -18,10 +18,14 @@ export type Objetivo={servicio:string|null;vistas:Vista[];etiqueta:Bilingual;/**
 
 const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 /** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». */
-const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{2}[^e])[oa]$/,'');
+/** Also small forms: «perrito» = «perro». */
+const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{2}[^e])[oa]$/,'');
 /** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
 const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
-const clave=(t:string)=>fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').split(' ').filter(Boolean).map(raiz).join(' ');
+/** Articles and «my» change nothing: «bañar un perrito», «bañar al perro» and «bañar a mi perro» are the same need. «A/C» keeps its a. */
+const ARTICULO=/^(?:a|al|el|la|los|las|un|una|unos|unas|mi|mis|su|sus|the|an|my|our)$/;
+const sinArticulos=(w:string[])=>{const r=w.filter((x,i)=>!ARTICULO.test(x)||x==='a'&&w[i+1]==='c');return r.length?r:w;};
+const clave=(t:string)=>sinArticulos(fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').replace(/\bdel\b/g,'de').split(' ').filter(Boolean)).map(raiz).join(' ');
 
 /** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
 const DICHOS:Record<string,string[]>={
@@ -38,14 +42,14 @@ const DICHOS:Record<string,string[]>={
  legal:['abogado','divorcio','pension alimentaria','lawyer','attorney'],
  notaria:['escritura','traspaso','notary'],
  medicina_domicilio:['doctor','medico','medico a domicilio','physician'],
- odontologia:['dentista','muela','calza','dentist'],
+ odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
- carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','carpenter'],
+ carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','crown molding','carpenter'],
  pintura:['me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
  cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
  reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
- reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
+ reparacion_celulares:['cel','celular','bateria de telefono','bateria de celular','phone battery','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
  mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
@@ -78,7 +82,8 @@ const DICHOS:Record<string,string[]>={
  bombas_agua:['bomba de agua','bomba','hidroneumatico','water pump'],
  cercas_electricas:['cerca electrica'],
  tapiceria:['tapicero','tapizar','sillon'],
- costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo'],
+ costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo','hem','hemming','tailor','clothes alterations'],
+ vidrieria:['vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
  dj_sonido:['dj','discomovil','sonido para fiesta'],
  organizacion_eventos:['organizar una fiesta','organizar una boda','wedding planner','event planner'],
@@ -261,6 +266,20 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
  return {servicio:fila?.row.services?.[0]??ids[0]??null,vistas:[{section:f.section,filtro:f.filtro}],etiqueta:nombreDeFila(f),pagina:{section:f.section,query}};
 }
 
+/** A verb and a thing said in any order and form, which a list of phrases cannot hold. Only when no longer name was said. */
+const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|clogged|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
+const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empty\\w*)',TANQUE='(?:tanques?(?! de agua caliente| de gas| de gasolina)|(?:water|storage) tanks?)';
+const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint)';
+const HECHOS:[RegExp,string][]=[
+ [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
+ [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b${TANQUE}\\b|\\bwater tank cleaning\\b`),'plomeria'],
+ [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b(?:sillon(?:es)?|sofas?|muebles|colchon(?:es)?|couch(?:es)?|mattress(?:es)?)\\b`),'lavado_muebles'],
+ // To buy the material is not to hire who installs it.
+ [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias'],
+];
+/** The room of the house, already set aside by `foco`: alone it is not the need («la pila de la cocina» is not a chef). */
+const CUARTOS=new Set(['cocina','bano','sala','cuarto','dormitorio','patio','cochera','kitchen','bathroom','bedroom','garage'].map(clave));
+
 /** What surrounds the need and is not it: who is asking («soy adulta mayor»), the room («el tubo de la cocina») and the language
  *  the person wants to be served in. */
 const ALREDEDOR=[
@@ -284,7 +303,9 @@ export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b/.test(fold(text)))return deServicio('cuidado_adultos');
  // «It» is not the trade «IT».
  const dicho=/[A-Z]{2}/.test(text)?text:text.replace(/\bit\b/g,' ');
- const base=fold(conUnas(dicho)),solo=foco(base),e=(solo&&solo!==base?frase(solo)??mismaFamilia(solo):null)??frase(dicho)??mismaFamilia(dicho)??conError(dicho)??frase(dicho,true);
+ const hecho=HECHOS.find(([r])=>r.test(fold(text)))?.[1],destino=hecho?comoDestino(hecho):null;
+ if(destino)return destino.fila?deFila(destino.fila):deServicio(hecho!);
+ const base=fold(conUnas(dicho)),solo=foco(base),todo=frase(dicho),e=(solo&&solo!==base?frase(solo)??mismaFamilia(solo):null)??(solo&&solo!==base&&todo&&CUARTOS.has(todo.clave)?null:todo)??mismaFamilia(dicho)??conError(dicho)??frase(dicho,true);
  if(e)return e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!);
  // Whole sentences the search box already understands («la ducha no calienta»).
  const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;

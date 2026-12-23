@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, ChevronRight, Copy, Loader2, Pencil, X } from "lucide-react";
-import type { ConfirmCard } from "@/lib/asistente/types";
+import type { Chip, ConfirmCard } from "@/lib/asistente/types";
 import type { ContextoAsistente } from "@/lib/asistente/conversacion";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +85,7 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
 }
 
 /** `label` es lo que se lee en el botón; `text`, el mensaje completo que se envía (se entiende sin lo anterior). */
-export type Seguimiento = { label: string; text: string };
-export function QuestionChips({ chips: entrada, disabled, onPick }: { chips: (string | Seguimiento)[]; disabled?: boolean; onPick: (text: string) => void }) {
+export function QuestionChips({ chips: entrada, disabled, onPick }: { chips: (string | Chip)[]; disabled?: boolean; onPick: (text: string) => void }) {
   const chips = entrada.map((chip) => typeof chip === "string" ? { label: chip, text: chip } : chip);
   return (
     <div data-asistente-chips className="flex flex-wrap gap-2">
@@ -131,93 +130,31 @@ export function DraftBlock({ draft, lang, onNavigate }: { draft: Borrador; lang:
   );
 }
 
-/** Frases para empezar según dónde se abrió. «…» al final = se pone en la caja para que la persona la termine. */
-export type Superficie = "inicio" | "perfil" | "negocio" | "resultados" | "asistente" | "otro";
+/** Dónde se abrió, para los registros. Si es un perfil lo decide el servidor con la dirección (lib/asistente/pagina.ts). */
+export type Superficie = "inicio" | "negocio" | "resultados" | "asistente" | "otro";
 export function superficieDeRuta(pathname: string, desde?: string | null): Superficie {
   const path = pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
   if (desde === "resultados") return "resultados";
   if (path === "/") return "inicio";
-  if (/^\/profesionales\/[^/]+\/?$/.test(path)) return "perfil";
   if (/^\/dashboard\/(?:pro|profesional)(?:\/|$)/.test(path)) return "negocio";
-  if (/^\/(?:buscar|servicios)(?:\/|$)/.test(path)) return "resultados";
+  if (/^\/(?:buscar|servicios|profesionales)(?:\/|$)/.test(path)) return "resultados";
   if (/^\/asistente(?:\/|$)/.test(path)) return "asistente";
   return "otro";
 }
-/** Ejemplos para la conversación vacía: 4 como mucho, según la pantalla. Lo principal es escribir; tocar uno lo envía, y se
- *  van con el primer mensaje. Cada uno empieza una conversación preparada (lib/asistente/flujos) o tiene su respuesta, y
- *  ninguno espera al modelo (scripts/asistente/decidir.test.mjs). Mi negocio tiene los suyos, y solo ahí. */
-const EJEMPLOS: Record<Lang, Record<"inicio" | "profesionales" | "comida" | "empleos" | "promociones" | "solicitudes" | "mensajes" | "panel" | "panelProfesional" | "cotizar" | "curriculum" | "precios" | "ayuda", string[]>> = {
-  es: {
-    inicio: ["Encontrar un profesional", "Dónde comer", "Publicar una solicitud", "Buscar empleo"],
-    profesionales: ["Encontrar un profesional", "Cuánto cuesta un servicio", "Publicar una solicitud", "Ofrecer mis servicios"],
-    comida: ["Dónde comer", "Un restaurante abierto ahora", "Dónde comer sushi", "Una cafetería"],
-    empleos: ["Buscar empleo", "Hacer mi currículum", "Hacer una carta de presentación", "Publicar un empleo"],
-    promociones: ["Ver promociones", "Promociones con descuento", "Publicar una promoción"],
-    solicitudes: ["Publicar una solicitud", "Buscar clientes", "Ver mis solicitudes"],
-    mensajes: ["Cómo le escribo a un profesional", "Encontrar un profesional", "No me llegan las notificaciones", "Escribir a soporte"],
-    panel: ["Publicar una solicitud", "Ver mis solicitudes", "Hacer mi currículum", "Buscar empleo"],
-    panelProfesional: ["Buscar clientes", "Hacer una cotización", "Publicar una promoción", "Cambiar mi horario"],
-    cotizar: ["Hacer una cotización", "Cuánto cuesta un servicio", "Buscar clientes"],
-    curriculum: ["Hacer mi currículum", "Hacer una carta de presentación", "Buscar empleo"],
-    precios: ["Cuánto cuesta un servicio", "Encontrar un profesional", "Publicar una solicitud"],
-    ayuda: ["Cómo funciona ContrataCR", "Olvidé mi contraseña", "Qué hacen con mis datos", "Escribir a soporte"],
+/** Los ejemplos de la conversación vacía son SIEMPRE los mismos, en cualquier página (dueño, 2026-12-23): se entienden sin contexto
+ *  y no cambian al navegar. La página abierta solo cuenta para lo que la persona escribe. Cada uno empieza una conversación
+ *  preparada (lib/asistente/flujos) y ninguno espera al modelo. Mi negocio es otro asistente y tiene los suyos. */
+const EJEMPLOS: Record<ContextoAsistente, Record<Lang, string[]>> = {
+  publico: {
+    es: ["Encontrar un profesional", "Dónde comer", "Publicar una solicitud", "Buscar empleo"],
+    en: ["Find a professional", "Where to eat", "Post a request", "Find a job"],
   },
-  en: {
-    inicio: ["Find a professional", "Where to eat", "Post a request", "Find a job"],
-    profesionales: ["Find a professional", "How much does a service cost", "Post a request", "Offer my services"],
-    comida: ["Where to eat", "A restaurant open now", "Where to eat sushi", "A coffee shop"],
-    empleos: ["Find a job", "Make my résumé", "Write a cover letter", "Post a job"],
-    promociones: ["See promotions", "Promotions with a discount", "Publish a promotion"],
-    solicitudes: ["Post a request", "Find clients", "See my requests"],
-    mensajes: ["How do I message a professional", "Find a professional", "I am not getting notifications", "Write to support"],
-    panel: ["Post a request", "See my requests", "Make my résumé", "Find a job"],
-    panelProfesional: ["Find clients", "Make a quote", "Publish a promotion", "Change my opening hours"],
-    cotizar: ["Make a quote", "How much does a service cost", "Find clients"],
-    curriculum: ["Make my résumé", "Write a cover letter", "Find a job"],
-    precios: ["How much does a service cost", "Find a professional", "Post a request"],
-    ayuda: ["How does ContrataCR work", "I forgot my password", "What do you do with my data", "Write to support"],
+  negocio: {
+    es: ["Crear una cotización", "Agendar una cita", "Registrar un cliente", "Actualizar un trabajo"],
+    en: ["Create a quote", "Schedule an appointment", "Register a client", "Update a job"],
   },
 };
-/** Las demás secciones de negocios: encontrar uno paso a paso, o el que esté abierto ya. */
-const SECCIONES: Record<string, Record<Lang, [string, string | null]>> = {
-  farmacias: { es: ["Encontrar una farmacia", "Una farmacia abierta ahora"], en: ["Find a pharmacy", "A pharmacy open now"] },
-  supermercados: { es: ["Encontrar un supermercado", "Un supermercado abierto ahora"], en: ["Find a supermarket", "A supermarket open now"] },
-  ferreterias: { es: ["Encontrar una ferretería", "Una ferretería abierta ahora"], en: ["Find a hardware store", "A hardware store open now"] },
-  talleres: { es: ["Encontrar un taller", "Un taller abierto ahora"], en: ["Find a repair shop", "A repair shop open now"] },
-  veterinarias: { es: ["Encontrar una veterinaria", "Una veterinaria abierta ahora"], en: ["Find a vet", "A vet open now"] },
-  gimnasios: { es: ["Encontrar un gimnasio", "Un gimnasio abierto ahora"], en: ["Find a gym", "A gym open now"] },
-  belleza: { es: ["Encontrar un salón de belleza", "Un salón de belleza abierto ahora"], en: ["Find a beauty salon", "A beauty salon open now"] },
-  hospedaje: { es: ["Encontrar un hotel", null], en: ["Find a hotel", null] },
-  tiendas: { es: ["Encontrar una tienda", null], en: ["Find a store", null] },
-};
-const DE_SECCION: Record<Lang, [string, string, string]> = { es: ["Encontrar un lugar", "Publicar una solicitud", "Registrar mi negocio"], en: ["Find a place", "Post a request", "Register my business"] };
-const OTRAS_SECCIONES = /^(?:pulperias|gasolineras|mercados-y-carnicerias|centros-comerciales|bancos|lavacar|parqueos|salud|tours|transporte|educacion|atracciones|tramites|lugares|negocios-y-profesionales)$/;
-const DE_FICHA: Record<"perfil" | "lugar", Record<Lang, string[]>> = {
-  perfil: { es: ["Pedir cotización a este profesional", "¿Qué servicios ofrece?", "¿En qué zonas trabaja?", "¿Qué dicen las reseñas?"], en: ["Request a quote from this professional", "What services do they offer?", "What areas do they work in?", "What do the reviews say?"] },
-  lugar: { es: ["¿Está abierto ahora?", "¿Cómo llego?", "¿Cuál es el teléfono?", "¿Qué dicen las reseñas?"], en: ["Is it open now?", "How do I get there?", "What is the phone number?", "What do the reviews say?"] },
-};
-export function startersDe(superficie: Superficie, lang: Lang, contexto: ContextoAsistente = "publico", o: { pathname?: string; profesional?: boolean; tab?: string | null } = {}): string[] {
-  const es = lang !== "en";
-  if (contexto === "negocio") return es
-    ? ["Crear una cotización", "Agendar una cita", "Registrar un cliente", "Actualizar un trabajo", "Crear una tarea"]
-    : ["Create a quote", "Schedule an appointment", "Register a client", "Update a job", "Create a task"];
-  if (superficie === "perfil") return DE_FICHA.perfil[lang];
-  const path = (o.pathname ?? "").replace(/^\/(?:es|en)(?=\/|$)/, ""), seccion = path.split("/")[1] ?? "";
-  const e = EJEMPLOS[lang];
-  if (/^\/negocios\/[^/]+\/?$/.test(path)) return DE_FICHA.lugar[lang];
-  if (o.tab === "cv" || o.tab === "carta") return e.curriculum;
-  if (o.tab === "quotes" || seccion === "cotizar") return e.cotizar;
-  if (superficie === "negocio") return o.profesional ? e.panelProfesional : e.panel;
-  if (seccion === "restaurantes" || seccion === "cafes") return e.comida;
-  if (seccion === "empleos" || seccion === "promociones" || seccion === "solicitudes" || seccion === "mensajes") return e[seccion];
-  if (seccion === "guias-de-precios") return e.precios;
-  if (seccion === "soporte" || seccion === "ayuda" || seccion === "como-funciona") return e.ayuda;
-  if (seccion === "profesionales" || superficie === "resultados") return e.profesionales;
-  const [lugar, solicitud, registrar] = DE_SECCION[lang], propia = SECCIONES[seccion]?.[lang];
-  if (propia) return [...propia.filter((x): x is string => !!x), solicitud, registrar];
-  if (OTRAS_SECCIONES.test(seccion)) return [lugar, solicitud, registrar];
-  return e.inicio;
-}
+export const startersDe = (lang: Lang, contexto: ContextoAsistente = "publico"): string[] => EJEMPLOS[contexto][lang === "en" ? "en" : "es"];
 export const terminaEnPuntos = (text: string) => /…$/.test(text);
 
 export function StarterChips({ starters, disabled, onPick }: { starters: string[]; disabled?: boolean; onPick: (text: string) => void }) {

@@ -232,6 +232,14 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["La urgencia.", "How urgent it is."],
     ],
   },
+  reparacion_computadoras: {
+    question: ["¿Cuánto cuesta formatear una computadora en Costa Rica?", "How much does it cost to wipe and reinstall a computer in Costa Rica?"],
+    factors: [
+      ["Si hay que respaldar los archivos.", "Whether your files need a backup."],
+      ["Los repuestos, que se cobran aparte.", "Parts, which are charged separately."],
+      ["Si lo hacen en el taller o van a su casa.", "Whether it is done at the shop or at your home."],
+    ],
+  },
 };
 
 const pick = ([es, english]: Pair, locale: string) => ({ es, en: english })[locale] ?? es;

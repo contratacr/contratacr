@@ -4,8 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const src=new URL('../../src/',import.meta.url).href;
-const {limpiarHistorial,presupuestoDeTexto,contextoDeApertura,chipsParaPregunta,respuestaGuiadaAReplies}=await import(src+'lib/asistente/respuesta.ts');
+import {cargar} from './_carga.mjs';
+const c=cargar(new URL('../../',import.meta.url));
+const {limpiarHistorial,presupuestoDeTexto,contextoDeApertura,chipsParaPregunta,respuestaGuiadaAReplies}=await c('lib/asistente/respuesta.ts');
 
 test('historial: solo user/assistant con texto, últimos 8, 400 caracteres cada uno',()=>{
  const raw=[...Array(12)].map((_,i)=>({role:i%2?'assistant':'user',content:'x'.repeat(500)+i}));
@@ -25,7 +26,9 @@ test('presupuesto: 1200 caracteres de mensaje y 2400 de historial, quitando los 
 });
 
 test('contexto: superficie conocida y solo rutas relativas',()=>{
- assert.deepEqual(contextoDeApertura({surface:'perfil',path:'/profesionales/ana',slug:'ana-mora'}),{surface:'perfil',path:'/profesionales/ana',slug:'ana-mora'});
+ // The address decides: what the browser says about an open profile is not used.
+ assert.deepEqual(contextoDeApertura({surface:'otro',path:'/profesionales/ana-mora-k3d9f2a1'}),{surface:'perfil',path:'/profesionales/ana-mora-k3d9f2a1',slug:'ana-mora-k3d9f2a1'});
+ assert.deepEqual(contextoDeApertura({surface:'perfil',path:'/profesionales/electricidad',slug:'ana-mora-k3d9f2a1'}),{surface:'resultados',path:'/profesionales/electricidad',slug:null});
  assert.equal(contextoDeApertura({surface:'inicio',slug:'ana'}).slug,null);
  assert.equal(contextoDeApertura({surface:'perfil',slug:'../x'}).slug,null);
  assert.deepEqual(contextoDeApertura({surface:'hack',path:'https://malo.com'}),{surface:'otro',path:'/',slug:null});
