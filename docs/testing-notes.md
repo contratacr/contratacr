@@ -3658,3 +3658,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - App de iPhone: al cargar Promociones, Empleos, Solicitudes, el panel o Categorías, el título nunca queda debajo de la hora y la batería.
 - Asistente web: en computadora, robot suelto de 96 px que flota; en teléfono, el robot en un disco blanco que se esconde al bajar y vuelve al subir. Al minimizar siempre queda a mano, aunque se haya bajado la página.
 - Nieve de la portada: copos suaves sin contorno y cristales que giran; 70 en computadora y 32 en teléfono. No sale con «reducir movimiento».
+- Ayuda y Cómo funciona ya explican cómo buscar negocios (no solo profesionales), administrar el suyo y corregir un dato; las tres tarjetas de Cómo funciona van en una fila.

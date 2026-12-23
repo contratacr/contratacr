@@ -61,7 +61,7 @@ function Journey({
   title: string;
   description: string;
   steps: Array<{ title: string; body: string }>;
-  href: "/profesionales" | "/publicar-solicitud" | "/registro/profesional";
+  href: "/servicios" | "/publicar-solicitud" | "/registro/profesional";
   cta: string;
 }) {
   return (
@@ -120,7 +120,7 @@ export default async function ComoFuncionaPage() {
 
         <section className="px-4 py-10 sm:py-12">
           <div className="mx-auto max-w-4xl">
-            <Journey icon={Search} label={t("clientPathBadge")} title={t("clientPathTitle")} description={t("clientPathDesc")} steps={steps("client")} href="/profesionales" cta={t("clientPathCta")} />
+            <Journey icon={Search} label={t("clientPathBadge")} title={t("clientPathTitle")} description={t("clientPathDesc")} steps={steps("client")} href="/servicios" cta={t("clientPathCta")} />
             <Journey icon={FileText} label={t("publishPathBadge")} title={t("publishPathTitle")} description={t("publishPathDesc")} steps={steps("publish")} href="/publicar-solicitud" cta={t("publishPathCta")} />
             <Journey icon={BriefcaseBusiness} label={t("prosEyebrow")} title={t("proFlowTitle")} description={t("proFlowDesc")} steps={steps("pro")} href="/registro/profesional" cta={t("prosCta")} />
           </div>
@@ -133,7 +133,7 @@ export default async function ComoFuncionaPage() {
               <h2 className="mt-2 text-2xl font-extrabold text-[#162543]">{t("marketplaceTitle")}</h2>
               <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("marketplaceSubtitle")}</p>
             </div>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+            <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {EMPLEOS_VISIBLE && (
               <Link href="/empleos" className="group flex min-h-40 flex-col justify-between rounded-lg border border-[#e5e7eb] bg-white p-5 transition-colors hover:border-[#9bd8ef]">
                 <div>
