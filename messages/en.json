@@ -781,19 +781,10 @@
     "close": "Close",
     "linkCopied": "Link copied",
     "linksWebsite": "Website",
-    "noLogroContactar": {
-      "profesional": {
-        "titulo": "Couldn't reach the professional?",
-        "texto": "Post a request and professionals will message you."
-      },
-      "negocio": {
-        "titulo": "Couldn't reach the business?",
-        "texto": "Post a request and businesses will message you."
-      },
-      "general": {
-        "titulo": "Couldn't reach them?",
-        "texto": "Post a request and professionals will message you."
-      },
+    "masOpciones": {
+      "whatsapp": "Chat didn't open?",
+      "deNuevo": "Open WhatsApp again",
+      "texto": "Want to compare more options?",
       "boton": "Post a request"
     },
     "cerrar": "Close",

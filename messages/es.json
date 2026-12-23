@@ -781,19 +781,10 @@
     "close": "Cerrar",
     "linkCopied": "Enlace copiado",
     "linksWebsite": "Sitio web",
-    "noLogroContactar": {
-      "profesional": {
-        "titulo": "¿No logró contactar al profesional?",
-        "texto": "Publique una solicitud y los profesionales le escriben a usted."
-      },
-      "negocio": {
-        "titulo": "¿No logró contactar al negocio?",
-        "texto": "Publique una solicitud y los negocios le escriben a usted."
-      },
-      "general": {
-        "titulo": "¿No logró contactarlo?",
-        "texto": "Publique una solicitud y los profesionales le escriben a usted."
-      },
+    "masOpciones": {
+      "whatsapp": "¿No se abrió el chat?",
+      "deNuevo": "Abrir WhatsApp de nuevo",
+      "texto": "¿Quiere comparar más opciones?",
       "boton": "Publicar solicitud"
     },
     "cerrar": "Cerrar",

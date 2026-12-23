@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
@@ -159,7 +160,7 @@ export function DirectChatLauncher({
       }
       window.open(String(payload.href), "_blank", "noopener,noreferrer");
       // La ficha escucha esto para ofrecer, al volver, publicar lo que necesita.
-      window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"));
+      avisarWhatsappAbierto(String(payload.href));
     } catch {
       await showMessage({ title: professionalName, description: isEn ? "This contact has no WhatsApp number available." : "Esta persona no tiene un número de WhatsApp disponible." });
     } finally {

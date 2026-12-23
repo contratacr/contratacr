@@ -46,6 +46,7 @@ import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/compone
 import { buildSocialUrl, buildWebsiteUrl } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
 import { AvisoNoLogroContactar } from "@/components/professionals/aviso-no-logro-contactar";
+import { enlaceDeWhatsapp, useVolverDeContacto } from "@/hooks/use-volver-de-contacto";
 import { hayPantallaAnterior, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
 import { Navbar } from "@/components/layout/navbar";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
@@ -94,6 +95,12 @@ import { BloquearUsuarioModal } from "@/components/moderation/bloquear-usuario-m
 // ─── Sub-rating row ───────────────────────────────────────────────────────────
 // ─── Tab types ────────────────────────────────────────────────────────────────
 type Tab = "disponibilidad" | "servicios" | "promociones" | "empleos" | "casos" | "certificaciones" | "resenas" | "sobre";
+
+function escucharWhatsapp(alAbrir: (whatsapp?: string) => void) {
+  const alSalir = (e: Event) => alAbrir(enlaceDeWhatsapp((e as CustomEvent<{ href?: string } | null>).detail?.href));
+  window.addEventListener("ccr:whatsapp-abierto", alSalir);
+  return () => window.removeEventListener("ccr:whatsapp-abierto", alSalir);
+}
 
 function searchParamFromUrl(key: string): string | null {
   if (typeof window === "undefined") return null;
@@ -508,29 +515,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       window.removeEventListener("ccr:section-header-ack", onAck);
     };
   }, [previewMode]);
-  // «¿NO LOGRÓ CONTACTAR AL PROFESIONAL?» (4-oct-2026, texto 16-dic-2026): tras
-  // abrir WhatsApp, al volver a la ficha se ofrece publicar una solicitud.
-  // Una sola vez por visita, como en la página de un negocio: cerrado con la ✕
-  // ya no vuelve a salir.
-  const [ofrecerProyecto, setOfrecerProyecto] = useState(false);
-  useEffect(() => {
-    let abrio = false;
-    let yaSalio = false;
-    const alAbrir = () => { abrio = true; };
-    const alVolver = () => {
-      if (!abrio || yaSalio || document.visibilityState !== "visible") return;
-      yaSalio = true;
-      setOfrecerProyecto(true);
-    };
-    window.addEventListener("ccr:whatsapp-abierto", alAbrir);
-    document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("focus", alVolver);
-    return () => {
-      window.removeEventListener("ccr:whatsapp-abierto", alAbrir);
-      document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("focus", alVolver);
-    };
-  }, []);
+  const alVolver = useVolverDeContacto(escucharWhatsapp);
   const [serviceDescriptionOpen, setServiceDescriptionOpen] = useState<{ title: string; description: string } | null>(null);
 
   // Recarga puntual del perfil (tras publicar una reseña, por ejemplo): pide
@@ -2027,11 +2012,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       {/* Room for the pinned action bar on phones, so the footer stays reachable. */}
       {avisoCompartir}
       {PRO_UI_ENABLED && isOwn && <div className="mx-auto w-full max-w-6xl px-4"><PromotionHistory key={professional.id} contentType="profile" contentId={professional.id}/></div>}
-      {ofrecerProyecto && !isOwn && (
+      {alVolver.visible && !isOwn && (
         <AvisoNoLogroContactar
-          contexto="profesional"
           href={`/publicar-solicitud${professional.professions?.[0] && acceptsRequests(professional.professions[0]) ? `?categoria=${encodeURIComponent(professional.professions[0])}` : ""}`}
-          onCerrar={() => setOfrecerProyecto(false)}
+          whatsapp={alVolver.whatsapp}
+          onCerrar={alVolver.cerrar}
         />
       )}
       {/* Aquí vivía una SEGUNDA franja de contacto —«Disponibilidad · WhatsApp

@@ -9,6 +9,9 @@ import { noInsistirArriba } from "@/lib/ir-al-inicio";
 // only use 100vh can end up behind the keyboard. These variables let shared
 // modal/dropdown CSS size against the actually visible area without disabling
 // user zoom.
+/** Lo que tarda el teclado del iPhone en bajar y avisar, con margen. */
+const CIERRE_MS = 700;
+
 export function ViewportEnvironment() {
   useEffect(() => {
     const root = document.documentElement;
@@ -96,6 +99,7 @@ export function ViewportEnvironment() {
     };
     const alEnfocar = () => {
       desplazoUsuario = false;
+      if (cerrandoHasta && isEditable(document.activeElement)) { cerrandoHasta = 0; update(); }
       scheduleFocusedFieldCheck();
     };
     // Solo los gestos que MUEVEN la página (arrastrar, rueda), no el toque que
@@ -111,12 +115,22 @@ export function ViewportEnvironment() {
     // alto sin teclado (el que hay cuando no se está escribiendo) y se mide contra él.
     let altoSinTeclado = window.visualViewport?.height ?? window.innerHeight;
     let tecladoAbierto = false;
+    // EL TECLADO SE ESTÁ CERRANDO (dueño 2026-12-23: «los botones quedan en el aire y luego brincan»). El iPhone avisa del alto
+    // nuevo cuando la animación ya terminó: hasta entonces los pies de las ventanas seguían arriba, sin teclado debajo. Al soltar
+    // el campo se usa de una vez el alto que había antes de abrirlo, y el pie espera en su sitio detrás del teclado que baja.
+    // Solo donde el teclado TAPA la página (iPhone): donde la encoge (Android) el navegador ya mueve todo junto.
+    let altoAntesDelTeclado = altoSinTeclado;
+    let cerrandoHasta = 0;
+    const elTecladoTapa = () => document.documentElement.clientHeight >= altoAntesDelTeclado - 2;
 
     const update = () => {
       const vv = window.visualViewport;
-      const height = vv?.height ?? window.innerHeight;
+      const medido = vv?.height ?? window.innerHeight;
+      if (cerrandoHasta && (performance.now() >= cerrandoHasta || medido >= altoAntesDelTeclado - 2)) cerrandoHasta = 0;
+      const cerrando = cerrandoHasta > 0;
+      const height = cerrando ? altoAntesDelTeclado : medido;
       const width = vv?.width ?? window.innerWidth;
-      const top = vv?.offsetTop ?? 0;
+      const top = cerrando ? 0 : vv?.offsetTop ?? 0;
       const left = vv?.offsetLeft ?? 0;
       const scale = vv?.scale ?? 1;
       if (!isEditable(document.activeElement) && height > altoSinTeclado) altoSinTeclado = height;
@@ -133,6 +147,7 @@ export function ViewportEnvironment() {
       // una franja gris arriba—.
       const hayCampoEnfocado = isEditable(document.activeElement);
       const keyboardInset = hayCampoEnfocado ? Math.max(insetPorAltura, insetPorDesplazamiento) : 0;
+      if (!cerrando && !tecladoAbierto && !hayCampoEnfocado) altoAntesDelTeclado = height;
 
       root.style.setProperty("--app-visual-viewport-height", `${height}px`);
       root.style.setProperty("--app-visual-viewport-width", `${width}px`);
@@ -186,10 +201,16 @@ export function ViewportEnvironment() {
       }
     };
 
+    const alGirar = () => {
+      cerrandoHasta = 0;
+      if (!isEditable(document.activeElement)) altoAntesDelTeclado = altoSinTeclado = window.visualViewport?.height ?? window.innerHeight;
+      update();
+    };
+
     update();
     const vv = window.visualViewport;
     window.addEventListener("resize", update);
-    window.addEventListener("orientationchange", update);
+    window.addEventListener("orientationchange", alGirar);
     vv?.addEventListener("resize", update);
     vv?.addEventListener("scroll", update);
     document.addEventListener("focusin", alEnfocar);
@@ -202,23 +223,36 @@ export function ViewportEnvironment() {
     // siguiente giro o toque. Se mide al instante y cuando la animación ya
     // terminó.
     const remedirAlSoltar = () => {
-      for (const espera of [0, 120, 320, 650, 1000]) {
+      for (const espera of [0, 120, 320, 650, CIERRE_MS + 20, 1000]) {
         const id = window.setTimeout(() => { timers.delete(id); update(); }, espera);
         timers.add(id);
       }
     };
-    document.addEventListener("focusout", remedirAlSoltar);
+    // Después del toque completo (0 ms), no durante: mover el pie entre el toque y el clic haría fallar el botón. Pasar de un
+    // campo a otro no cierra el teclado: para entonces ya hay otro enfocado.
+    const alSoltar = () => {
+      const habia = tecladoAbierto;
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        if (!habia || isEditable(document.activeElement) || !elTecladoTapa()) return;
+        cerrandoHasta = performance.now() + CIERRE_MS;
+        update();
+      }, 0);
+      timers.add(id);
+      remedirAlSoltar();
+    };
+    document.addEventListener("focusout", alSoltar);
     window.addEventListener(APP_RESUME_EVENT, remedirAlSoltar);
 
     return () => {
       window.removeEventListener("resize", update);
-      window.removeEventListener("orientationchange", update);
+      window.removeEventListener("orientationchange", alGirar);
       vv?.removeEventListener("resize", update);
       vv?.removeEventListener("scroll", update);
       document.removeEventListener("focusin", alEnfocar);
       window.removeEventListener("touchmove", alDesplazarConGesto, { capture: true });
       window.removeEventListener("wheel", alDesplazarConGesto, { capture: true });
-      document.removeEventListener("focusout", remedirAlSoltar);
+      document.removeEventListener("focusout", alSoltar);
       window.removeEventListener(APP_RESUME_EVENT, remedirAlSoltar);
       timers.forEach((id) => window.clearTimeout(id));
       cancelarRevisiones();

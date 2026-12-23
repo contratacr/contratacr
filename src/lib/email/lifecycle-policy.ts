@@ -12,11 +12,13 @@ export const LIFECYCLE_CAMPAIGNS = ([
     subject: "Ayude a sus clientes con un precio de referencia",
     body: "Agregue una tarifa inicial e indique qué incluye. En su perfil aparecerá como \"Desde ₡…\"; el precio final lo acuerda con el cliente según el trabajo.",
     ctaLabel: "Agregar precio", ctaPath: "/dashboard/profesional?mode=offer&tab=services" },
-  { key: "buscar-profesionales-clientes-2026", days: 3, audience: "all", enabled: true,
+  // Off since 2026-12-23: 19 sent, nobody clicked.
+  { key: "buscar-profesionales-clientes-2026", days: 3, audience: "all", enabled: false,
     subject: "Encuentre un profesional para lo que necesita",
     body: "¿Tiene un trabajo pendiente en su casa o negocio?\n\nEn ContrataCR puede buscar profesionales por servicio y ubicación, revisar sus perfiles y contactar directamente a quien le interese.",
     ctaLabel: "Buscar profesionales", ctaPath: "/buscar" },
-  { key: "crear-proyecto-clientes-2026", days: 17, audience: "all", enabled: true,
+  // Off since 2026-12-23 (owner): 66 sent, one click, no request published in the next 14 days.
+  { key: "crear-proyecto-clientes-2026", days: 17, audience: "all", enabled: false,
     subject: "¿Necesita ayuda con un trabajo? Publique una solicitud",
     body: "¿Necesita pintar su casa, reparar una fuga o hacer otro trabajo?\n\nPublique lo que necesita en ContrataCR: cuente qué hay que hacer y en qué zona. Los profesionales interesados podrán contactarle.\n\nUsted conversa con ellos y elige a quién contratar. No necesita una cuenta profesional para publicar.",
     ctaLabel: "Crear una solicitud", ctaPath: "/publicar-solicitud" },

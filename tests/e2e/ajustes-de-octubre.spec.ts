@@ -78,18 +78,22 @@ test.describe("invitación a publicar un proyecto", () => {
     await ensureRegressionSeed();
     await gotoOK(page, `/profesionales/${E2E_USERS.professional.slug}`);
     await waitForInteractivePage(page);
-    await expect(page.getByText("¿No logró contactar al profesional?")).toHaveCount(0);
-    await page.evaluate(() => {
-      window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"));
-      window.dispatchEvent(new Event("focus"));
-    });
-    await expect(page.getByText("¿No logró contactar al profesional?")).toBeVisible();
-    await expect(page.getByText("Publique una solicitud y los profesionales le escriben a usted.")).toBeVisible();
-    const publicar = page.getByRole("link", { name: "Publicar solicitud", exact: true });
-    await expect(publicar).toBeVisible();
-    expect(await publicar.getAttribute("href")).toContain("/publicar-solicitud");
-    await page.getByRole("button", { name: "Cerrar" }).last().click();
-    await expect(page.getByText("¿No logró contactar al profesional?")).toHaveCount(0);
+    const aviso = page.locator('[data-aviso="mas-opciones"]');
+    // Imita salir a WhatsApp y volver tras `ms`.
+    const salir = (ms: number) => page.evaluate(async (espera) => {
+      const estado = (v: string) => { Object.defineProperty(document, "visibilityState", { value: v, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); };
+      window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto", { detail: { href: "https://wa.me/50688888888?text=Hola" } }));
+      estado("hidden"); await new Promise((r) => setTimeout(r, espera)); estado("visible");
+    }, ms);
+    await salir(300);
+    await expect(aviso).toHaveCount(0);
+    await salir(3_300);
+    await expect(aviso).toContainText("¿No se abrió el chat?");
+    await expect(aviso.locator("[data-whatsapp-de-nuevo]")).toHaveAttribute("href", "https://wa.me/50688888888?text=Hola");
+    expect((await aviso.boundingBox())!.height).toBeLessThanOrEqual(90);
+    expect(await aviso.getByRole("link", { name: "Publicar solicitud", exact: true }).getAttribute("href")).toContain("/publicar-solicitud");
+    await aviso.getByRole("button", { name: "Cerrar" }).click();
+    await expect(aviso).toHaveCount(0);
   });
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
@@ -262,7 +263,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       if (!res.ok || !data.href) { setError(data.error || t.error); return; }
       trackInteraction({ type: "whatsapp_click", professionalId, source: "profile", locale, categoryId, metadata: { intent: "quote_request" } });
       window.open(data.href, "_blank", "noopener,noreferrer");
-      window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"));
+      avisarWhatsappAbierto(data.href);
       olvidar();
       onClose();
     } catch {

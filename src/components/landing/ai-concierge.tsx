@@ -1,4 +1,5 @@
 "use client";
+import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { ABIERTO_POR_EL_ASISTENTE } from "@/lib/desde-el-asistente";
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { AccionesDeRespuesta, BurbujaConCopia } from "@/components/asistente/acciones-de-mensaje";
@@ -322,7 +323,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
 
                 {message.action && (/^https:\/\//.test(message.action.href)
                   // Outside the app (WhatsApp): its own tab, like the button of the profile; the conversation stays here.
-                  ? <a href={message.action.href} target="_blank" rel="noopener noreferrer" onClick={() => window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"))} className={BOTON_DE_ACCION}>
+                  ? <a href={message.action.href} target="_blank" rel="noopener noreferrer" onClick={() => avisarWhatsappAbierto(message.action!.href)} className={BOTON_DE_ACCION}>
                     {straightDoubleQuotes(message.action.label)}{actionIcon(message.action.kind)}
                   </a>
                   : <button type="button" onClick={() => onNavigate(message.action!.href)} className={BOTON_DE_ACCION}>
