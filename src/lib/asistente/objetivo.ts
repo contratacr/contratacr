@@ -277,6 +277,8 @@ const HECHOS:[RegExp,string][]=[
  [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b${TANQUE}\\b|\\bwater tank cleaning\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b(?:sillon(?:es)?|sofas?|muebles|colchon(?:es)?|couch(?:es)?|mattress(?:es)?)\\b`),'lavado_muebles'],
+ // Water that comes in with the rain is the roof, not a pipe.
+ [/\b(?:agua|gotea|gotas|moja|filtra\w*|water|leaks?|drip\w*)\b.{0,30}\b(?:cuando|si|con|al|when|with|if)\b.{0,12}\b(?:llueve|llover|lluvias?|aguacero|rains?|raining)\b|\b(?:cuando llueve|when it rains)\b.{0,30}\b(?:agua|gotea|moja|filtra|water|leaks?|drips?)\b/,'techos'],
  // To buy the material is not to hire who installs it.
  [new RegExp(`\\b(?:compr\\w*|venden?|venta de|consigo|buy|sells?)\\b.{0,14}\\b${MATERIAL}\\b`),'@ferreterias'],
 ];

@@ -47,7 +47,9 @@ async function profesional(slug:string,ctx:ToolContext):Promise<Datos|null>{
  const p=await fichaEnCache(slug);if(!p)return null;
  const en=ctx.locale==='en',l=(es:string,e:string)=>en?e:es,nombre=p.businessName?.trim()||p.fullName;
  const servicios=[...new Set((p.professions?.length?p.professions:[p.categoryId]).filter(Boolean).map(id=>getCategoryLabel(id,ctx.locale)))];
- const zonas=p.coverage?.country?[l('todo el país','the whole country')]:[...new Set([...(p.workplaces??[]).map(w=>w.name),...(p.coverage?.cantones??[]),...(p.coverage?.provincias??[])].filter(Boolean))].slice(0,8);
+ const dichas=[...new Set([...(p.workplaces??[]).map(w=>w.name),...(p.coverage?.cantones??[]),...(p.coverage?.provincias??[])].filter(Boolean))],enteras=dichas.flatMap(z=>/^Toda la provincia de (.+)$/.exec(z)?.[1]??[]);
+ // Every province is the country; a canton inside a whole province adds nothing.
+ const zonas=p.coverage?.country||enteras.length>=7?[l('todo el país','the whole country')]:dichas.filter(z=>!enteras.includes(z)).map(z=>{const e=/^Toda la provincia de (.+)$/.exec(z)?.[1];return e?l(z,`all of ${e}`):z;}).slice(0,8);
  if(!zonas.length&&p.provinceName)zonas.push([p.cantonName,p.provinceName].filter(Boolean).join(', '));
  const precio=primaryPricingLabel(p.pricing,p.hourlyRate,ctx.locale);
  return {nombre,seguir:con((p.professions?.length?p.professions:[p.categoryId]).some(id=>!!id&&acceptsRequests(id))&&['cotizar',l('Pedir cotización a este profesional','Request a quote from this professional')],servicios.length>0&&['servicios',l('¿Qué servicios ofrece?','What services do they offer?')],zonas.length>0&&['zonas',l('¿En qué zonas trabaja?','What areas do they work in?')],p.reviewCount>0&&['resenas',l('¿Qué dicen las reseñas?','What do the reviews say?')]),lineas:{

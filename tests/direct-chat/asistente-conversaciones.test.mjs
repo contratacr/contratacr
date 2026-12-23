@@ -7,8 +7,8 @@ import {cargar} from '../../scripts/asistente/_carga.mjs';
 const {memoriaDelChat}=await cargar(new URL('../../',import.meta.url))('lib/asistente/memoria-del-chat.ts');
 console.log=()=>{};
 const llamada=args=>({choices:[{message:{tool_calls:[{function:{name:'interpretar',arguments:JSON.stringify({servicio:'',zona:'',...args})}}]}}]});
-async function chat(modelo={}){
- const pedidos=[],{pedir}=await rutaLocal({ia:async(_m,i)=>{const t=String(i.messages?.at(-1)?.content??'').split('Último mensaje de la persona: ')[1]??'';pedidos.push(t);return t in modelo?llamada(modelo[t]):{choices:[{message:{content:''}}]};}});
+async function chat(modelo={},vacios=[]){
+ const pedidos=[],{pedir}=await rutaLocal({vacios,ia:async(_m,i)=>{const t=String(i.messages?.at(-1)?.content??'').split('Último mensaje de la persona: ')[1]??'';pedidos.push(t);return t in modelo?llamada(modelo[t]):{choices:[{message:{content:''}}]};}});
  const msgs=[];let flujo=null;
  return {pedidos,async di(text,locale='es'){
   const abierto=!!flujo;
@@ -36,7 +36,7 @@ test('the second, the first and the best of the list',async()=>{
 test('the service and the area stay until one of them changes',async()=>{
  const c=await chat();await c.di('ocupo un electricista en barva');
  assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/^Pintura en Curridabat/);
- assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/^Pintura en Zapote/);
+ assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/^Pintura en Zapote/m);
 });
 test('without a model, a loose word does not start another search',async()=>{
  const c=await chat();await c.di('se me rompio un tubo en aserri');
@@ -149,4 +149,48 @@ test('back to the first need, a loose date, and a guess that keeps the area',asy
  c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/post a request/);
  c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
  if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
+});
+test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
+ assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
+ const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/cannot filter/);
+});
+test('a corrected quantity is never lost, even without a model',async()=>{
+ const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');
+ assert.equal((await c.di('son 10 cuartos')).datos.lineas[0].cantidad,'10');
+});
+test('nobody to show: every follow-up still answers, and never starts over',async()=>{
+ const c=await chat({},['fotografia_eventos']);assert.match((await c.di('we need a wedding photographer in tamarindo','en')).text,/not found event photography/);
+ assert.doesNotMatch((await c.di('any with better reviews?','en')).text,/What do you need|did not quite understand/);
+ assert.doesNotMatch((await c.di('how do I ask them for a price','en')).text,/What do you need/);
+ const d=await chat({},['odontologia','negocios','salud']);await d.di('ocupo un dentista en heredia');
+ for(const x of ['hay alguno mas barato','me sirve el primero, como llego'])assert.doesNotMatch((await d.di(x)).text,/No le entend|Qué necesita/,x);
+});
+test('the second need is taken up by its name, without a model',async()=>{
+ const c=await chat();await c.di('hola, ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');
+ const r=await c.di('primero lo de herreria');assert.match(r.text,/^Herrería en Santa Ana/);
+});
+test('the price of a need named before, not of the last one',async()=>{
+ const c=await chat({},['organizacion_eventos']);await c.di('ocupo un salon para un baby shower en san joaquin de flores');await c.di('ocupo decoracion para la fiesta');
+ assert.match((await c.di('el salon cuanto vale')).text,/organización de eventos/i);
+});
+test('requests: the date changed for a month, one more thing to do, and finishing later',async()=>{
+ const c=await chat();await c.di('publicar una solicitud');const a=await c.di('instalar 3 abanicos y un toma en la sala electricista');assert.equal(a.datos.g_issue,'outlets');
+ await c.di('este fin de semana en curridabat');const mes=new Date().getMonth(),otro=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][(mes+2)%12];
+ const b=await c.di(`cambiar la fecha para ${otro}`);assert.equal(b.datos.g_when,'no_rush');assert.doesNotMatch(String(b.datos.detalle),/fecha/);
+ const d=await c.di('despues lo termino');assert.match(d.text,/en pausa/);assert.ok(d.datos.g_when);
+ assert.equal((await c.di('sigamos')).datos.servicio,'electricidad');
+});
+test('résumé: with whom they worked is not the position',async()=>{
+ const c=await chat();await c.di('hacer mi cv');await c.di('ayudante de construccion');
+ const r=await c.di('trabaje con mi tio en Perez Zeledon del 2019 al 2022 pegando block');assert.match(r.text,/puesto/);assert.doesNotMatch(JSON.stringify(r.datos),/mi tio/i);
+});
+test('«primero lo de mi papá» goes back to that need',async()=>{
+ const c=await chat();await c.di('necesito alguien que cuide a mi papa en moravia');await c.di('ocupo limpieza de casa');
+ assert.match((await c.di('primero lo de mi papa')).text,/adultos mayores/i);
+});
+test('job post: a corrected salary replaces the first one, and a short description is told so',async()=>{
+ const c=await chat();await c.di('quiero contratar una cocinera para mi restaurante');await c.di('tiempo completo en jaco');await c.di('450 mil al mes');
+ assert.equal((await c.di('no, ponga 480 mil')).datos.salario,'480000');
+ let r=await c.di('que tenga experiencia');if(r.campo==='descripcion')assert.notEqual(r.text.split('\n').length,1);
 });

@@ -32,6 +32,9 @@ Asistente, ronda 7: conversación con contexto (2026-12-23):
 - [ ] En las preguntas con varias opciones: "una fuga y cambiar la ducha" anota las dos; "también un destaqueo" agrega; "quite la fuga" quita.
 - [ ] Cotización: "y un breaker de 15 mil" agrega la línea, "quite el breaker" la quita, "pongale 13% de iva" y "sin iva mejor" cambian el IVA, "ya esta" muestra el resumen.
 - [ ] Currículum: "me llamo...", "vivo en...", "bachillerato completo" y "tengo licencia B3" quedan en su lugar en cualquier pregunta. Carta: "no se" no queda como empresa y sin anuncio no se cita ninguno.
+- [ ] Sin resultados (algo que todavía no hay en la zona): "más barato", "el primero" o "cómo les pido precio" explican que no hay a quién mostrar y ofrecen la solicitud u otra zona; nunca vuelve a "¿Qué necesita?".
+- [ ] "Primero lo del portón", "y lo del zacate", "el salón cuánto vale": vuelve a lo dicho antes, no a lo último.
+- [ ] En una solicitud o un empleo: "cambiar la fecha para enero", "no, ponga 480 mil" cambian el dato; "después lo termino" lo deja en pausa sin perderlo.
 - Repetir las conversaciones: `node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --url https://test.contratacr.com`.
 
 Asistente, ronda 6 (2026-12-23):

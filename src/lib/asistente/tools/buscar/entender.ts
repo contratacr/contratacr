@@ -46,7 +46,7 @@ const CANTONES=allLocationSuggestions().filter((l):l is Extract<LocationSuggesti
 const nombreProvincia=(id:string)=>PROVINCIAS.find(p=>p.id===id)?.label??'';
 const nombreCanton=(id:string)=>CANTONES.find(c=>c.id===id)?.label??null;
 /** Cómo se dice en la calle → nombre oficial. */
-const APODOS:Record<string,string>={chepe:'San José','chepe centro':'San José',josefino:'San José',pz:'Pérez Zeledón','perez':'Pérez Zeledón','san isidro del general':'Pérez Zeledón',
+const APODOS:Record<string,string>={chepe:'San José',sabana:'San José','la sabana':'San José','sabana norte':'San José','sabana sur':'San José','chepe centro':'San José',josefino:'San José',pz:'Pérez Zeledón','perez':'Pérez Zeledón','san isidro del general':'Pérez Zeledón',
  'ciudad quesada':'San Carlos',quesada:'San Carlos','la fortuna':'San Carlos',guanacastle:'Guanacaste','heredia centro':'Heredia','alajuela centro':'Alajuela','cartago centro':'Cartago',
  'limon centro':'Limón','puerto limon':'Limón','puntarenas centro':'Puntarenas','san jose centro':'San José','el puerto':'Puntarenas',coronado:'Vásquez de Coronado',
  goico:'Goicoechea',curri:'Curridabat','el coco':'Carrillo','playas del coco':'Carrillo','playa del coco':'Carrillo','coco beach':'Carrillo',desampa:'Desamparados',guada:'Goicoechea',escazu:'Escazú',tama:'Santa Cruz','manuel antonio':'Quepos','puerto viejo':'Talamanca',fortuna:'San Carlos',arenal:'San Carlos',

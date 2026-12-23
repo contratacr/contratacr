@@ -1,4 +1,5 @@
-import {objetivoDe} from '@/lib/asistente/objetivo';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {temaDeCharla} from '@/lib/asistente/limites';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {TEMAS,temaDeFicha,type TemaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {rawToolCalls} from '@/lib/asistente/registry';
@@ -99,6 +100,33 @@ const PRESUPUESTO=/\b(?:presupuesto|budget)\b/;
 const SOBRE_UNO=/\b(?:que tal|como es|es buen[oa]|informacion|mas de|mas sobre|detalles?|hablame|cuenteme|digame|me interesa|quiero|prefiero|me gusta|vamos con|how about|what about|tell me|more about|is (?:it|he|she) good|i like|ill take|details?)\b/;
 const otraNecesidad=(text:string,m:Memoria)=>{const o=objetivoDe(text,'es');return !!o&&o.etiqueta.es!==objetivoDe(m.input.que??'','es')?.etiqueta.es;};
 
+/** «Primero el portón», after «también me habló de portones eléctricos»: that need, with the name already given. */
+export function laOfrecida(text:string,turnos:readonly Turno[]):Accion|null{
+ const t=fold(text),que=turnos.filter(x=>x.role==='assistant').slice(-3).map(x=>/(?:También me habló de|You also mentioned) ([^:\n]{3,60}):/.exec(x.content)?.[1]).findLast(Boolean);
+ if(!que||t.split(' ').length>7)return null;
+ return fold(que).split(' ').some(w=>w.length>=5&&t.split(' ').some(x=>x.length>=5&&x.slice(0,5)===w.slice(0,5)))?{a:'buscar',servicio:que,lugar:''}:null;
+}
+/** «Primero lo de mi papá», «y lo del zacate»: the need whose message had that word. */
+export function laDeAntes(text:string,turnos:readonly Turno[]):Accion|null{
+ const m=/^(?:(?:y|pero|bueno|ok|primero|mejor|volvamos a|and|first|back to) )+(?:(?:con |a )?lo (?:de|del)|the) (?:(?:el|la|los|las|mi|mis|un|una|my) )?([a-z ]{4,40})$/.exec(fold(text));if(!m)return null;
+ const sueltas=m[1]!.split(' ').filter(w=>w.length>=4);
+ for(const x of turnos.filter(y=>y.role==='user').toReversed())for(const parte of x.content.split(/\s(?:y|and)\s|[,.;]/i)){
+  if(!sueltas.some(w=>fold(parte).split(' ').includes(w))||!certezaDe(parte))continue;
+  const o=objetivoDe(parte,'es');if(o)return {a:'buscar',servicio:o.etiqueta.es,lugar:''};
+ }
+ return null;
+}
+/** «El salón cuánto vale», said after other needs: the price of the one that word came with. */
+export function precioDeOtra(text:string,turnos:readonly Turno[]):Accion|null{
+ if(temaDeCharla(text)!=='precios'||certezaDe(text))return null;
+ const sueltas=fold(text).split(' ').filter(w=>w.length>=5&&!/^(?:cu[a]nt\w*|precios?|cuesta\w*|cobra\w*|valen?|costar\w*|seria|sale\w*|noche|would|price|charge\w*|there|their|about)$/.test(w));
+ if(!sueltas.length)return null;
+ for(const x of turnos.filter(y=>y.role==='user').toReversed()){
+  if(!sueltas.some(w=>fold(x.content).split(' ').includes(w)))continue;
+  const o=certezaDe(x.content)?objetivoDe(x.content,'es'):null;if(o?.servicio)return {a:'precio',servicio:o.etiqueta.es};
+ }
+ return null;
+}
 /** Follow-ups that need no model. null = it may still be one. `enFicha`: a profile or a business is open, and a question
  *  without a place in the list is about that page. */
 export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion|null{
@@ -113,6 +141,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
+ // Nothing was found: there is nothing to sort nor to open.
+ if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||NO_CONTESTA.test(t)||COMO_PIDO.test(t)||ORDEN.some(([r])=>r.test(t))&&!otraNecesidad(text,m)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};
  if(m.tool!=='buscar_opciones'||!m.items.length)return null;
  if(palabras<=9&&BARATO.test(t))return {a:'barato'};
  if(palabras<=9&&ABIERTO.test(t)&&!enFicha&&!m.foco)return {a:'abierto'};
@@ -189,12 +219,15 @@ export function validar(args:unknown,p:Pedido):Accion|null{
    if(!servicio&&(!suyo||!m))return {a:'no_claro'};
    return {a:'buscar',servicio,lugar:suyo,...(s('tambien')&&objetivoDe(s('tambien'),'es')&&fold(s('tambien')).split(' ').some(w=>w.length>3&&fold(p.text).includes(w.slice(0,4)))?{tambien:s('tambien')}:{})};
   }
-  case 'mas_resultados':return m?{a:'mas'}:{a:'no_claro'};
+  case 'mas_resultados':return m?/^(?:ya|now)$/.test(fold(p.text))?{a:'dato'}:{a:'mas'}:{a:'no_claro'};
   case 'mas_barato':return conLista?{a:'barato'}:{a:'otra_cosa'};
   case 'mejor_calificado':return conLista?{a:'mejor'}:{a:'otra_cosa'};
   case 'abiertos_ahora':return conLista?{a:'abierto'}:{a:'otra_cosa'};
   case 'contactar_a_uno':return conLista?{a:'detalle',n:uno,tema:'telefono'}:{a:'otra_cosa'};
-  case 'detalle_de_uno':{const tema=s('tema');return conLista?{a:'detalle',n:uno,tema:tema==='otro'?tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'}:{a:'otra_cosa'};}
+  case 'detalle_de_uno':{const tema=s('tema');
+   // «Do they speak English?»: about all of them; the position the model gives was not said.
+   if(conLista&&m.items.length>1&&!m.foco&&!cualDeLaLista(p.text,m)){if(tema==='otro'||tema==='general')return {a:'dato'};return {a:'detalle',n:0,tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'};}
+   return conLista?{a:'detalle',n:uno,tema:tema==='otro'?tema:(TEMAS as readonly string[]).includes(tema)?tema as TemaDeFicha:'general'}:{a:'otra_cosa'};}
   case 'agrega_detalle':return m||p.flujo?{a:'dato'}:{a:'otra_cosa'};
   case 'pregunta_precio':return m?{a:'precio',...(s('servicio')?{servicio:s('servicio')}:{})}:{a:'otra_cosa'};
   case 'dueno_de_negocio':return {a:'negocio_propio'};
