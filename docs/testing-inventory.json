@@ -97071,67 +97071,67 @@
           "title": "\"dashboard landing keeps core sections in the panel and shared tools in the navbar\""
         },
         {
-          "line": 317,
+          "line": 318,
           "title": "\"review email link opens the professional's ready-to-share review message\""
         },
         {
-          "line": 327,
+          "line": 328,
           "title": "\"review email link survives sign-in\""
         },
         {
-          "line": 334,
+          "line": 335,
           "title": "\"navbar hides professional registration for providers\""
         },
         {
-          "line": 350,
+          "line": 351,
           "title": "\"guides open in a window over the panel, without losing the section behind\""
         },
         {
-          "line": 369,
+          "line": 370,
           "title": "\"the old guides address still opens them\""
         },
         {
-          "line": 378,
+          "line": 379,
           "title": "\"favorites keep every saveable filter and connections show verification\""
         },
         {
-          "line": 389,
+          "line": 390,
           "title": "\"every populated dashboard filter works without clipping at 320, 390 and desktop widths\""
         },
         {
-          "line": 422,
+          "line": 423,
           "title": "\"guides cover the current client, marketplace, and professional flows in both languages\""
         },
         {
-          "line": 482,
+          "line": 483,
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 516,
+          "line": 517,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 528,
+          "line": 529,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 547,
+          "line": 548,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 589,
+          "line": 590,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 612,
+          "line": 613,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 642,
+          "line": 643,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 643,
+          "line": 644,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -108112,35 +108112,35 @@
           "title": "\"the professional profile keeps only the interactive check beside its name\""
         },
         {
-          "line": 143,
+          "line": 144,
           "title": "\"registration explains the badge and opens the shared explanation\""
         },
         {
-          "line": 154,
+          "line": 155,
           "title": "\"dashboard name keeps only an interactive identity check\""
         },
         {
-          "line": 155,
+          "line": 156,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 192,
+          "line": 193,
           "title": "\"the badge explanation is translated into English\""
         },
         {
-          "line": 200,
+          "line": 201,
           "title": "\"native phone shell keeps the explanation above its navigation\""
         },
         {
-          "line": 228,
+          "line": 229,
           "title": "\"verification shows only the identification check and its explanation\""
         },
         {
-          "line": 229,
+          "line": 230,
           "title": "!(process.env.NEXT_PUBLIC_SUPABASE_URL ?? \"\").includes(\"oqheayqqprpciqdvdaqo\") || !process.env.SUPABASE_SERVICE_ROLE_KEY"
         },
         {
-          "line": 272,
+          "line": 273,
           "title": "\"official identification and public cards preserve full names and bind the badge to the final word\""
         }
       ]

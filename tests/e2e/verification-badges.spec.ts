@@ -133,10 +133,11 @@ test("the professional profile keeps only the interactive check beside its name"
   const href = await card.locator("h3 a").first().getAttribute("href");
   expect(href).toBeTruthy();
   await gotoOK(page, href!);
-  const owner = page.locator("[data-verification-owner]").filter({ visible: true }).first();
-  await expect(owner.locator("[data-verification-badge]")).toBeVisible();
+  // With a cover photo the name people see is on the photo, and the other one is only for screen readers.
+  const badge = page.locator("[data-verification-badge]:not(.sr-only *)").filter({ visible: true }).first();
+  await expect(badge).toBeVisible();
   await expect(page.locator("[data-cedula-verificada]")).toHaveCount(0);
-  await owner.locator("[data-verification-badge]").click();
+  await badge.click();
   await expect(page.getByRole("dialog")).toContainText("no garantiza la calidad del trabajo");
 });
 
