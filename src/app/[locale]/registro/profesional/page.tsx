@@ -520,6 +520,8 @@ export default function RegisterProfessionalPage() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const formTopRef = useRef<HTMLDivElement | null>(null);
   const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
+  // Encendido sin zona todavía: las zonas solas no lo dicen y al recargar se apagaba.
+  const [aDomicilio, setADomicilio] = useState(false);
   const [videoCoverageCountry, setVideoCoverageCountry] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   // Falta la base con «Todo Costa Rica»: el error vive dentro de su campo, nunca suelto.
@@ -732,6 +734,7 @@ export default function RegisterProfessionalPage() {
     setExtraCategories(b.otras);
     setAceptaLlamadas(b.aceptaLlamadas);
     setWorkplaces(b.zonas);
+    setADomicilio(b.aDomicilio);
     setVideoCoverageCountry(b.video);
     if (b.tarifa) form3.setValue("hourlyRate", b.tarifa);
     if (b.unidadTocada && b.unidad) { form3.setValue("rateUnit", b.unidad as Step3Data["rateUnit"]); setUnidadTocada(true); }
@@ -747,9 +750,9 @@ export default function RegisterProfessionalPage() {
       paso: step, sinCedula: noCrId, noEsMiInformacion: identityMismatch,
       negocio: businessName, soloNegocio: publicBusinessNameOnly, lugar: claimPlace,
       categoria: watchedPrimaryCategory ?? "", otras: extraCategories, whatsapp: whatsappValue, aceptaLlamadas,
-      zonas: workplaces, video: videoCoverageCountry, tarifa: tarifaEscrita, unidad: unidadEscrita, unidadTocada,
+      zonas: workplaces, aDomicilio, video: videoCoverageCountry, tarifa: tarifaEscrita, unidad: unidadEscrita, unidadTocada,
     });
-  }, [currentUser, borradorListo, step, redirecting, noCrId, identityMismatch, businessName, publicBusinessNameOnly, claimPlace, watchedPrimaryCategory, extraCategories, whatsappValue, aceptaLlamadas, workplaces, videoCoverageCountry, tarifaEscrita, unidadEscrita, unidadTocada]);
+  }, [currentUser, borradorListo, step, redirecting, noCrId, identityMismatch, businessName, publicBusinessNameOnly, claimPlace, watchedPrimaryCategory, extraCategories, whatsappValue, aceptaLlamadas, workplaces, aDomicilio, videoCoverageCountry, tarifaEscrita, unidadEscrita, unidadTocada]);
 
   const [noProfile, setNoProfile] = useState(false);
   // Registro guard — a user who is ALREADY a professional must never land on the
@@ -1594,6 +1597,8 @@ export default function RegisterProfessionalPage() {
                   <AttentionModalities
                     value={workplaces}
                     onChange={(n) => { setWorkplaces(n); setLocationError(null); setBaseError(null); }}
+                    initialHome={aDomicilio}
+                    onHomeChange={setADomicilio}
                     baseError={baseError}
                     english={locale === "en"}
                     canVideo={canOfferVideoConsult}

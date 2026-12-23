@@ -5,6 +5,7 @@ import { PromotionHistory } from "@/components/pro/promotion-history";
 import { useSiteFeatures } from "@/components/site-features";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
+import { abiertoAlVolver, useAbiertoAlVolver } from "@/hooks/use-abierto-al-volver";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
@@ -169,7 +170,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const [categoria, setCategoria] = useState(() => filtrosEnHoja ? searchParams.get("categoria")?.trim() || "all" : "all");
   const [ahora, setAhora] = useState(0);
   useEffect(() => { queueMicrotask(() => setAhora(Date.now())); }, []);
-  const [selectedId, setSelectedId] = useState(() => searchParams.get("job") ?? searchParams.get("apply") ?? initialSelectedJobId ?? initialJobs[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState(() => (detailOnly ? null : abiertoAlVolver()) ?? searchParams.get("job") ?? searchParams.get("apply") ?? initialSelectedJobId ?? initialJobs[0]?.id ?? "");
+  const esperado = useAbiertoAlVolver(selectedId, setSelectedId);
 
   const feed=useMarketplaceFeed("empleos",detailOnly?undefined:initialFeed,{q:query,location:locationFilter,published,workplace,experience,employment,categoria},locale);
   const jobs=useMemo(()=>feed.enabled?feed.items??[]:initialJobs,[feed.enabled,feed.items,initialJobs]);
@@ -258,10 +260,10 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   }
 
   useEffect(() => {
-    if (filtered.length > 0 && !filtered.some((job) => job.id === selectedId || idCoincide(job.id, selectedId)) && feed.selected?.id!==selectedId) {
+    if (filtered.length > 0 && !filtered.some((job) => job.id === selectedId || idCoincide(job.id, selectedId)) && feed.selected?.id!==selectedId && !(esperado === selectedId && feed.hasMore)) {
       queueMicrotask(() => setSelectedId(filtered[0].id));
     }
-  }, [filtered, selectedId,feed.selected?.id]);
+  }, [esperado, filtered, selectedId,feed.selected?.id,feed.hasMore]);
 
   const renderSearch = () => (
     <MarketplaceSearch

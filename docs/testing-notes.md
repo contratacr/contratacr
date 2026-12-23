@@ -3511,7 +3511,7 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 ## Portada: "Descargue la app" (2026-12-22)
 
 - [ ] Computadora: "Ingrese con su cuenta de siempre." se lee bien junto al código QR; el teléfono de la foto no se oscurece.
-- [ ] Teléfono, con la señal lenta: al llegar a "Descargue la app" se ve la foto borrosa y luego nítida; nunca un bloque café liso.
+- [ ] Teléfono, con la señal lenta: al llegar a "Descargue la app" se ve el fondo café liso y luego la foto nítida; nunca una vista previa pixelada.
 
 ## Encabezado en computadora (2026-12-22)
 
@@ -3525,3 +3525,18 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] «Ver más» funciona también cuando el orden es por relevancia (búsqueda con texto).
 - [ ] «Negocios similares» muestra los más cercanos, igual que antes.
 - [ ] El mapa del sitio de cada sección trae las mismas direcciones y se guarda un día.
+
+## Segunda ronda de detalles (2026-12-22)
+
+- [ ] Teléfono, "Buscar" con texto ("pizza"): baje, abra un negocio desde el nombre y desde una foto, y vuelva: la lista queda en el mismo lugar. En una sección con varias tandas cargadas, también.
+- [ ] Computadora, Empleos y Promociones: abra el tercer anuncio, entre a su página y vuelva: sigue abierto el tercero.
+- [ ] Teléfono, "Ver los N resultados": abre la lista (no el mapa), con el mismo texto, y N es el total que dice esa página.
+- [ ] "Buscar" con profesionales y negocios: los negocios salen al terminar los profesionales y la vista no salta mientras cargan.
+- [ ] Ventana con una lista desplegable abierta (publicar solicitud): Escape cierra solo la lista; otro Escape cierra la ventana.
+- [ ] Solicitud con la propuesta ya elegida o no elegida: no sale "Cambiar propuesta" ni una franja vacía abajo. Con la propuesta pendiente, sí sale.
+- [ ] Panel, reporte de una reseña de 4,5: se ven cuatro estrellas y media y el número.
+- [ ] Teléfono: el aviso de una notificación sale abajo, sobre la barra o el botón fijo, y no tapa títulos. En computadora sigue arriba a la derecha.
+- [ ] Un logo ancho en los resultados de computadora se ve entero. Una foto que no carga sale de la fila; sin ninguna, queda el cuadro del negocio.
+- [ ] Registro profesional: encienda "Atiendo a domicilio" sin zona y recargue: sigue encendido.
+- [ ] Negocio: suba una foto y quítela: el aviso "Se publicó 1 foto" desaparece.
+- [ ] Centro de tareas (Pro) y Soporte del panel en teléfono: los textos de los botones y del campo se leen completos.

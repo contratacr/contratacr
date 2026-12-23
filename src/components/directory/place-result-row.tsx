@@ -13,6 +13,7 @@ import {DAYS_EN,DAYS_ES,PlaceStatusLine,formatDistance} from './place-card';
 import {PlaceCardButtons} from './place-card-buttons';
 import {InfoBadge,ReadMoreText} from './result-row-parts';
 import {RowPhotos} from './row-photos';
+import {PlaceLink} from './place-link';
 
 /**
  * Result row of a place in the phone results sheet. Same anatomy and rhythm as production's professional card (owner
@@ -51,13 +52,13 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
    {showAvatar&&<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="mt-0.5 h-11 w-11"/>}
    <div className="min-w-0 flex-1 space-y-1">
     <h3 className="min-w-0 text-[15px] font-bold leading-[1.2] text-[#111827]">
-     <a href={href} data-row-name className="break-words after:absolute after:inset-0 after:z-0 after:content-[''] hover:text-[#009FD9]">{rank}. {item.name}</a>
+     <PlaceLink href={href} rowName className="break-words after:absolute after:inset-0 after:z-0 after:content-[''] hover:text-[#009FD9]">{rank}. {item.name}</PlaceLink>
      {price&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${price.length} de 4`,`Price level ${price.length} of 4`)}>{price}</span>}
     </h3>
     {tags.length>0&&<p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280]" data-row-chips>{tags.join(' · ')}</p>}
    </div>
   </div>
-  {photos.length>0&&<RowPhotos photos={photos.map(p=>placePhotoSrc(p,320))} href={href} eagerFirst={rank<=2} label={t('Fotos','Photos')} allLabel={t('Ver todas','See all')}/>}
+  {photos.length>0&&<RowPhotos photos={photos.map(p=>placePhotoSrc(p,320))} href={href} eagerFirst={rank<=2} label={t('Fotos','Photos')} allLabel={t('Ver todas','See all')} fallback={showAvatar?undefined:<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="h-11 w-11"/>}/>}
   {rated&&<div data-row-rating><RatingLine average={Number(item.rating.average)} count={item.rating.count} en={en} compact/></div>}
   <div data-row-meta className="space-y-1">
    {statusText&&<PlaceStatusLine status={statusText} className="text-[12.5px]"/>}

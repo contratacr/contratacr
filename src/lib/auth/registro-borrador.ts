@@ -18,6 +18,8 @@ export type BorradorDeRegistro = {
   whatsapp: string;
   aceptaLlamadas: boolean;
   zonas: Workplace[];
+  /** «Atiendo a domicilio» encendido, aunque todavía no tenga una zona. */
+  aDomicilio: boolean;
   video: boolean;
   tarifa: string;
   unidad: string;
@@ -43,6 +45,7 @@ export function leerBorradorDeRegistro(cuenta: string): BorradorDeRegistro | nul
       whatsapp: texto(v.whatsapp),
       aceptaLlamadas: v.aceptaLlamadas !== false,
       zonas: Array.isArray(v.zonas) ? v.zonas.filter((x) => !!x && typeof x === "object") : [],
+      aDomicilio: v.aDomicilio === true,
       video: v.video === true,
       tarifa: texto(v.tarifa),
       unidad: texto(v.unidad),

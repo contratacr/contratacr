@@ -305,11 +305,13 @@ export function AdminSupport() {
               ))}
             </div>
 
+            {/* Fuera del campo: en el teléfono la nota no cabía dentro y salía cortada. */}
+            <p className="shrink-0 px-4 pb-1.5 pt-1 text-xs font-medium text-[#526277]">La respuesta también se envía por correo al usuario.</p>
             {/* La misma barra que ve la persona: clip, campo y enviar. */}
             <CompositorDeSoporte
               key={openId}
               ticketId={openId}
-              placeholder="Escriba su respuesta… (se envía por correo al usuario)"
+              placeholder="Escriba su respuesta"
               onEnviar={sendReply}
             />
           </div>

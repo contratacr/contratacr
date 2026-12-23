@@ -1,7 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {PHOTO_FLAG_REASONS} from '@/lib/directory/place-photos';
+import {PHOTO_FLAG_REASONS,PHOTO_REMOVED} from '@/lib/directory/place-photos';
 
 /**
  * Yelp parity Y36: actions under one photo in «Mi negocio › Fotos». The business removes its OWN photos (final,
@@ -21,7 +21,7 @@ export function BusinessPhotoActions({slug,mediaId,own,locale}:{slug:string;medi
  const remove=async()=>{
   if(!action.current)action.current=crypto.randomUUID();setState('busy');setError(null);
   try{const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/fotos`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'remove',actionId:action.current,mediaId})});
-   if(r.ok){setState('removed');/* Once the answer has been read, the photo leaves the list and the count goes down. */window.setTimeout(()=>router.refresh(),1500);return;}setState('confirm');setError(t('No se pudo quitar la foto. Reintente.','Could not remove the photo. Please retry.'));}
+   if(r.ok){setState('removed');window.dispatchEvent(new Event(PHOTO_REMOVED));/* Once the answer has been read, the photo leaves the list and the count goes down. */window.setTimeout(()=>router.refresh(),1500);return;}setState('confirm');setError(t('No se pudo quitar la foto. Reintente.','Could not remove the photo. Please retry.'));}
   catch{setState('confirm');setError(t('No se pudo comprobar. Reintente: no se duplicará.','Could not confirm. Retry: it will not be duplicated.'));}
  };
  const report=async()=>{

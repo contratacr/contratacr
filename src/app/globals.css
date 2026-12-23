@@ -2000,6 +2000,13 @@ body.ccr-search-sheet-page {
   }
 }
 
+/* The businesses of a search come after ALL its professionals. While there are more to load, a block below the list held
+   the view (scroll anchoring) and the new professionals went in above it, unseen. It appears once the list is complete. */
+[data-search-load-more] ~ [data-businesses-section],
+[data-search-load-more] ~ [data-business-mix-streaming] {
+  display: none;
+}
+
 /* Con el menú de lugares abierto, la tarjeta suelta el aislamiento de pintado:
    si no, el recorte del contenedor cortaba el menú al borde de la tarjeta. */
 .ccr-search-card-slot.ccr-menu-abierto {

@@ -7,7 +7,7 @@ import {makePlaceVariants} from '@/lib/client-image-variants';
 import {useRouter} from 'next/navigation';
 import {InstagramImportButton} from '@/components/integrations/instagram-import';
 import {INSTAGRAM_IMPORT_UI_ENABLED} from '@/lib/integrations/instagram/enabled-client';
-import {PLACE_PHOTO_ACCEPT,PLACE_PHOTO_BATCH,checkPhotoPick,photoCategoriesFor,photoCategoryLabel,photoReasonText,type PhotoCategory} from '@/lib/directory/place-photos';
+import {PLACE_PHOTO_ACCEPT,PLACE_PHOTO_BATCH,PHOTO_REMOVED,checkPhotoPick,photoCategoriesFor,photoCategoryLabel,photoReasonText,type PhotoCategory} from '@/lib/directory/place-photos';
 
 /**
  * Launch round (2026-11-18): «Agregar fotos» of a place and photo picker of the review form.
@@ -77,6 +77,9 @@ export function PlacePhotoUpload({slug,locale,signedIn,loginHref,isManager,popov
  const [rights,setRights]=useState(false);const [category,setCategory]=useState<PhotoCategory|null>(preset??null);
  const categories=vertical?photoCategoriesFor(vertical):null;const panel=useRef<HTMLDivElement>(null);const router=useRouter();
  useEffect(()=>{if(!openOn)return;const on=(e:Event)=>{const c=(e as CustomEvent<{category?:PhotoCategory}|null>).detail?.category;if(c)setCategory(c);setOpen(true);setResult(null);};window.addEventListener(openOn,on);return()=>window.removeEventListener(openOn,on);},[openOn]);
+ // A photo removed below: the notice of the last upload goes, and so does the panel when nothing is chosen in it.
+ const chosen=files.length;
+ useEffect(()=>{const on=()=>{setResult(null);if(!chosen)setOpen(false);};window.addEventListener(PHOTO_REMOVED,on);return()=>window.removeEventListener(PHOTO_REMOVED,on);},[chosen]);
  const btn=`inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold ${ring}`;
  const openClass=buttonClass??`${btn} border border-[#162543] text-[#162543] hover:bg-[#F7FAFC]`;
  // Phones: a bottom sheet (the button lives in a sliding chip row that clips anything hanging below it); lg: a card under the button.
