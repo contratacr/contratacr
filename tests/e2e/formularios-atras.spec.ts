@@ -40,11 +40,16 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
   const form = page.locator('[data-cotizacion-form]');
   const paso = (n: number) => expect(form).toHaveAttribute('data-cotizacion-paso', String(n));
   const hasta = async (n: number) => {
-    for (let k = Number(await form.getAttribute('data-cotizacion-paso')); k < n; k++) { await form.getByRole('radio').first().click(); await paso(k + 1); }
+    for (let k = Number(await form.getAttribute('data-cotizacion-paso')); k < n; k++) {
+      // Marcar no avanza: solo «Siguiente» (dueño, 2026-12-23).
+      if (!(await form.locator('[aria-checked=true]').count())) await form.locator('[role=radio],[role=checkbox]').first().click();
+      await page.waitForTimeout(400); await paso(k);
+      await page.locator('[data-cotizacion-siguiente]').click(); await paso(k + 1);
+    }
   };
   await boton.click(); await paso(1); await hasta(3);
   await page.locator(enTelefono(page) ? '[data-native-back="modal"]' : '[data-cotizacion-atras]').click(); await paso(2);
-  await expect(form.getByRole('radio', { checked: true })).toHaveCount(1);
+  await expect(form.locator('[aria-checked=true]')).toHaveCount(1);
   await hasta(3);
   await atras(page); await paso(2); await atras(page); await paso(1);
   await atras(page); await expect(form).toHaveCount(0); expect(ruta(page)).toBe('/profesionales/plomeria');
@@ -82,8 +87,8 @@ test('Publicar solicitud: editar vuelve a la revisión y cerrar no reabre el for
   const paso = (n: number) => expect(form).toHaveAttribute('data-publicar-paso', String(n));
   const siguiente = async () => {
     const n = await actual();
-    const opciones = form.getByRole('radio');
-    if (n > 1 && await opciones.count() && !(await form.getByRole('radio', { checked: true }).count())) await opciones.first().click();
+    const opciones = form.locator('[role=radio],[role=checkbox]');
+    if (n > 1 && await opciones.count() && !(await form.locator('[aria-checked=true]').count())) await opciones.first().click();
     await page.locator('[data-publicar-siguiente]').click();
     await paso(n + 1);
   };

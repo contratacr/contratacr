@@ -3,16 +3,16 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { Check, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
-import { RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
-import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
 import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
@@ -219,16 +219,6 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
     setError(null);
     setPaso(paso - 1);
   };
-  // Tapping an option is the answer: a short pause to see it marked, then the next screen. Only from the step that was
-  // tapped: a quick second tap (or «atrás» in between) must not skip a question.
-  const [tocado, setTocado] = useState<number | null>(null);
-  const elegir = (aplicar: () => void) => { aplicar(); setTocado(paso); };
-  useEffect(() => {
-    if (tocado === null) return;
-    const pausa = window.setTimeout(() => { setTocado(null); if (tocado === paso) avanzar(); }, 180);
-    return () => window.clearTimeout(pausa);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `avanzar` is the one of the render that marked the answer
-  }, [tocado, paso]);
   // En el teléfono la flecha de la cabecera (y el «atrás» de Android, que la toca) sube un paso; en computadora sigue la equis.
   const [enTelefono] = useState(() => window.matchMedia("(max-width: 639px)").matches);
 
@@ -282,21 +272,6 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
     }
   }
 
-  const opciones = (lista: { id: string; label: string }[], marcado: string | undefined, alElegir: (id: string) => void, grupo: string, dato: string) => (
-    <div role="radiogroup" aria-labelledby={grupo} className="flex flex-col gap-2">
-      {lista.map((o) => {
-        const sel = marcado === o.id;
-        return (
-          <button key={o.id} type="button" role="radio" aria-checked={sel} {...{ [dato]: o.id }} onClick={() => alElegir(o.id)}
-            className={cn(FILA, sel ? "border-[#009FD9] bg-[#f2f9fd] text-[#162543]" : "border-[#d7e1ea] bg-white text-[#162543] hover:border-[#9fd4ea]")}>
-            <span className="min-w-0 break-words">{o.label}</span>
-            <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", sel ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#c3cfdb]")}>{sel && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
   return (
     <Modal
       manageFocus
@@ -328,13 +303,16 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         {esServicio && (
           <div data-cotizacion-servicios>
             <p id="cotizacion-servicio" className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{t.servicio}</p>
-            {opciones(services, categoryId, (id) => elegir(() => { if (id !== categoryId) { setCategoryId(id); setRespuestas({}); } }), "cotizacion-servicio", "data-cotizacion-servicio")}
+            <OptionRows options={services} selected={[categoryId]} labelledBy="cotizacion-servicio" dataAttr="data-cotizacion-servicio"
+              onSelect={(id) => { if (id !== categoryId) { setCategoryId(id); setRespuestas({}); } }} />
           </div>
         )}
         {pregunta && (
           <div data-guided-questions={guidedSetFor(categoryId).id} data-guided-question={pregunta.id}>
-            <p id={`guided-${pregunta.id}`} className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{pregunta.label[locale]}</p>
-            {opciones(pregunta.options.map((o) => ({ id: o.id, label: o[locale] })), respuestas[pregunta.id], (id) => elegir(() => setRespuestas((r) => ({ ...r, [pregunta.id]: id }))), `guided-${pregunta.id}`, "data-guided-option")}
+            <p id={`guided-${pregunta.id}`} className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{pregunta.label[locale]}{pregunta.multi && <span className="text-[15px] font-normal text-[#68778d]"> {VARIAS[locale]}</span>}</p>
+            <OptionRows options={pregunta.options.map((o) => ({ id: o.id, label: o[locale] }))} multi={pregunta.multi} labelledBy={`guided-${pregunta.id}`}
+              selected={pickedOptions(pregunta, respuestas[pregunta.id]).map((o) => o.id)}
+              onSelect={(id) => setRespuestas((r) => ({ ...r, [pregunta.id]: toggleOption(pregunta, r[pregunta.id], id) }))} />
           </div>
         )}
         {esFinal && (
@@ -365,4 +343,3 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   );
 }
 
-const FILA = "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-[15px] font-semibold leading-snug transition-colors";

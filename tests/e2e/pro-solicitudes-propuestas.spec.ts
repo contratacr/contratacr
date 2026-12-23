@@ -288,8 +288,11 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   const form = page.locator("[data-cotizacion-form]");
   await expect(form).toBeVisible();
   await form.locator('[data-guided-question="issue"] [data-guided-option="unclog"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="area"] [data-guided-option="kitchen"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="today"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator("textarea").fill("El fregadero no traga.");
   const [sent] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/api/projects") && r.request().method() === "POST"),
@@ -349,8 +352,11 @@ test("Solicitar cotización por WhatsApp: el texto sale prellenado, sin datos pr
   await page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first().click();
   const form = page.locator("[data-cotizacion-form]");
   await form.locator('[data-guided-question="issue"] [data-guided-option="install"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="area"] [data-guided-option="outside"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="this_month"]').click();
+  await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator("textarea").fill("Una llave de chorro nueva.");
   await page.locator("[data-cotizacion-enviar]").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __abiertos: string[] }).__abiertos.length)).toBe(1);

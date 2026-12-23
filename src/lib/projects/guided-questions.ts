@@ -24,9 +24,10 @@ import { formatColones } from "@/lib/pricing";
 export type Locale = "es" | "en";
 type Text = { es: string; en: string };
 export type GuidedOption = { id: string } & Text;
-export type GuidedQuestion = { id: string; label: Text; options: GuidedOption[] };
+/** `multi`: se pueden marcar varias. `alone`: opciones que no se combinan con otras ("No sé", "Me da igual"). */
+export type GuidedQuestion = { id: string; label: Text; options: GuidedOption[]; multi?: boolean; alone?: readonly string[] };
 export type GuidedSet = { id: string; questions: GuidedQuestion[] };
-/** Lo que se guarda: una opción por pregunta. */
+/** Lo que se guarda por pregunta: el id de la opción; donde se pueden marcar varias, los ids separados por coma ("leak,heater"). */
 export type GuidedAnswers = Record<string, string>;
 
 const o = (id: string, es: string, en: string): GuidedOption => ({ id, es, en });
@@ -1552,6 +1553,55 @@ const SET_BY_CATEGORY: Record<string, string> = {
   transporte_mascotas: "pet_transport",
 };
 
+/**
+ * Preguntas donde se pueden marcar varias (dueño, 2026-12-23): lo que se necesita suele ser más de una cosa (una fuga y cambiar
+ * la grifería, perro y gato, cámaras y alarma). Tamaños, fechas, presupuestos, lugares y quién pone los materiales siguen siendo
+ * una sola respuesta: dos a la vez no le dicen nada a quien cotiza.
+ */
+const MULTI: Record<string, readonly string[]> = {
+  plumbing: ["issue", "area"], electrical: ["issue"], generator: ["issue"], ac: ["issue"], gas: ["issue"],
+  security_systems: ["system", "work"], fire_safety: ["issue"],
+  carpentry: ["issue"], upholstery: ["item", "work"], building: ["type", "area"], flooring: ["type"], metalwork: ["item", "work"],
+  windows_doors: ["item", "material"], curtains: ["item"], roof: ["issue"], engineering: ["service"],
+  cleaning: ["type"], fabric_cleaning: ["item"], pool: ["issue"], pests: ["pest"], garden: ["issue"], irrigation: ["issue"], locksmith: ["issue"],
+  appliances: ["appliance", "issue"], tailoring: ["issue"], item_repair: ["issue"], print3d: ["issue"],
+  moving: ["help"], courier: ["item"],
+  mechanic: ["issue"], tires: ["issue"], car_care: ["issue"], bike: ["issue"],
+  tech: ["device", "issue"], network: ["issue"], software: ["issue"], it_services: ["issue"], audio_install: ["issue"], equipment_service: ["issue", "equipment"],
+  health: ["reason"], dental: ["reason"], care: ["schedule"], childcare: ["schedule", "age"], fitness: ["goal", "mode"], wellness: ["issue"],
+  grooming: ["issue", "pet"], pet_care: ["issue", "pet"], pet_transport: ["pet"],
+  food_events: ["service"], photo_video: ["issue"], design: ["issue"], marketing: ["issue"],
+  tutoring: ["subject"], language: ["goal"], driving: ["goal"], coaching: ["issue"],
+  accounting: ["issue"], legal: ["issue"], real_estate: ["issue", "property"], insurance: ["issue"], translation: ["issue", "language"],
+  generic: ["type"],
+};
+const ALONE = ["unknown", "any", "several"];
+/** Solo en esa pregunta: "Solo el transporte" no va con "Carga y descarga"; "24 horas" ya incluye los turnos. */
+const ALONE_IN: Record<string, readonly string[]> = { "moving.help": ["transport"], "care.schedule": ["live_in"] };
+for (const [setId, ids] of Object.entries(MULTI)) {
+  const set = SETS[setId];
+  set.questions = set.questions.map((question) => ids.includes(question.id)
+    ? { ...question, multi: true, alone: [...ALONE, ...(ALONE_IN[`${setId}.${question.id}`] ?? [])] }
+    : question);
+}
+
+/** Las opciones marcadas de una pregunta, en el orden en que se muestran. */
+export function pickedOptions(question: GuidedQuestion, value: unknown): GuidedOption[] {
+  if (typeof value !== "string") return [];
+  const ids = question.multi ? value.split(",") : [value];
+  return question.options.filter((option) => ids.includes(option.id));
+}
+
+/** La respuesta que queda al tocar una opción: la cambia, o la marca y desmarca donde se pueden varias. */
+export function toggleOption(question: GuidedQuestion, value: string | undefined, id: string): string {
+  if (!question.multi) return id;
+  const before = pickedOptions(question, value).map((option) => option.id);
+  if (before.includes(id)) return before.filter((other) => other !== id).join(",");
+  if (question.alone?.includes(id)) return id;
+  const next = [...before.filter((other) => !question.alone?.includes(other)), id];
+  return pickedOptions(question, next.join(",")).map((option) => option.id).join(",");
+}
+
 /** El id del conjunto de un servicio: el id tal cual o, si es un duplicado del catálogo ("fontaneria"), el del id vivo. */
 function setIdFor(categoryId: string | null | undefined): string | undefined {
   const id = String(categoryId ?? "").trim().toLowerCase();
@@ -1574,8 +1624,12 @@ export function cleanGuidedAnswers(categoryId: string | null | undefined, raw: u
   const out: GuidedAnswers = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const question of set.questions) {
-    const value = (raw as Record<string, unknown>)[question.id];
-    if (typeof value === "string" && question.options.some((option) => option.id === value)) out[question.id] = value;
+    let picked = pickedOptions(question, (raw as Record<string, unknown>)[question.id]);
+    if (picked.length > 1) {
+      const alone = picked.find((option) => question.alone?.includes(option.id));
+      if (alone) picked = [alone];
+    }
+    if (picked.length > 0) out[question.id] = picked.map((option) => option.id).join(",");
   }
   return out;
 }
@@ -1589,24 +1643,29 @@ export function missingGuidedAnswers(categoryId: string | null | undefined, answ
 export function describeGuidedAnswers(categoryId: string | null | undefined, answers: unknown, locale: Locale = "es"): Array<{ id: string; label: string; value: string }> {
   const clean = cleanGuidedAnswers(categoryId, answers);
   return guidedSetFor(categoryId).questions.flatMap((question) => {
-    const option = question.options.find((item) => item.id === clean[question.id]);
-    return option ? [{ id: question.id, label: question.label[locale], value: option[locale] }] : [];
+    const picked = pickedOptions(question, clean[question.id]);
+    // Con punto y coma: varias opciones ya llevan comas dentro.
+    return picked.length ? [{ id: question.id, label: question.label[locale], value: picked.map((option) => option[locale]).join("; ") }] : [];
   });
 }
 
-/** Título corto a partir de la primera respuesta: "Plomería: una fuga o goteo". */
+/** Título corto a partir de la primera respuesta: "Plomería: una fuga o goteo" ("… y 2 más" si marcó varias). */
 export function titleFromAnswers(serviceLabel: string, categoryId: string | null | undefined, answers: GuidedAnswers): string {
-  const first = describeGuidedAnswers(categoryId, answers, "es")[0];
-  if (!first || /^(otro|otra|other)$/i.test(first.value)) return serviceLabel;
-  return `${serviceLabel}: ${first.value.charAt(0).toLowerCase()}${first.value.slice(1)}`;
+  const question = guidedSetFor(categoryId).questions.find((item) => cleanGuidedAnswers(categoryId, answers)[item.id]);
+  const picked = question ? pickedOptions(question, cleanGuidedAnswers(categoryId, answers)[question.id]) : [];
+  const first = picked.find((option) => !/^(otro|otra|other)$/i.test(option.es));
+  if (!first) return serviceLabel;
+  const rest = picked.length > 1 ? ` y ${picked.length - 1} más` : "";
+  return `${serviceLabel}: ${first.es.charAt(0).toLowerCase()}${first.es.slice(1)}${rest}`;
 }
 
-const WHATSAPP_MAX = 700;
+/** El mismo tope que /api/contact/whatsapp-link. */
+const WHATSAPP_MAX = 1000;
 
 /**
  * El texto que se prellena en WhatsApp cuando el profesional no usa el chat del app. Corto, de usted, sin datos que la
  * persona no escribió para este mensaje (nunca la cédula). WhatsApp lo muestra para que la persona lo envíe ella misma.
- * Cada respuesta sale como "- ¿Pregunta? Respuesta". Si no cabe en 700 caracteres, se acorta el texto libre, nunca
+ * Cada respuesta sale como "- ¿Pregunta? Respuesta". Si no cabe en 1000 caracteres, se acorta el texto libre, nunca
  * una respuesta.
  */
 export function quoteWhatsAppText(input: {

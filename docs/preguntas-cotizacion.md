@@ -8,6 +8,7 @@ Criterios:
 - La primera pregunta es casi siempre «qué necesita» (en cuidado, niñera, clases, guardas y belleza es la persona, el horario, el alumno, el lugar o la ocasión): de ella sale el título de la solicitud («Plomería: una fuga o goteo»).
 - Casi todos los conjuntos terminan con la fecha. Hay cuatro variantes: «¿Para cuándo lo necesita?» (hoy, esta semana, próximas 2 semanas, este mes, sin prisa, solo estoy cotizando), «¿Cuándo quiere empezar?» (clases, salud, servicios profesionales), «¿Cuándo es la fecha?» (eventos y viajes) y «¿Qué tan urgente es?» (cerrajería, grúa, mensajería). La única excepción es limpieza, que cierra con «¿Cada cuánto?».
 - Ningún id existente de conjunto, pregunta u opción se borró ni se renombró, porque hay respuestas guardadas y pruebas que dependen de ellos. Solo se agregaron opciones y conjuntos.
+- Desde el 2026-12-23 varias preguntas aceptan más de una opción (tabla `MULTI` en `src/lib/projects/guided-questions.ts`): lo que se necesita, sí; fechas, tamaños, presupuestos y lugares, no. Se guardan como ids separados por coma.
 - Los 172 servicios que aceptan solicitudes (`acceptsRequests`) tienen un conjunto propio. `generic` queda solo para categorías nuevas o «otro». Los ids duplicados del catálogo (`fontaneria`, `tecnico_electricista`…) usan el conjunto de su id vivo (`canonicalServiceId`).
 
 Servicios que cambiaron de conjunto porque el anterior no les servía. En sus solicitudes viejas el profesional ya no ve las respuestas que no existen en el conjunto nuevo. Sí ve la fecha y, cuando coincide, el lugar.

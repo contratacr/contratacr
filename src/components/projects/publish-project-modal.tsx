@@ -40,8 +40,8 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
-import { OptionRows, RequestPhotosField } from "@/components/projects/guided-request-fields";
-import { describeGuidedAnswers, guidedSetFor, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
+import { describeGuidedAnswers, guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 const LAST_ZONE_KEY = "ccr:last-request-zone";
@@ -592,13 +592,14 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
 
               {pregunta && (
                 <div data-guided-questions={guidedSetFor(form.categoryId).id} data-guided-question={pregunta.id} aria-invalid={faltan.includes(pregunta.id) || undefined}>
-                  <p id={`guided-${pregunta.id}`} className={tituloPaso}>{pregunta.label[idiomaDeRespuestas]}</p>
+                  <p id={`guided-${pregunta.id}`} className={tituloPaso}>{pregunta.label[idiomaDeRespuestas]}{pregunta.multi && <span className="text-[15px] font-normal text-[#68778d]"> {VARIAS[idiomaDeRespuestas]}</span>}</p>
                   <OptionRows
                     options={pregunta.options.map((o) => ({ id: o.id, label: o[idiomaDeRespuestas] }))}
-                    selected={respuestas[pregunta.id]}
+                    multi={pregunta.multi}
+                    selected={pickedOptions(pregunta, respuestas[pregunta.id]).map((o) => o.id)}
                     labelledBy={`guided-${pregunta.id}`}
                     onSelect={(id) => {
-                      setRespuestas((r) => ({ ...r, [pregunta.id]: id }));
+                      setRespuestas((r) => ({ ...r, [pregunta.id]: toggleOption(pregunta, r[pregunta.id], id) }));
                       setFaltan((f) => f.filter((q) => q !== pregunta.id));
                       setError(null);
                     }}
