@@ -19,6 +19,7 @@ export async function createDisposableAccount(options: {
    * needs to exercise public matching (for example, the AI search contract).
    */
   publicDiscoverable?: boolean;
+  categoryId?: string;
 }): Promise<DisposableAccount> {
   if (options.professional && options.admin) throw new Error("A disposable account cannot be both professional and admin.");
   const admin = regressionAdminClient();
@@ -82,12 +83,14 @@ export async function createDisposableAccount(options: {
       if (!reusableImage) {
         throw new Error(`Professional reference fixture ${E2E_USERS.professional.slug} has no reusable portfolio or profile image`);
       }
+      // A service that takes requests shows «Solicitar cotización» on the profile; a walk-in one keeps the message button.
+      const categoryId = options.categoryId ?? reference.category_id;
       businessName = `Disposable Regression ${token}`;
       const { data: professional, error: professionalError } = await admin
         .from("professionals")
         .insert({
           profile_id: id,
-          category_id: reference.category_id,
+          category_id: categoryId,
           bio: "Perfil profesional desechable usado solamente por la regresión automatizada.",
           whatsapp: "+50670009999",
           provincia_id: reference.provincia_id,
@@ -98,10 +101,10 @@ export async function createDisposableAccount(options: {
           is_verified: false,
           verification_status: "pending",
           business_name: businessName,
-          professions: [reference.category_id],
+          professions: [categoryId],
           services: [{
             id: `disposable-service-${token}`,
-            category: reference.category_id,
+            category: categoryId,
             name: "Regression service",
             active: true,
             price: "Consultar precio",
@@ -113,7 +116,7 @@ export async function createDisposableAccount(options: {
           portfolio_urls: [reusableImage],
           portfolio_items: [{
             id: `disposable-case-${token}`,
-            profession: reference.category_id,
+            profession: categoryId,
             title: "Disposable regression case",
             description: "Temporary case for exercising the complete editor.",
             recipient: "Regression",

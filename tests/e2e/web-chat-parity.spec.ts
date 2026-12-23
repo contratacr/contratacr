@@ -111,10 +111,15 @@ test("web and native resume the same conversation for the same account", async (
 for (const locale of ["es", "en"] as const) {
   test(`service drafts stay editable and leave a small keyboard gap in ${locale}`, async ({ page, context, baseURL }, testInfo) => {
     test.setTimeout(120_000);
-    const { E2E_USERS } = await import("./seed");
     let client: DisposableAccount | undefined;
+    let professional: DisposableAccount | undefined;
     try {
       client = await createDisposableAccount({ prefix: "chat-draft-spacing" });
+      professional = await createDisposableAccount({ prefix: "chat-draft-pro", professional: true, publicDiscoverable: true, categoryId: "lavado_vehiculos" });
+      const { regressionAdminClient } = await import("./seed");
+      const { data: pro } = await regressionAdminClient().from("professionals").select("slug").eq("id", professional.professionalId!).single().throwOnError();
+      // The page arrives with the channel already known (kept 60 s), so the recipient really has the app.
+      await regressionAdminClient().from("user_push_tokens").insert({ user_id: professional.id, token: `regression-draft-${professional.id}`, platform: "android", is_active: true, last_seen_at: new Date().toISOString() }).throwOnError();
       await page.addInitScript(() => localStorage.setItem("ccr:native-first-run-onboarding:v12", "1"));
       await loginAs(page, client.email, client.password);
       const prefix = locale === "en" ? "/en" : "";
@@ -124,7 +129,7 @@ for (const locale of ["es", "en"] as const) {
         const ids = new URL(route.request().url()).searchParams.get("conApp")!.split(",");
         return route.fulfill({ json: { conApp: Object.fromEntries(ids.map(id => [id, true])) } });
       });
-      await gotoOK(page, `${prefix}/profesionales/${E2E_USERS.professional.slug}`);
+      await gotoOK(page, `${prefix}/profesionales/${pro!.slug}`);
       await waitForInteractivePage(page);
       await page.getByRole("button", { name: locale === "en" ? "Send message" : "Enviar mensaje", exact: true }).filter({ visible: true }).first().click();
       const field = page.locator(".ccr-direct-chat-composer textarea");
@@ -161,6 +166,9 @@ for (const locale of ["es", "en"] as const) {
           expect(geometry.bottom).toBeLessThanOrEqual(481);
         }
       }
-    } finally { if (client) await cleanupDisposableAccount(client); }
+    } finally {
+      if (client) await cleanupDisposableAccount(client);
+      if (professional) await cleanupDisposableAccount(professional);
+    }
   });
 }

@@ -49,7 +49,7 @@ test("contact retries a transient availability failure without keeping WhatsApp 
   test.setTimeout(120_000);
   let account: DisposableAccount | undefined;
   try {
-    account = await createDisposableAccount({ prefix: "contact-retry", professional: true });
+    account = await createDisposableAccount({ prefix: "contact-retry", professional: true, categoryId: "lavado_vehiculos" });
     const db = regressionAdminClient();
     const { data: pro } = await db.from("professionals").update({ is_banned: false, slug: `contact-stability-${account.id}` }).eq("id", account.professionalId!).select("slug").single().throwOnError();
     await loginAs(page, account.email, account.password);
@@ -60,9 +60,12 @@ test("contact retries a transient availability failure without keeping WhatsApp 
       const ids = new URL(route.request().url()).searchParams.get("conApp")!.split(",");
       await route.fulfill({ json: { conApp: Object.fromEntries(ids.map(id => [id, true])) } });
     });
+    await page.clock.install();
     await gotoOK(page, "/profesionales/" + pro!.slug);
     await expect(page.getByRole("button", { name: /WhatsApp/ }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Enviar mensaje", exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 40_000 });
+    // The answer that came with the page is kept 60 s; then it is asked again, and a failed question 5 s later.
+    await expect.poll(async () => { await page.clock.fastForward(10_000); return requests; }, { timeout: 40_000 }).toBeGreaterThan(1);
+    await expect(page.getByRole("button", { name: "Enviar mensaje", exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     expect(requests).toBeGreaterThan(1);
     await db.from("user_push_tokens").insert({user_id:account.id,token:`regression-retry-${account.id}`,platform:"android",is_active:true,last_seen_at:new Date().toISOString()}).throwOnError();
     await page.reload();

@@ -94,8 +94,9 @@ for (const signedIn of [false, true]) for (const slow of [false, true]) {
     if (slow) {
       const status = page.getByRole("status", { name: "Cargando profesionales" });
       await expect(status).toBeVisible();
-      // Two cards, each with the phone's wide button and the computer's two (CSS shows one set); no second reveal delay.
-      await expect(status.locator(".h-11.rounded-full")).toHaveCount(6);
+      // Two cards, each with the phone's two buttons and the computer's two, lower ones (CSS shows one set); no second reveal delay.
+      await expect(status.locator(".h-11.rounded-full")).toHaveCount(4);
+      await expect(status.locator(".h-9.rounded-full")).toHaveCount(4);
       await expect(status.locator(".ccr-delayed-loading")).toHaveCount(0);
       await expect(status.locator(".ccr-skeleton-shimmer").first()).toHaveCSS("opacity", "1");
       await expect(page.locator("[data-initial-card]")).toHaveCount(20);
