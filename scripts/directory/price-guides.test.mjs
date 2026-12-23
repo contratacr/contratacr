@@ -40,3 +40,9 @@ test('every published service has its question and factors, and its id in the li
   assert.ok(Object.values(light).flat().every((j) => j.count >= 5 && j.typical > 0));
   for (const { service } of guides) assert.match(copy, new RegExp(`^  ${service}: \\{\\n    question:`, 'm'));
 });
+
+test('the figures the assistant says are the ones of the published guides', async () => {
+  const { summarize } = await import('./service-prices/guide-rules.mjs');
+  const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
+  assert.deepEqual(lee('summary.json'), summarize(lee('data.json')));
+});

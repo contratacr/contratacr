@@ -1,5 +1,6 @@
 'use client';
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { blankDates, parseCvDates, serializeCvDates, invalidCvDates, formatCvDates } from '@/lib/cv/dates';
@@ -133,7 +134,7 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
     const seq = ++request.current;
     setBusy(true); setError(''); setNotice(''); setWarnings([]); setCandidate(null);
     try {
-      const { readCvFile, CvReadError } = await import('@/lib/cv/read-file');
+      const { readCvFile, CvReadError } = await (typeof window === "undefined" ? soloNavegador() : import('@/lib/cv/read-file'));
       let content: string;
       try { content = await readCvFile(file); } catch (err) {
         const code = err instanceof CvReadError ? err.code : 'unreadable';

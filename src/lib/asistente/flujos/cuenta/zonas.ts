@@ -43,13 +43,15 @@ async function quedan(d:Datos,ctx:ToolContext){
  else{if(d.modo==='cambiar')for(const z of zonasDe(p))if(!dichas.includes(z))p=sinZona(p,z);for(const z of dichas)p=conZona(p,z);}
  return {antes,despues:p};
 }
+/** «Ya no trabajo en Atenas, ahora solo en Orotina»: the new places are the ones after «ahora solo». */
+const SOLO_AHORA=/\b(?:ahora|now)\s+(?:trabajo\s+|atiendo\s+|i work\s+)?(?:solo|s[oó]lo|solamente|only|just)\s+(.+)$/i;
 const zonas:Campo={clave:'zonas',tipo:'lista',etiqueta:{es:'Zonas',en:'Areas'},max:30,
  pregunta:d=>d.modo==='quitar'?{es:'¿Cuál zona quita?',en:'Which area do you remove?'}:{es:'¿Qué cantones o provincias? Puede decir varios: "Escazú, Santa Ana y toda la provincia de Heredia".',en:'Which cantons or provinces? You can say several: "Escazú, Santa Ana and all of Heredia province".'},
  opciones:async(d,ctx)=>d.modo==='quitar'?zonasDe(await lugares(ctx)).map(z=>({id:z,...nombre(z)})):[{id:'pais',...nombre('pais')}],
  leer:async(t,ctx,d)=>{
   if(d.modo==='quitar'){const f=fold(t),una=zonasDe(await lugares(ctx)).find(z=>[nombre(z).es,nombre(z).en].map(fold).includes(f));if(una)return [una];}
   return leerZonas(t,false);},
- extraer:t=>leerZonas(t,true),
+ extraer:t=>leerZonas(SOLO_AHORA.exec(t)?.[1]??t,true),
  validar:v=>{const mal=(v as string[]).find(z=>z!=='pais'&&!partesDeZona(z));return mal?{es:`No reconocí "${mal.replace(/^\?/,'')}". Escriba cantones o provincias de Costa Rica.`,en:`I did not recognize "${mal.replace(/^\?/,'')}". Type cantons or provinces of Costa Rica.`}:null;},
  mostrar:()=>''};
 export default definirFlujo({
@@ -57,10 +59,10 @@ export default definirFlujo({
  titulo:{es:'Zonas donde atiende',en:'Areas where you work'},
  description:'Agregar, quitar o cambiar las zonas donde el profesional atiende a domicilio.',
  auth:'professional',
- empieza:new RegExp(PIDE+'(?:cambi\\w*|actuali\\w*|edit\\w*|modific\\w*|agreg\\w*|anad\\w*|sum\\w*|quit\\w*|elimin\\w*|poner\\w*|change|update|set|edit|add|remove)\\b(?:'+LO+'(?:service |work |coverage )?(?:zonas?|areas?|cobertura|coverage)\\b(?! (?:verdes?|comun\\w*|green|common|de juego))|.{2,60} (?:a|de|to|from) (?:mis?|my) (?:zonas?|areas?|cobertura|coverage)\\b)'),
+ empieza:new RegExp('^(?:ya no (?:trabajo|atiendo|voy)|ahora (?:solo )?(?:trabajo|atiendo)|i (?:no longer|now) (?:work|serve)) (?:only |solo )?(?:en|a|in) (?!una? |la |el |a |the )|'+PIDE+'(?:cambi\\w*|actuali\\w*|edit\\w*|modific\\w*|agreg\\w*|anad\\w*|sum\\w*|quit\\w*|elimin\\w*|poner\\w*|change|update|set|edit|add|remove)\\b(?:'+LO+'(?:service |work |coverage )?(?:zonas?|areas?|cobertura|coverage)\\b(?! (?:verdes?|comun\\w*|green|common|de juego))|.{2,60} (?:a|de|to|from) (?:mis?|my) (?:zonas?|areas?|cobertura|coverage)\\b)'),
  campos:async(d,ctx)=>[
   {clave:'modo',tipo:'opcion',etiqueta:{es:'Cambio',en:'Change'},opciones:MODO,pregunta:{es:'¿Qué quiere hacer con sus zonas?',en:'What do you want to do with your areas?'},mostrar:()=>'',
-   extraer:t=>{const f=fold(t);return /\b(agreg\w*|anad\w*|sum(ar|e)|add)\b/.test(f)?'agregar':/\b(quit\w*|elimin\w*|remove|ya no)\b/.test(f)?'quitar':/\b(zonas?|areas?|cobertura|coverage)\b.{0,12}\b(a|por|to|son|are)\b/.test(f)&&leerZonas(t,true)?'cambiar':null;}},
+   extraer:t=>{const f=fold(t);return SOLO_AHORA.test(t)?'cambiar':/\b(agreg\w*|anad\w*|sum(ar|e)|add)\b/.test(f)?'agregar':/\b(quit\w*|elimin\w*|remove|ya no)\b/.test(f)?'quitar':/\b(zonas?|areas?|cobertura|coverage)\b.{0,12}\b(a|por|to|son|are)\b/.test(f)&&leerZonas(t,true)?'cambiar':null;}},
   zonas,
   // «Todo Costa Rica» needs the canton where they start from, as in Mi perfil.
   ...(d.zonas&&needsBaseField((await quedan(d,ctx)).despues)?[{clave:'base',tipo:'zona' as const,precision:'canton' as const,etiqueta:{es:'Trabaja desde',en:'Works from'},pregunta:{es:'¿Desde qué cantón trabaja? Sirve para mostrarle a clientes cercanos; igual aparece en todo el país.',en:'Which canton do you work from? It is used to show you to nearby clients; you still appear nationwide.'},extraer:false as const,

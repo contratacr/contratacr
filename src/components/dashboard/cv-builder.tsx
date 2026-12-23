@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
@@ -524,7 +525,7 @@ const tituloDe = (d: Documento, en: boolean) => d.tipo === "cv"
 
 /** El PDF de un currículum o carta, entregado al sistema (guardar o compartir). */
 async function bajarPdf(borrador: Borrador, tipo: Tipo) {
-  const { pdfDelCv, pdfDeLaCarta } = await import("@/lib/cv/pdf-documento");
+  const { pdfDelCv, pdfDeLaCarta } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/pdf-documento"));
   const blob = tipo === "cv" ? await pdfDelCv(borrador.cv) : await pdfDeLaCarta(borrador.cv, borrador.carta);
   // En el app un <a download> no hace nada (16-nov-2026): saveFile entrega
   // el archivo al sistema (guardar o compartir), igual que las cotizaciones.
@@ -1204,7 +1205,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
     try {
       const archivo = await obtener();
       // PDF, Word o una foto del CV (14-dic-2026): la foto se lee en el propio dispositivo.
-      const { textoDelArchivo } = await import("@/lib/cv/leer-archivo-cv");
+      const { textoDelArchivo } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
       const { reviewCv } = await import("@/lib/cv/model");
       const texto = await textoDelArchivo(archivo, en);
       setMensaje(resultado(alLeer(reviewCv(texto).profile)));
@@ -1351,7 +1352,7 @@ function UsarEnMiPerfil({ professionalId, cv, en, avisar }: { professionalId: st
     try {
       const endpoint = `/api/professional-cv?professionalId=${encodeURIComponent(professionalId)}`;
       const meta = await fetch(`${endpoint}&metadata=1`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { file?: { version?: string } | null } | null;
-      const { pdfDelCv } = await import("@/lib/cv/pdf-documento");
+      const { pdfDelCv } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/pdf-documento"));
       const blob = await pdfDelCv({ ...cv, correo: "", telefono: "" });
       const form = new FormData();
       form.append("file", new File([blob], nombreDeArchivo(cv.nombre, "CV", cv.idioma), { type: "application/pdf" }));

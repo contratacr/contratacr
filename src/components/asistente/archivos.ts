@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import type { ArchivoDeRespuesta } from "@/lib/asistente/types";
 
 /**
@@ -8,7 +9,7 @@ import type { ArchivoDeRespuesta } from "@/lib/asistente/types";
  */
 export type Generador = (datos: unknown, lang: "es" | "en") => Promise<Blob>;
 export const GENERADORES: Record<string, () => Promise<Generador>> = {
-  cotizacion: async () => (await import("./pdf-cotizacion")).pdfDeCotizacionGuardada,
+  cotizacion: async () => (await (typeof window === "undefined" ? soloNavegador() : import("./pdf-cotizacion"))).pdfDeCotizacionGuardada,
 };
 
 export async function archivoComoFile(archivo: ArchivoDeRespuesta, lang: "es" | "en"): Promise<File> {

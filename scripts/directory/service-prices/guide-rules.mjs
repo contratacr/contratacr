@@ -76,3 +76,10 @@ export function buildGuides({ jobs, observations, official = [], today }) {
 export function lightList({ guides }) {
   return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
 }
+
+/** The few figures the assistant says (src/lib/price-guides/summary.json): at most three ranges, or one official rate. The sources stay in the guide. */
+export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
+  const ranges = g.jobs.filter((j) => j.level === 'range').slice(0, 3).map(({ es, en, unit, currency, low, high }) => ({ es, en, unit, currency, low, high }));
+  const o = ranges.length ? null : g.official[0];
+  return [g.service, { ranges, official: o ? { es: o.es, en: o.en, low: o.low, unitEs: o.unitEs, unitEn: o.unitEn } : null }];
+}));

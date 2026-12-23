@@ -136,7 +136,7 @@ const CANONICAL_SKIP = new Set(("gracias buenas buenos mucho muchas necesito qui
   // documented appointment answers stopped matching.
   + "cancela cancelo cancelar cancelada cancelado reprograma reprogramo reprogramar reprogramada cancels cancelled reschedule "
   + "please would could should there where which about professional professionals service services account password request project proposal "
-  + "message messages review reviews schedule install download notification notifications offer offers vacancy someone anyone people").split(" "));
+  + "message messages review reviews schedule install download notification notifications offer offers vacancy someone anyone people change changes changing cuanto cuanta cuantos cuantas verifico verificar verificarme verify verified").split(" "));
 let catalogVocabulary: string[] | null = null;
 function catalogWords() {
   if (!catalogVocabulary) {
@@ -785,6 +785,27 @@ const ACUERDO_DIRECTO = {
 };
 const PRODUCT_INTENTS: ProductIntent[] = [
   {
+    // The same as section 2.5 of the privacy policy, in plain words.
+    test: (n) => /(mis datos|mi informacion|lo que escribo|este chat|esta conversacion|my data|my information|my info|this chat|this conversation|what i write|what i type)/.test(n) && /(hacen|usan|venden|guard|compart|what do|what happens|save|store|sell|share|keep)/.test(n),
+    answer: {
+      es: "Lo que escribe aquí se usa para responderle. La conversación queda solo en su navegador y se borra al cerrar la sesión; no la guardamos en su cuenta ni se usa para entrenar modelos. Solo se guarda lo que usted confirma, como una solicitud o un currículum. No escriba contraseñas ni números de identificación.",
+      en: "What you write here is used to answer you. The conversation stays only in your browser and is erased when you sign out; we do not keep it in your account and it is not used to train models. Only what you confirm is saved, such as a request or a résumé. Do not write passwords or ID numbers.",
+    },
+    cta: { es: "Leer la política de privacidad", en: "Read the privacy policy" },
+    action: "help",
+    href: (locale) => `${prefijoDeIdioma(locale)}/privacidad`,
+  },
+  {
+    test: (n) => /(cambi|actualiz|corrig|modific|change|update|edit).{0,14}(mi nombre|my name)/.test(n),
+    action: "open_dashboard",
+    answer: {
+      es: "En su panel, abra Cuenta y seguridad y entre a Datos básicos: ahí está su nombre.",
+      en: "In your panel, open Account & security and go to Basic details: your name is there.",
+    },
+    cta: { es: "Ir a Cuenta y seguridad", en: "Open Account & security" },
+    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=cuenta`,
+  },
+  {
     test: (n) => /^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|saludos)[\s!.,]*(\w+[\s!.,]*){0,3}$/.test(n) && n.split(/\s+/).length <= 4,
     answer: {
       es: "¡Hola! Puedo ayudarle a encontrar lo que necesita (indíqueme qué y en qué zona, por ejemplo \"un electricista en Heredia\" o \"una ferretería en Cartago\") o explicarle cómo funciona ContrataCR. ¿Qué necesita?",
@@ -859,7 +880,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     },
   },
   {
-    test: (n) => /(comision|comisiones|commission|porcentaje)/.test(n) || (/(pagar|pago|pagos|cobra|cobran|tarjeta|suscripcion|mensualidad|premium|pay|payment|subscription)/.test(n) && /(app|aplicacion|contratacr|plataforma|cuenta|usar|por usar|premium|suscripcion|subscription)/.test(n)),
+    test: (n) => /(comision|comisiones|commission|porcentaje)/.test(n) || /(do i (have|need) to pay|tengo que pagar|hay que pagar|cuanto pago)/.test(n) || (/(pagar|pago|pagos|cobra|cobran|tarjeta|suscripcion|mensualidad|premium|pay|payment|subscription)/.test(n) && /(app|aplicacion|contratacr|plataforma|cuenta|usar|por usar|premium|suscripcion|subscription)/.test(n)),
     answer: {
       es: "No hay nada que pagar: ContrataCR es gratis, no tiene suscripciones ni pagos dentro de la app y no cobra comisión. Lo que cueste un servicio lo acuerda directamente con el profesional.",
       en: "There is nothing to pay: ContrataCR is free, has no subscriptions or in-app payments and charges no commission. Whatever a service costs is agreed directly with the professional.",
@@ -898,7 +919,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     // Preguntar si la verificación GARANTIZA algo no es preguntar cómo
     // verificarse: esa tiene su respuesta propia más abajo.
-    test: (n) => !/garantiz|guarantee/.test(n) && (/(verific|validar|confirmar|verify|validate).{0,25}(cedula|identidad|identity|id\b)/.test(n) || /(cedula|identidad).{0,20}(verific|validar)/.test(n) || /(verificacion|verificado|verificarme|verification|verified)/.test(n)),
+    test: (n) => !/garantiz|guarantee/.test(n) && (/(verific|validar|confirmar|verify|validate).{0,25}(cedula|identidad|identity|id\b)/.test(n) || /(cedula|identidad).{0,20}(verific|validar)/.test(n) || /(verificacion|verificado|verificarme|me verifico|verify my|verification|verified)/.test(n)),
     action: "open_dashboard",
     answer: {
       es: "En su panel, abra Cuenta y seguridad → Datos básicos y escriba su número de cédula: se comprueba contra el padrón y su nombre queda verificado. Los profesionales además pasan por la verificación del equipo, que aparece como \"Verificado\" en el perfil.",

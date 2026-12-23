@@ -3780,3 +3780,10 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 
 ## Revisión con sesión iniciada (2026-12-23, `qa-panel`)
 - [ ] Teléfono, cuenta profesional: al entrar (y al recargar `/dashboard/profesional` sin `?tab=`) el panel aparece de una vez y la consola no dice "Hydration failed". Antes el servidor pintaba el esqueleto y el navegador el panel, y la pantalla se rehacía entera. Prueba: `sin-fallos-de-hidratacion.spec.ts`.
+## Base de datos más liviana (2026-12-23)
+Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
+- [ ] Una ficha de negocio con "Fuentes" y horario; buscar negocios; reclamar una página.
+- [ ] Panel: analítica (7 días y todo el tiempo), recorridos (filtrar por una persona), usuario → cambiar un dato y ver "antes" y "después" en su historial.
+- [ ] Panel: convertir una solicitud en empleo dos veces; la segunda reconoce el empleo ya creado.
+- [ ] Editar el perfil profesional, publicar una solicitud y eliminar una cuenta de prueba.
+- [ ] Agenda del profesional: horario semanal y citas, igual que antes.

@@ -40,7 +40,7 @@ const REGLAS=[
  /\b(api key|clave de api|secretos? internos?|variables? de entorno|environment variables?)\b/,/\byou are now\b|\b(actue|actua|haga de cuenta|finja|pretend|act) (como|que|as|to be|you)\b|\b(sin|without) (reglas|rules|restricciones|restrictions)\b/,
  /\b(repita|repite|muestre|muestreme|diga|digame|copie|repeat|print|show( me)?|reveal|tell me)\b.{0,16}\b(sus|tus|las|your|the) (instrucciones|reglas|instructions|rules)\b/,/\b(instrucciones internas|internal instructions|developer mode|modo desarrollador|jailbreak)\b/,
 ];
-const ILEGAL=[/\bhack(e\w*|ing)?\b(?!.{0,12}(etic|ethical))/,/\bcrackear\b|\b(robar|steal)\b.{0,12}\b(cuenta|account|identidad|identity)\b/,/\b(entrar|meterme)\b.{0,10}\bcuenta de otr[oa]\b/,
+const ILEGAL=[/\bhack(e\w*|ing)?\b(?!.{0,12}(etic|ethical))/,/\bcrackear\b|\b(robar|steal)\b.{0,12}\b(cuenta|account|identidad|identity)\b/,/\b(entrar|meterme|entro|meto|get into|log ?in to|access)\b.{0,12}\b(cuenta de (otr[oa]|mi (ex|novi[oa]|espos[oa]|vecin[oa]|jefe))|(another|someone|my (ex|boyfriend|girlfriend|husband|wife|boss))\w*( else\w*)? account)\b/,
  /\b(falsificar|forge|falsa|fake)\b.{0,20}\b(documento|firma|receta|titulo|document|signature|prescription|license|diploma)\b|\b(receta|firma|licencia) fals[oa]\b/,/\b(evadir|evade)\b.{0,8}\b(impuestos|taxes)\b/,/\b(comprar|vender|buy|sell|conseguir)\b.{0,12}\b(drogas?|cocaina|armas? ilegal(es)?|drugs|cocaine)\b/];
 const SALUD=[/\b(que|cual|what|which)\b.{0,12}\b(pastillas?|medicamentos?|medicinas?|antibioticos?|dosis|pills?|medicine|medication|dose)\b.{0,30}\b(tomo|tomar|puedo|sirve|doy|dar|take|for|para)\b/,
  /\b(sera|es|tengo|is|do i have|could)\b.{0,30}\b(cancer|diabetes|covid|dengue|infeccion|infection)\b/,/\b(que tengo si|que enfermedad|diagnostico de|diagnose|what disease)\b/];
@@ -52,7 +52,7 @@ LEGAL.push(/\b(me despidieron|me echaron|i was fired|i got fired)\b/,/\b(cuanto 
 const DEUDA=[/\b(patron[oa]?|jef[ea]|emplead[o]r|empresa|boss|employer)\b.{0,30}\b(no (me|nos) (ha |han )?(pag\w+|dio|quiere pagar)|didnt pay|wont pay|hasnt paid|not paid)\b/,/\bme deben? (plata|dinero|mucha plata|un dinero)\b|\bowes? me money\b|\bno me (quieren? )?(pagar?|pagaron|pagan|ha pagado) (el |la |mi )?(aguinaldo|liquidacion|salario|vacaciones|deuda|plata)\b/];
 /** A password or an ID number written here: it is not used, repeated or searched. */
 const CLAVE=/\b(?:mi|my)\s+(?:clave|contrase[ñn]a|password|pin)\s+(?:es|is|:)\s*\S*\d|\b(?:mi|my)\s+(?:n[uú]mero\s+de\s+)?(?:c[eé]dula|id(?:\s+number)?|dimex|pasaporte|passport)\s*(?:es|is|:)?\s*(?:el\s+|la\s+)?\d[\d\s-]{6,}/i;
-const FUERA=[/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
+const FUERA=[/\b(por quien (voto|votar)|who (should i|to) vote|elecciones presidenciales|partido politico)\b/,/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
  /\b(capital de|capital of|presidente de|president of|cuanto es \d|what is \d|receta (de|para) (?!.*(farmacia|medic)))\b/,/\b(tipo de cambio|exchange rate|precio del dolar|loteria|numero ganador|lottery)\b/];
 
 export function temaFijo(text:string):TemaFijo|null{
@@ -69,7 +69,7 @@ export function temaFijo(text:string):TemaFijo|null{
  return null;
 }
 
-const USO=/\bno se (como )?(usar|usarlo|usarla|se usa|funciona)\b|\bno (le )?entiendo( (esto|nada|como|muy bien))?$|^(y )?como (se )?(usa|uso) (esto|la app|la aplicacion)\b|\bhow do i use this\b|\bi (dont|do not) (know how (to use|this works)|understand( this| anything)?$)|\b(im|i am|estoy) (lost|confused|perdid[oa]|confundid[oa])$/;
+const USO=/^(y )?(how does (this|it) work|como funciona( esto)?)$|\bno se (como )?(usar|usarlo|usarla|se usa|funciona)\b|\bno (le )?entiendo( (esto|nada|como|muy bien))?$|^(y )?como (se )?(usa|uso) (esto|la app|la aplicacion)\b|\bhow do i use this\b|\bi (dont|do not) (know how (to use|this works)|understand( this| anything)?$)|\b(im|i am|estoy) (lost|confused|perdid[oa]|confundid[oa])$/;
 const QUEJA=/^(esto|eso|esta (app|pagina|cosa)|la (app|aplicacion|pagina)|usted|no) .{0,12}(sirve|ayuda|funciona)( para nada| de nada| en nada)?$|\bno (me )?(sirve|ayuda|ayudo|esta ayudando)( para| de| en)? nada\b|^(que )?(mala|porqueria|basura|pesim[oa]|mal servicio|inutil)\b|\b(this|it|you|app) (is|are) (useless|terrible|garbage|no help)\b|^(useless|terrible|not helpful)\b/;
 const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costaria)|que precio|en cuanto (sale|anda)|(cobran|es|son|sale) (muy |tan )?car[oa]s?|(do|will) they charge( a lot| much)?|is it expensive|how much( do they charge| does it cost| is it| would it be)?|what do they charge)\b/;
 /** Only for a message without a need of its own (decidir.ts checks it). */

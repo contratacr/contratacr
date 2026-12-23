@@ -54,6 +54,8 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       jspdf: { browser: "jspdf/dist/jspdf.es.min.js", default: "./src/lib/pdf/browser-only-stub.ts" },
       "pdfjs-dist": { browser: "pdfjs-dist/build/pdf.mjs", default: "./src/lib/pdf/browser-only-stub.ts" },
+      // Reading the photo of a CV (src/lib/cv/leer-imagen.ts) also happens only in the browser.
+      "tesseract.js": { browser: "tesseract.js/src/index.js", default: "./src/lib/pdf/browser-only-stub.ts" },
     },
   },
   // Volver a una sección ya visitada no debe recargarla: el armazón de cada

@@ -10,6 +10,7 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: búsqueda, perfil y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
+- Tamaño: 28 servicios y 32 trabajos, 15 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 ### Diseño: montos propios de cotizaciones (sin construir)
@@ -59,7 +60,7 @@ Reglas para todas las fuentes:
 - Una petición a la vez, con pausa entre peticiones.
 - Ante cualquier bloqueo o verificación humana, la fuente se detiene y no se rodea.
 - Sin cuentas, sin cookies y con agente propio `ContrataCR-precios`.
-- MTSS y CFIA bloquean por nombre a los rastreadores de IA (ClaudeBot y otros), por eso se usa nuestro agente y un ritmo de persona.
+- MTSS y CFIA excluyen por nombre a los rastreadores de IA (ClaudeBot y otros). Cambiar el nombre del agente no resuelve esa exclusión: un agente de IA no lee esos sitios. Si se necesita su dato, una persona abre el documento y lo anota.
 
 ### 1. Datos propios (la mejor fuente a futuro)
 

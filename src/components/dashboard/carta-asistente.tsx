@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { useRef, useState } from "react";
 import { Camera, Loader2, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -42,11 +43,11 @@ export function AsistenteCarta({ cv, inicial, en, alTerminar, alSalir }: {
   const leerFoto = async (archivo: File) => {
     setErrorFoto(""); setLeyendoFoto(0);
     try {
-      const { textoDelArchivo } = await import("@/lib/cv/leer-archivo-cv");
+      const { textoDelArchivo } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-archivo-cv"));
       const texto = await textoDelArchivo(archivo, en, (p) => setLeyendoFoto(Math.round(p * 100)));
       setAnuncio((a) => (a.trim() ? `${a.trim()}\n\n${texto}` : texto).slice(0, MAX_OFERTA));
       if (!puesto.trim() || !empresa.trim()) {
-        const { puestoProbable, empresaProbable } = await import("@/lib/cv/leer-imagen");
+        const { puestoProbable, empresaProbable } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/cv/leer-imagen"));
         if (!puesto.trim()) setPuesto(puestoProbable(texto));
         if (!empresa.trim()) setEmpresa(empresaProbable(texto));
       }

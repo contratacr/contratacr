@@ -60,8 +60,13 @@ on:
         required: false
         type: boolean
         default: false
+      old_slots_archive:
+        description: "TEST o PRODUCCIÓN: archiva y borra SOLO los espacios de agenda (availability_slots) de hace más de 7 días, que ninguna pantalla lee, con scripts/ci/old-slots-archive.sh. Mismos pasos que bookkeeping_archive y nunca en la misma corrida. Con dry_run solo cuenta."
+        required: false
+        type: boolean
+        default: false
       confirm_production:
-        description: "Solo con bookkeeping_archive en production (desde main): escribir exactamente ARCHIVAR-BITACORA-PROD."
+        description: "Solo en production (desde main): con bookkeeping_archive escribir exactamente ARCHIVAR-BITACORA-PROD; con old_slots_archive, ARCHIVAR-HORARIOS-PROD."
         required: false
         type: string
         default: ""
@@ -77,7 +82,7 @@ jobs:
   deploy:
     name: Migrate ${{ inputs.target }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.directory_trim && 60 || inputs.bookkeeping_archive && 60 || inputs.seed_directory && 60 || inputs.pro_demo && 75 || 15 }}
+    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.directory_trim && 60 || (inputs.bookkeeping_archive || inputs.old_slots_archive) && 60 || inputs.seed_directory && 60 || inputs.pro_demo && 75 || 15 }}
     environment: ${{ inputs.target }}
     permissions:
       contents: read
@@ -85,6 +90,7 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SEED_PACKAGE_KEY: ${{ secrets.SEED_PACKAGE_KEY }}
       TARGET_ENV: ${{ inputs.target }}
+      ARCHIVE_SCRIPT: scripts/ci/${{ inputs.old_slots_archive && 'old-slots-archive.sh' || 'bookkeeping-archive.sh' }}
       TEST_SUPABASE_PROJECT_REF: oqheayqqprpciqdvdaqo
       PRODUCTION_SUPABASE_PROJECT_REF: kskueodxaksxvjrysouw
     steps:
@@ -117,19 +123,24 @@ jobs:
             echo "::error::directory_trim only runs against test."
             exit 1
           fi
-          # Bookkeeping archive (2026-12-21): test or production, alone (no seed, data, trim or demo in the same run);
-          # production only from main and with the exact confirmation text.
-          if [ "${{ inputs.bookkeeping_archive }}" = "true" ]; then
+          # Archives (2026-12-21 bookkeeping, 2026-12-23 old slots): test or production, alone (no seed, data, trim, demo or the
+          # other archive in the same run); production only from main and with the exact confirmation text of that archive.
+          if [ "${{ inputs.bookkeeping_archive }}" = "true" ] || [ "${{ inputs.old_slots_archive }}" = "true" ]; then
+            if [ "${{ inputs.bookkeeping_archive }}" = "true" ] && [ "${{ inputs.old_slots_archive }}" = "true" ]; then
+              echo "::error::bookkeeping_archive and old_slots_archive run one at a time."
+              exit 1
+            fi
             if [ "${{ inputs.seed_directory }}" = "true" ] || [ "${{ inputs.directory_data }}" = "true" ] || [ "${{ inputs.directory_trim }}" = "true" ] || [ "${{ inputs.pro_demo }}" = "true" ]; then
-              echo "::error::bookkeeping_archive runs alone: turn off seed_directory, directory_data, directory_trim and pro_demo."
+              echo "::error::An archive runs alone: turn off seed_directory, directory_data, directory_trim and pro_demo."
               exit 1
             fi
             if [ "$TARGET_ENV" = "production" ]; then
-              if [ "${{ github.ref }}" != "refs/heads/main" ]; then echo "::error::bookkeeping_archive on production runs only from main."; exit 1; fi
-              if [ "$CONFIRM_PRODUCTION" != "ARCHIVAR-BITACORA-PROD" ]; then echo "::error::bookkeeping_archive on production needs confirm_production=ARCHIVAR-BITACORA-PROD."; exit 1; fi
+              word="${{ inputs.old_slots_archive && 'ARCHIVAR-HORARIOS-PROD' || 'ARCHIVAR-BITACORA-PROD' }}"
+              if [ "${{ github.ref }}" != "refs/heads/main" ]; then echo "::error::An archive on production runs only from main."; exit 1; fi
+              if [ "$CONFIRM_PRODUCTION" != "$word" ]; then echo "::error::This archive on production needs confirm_production=$word."; exit 1; fi
             fi
           elif [ -n "$CONFIRM_PRODUCTION" ]; then
-            echo "::error::confirm_production is only for bookkeeping_archive."
+            echo "::error::confirm_production is only for bookkeeping_archive and old_slots_archive."
             exit 1
           fi
           # Target mode (a real account) is TEST ONLY; production needs Isaac's explicit OK and a code change.
@@ -188,13 +199,13 @@ jobs:
 
       # A bookkeeping_archive run never applies migrations (it touches only the bookkeeping tables).
       - name: Apply migrations (bootstrap)
-        if: ${{ inputs.dry_run == false && inputs.bootstrap == true && inputs.bookkeeping_archive != true }}
+        if: ${{ inputs.dry_run == false && inputs.bootstrap == true && inputs.bookkeeping_archive != true && inputs.old_slots_archive != true }}
         run: |
           set -euo pipefail
           npx supabase@2.109.0 db push --db-url "$SUPABASE_DB_URL" --include-all --yes
 
       - name: Apply migrations
-        if: ${{ inputs.dry_run == false && inputs.bootstrap == false && inputs.bookkeeping_archive != true }}
+        if: ${{ inputs.dry_run == false && inputs.bootstrap == false && inputs.bookkeeping_archive != true && inputs.old_slots_archive != true }}
         run: |
           set -euo pipefail
           pending="$(npx supabase@2.109.0 db push --db-url "$SUPABASE_DB_URL" --include-all --dry-run)"
@@ -507,9 +518,10 @@ jobs:
       # dir_import_rows / dir_import_extra_rows (all), dir_place_actions / dir_place_history rows of the system importer actor and of the initial seed (ids derived from its batches),
       # dir_field_provenance of places that no longer exist. Order: guard → (dry_run: read-only counts, stop) → export +
       # verify (lines = rows, one snapshot) → artifact → R2 via the env's own Worker → apply (locked recount of rows and keys
-      # = export, else nothing is deleted) → VACUUM FULL → sizes. bookkeeping-archive.sh checks env, URL and confirmation again.
+      # = export, else nothing is deleted) → VACUUM FULL → sizes. The script checks env, URL and confirmation again.
+      # The same steps serve old_slots_archive (past availability_slots only) with scripts/ci/old-slots-archive.sh.
       - name: Bookkeeping archive guard
-        if: ${{ inputs.bookkeeping_archive == true }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) }}
         env:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -517,7 +529,7 @@ jobs:
           set -euo pipefail
           if [ "$TARGET_ENV" = "production" ]; then
             [ "${{ github.ref }}" = "refs/heads/main" ] || { echo "::error::production only from main."; exit 1; }
-            [ "$CONFIRM_PRODUCTION" = "ARCHIVAR-BITACORA-PROD" ] || { echo "::error::confirm_production missing."; exit 1; }
+            [ "$CONFIRM_PRODUCTION" = "${{ inputs.old_slots_archive && 'ARCHIVAR-HORARIOS-PROD' || 'ARCHIVAR-BITACORA-PROD' }}" ] || { echo "::error::confirm_production missing."; exit 1; }
             ref="$PRODUCTION_SUPABASE_PROJECT_REF"
           else
             [ "${{ github.ref }}" = "refs/heads/test" ] || { echo "::error::test only from the test branch."; exit 1; }
@@ -530,27 +542,27 @@ jobs:
           sudo apt-get install -y -qq postgresql-client >/dev/null
 
       - name: Bookkeeping count (dry run, read only)
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == true }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == true }}
         env:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
         run: |
           set -euo pipefail
-          bash scripts/ci/bookkeeping-archive.sh count "$RUNNER_TEMP/bk-archive" | tee "$RUNNER_TEMP/bk-count.txt"
+          bash "$ARCHIVE_SCRIPT" count "$RUNNER_TEMP/bk-archive" | tee "$RUNNER_TEMP/bk-count.txt"
           { echo '```'; cat "$RUNNER_TEMP/bk-count.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Bookkeeping export
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == false }}
         env:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
         run: |
           set -euo pipefail
-          bash scripts/ci/bookkeeping-archive.sh export "$RUNNER_TEMP/bk-archive"
+          bash "$ARCHIVE_SCRIPT" export "$RUNNER_TEMP/bk-archive"
           { echo '```'; cat "$RUNNER_TEMP/bk-archive/sizes-before.txt"; echo; cat "$RUNNER_TEMP/bk-archive/manifest.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # The repository is public, so anyone signed in to GitHub can download its artifacts: this copy goes up encrypted
       # (same key and format as the seed package). The readable copy is the private one in R2.
       - name: Encrypt bookkeeping export for the artifact
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == false }}
         run: |
           set -euo pipefail
           if [ -z "$SEED_PACKAGE_KEY" ]; then echo "::error::Missing SEED_PACKAGE_KEY in the $TARGET_ENV GitHub Environment."; exit 1; fi
@@ -561,17 +573,17 @@ jobs:
           cmp "$RUNNER_TEMP/bk.tar.gz" "$RUNNER_TEMP/bk-check.tar.gz"
 
       - name: Upload bookkeeping export (artifact)
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == false }}
         uses: actions/upload-artifact@v4
         with:
-          name: dir-archive-${{ inputs.target == 'production' && 'prod' || 'test' }}-bookkeeping-${{ github.run_id }}
+          name: dir-archive-${{ inputs.target == 'production' && 'prod' || 'test' }}-${{ inputs.old_slots_archive && 'old-slots' || 'bookkeeping' }}-${{ github.run_id }}
           path: ${{ runner.temp }}/bk-artifact
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
 
       - name: Copy bookkeeping export to R2 (dir-archive/, through the env's Worker)
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == false }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -586,10 +598,10 @@ jobs:
           fi
 
       - name: Bookkeeping delete + VACUUM FULL
-        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        if: ${{ (inputs.bookkeeping_archive == true || inputs.old_slots_archive == true) && inputs.dry_run == false }}
         env:
           CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
         run: |
           set -euo pipefail
-          bash scripts/ci/bookkeeping-archive.sh apply "$RUNNER_TEMP/bk-archive" | tee "$RUNNER_TEMP/bk-apply.txt"
+          bash "$ARCHIVE_SCRIPT" apply "$RUNNER_TEMP/bk-archive" | tee "$RUNNER_TEMP/bk-apply.txt"
           { echo '```'; sed -n '/== Locked check/,$p' "$RUNNER_TEMP/bk-apply.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ import { ASISTENTE_CERRADO, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
 import { cn } from "@/lib/utils";
 
 type Ventana = ComponentType<{ abrirAlMontar?: boolean }>;
-const cargarVentana = () => import("@/components/landing/ai-concierge").then((m) => m.AiConcierge as Ventana);
+const cargarVentana = () => (typeof window === "undefined" ? soloNavegador() : import("@/components/landing/ai-concierge")).then((m) => m.AiConcierge as Ventana);
 
 /**
  * El asistente de toda la app, montado una vez en el armazón.
