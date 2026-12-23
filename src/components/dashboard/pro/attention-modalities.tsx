@@ -7,6 +7,8 @@ import { FilaInterruptor } from '@/components/ui/fila-interruptor';
 import { SelectMenu } from '@/components/ui/select-menu';
 import { PROVINCES, getCantonsByProvince, getCantonById, getProvinceById } from '@/lib/data/cr-geography';
 import { isFixedWorkplace, coversArea, coverageKey } from '@/lib/public-workplaces';
+import { BASE_PLACE_ID, activePlace, needsBaseField } from '@/lib/professionals/zonas-de-atencion';
+export { needsBaseField };
 
 type Props = {
   value: Workplace[]; onChange: (value: Workplace[]) => void; english: boolean; video: boolean; onVideoChange: (value: boolean) => void; canVideo: boolean; onLocalDraftPendingChange?: (pending: boolean) => void;
@@ -20,14 +22,6 @@ type Props = {
   onHomeChange?: (enabled: boolean) => void;
 };
 const coverage = (place: Workplace) => coversArea(place);
-/** La base que escribe el campo «¿Desde dónde trabaja?»: un cantón, sin lista de zonas. */
-export const BASE_PLACE_ID = 'wp_base_canton';
-const activePlace = (place: Workplace) => place.level !== 'country' && (place.homeService !== false || (isFixedWorkplace(place) && place.receivesClients !== false));
-/** Con «Todo Costa Rica» encendido hace falta una base aparte; las zonas, el local o el perfil ya pueden darla. */
-export function needsBaseField(places: Workplace[]): boolean {
-  const country = places.some(place => place.level === 'country' && place.homeService !== false);
-  return country && !places.some(place => activePlace(place) && !!place.provinciaId && !!place.cantonId && place.id !== BASE_PLACE_ID);
-}
 /** Lleva la vista y el foco al campo de la base (para el error de «Continuar»/«Guardar»). */
 export function focusBaseField() {
   setTimeout(() => {

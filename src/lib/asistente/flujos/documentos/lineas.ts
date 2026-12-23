@@ -117,6 +117,15 @@ export const cantidadDicha = (texto: string): number | null => {
 };
 
 export type Extras = { telefono: string; correo: string; dias: number; notas: string };
+/** What the message says as a note or a condition («con garantía de 3 meses», «nota: el cliente pone los materiales»), and the rest. */
+const NOTA_MARCADA = /(?:^|[,;.\n]|\s(?:y|and))\s*(?:con\s+|with\s+)?(?:una?\s+|a\s+)?(?:nota|note)\b\s*(?:que\s+diga|de\s+que|that\s+says)?\s*:?\s*(\S.{3,})$/iu;
+const CONDICION = /(?:^|[,;.\n]|\s(?:y|and)(?=\s)|(?=\s(?:con|with)\s))\s*(?:(?:con|with)\s+)?((?:una?\s+|a\s+)?(?:garant[ií]a|warranty|adelanto|forma\s+de\s+pago|plazo\s+de|se\s+paga|pago\s+(?:contra|al|por|de|del)|payment)(?![\p{L}])[^,;.\n]*|(?:an?\s+)?\d{1,2}[\s-](?:meses|mes|a[ñn]os?|d[ií]as|months?|years?|days)\s+(?:de\s+|of\s+)?(?:garant[ií]a|warranty)(?![\p{L}]))/giu;
+export function notaDicha(texto: string): { nota: string; resto: string } {
+  const notas: string[] = [];
+  let resto = texto.replace(NOTA_MARCADA, (_t, n: string) => { notas.push(n); return ""; });
+  resto = resto.replace(CONDICION, (_t, n: string) => { notas.unshift(n); return " "; });
+  return { nota: notas.map((n) => `${mayuscula(sinPunto(n.trim()))}.`).join("\n").slice(0, 1000), resto: resto.trim() };
+}
 export const SIN_EXTRAS: Extras = { telefono: "", correo: "", dias: 15, notas: "" };
 const DIAS_SOLO = /^\D{0,14}(\d{1,2})\s*(?:d[ií]as|days)\W*$/i;
 /** Contacto, vigencia y nota de un mensaje, encima de lo que ya había. */

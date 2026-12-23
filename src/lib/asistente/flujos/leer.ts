@@ -108,7 +108,7 @@ const NO_ENTENDI:Partial<Record<Campo['tipo'],Texto2>>={
  telefono:{es:'Escriba un número de 8 dígitos.',en:'Type an 8-digit number.'},
  correo:{es:'Ese correo no parece completo.',en:'That email does not look complete.'},
 };
-export const noEntendi=(c:Campo)=>NO_ENTENDI[c.tipo]??{es:'No entendí la respuesta.',en:'I did not understand the answer.'};
+export const noEntendi=(c:Campo)=>c.noEntendi??NO_ENTENDI[c.tipo]??{es:'No entendí la respuesta.',en:'I did not understand the answer.'};
 
 /** The reader accepts it back as it is: what arrives from the browser or the model has the right shape. */
 export function formaValida(c:Campo,v:Valor,ctx:ToolContext,opciones:readonly Opcion[]):boolean{

@@ -137,7 +137,7 @@ export async function POST(req:Request){
  if(!DIR_ENABLED&&platform!=='native')return falla(404,'No disponible');
  const pagina:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
- const previo=limpiarHistorial(raw.history).filter(item=>item.role==='user').at(-1)?.content??null;
+ const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
  const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(String(raw.text??'').slice(0,1200),pagina,previo);
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
@@ -183,7 +183,7 @@ export async function POST(req:Request){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
    const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
-   const empiezaOtro=nuevo&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
+   const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
    const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
    if(t.via==='flujo')return Response.json({replies:[t.result],group:'crear'},{headers});
@@ -205,11 +205,11 @@ export async function POST(req:Request){
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,slug:apertura.slug,path:apertura.path}):null;
+  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   if(decision?.via==='flujo'&&!otra){
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   const result=await iniciar(flujo,(decision.texto??String(raw.text??'').trim()).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    return Response.json({replies:[result],group:'crear'},{headers});
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});

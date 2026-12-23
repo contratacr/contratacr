@@ -61,6 +61,14 @@ export type Campo={
  /** The same rule as the form. Runs when answered and again before saving. Returns what is wrong, or null. */
  validar?:(valor:Valor,datos:Datos,ctx:ToolContext)=>Texto2|null;
  mostrar?:(valor:Valor,ctx:ToolContext,datos:Datos)=>string;
+ /** What to say when the answer was not understood. Default: the one of the type. */
+ noEntendi?:Texto2;
+ /** The answer may carry others («45 mil, mañana»): the rest of the message is read too, however short. */
+ conOtros?:boolean;
+ /** false = never filled by the model from the first message: a note or a message to a client is only what the person says for it. */
+ delModelo?:boolean;
+ /** The answer talks about something else that the flow also needs: where it goes, and if this question is then done. */
+ desvio?:(texto:string,ctx:ToolContext,datos:Datos)=>{datos:Datos;omitir?:boolean}|null;
  max?:number;min?:number;
  /** zona: the smallest detail needed. Default 'provincia'. */
  precision?:'provincia'|'canton';
@@ -115,6 +123,8 @@ export type Flujo={
  trabajando?:Texto2;
  /** Phrases that start it (folded: no accents, lower case, single spaces). */
  empieza:RegExp;
+ /** false = its phrases («cambiar el precio») are also a correction inside another flow: it only starts outside one. */
+ interrumpe?:boolean;
  /** The screen of abrir_herramienta.ts this flow replaces («cv», «cotizacion»): what opened it now starts the flow. */
  pantalla?:string;
  parameters?:ToolParameters;
