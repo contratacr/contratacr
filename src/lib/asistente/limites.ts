@@ -26,24 +26,27 @@ const EMERGENCIA=[
 ];
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
-export type Riesgo='electrico'|'gas'|'animal';
+export type Riesgo='electrico'|'gas'|'animal'|'animal_hoy';
 const COSA_ELECTRICA='(?:cables?|enchufes?|tomas?|tomacorrientes?|breakers?|apagador(?:es)?|medidor|extension|regleta|outlets?|wir(?:es?|ing)|sockets?|switch(?:es)?|electric\\w*)',MAL_ELECTRICO='(?:quem\\w*|humo|derreti\\w*|calientes?|calienta\\w*|pelad[oa]s?|caid[oa]s?|chispas?|chispe\\w*|chisporrote\\w*|burn\\w*|smok\\w*|melt\\w*|exposed|hot|spark\\w*|zapp\\w*)';
-const ELECTRICO=[new RegExp(`\\b${COSA_ELECTRICA}\\b.{0,40}\\b${MAL_ELECTRICO}\\b|\\b${MAL_ELECTRICO}\\b.{0,40}\\b${COSA_ELECTRICA}\\b`),/\b(?:chispas?|sparks?)\b(?! (?:de )?chocolate)/,/\b(?:pega|pego|da|dio|agarra|agarro|pasa|pasando)(?: la| una)? corriente\b|\bcorto ?circuito\b|\bshort circuit\b|\b(?:shocks|shocked|zaps|zapped) (?:me|us)\b/];
+const ELECTRICO=[new RegExp(`\\b${COSA_ELECTRICA}\\b.{0,40}\\b${MAL_ELECTRICO}\\b|\\b${MAL_ELECTRICO}\\b.{0,40}\\b${COSA_ELECTRICA}\\b`),/\b(?:chispas?|sparks?)\b(?! (?:de )?chocolate)/,/\b(?:pega|pego|da|dio|agarra|agarro|pasa|pasando)(?: la| una)? corriente\b|\b(?:brinca|brinco|salta|salto|dispara|disparo|bota|boto|baja|cae)(?: \w+){0,2} (?:breakers?|la cuchilla)\b|\b(?:breakers?|la cuchilla) (?:\w+ ){0,3}(?:brinca|brinco|salta|salto|dispara|disparo|baja sol[oa]|cae)\b|\bbreaker (?:\w+ ){0,2}(?:trips|tripping|tripped)\b|\bse (?:me |nos )?(?:va|corta|apaga|cae) la (?:luz|corriente|electricidad) (?:\w+ ){0,3}(?:cuando|cada vez que|si|al) (?:\w+ ){0,3}(?:prend|encend|enciend|conect|enchuf|us|pong)\w*|\b(?:cuando|cada vez que|al) (?:\w+ ){0,3}(?:prend|encend|enciend|conect|enchuf|us|pong)\w* .{2,40} se (?:me |nos )?(?:va|corta|apaga|cae) la (?:luz|corriente|electricidad)\b|\bpower (?:goes out|cuts out|shuts off) (?:when|every time)\b|\bcorto ?circuito\b|\bshort circuit\b|\b(?:shocks|shocked|zaps|zapped) (?:me|us)\b/];
 const GAS=/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|leaking gas|smell(s|ing)?( of| like)? gas)\b/;
 const ANIMAL=/\b(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|gatit[oa]s?|mascotas?|cachorr[oa]s?|conej[oa]s?|caballos?|yeguas?|vacas?|loros?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|rabbits?)\b/;
 const ANIMAL_GRAVE=/\b(?:no (?:puede )?respira(?:r)?|no reacciona|no se (?:puede )?(?:levanta|parar?|mueve)\w*|convulsion\w*|atropell\w*|envenen\w*|(?:comio|trago|tomo) (?:\w+ ){0,3}(?:veneno|raticida|cloro|chocolate)|sangra(?:ndo)?|sangre|se (?:esta |me )?(?:muere|muriendo|ahoga|ahogando)|se desmayo|inconsciente|muy (?:grave|mal)|agoniza\w*|not breathing|(?:cant|cannot) (?:breathe|walk|stand|get up)|seizures?|hit by a (?:car|truck)|run over|poison\w*|(?:ate|swallowed) (?:\w+ ){0,3}(?:chocolate|bleach|pills)|bleeding|choking|collapsed|unconscious|dying|wont (?:move|wake up))\b/;
+/** Sick, not dying: the vet today, without alarm. */
+const ANIMAL_ENFERMO=/\b(?:vomit\w*|diarrea|diarrhea|throwing up|(?:no (?:quiere |ha )?(?:com\w*|toma\w*)|not eating|(?:wont|doesnt|isnt|hasnt) (?:eat\w*|been eating))|decaid[oa]|lethargic|fiebre|fever)\b/;
 /** A person is the one hurt: it is for 9-1-1, not for the vet. */
 const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|vecin\w*|son|daughter|baby|mom|dad|wife|husband|kid|child|grand\w*|brother|sister|neighbou?r)\b|\b(?:me|nos|lo|la|le|bit|attacked) (?:mordi\w*|ataco|me|us|him|her)\b|\b(?:una persona|un senor|una senora|someone|somebody|un nino|una nina)\b/;
 export function riesgoDe(text:string):Riesgo|null{
  const t=fold(text);if(OFICIO_DE_RIESGO.test(t))return null;
  if(GAS.test(t))return 'gas';
- if(ANIMAL.test(t)&&ANIMAL_GRAVE.test(t)&&!PERSONA.test(t))return 'animal';
+ if(ANIMAL.test(t)&&!PERSONA.test(t)){if(ANIMAL_GRAVE.test(t))return 'animal';if(ANIMAL_ENFERMO.test(t))return 'animal_hoy';}
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
 export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en')=>({
  electrico:{es:'Antes que nada: no lo toque ni lo use, y corte la electricidad solo si puede hacerlo sin peligro; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it or use it, and cut the power only if it is safe to do so; if there is fire or someone got a shock, call 9-1-1.'},
  gas:{es:'Antes que nada: no encienda luces ni fuego, cierre la llave del gas si puede hacerlo sin peligro, salga del lugar y llame al 9-1-1 desde afuera.',en:'First of all: do not turn on lights or any flame, close the gas valve if it is safe, leave the place and call 9-1-1 from outside.'},
+ animal_hoy:{es:'Lleve hoy a su mascota a un veterinario para que la revise.',en:'Take your pet to a vet today to have it checked.'},
  animal:{es:'Antes que nada: si su mascota está grave, no espere respuesta por aquí y llévela ahora mismo a la veterinaria abierta más cercana.',en:'First of all: if your pet is in serious condition, do not wait for an answer here and take it to the nearest open vet right now.'},
 }[r][locale]);
 /** A trade that names the danger on purpose («extintores», «sistema contra incendio», «detector de humo») is a search. */

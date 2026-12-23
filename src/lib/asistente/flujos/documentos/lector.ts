@@ -1,6 +1,6 @@
 import type { Campo, Datos, Fila, Lectura, Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { sinRespaldo, soloNegado } from "./afirmaciones";
+import { sinRespaldo, soloDeseado, soloNegado } from "./afirmaciones";
 import { CORREO, dicho, lista, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { periodoEn } from "./historia";
 import { numerosDichos } from "./numeros";
@@ -102,7 +102,7 @@ function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string
       if (!y) mal ||= `"${s}" no lo dijo la persona.`;
       return y || previo[k] || "";
     };
-    const f: Fila = { puesto: toma("puesto", 160, 0.5), lugar: toma("lugar", 160, 0.7), fechas: toma("fechas", 60, 0), funciones: toma("funciones", 900, 0.6, (s) => mayuscula(ultima ? conRespaldo(s, fuente) : s)) };
+    const f: Fila = { puesto: !previo.puesto && soloDeseado(cadena(x.puesto, 160), texto) ? "" : toma("puesto", 160, 0.5), lugar: toma("lugar", 160, 0.7), fechas: toma("fechas", 60, 0), funciones: toma("funciones", 900, 0.6, (s) => mayuscula(ultima ? conRespaldo(s, fuente) : s)) };
     if (!ultima && f.funciones && f.funciones !== previo.funciones) { const n = sinRespaldo(f.funciones, fuente); if (n.length) mal ||= `en "funciones", "${n[0]}" no lo dijo la persona: use sus palabras.`; }
     if (f.funciones && plano(f.funciones) === plano(f.puesto)) f.funciones = previo.funciones ?? "";
     const llena = Object.fromEntries(Object.entries(f).filter(([, y]) => y)) as Fila;
@@ -139,7 +139,19 @@ const noTiene = (r: Leido, claves: readonly string[], texto: string) => (NIEGA.t
 type Donde = { datos: Datos; pregunta: string; clave?: string };
 const OTRO_DOCUMENTO = /\b(?:carta|cover letter)\b/;
 
-export async function leerCv(texto: string, { datos, pregunta }: Donde, ctx: ToolContext): Promise<Lectura | null> {
+/** The position, once said, changes when they speak of it, not because another answer sounds like one. */
+const CAMBIA_PUESTO = /\b(?:puesto|mejor|cambi\w*|corrij\w*|en realidad|busco|buscando|quiero|quisiera|gustaria|aplic\w*|postul\w*|trabajar de|position|instead|actually|change|looking|want|would like|apply\w*|job as|work as)\b/;
+export const IDIOMA_DICHO = /\b(?:espanol|castellano|ingles|frances|portugues|italiano|aleman|mandarin|chino|japones|coreano|ruso|arabe|hebreo|lesco|senas|bribri|cabecar|creole|criollo|mekatelyu|patois|english|spanish|french|portuguese|german|italian|chinese|japanese|korean|russian|arabic|hebrew|dutch|holandes|sign language)\b/;
+/** «Un poco de ingles» is «Inglés (un poco)»: the language, and the level as they said it. Anything else is not a language. */
+export function idiomaConNivel(x: string): string[] {
+  const m = IDIOMA_DICHO.exec(plano(x)); if (!m) return [];
+  const nombre = mayuscula(({ espanol: "español", ingles: "inglés", frances: "francés", portugues: "portugués", aleman: "alemán", mandarin: "mandarín", japones: "japonés", arabe: "árabe", cabecar: "cabécar", holandes: "holandés", senas: "lengua de señas" } as Record<string, string>)[m[0]] ?? m[0]);
+  const nivel = /^\s*(?:(?:hablo|s[eé]|entiendo|tengo|i speak|i know)\s+)?((?:muy |un |una )?(?:poc[oa]|poquit[oa]|algo|pizca|nivel \p{L}+)|(?:just )?(?:a )?(?:little|bit|some))(?:\s+(?:de|del|of))?\s+\p{L}+\s*$/iu.exec(x)?.[1];
+  return [nivel ? `${nombre} (${nivel.toLowerCase()})` : mayuscula(una(sinPunto(x.replace(/^\s*(?:hablo|s[eé]|i speak|i know)\s+/i, "")), 80)).replace(/^\p{L}+/u, (w) => (plano(w) === m[0] ? nombre : w))];
+}
+/** «Soy puntual» is «Puntual» in a list of skills. */
+export const cualidad = (x: string): string => mayuscula(x.replace(/^\s*(?:(?:yo\s+)?soy|i am|i['’]m)\s+(?:(?:una\s+persona|bien|a)\s+)?/i, ""));
+export async function leerCv(texto: string, { datos, pregunta, clave }: Donde, ctx: ToolContext): Promise<Lectura | null> {
   const filas = (Array.isArray(datos.trabajos) ? datos.trabajos : []) as Fila[], estudios = ((Array.isArray(datos.estudios) ? datos.estudios : []) as Fila[]).map((x) => x.estudio ?? "").filter((x) => x && x !== "-");
   const anotado = { puesto: txt(datos.puesto), nombre: txt(datos.nombre), ubicacion: txt(datos.ubicacion), trabajos: filas, estudios, habilidades: lista(datos.habilidades), idiomas: lista(datos.idiomas) };
   if (OTRO_DOCUMENTO.test(plano(texto)) && texto.trim().split(/\s+/).length <= 8) return { datos, aviso: dicho('Primero terminemos el currículum. Después escriba "Hacer mi carta de presentación" y la hacemos con estos mismos datos.', 'Let\'s finish the resume first. Then type "Write my cover letter" and we will use these same details.') };
@@ -148,15 +160,15 @@ export async function leerCv(texto: string, { datos, pregunta }: Donde, ctx: Too
   return conReintento<Lectura>(ctx, SISTEMA_CV, user, texto.length > 300 || filas.length > 2 ? 1400 : 900, (r, ultima) => {
     if (r.tipo === "otra_cosa") return { datos, otra: true };
     const nuevo: Datos = { ...datos }, omitidos = noTiene(r, ["puesto", "trabajos", "estudios", "habilidades", "idiomas"], texto);
-    const p = sinPunto(cadena(r.puesto, 120)); if (p && p !== "-") { if (enSusPalabras(p, fuente, 0.5)) nuevo.puesto = mayuscula(p); else if (!ultima) return `el puesto "${p}" no lo dijo la persona.`; }
+    const p = sinPunto(cadena(r.puesto, 120)); if (p && p !== "-" && (!nuevo.puesto || clave === "puesto" || CAMBIA_PUESTO.test(plano(texto)))) { if (enSusPalabras(p, fuente, 0.5)) nuevo.puesto = mayuscula(p); else if (!ultima) return `el puesto "${p}" no lo dijo la persona.`; }
     sueltos(r, nuevo, texto);
     const t = trabajosLeidos(r.trabajos, filas, texto, fuente, ultima, ctx.locale === "en"); if (typeof t === "string") return t;
     if (t.length) nuevo.trabajos = t; else if (quita) delete nuevo.trabajos;
     for (const [k, antes, max, parte] of [["estudios", estudios, 12, 0.6], ["habilidades", lista(datos.habilidades), 10, 0.6], ["idiomas", lista(datos.idiomas), 6, 0.5]] as const) {
       if (!Array.isArray(r[k])) continue;
-      const dichas = cadenas(r[k], k === "estudios" ? 300 : 80).filter((x) => x !== "-"), suyas = dichas.filter((x) => (antes as string[]).includes(x) || enSusPalabras(x.replace(/\bsin terminar\b|\bincomplet[oa]\b|\bunfinished\b|^(?:manejo|uso) de /gi, " "), fuente, parte) && (k === "estudios" || !soloNegado(x, texto) && !sinRespaldo(x.replace(/^(?:manejo|uso) de /i, ""), fuente).length));
+      const dichas = cadenas(r[k], k === "estudios" ? 300 : 80).filter((x) => x !== "-" && (k !== "idiomas" || IDIOMA_DICHO.test(plano(x)))), suyas = dichas.filter((x) => (antes as string[]).includes(x) || enSusPalabras(x.replace(/\bsin terminar\b|\bincomplet[oa]\b|\bunfinished\b|^(?:manejo|uso) de /gi, " "), fuente, parte) && (k === "estudios" || !soloNegado(x, texto) && !sinRespaldo(x.replace(/^(?:manejo|uso) de /i, ""), fuente).length));
       if (suyas.length < dichas.length && !ultima) return `"${dichas.find((x) => !suyas.includes(x))}" no lo dijo así la persona.`;
-      let v = [...new Set(suyas.map(mayuscula))].slice(0, max);
+      let v = [...new Set(k === "idiomas" ? suyas.flatMap(idiomaConNivel) : k === "habilidades" ? suyas.map(cualidad) : suyas.map(mayuscula))].slice(0, max);
       if (v.length < antes.length && !quita) { if (!ultima) return `faltan cosas de "${k}" que ya estaban anotadas.`; v = [...new Set([...antes, ...v])].slice(0, max); }
       // The same list written another way is the same list.
       if (v.length === antes.length && v.every((x, i) => plano(x).replace(/[^a-z0-9]+/g, "") === plano(antes[i]).replace(/[^a-z0-9]+/g, ""))) continue;
@@ -206,6 +218,8 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
       const d = sinPunto(cadena(r.destinatario, 120)); if (d && enSusPalabras(d, fuente, 1)) nuevo.destinatario = mayuscula(d);
       if (Array.isArray(r.hechos)) {
         const v = [...new Set(cadenas(r.hechos, 400).filter((x) => antes.some((y) => plano(sinPunto(y)) === plano(x)) || enSusPalabras(x, fuente, 0.6) && !soloNegado(x, texto) && !sinRespaldo(x, fuente).length).map((x) => `${mayuscula(x)}.`))];
+        // Rather their own words than losing what they told.
+        if (ultima) for (const x of cadenas(r.hechos, 400)) if (!v.includes(`${mayuscula(x)}.`) && !soloNegado(x, texto)) for (const p of texto.split(/[.;\n]+|,\s+/)) { const y = `${mayuscula(sinPunto(p.trim().replace(/^(?:y|and|tambi[eé]n|also|ah|que)\s+/i, "")))}.`; if (p.trim().split(/\s+/).length >= 3 && raices(x).some((w) => raices(p).includes(w)) && !QUITA.test(plano(p)) && !v.includes(y)) v.push(y); }
         const deMas = ultima ? null : cadenas(r.hechos, 400).find((x) => !v.includes(`${mayuscula(x)}.`) && sinRespaldo(x, fuente).length); if (deMas) return `en "hechos", "${sinRespaldo(deMas, fuente)[0]}" no lo dijo la persona: use sus palabras.`;
         const quedan = v.length < antes.length && !quita ? [...new Set([...antes, ...v])] : v;
         const perdido = tiempoPerdido(texto, quedan.join(" ")); if (perdido && !ultima) return `"${perdido}" no quedó en "hechos".`;
@@ -215,6 +229,8 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
     }
     // What was asked, answered with nothing usable: said once more what is missing, not taken as done.
     if (clave === "puesto" && !nuevo.puesto && r.tipo === "dato" && !ultima && JSON.stringify(nuevo) === JSON.stringify(datos)) return 'el mensaje contesta para qué puesto es y "puesto" quedó vacío.';
+    // The extra question is answered by whatever it added.
+    if (clave === "motivo") omitidos.push("motivo");
     const cambia = JSON.stringify(nuevo) !== JSON.stringify(datos); if (cambia && !esAnuncio) nuevo.dichos = recordar(dichos, `"${una(texto, 300)}"`);
     return { datos: nuevo, omitidos: omitidos.filter((k) => nuevo[k] === undefined), noSabe: r.tipo === "no_sabe", listo: r.tipo === "listo" && !cambia, ...(datos.ajuste !== nuevo.ajuste && !datos.carta ? { aviso: ANOTADA } : {}) };
   });

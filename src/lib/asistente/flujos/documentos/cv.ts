@@ -6,8 +6,8 @@ import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDo
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
-import { resumenDicho } from "./afirmaciones";
-import { campoDichos, leerCv } from "./lector";
+import { sostener, valeEnResumen } from "./afirmaciones";
+import { campoDichos, cualidad, idiomaConNivel, leerCv } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -71,6 +71,9 @@ export function datosPropios(t0: string, d: Datos, clave: string): Datos | null 
   if (n) return clave === "nombre" ? null : { ...d, nombre: n };
   const vive = /^\s*(?:yo\s+)?(?:vivo|soy|resido|i live|i'm from|i am from)\s+(?:en|de|in)?\s*(\p{L}[\p{L}\s,.]{2,60})$/iu.exec(t0)?.[1];
   if (vive && /^\s*(?:yo\s+)?(?:vivo|resido|i live)/i.test(t0)) return { ...d, ubicacion: mayuscula(sinPunto(vive)) };
+  // A phone number, whatever was asked; «2019 2022» are years.
+  const fono = /(?:^|\D)(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)/.exec(t0);
+  if (fono && clave !== "telefono" && t.split(" ").length <= 8 && (/\b(?:tel\w*|cel\w*|numero|whats\w*|phone|number)\b/.test(t) || !/\p{L}/u.test(t0) && !/^(?:19|20)/.test(fono[1]))) return { ...d, telefono: fono[1] + fono[2] };
   // «No estudié más que la escuela» while the jobs are asked.
   const hasta = /^\s*(?:yo\s+)?(?:no\s+estudi[eé]\s+m[aá]s\s+que|s[oó]lo\s+(?:estudi[eé]|tengo|llegu[eé]\s+(?:a|hasta))|estudi[eé]\s+hasta|i\s+only\s+(?:finished|have|studied))\s+(.{3,80})$/iu.exec(t0)?.[1];
   if (hasta && ES_ESTUDIO.test(plano(hasta))) return { ...d, estudios: [...((Array.isArray(d.estudios) ? d.estudios : []) as Fila[]), { estudio: mayuscula(sinPunto(hasta.replace(/^(?:la|el|the)\s+/i, ""))) }].slice(0, 12) };
@@ -146,13 +149,14 @@ const habilidades = (falta: boolean): Campo => ({
   desvio: (t) => { const x = listaDicha(t, 6); return x.length && x.every((i) => IDIOMA.test(plano(i))) ? { datos: { idiomas: x } } : null; },
   etiqueta: dicho("Habilidades", "Skills"),
   pregunta: dicho("¿Qué sabe hacer bien? Escríbalo separado por comas, por ejemplo: servicio al cliente, Excel, licencia B1.", "What are you good at? Separate with commas, for example: customer service, Excel, driver's license."),
-  leer: (t) => listaDicha(t),
+  leer: (t) => listaDicha(t).map(cualidad),
 });
 const idiomas: Campo = {
   clave: "idiomas", tipo: "lista", obligatorio: false, max: 80, extraer: false, etiqueta: dicho("Idiomas", "Languages"),
   pregunta: dicho("¿Qué idiomas habla y en qué nivel?", "Which languages do you speak, and at what level?"),
   sugerencias: [dicho("Español nativo", "Native English"), dicho("Español nativo, inglés básico", "Native English, basic Spanish"), dicho("Español nativo, inglés avanzado", "Native English, advanced Spanish")],
-  leer: (t) => listaDicha(t, 6),
+  // Something else said here is not a language.
+  leer: (t) => { const x = listaDicha(t, 6).flatMap(idiomaConNivel); return x.length ? x : null; },
 };
 const plantilla: Campo = {
   clave: "plantilla", tipo: "opcion", obligatorio: false, callado: true, extraer: false, etiqueta: dicho("Diseño", "Design"),
@@ -167,14 +171,14 @@ const resumen: Campo = {
 
 /** Sin modelo: una o dos oraciones que solo repiten los hechos. */
 export function resumenSimple(d: Datos, en: boolean): string {
-  const reciente = masRecientePrimero(trabajosDe(d).filter((x) => x.puesto).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
+  const reciente = masRecientePrimero(trabajosDe(d).filter((x) => x.puesto).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization.replace(/^(?:una?|an?|the|la|el)\s/i, (w) => w.toLowerCase()) }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${y} ${x.at(-1)}` : x[0] ?? "");
   return [
     t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : txt(d.puesto) && !trabajosDe(d).length && !/^(?:Disponible para|Open to)/.test(txt(d.puesto)) ? (en ? `I am looking for a job as ${conArticulo(minus(txt(d.puesto)))}.` : `Busco trabajo como ${minus(txt(d.puesto))}.`) : "",
     h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
   ].filter(Boolean).join(" ");
 }
-const relato = (d: Datos) => [txt(d.puesto), ...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", ")].filter(Boolean).join("\n");
+const relato = (d: Datos) => [...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", "), lista(d.idiomas).join(", ")].filter(Boolean).join("\n");
 
 export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string; enlace?: string; nombre?: string; correo?: string } = {}): CvDocumento {
   const base = prellenar({
@@ -230,17 +234,14 @@ export default definirFlujo({
   lector: leerCv,
   siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
   async preparar(d, ctx) {
-    const base = relato(d), marca = huella([base, ctx.locale]);
+    const hechos = relato(d), marca = huella([hechos, txt(d.puesto), ctx.locale]);
     if (txt(d.resumen) && d.base === marca) return d;
-    const simple = resumenSimple(d, ctx.locale === "en");
-    const r = ctx.ia && base.length >= MIN_RELATO ? await ctx.ia(soloSuyo(promptCrear(base, ctx.locale), ctx.locale === "en"), 1200, (j) => validarCrear(j, base, ctx.locale)).catch(() => null) : null;
-    // Every word about the person is theirs (afirmaciones.ts), and without a job told it never speaks of experience.
-    const hechos = [...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", "), lista(d.idiomas).join(", ")].join("\n");
-    const propio = resumenDicho(r?.resumen ?? "", hechos, txt(d.puesto));
-    const inventa = !trabajosDe(d).length && /\b(?:experiencia|trabaj[eé]|he trabajado|desempe[ñn]\w*|labor[eé]\w*|experienced?|worked|years)\b/i.test(propio);
-    // What was left after taking a sentence out may say less than the plain one.
-    const entero = propio.length >= (r?.resumen ?? "").trim().length - 2;
-    const texto = una((!inventa && (entero || propio.length >= simple.length) && propio) || simple, 600);
+    const en = ctx.locale === "en", simple = resumenSimple(d, en);
+    // The position they want is not among the facts, so it cannot come back as experience. Without a job told, the plain text: what they are looking for.
+    const r = ctx.ia && trabajosDe(d).length && hechos.length >= MIN_RELATO ? await ctx.ia(soloSuyo(promptCrear(hechos, ctx.locale), en), 1200, (j) => validarCrear(j, hechos, ctx.locale)).catch(() => null) : null;
+    const [propio] = r?.resumen ? await sostener([r.resumen], (x) => valeEnResumen(x, hechos), hechos, ctx) : [""];
+    // What was left may say less than the plain one.
+    const texto = una(propio && propio.length >= Math.min(simple.length, (r?.resumen ?? "").length * 0.6) ? propio : simple, 600);
     return texto ? { ...d, resumen: texto, base: marca } : d;
   },
   async execute(d, ctx) {

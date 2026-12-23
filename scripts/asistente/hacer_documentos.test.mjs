@@ -140,7 +140,7 @@ test('carta: con lo que cuenta, sin modelo y sin corchetes; corregir hace la mis
  const s=servidorFalso(),c=charla(carta,ctxDe(cliente));
  let r=await c.abre('Hágame una carta de presentación para el puesto de recepcionista en Hotel Atenas');assert.match(r.text,/anuncio/);
  r=await dice(c,'Omitir');assert.match(r.text,/sepan de usted/);
- r=await dice(c,'Tengo 4 años atendiendo público y hablo inglés');assert.equal(r.kind,'confirm',r.text);
+ r=await dice(c,'Tengo 4 años atendiendo público y hablo inglés','Omitir');assert.equal(r.kind,'confirm',r.text);
  const t=valorDe(r,'Carta');assert.match(t,/postularme al puesto de recepcionista en Hotel Atenas\./);assert.match(t,/Tengo 4 años atendiendo público y hablo inglés\./);assert.doesNotMatch(t,/\[|\]/);
  const h=await c.confirma(registro);assert.equal(h.ok,true,h.error);
  const g=[...s.docs.values()][0];assert.equal(g.tipo,'carta');assert.equal(g.carta.empresa,'Hotel Atenas');assert.ok(g.carta.cierre);
@@ -155,12 +155,12 @@ test('carta: con currículum no exige contar nada; el anuncio pegado da puesto y
  r=await dice(c,'Recepcionista de hotel\nEmpresa: Hotel Atenas\nBuscamos persona con experiencia en atención al cliente, manejo de caja y buen trato. Horario rotativo, de lunes a sábado, en Atenas centro.');
  assert.match(r.text,/su currículum/);r=await dice(c,'Omitir');assert.equal(r.kind,'confirm',r.text);
  assert.equal(valorDe(r,'Empresa'),'Hotel Atenas');assert.match(valorDe(r,'Carta'),/recepcionista de hotel en Hotel Atenas[\s\S]*Tengo experiencia como cajera en Walmart/);
- servidorFalso();const e=charla(carta,ctxDe(visitante,{locale:'en'}));r=await e.abre('Write me a cover letter for a receptionist position at Hotel Atenas');r=await dice(e,'Skip','I have 4 years serving customers');
+ servidorFalso();const e=charla(carta,ctxDe(visitante,{locale:'en'}));r=await e.abre('Write me a cover letter for a receptionist position at Hotel Atenas');r=await dice(e,'Skip','I have 4 years serving customers','Skip');
  assert.equal(r.kind,'confirm',r.text);assert.match(valorDe(r,'Letter'),/apply for the Receptionist position at Hotel Atenas\./);assert.equal(r.card.pideSesion,true);
 });
 test('carta: el modelo que inventa no pasa',async()=>{
  servidorFalso();const ia=async(_p,_n,v)=>v({apertura:'Les escribo para postularme al puesto de cajera.',porQueEncajo:'Dirigí un equipo de 40 personas en Amazon.',porQueLaEmpresa:'[algo concreto de la empresa]',cierre:'Me gustaría conversar en una entrevista.'});
- const c=charla(carta,ctxDe(cliente,{ia}));await c.abre('carta de presentación para el puesto de cajera');const r=await dice(c,'Omitir','Omitir','Trabajé en caja y atendí clientes');
+ const c=charla(carta,ctxDe(cliente,{ia}));await c.abre('carta de presentación para el puesto de cajera');const r=await dice(c,'Omitir','Omitir','Trabajé en caja y atendí clientes','Omitir');
  const t=valorDe(r,'Carta');assert.doesNotMatch(t,/40|Amazon|\[/);assert.match(t,/Trabajé en caja/);assert.match(t,/en una entrevista/);
 });
 

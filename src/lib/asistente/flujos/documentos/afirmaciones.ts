@@ -1,3 +1,4 @@
+import type { ToolContext } from "@/lib/asistente/types";
 import { plano } from "./_comun";
 import { enSusPalabras } from "./lector";
 import { numerosDichos } from "./numeros";
@@ -44,24 +45,51 @@ export function sinRespaldo(texto: string, fuente: string, o: { carta?: boolean 
   }
   return mal;
 }
+/** A fact they told is in the text, with every number and most of its words. */
+export function estaDicho(hecho: string, texto: string): boolean {
+  const suyas = cifras(texto); if ([...cifras(hecho)].some((n) => !suyas.has(n) && (n !== 1 || /\b1\b/.test(hecho)))) return false;
+  const w = (plano(hecho).match(/[a-z0-9]{4,}/g) ?? []).filter((x) => !NEUTRAS.has(x) && !NUMERO.test(x));
+  return !w.length || w.filter((x) => enSusPalabras(x, texto, 1)).length >= w.length * 0.7;
+}
+const raicesPropias = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).filter((w) => !NEUTRAS.has(w) && !DE_CARTA.has(w) && !NUMERO.test(w)).length;
+/** Paragraphs with every fact in them. A missing one goes in whole, as they told it, in place of the sentence that said it by halves. */
+export function conTodo(parrafos: string[], hechos: string, todo: string): string[] {
+  const faltan = oraciones(hechos).filter((h) => !/^(?:no tengo|sin|i have no|i don['’]?t have|no) /i.test(h) && !estaDicho(h, todo));
+  const quedan = parrafos.map((p) => oraciones(p).filter((x) => !faltan.some((h) => raicesPropias(x) > 0 && estaDicho(x, h))).join(" "));
+  return faltan.length ? [[quedan[0], ...faltan].filter(Boolean).join(" "), ...quedan.slice(1)] : parrafos;
+}
+/** Each sentence that does not hold is written again once, only with their facts; if it still does not hold, it goes. */
+export async function sostener(parrafos: string[], vale: (oracion: string) => boolean, hechos: string, ctx: ToolContext): Promise<string[]> {
+  const partes = parrafos.map(oraciones), malas = [...new Set(partes.flat().filter((x) => !vale(x)))].slice(0, 6), otra = new Map<string, string>();
+  if (malas.length && ctx.ia) {
+    const r = await ctx.ia({
+      system: `Corrige oraciones de un currículum o una carta que dicen cosas que la persona no contó. Reescriba cada una en primera persona usando SOLO los hechos y las mismas palabras de la persona; no agregue cualidades, experiencia ni resultados. Mantenga enteras las listas y las cifras. Si a una oración no le queda nada cierto que decir, devuelva "". Mismo idioma de la oración. Conteste SOLO este JSON, con el mismo número y orden de oraciones: {"oraciones":["..."]}`,
+      user: `HECHOS:\n${hechos.slice(0, 3000)}\n\nORACIONES:\n${JSON.stringify(malas)}`,
+    }, 700, (j) => { const l = (j as { oraciones?: unknown } | null)?.oraciones; return Array.isArray(l) && l.length === malas.length ? l.map((x) => (typeof x === "string" ? x.trim() : "")) : null; }).catch(() => null);
+    r?.forEach((x, i) => { if (x && oraciones(x).every(vale)) otra.set(malas[i], x); });
+  }
+  const dichas = new Set<string>();
+  return partes.map((l) => l.map((x) => (vale(x) ? x : otra.get(x) ?? "")).filter((x) => x && !dichas.has(plano(x)) && !!dichas.add(plano(x))).join(" "));
+}
+const clausulas = (texto: string) => texto.split(/[.,;:\n!?]+|\s+(?:pero|porque|aunque|y s[ií]|but|because|and)\s+/i).map((x) => x.trim()).filter(Boolean);
+/** Said only as what they are looking for: a position they want is not a job they had. */
+export function soloDeseado(valor: string, texto: string): boolean {
+  const w = (plano(valor).match(/[a-z]{4,}/g) ?? []).filter((x) => !NEUTRAS.has(x)), dicen = clausulas(texto).filter((p) => w.length > 0 && w.every((x) => enSusPalabras(x, p, 1)));
+  return dicen.length > 0 && dicen.every((p) => /\b(?:busco|buscando|quiero|quisiera|me gustaria|me interesa|aplicar|aplico|postul\w*|looking for|want|would like|id like|hoping|apply\w*)\b/.test(plano(p).replace(/['’]/g, "")));
+}
 /** The parts of a message where the person says they do NOT have it, or only that they would like to. */
 const NIEGA = /\b(?:no|nunca|jamas|ni|tampoco|sin|never|not|don ?t|didn ?t|haven ?t|without|can ?t)\b/;
 const DESEA = /\b(?:quiero aprender|quisiera aprender|me gustaria aprender|voy a aprender|pienso (?:estudiar|sacar)|quiero (?:estudiar|sacar)|want to learn|would like to learn|plan to (?:study|learn))\b/;
 /** Said only as something they do not have: «no sé inglés» is not English. */
 export function soloNegado(valor: string, texto: string): boolean {
   if (NIEGA.test(plano(valor))) return false;
-  const partes = texto.split(/[.,;:\n!?]+|\s+(?:pero|porque|aunque|y s[ií]|but|because|and)\s+/i).map((x) => x.trim()).filter(Boolean);
   const claves = (plano(valor).match(/[a-z0-9]{3,}/g) ?? []).filter((w) => !NEUTRAS.has(w) && !/^(?:manejo|nivel|level|uso)$/.test(w));
-  const dicen = partes.filter((p) => claves.some((w) => enSusPalabras(w, p, 1)));
+  const dicen = clausulas(texto).filter((p) => claves.some((w) => enSusPalabras(w, p, 1)));
   return dicen.length > 0 && dicen.every((p) => { const t = plano(p).replace(/['’]/g, " "); return NIEGA.test(t) || DESEA.test(t); });
 }
 
-const BUSCA = /\b(?:busco|quiero|me (?:interesa|gustar[ií]a)|(?:i am |i['’]m )?looking for|i want|i would like)\b/i;
-/** The résumé summary: only the sentences that hold. The position wanted counts after «busco», never as something already done. */
-export const resumenDicho = (texto: string, hechos: string, puesto: string): string => oraciones(texto).filter((x) => {
-  const i = x.search(BUSCA);
-  return i < 0 ? !sinRespaldo(x, hechos).length : !sinRespaldo(x.slice(0, i), hechos).length && !sinRespaldo(x.slice(i), `${hechos}\n${puesto}`).length;
-}).join(" ");
+/** A sentence of the résumé summary holds with the facts alone: the position they want is not one of them. */
+export const valeEnResumen = (x: string, hechos: string): boolean => !sinRespaldo(x, hechos).length;
 
 const DEL_PUESTO = /\b(?:puesto|vacante|cargo|plaza|postul\w*|aplicar|solicitar|position|role|opening|apply\w*|job)\b/;
 const DE_SI = /(?:^|[^\p{L}])(?:tengo|soy|sé(?= )|he|trabaj[eé]|cuento con|manejo|domino|poseo|conozco|fui|hice|estudi[eé]|aprend[ií]|puedo|estoy|mi (?:experiencia|trabajo|formaci[oó]n|paso|perfil)|mis|i have|i['’]ve|i am|i['’]m|i know|i can|i worked|i was|i did|i speak|i studied|my)(?![\p{L}])/iu;

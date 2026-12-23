@@ -36,7 +36,10 @@ export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';
 /** «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for. */
 export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
  const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:recomendacion|renuncia|despido|vinos))|cover letter)\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
- return carta<0&&cv<0?null:cv<0||carta>=0&&carta<cv?'hacer_carta':'hacer_cv';
+ if(carta<0&&cv<0)return null;
+ // «Ya tengo mi cv, ocupo la carta», «algo para mandar con el currículum»: there the résumé only goes along.
+ const acompana=/\b(?:ya tengo|tengo|ya hice|con|junto (?:a|con)|adjunt\w*|ademas del?|envi\w*|mand\w*|adapt\w* a|already have|have|with|send|attach\w*|from|along with) (?:\w+ ){0,2}(?:curricul\w*|cv|hoja de vida|resume)\b/.test(t);
+ return cv<0||carta>=0&&(carta<cv||acompana)?'hacer_carta':'hacer_cv';
 }
 /** With one document half done, naming the other («está en mi currículum») does not change to it: only asking for it does. */
 export const pideDocumento=(texto:string)=>/^(?:(?:mejor|ahora|no|perdon|disculpe|ok|bueno|now|actually|instead|please|por favor|primero|first) )*(?:(?:me|le) )?(?:hac\w+|hag\w+|haz|cre[ae]\w*|arm[ae]\w*|prepar\w*|redact\w*|escrib\w*|quiero|necesito|ocupo|make|create|write|build|prepare|i (?:want|need)|need|want)\b.{0,24}\b(?:curricul\w*|cv|hoja de vida|resume|carta|cover letter)\b/.test(fold(texto));

@@ -5,7 +5,7 @@ import { MAX_OFERTA, cvParaIa, promptCarta, textoFuente, validarCarta } from "@/
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
-import { parrafoDicho } from "./afirmaciones";
+import { conTodo, parrafoDicho, sostener } from "./afirmaciones";
 import { campoDichos, leerCarta } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -61,6 +61,18 @@ const destacar = (conCv: boolean): Campo => ({
   leer: (t) => t.trim().slice(0, 1200),
   validar: (v) => (conCv || txt(v).trim().split(/\s+/).length >= 3 ? null : dicho("Cuénteme un poco más: en qué ha trabajado o qué sabe hacer.", "Tell me a bit more: where you have worked or what you can do.")),
 });
+/** One more thing to write with, when they told little: an honest letter needs something true to say. */
+const motivo: Campo = {
+  clave: "motivo", tipo: "texto", obligatorio: false, extraer: false, max: 400, etiqueta: dicho("Por qué le interesa", "Why you are interested"),
+  aplica: (d) => !!d.motivo || !d.carta && !!txt(d.destacar) && txt(d.destacar).split(/\s+/).length < 40,
+  pregunta: dicho("Una más, si quiere: ¿por qué le interesa ese trabajo, o qué es lo que mejor hace?", "One more, if you like: why does this job interest you, or what do you do best?"), sugerencias: [dicho("Omitir", "Skip")],
+  leer: (t) => t.trim().slice(0, 400),
+};
+/** All they told about themselves, as sentences. */
+const loContado = (d: Datos): string => {
+  const m = sinPunto(txt(d.motivo)).replace(/^(porque|because)\s/i, (_x, w: string) => (/^p/i.test(w) ? "Me interesa este trabajo porque " : "This job interests me because "));
+  return [txt(d.destacar).replace(/([^.!?])\s*$/, "$1."), m ? `${mayuscula(m)}.` : ""].filter(Boolean).join(" ");
+};
 const texto: Campo = {
   clave: "carta", tipo: "texto", generado: true, max: 3800, etiqueta: dicho("Carta", "Letter"),
   pregunta: dicho("Escriba la carta como la quiere, con un renglón en blanco entre párrafos.", "Write the letter the way you want it, with a blank line between paragraphs."),
@@ -90,7 +102,8 @@ export function cartaSimple(d: Datos, cv: CvDocumento | null, en: boolean): Pick
   };
 }
 const CORCHETES = /\[[^\]]*\]/;
-async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
+async function escribir(d0: Datos, ctx: ToolContext): Promise<string> {
+  const d: Datos = { ...d0, destacar: loContado(d0) };
   const en = ctx.locale === "en", propio = await servidorDeDocumentos.ultimoCv(ctx), simple = cartaSimple(d, propio?.idioma === ctx.locale ? propio : null, en); // un currículum en el otro idioma no se mezcla
   const base = { ...(propio ?? prellenar({ nombre: "-" }, ctx.locale)), idioma: ctx.locale, titular: propio?.titular ?? "" };
   // Lo que quiere destacar es un hecho suyo, igual que su currículum.
@@ -99,18 +112,18 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   let r: ReturnType<typeof validarCarta> = null;
   if (ctx.ia) {
     const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
-    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full, connected sentences in the first person, always with "I" ("I worked", "I have"). It must sound like a person talking to another one: say why the experience serves for this position instead of listing facts, and do not repeat a fact in two paragraphs. Keep the years, places and alternative position exactly as told. About the person say only what they told, in their words: no quality, experience or skill they did not mention.' : 'Escriba oraciones completas y enlazadas, en primera persona ("Tengo", "Trabajé"), en tono cordial. Debe sonar a una persona que le habla a otra: diga por qué esa experiencia sirve para el puesto en vez de enumerar datos, y no repita un mismo dato en dos párrafos. Conserve los años, los lugares y el puesto alternativo tal como los dijo. De la persona diga solo lo que ella contó, con sus palabras: ninguna cualidad, experiencia ni habilidad que no haya dicho. Palabras de todos los días: nada de "Postulo", "concertar", "desempeño de mis funciones" ni "me brindó".'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato; el cambio se debe notar):\n${pide}${txt(d.carta) ? `\n\nCARTA ANTERIOR, que pidió cambiar:\n${txt(d.carta).slice(0, 1800)}` : ""}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
+    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full, connected sentences in the first person, always with "I" ("I worked", "I have"). It must sound like a person talking to another one: say why the experience serves for this position instead of listing facts, and do not repeat a fact in two paragraphs. Keep the years, places and alternative position exactly as told. About the person say only what they told, in their words: no quality, experience or skill they did not mention.' : 'Escriba oraciones completas y enlazadas, en primera persona ("Tengo", "Trabajé"), en tono cordial. Debe sonar a una persona que le habla a otra: diga por qué esa experiencia sirve para el puesto en vez de enumerar datos, y no repita un mismo dato en dos párrafos. Conserve los años, los lugares y el puesto alternativo tal como los dijo. De la persona diga solo lo que ella contó, con sus palabras: ninguna cualidad, experiencia ni habilidad que no haya dicho. Palabras de todos los días: nada de "Postulo", "concertar", "desempeño de mis funciones" ni "me brindó".'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR (todo tiene que quedar dicho en la carta):\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato; el cambio se debe notar):\n${pide}${txt(d.carta) ? `\n\nCARTA ANTERIOR, que pidió cambiar:\n${txt(d.carta).slice(0, 1800)}` : ""}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
   }
   // Sin anuncio no se cita ninguno.
   const citaAnuncio = (x: string) => !oferta && /\b(?:oferta (?:de empleo|laboral|de trabajo)|su (?:oferta|anuncio|publicaci[oó]n)|(?:job|your) (?:post(?:ing)?|ad(?:vertisement)?|offer))\b/i.test(x);
-  // What it says about the person is what the person said: sentence by sentence (afirmaciones.ts).
-  const suyo = [textoFuente({ ...fuente, titular: "" }), propio?.titular ?? ""].join("\n"), sostenida = (x: string) => parrafoDicho(x, { suyo, puesto: `${datos.puesto}\n${datos.empresa}\n${datos.destinatario}`, anuncio: oferta });
-  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) && !citaAnuncio(r.carta[k]) ? sostenida(r.carta[k]) : "") || simple[k];
-  const p = { apertura: de("apertura"), encajo: de("porQueEncajo"), empresa: de("porQueLaEmpresa"), cierre: de("cierre") };
-  // Everything the person asked to say is in the letter, even if the model left it out.
-  const raices = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), todo = plano(Object.values(p).join(" "));
-  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+|,\s+|\s+(?:y|and|pero|but)\s+/).map((x) => mayuscula(x.trim().replace(/[.;,]*$/, "."))).filter((x) => { const w = raices(x); return x.split(" ").length >= 2 && !/^(?:no tengo|sin|i have no|i don'?t have|no) /i.test(x) && w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 3; });
-  if (r && faltan.length) p.encajo = `${p.encajo.replace(/[.\s]*$/, ".")} ${faltan.join(" ")}`.trim();
+  // What it says about the person is what the person said (afirmaciones.ts). A sentence with something else is written again once.
+  const o = { suyo: textoFuente({ ...fuente, titular: "" }), puesto: `${datos.puesto}\n${datos.empresa}\n${datos.destinatario}`, anuncio: oferta };
+  const escrito = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) && !citaAnuncio(r.carta[k]) ? r.carta[k] : "");
+  const [apertura, encajo, empresa, cierre] = await sostener([escrito("apertura"), escrito("porQueEncajo"), escrito("porQueLaEmpresa"), escrito("cierre")], (x) => parrafoDicho(x, o) !== "", `${o.suyo}\n${en ? "Position wanted (not experience)" : "Puesto que pide (no es experiencia)"}: ${datos.puesto}`, ctx);
+  const p = { apertura: apertura || simple.apertura, encajo: encajo || (r ? "" : simple.porQueEncajo), empresa, cierre: cierre || simple.cierre };
+  // Everything they asked to say is in the letter: what the model left out goes in with their own words, whole.
+  if (r) [p.encajo, p.empresa] = conTodo([p.encajo, p.empresa], enOraciones(txt(d.destacar)), Object.values(p).join(" "));
+  p.encajo ||= simple.porQueEncajo;
   if (/\b(?:mas (?:corta|breve|pequena)|shorter|briefer|resum\w*)\b/.test(plano(txt(d.ajuste)))) { p.empresa = ""; p.cierre = en ? "Thank you for your time." : "Muchas gracias por su tiempo."; }
   return [p.apertura, p.encajo, p.empresa, p.cierre].map((x) => x.trim()).filter(Boolean).join("\n\n");
 }
@@ -159,13 +172,13 @@ export default definirFlujo({
   confirmar: dicho("Crear carta", "Create letter"),
   empieza: /\b(carta de presentacion|cover letter)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
-  campos: async (d, ctx) => [campoDocumento, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
+  campos: async (d, ctx) => [campoDocumento, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), motivo, ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
   lector: leerCarta,
   siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
   async preparar(d, ctx) {
     // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
-    const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
+    const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.motivo, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
     return txt(d.carta) && d.base === base ? d : { ...d, carta: await escribir(d, ctx), base };
   },
   async execute(d, ctx) {

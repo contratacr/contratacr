@@ -3994,3 +3994,7 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, peligro: enchufe con chispas, olor a gas o mascota grave muestran primero una frase de seguridad (solo se nombra el 9-1-1) y después electricistas o veterinarias (es y en).
 - [ ] Asistente, límite de 300 mensajes por día: dice que es el límite del día y que el chat queda mientras no se cierre la página. Al día siguiente sigue donde quedó.
 - [ ] Asistente en el navegador del teléfono: la caja de escribir queda abajo, sin franja vacía; en la app sigue sobre la barra.
+- [ ] Asistente, currículum sin trabajos: la presentación solo dice qué puesto busca (y lo que sabe hacer), nunca "Trabajé como...". "Un poco de ingles" queda "Inglés (un poco)" y "soy puntual" queda "Puntual".
+- [ ] Asistente, carta: después de contar la experiencia pregunta una cosa más (se puede omitir). Todo lo que la persona contó, con sus cifras, queda en la carta.
+- [ ] Asistente: "no publique nada", "luego lo hago", "después" y "maybe later" cierran el formulario.
+- [ ] Asistente: si se va la luz al usar un aparato sale la frase de seguridad eléctrica; con una mascota que vomita o no come dice que la lleve hoy al veterinario.

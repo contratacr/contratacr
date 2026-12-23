@@ -38,7 +38,11 @@ const DEJARLO=[new RegExp(`^(?:(?:no|ya|mejor|bueno|ok|ay|sabe que|disculpe|perd
  /^(?:(?:no|actually|sorry|ok) )*i (?:dont|do not|no longer) (?:need|want) (?:it|this|that|the (?:request|letter|resume)|to (?:do|post|continue|make)(?: (?:it|this))?)(?: (?:anymore|any more|now|thanks))*$/];
 /** «Ya no», where more was offered («¿Tuvo otro trabajo?»), means there is no more; it does not call the whole thing off. */
 const NO_HAY_MAS=/^(?:no )?ya no(?: (?:gracias|mas|nada mas))?$/;
-export const loDeja=(texto:string,opcional=false):boolean=>{const t=fold(texto);return t.split(' ').length<=24&&!/^\s*(?:no|don['’]?t|do not)\s+(?:lo |la |me )?cancel/i.test(texto)&&(CANCELAR.test(t)||YA_NO.test(t)||DEJARLO.some(r=>r.test(t)))&&!(opcional&&NO_HAY_MAS.test(t));};
+/** An order not to do the very thing the form is for: «no publique nada, …», «don't post it». */
+const NO_LO_HAGA=/^(?:(?:no|ya no|mejor|ok|bueno|deje|dejelo|sorry|actually|perdon|disculpe|please|por favor) )*(?:no|dont|do not) (?:lo |la |me )?(?:publi\w*|haga\w*|mande\w*|envie\w*|guarde\w*|siga\w*|post|send|publish|save|continue)(?: (?:nada|eso|esto|it|that|anything|(?:la|el|the|my|mi) (?:solicitud|curriculum|cv|carta|publicacion|request|resume|letter|post)))(?! (?:todavia|aun|yet)\b).*$/;
+/** «Ok, luego lo hago», «después», «maybe later»: not now. «Después lo termino» keeps it on hold (LUEGO). */
+const OTRO_DIA=/^(?:(?:ok|bueno|si|mejor|gracias|no|ahorita no|then|well|thanks|dale|esta bien) )*(?:(?:lo |la )?(?:hago|veo|hacemos|vemos) (?:luego|despues|mas tarde|otro dia|manana|al rato)|(?:luego|despues|mas tarde|otro dia|manana|al rato)(?: (?:lo|la) (?:hago|veo|hacemos|vemos))?|(?:maybe |perhaps )?later|another (?:day|time)|not (?:now|today)|i ?ll do it (?:later|tomorrow|another day))(?: (?:gracias|thanks|mejor|entonces|then))*$/;
+export const loDeja=(texto:string,opcional=false):boolean=>{const t=fold(texto);if(t.split(' ').length<=24&&(NO_LO_HAGA.test(t)||OTRO_DIA.test(t)))return true;return t.split(' ').length<=24&&!/^\s*(?:no|don['’]?t|do not)\s+(?:lo |la |me )?cancel/i.test(texto)&&(CANCELAR.test(t)||YA_NO.test(t)||DEJARLO.some(r=>r.test(t)))&&!(opcional&&NO_HAY_MAS.test(t));};
 /** «No sé», where an answer was asked: not a name nor a value. */
 const NO_SABE=/^(?:(?:pues|ay|la verdad|bueno|mmm|es que|todavia|aun|eso|well|honestly) )*(?:no (?:lo |la )?se(?: (?:todavia|aun|la verdad|eso|bien|cual))?|ni idea|no tengo idea|no estoy segur[oa]|no sabria(?: decirle)?|no (?:lo )?recuerdo(?: (?:bien|exactamente|(?:de )?(?:el|la|los|las) \w+))?|no me acuerdo(?: (?:bien|exactamente|(?:de|del) (?:(?:el|la|los|las) )?\w+))?|no idea|i (?:dont|don t|do not) (?:really )?know(?: yet)?|not sure(?: yet)?|idk|i (?:dont|don t) remember)(?: (?:todavia|aun|gracias))?$/;
 /** Openings that are seldom the answer to an open question: another fact, an order, a doubt. */
@@ -443,7 +447,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  // «Hacer mi currículum» once more, with it half done: it goes on where it was.
  if(c&&f.lector&&!f.lectorPara&&t.split(' ').length<=6&&f.empieza.test(t))return listo(await pregunta(f,c,{...e,veces:undefined},datos,ctx,Object.keys(datos).some(k=>!f.documento||k!==f.documento.campo)?di(ctx,{es:'Seguimos donde quedamos, con lo que ya me dijo.',en:'We continue where we left off, with what you already told me.'}):''));
  const cancelado=():Turno=>({via:'cancelado',result:{kind:'answer',text:di(ctx,{es:'Listo, lo dejamos ahí. No se guardó nada.',en:'Done, we stop here. Nothing was saved.'})}});
- if(loDeja(texto,!!c&&(c.obligatorio===false||!!e.otra))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
+ if(loDeja(texto,!!c&&(c.obligatorio===false||!!e.otra))&&!(c?.tipo==='fecha'&&OTRO_DIA.test(t))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
  // «Después lo termino»: it stays noted, not thrown away.
  if(c&&LUEGO.test(t)&&Object.keys(datos).length>1)return listo(pausar(f,c,{...e,datos},datos,ctx,di(ctx,{es:'De acuerdo, lo dejo en pausa con lo que ya me dijo. Cuando quiera terminarlo, escriba "sigamos". No se ha publicado nada.',en:'All right, I keep what you told me. To finish it, type "continue". Nothing has been published.'})));
  // «Omitir» with the summary in view has nothing to skip: it is not one more job.

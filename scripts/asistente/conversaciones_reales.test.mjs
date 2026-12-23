@@ -36,19 +36,19 @@ test('1. the other flows: a description, note or message is not the request itse
 test('2. letter: what one tells about oneself at the job post question is the experience',async()=>{
  const dijo='Trabajé 4 años en la recepción de una clínica, hablo inglés intermedio y sé usar Excel';
  const c=conversar(motor,getFlujo('hacer_carta'),ctx(cliente));await c.abre('Hágame una carta de presentación para recepcionista en Hotel Lila');
- assert.match(c.ultima.text,/péguelo aquí/);await c.dice(dijo);
+ assert.match(c.ultima.text,/péguelo aquí/);await c.dice(dijo);assert.match(c.ultima.text,/Una más/);await c.dice('Omitir');
  assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.destacar,dijo);assert.equal(c.estado.datos.anuncio,undefined);assert.match(valorDe(c.ultima,'Carta'),/Trabajé 4 años en la recepción de una clínica/);
  // More on the summary is added, it does not replace.
  await c.dice('También hablo francés');assert.match(c.estado.datos.destacar,/clínica.*francés/);
  const en=conversar(motor,getFlujo('hacer_carta'),ctx(cliente,{locale:'en'}));await en.abre('Make a cover letter for the receptionist position');await en.dice('I worked four years at the front desk of a clinic and I speak French');
- assert.match(en.ultima.text,/^Noted: I worked four years[\s\S]*At which company/);await en.dice('Hotel Lila');assert.match(en.ultima.text,/job post/);await en.dice('Skip');assert.equal(en.ultima.kind,'confirm');
+ assert.match(en.ultima.text,/^Noted: I worked four years[\s\S]*At which company/);await en.dice('Hotel Lila');assert.match(en.ultima.text,/job post/);await en.dice('Skip');await en.dice('Skip');assert.equal(en.ultima.kind,'confirm');
 });
 test('2. letter: a real job post is still a job post, also a long story is not',async()=>{
  const anuncio='Buscamos recepcionista para clínica en Escazú. Requisitos: inglés intermedio, manejo de Excel y buena presentación. Horario de lunes a viernes. Ofrecemos estabilidad.';
  const c=conversar(motor,getFlujo('hacer_carta'),ctx(cliente));await c.abre('Hágame una carta de presentación para recepcionista en Hotel Lila');await c.dice(anuncio);
  assert.equal(c.estado.datos.anuncio,anuncio);assert.match(c.ultima.text,/sepan de usted/);
  const largo='Trabajé diez años en hoteles de Guanacaste atendiendo huéspedes, manejando reservas y resolviendo problemas todos los días. Después estuve en una clínica privada como recepcionista, con agenda médica y cobros en caja.';
- await c.dice(largo);assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.destacar,largo);assert.equal(c.estado.datos.anuncio,anuncio);
+ await c.dice(largo);await c.dice('Omitir');assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.destacar,largo);assert.equal(c.estado.datos.anuncio,anuncio);
 });
 const N1='necesito que alguien me arregle una fuga de agua en la cocina en Atenas',N2='es una fuga debajo del fregadero, desde ayer';
 const en=(t,anteriores,pagina='es')=>decidir(t,{pagina,user:null,anterior:anteriores.at(-1)??null,anteriores});
