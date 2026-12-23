@@ -18,7 +18,7 @@ const cargarVentana = () => import("@/components/landing/ai-concierge").then((m)
 /**
  * El asistente de toda la app, montado una vez en el armazón.
  *
- * WEB (dueño 2026-12-22): el robot en un botón redondo, en la esquina de abajo a la derecha; en computadora abre una
+ * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: en computadora, suelto y flotando; en el teléfono, más pequeño y en un disco blanco; en computadora abre una
  * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
  * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
  * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
@@ -84,7 +84,14 @@ function Lanzador() {
     if (!document.activeElement || document.activeElement === document.body) boton.current?.focus({ preventScroll: true });
   }, [abierta]);
 
-  const conBoton = !nativeApp && atiendeLaWeb && llevaBotonDelAsistente(pathname, seccion);
+  // Al minimizar, el robot SIEMPRE queda a mano (dueño 2026-12-22): si la persona bajó la página con la ventana abierta
+  // vuelve a aparecer, y en computadora también sale donde normalmente no va, hasta que cambie de página.
+  const [rutaUsada, setRutaUsada] = useState<string | null>(null);
+  if (abierta && rutaUsada !== pathname) setRutaUsada(pathname);
+  const [antesAbierta, setAntesAbierta] = useState(false);
+  if (antesAbierta !== abierta) { setAntesAbierta(abierta); if (!abierta) setApartado(false); }
+  const vaAqui = llevaBotonDelAsistente(pathname, seccion);
+  const conBoton = !nativeApp && atiendeLaWeb && (vaAqui || rutaUsada === pathname);
   return (
     <>
       {conBoton && (
@@ -101,14 +108,17 @@ function Lanzador() {
           onFocus={() => { setApartado(false); void cargarVentana().catch(() => {}); }}
           onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))}
           className={cn(
-            "group fixed right-4 z-[35] grid h-12 w-12 place-items-center rounded-full border border-[#d7e1ea] bg-white shadow-[0_6px_20px_-8px_rgba(22,37,67,0.35)] outline-none hover:border-[#b9d9e8] focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-[58px] lg:w-[58px] print:hidden",
+            "group fixed right-4 z-[35] grid h-[54px] w-[54px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
+            // Teléfono: disco blanco, que contraste sobre fotos y texto. Computadora: el robot suelto.
+            "max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:shadow-[0_6px_20px_-8px_rgba(22,37,67,0.35)]",
+            !vaAqui && "max-lg:hidden",
             abierta && "invisible",
           )}
         >
           {pedida && !Ventana
-            ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] motion-reduce:animate-none" />
+            ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] lg:h-8 lg:w-8 motion-reduce:animate-none" />
             // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
-            : <img src="/brand/ai-assistant-robot.webp" alt="" width={46} height={46} className="h-[38px] w-[38px] select-none object-contain lg:h-[46px] lg:w-[46px]" draggable={false} />}
+            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[46px] w-[46px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
           <span aria-hidden className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-3 py-1.5 text-[13px] font-bold leading-5 text-[#162543] opacity-0 shadow-[0_4px_14px_-8px_rgba(22,37,67,0.35)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block">{t("assistant")}</span>
         </button>
       )}
