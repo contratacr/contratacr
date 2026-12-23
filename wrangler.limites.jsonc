@@ -1,0 +1,17 @@
+// Rate limit Worker (docs/pro/rate-limits.md, "Durable Objects"): only the LimiteDeUso Durable Object, no crons, no public
+// URL, no secrets. The name below is the test one; the production deploy (main branch only) passes --name contratacr-limites.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-limites-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-limites.js",
+  "compatibility_date": "2026-07-29",
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITES", "class_name": "LimiteDeUso" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LimiteDeUso"] }],
+  "observability": {
+    "enabled": false
+  }
+}

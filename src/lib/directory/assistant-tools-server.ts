@@ -26,7 +26,7 @@ export const directoryToolBackend:DirectoryToolBackend={
 };
 
 // Directory tools run database searches, so they have their own limit on top of the route's: 10 directory questions per
-// minute and 200 per day per client, counted in Postgres (app_rate_limit_take, shared by every Worker isolate). Over the
+// minute and 200 per day per client, counted by the shared limiter (src/lib/rate-limit.ts, one counter for every Worker isolate). Over the
 // limit, or when the limiter store cannot answer, the tools are skipped and the regular assistant answers instead.
 export const DIRECTORY_TOOLS_LIMITS=[['ai-assistant-directory',10,60_000],['ai-assistant-directory-day',200,86_400_000]] as const;
 export async function directoryAssistantAnswer(message:string,locale:ToolLocale,req?:Request):Promise<DirectoryToolResult|null>{

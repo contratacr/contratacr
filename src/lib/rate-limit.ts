@@ -1,4 +1,4 @@
-// Shared fixed-window rate limiter for abuse-prone endpoints, backed by Postgres
+// Shared fixed-window rate limiter for abuse-prone endpoints, backed by Postgres by default
 // (public.app_rate_limit_take, docs/pro/sql/rate-limit-buckets-local.sql).
 //
 // Why not memory: on Cloudflare Workers every isolate has its own memory and is
@@ -8,6 +8,11 @@
 // Privacy: the database only receives HMAC-SHA256(bucket + client IP / user id /
 // token digest) keyed with RATE_LIMIT_PEPPER (or, when it is not set, the server's
 // SUPABASE_SERVICE_ROLE_KEY). Raw IPs, user ids or tokens are never stored.
+//
+// With RATE_LIMIT_DO=1 (off by default) the counter is a Durable Object per key instead of the database row, with the same
+// window and the same hashed key (src/lib/rate-limit-object.ts). If the object fails, only the fail-open buckets and the
+// public reads in SQL_FALLBACK_BUCKETS go on to the database; every other bucket answers 503, because a second counter
+// starting at zero would hand out the limit twice.
 //
 // Failure policy when the limiter store cannot answer (network, missing function):
 // - fail CLOSED (503, Retry-After 5) by default: public/anonymous, authentication,
@@ -24,6 +29,7 @@
 // `x-ccr-rate-limit-namespace` to use its own buckets (re-runs do not inherit the
 // previous run's counters). It is ignored in production builds; it never skips a limit.
 import { idiomaDeLaPeticion } from "@/lib/api-errors";
+import { takeFromObject } from "@/lib/rate-limit-object";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const FAIL_OPEN_BUCKETS = new Set([
@@ -33,6 +39,20 @@ const FAIL_OPEN_BUCKETS = new Set([
   "analytics-journey",
   "minimal-meta",
   "professional-ready",
+]);
+// Fail-closed buckets of public reads, nothing to guess or repeat behind them: up to twice the limit during a Durable Object
+// failure is better than an empty search. Never add authentication, codes, payments, uploads, identity or once-only keys.
+const SQL_FALLBACK_BUCKETS = new Set([
+  "buscar-results",
+  "marketplace-results",
+  "dir-search",
+  "dir-facets",
+  "dir-lists-read",
+  "dir-qa-read",
+  "dir-listing-view",
+  "review-reaction-state",
+  "review-vote-state",
+  "horario-de-atencion-read",
 ]);
 const USER_BUCKET = /-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NAMESPACE_HEADER = "x-ccr-rate-limit-namespace";
@@ -63,10 +83,19 @@ export function rateLimitFailsOpen(bucket: string): boolean {
   return FAIL_OPEN_BUCKETS.has(bucket) || USER_BUCKET.test(bucket);
 }
 
-async function take(key: string, limit: number, windowMs: number): Promise<Verdict> {
+/** Pure helper (exported for tests): true when a Durable Object failure goes on to the SQL counter. */
+export function rateLimitFallsBackToSql(bucket: string): boolean {
+  return rateLimitFailsOpen(bucket) || SQL_FALLBACK_BUCKETS.has(bucket);
+}
+
+async function take(key: string, limit: number, windowMs: number, sqlFallback: boolean): Promise<Verdict> {
   try {
     const hashed = await digest(key);
     if (!hashed) throw new Error("rate limiter secret missing");
+    if (process.env.RATE_LIMIT_DO === "1") {
+      const verdict = await takeFromObject(hashed, Math.trunc(limit), Math.trunc(windowMs), sqlFallback);
+      if (verdict) return verdict;
+    }
     client ??= createAdminClient();
     const { data, error } = await client
       .rpc("app_rate_limit_take", { p_key: hashed, p_limit: Math.trunc(limit), p_window_ms: Math.trunc(windowMs) })
@@ -130,13 +159,13 @@ export async function enforceRateLimit(
   limit: number,
   windowMs: number
 ): Promise<Response | null> {
-  const verdict = await take(`${testNamespace(req)}${bucket}:${clientIp(req)}`, limit, windowMs);
+  const verdict = await take(`${testNamespace(req)}${bucket}:${clientIp(req)}`, limit, windowMs, rateLimitFallsBackToSql(bucket));
   return answer(verdict, rateLimitFailsOpen(bucket), idiomaDeLaPeticion(req) === "en");
 }
 
 /** Same limit with an explicit key chosen by the caller (for example a digest of a
  *  session cookie), independent of any client-controlled header. Always fails closed. */
 export async function enforceRateLimitKey(key: string, limit: number, windowMs: number): Promise<Response | null> {
-  const verdict = await take(`key:${key}`, limit, windowMs);
+  const verdict = await take(`key:${key}`, limit, windowMs, SQL_FALLBACK_BUCKETS.has(key.split(":", 1)[0]!));
   return answer(verdict, false);
 }
