@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
-import { createClient } from "@/lib/supabase/client";
+import { ownFetch } from "@/lib/session/own-fetch";
 import { normalizarCv } from "@/lib/cv/normalizar";
 import type { Carta, CvDocumento } from "@/lib/cv/documento";
 
@@ -43,7 +43,7 @@ function DocumentoGuardado({ id, tipo, en }: { id: string; tipo: "cv" | "carta";
   useEffect(() => {
     let vivo = true;
     void (async () => {
-      const { data } = await createClient().from("cv_documents").select("datos").eq("id", id).maybeSingle();
+      const data = await ownFetch<{ datos: unknown }>(`/api/cv/documento/${id}?datos=1`);
       if (!vivo) return;
       const d = data?.datos as { cv?: Partial<CvDocumento>; carta?: Carta } | undefined;
       const cv = normalizarCv(d?.cv);

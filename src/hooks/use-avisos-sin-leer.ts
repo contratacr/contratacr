@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { leerAvisos } from "@/lib/notifications/mis-avisos";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 
 export type AvisoSinLeer = {
@@ -24,15 +24,11 @@ export function useAvisosSinLeer(userId: string | null | undefined) {
   const { data } = useCachedResource<AvisoSinLeer[]>(
     userId ? `avisos-sin-leer:${userId}` : null,
     async () => {
-      const supabase = createClient();
-      const { data: filas } = await supabase
-        .from("notifications")
-        .select("id, type, data")
-        .eq("user_id", userId!)
-        .eq("read", false)
-        // Los mensajes del chat van en el icono de Mensajes, no aquí.
-        .neq("type", "direct_message");
-      return (filas ?? []) as AvisoSinLeer[];
+      // Sin los mensajes del chat, que van en el icono de Mensajes.
+      const filas = await leerAvisos<AvisoSinLeer>(userId!, "vista=sin-leer");
+      // Si no se pudo, se queda lo que ya se sabía.
+      if (!filas) throw new Error("avisos-sin-leer");
+      return filas;
     },
     vacio,
     { refreshOn: true },

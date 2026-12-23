@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { PanelFilterEmpty, PanelListSkeleton } from "@/components/ui/content-loading";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
-import { createClient } from "@/lib/supabase/client";
+import { leerGuardados, quitarItem, type FilaGuardada } from "@/lib/saved/mis-guardados";
 import { useAuth } from "@/hooks/use-auth";
 import { formatServicePrice } from "@/lib/pricing";
 import { r2Thumb } from "@/lib/r2-image-url";
@@ -20,7 +20,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { ResponsiveVerifiedName } from "@/components/professionals/responsive-verified-name";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { useDashboardCacheSnapshot } from "@/hooks/use-cached-resource";
-import { setDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { useSiteFeatures } from "@/components/site-features";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { BEEN_NAME, LISTS_EVENT, announceListsChanged, fetchLists, postListChange } from "@/components/saved/lists-client";
@@ -38,14 +38,7 @@ function volverAFavoritos(destino: string) {
 }
 
 type SavedFilter = "professionals" | "offers" | "jobs" | "projects";
-type SavedItemKind = "offer" | "job" | "project";
-
-type SavedItem = {
-  id: string;
-  item_type: SavedItemKind;
-  item_id: string;
-  snapshot: Record<string, unknown>;
-};
+type SavedItem = FilaGuardada;
 
 function text(value: unknown, fallback = "") {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
@@ -251,12 +244,13 @@ export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () =>
       setSavedItems([]);
       return;
     }
-    const { data } = await createClient()
-      .from("saved_items")
-      .select("id,item_type,item_id,snapshot")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-    const filas = ((data ?? []) as SavedItem[]).filter((item) => item.item_type === "offer" || item.item_type === "job" || item.item_type === "project");
+    const data = await leerGuardados(user.id);
+    if (!data) {
+      // No se pudo leer: se queda lo que había, en pantalla o en el caché.
+      setSavedItems((prev) => prev.length ? prev : getDashboardCache<SavedItem[]>(`saved:items:${user.id}`) ?? prev);
+      return;
+    }
+    const filas = data.filter((item) => item.item_type === "offer" || item.item_type === "job" || item.item_type === "project");
     setSavedItems(filas);
     // Caché de sesión: la próxima entrada a Favoritos pinta esto de inmediato.
     setDashboardCache(`saved:items:${user.id}`, filas);
@@ -303,10 +297,8 @@ export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () =>
   }, [refreshItems, refreshPlaces, refreshPros, user]);
 
   async function handleUnsavePro(id: string) {
-    if (user) {
-      await unsaveProRemote(id, user.id);
-    }
     setSavedPros((prev) => prev.filter((p) => p.id !== id));
+    if (user) await unsaveProRemote(id, user.id);
   }
 
   async function handleUnsavePlace(slug: string) {
@@ -319,13 +311,13 @@ export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () =>
 
   async function handleRemoveItem(item: SavedItem) {
     if (!user) return;
-    await createClient()
-      .from("saved_items")
-      .delete()
-      .eq("user_id", user.id)
-      .eq("item_type", item.item_type)
-      .eq("item_id", item.item_id);
+    // Sale al tocar; si no se pudo quitar, vuelve a su lugar.
+    const antes = savedItems;
     setSavedItems((prev) => prev.filter((current) => current.id !== item.id));
+    if (!await quitarItem(user.id, item.item_type, item.item_id)) {
+      setSavedItems((prev) => prev.some((p) => p.id === item.id) ? prev : antes.filter((i) => i.id === item.id || prev.some((p) => p.id === i.id)));
+      return;
+    }
     window.dispatchEvent(new CustomEvent("savedItemsChanged"));
   }
 

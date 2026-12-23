@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Headset, ArrowLeft, Shield, Plus, Clock3, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { marcarLeidos } from "@/lib/notifications/mis-avisos";
 import { SupportModal } from "@/components/support/support-modal";
 import { SupportForm } from "@/components/support/support-form";
 import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
@@ -333,10 +334,7 @@ export function SupportTickets({
       .finally(() => { if (request === threadRequest.current) setThreadLoading(false); });
     // Reading the ticket clears its "new reply" notifications (auto-refresh badges).
     if (user) {
-      const supabase = createClient();
-      await supabase.from("notifications").update({ read: true })
-        .eq("user_id", user.id).eq("type", "support_reply").eq("read", false)
-        .contains("data", { ticketId: id });
+      await marcarLeidos(user.id, { ticketId: id });
       // La lista compartida se entera por este aviso y el globo baja solo.
       window.dispatchEvent(new Event("notificationsChanged"));
     }

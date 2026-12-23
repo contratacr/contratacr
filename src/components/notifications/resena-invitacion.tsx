@@ -6,7 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { useLocale } from "next-intl";
 import { Star } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
-import { createClient } from "@/lib/supabase/client";
+import { leerAvisos, marcarLeidos } from "@/lib/notifications/mis-avisos";
 import { useAuth } from "@/hooks/use-auth";
 import { isNativeAppRuntime } from "@/hooks/use-native-app";
 import { destinoDeResena, type DestinoResena } from "@/lib/notifications/resena-destino";
@@ -95,8 +95,7 @@ export function ResenaInvitacion() {
 
     let cancelado = false;
     const temporizador = window.setTimeout(async () => {
-      const { data } = await createClient().from("notifications").select("id, created_at")
-        .eq("user_id", user.id).eq("type", "resena_google").eq("read", false).limit(1).maybeSingle();
+      const data = (await leerAvisos<{ id: string; created_at: string }>(user.id, "vista=resena"))?.[0];
       if (cancelado || !data || Date.now() - Date.parse(data.created_at) < ESPERA_MS) return;
       // Otra ventana abierta (publicar, el asistente…): no se encima; otro día.
       if (document.visibilityState !== "visible" || document.querySelector("[role=dialog]")) return;
@@ -116,7 +115,7 @@ export function ResenaInvitacion() {
   const copia = COPIA[hasProfessionalProfile ? "profesional" : "cliente"][locale];
   const en = locale === "en";
   const marcarLeida = () => {
-    void createClient().from("notifications").update({ read: true }).eq("id", aviso.id).then(() => {
+    void marcarLeidos(user.id, { ids: [aviso.id] }).then(() => {
       window.dispatchEvent(new CustomEvent("notificationsChanged"));
     });
   };

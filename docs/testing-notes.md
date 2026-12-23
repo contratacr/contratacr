@@ -3897,3 +3897,14 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 ## Puerta de sesión (2026-12-23)
 - [ ] Con sesión abierta, nada cambia a la vista: portada, empleos, promociones, solicitudes, Mi panel y panel de administración abren con la cuenta correcta y su doble factor. Entrar con otra cuenta en el mismo navegador muestra solo los datos de esa otra cuenta. Prueba: `tests/direct-chat/puerta-de-sesion.test.mjs`.
 - [ ] Solo con `SESSION_LOCAL_VERIFY=1` en test: cerrar todas las sesiones desde otro aparato saca de Mi panel al momento; en páginas públicas la cuenta puede seguir reconocida hasta que venza el token. Cortar la red no cierra la sesión.
+
+## Avisos, favoritos y currículums por el servidor (2026-12-23)
+Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests/e2e/mis-datos-por-el-servidor.spec.ts`.
+- [ ] Notificaciones: entrar baja la campana a cero; deslizar borra y "Deshacer" la devuelve; "Eliminar todas" deja los mensajes del chat. Al abrir un caso de Soporte se limpia su aviso.
+- [ ] Guardar una promoción, un empleo, una solicitud y un profesional: el botón cambia al tocar. Sin conexión, promociones, empleos y solicitudes vuelven a como estaban.
+- [ ] Una lista con muchas tarjetas pregunta por sus guardados en una sola petición (`/api/saved?claves=`).
+- [ ] Favoritos: quitar uno lo saca al tocar; si falla, vuelve a su lugar.
+- [ ] Currículum y carta: escribir guarda en la cuenta, se ve en otro aparato, y elegir el CV público funciona. Sin conexión dice que no se guardó en la cuenta y al volver la señal lo sube.
+- [ ] Postularme: lo escrito sigue ahí al ir al generador y volver, y el ojo muestra el documento.
+- [ ] Dos pestañas: entrar con otra cuenta en una; la otra no muestra ni cambia los datos de la nueva cuenta.
+- [ ] Una pestaña abierta desde antes de publicar esta versión sigue marcando avisos y guardando.

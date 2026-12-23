@@ -32,7 +32,7 @@ for(const language of ['es','en'] as const)test(`notifications match shared cont
   await headerOptions.click();
   await page.getByRole('menuitem',{name:language==='en'?'Delete all':'Eliminar todas',exact:true}).click();
   const dialog=page.getByRole('alertdialog');await expect(dialog).toBeVisible();
-  await page.route('**/rest/v1/notifications?**',route=>route.request().method()==='DELETE'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Local simulated failure'})}):route.continue());
+  await page.route('**/api/notifications',route=>route.request().method()==='DELETE'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Local simulated failure'})}):route.continue());
   await dialog.getByRole('button',{name:language==='en'?'Delete all':'Eliminar todas',exact:true}).click();
   await expect(dialog.getByRole('alert')).toContainText(language==='en'?'could not be deleted':'No se pudieron eliminar');
   expect((await db.from('notifications').select('id').eq('id',row.data!.id).single()).data?.id).toBe(row.data!.id);

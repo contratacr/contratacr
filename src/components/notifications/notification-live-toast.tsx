@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { createClient } from "@/lib/supabase/client";
+import { contarAvisos, leerAvisos, marcarLeidos } from "@/lib/notifications/mis-avisos";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationActionHref, notificationInMode, notificationsCenterHref } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
@@ -223,24 +223,18 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
         return;
       }
       try {
-        const supabase = createClient();
-        const { count, error } = await supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .eq("read", false)
-          .gt("created_at", new Date(lastActiveAt).toISOString());
+        const count = await contarAvisos(userId, `vista=desde&fecha=${encodeURIComponent(new Date(lastActiveAt).toISOString())}`);
         if (canceled) return;
-        if (error) {
-          console.error("[notification-login-summary] failed to load new notifications:", error);
+        if (count === null) {
+          console.error("[notification-login-summary] failed to load new notifications");
           return;
         }
-        if ((count ?? 0) > 0) {
+        if (count > 0) {
           // Un respiro para que la pantalla termine de pintar: apareciendo sobre
           // la carga se lee como un parpadeo y no como un aviso.
           await wait(1200);
           if (canceled) return;
-          setPostLoginUnreadCount(count ?? 0);
+          setPostLoginUnreadCount(count);
           // La marca NO se adelanta aquí: si se adelantaba y la tarjeta se
           // perdía (una navegación dura la borraba a media pantalla), el aviso
           // quedaba consumido sin que nadie lo viera. Se adelanta cuando la
@@ -286,16 +280,8 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
 
   useEffect(() => {
     if (!user) return;
-    const supabase = createClient();
     async function loadLatest() {
-      const { data } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", user!.id)
-        .eq("read", false)
-        .order("created_at", { ascending: false })
-        .limit(1);
-      const latest = data?.[0] as Notification | undefined;
+      const latest = (await leerAvisos<Notification>(user!.id, "vista=ultima"))?.[0];
       if (latest) {
         if (scope === "all" || notificationInMode(latest.type, scope)) maybeShow(latest, false);
         else initializedRef.current = true;
@@ -436,8 +422,8 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
     setToast(null);
     if (toastTargetHref) router.push(withBar(toastTargetHref));
     if (user) void prefetchDashboardDataForNotification(user.id, latest.type).catch(() => {});
-    if (!grouped) {
-      void createClient().from("notifications").update({ read: true }).eq("id", latest.id).then(() => {
+    if (!grouped && user) {
+      void marcarLeidos(user.id, { ids: [latest.id] }).then(() => {
         window.dispatchEvent(new CustomEvent("notificationsChanged"));
       });
     } else {

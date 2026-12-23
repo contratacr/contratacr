@@ -1,0 +1,55 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { readBoundedBody } from "@/lib/pro/bounded-body";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { isSameOriginRequest } from "@/lib/security/write-guard";
+import { livePerson, readingPerson } from "@/lib/session/gateway";
+import { createClient } from "@/lib/supabase/server";
+
+// Routes where a person reads and changes only their own rows; the browser used to ask the database directly
+// (docs/infra/salida-de-supabase.md, section 8). Every query carries the owner filter with the person of the session, and
+// the rows still go through that session: RLS and the second factor of the database stay as a second lock.
+// A 200 always means it was done: the screens keep what they show on anything else.
+
+const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+export const ownJson = (data: unknown, status = 200) => Response.json(data, { status, headers });
+export const ownFail = (status: number, error = "No se pudo completar la operación.") => ownJson({ error }, status);
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
+export const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+/** Between 1 and `max` ids, all of them valid; null if not. */
+export const idList = (value: unknown, max: number): string[] | null =>
+  Array.isArray(value) && value.length > 0 && value.length <= max && value.every(isUuid) ? value : null;
+
+type Own = { db: SupabaseClient; userId: string };
+
+/** The person who reads. `sensitive: false` only for what may be painted from a locally checked token (gateway.ts). */
+export async function ownReader({ sensitive = true } = {}): Promise<Own | Response> {
+  const db = await createClient();
+  const person = sensitive ? await livePerson(db) : await readingPerson(db);
+  return person ? { db, userId: person.id } : ownFail(401, "Inicie sesión.");
+}
+
+/** The person who writes, confirmed live, with the JSON object they sent. */
+export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384 } = {}): Promise<(Own & { body: Record<string, unknown> }) | Response> {
+  if (!isSameOriginRequest(req)) return ownFail(403, "Origen no autorizado.");
+  const db = await createClient();
+  const person = await livePerson(db);
+  if (!person) return ownFail(401, "Inicie sesión.");
+  const limited = await enforceRateLimit(req, `${bucket}-${person.id}`, limit, 60_000);
+  if (limited) return limited;
+  let body: unknown;
+  try {
+    body = JSON.parse(new TextDecoder().decode(await readBoundedBody(req, maxBytes)));
+  } catch (error) {
+    return ownFail(error instanceof RangeError ? 413 : 400, "Solicitud inválida.");
+  }
+  return isObject(body) ? { db, userId: person.id, body } : ownFail(400, "Solicitud inválida.");
+}
+
+/** The answer to a database error, without its text. */
+export function ownDbFail(error: { code?: string; message?: string }): Response {
+  if (error.message === "MFA_REQUIRED") return ownJson({ error: "Complete la verificación en dos pasos.", code: "MFA_REQUIRED" }, 403);
+  const code = error.code ?? "";
+  return ownFail(code === "42501" ? 403 : code === "23505" ? 409 : /^2[23]/.test(code) ? 400 : 503);
+}

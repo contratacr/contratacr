@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { marcarLeidos } from "@/lib/notifications/mis-avisos";
 
 export type NotificationReadOperation = ({
   /** null marks the whole account, including notifications outside the loaded page. */
@@ -29,9 +29,8 @@ export function useNotificationRead(
     pending.current.add(key);
     setRetrying(key);
     try {
-      const query = createClient().from("notifications").update({ read: true }).eq("user_id", actor);
-      const { error } = await (operation.ids === null ? query.eq("read", false) : query.in("id", operation.ids));
-      if (error) throw error;
+      const saved = await marcarLeidos(actor, operation.ids === null ? { todas: true } : { ids: operation.ids });
+      if (!saved) throw new Error("notifications-read");
       if (current.current.userId !== actor) return;
       current.current.onSuccess(operation);
       setFailure((previous) => {

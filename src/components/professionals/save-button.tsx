@@ -9,6 +9,7 @@ import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { SelfActionModal, SELF_MSG } from "@/components/professionals/self-action-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { ownFetch } from "@/lib/session/own-fetch";
 import { isSessionCookie } from "@/lib/session/cookie";
 
 const STORAGE_PREFIX = "contratacr_saved_pros";
@@ -118,12 +119,19 @@ function setSavedPros(pros: SavedPro[], userId: string) {
 }
 
 async function upsertRemoteSavedPros(userId: string, pros: SavedPro[]) {
-  if (pros.length === 0) return true;
-  const { error } = await createClient().from("saved_professionals").upsert(
-    pros.map((pro) => ({ client_id: userId, professional_id: pro.id, snapshot: pro })),
-    { onConflict: "client_id,professional_id" },
-  );
-  return !error;
+  for (let i = 0; i < pros.length; i += 50) {
+    const profesionales = pros.slice(i, i + 50).map((pro) => ({ id: pro.id, snapshot: pro }));
+    if (!await ownFetch("/api/saved", { userId, method: "POST", body: { profesionales } })) return false;
+  }
+  return true;
+}
+
+// One write at a time: two quick taps (save, remove) reach the server in the order they were made.
+let writes: Promise<unknown> = Promise.resolve();
+function inOrder<T>(write: () => Promise<T>): Promise<T> {
+  const mine = writes.then(write, write);
+  writes = mine;
+  return mine;
 }
 
 /** Remote favorites are canonical after a one-time upload of this browser's old local favorites. */
@@ -153,25 +161,20 @@ export function syncSavedPros(userId: string, force = false): Promise<SavedPro[]
     const local = getSavedPros(userId);
     const migrationKey = `${SYNCED_PREFIX}_${userId}`;
     const migrated = localStorage.getItem(migrationKey) === "1";
-    const supabase = createClient();
 
     if (!migrated && local.length > 0) {
       const uploaded = await upsertRemoteSavedPros(userId, local);
       if (!uploaded) return local;
     }
 
-    const { data, error } = await supabase
-      .from("saved_professionals")
-      .select("professional_id, snapshot")
-      .eq("client_id", userId)
-      .order("created_at", { ascending: false });
-    if (error) return local;
+    const respuesta = await ownFetch<{ items: { snapshot: SavedPro | null }[] }>("/api/saved?tipo=profesionales", { userId });
+    if (!respuesta) return local;
 
-    let remote = (data ?? [])
-      .map((row) => row.snapshot as SavedPro | null)
+    let remote = respuesta.items
+      .map((row) => row.snapshot)
       .filter((pro): pro is SavedPro => Boolean(pro?.id && pro?.slug && pro?.fullName));
     if (remote.length > 0) {
-      const { data: currentModes } = await supabase
+      const { data: currentModes } = await createClient()
         .from("professionals")
         .select("id, business_name, videoconsulta, coverage_country")
         .in("id", remote.map((pro) => pro.id));
@@ -220,7 +223,7 @@ async function saveProRemote(pro: SavedPro, userId: string) {
   beginMutation(userId);
   try {
     savePro(pro, userId);
-    await upsertRemoteSavedPros(userId, [pro]);
+    await inOrder(() => upsertRemoteSavedPros(userId, [pro]));
   } finally {
     endMutation(userId);
   }
@@ -230,11 +233,7 @@ export async function unsaveProRemote(id: string, userId: string) {
   beginMutation(userId);
   try {
     unsavePro(id, userId);
-    await createClient()
-      .from("saved_professionals")
-      .delete()
-      .eq("client_id", userId)
-      .eq("professional_id", id);
+    await inOrder(() => ownFetch("/api/saved", { userId, method: "DELETE", body: { profesional: id } }));
   } finally {
     endMutation(userId);
   }
@@ -365,14 +364,14 @@ export function useGuardarProfesional({ pro, isOwn = false }: { pro: SavedPro; i
       return;
     }
     if (!activeUser) return;
+    // El botón cambia al tocar; el envío sigue detrás.
+    setSaved(!saved);
     if (saved) {
       await unsaveProRemote(pro.id, activeUser.id);
-      setSaved(false);
       trackInteraction({ type: "favorite_remove", professionalId: pro.id, source: "favorites", locale });
     } else {
       await saveProRemote(pro, activeUser.id);
       // Sin aviso flotante: el propio botón pasa a "Guardado" y eso ya lo dice.
-      setSaved(true);
       trackInteraction({ type: "favorite_add", professionalId: pro.id, source: "favorites", locale });
     }
     /* dispatch custom event so saved-tab + any other SaveButton refresh */

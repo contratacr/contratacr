@@ -125,7 +125,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
     });
     await lento(page, "**/api/pro/appointment-requests**", 1200);
     await lento(page, "**/api/support", 1200);
-    await lento(page, "**/rest/v1/cv_documents**", 1200);
+    await lento(page, "**/api/cv/documento", 1200);
     for (const [seccion, vacio] of Object.entries(listas)) {
       await page.goto(`/dashboard/profesional?tab=${seccion}`);
       await expect(vacio.filter({ visible: true })).toBeVisible({ timeout: 30_000 });
