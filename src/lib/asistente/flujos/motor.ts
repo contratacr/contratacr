@@ -328,12 +328,15 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,previo:Estado
 
 /** «Anotado: 2 años o más.» What was taken from an answer to another question. */
 async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolContext):Promise<string>{
- const v:string[]=[];
+ const v:string[]=[],fuera:string[]=[];
  for(const c of campos)if(c.tipo==='grupo'){
   // Only the row that is new or different.
   const de=((antes[c.clave] as Fila[]|undefined)??[]).map(x=>JSON.stringify(x)),nueva=((ahora[c.clave] as Fila[]|undefined)??[]).filter(x=>!de.includes(JSON.stringify(x)));
   v.push(...nueva.map(x=>nombreDeFila(c,x,ahora,ctx)).filter(Boolean));
- }else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=(c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx))||(c.tipo==='opcion'?mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)):'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
+  const quedan=((ahora[c.clave] as Fila[]|undefined)??[]).map(x=>JSON.stringify(x));
+  if(!nueva.length)fuera.push(...((antes[c.clave] as Fila[]|undefined)??[]).filter(x=>!quedan.includes(JSON.stringify(x))).map(x=>nombreDeFila(c,x,antes,ctx)).filter(Boolean));
+ }else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)):'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
+ if(!v.length&&fuera.length)return `${di(ctx,{es:'Quité',en:'Removed'})}: ${fuera.join(', ')}.`;
  return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
 
@@ -477,7 +480,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const otro=!e.cual&&!(e.fila&&Object.keys(e.fila).length)?c.desvio?.(texto,ctx,datos):null;
   if(otro){const con={...datos,...otro.datos};return listo(await seguir(f,{...e,datos:con,campo:null,fila:null,otra:undefined},ctx,await anotado(campos,datos,con,ctx)));}
   // «Quite el breaker», «póngale IVA» at «¿Agrega otro?»: a change to what is there, not another row.
-  if(e.otra&&!NO.test(t)&&!SI.test(t)&&!PREGUNTA.test(t)&&ES_ORDEN.test(t)){const nuevos=await f.corregir?.(texto,datos,ctx);if(nuevos)return listo(await seguir(f,{...e,datos:nuevos},ctx,await anotado(campos.filter(x=>x!==c),datos,nuevos,ctx)||di(ctx,ANOTADO)));}
+  if(e.otra&&!NO.test(t)&&!SI.test(t)&&!PREGUNTA.test(t)&&ES_ORDEN.test(t)){const nuevos=await f.corregir?.(texto,datos,ctx);if(nuevos)return listo(await seguir(f,{...e,datos:nuevos},ctx,await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)));}
   // «Cambiar 6 tomas a 12 mil»: with nothing noted there is nothing to change; it is the work.
   if(!e.cual&&SOSPECHA.test(t)&&!(ES_ORDEN.test(t)&&!(datos[c.clave] as Fila[]|undefined)?.length)&&![SI,NO,OMITIR,TERMINA,SIN_ESO,NO_SABE].some(r=>r.test(t))){const r=await leida();if(r)return r;}
   return turnoDeGrupo(f,c,e,datos,texto,ctx,campos);

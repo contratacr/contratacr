@@ -113,6 +113,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
+ // Nothing was found: there is nothing to sort nor to open.
+ if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};
  if(m.tool!=='buscar_opciones'||!m.items.length)return null;
  if(palabras<=9&&BARATO.test(t))return {a:'barato'};
  if(palabras<=9&&ABIERTO.test(t)&&!enFicha&&!m.foco)return {a:'abierto'};

@@ -168,6 +168,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // «No, repuestos no, un taller»: that is the list they have.
    if(m.items.length&&objetivo&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    if(!m.input.lugar&&m.tool==='buscar_opciones'&&!e.dichos.includes(copia('anotadoZona')))return [{kind:'question',text:copia('anotadoZona')}];
+   // «¿Será la batería?»: nobody can tell from here.
+   if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
    if(pide)return [{kind:'answer',text:copia(e.dichos.includes(copia('anotado'))?'anotadoTambien':'anotado'),followUps:[PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
@@ -175,7 +177,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   }
   case 'no_claro':{
    if(!m)return null;
-   if(m.tool==='buscar_empleos'&&!m.items.length)return continuar({a:'mas'},m,text,e);
+   if(!m.items.length&&(m.tool==='buscar_empleos'||!m.vistos.length&&!pide))return continuar({a:'mas'},m,text,e);
    const chips:Chip[]=[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[{label:copia('publicarConEsto'),text:copia('publicarConEsto')}]:[])];
    return [{kind:'question',text:copia(pide?'queHago':'queHagoLugar',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`}),chips}];
   }
