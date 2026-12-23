@@ -73,7 +73,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
-    const avisar = (open: boolean) => window.dispatchEvent(new CustomEvent(NOTIFICATION_BELL_EVENT, { detail: { open } }));
+    const avisar = (open: boolean) => { window.dispatchEvent(new CustomEvent(NOTIFICATION_BELL_EVENT, { detail: { open } })); };
     avisar(true);
     return () => avisar(false);
   }, [menuOpen]);

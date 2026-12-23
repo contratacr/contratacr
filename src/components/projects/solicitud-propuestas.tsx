@@ -136,7 +136,7 @@ const COPY = {
 } as const;
 type Copy = (typeof COPY)["es"] | (typeof COPY)["en"];
 
-const fmt = (n: number | null, locale: "es" | "en") => (n === null ? "" : agruparMiles(n, locale === "en" ? "," : "."));
+const fmt = (n: number | null, locale: "es" | "en") => (n === null ? "" : agruparMiles(n, { en: ",", es: "." }[locale]));
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 9);
 
 /** Lo que el profesional usa para enviar o cambiar: el ancla #propuesta de la ficha. Con `enviar` (el botón de la ficha),

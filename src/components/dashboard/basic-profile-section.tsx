@@ -191,7 +191,7 @@ export function BasicProfileSection({
     const currentForm = profileFormRef.current;
     // El nombre es obligatorio: sin él no se guarda nada y lo escrito sigue pendiente (`false` también detiene la salida).
     if (!cedulaVerified && !currentForm.full_name.trim()) {
-      void showMessage({ title: locale === "en" ? "Name is required" : "El nombre es obligatorio", description: locale === "en" ? "Write your full name to save the changes." : "Escriba su nombre completo para guardar los cambios.", tone: "danger" });
+      void showMessage({ title: t("nameRequired"), description: t("nameRequiredHelp"), tone: "danger" });
       return false;
     }
     if (mountedRef.current) {

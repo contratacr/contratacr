@@ -3310,3 +3310,211 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 ## Buscador de categorías y aviso de mantenimiento (2026-12-22)
 - [ ] Al buscar en Categorías no aparece el título «Categorías encontradas»; los resultados empiezan de una vez.
 - [ ] El aviso de mantenimiento dice «Volvemos pronto», sin prometer minutos.
+
+# Notas de búsqueda y resultados
+
+## Qué abre el texto escrito
+
+- [ ] En el inicio, escribir "electr" y tocar Enter abre Electricidad (también en /en).
+- [ ] Escribir "Redes Bahía" y tocar Enter muestra resultados por ese nombre, con ese perfil de primero; "electricista barato" sigue abriendo Electricidad.
+- [ ] Escribir "empleos" o "promociones" y tocar Enter abre esa sección.
+- [ ] En celular, escribir algo sin sugerencias ("zzxqwk") muestra la fila Buscar "zzxqwk" y al tocarla busca ese texto.
+
+## Volver a la lista
+
+- [ ] En computadora, bajar en Electricidad y en Farmacias, abrir una tarjeta por el nombre y volver: se ve la misma tarjeta en el mismo lugar.
+- [ ] Lo mismo al abrirla tocando la foto grande o una foto pequeña.
+- [ ] En celular, tocar "Ver lista", bajar, abrir un perfil o un negocio y volver: sigue la lista completa en la misma posición.
+- [ ] En celular, con la hoja a media pantalla, volver la deja a media pantalla; una búsqueda nueva abre como siempre.
+
+## Filtros
+
+- [ ] Con un filtro puesto, tocar "Limpiar" y luego la flecha atrás sale de los resultados y no vuelve a poner el filtro.
+- [ ] "Más cercanos" sin permiso de ubicación muestra el aviso y no queda marcado; con permiso ordena por cercanía.
+- [ ] En computadora, Plomería sin filtros no muestra "Limpiar filtros"; con un filtro sale una sola vez, en la columna, y al usarlo se mantiene Plomería.
+
+## Sin resultados
+
+- [ ] Electricidad en portugués, sin resultados, dice que no hay con esos filtros y ofrece "Limpiar filtros".
+- [ ] Buscar "zzxqwk" sin lugar dice que no se encontró ese texto y no habla de la zona; arriba "Costa Rica" no se parte.
+- [ ] Con un lugar elegido y sin filtros, el mensaje sigue hablando de la zona.
+
+## Mapa y tarjeta
+
+- [ ] En Restaurantes, activar "Abierto ahora" cambia los números de los pines y coinciden con las tarjetas sin recargar.
+- [ ] Electricidad en San Ramón, Alajuela, abre el mapa en el pueblo.
+- [ ] En celular, una tarjeta con precio largo muestra "Provincia de San José +4" en una línea y el precio debajo.
+
+# Formularios: qué revisar
+
+## Solicitar cotización
+- [ ] Con 2 o 3 respuestas, "atrás" del navegador o el gesto del teléfono sube un paso; desde el primero cierra la ventana y no sale del perfil ni de la lista.
+- [ ] En el teléfono, la flecha de arriba sube un paso; en computadora sigue la equis.
+- [ ] Escape, clic fuera o la equis cierran; al abrir de nuevo sigue en el mismo paso con las respuestas. "Cancelar" (primer paso) y enviar la olvidan.
+- [ ] Después de enviar, un solo "atrás" no cae en un paso viejo.
+- [ ] Un perfil con el servicio de cámaras repetido muestra "Cámaras de seguridad" una vez (formulario y recuadro de la derecha en computadora).
+- [ ] "Enviar solicitud" en una línea a 360 y 390 px.
+
+## Publicar solicitud
+- [ ] Llenar todo, Escape o clic fuera, y volver a abrir: sigue en el mismo paso con lo escrito (la identificación no se guarda). "Cancelar" y publicar la olvidan.
+- [ ] Desde la revisión, "Editar" una respuesta y cambiarla regresa a la revisión. Si se cambia el servicio, primero pide sus preguntas nuevas.
+- [ ] Editar una solicitud publicada: con cambios, cerrar pregunta antes de salir.
+- [ ] Buscar "gotera techo" muestra "Techos y cubiertas" e "Impermeabilización".
+
+## Nueva cotización sin cuenta (/cotizar)
+- [ ] Con algo escrito, Escape, clic fuera, Cancelar o "atrás" preguntan antes de salir; vacío, cierra directo.
+- [ ] "Crear" lleva a iniciar sesión sin ningún aviso del navegador y al volver el editor está lleno.
+
+## Propuestas
+- [ ] En el teléfono, con la propuesta escrita, el botón fijo "Enviar propuesta" la envía; sin nada escrito, lleva al formulario. Si falta algo, se ve el aviso.
+- [ ] Los montos salen como ₡25.000 en español y ₡25,000 en inglés, también al escribir.
+
+## Registro, ingreso y perfil
+- [ ] Registro profesional vacío: se marcan nombre, identificación, correo, contraseña y confirmación, y el foco va al primero de arriba.
+- [ ] Nombre "ab": dice que es muy corto.
+- [ ] Registro profesional: recargar en el paso 2 o 3 conserva el paso, el negocio, los servicios, las zonas, la tarifa y el WhatsApp. La foto se vuelve a elegir. Entrar de nuevo (sin recargar) empieza en el primer paso con lo escrito puesto.
+- [ ] Registro profesional: marcar que la información del padrón no es suya, recargar y terminar: el caso sigue yendo a revisión.
+- [ ] Registro de cliente: cada campo con error muestra su mensaje; el recuadro de abajo solo sale con errores del servidor.
+- [ ] Olvidé mi contraseña: vacío dice "Ingrese su correo"; mal escrito, "Correo inválido".
+- [ ] Mi perfil: borrar el nombre y guardar avisa y no guarda.
+
+## Soporte
+- [ ] En computadora, "Crear caso" queda debajo de la tarjeta, sin una segunda caja. En el teléfono y en la ventana del panel no cambia.
+- [ ] Asunto con teclado: flechas, Inicio, Fin y Enter eligen. Revisar también otros selectores iguales (provincia, cantón).
+
+## Páginas públicas
+- [ ] Empleos: dos vacantes cuyo enlace termina en el mismo código abren cada una la suya.
+- [ ] Vehículos e Inmuebles: sin publicaciones ni filtros dice que todavía no hay; con filtros, que no hay resultados. "Publicar" solo aparece cuando el inventario está abierto a todos.
+- [ ] Eventos y Mis reservas: un solo título en el teléfono.
+- [ ] Filtros abiertos en el teléfono: el aviso de cookies no tapa los botones y vuelve al cerrar.
+- [ ] Cómo funciona: la tarjeta de publicar queda alineada con las demás.
+- [ ] Publicar empleo con perfil profesional: el WhatsApp ya no lleva asterisco; como cliente sigue obligatorio.
+
+# Notas de prueba: paneles (22-dic-2026)
+
+## Avisos y notificaciones
+
+- [ ] Con una sola notificación sin leer, el aviso al entrar dice "1 notificación nueva" (en inglés, "1 new notification").
+- [ ] En el teléfono, el aviso dura 5 segundos y se quita al tocar o deslizar fuera de él; no sale en Publicar solicitud.
+- [ ] En computadora, al abrir la campana el aviso desaparece y no vuelve a salir encima de la lista.
+- [ ] En inglés, la notificación de la reseña en Google sale en inglés.
+- [ ] La notificación de una reserva dice el día y la hora como "23 de diciembre a las 7:00 p. m."; con una persona dice "1 persona".
+
+## Mensajes
+
+- [ ] El nombre en la cabecera del chat es el mismo de la lista, completo, también si es un negocio.
+- [ ] En el teléfono, cerrar una conversación con la flecha y recargar: se queda en la lista. Con Archivados abierto, sigue en Archivados.
+- [ ] En inglés, la vista previa de una propuesta sale en inglés ("Proposal: ₡25,000 · Can start: Today"); lo que escribió la persona no cambia.
+
+## Mi panel
+
+- [ ] Mis solicitudes: el esqueleto trae los dos botones y el recuadro de proyectos antes de las pestañas; la lista no salta.
+- [ ] En inglés, las tarjetas de My requests dicen el servicio en inglés.
+- [ ] Mis citas sin citas y con el filtro en Todas dice "Todavía no tiene citas."; con un filtro sigue diciendo que no hay con ese estado.
+- [ ] En computadora (1440 y 1920 px) el panel queda centrado en todas las secciones, Mensajes incluido, y el esqueleto coincide.
+
+## Servicios y currículum
+
+- [ ] Editar un servicio, cambiar algo y tocar la flecha o Cancelar: pregunta antes de perder los cambios. Sin cambios, cierra de una vez.
+- [ ] Con cambios sin guardar, "Seguir editando" conserva lo escrito y "Salir sin guardar" cierra el formulario. Guardar cierra sin preguntar.
+- [ ] Al agregar un servicio nuevo, el título y el botón dicen "Agregar servicio"; al editar, "Editar información" y "Guardar cambios".
+- [ ] Los textos hablan de usted: "¿Va a postular…?", "Muestre…", "aclare…", "marque "Precio a consultar"".
+
+## Herramientas de Pro
+
+- [ ] Nueva cita en el teléfono: "septiembre" y "diciembre" caben en una línea.
+- [ ] Tabla de Tareas en computadora: "Pendiente" y "Completada" en una línea.
+- [ ] Un proyecto sin cotización aceptada no muestra el check en Cotización; con una aceptada, sí.
+- [ ] Nuevo gasto sin proveedor: al guardar sale "Falta completar: Proveedor guardado." encima de los botones; los campos obligatorios llevan asterisco.
+- [ ] Sitio web y Permisos por módulo no muestran rutas ni nombres técnicos.
+- [ ] El asistente en inglés muestra los ejemplos en inglés.
+
+## Negocio
+
+- [ ] Menú en el teléfono: "Agregar plato" y "Editar" bajan hasta el formulario.
+- [ ] Reseñas: al publicar la respuesta desaparece "Sin responder" sin recargar.
+- [ ] Horario: dos franjas del mismo día que se enciman no se guardan y el mensaje dice qué día es. 18:00 a 02:00 sí se guarda.
+- [ ] "Agregar franja" propone una hora después del último cierre.
+- [ ] En computadora, las casillas "Cerrado" quedan alineadas y separadas del día.
+- [ ] Promociones muestra las fechas como "22 de diciembre de 2026".
+- [ ] Eventos y botón "Pedir": "página de Eventos" es un enlace, también en inglés.
+
+## Administración
+
+- [ ] Un reporte de reseña muestra las estrellas, el texto y el profesional reseñado; si se borró, lo dice.
+- [ ] Al resolver un caso, el detalle dice "Resuelto", ya no ofrece sanciones y el número del menú baja.
+- [ ] Usuarios: buscar 1-1845-0789 encuentra la misma cuenta que 118450789.
+- [ ] Usuarios: buscar, abrir una cuenta y volver (con el navegador o con el enlace de arriba) conserva búsqueda, filtros y página.
+- [ ] Soporte muestra el motivo del caso en español, no "subject5".
+- [ ] El Resumen saluda "Hola".
+- [ ] En 390 px se lee completo el texto de los buscadores de Resumen, Verificación, Soporte, Usuarios, Proyectos y Reseñas.
+- [ ] Verificación dice que las casillas son el total de cuentas por tipo de identificación.
+- [ ] Los textos de administración llevan tildes y hablan de usted.
+
+# Notas de prueba: tarjetas, perfiles y fichas de negocio
+
+## Iniciales y fotos de perfil
+- [ ] Un profesional sin foto muestra las mismas iniciales en la tarjeta y en su perfil: las del nombre que se lee.
+- [ ] Una foto de perfil que ya no existe deja las iniciales, sin el ícono de imagen rota, en el celular y en la computadora.
+- [ ] Un perfil con portada y sin foto muestra un solo círculo de iniciales.
+- [ ] Un logo ancho (Maria Jose Montero) se ve completo dentro del círculo.
+- [ ] En computadora, el cuadro de la foto de las tarjetas mide lo mismo en negocios y en profesionales.
+
+## "Atrás" con algo abierto
+- [ ] Foto de perfil, portada, foto de un servicio, caso de éxito y galería de un negocio: "Atrás" del teléfono cierra la foto y deja la página a la misma altura.
+- [ ] "Solicitar cotización" y "Identidad verificada": "Atrás" cierra la ventana y sigue en el perfil.
+- [ ] Al cerrar con la equis, el siguiente "Atrás" sale de la página con un solo gesto.
+- [ ] En el panel, con cambios sin guardar, abrir y cerrar la foto de perfil no pregunta si desea salir.
+- [ ] Un enlace a un caso (`?case=`) lo abre una vez; al cerrarlo no se vuelve a abrir.
+
+## Perfil profesional
+- [ ] Tocar el sello sobre la portada abre "Identidad verificada", no las fotos; tocar el resto de la portada abre las fotos.
+- [ ] En computadora, un perfil sin portada alinea el nombre con "Información".
+- [ ] "Copiar enlace" copia una dirección del mismo sitio en el que se está.
+- [ ] Después de publicar o editar una reseña, al recargar se ven el promedio, las barras y la lista nuevos.
+- [ ] Mi propia reseña no muestra "Reportar reseña"; las demás sí (también en negocios).
+
+## Tarjetas de profesionales
+- [ ] Ninguna dirección muestra códigos de mapa (XJHG+9FV); sin calle, se lee solo cantón y provincia.
+- [ ] A 1280 y 1440, los dos botones van lado a lado o apilados con el mismo ancho.
+- [ ] En inglés, el botón dice "Contact by phone".
+- [ ] Guardar sin sesión lleva a "Inicie sesión para usar Guardados".
+
+## Ficha de negocio
+- [ ] Abierta desde un enlace directo, la flecha "Volver a resultados" lleva a la lista de su sección (también en inglés).
+- [ ] "cierra a las 10 pm" no deja "pm" solo en otra línea.
+- [ ] Con una reseña ya publicada, el formulario dice "Editar su reseña" y trae la anterior.
+- [ ] Las horas para reservar salen como "7 pm".
+- [ ] Al enviar la reserva se ve la confirmación con el enlace privado, sin tener que subir.
+
+## Fotos del negocio y listas
+- [ ] Al quitar una foto se lee la confirmación, la foto desaparece y el contador baja, sin recargar.
+- [ ] Al subir una foto propia, el mensaje no pide recargar.
+- [ ] En "Quiero ir", un negocio guardado no se repite en "¿Ya ha estado aquí?".
+
+## Categorías: volver a la lista y conservar la sección (2026-12-22)
+
+- [ ] Teléfono: en Categorías baje hasta el final, abra "Mascotas" y use el gesto de atrás del teléfono: vuelve a la lista, en el mismo punto. La flecha de arriba hace lo mismo.
+- [ ] Teléfono: dentro de una sección abra una categoría y vuelva: regresa a esa sección; otro atrás vuelve a la lista en su punto; otro más sale de Categorías.
+- [ ] Teléfono: dentro de una sección escriba en el buscador y use atrás: vuelve a la lista completa, sin la búsqueda.
+- [ ] Teléfono: una sección siempre abre desde arriba.
+- [ ] App de Android: el botón atrás dentro de una sección vuelve a la lista y no cierra la app.
+- [ ] Computadora: elija "Salud y medicina" (o "Mascotas"), abra "Ver todo" o una categoría y vuelva: la misma sección sigue elegida.
+
+## Portada: buscador y pestañas (2026-12-22)
+
+- [ ] Teléfono: abra el buscador de la portada y use atrás: se cierra solo el buscador. La flecha del buscador hace lo mismo y el siguiente atrás sí sale de la portada.
+- [ ] Teléfono: busque desde ese buscador (o abra un perfil reciente) y vuelva una vez: queda en la portada, sin un paso vacío. Una segunda búsqueda desde los resultados sigue reemplazando a la primera.
+- [ ] App de Android: con el buscador abierto, el botón atrás lo cierra y la app sigue abierta.
+- [ ] En "Explore nuestras categorías" elija otra pestaña, abra una foto y vuelva: la misma pestaña, las mismas fotos y la misma altura.
+
+## Portada: "Descargue la app" (2026-12-22)
+
+- [ ] Computadora: "Ingrese con su cuenta de siempre." se lee bien junto al código QR; el teléfono de la foto no se oscurece.
+- [ ] Teléfono, con la señal lenta: al llegar a "Descargue la app" se ve la foto borrosa y luego nítida; nunca un bloque café liso.
+
+## Encabezado en computadora (2026-12-22)
+
+- [ ] Con sesión de cliente a 1280, 1366, 1440 y 1536 de ancho, en español y en inglés: el texto del buscador se lee completo y nada se sale de la barra.
+- [ ] Con sesión, "Sobre ContrataCR" sale desde 1536 de ancho (también está en el pie) y "Descargar app" es solo el ícono hasta 1439.
+- [ ] Escape cierra Notificaciones y el menú de la cuenta, y el foco vuelve a su botón.

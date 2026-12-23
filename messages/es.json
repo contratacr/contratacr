@@ -1999,6 +1999,8 @@
     "publicarEnTableroError": "No se pudo publicar en el tablero. Intente de nuevo."
   },
   "clientPage": {
+    "nameRequired": "El nombre es obligatorio",
+    "nameRequiredHelp": "Escriba su nombre completo para guardar los cambios.",
     "greeting": "Hola, {name} 👋",
     "subtitle": "Su panel en ContrataCR",
     "searchPros": "Buscar servicios",
@@ -2248,6 +2250,8 @@
     "saveContinue": "Guardar y continuar"
   },
   "forgotPassword": {
+    "emailRequired": "Ingrese su correo",
+    "emailInvalid": "Correo inválido",
     "title": "Olvidé mi contraseña",
     "subtitle": "Ingrese su correo y le enviamos un enlace para restablecer su contraseña.",
     "error": "Ocurrió un error. Verifique el correo e intente de nuevo.",

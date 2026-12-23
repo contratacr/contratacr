@@ -1999,6 +1999,8 @@
     "publicarEnTableroError": "Could not post it on the board. Please try again."
   },
   "clientPage": {
+    "nameRequired": "Name is required",
+    "nameRequiredHelp": "Write your full name to save the changes.",
     "greeting": "Hi, {name} 👋",
     "subtitle": "Your ContrataCR dashboard",
     "searchPros": "Find services",
@@ -2248,6 +2250,8 @@
     "saveContinue": "Save and continue"
   },
   "forgotPassword": {
+    "emailRequired": "Enter your email",
+    "emailInvalid": "Invalid email",
     "title": "Forgot my password",
     "subtitle": "Enter your email and we'll send you a link to reset your password.",
     "error": "Something went wrong. Check the email and try again.",
