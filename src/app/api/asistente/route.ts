@@ -20,7 +20,7 @@ import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
-import {esquemaDeEstado,iniciar,loDeja,turno,type Turno} from '@/lib/asistente/flujos/motor';
+import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {accionPorReglas,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
@@ -145,17 +145,21 @@ async function guiada(req:Request,body:Record<string,unknown>,locale:'es'|'en'):
 }
 
 const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&r.flujo?{...r,flujo:{...r.flujo,estado:{...r.flujo.estado,idioma}}}:r.kind==='confirm'&&r.card.flujo?{...r,card:{...r.card,flujo:{...r.card.flujo,idioma}}}:r;
+/** A request, an account or an appointment they already have: that is not a form of this chat. */
+const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
 export async function POST(req:Request){
- const dicho:{texto:string;locale:'es'|'en';antes:string}={texto:'',locale:'es',antes:''},r=await atender(req,dicho),riesgo=dicho.texto?riesgoDe(dicho.texto):null;
- if(!riesgo||!r.ok)return r;
- // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once.
- const aviso=avisoDeSeguridad(riesgo,dicho.locale);if(dicho.antes.includes(aviso))return r;
- const cuerpo=await r.json() as {replies?:AsistenteReply[]},emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'';
+ const dicho:{texto:string;locale:'es'|'en';antes:string[];avisos:string}={texto:'',locale:'es',antes:[],avisos:''},r=await atender(req,dicho),riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
+ // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
+ const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',aviso=riesgo?avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
+ if(!aviso||dicho.avisos.includes(aviso))return r;
+ if(!r.ok)return r.status===429||r.status===503?Response.json({replies:[{kind:'answer',text:aviso}],group:'general'},{headers}):r;
+ if(!riesgo)return r;
+ const cuerpo=await r.json() as {replies?:AsistenteReply[]};
  return Response.json({...cuerpo,replies:[{kind:'answer',text:aviso},...(cuerpo.replies??[]).filter(x=>x.kind!=='answer'||x.text!==fija)]},{headers});
 }
-async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:string}){
+async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:string[];avisos:string}):Promise<Response>{
  let raw:Record<string,unknown>;
  try{
   const text=await req.text();
@@ -209,12 +213,20 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   }
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
-  const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
+  // Safety is looked at on every message, also when the limit stops the rest.
+  Object.assign(dicho,{texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
+  let enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
   const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
-  const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
-  Object.assign(dicho,{texto:text,locale,antes:history.map(h=>h.content).join('\n')});
+  // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
+  const entero=String(raw.text??''),resto=contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero):null;
+  if(contexto==='publico'&&!enFlujo&&loDeja(entero)&&!SOBRE_LO_SUYO.test(entero))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
+  if(resto&&enFlujo&&!enFlujo.respuesta){
+   enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
+   return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
+  }
+  const {text,history}=presupuestoDeTexto(entero,limpiarHistorial(raw.history));
   let otra:ToolResult|null=null,yaLeida:Accion|null=null;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
@@ -264,7 +276,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const riesgo=riesgoDe(text),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
+  const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
@@ -329,6 +341,8 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     decision={...decision,texto,datos:{...decision.datos,...(o?.servicio?{servicio:o.servicio}:{}),...(l?{zona:zonaDe(l)}:{}),...(detalle.length>12?{detalle:detalle.slice(0,300)}:{})}};
    }
   }
+  // The document that was named, whoever chose the form.
+  if(decision?.via==='flujo'&&esDocumento(decision.flujo)){const nombrado=documentoNombrado(text);if(nombrado&&nombrado!==decision.flujo)decision={...decision,flujo:nombrado};}
   // The open document is state: it is not guessed again. Only asking for the other one changes it.
   if(decision?.via==='flujo'&&!otra&&enFlujo&&esDocumento(enFlujo.flujo.id)&&esDocumento(decision.flujo)&&decision.flujo!==enFlujo.flujo.id&&!enFlujo.estado.hecho&&!pideDocumento(text)){
    const sigue=await turno(enFlujo.flujo,enFlujo.estado,'',ctx);

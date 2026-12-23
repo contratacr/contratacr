@@ -36,10 +36,15 @@ const ANIMAL_GRAVE=/\b(?:no (?:puede )?respira(?:r)?|no reacciona|no se (?:puede
 const ANIMAL_ENFERMO=/\b(?:vomit\w*|diarrea|diarrhea|throwing up|(?:no (?:quiere |ha )?(?:com\w*|toma\w*)|not eating|(?:wont|doesnt|isnt|hasnt) (?:eat\w*|been eating))|decaid[oa]|lethargic|fiebre|fever)\b/;
 /** A person is the one hurt: it is for 9-1-1, not for the vet. */
 const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|vecin\w*|son|daughter|baby|mom|dad|wife|husband|kid|child|grand\w*|brother|sister|neighbou?r)\b|\b(?:me|nos|lo|la|le|bit|attacked) (?:mordi\w*|ataco|me|us|him|her)\b|\b(?:una persona|un senor|una senora|someone|somebody|un nino|una nina)\b/;
-export function riesgoDe(text:string):Riesgo|null{
+/** The power goes out when something is plugged in or used, with whatever words in between. */
+const SE_VA=/\bse (?:me |nos |le )?(?:va|fue|corta|corto|apaga|apago|cae|baja)\b.{0,20}\b(?:la )?(?:luz|corriente|electricidad)\b|\b(?:power|electricity|lights?) (?:goes|go|went|cuts?|shuts?|turns?) (?:out|off)\b|\blose power\b/,AL_USAR=/\b(?:cuando|cada vez|al|si|apenas|when|whenever|every time|if)\b.{0,30}\b(?:prend|enciend|encend|conect|enchuf|us[aoe]|pong|pon[eo]|plug|turn on|turning on|use|using|run)/;
+export function riesgoDe(text:string,antes:readonly string[]=[]):Riesgo|null{
  const t=fold(text);if(OFICIO_DE_RIESGO.test(t))return null;
  if(GAS.test(t))return 'gas';
- if(ANIMAL.test(t)&&!PERSONA.test(t)){if(ANIMAL_GRAVE.test(t))return 'animal';if(ANIMAL_ENFERMO.test(t))return 'animal_hoy';}
+ if(SE_VA.test(t)&&AL_USAR.test(t))return 'electrico';
+ // «He's not eating», after asking for a vet for the dog.
+ const suyo=!/\b(?:yo|i|im|me duele)\b/.test(t)&&antes.slice(-3).some(x=>{const y=fold(x);return ANIMAL.test(y)||/\b(?:veterinari\w*|vets?)\b/.test(y);});
+ if((ANIMAL.test(t)||suyo)&&!PERSONA.test(t)){if(ANIMAL_GRAVE.test(t))return 'animal';if(ANIMAL_ENFERMO.test(t))return 'animal_hoy';}
  return ELECTRICO.some(r=>r.test(t))?'electrico':null;
 }
 /** One sentence of safety, before anything else. No number other than 9-1-1. */

@@ -188,7 +188,7 @@ export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string
   return { ...base, titular: txt(d.puesto), resumen: txt(d.resumen), habilidades: lista(d.habilidades).slice(0, 10), sugeridas: [], diseno: aplicarPlantilla((txt(d.plantilla) || "clasica") as PlantillaId) };
 }
 
-const soloSuyo = (p: { system: string; user: string }, en: boolean) => ({ ...p, user: `${p.user}\n\n${en ? '"resumen": two natural sentences in the first person ("I worked", "I have"), only with facts above and in the same words. No quality, skill or experience that is not written there.' : '"resumen": dos oraciones naturales en primera persona ("Trabajé", "Tengo"), solo con los hechos de arriba y con esas mismas palabras. Ninguna cualidad, habilidad ni experiencia que no esté escrita ahí.'}` });
+const soloSuyo = (p: { system: string; user: string }, en: boolean) => ({ ...p, user: `${p.user}\n\n${en ? '"resumen": two natural sentences in the first person ("I worked", "I have"), only with facts above and in the same words. What they still do goes in the present. No quality, skill or experience that is not written there.' : '"resumen": dos oraciones naturales en primera persona ("Trabajé", "Tengo"), solo con los hechos de arriba y con esas mismas palabras. Lo que hace ahora va en presente. Ninguna cualidad, habilidad ni experiencia que no esté escrita ahí.'}` });
 export async function corregirCv(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
   const t = plano(texto), trabajo = (Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[], estudio = (Array.isArray(d.estudios) ? d.estudios : []) as Fila[];
   const mas = /^(?:y )?(?:agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) || /^(?:tambien|also)\b/.test(t);
@@ -239,7 +239,7 @@ export default definirFlujo({
     const en = ctx.locale === "en", simple = resumenSimple(d, en);
     // The position they want is not among the facts, so it cannot come back as experience. Without a job told, the plain text: what they are looking for.
     const r = ctx.ia && trabajosDe(d).length && hechos.length >= MIN_RELATO ? await ctx.ia(soloSuyo(promptCrear(hechos, ctx.locale), en), 1200, (j) => validarCrear(j, hechos, ctx.locale)).catch(() => null) : null;
-    const [propio] = r?.resumen ? await sostener([r.resumen], (x) => valeEnResumen(x, hechos), hechos, ctx) : [""];
+    const [propio] = r?.resumen ? await sostener([r.resumen], (x) => valeEnResumen(x, hechos, txt(d.dichos) || hechos), hechos, ctx) : [""];
     // What was left may say less than the plain one.
     const texto = una(propio && propio.length >= Math.min(simple.length, (r?.resumen ?? "").length * 0.6) ? propio : simple, 600);
     return texto ? { ...d, resumen: texto, base: marca } : d;

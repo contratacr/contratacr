@@ -1,6 +1,6 @@
 import type { Campo, Datos, Fila, Lectura, Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { sinRespaldo, soloDeseado, soloNegado } from "./afirmaciones";
+import { cambiaTiempo, sinRespaldo, soloDeseado, soloNegado } from "./afirmaciones";
 import { CORREO, dicho, lista, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { periodoEn } from "./historia";
 import { numerosDichos } from "./numeros";
@@ -83,7 +83,7 @@ function fechasDichas(s: string, fuente: string): string {
 /** The parts of a list of tasks that were said. */
 const conRespaldo = (s: string, fuente: string) => s.split(/(?<=[.;])\s+|,\s+/).filter((x) => !sinRespaldo(x, fuente).length).join(", ");
 /** The jobs as they are left, or what is wrong. */
-function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean): Fila[] | string {
+function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
   if (!Array.isArray(v)) return antes;
   const nuevos = v.filter((x): x is Leido => !!x && typeof x === "object").slice(0, 12), quita = QUITA.test(plano(texto));
   if (nuevos.length < antes.length && !quita) return ultima ? antes : `faltan trabajos que ya estaban anotados y no pidió quitar.`;
@@ -99,6 +99,7 @@ function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string
       if (k === "lugar" && COSTUMBRE.test(s)) return !/\b(?:cuenta|independiente|camaronea\w*|freelance|self|my own|own business|propi[oa])\b/.test(plano(fuente)) ? previo[k] ?? "" : en ? "Self-employed" : "Por cuenta propia";
       if (previo[k] && plano(previo[k]) === plano(s)) return previo[k];
       const y = k === "fechas" ? fechasDichas(s, fuente) : enSusPalabras(s, fuente, parte) ? arregla(s) : "";
+      if (y && k === "funciones" && cambiaTiempo(y, `${dichos}\n${texto}`)) { mal ||= `"${s}" está en pasado y la persona lo hace ahora.`; }
       if (!y) mal ||= `"${s}" no lo dijo la persona.`;
       return y || previo[k] || "";
     };
@@ -151,6 +152,7 @@ export function idiomaConNivel(x: string): string[] {
 }
 /** «Soy puntual» is «Puntual» in a list of skills. */
 export const cualidad = (x: string): string => mayuscula(x.replace(/^\s*(?:(?:yo\s+)?soy|i am|i['’]m)\s+(?:(?:una\s+persona|bien|a)\s+)?/i, ""));
+const GENERICO = /^(?:Disponible para distintos|Open to different)/;
 export async function leerCv(texto: string, { datos, pregunta, clave }: Donde, ctx: ToolContext): Promise<Lectura | null> {
   const filas = (Array.isArray(datos.trabajos) ? datos.trabajos : []) as Fila[], estudios = ((Array.isArray(datos.estudios) ? datos.estudios : []) as Fila[]).map((x) => x.estudio ?? "").filter((x) => x && x !== "-");
   const anotado = { puesto: txt(datos.puesto), nombre: txt(datos.nombre), ubicacion: txt(datos.ubicacion), trabajos: filas, estudios, habilidades: lista(datos.habilidades), idiomas: lista(datos.idiomas) };
@@ -160,9 +162,9 @@ export async function leerCv(texto: string, { datos, pregunta, clave }: Donde, c
   return conReintento<Lectura>(ctx, SISTEMA_CV, user, texto.length > 300 || filas.length > 2 ? 1400 : 900, (r, ultima) => {
     if (r.tipo === "otra_cosa") return { datos, otra: true };
     const nuevo: Datos = { ...datos }, omitidos = noTiene(r, ["puesto", "trabajos", "estudios", "habilidades", "idiomas"], texto);
-    const p = sinPunto(cadena(r.puesto, 120)); if (p && p !== "-" && (!nuevo.puesto || clave === "puesto" || CAMBIA_PUESTO.test(plano(texto)))) { if (enSusPalabras(p, fuente, 0.5)) nuevo.puesto = mayuscula(p); else if (!ultima) return `el puesto "${p}" no lo dijo la persona.`; }
+    const p = sinPunto(cadena(r.puesto, 120)); if (p && p !== "-" && (!nuevo.puesto || !clave || clave === "puesto" || quita || GENERICO.test(txt(nuevo.puesto)) || CAMBIA_PUESTO.test(plano(texto)))) { if (enSusPalabras(p, fuente, 0.5)) nuevo.puesto = mayuscula(p); else if (!ultima) return `el puesto "${p}" no lo dijo la persona.`; }
     sueltos(r, nuevo, texto);
-    const t = trabajosLeidos(r.trabajos, filas, texto, fuente, ultima, ctx.locale === "en"); if (typeof t === "string") return t;
+    const t = trabajosLeidos(r.trabajos, filas, texto, fuente, ultima, ctx.locale === "en", dichos); if (typeof t === "string") return t;
     if (t.length) nuevo.trabajos = t; else if (quita) delete nuevo.trabajos;
     for (const [k, antes, max, parte] of [["estudios", estudios, 12, 0.6], ["habilidades", lista(datos.habilidades), 10, 0.6], ["idiomas", lista(datos.idiomas), 6, 0.5]] as const) {
       if (!Array.isArray(r[k])) continue;

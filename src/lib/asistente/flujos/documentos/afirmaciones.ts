@@ -63,13 +63,13 @@ export async function sostener(parrafos: string[], vale: (oracion: string) => bo
   const partes = parrafos.map(oraciones), malas = [...new Set(partes.flat().filter((x) => !vale(x)))].slice(0, 6), otra = new Map<string, string>();
   if (malas.length && ctx.ia) {
     const r = await ctx.ia({
-      system: `Corrige oraciones de un currículum o una carta que dicen cosas que la persona no contó. Reescriba cada una en primera persona usando SOLO los hechos y las mismas palabras de la persona; no agregue cualidades, experiencia ni resultados. Mantenga enteras las listas y las cifras. Si a una oración no le queda nada cierto que decir, devuelva "". Mismo idioma de la oración. Conteste SOLO este JSON, con el mismo número y orden de oraciones: {"oraciones":["..."]}`,
+      system: `Corrige oraciones de un currículum o una carta que dicen cosas que la persona no contó. Reescriba cada una en primera persona usando SOLO los hechos y las mismas palabras de la persona; no agregue cualidades, experiencia ni resultados. Mantenga enteras las listas y las cifras. Si a una oración no le queda nada cierto que decir, devuelva "". Conserve el tiempo en que habla la persona: si dice que lo hace ahora, va en presente. Mismo idioma de la oración. Conteste SOLO este JSON, con el mismo número y orden de oraciones: {"oraciones":["..."]}`,
       user: `HECHOS:\n${hechos.slice(0, 3000)}\n\nORACIONES:\n${JSON.stringify(malas)}`,
     }, 700, (j) => { const l = (j as { oraciones?: unknown } | null)?.oraciones; return Array.isArray(l) && l.length === malas.length ? l.map((x) => (typeof x === "string" ? x.trim() : "")) : null; }).catch(() => null);
-    r?.forEach((x, i) => { if (x && oraciones(x).every(vale)) otra.set(malas[i], x); });
+    r?.forEach((x, i) => { if (x && !/[–|]/.test(x) && oraciones(x).every(vale)) otra.set(malas[i], x); });
   }
   const dichas = new Set<string>();
-  return partes.map((l) => l.map((x) => (vale(x) ? x : otra.get(x) ?? "")).filter((x) => x && !dichas.has(plano(x)) && !!dichas.add(plano(x))).join(" "));
+  return partes.map((l) => l.map((x) => (vale(x) ? x : otra.get(x) ?? "")).filter((x) => x && !dichas.has(plano(x)) && !!dichas.add(plano(x))).map((x) => x.replace(/([^.!?…])$/, "$1.")).join(" "));
 }
 const clausulas = (texto: string) => texto.split(/[.,;:\n!?]+|\s+(?:pero|porque|aunque|y s[ií]|but|because|and)\s+/i).map((x) => x.trim()).filter(Boolean);
 /** Said only as what they are looking for: a position they want is not a job they had. */
@@ -88,8 +88,18 @@ export function soloNegado(valor: string, texto: string): boolean {
   return dicen.length > 0 && dicen.every((p) => { const t = plano(p).replace(/['’]/g, " "); return NIEGA.test(t) || DESEA.test(t); });
 }
 
+/** «Ayudo a mi tía» told as «ayudé»: what they still do is not put in the past. */
+export function cambiaTiempo(oracion: string, dicho: string): boolean {
+  const t = dicho.toLowerCase(), sigue = (raiz: string) => new RegExp(`(?<!\\p{L})${raiz}(?:o|amos|emos|imos)(?!\\p{L})`, "u").test(t) && !new RegExp(`(?<!\\p{L})${raiz}(?:é|e|í|aba|ía|ia|aban)(?!\\p{L})`, "u").test(t);
+  for (const m of oracion.toLowerCase().matchAll(/(?<!\p{L})(\p{L}{3,})(?:é|í|aba|ía)(?!\p{L})/gu)) if (sigue(m[1])) return true;
+  // «Trabajé de recepcionista», of the job they said they have.
+  if (/(?<!\p{L})(?:trabajé|fui|laboré|estuve)(?!\p{L})/iu.test(oracion) && /(?<!\p{L})(?:trabajo (?:en|de|como|para)|ayudo|cuido|atiendo|cobro|vendo|limpio|cocino|reparto|llevo|estoy trabajando|actualmente|ahorita|sigo (?:en|ahí|ahi))(?!\p{L})/iu.test(t) && !/(?<!\p{L})(?:trabaj[eé]|fui|estuve|antes|hasta|ayud[eé]|cuid[eé]|\p{L}{3,}aba)(?!\p{L})/iu.test(t)) return true;
+  const p = plano(dicho).replace(/['’]/g, "");
+  for (const m of plano(oracion).matchAll(/\b([a-z]{3,}?)(?:ed)\b/g)) if (new RegExp(`\\bi (?:\\w+ )?${m[1]}(?:e)?\\b`).test(p) && !new RegExp(`\\b${m[1]}ed\\b`).test(p)) return true;
+  return false;
+}
 /** A sentence of the résumé summary holds with the facts alone: the position they want is not one of them. */
-export const valeEnResumen = (x: string, hechos: string): boolean => !sinRespaldo(x, hechos).length;
+export const valeEnResumen = (x: string, hechos: string, dicho = ""): boolean => !sinRespaldo(x, hechos).length && !cambiaTiempo(x, dicho || hechos);
 
 const DEL_PUESTO = /\b(?:puesto|vacante|cargo|plaza|postul\w*|aplicar|solicitar|position|role|opening|apply\w*|job)\b/;
 const DE_SI = /(?:^|[^\p{L}])(?:tengo|soy|sé(?= )|he|trabaj[eé]|cuento con|manejo|domino|poseo|conozco|fui|hice|estudi[eé]|aprend[ií]|puedo|estoy|mi (?:experiencia|trabajo|formaci[oó]n|paso|perfil)|mis|i have|i['’]ve|i am|i['’]m|i know|i can|i worked|i was|i did|i speak|i studied|my)(?![\p{L}])/iu;
@@ -100,6 +110,7 @@ const DE_SI = /(?:^|[^\p{L}])(?:tengo|soy|sé(?= )|he|trabaj[eé]|cuento con|man
 export function parrafoDicho(texto: string, o: { suyo: string; puesto: string; anuncio: string }): string {
   return oraciones(texto).filter((x) => {
     const t = plano(x), deSi = DE_SI.test(x);
+    if (cambiaTiempo(x, o.suyo)) return false;
     // «Gracias por su atención» is courtesy; «atención al cliente» is a skill.
     const y = /\b(?:gracias|agradez\w*|thank)\b/.test(t) ? x.replace(/\batenci[oó]n\b/gi, "").replace(/\battention\b/gi, "") : x;
     if (soloNegado(x, o.suyo) && deSi) return false;

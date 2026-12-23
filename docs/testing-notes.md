@@ -3998,3 +3998,6 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, carta: después de contar la experiencia pregunta una cosa más (se puede omitir). Todo lo que la persona contó, con sus cifras, queda en la carta.
 - [ ] Asistente: "no publique nada", "luego lo hago", "después" y "maybe later" cierran el formulario.
 - [ ] Asistente: si se va la luz al usar un aparato sale la frase de seguridad eléctrica; con una mascota que vomita o no come dice que la lleve hoy al veterinario.
+- [ ] Asistente: seguridad y cancelar se revisan en cada mensaje, con o sin formulario ("está vomitando" después de pedir veterinaria; "no publique nada" cuando solo se ofreció la solicitud; "luego lo hago, ¿quién arregla techos?" cierra y contesta lo otro).
+- [ ] Asistente: "ayúdeme con una carta para este trabajo: ... enviar CV" abre la carta desde el primer mensaje.
+- [ ] Asistente, currículum: lo que la persona hace ahora queda en presente ("Ayudo", no "Ayudé").
