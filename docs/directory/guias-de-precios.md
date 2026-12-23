@@ -59,7 +59,7 @@ Reglas para todas las fuentes:
 - Solo de 08:00 a 17:00, hora de Costa Rica.
 - Una petición a la vez, con pausa entre peticiones.
 - Ante cualquier bloqueo o verificación humana, la fuente se detiene y no se rodea.
-- Sin cuentas, sin cookies y con agente propio `ContrataCR-precios`.
+- Sin cuentas, sin cookies y con un nombre de lector genérico.
 - MTSS y CFIA excluyen por nombre a los rastreadores de IA (ClaudeBot y otros). Cambiar el nombre del agente no resuelve esa exclusión: un agente de IA no lee esos sitios. Si se necesita su dato, una persona abre el documento y lo anota.
 
 ### 1. Datos propios (la mejor fuente a futuro)

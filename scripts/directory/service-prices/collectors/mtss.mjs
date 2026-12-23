@@ -1,7 +1,7 @@
 // Fuente oficial: lista de salarios mínimos por ocupación del MTSS (un PDF por año, decreto del Consejo Nacional de
 // Salarios). Son PISOS LEGALES de un trabajador asalariado, no precios de mercado de un servicio: se guardan con
 // kind = 'official_floor' y la guía los muestra como «Referencia oficial», nunca dentro del rango típico.
-// Una sola petición por año consultado (el PDF), con el agente propio ContrataCR-precios (no ClaudeBot).
+// Una sola petición por año consultado (el PDF), con un nombre de lector genérico. El sitio excluye a los lectores de IA: no lo corre un agente.
 import { parseColones } from '../lib.mjs';
 
 export const MTSS_URL = (year) => `https://www.mtss.go.cr/temas-laborales/salarios/lista_salarios_minimos_${year}.pdf`;
