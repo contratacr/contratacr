@@ -23,7 +23,7 @@ import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
-  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser } from "lucide-react";
+  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser, Tag } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { readRecentVisits, clearRecentVisits, leerBusquedasRecientesConFecha, guardarBusquedaReciente, olvidarBusquedaReciente, olvidarBusquedasRecientes, removeRecentVisit, type BusquedaReciente, type RecentVisit } from "@/lib/recent-visits";
 import { useLocale, useTranslations } from "next-intl";
@@ -558,6 +558,7 @@ function ResourceIcon({ name, className = "h-5 w-5 shrink-0" }: { name: string; 
   if (name === "quotes") return <FileSignature className={className} />;
   if (name === "createResume") return <FileUser className={className} />;
   if (name === "createCoverLetter") return <Mail className={className} />;
+  if (name === "priceGuides") return <Tag className={className} />;
   if (name === "terms") return <FileText className={className} />;
   if (name === "privacy") return <Shield className={className} />;
   // Pro had the same headset as «Escribir a soporte»: two rows, one icon (parity audit 2026-12-11).
@@ -2205,6 +2206,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Mail /></span>
                             {t("coverLetter")}
                           </Link>
+                          <Link href="/guias-de-precios" prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Tag /></span>
+                            {t("priceGuides")}
+                          </Link>
                         </>
                         )}
                       </div>
@@ -3090,6 +3095,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         { href: isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional", k: "quotes" as const },
                         { href: "/dashboard/profesional?tab=cv", k: "createResume" as const },
                         { href: "/dashboard/profesional?tab=carta", k: "createCoverLetter" as const },
+                        { href: "/guias-de-precios", k: "priceGuides" as const },
                       ].map((o) => (
                         <Link key={o.href} href={o.href} prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila">
                           <SubIcon name={o.k} />

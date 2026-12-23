@@ -1,3 +1,4 @@
+import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { verticalName } from "@/lib/directory/section-name";
 import { resolveSearchSort } from "@/lib/search/sort";
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
@@ -1149,6 +1150,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
           >
 
             {column}
+            <PriceGuideLink service={selectedCategory} locale={locale} className="mx-4 mb-4 lg:mx-0" />
           </SearchResultsLayout>
         </div>
       </main>

@@ -65,9 +65,11 @@ export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, alA
   return (
     <div className="space-y-6" data-tools-panel>
       <ul className="space-y-2" data-tools-free>
-        {freeTools(en, esProfesional).map(({ key, label, icon: Icon, panelTab }) => (
+        {freeTools(en, esProfesional).map(({ key, label, href, icon: Icon, panelTab }) => (
           <li key={key}>
-            <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label, key)}</button>
+            {panelTab
+              ? <button type="button" data-tools-entry={key} onClick={() => alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label, key)}</button>
+              : <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>{fila(Icon, label, key)}</Link>}
           </li>
         ))}
         {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business

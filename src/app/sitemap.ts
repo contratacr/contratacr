@@ -8,6 +8,7 @@ import { getSupplyCounts, MIN_SUPPLY_FOR_LANDING } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { getAllCategories } from "@/lib/data/categories";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
+import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, priceGuidePath } from "@/lib/price-guides/guides";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com";
@@ -66,6 +67,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter(([categoria]) => servicios.has(categoria) && canonicalServiceId(categoria) === categoria)
     .map(([categoria, provincia]) => rutaDeBusqueda({ categoria, provincia }));
   for (const ruta of new Set(paginas)) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, ruta)}`, lastModified: ultimoCambio, changeFrequency: "daily", priority: 0.7 });
+
+  // Guías de precios: datos fijos del repo, con la fecha real de la última lectura.
+  for (const p of ["/guias-de-precios", ...PRICE_GUIDES.map((g) => priceGuidePath(g.service))]) for (const l of IDIOMAS) out.push({ url: `${APP_URL}${rutaConIdioma(l, p)}`, lastModified: new Date(PRICE_GUIDES_UPDATED), changeFrequency: "monthly", priority: 0.7 });
 
   // Directorio (2026-11-18): las páginas de sección (/restaurantes, /cafes…) mientras DIR_ENABLED esté encendido, sin
   // Salud con DIR_HEALTH_ENABLED apagado. Las fichas van en /sitemap-directorio/sitemap/<sección>.xml (robots.ts las

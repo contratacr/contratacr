@@ -67,6 +67,8 @@ const pageRules = [
   // Sections approved on 2026-11-17 (cafés split out of restaurants, corner stores, hardware, lodging, health, vets,
   // car services, beauty, gyms, tours, banks): listing, kind filter, policy notes and price limits per section.
   [/^\/\[locale\]\/(?:cafes|pulperias|ferreterias|hospedaje|salud|veterinarias|talleres|belleza|gimnasios|tours|bancos|parqueos|lavacar|atracciones|tiendas|centros-comerciales|mercados-y-carnicerias|tramites|educacion|transporte)$/, "pro-dir-verticals.spec.ts"],
+  // Price guides of services (2026-12-22): index and one page per service with published prices.
+  [/^\/\[locale\]\/guias-de-precios(?:\/|$)/, "price-guides.spec.ts"],
   // P3: price comparison (supermarkets and OTC pharmacy products), /precios and /en/precios.
   [/^\/\[locale\]\/precios$/, "pro-dir-prices-compare.spec.ts"],
   // IA 2026-11-21: the "Lugares" hub and the "Para negocios y profesionales" entry page.

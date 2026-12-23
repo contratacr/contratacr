@@ -35,7 +35,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
  test('signed out: free tools and «Mi negocio», its Pro groups, «← group» bar, a tool asks to sign in',async({page,baseURL})=>{
   test.setTimeout(120_000);local(baseURL);
   await page.goto(origin+'/herramientas');
-  for(const key of ['quotes-free','cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
+  for(const key of ['quotes-free','cv','letter','price-guides'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
   const proRow=page.locator('[data-tools-pro-row]');
   await expect(proRow).toHaveText('Mi negocio');
   await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
@@ -96,8 +96,8 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    // who offers services), Currículum, Carta and, for professionals, ONE row «Mi negocio» straight into Pro.
    // No group tiles any more. Clients keep only what they can use (CV and letter); nothing opens the Pro space.
    const freeRows=page.locator('[data-tools-free] [data-tools-entry]');
-   await expect(freeRows).toHaveCount(pro?3:2);
-   for(const key of pro?['quotes-free','cv','letter']:['cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
+   await expect(freeRows).toHaveCount(pro?4:3);
+   for(const key of pro?['quotes-free','cv','letter','price-guides']:['cv','letter','price-guides'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
    await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
    await expect(page.locator('[data-tools-pro-row]')).toHaveCount(pro?1:0);
    if(pro)await expect(page.locator('[data-tools-pro-row]')).toHaveText('Mi negocio');

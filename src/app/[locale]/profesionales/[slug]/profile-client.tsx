@@ -1,4 +1,5 @@
 "use client";
+import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { getCantonById, getProvinceById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -1710,6 +1711,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           </div>
                           </>
                         )}
+                        {cats.map((cat) => <PriceGuideLink key={cat} service={cat} locale={locale} className="mt-2" />)}
                       </div>
                     );
                   })()}</div>}

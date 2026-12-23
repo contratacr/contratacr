@@ -1,0 +1,46 @@
+import { test, expect } from "playwright/test";
+import { collectPageErrors, expectNoHorizontalOverflow, gotoOK } from "./helpers";
+import { expectInstantLoad } from "./instant-load";
+import data from "../../src/lib/price-guides/data.json";
+import { categorySlug } from "../../src/lib/data/category-slug";
+
+// Price guides of services (2026-12-22): static data. A typical price only with 5 or more sources, every figure with its
+// link and date, buttons to the professionals and to a request with the service chosen, breadcrumbs for search engines.
+const guides = data.guides as { service: string; jobs: { id: string; level: string; count: number; sources: { url: string }[] }[] }[];
+const withRange = guides.find((g) => g.jobs.some((j) => j.level === "range")) ?? guides[0];
+
+for (const language of ["es", "en"] as const) {
+  const prefix = language === "en" ? "/en" : "";
+  test(`price guides: index and one guide [${language}]`, async ({ page }) => {
+    const errors = collectPageErrors(page);
+    await gotoOK(page, `${prefix}/guias-de-precios`);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("[data-price-guide]")).toHaveCount(guides.length);
+    await expectNoHorizontalOverflow(page);
+    await page.locator(`[data-price-guide="${withRange.service}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${prefix}/guias-de-precios/${categorySlug(withRange.service)}$`));
+    await expect(page.locator("h1")).toContainText("Costa Rica");
+    for (const job of withRange.jobs) {
+      const block = page.locator(job.level === "range" ? `[data-price-job="${job.id}"]` : `[data-price-reference="${job.id}"]`);
+      await expect(block).toBeVisible();
+      await expect(block.locator("[data-price-sources] li")).toHaveCount(job.sources.length);
+    }
+    await expect(page.locator("[data-price-guide-request]").first()).toHaveAttribute("href", `${prefix}/publicar-solicitud?categoria=${withRange.service}`);
+    await expect(page.locator("[data-price-guide-professionals]").first()).toHaveAttribute("href", `${prefix}/profesionales/${categorySlug(withRange.service)}`);
+    const crumbs = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((n) => JSON.parse(n.textContent ?? "{}")).find((d) => d["@type"] === "BreadcrumbList"));
+    expect(crumbs.itemListElement).toHaveLength(3);
+    await expectNoHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("price guides: a typical price needs 5 sources; no guide for other services; the old comparator has no menu link", async ({ page }) => {
+  for (const job of guides.flatMap((g) => g.jobs)) expect(job.count >= (job.level === "range" ? 5 : 2), job.id).toBe(true);
+  expect((await page.request.get("/guias-de-precios/no-existe")).status()).toBe(404);
+  await gotoOK(page, "/");
+  await expect(page.locator('a[href="/precios"]')).toHaveCount(0);
+});
+
+test("price guides: painted at once", async ({ page }) => {
+  await expectInstantLoad(page, `/guias-de-precios/${categorySlug(withRange.service)}`);
+});

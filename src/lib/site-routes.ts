@@ -43,6 +43,8 @@ export const RUTAS_DEL_SITIO = new Set([
   "actions",
   // P3 (solo desarrollo): comparador de precios de supermercados y farmacias (solo venta libre).
   "precios",
+  // Guías de precios de servicios (2026-12-22).
+  "guias-de-precios",
   // IA 2026-11-21: hub "Lugares" y página "Para negocios y profesionales" (solo con el directorio encendido).
   "lugares", "negocios-y-profesionales",
   // App del directorio (WS5): pestañas Asistente y Yo.
