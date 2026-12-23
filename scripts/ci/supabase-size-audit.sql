@@ -38,3 +38,32 @@ select to_regclass('cron.job') is not null as has_cron \gset
 \if :has_cron
 select jobname, schedule, active, command ilike '%cleanup_operational_retention%' limpieza_operativa from cron.job order by jobname;
 \endif
+-- Proof for migrations 790 and 791 (2026-12-23): run before applying them on production.
+\echo '== Since when the read counters below count (they start again when the server restarts after a crash)'
+select pg_postmaster_start_time()::timestamp(0) servidor_desde, (select stats_reset from pg_stat_database where datname=current_database())::timestamp(0) contadores_desde, now()::timestamp(0) ahora;
+\echo '== Indexes of the tables of 790: reads of each one'
+select s.relname tabla, s.indexrelname indice, s.idx_scan lecturas, pg_size_pretty(pg_relation_size(s.indexrelid)) tamano, i.indisunique unico,
+ s.indexrelname in('dir_field_provenance_place','dir_field_provenance_ref','app_journey_recent','app_journey_visitor','app_journey_account','interaction_events_visitor_idx',
+  'availability_slots_pro_date_idx','availability_slots_location_idx','user_action_audit_action_idx','user_action_audit_owner_idx','user_action_audit_actor_idx','user_action_audit_entity_idx') lo_quita_790
+from pg_stat_user_indexes s join pg_index i on i.indexrelid=s.indexrelid
+where s.schemaname='public' and s.relname in('dir_field_provenance','app_journey_events','interaction_events','availability_slots','user_action_audit','app_usage_events') order by 1, pg_relation_size(s.indexrelid) desc;
+\echo '== The same tables: reads and writes in that time'
+select relname tabla, seq_scan, idx_scan, n_tup_ins altas, n_tup_upd cambios, n_tup_del borradas from pg_stat_user_tables
+where schemaname='public' and relname in('dir_field_provenance','app_journey_events','interaction_events','availability_slots','user_action_audit','app_usage_events') order by 1;
+\echo '== Indexes over 64 kB whose columns are the start of another index of the same table (candidates; unique ones enforce a rule)'
+select a.indrelid::regclass tabla, a.indexrelid::regclass indice, b.indexrelid::regclass lo_cubre, pg_size_pretty(pg_relation_size(a.indexrelid)) tamano, a.indisunique unico
+from pg_index a join pg_index b on b.indrelid=a.indrelid and b.indexrelid<>a.indexrelid and a.indnkeyatts<b.indnkeyatts and a.indpred is null and b.indpred is null and a.indexprs is null
+ and not exists(select 1 from generate_series(0,a.indnkeyatts-1) k where a.indkey[k]<>b.indkey[k] or a.indclass[k]<>b.indclass[k] or a.indoption[k]<>b.indoption[k])
+join pg_class c on c.oid=a.indexrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and pg_relation_size(a.indexrelid)>65536 order by pg_relation_size(a.indexrelid) desc;
+\if :has_audit
+\echo '== user_action_audit: updates noted by the trigger, bytes that before_data repeats, and rows where nothing but updated_at changed'
+select entity_table, count(*) cambios, pg_size_pretty(sum(pg_column_size(before_data))) antes_guardado,
+ pg_size_pretty(coalesce(sum(pg_column_size(before_data)) filter(where before_data-'updated_at'=after_data-'updated_at'),0)) antes_sin_cambio,
+ count(*) filter(where before_data-'updated_at'=after_data-'updated_at') filas_sin_cambio
+from public.user_action_audit where source='db_trigger' and action like '%.update' and jsonb_typeof(before_data)='object' and jsonb_typeof(after_data)='object' group by 1 order by sum(pg_column_size(before_data)) desc limit 6;
+\endif
+select to_regclass('public.availability_slots') is not null as has_slots \gset
+\if :has_slots
+\echo '== availability_slots: past slots (old-slots-archive.sh) and last write'
+select slot_date<current_date-7 archivar, count(*) filas, min(slot_date) desde, max(slot_date) hasta, max(created_at)::date ultima_escritura from public.availability_slots group by 1 order by 1 desc;
+\endif

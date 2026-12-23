@@ -15,6 +15,7 @@
 // docs/maps-maplibre.md for the fallbacks (MapTiler, Stadia, self-hosted PMTiles)
 // and the CSP hosts each one needs.
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import type { Map as MapLibreMap, MapOptions, StyleSpecification } from "maplibre-gl";
 
 export type MapLibreModule = typeof import("maplibre-gl");
@@ -147,7 +148,7 @@ let modulePromise: Promise<MapLibreModule> | null = null;
 export function loadMapLibre(): Promise<MapLibreModule> {
   if (typeof window === "undefined") return Promise.reject(new Error("MapLibre is client-only"));
   if (!modulePromise) {
-    modulePromise = import("./maplibre-runtime")
+    modulePromise = (typeof window === "undefined" ? soloNavegador() : import("./maplibre-runtime"))
       .then(({ maplibre }) => maplibre)
       .catch((error: unknown) => {
         modulePromise = null;

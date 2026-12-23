@@ -7,6 +7,7 @@
 // one finger keeps scrolling the page on mobile, and the OpenStreetMap /
 // OpenFreeMap attribution comes from the tile source.
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { monogramInitials } from "@/lib/directory/monogram";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -423,7 +424,7 @@ export function PlacesMap({
       if (!supportsWebGL()) { setState("failed"); return; }
       // Icon renderer first, so every pin is drawn complete (no plain pin → icon swap).
       const needsGlyphs = points.some((p) => p.verticalId);
-      Promise.all([loadMapLibre(), needsGlyphs ? import("@/lib/maps/pin-glyphs").then(({ loadPinGlyphs }) => loadPinGlyphs()).catch(() => null) : Promise.resolve(null)])
+      Promise.all([loadMapLibre(), needsGlyphs ? (typeof window === "undefined" ? soloNavegador() : import("@/lib/maps/pin-glyphs")).then(({ loadPinGlyphs }) => loadPinGlyphs()).catch(() => null) : Promise.resolve(null)])
         .then(([lib, glyph]) => {
           if (cancelled || !boxRef.current) return;
           const map = createMap(lib, boxRef.current, {

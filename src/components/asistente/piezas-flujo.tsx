@@ -1,5 +1,6 @@
 "use client";
 
+import { soloNavegador } from "@/lib/solo-navegador";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Camera, Download, FileText, Loader2, Share2 } from "lucide-react";
 import { archivoComoFile } from "@/components/asistente/archivos";
@@ -67,7 +68,7 @@ export function SubirFotos({ pedido, lang, disabled, onListo }: { pedido: NonNul
     const lista = Array.from(files ?? []).slice(0, pedido.max);
     if (!lista.length) return;
     setError(""); setSubiendo(lista.length);
-    const { getImageUploadPreparationErrorCode, preparePublicPhotoForUpload, uploadPhotoFormDataWithRetry } = await import("@/lib/client-image-upload");
+    const { getImageUploadPreparationErrorCode, preparePublicPhotoForUpload, uploadPhotoFormDataWithRetry } = await (typeof window === "undefined" ? soloNavegador() : import("@/lib/client-image-upload"));
     const urls: string[] = [];
     let mal = "";
     for (const file of lista) {

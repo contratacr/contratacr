@@ -424,7 +424,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
     if (extra.retomar) setMessages(previous); else mostrar();
     setLoading(true);
     // «Cerca de mí»: the phone asks for permission and the canton goes in the message, in sight. Without it, the assistant asks for the zone.
-    if (!extra.retomar && !extra.fotos && (!abierto || abierto.hecho) && (usaUbicacion || pideCercania(text))) {
+    if (!extra.retomar && !extra.fotos && (usaUbicacion || ((!abierto || abierto.hecho) && pideCercania(text)))) {
       const donde = await ubicarme();
       if ("lugar" in donde) { text = usaUbicacion ? donde.lugar : `${text.replace(/[.\s]+$/, "")}, ${lang === "en" ? "in" : "en"} ${donde.lugar}`; mostrar(); }
       else if (usaUbicacion) {
@@ -471,7 +471,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
         }
         if (reply.kind === "question") {
-          return { ...base, body: String(reply.text ?? ""), chips: conUbicacion(Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], !reply.flujo && !pideCercania(text)), ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
+          return { ...base, body: String(reply.text ?? ""), chips: conUbicacion(Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], !pideCercania(text)), ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
         }
         const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
         const selectedIndex = Number(reply.selectedResultIndex);

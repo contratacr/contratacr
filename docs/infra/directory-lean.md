@@ -121,8 +121,75 @@ pocas lecturas, edad de los registros de actividad, procedencia repetida y si la
 | user_action_audit (37 728 filas) | convertir proyecto en trabajo (`convert-to-job`) y datos de usuario del panel | 90 días en `cleanup_operational_retention()` (172) | Ningún cron del repositorio llama esa función: confirmar en el dry run. Antes de activarla, archivar en R2 y excluir las acciones que leen esas dos pantallas. |
 | interaction_events | panel, estadísticas, contactos, correos de seguimiento | 180 días, misma función | Dejarla. «Todo el tiempo» del panel usa el historial. |
 | app_usage_events | analítica del panel | ninguna | Dejarla hasta decidir cuánto historial quiere el panel. |
-| app_journey_events | analítica del panel | 90 días, cron `journey-retention` (249) | Nada que hacer. |
+| app_journey_events | analítica del panel | 90 días, cron `journey-retention` (249) | La auditoría del 23-12 mostró que ese trabajo NO existe en producción (249 lo creó solo donde ya había pg_cron). Lo programa la 792. |
 | Índices con 0 lecturas | — | — | Decidir solo con las lecturas de producción; nunca los únicos ni las llaves. 605 quitó uno que sí hacía falta (607). |
+
+## Segunda reducción (2026-12-23)
+
+Medido en una base local aparte, con filas inventadas en las cantidades de producción (37 543 de auditoría, 218 823 de procedencia,
+49 008 de recorridos, 27 004 de interacciones, 19 856 espacios de agenda). Los tamaños de partida dieron casi iguales a los de
+producción (47, 48, 18, 17 y 5 MB contra 49, 49, 22, 17 y 9).
+
+| Cambio | Qué hace | Ahorro medido en el ensayo |
+|---|---|---|
+| Migración 790 | quita índices que ninguna consulta usa y cambia otros por uno más pequeño | 36 MB |
+| Bitácora de auditoría (rama `supabase-bitacora-791`, NO aplicada) | guardaría una sola vez lo que no cambió en cada edición; se dejó fuera: reescribe la bitácora por solo 10 MB | 10 MB |
+| `old_slots_archive` | archiva y borra espacios de agenda de hace más de 7 días; no los lee ninguna pantalla | 4 MB (en producción la tabla pesa 9) |
+| Migración 792 | programa la limpieza de recorridos a los 90 días que promete /privacidad | 0 hoy; evita que siga creciendo |
+
+### Quién escribe y quién lee cada tabla
+| Tabla | Escribe | Lee | Conservación |
+|---|---|---|---|
+| user_action_audit | trigger `audit_user_row_change`, `src/lib/audit/user-action.ts` | datos de usuario del panel, convertir proyecto en empleo, eliminación de cuenta | es registro de seguridad: no se acorta |
+| dir_field_provenance | `dir_place_mutate`, reclamos, fotos, importadores | ficha («Fuentes»), origen del horario, reclamos, correo, no duplicar al importar | sin plazo; la base no permite cambiarla ni borrarla |
+| app_journey_events | `/api/analytics/journey` | recorridos del panel (`admin_activity_journey`) | 90 días (/privacidad) |
+| interaction_events | `/api/analytics/interaction`, servidor | panel, estadísticas del profesional y de la cuenta, correos de seguimiento | «Todo el tiempo» lee el historial completo: no hay filas viejas que archivar |
+| app_usage_events | `record_app_usage` | analítica del panel, uso de la app móvil | igual: el panel ofrece «Todo el tiempo» |
+| availability_slots | nadie en el código actual | nadie en el código actual (solo los scripts de las cuentas de prueba) | 7 días en `cleanup_operational_retention()`, que ningún trabajo llama |
+
+### Índices: prueba de cada uno
+| Índice | Tamaño en producción | Consultas que hay | Qué las atiende ahora |
+|---|---|---|---|
+| dir_field_provenance_place | ~14,5 MB | siempre por `place_id` (unas 7 filas por negocio) | dir_field_provenance_place_id (2,5 MB) |
+| dir_field_provenance_ref | 4,6 MB | `source_id` + `source_ref`, siempre con `field='name'` | dir_field_provenance_name_ref (1,2 MB) |
+| app_journey_visitor | 5,3 MB | ninguna: el filtro por persona es un OR con conversión a texto | — |
+| app_journey_recent | 3,5 MB | rango de `created_at` | app_journey_created (0,6 MB) |
+| app_journey_account | 2,2 MB | llave foránea al borrar una cuenta | app_journey_viewer (0,1 MB) |
+| interaction_events_visitor_idx | 3,8 MB | ninguna: `visitor_hash` se lee y se cuenta, no se busca | — |
+| availability_slots_pro_date_idx, _location_idx | 2,0 MB | ninguna; el único ya empieza por profesional y fecha | el índice único |
+| user_action_audit_entity_idx | 4,5 MB | eliminación de cuenta, que de todas formas recorre la tabla entera | — |
+| user_action_audit_action_idx, _owner_idx, _actor_idx | 6,9 MB | acción, dueño y llaves foráneas; el orden por fecha es de pocas filas | uno por columna (0,7 MB) |
+
+Con las mismas filas, el panel, las fichas, la búsqueda por referencia y la eliminación de cuenta dieron la misma respuesta antes y después.
+
+### Orden para aplicar
+1. Dry run de `bookkeeping_archive` (solo lectura): trae la prueba de lecturas por índice, los bytes repetidos de la auditoría y los espacios de agenda pasados.
+2. Migraciones 790 y 792, con el sitio en poco uso: la 790 espera ~0,5 s. Si no toma el bloqueo en 15 s, revierte.
+3. `old_slots_archive` con `dry_run=true`; revisar `ultima_escritura`; luego real.
+4. Otro dry run de `bookkeeping_archive` para ver los tamaños finales.
+```sh
+gh workflow run "Supabase migrations" -R contratacr/contratacr --ref main \
+  -f target=production -f dry_run=true -f old_slots_archive=true -f confirm_production=ARCHIVAR-HORARIOS-PROD
+```
+Regreso: `docs/infra/rollback/790_*.sql`, a mano; 792: `select cron.unschedule('journey-retention')`. Los espacios de agenda
+se recuperan del archivo en R2 `dir-archive/<prod|test>-<fecha>-run<id>/` (una línea JSON por fila).
+
+### Decisiones del dueño
+- Auditoría: el resto (~27 MB) solo baja archivando años viejos. Lleva correos y teléfonos, así que el archivo tendría que ir cifrado y
+  la eliminación de cuenta tendría que alcanzarlo. No se hizo.
+- Muchas filas de auditoría de `professionals` pueden decir solo que cambió `updated_at` (el dry run las cuenta). Dejar de anotarlas es
+  cambiar qué se registra: no se hizo.
+- `moderation-history-retention` (261) tampoco está entre los trabajos de producción. Borra historial de moderación: decidir antes de programarlo.
+
+### Qué queda por pasar a Cloudflare
+| Parte | MB en producción (tras este cambio, aproximado) | Qué falta |
+|---|---|---|
+| Procedencia del directorio | 34 | Una fila por negocio y fuente en vez de una por campo la deja en ~9 MB (medido), pero hay que reescribir las 6 funciones que la leen, las 6 que la escriben y los scripts. Al mover las escrituras del directorio a D1 sale entera. |
+| Negocios, fotos, horarios, marcas | ~46 | Paso 2 de `salida-de-supabase.md` (escrituras en D1) |
+| Auditoría | ~27 | Paso 5 |
+| Interacciones, recorridos y uso | ~36 | Paso 5; lo más simple de mover, porque solo se agregan filas |
+| Catálogo interno de Postgres | 40 | Baja solo al quitar tablas y funciones (Pro, paso 8) |
+| Cuentas, archivos y lo demás | ~20 | Pasos 3, 7 y 9 |
 
 ## Carga diaria a producción (plan)
 1. Base: el exporte del recorte (`dir_places`, horarios, procedencia) en `db-export/<run>/`.
