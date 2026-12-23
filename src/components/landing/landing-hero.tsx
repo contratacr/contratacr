@@ -587,7 +587,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   function selectSuggestion(s: HeroSuggestion) {
     if (s.type === "place") {
       setOpenSug(false);
-      startBusqueda(() => router.push(withBar(withDirectoryLocation(s.href, ubicacionDeNegocios()))));
+      const ficha = withBar(withDirectoryLocation(s.href, ubicacionDeNegocios()));
+      startBusqueda(() => router.push(ficha));
       return;
     }
     recienElegidoRef.current = true;
@@ -735,7 +736,9 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       lng: params.has("lng") ? Number(params.get("lng")) : null,
     });
     // withBar: a search gets its loading frame from the tap (SearchPendingScreen), not the home kept until it arrives.
-    startBusqueda(() => router.push(withBar(lugares ?? rutaDeBusqueda(params))));
+    // Outside the transition: inside it, the frame waited for the results too and the home stayed still until the end.
+    const destino = withBar(lugares ?? rutaDeBusqueda(params));
+    startBusqueda(() => router.push(destino));
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {

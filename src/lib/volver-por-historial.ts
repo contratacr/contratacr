@@ -43,8 +43,8 @@ function elementoDe(s: string): Element | null {
   return document.querySelector(s);
 }
 
-// RESULT LISTS: the height alone is not enough to come back. On computers the cards that have not been drawn yet hold a
-// provisional height (content-visibility, globals.css), so the same height showed cards two or three places further
+// RESULT LISTS: the height alone is not enough to come back. Cards far from the screen are
+// markers and the photos and texts can wrap differently, so the same height could show cards two or three places further
 // down. The card that was at the top of the screen is noted too, and the list comes back to THAT card.
 const TARJETAS = ".ccr-search-card-slot";
 const claveDeTarjeta = (el: HTMLElement): string => el.id || el.dataset.resultId || el.querySelector("a[href]")?.getAttribute("href") || "";

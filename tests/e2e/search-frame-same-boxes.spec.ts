@@ -30,6 +30,49 @@ test("the frame and the results share the card, the sheet and the filters button
   expect(antes.filtros?.[2]).toBe(despues.filtros?.[2]);
 });
 
+// Owner 2026-12-23: «el contenedor se hace más pequeño». The skeleton cards have the place and width of the real ones and are never
+// taller than the first; the cards keep their height from their first frame; the order filter is there from the tap.
+for (const [nombre, ancho, alto] of [["computer", 1440, 900], ["phone", 390, 844]] as const) {
+  test(`the skeleton cards and the results are the same size (${nombre})`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/servicios"); await waitForInteractivePage(page);
+    await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 1500)); await r.continue().catch(() => {}); });
+    await page.evaluate(() => {
+      const w = window as unknown as { __altos: string[] }; w.__altos = [];
+      const mirar = () => {
+        const altos = [...document.querySelectorAll(".ccr-search-card-slot")].slice(0, 4).map((e) => Math.round(e.getBoundingClientRect().height)).join();
+        if (altos && altos !== w.__altos.at(-1)) w.__altos.push(altos);
+        requestAnimationFrame(mirar);
+      };
+      mirar();
+      [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click();
+    });
+    const caja = (s: string) => page.evaluate((sel) => {
+      const e = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length);
+      const r = e?.getBoundingClientRect(); return r ? { x: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) } : null;
+    }, s);
+    await expect(page.locator("[data-search-pending]")).toBeVisible();
+    const hueso = await caja("[data-search-pending] [data-card-skeleton]");
+    if (ancho > 1023) await expect(page.locator('[data-search-pending] [data-filter-group="sort"]')).toContainText("Más cercanos");
+    await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
+    await page.waitForTimeout(700);
+    const tarjeta = await caja(".ccr-search-card-slot");
+    expect(hueso).not.toBeNull(); expect(tarjeta).not.toBeNull();
+    expect({ x: hueso!.x, w: hueso!.w }).toEqual({ x: tarjeta!.x, w: tarjeta!.w });
+    expect(hueso!.h).toBeLessThanOrEqual(tarjeta!.h + 8);
+    if (ancho > 1023) expect(await page.evaluate(() => (window as unknown as { __altos: string[] }).__altos)).toHaveLength(1);
+  });
+}
+
+test("a search from the home shows the loading frame at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/"); await waitForInteractivePage(page);
+  await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 2000)); await r.continue().catch(() => {}); });
+  const campo = page.locator("main input[placeholder]:visible").first();
+  await campo.fill("electricista"); await campo.press("Enter");
+  await expect(page.locator("[data-search-pending]")).toBeVisible({ timeout: 1000 });
+});
+
 test("the small copy of an older photo, and the way back to the original", () => {
   const vieja = "https://assets.contratacr.com/contratacr/portfolio/u/1-a.jpg";
   expect(fotoDeFicha(vieja)).toBe(vieja + ".sm.webp");

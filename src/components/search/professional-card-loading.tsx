@@ -30,8 +30,9 @@ export function SearchCardContactBoundary({ professionalId, children }: { profes
  *  shape per size, so a wait that passes from one of them to another never changes its drawing. */
 export function ProfessionalCardSkeleton() {
   return (
-    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3" aria-hidden>
-      {/* Phones: photo, name and rating, the row of photos, place and price, the two buttons side by side. */}
+    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3" aria-hidden data-card-skeleton>
+      {/* Phones: photo, name and rating, place and price, the two buttons side by side. Without the row of photos: only some
+          cards have it, and with it the skeleton was much taller than the cards that came (owner 2026-12-23). */}
       <div className="lg:hidden">
         <div className="flex items-start gap-3">
           <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full" />
@@ -40,9 +41,6 @@ export function ProfessionalCardSkeleton() {
             <Skeleton immediate className="h-3 w-1/2 rounded" />
             <Skeleton immediate className="h-3 w-1/3 rounded" />
           </div>
-        </div>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-square rounded-xl" />)}
         </div>
         <div className="mt-6 flex items-center justify-between gap-4">
           <Skeleton immediate className="h-3 w-1/3 rounded" />

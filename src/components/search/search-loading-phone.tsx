@@ -3,12 +3,13 @@
 import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { FiltersColumn, FiltersSidebar } from "@/components/directory/result-chips";
+import { FiltersColumn, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { Skeleton } from "@/components/ui/content-loading";
 import { esRutaDeSeccion, filtrosDeRuta } from "@/lib/buscar-url";
 import { esServicioDelCatalogo, getCategoryLabel } from "@/lib/data/categories";
 import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
+import { sectionRatingSort } from "@/lib/directory/place-verticals";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 
 /** What the results will be called, when the address alone tells it; null keeps a grey line there. */
@@ -46,13 +47,34 @@ export function TituloDelMarco({ destino }: { destino?: string }) {
   return frase ? <p className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{frase}</p> : <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />;
 }
 
-/** The filters column of the loading frame: the real column and title, with quiet rows. */
-export function FiltrosDelMarco() {
+/** The order group of the results, when the address alone tells it: every search opens with it, so it is never a grey line. */
+export function ordenDelDestino(destino: string, en: boolean): { titulo: string; opciones: string[] } | null {
+  const url = new URL(destino, "https://contratacr.com");
+  // Another order chosen, or a position (the mark moves): left to the results.
+  if (["sort", "sortBy", "orden", "lat"].some((k) => url.searchParams.has(k))) return null;
+  const ruta = url.pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
+  if (!esRutaDeSeccion(ruta)) return { titulo: en ? "Sort by" : "Ordenar por", opciones: en ? ["Best rated", "Nearest"] : ["Mejor calificados", "Más cercanos"] };
+  const primero = sectionRatingSort(ruta.split("/")[1]) ? (en ? "Best rated" : "Mejor calificados") : en ? "Most relevant" : "Más relevantes";
+  return { titulo: en ? "Sort" : "Ordenar", opciones: [primero, en ? "Nearest" : "Más cercanos"] };
+}
+
+/** The filters column of the loading frame: the real column, title and order; only the filters that depend on the results wait. */
+export function FiltrosDelMarco({ destino }: { destino?: string }) {
   const t = useTranslations("search");
+  const en = useLocale() === "en";
+  const pathname = usePathname();
+  const orden = ordenDelDestino(destino ?? pathname ?? "/", en);
   return (
     <FiltersColumn>
       <FiltersSidebar title={t("filters.title")}>
-        <div className="ccr-delayed-loading space-y-4 pt-2">{[0, 1, 2, 3, 4, 5].map((n) => <Skeleton immediate key={n} className="h-9 w-full rounded-full" />)}</div>
+        {orden && (
+          <SheetGroup id="sort" title={orden.titulo}>
+            {orden.opciones.map((opcion, i) => (
+              <button key={opcion} type="button" tabIndex={-1} aria-hidden className={sheetOption(i === 0)}><OptionContent checked={i === 0}>{opcion}</OptionContent></button>
+            ))}
+          </SheetGroup>
+        )}
+        <div className="ccr-delayed-loading space-y-4 pt-4">{[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-5 w-4/5 rounded-full" />)}</div>
       </FiltersSidebar>
     </FiltersColumn>
   );

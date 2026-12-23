@@ -2036,32 +2036,15 @@ body.ccr-search-sheet-page {
   padding-top: max(3rem, env(safe-area-inset-top));
 }
 
-/* EN EL TELÉFONO, SIN content-visibility (9-oct-2026). Reservaba 320 px por
-   tarjeta sin dibujar y la tarjeta real mide ~217: al llegar a cada una se
-   encogía 100 px de golpe. Bajando se sentía como un tirón y, subiendo, las de
-   arriba se encogían y la lista «se devolvía» (Safari en iPhone no compensa el
-   desplazamiento). El rendimiento lo cuida la ventana de search-results-
-   infinite, que ya cambia por marcadores con la altura medida las tarjetas
-   lejanas. En computadora sigue, con la altura real (~190 px). */
-@media (min-width: 1024px) {
-  .ccr-search-card-slot {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 190px;
-  }
-}
+/* NO content-visibility on the result cards, on phones (2026-10-09) or computers (2026-12-23): it reserved a height for each
+   card before drawing it (190 px) and the card then jumped to its own (174 to 241). The window of search-results-infinite
+   keeps long lists light, with markers of the measured height. */
 
 /* The businesses of a search come after ALL its professionals. While there are more to load, a block below the list held
    the view (scroll anchoring) and the new professionals went in above it, unseen. It appears once the list is complete. */
 [data-search-load-more] ~ [data-businesses-section],
 [data-search-load-more] ~ [data-business-mix-streaming] {
   display: none;
-}
-
-/* Con el menú de lugares abierto, la tarjeta suelta el aislamiento de pintado:
-   si no, el recorte del contenedor cortaba el menú al borde de la tarjeta. */
-.ccr-search-card-slot.ccr-menu-abierto {
-  content-visibility: visible;
-  contain-intrinsic-size: none;
 }
 
 /* Buscador de la app: el panel terminaba siempre a la altura de la barra
@@ -3109,8 +3092,7 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   summary, select:not(:disabled), label:has(input[type="checkbox"], input[type="radio"], input[type="file"]) { cursor: pointer; }
 }
 
-/* Al pasar el ratón (dueño 2026-12-22): borde celeste y un fondo apenas teñido. Sin sombra: `content-visibility` de
-   .ccr-search-card-slot recorta lo que sale de la tarjeta y la sombra quedaba cortada, como un cuadro gris en las esquinas.
+/* Al pasar el ratón (dueño 2026-12-22): borde celeste y un fondo apenas teñido. Sin sombra.
    Sin levantar: un `translate` descolocaría la hoja «Guardar en una lista» (position: fixed, vive dentro). */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
   .ccr-toque-tarjeta { transition-property: border-color, background-color, scale; transition-duration: 200ms; }

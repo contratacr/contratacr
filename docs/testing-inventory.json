@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1623,
-    "controls": 7147,
+    "controls": 7148,
     "pages": 163,
     "handlers": 483,
     "components": 893,
@@ -38475,7 +38475,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 838,
+          "line": 841,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSearch}",
@@ -38483,7 +38483,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 859,
+          "line": 862,
           "tag": "input",
           "label": "{t(\"searchPlaceholderShort\")}",
           "handler": "{(e) => { recienElegidoRef.current = false; setService(e.target.value); setServiceSel(null); }}",
@@ -38491,7 +38491,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 897,
+          "line": 900,
           "tag": "input",
           "label": "{t(\"location\")}",
           "handler": "{(e) => handleLocationChange(e.target.value)}",
@@ -38499,7 +38499,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 919,
+          "line": 922,
           "tag": "button",
           "label": "{t(\"search\")}",
           "handler": "",
@@ -38507,7 +38507,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 933,
+          "line": 936,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -90372,11 +90372,21 @@
         "tituloDelDestino",
         "useTituloDelDestino",
         "TituloDelMarco",
+        "ordenDelDestino",
         "FiltrosDelMarco",
         "MarcoDelTelefono"
       ],
       "methods": [],
-      "controls": [],
+      "controls": [
+        {
+          "line": 73,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/search-results.spec.ts",
@@ -106951,7 +106961,15 @@
           "title": "\"the frame and the results share the card, the sheet and the filters button\""
         },
         {
-          "line": 33,
+          "line": 36,
+          "title": "`the skeleton cards and the results are the same size (${nombre})`"
+        },
+        {
+          "line": 67,
+          "title": "\"a search from the home shows the loading frame at once\""
+        },
+        {
+          "line": 76,
           "title": "\"the small copy of an older photo, and the way back to the original\""
         }
       ]
