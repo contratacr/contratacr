@@ -17,6 +17,8 @@ export type Entorno={ctx:ToolContext;copia:Copia;/** proposeCall with the limits
 /** The same need in the same place: running it again would only repeat the list. */
 export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
  if(!m||d?.via!=='herramienta'||d.tool!==m.tool)return false;
+ // Named in a question and not searched yet.
+ if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length)return false;
  return ['que','puesto','servicio','tema','lugar','abierto_ahora','modalidad','tipo','experiencia'].every(k=>fold(d.input[k]??'')===fold(m.input[k]??''));
 }
 const SOBRE_ELLOS=/^(?:(?:y|and|pero|but) )?(?:cual(?:es)?|algun[oa]s?|which|do they|does (?:it|he|she|any)|do any|tienen?|is (?:it|he|she)|are they|ell[oa]s|ese|esa|esos|esas|sera)\b/;
@@ -45,10 +47,13 @@ export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boole
  if(m&&SOBRE_ELLOS.test(fold(text)))return true;
  return !certeza&&(!m||mismaBusqueda(d,m)||!lugar);
 }
+const DATO_SUELTO=/^(?:(?:es |son |seria |it is |its |y |and )?(?:para|por|en|el|los|de|for|in|on|next|this|every|a)? ?(?:la |las |el |los |un |una )?)?(?:\d+\b.*|(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|manana|tarde|noche|semana|mes|week|month|weekend|morning|afternoon|evening|night)\b.*)$/;
 /** Without the model: what keeps the context. null = the decision of the rules stands. */
 export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|null{
  if(!m)return d?.via==='herramienta'&&d.tool==='buscar_opciones'&&certezaDe(text,d.idioma)==='dudosa'&&fold(text).split(' ').length>3?{a:'duda',que:objetivoDe(text,d.idioma)!.etiqueta[d.idioma]}:null;
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
+ // «In March», «para 6 personas»: a date or an amount is about the same need.
+ if((d?.via==='pregunta'||d?.via==='fija')&&DATO_SUELTO.test(fold(text)))return {a:'dato'};
  if(d?.via==='pregunta'||d?.via==='fija')return {a:'no_claro'};
  if(d?.via==='herramienta'&&SOBRE_ELLOS.test(fold(text)))return m.items.length?{a:'detalle',n:0,tema:'otro'}:{a:'no_claro'};
  if(d?.via==='herramienta'&&d.confianza==='alta'&&certezaDe(text,d.idioma)==='dudosa')return {a:'dato'};
@@ -95,7 +100,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
  const buscar=async(tool:Busqueda['tool'],input:Record<string,string>)=>conBusqueda(await e.usar(tool,input),busquedaDe(tool,input)) as AsistenteReply;
  switch(accion.a){
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
-  case 'duda':return [{kind:'question',text:copia('busca',{que:accion.que.charAt(0).toLowerCase()+accion.que.slice(1)}),chips:[{label:copia('siEso'),text:accion.que},{label:copia('otraCosa'),text:copia('otraCosa')}]}];
+  case 'duda':return [{kind:'question',text:copia('busca',{que:accion.que.charAt(0).toLowerCase()+accion.que.slice(1)}),chips:[{label:copia('siEso'),text:accion.que},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
   case 'mas':{
    if(!m)return null;
    // Nothing was found before: the same empty answer again says nothing.
@@ -153,7 +158,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?objetivoDe(accion.tambien,ctx.locale)??objetivoDe(accion.tambien,'es'):null;
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
-   if(m?.items.length&&r.items?.length&&fold(m.input.lugar??'')===fold(lugar)&&r.items.every(x=>m.vistos.includes(x.href)))return continuar({a:'dato'},m,text,e);
+   const suyos=r.kind==='answer'?r.items??[]:[];
+   if(m?.items.length&&suyos.length&&fold(m.input.lugar??'')===fold(lugar)&&suyos.every(x=>m.items.some(y=>y.href===x.href)))return continuar({a:'dato'},m,text,e);
    return [conSegunda(r,dos&&dos.etiqueta.es!==o?.etiqueta.es?{que:dos.etiqueta[ctx.locale],servicio:dos.servicio}:null,lugar,e)];
   }
   case 'dato':{

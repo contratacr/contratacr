@@ -481,7 +481,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
         }
         if (reply.kind === "question") {
-          return { ...base, body: String(reply.text ?? ""), chips: conUbicacion(Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], !pideCercania(text)), ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
+          return { ...base, body: String(reply.text ?? ""), chips: conUbicacion(Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], !pideCercania(text)), ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}), ...(reply.busqueda ? { busqueda: reply.busqueda as Busqueda } : {}) };
         }
         const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
         const selectedIndex = Number(reply.selectedResultIndex);

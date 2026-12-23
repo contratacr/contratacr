@@ -143,3 +143,10 @@ test('the third set: what is said late still counts and nothing is started by a 
 test('two needs, the first about a parent',async()=>{
  const r=await (await chat()).di('necesito alguien que cuide a mi papa y que limpie la casa en moravia');assert.match(r.text,/[Cc]uidado de adultos/);assert.match(r.text,/limpieza/);
 });
+test('back to the first need, a loose date, and a guess that keeps the area',async()=>{
+ let c=await chat({'y lo del zacate?':{accion:'buscar',servicio:'jardinero'}});await c.di('ocupo cortar el zacate y tambien arreglar un porton electrico en santa ana');await c.di('primero el porton');
+ assert.match((await c.di('y lo del zacate?')).text,/[Jj]ardiner/);
+ c=await chat();await c.di('we need a wedding photographer in tamarindo');assert.match((await c.di('in march')).text,/post a request/);
+ c=await chat();let r=await c.di('kiero acer una fiesta de 15 años en alajuela q me recomienda');
+ if(r.kind==='question'){r=await c.di('musica');assert.match(r.text,/Alajuela/);}
+});
