@@ -3984,3 +3984,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, primera frase sin nombrar el oficio ("mi perro no quiere comer"): busca una categoría que sirve de verdad o dice que no la tiene. "Me falta gente en la pizzería" abre la vacante y "tengo que pasarle un precio a una señora" abre la cotización.
 - [ ] Asistente, preguntas sobre todos los de la lista ("¿aceptan tarjeta?"): dice que los perfiles no lo indican, sin anotarlo como detalle.
 - [ ] Currículum y Carta: solo la primera vez de la sesión se ve la carga; al volver a entrar la lista sale de una vez y no cambia de alto.
+- [ ] Abrir una página justo cuando se publica una versión: si falta un archivo, la página se vuelve a cargar sola una vez (antes el ingreso quedaba bloqueado).

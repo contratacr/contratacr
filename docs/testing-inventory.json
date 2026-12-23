@@ -8,7 +8,7 @@
     "handlers": 486,
     "components": 896,
     "hooks": 36,
-    "specs": 762
+    "specs": 763
   },
   "dashboardTabs": [
     "pro_tools",
@@ -95441,11 +95441,11 @@
           "title": "\"web: the robot opens the assistant, keeps the conversation and stays out of forms\""
         },
         {
-          "line": 720,
+          "line": 721,
           "title": "\"the keyboard opening does not move the assistant's content\""
         },
         {
-          "line": 721,
+          "line": 722,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -95797,6 +95797,19 @@
         {
           "line": 27,
           "title": "!canRunSeededRegression()"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/archivo-que-falta.spec.ts",
+      "cases": [
+        {
+          "line": 18,
+          "title": "\"a missing file is asked again by itself and the sign-in works\""
+        },
+        {
+          "line": 24,
+          "title": "\"it reloads only once when the file never comes\""
         }
       ]
     },
@@ -99154,11 +99167,11 @@
           "title": "'download button keeps the website download section after campaign attribution is appended'"
         },
         {
-          "line": 84,
+          "line": 85,
           "title": "'worker never offers the retired invitation while remaining campaigns continue'"
         },
         {
-          "line": 91,
+          "line": 92,
           "title": "'queued retired envelopes are cancelled without reading accounts or contacting a provider'"
         }
       ]

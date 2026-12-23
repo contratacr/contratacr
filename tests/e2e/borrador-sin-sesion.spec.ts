@@ -92,7 +92,7 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     const formulario = page.locator("[data-publicar-paso]"), siguiente = page.locator("[data-publicar-siguiente]"), resumen = page.locator("[data-guided-summary]");
     for (let n = 1; n < 15 && !(await resumen.count()); n++) {
       await expect(formulario).toHaveAttribute("data-publicar-paso", String(n));
-      if (await page.locator("[data-guided-question]").count()) await formulario.getByRole("radio").last().click();
+      if (await page.locator("[data-guided-question]").count()) await formulario.locator("[data-guided-question]").locator("[role=radio], [role=checkbox], input[type=radio], input[type=checkbox]").last().click();
       else if (await page.locator("#publicar-algo-mas").count()) await escribirFirme(page.locator("#publicar-algo-mas"), `${marca}: instalar tres tomacorrientes en la cocina.`);
       else if (n > 1) {
         await formulario.getByRole("button", { name: "Provincia", exact: true }).click();

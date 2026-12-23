@@ -671,7 +671,8 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     const box = (await robot.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(mobile ? 40 : 44);
     if (!mobile) {
-    expect(Math.round(await page.evaluate(() => document.documentElement.clientWidth) - box.x - box.width)).toBe(24);
+    // Both measures in the same frame: read apart, a layout still settling between them gave 39 once.
+    await expect.poll(() => robot.evaluate((el) => Math.round(document.documentElement.clientWidth - el.getBoundingClientRect().right))).toBe(24);
     // Steps aside going down and comes back going up (below 1440 px).
     await expect(async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));

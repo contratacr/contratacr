@@ -1,3 +1,4 @@
+import { ARCHIVO_QUE_FALTA } from "@/lib/archivo-que-falta";
 import { WelcomeChoiceContent } from "@/components/mobile/welcome-choice-content";
 import { esTemporadaNavidena } from "@/lib/navidad";
 import { APP_LINK_PREPAINT, APP_LINK_COVER_CSS } from "@/lib/mobile/app-link-pending";
@@ -117,6 +118,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       suppressHydrationWarning
     >
       <head>
+        {/* Antes que cualquier otro script: vigila que los archivos de la página lleguen. */}
+        <script dangerouslySetInnerHTML={{ __html: ARCHIVO_QUE_FALTA }} />
         {/* Safari launch-image support still uses this Apple-specific capability tag. */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* LA FRANJA DE ACCIONES, escrita aquí y no en la hoja de estilos.
