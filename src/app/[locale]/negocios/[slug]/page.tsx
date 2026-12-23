@@ -171,9 +171,6 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // The visitor's own review (one per person and place): the form edits it instead of asking for a new one.
  const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await db.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
   const own=mine.error?null:mine.data as {rating:number|string;comment:string|null}|null;return own?{rating:Number(own.rating),comment:own.comment??''}:null;});
- const eventsP=start(db.rpc('dir_place_events_public',{p_slug:slug}));
- const orderP=start(db.rpc('dir_order_link_public',{p_slug:slug}));
- const brandP=start(db.rpc('dir_place_brand_public',{p_slug:slug}));
  // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
  const aboutP=copy?have(copy.about):start(db.rpc('dir_place_about_public',{p_slug:slug}));
  const offersP=copy?have(copy.offers):start(db.rpc('dir_place_offers_public',{p_slug:slug}));

@@ -3588,3 +3588,13 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Registro profesional: atrás en el paso 2 o 3, y en el código del correo, vuelve al paso anterior; desde el primero sale. Igual después de recargar.
 - [ ] Servicios, "Editar información": atrás vuelve a la lista de servicios; con cambios pregunta antes, y "Seguir editando" deja el formulario abierto.
 - [ ] Admin, Soporte: con un caso abierto, atrás vuelve a la lista de casos.
+
+### Asistente en la web: pestaña pegada al borde (2026-12-22)
+- [ ] Computadora (1024 px o más): a la derecha, un poco abajo del centro, hay una pestaña blanca delgada con el ícono y «Asistente» en vertical. No tapa textos ni botones, no se mueve y no se abre sola.
+- [ ] Un clic abre el panel a la derecha, debajo de la cabecera, sin oscurecer la página: se puede seguir desplazando y tocando lo demás. Cierra con la X y con Escape, y el foco vuelve a la pestaña.
+- [ ] Cambiar un filtro no cierra el panel; ir a otra página sí. Al abrirlo de nuevo está la misma conversación. Un botón del asistente lleva a otra página y «atrás» vuelve con el panel abierto. Recargar no lo abre.
+- [ ] Teléfono, en el navegador: media píldora con solo el ícono, pegada al borde derecho, encima de la barra de contacto de un perfil o de un negocio. Abre la hoja de siempre.
+- [ ] No sale en ingresar, registro y contraseñas, publicar (solicitud, empleo, promoción), postular, reclamar, mensajes, administración, los formularios de Mi panel, /asistente, el mapa de resultados del teléfono, con el teclado abierto ni donde está el botón del asistente de Mi negocio.
+- [ ] App: igual que antes, el asistente se abre desde el menú; no hay pestaña.
+- [ ] En inglés dice «Assistant» y nada se corta.
+- Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the edge tab…»). Rutas sin pestaña: `src/lib/asistente/donde-se-muestra.ts`.

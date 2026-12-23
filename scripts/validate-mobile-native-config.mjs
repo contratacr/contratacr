@@ -167,7 +167,7 @@ requireMatch(
 // abre desde la ficha, no desde una respuesta del asistente (28cd2273). Lo que
 // el contrato vigila es que el rótulo siga existiendo en los dos idiomas.
 requireMatch("Web assistant message copy", aiAssistantRoute, /"Send message"[\s\S]*"Enviar mensaje"/);
-requireMatch("Global assistant", localeLayout, /<AiConcierge\s*\/>/);
+requireMatch("Global assistant", localeLayout, /<AsistenteGlobal\s*\/>/);
 requireMatch("Native footer hidden", globalCss, /\.ccr-native-app \.ccr-app-footer\s*\{\s*display:\s*none;/);
 requireMatch(
   "Native content reserves bottom navigation",

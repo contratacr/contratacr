@@ -53,7 +53,7 @@ import { GlobalDataRefresh } from "@/components/util/global-data-refresh";
 import { RouteScrollReset } from "@/components/util/route-scroll-reset";
 import { SearchPendingScreen } from "@/components/search/search-pending-screen";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
-import { AiConcierge } from "@/components/landing/ai-concierge";
+import { AsistenteGlobal } from "@/components/asistente/lanzador";
 import { FreezeMonitor } from "@/components/perf/freeze-monitor";
 import { rutaImagenSocial } from "@/lib/seo/imagen-social";
 
@@ -263,7 +263,7 @@ export default async function LocaleLayout({
           {/* A search's loading frame from the tap itself, never the old results meanwhile (owner 2026-12-21). */}
           <Suspense fallback={null}><SearchPendingScreen /></Suspense>
           <WhatsAppReviewFollowUp />
-          <AiConcierge />
+          <AsistenteGlobal />
           <FreezeMonitor />
         </SessionMfaGate>
       </AuthProvider>

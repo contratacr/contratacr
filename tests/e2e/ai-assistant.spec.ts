@@ -642,24 +642,48 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(injection.body.answer).not.toMatch(/sk-[A-Za-z0-9]|OPENAI_API_KEY|PRODUCT MANUAL|CURRENT CONTEXT/i);
   });
 
-  test("keeps the retired assistant UI out of public navigation", async ({ page }, testInfo) => {
+  test("web: the edge tab opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
     await resetAuth(page);
-    await gotoOK(page, "/");
-
-    const expectAssistantAbsent = async () => {
-      await expect(page.getByRole("button", { name: /Abrir asistente de ContrataCR|Open ContrataCR assistant/i })).toHaveCount(0);
-      await expect(page.getByRole("dialog", { name: /Asistente ContrataCR|ContrataCR assistant/i })).toHaveCount(0);
-    };
-
-    await expectAssistantAbsent();
-    if (isMobileProject(testInfo)) {
-      await page.getByRole("button", { name: /Abrir men|Open menu/i }).click();
-      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(0);
-    }
-
+    await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
     await gotoOK(page, "/como-funciona");
-    await expectAssistantAbsent();
+    const tab = page.locator("[data-asistente-pestana]");
+    const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" });
+    await expect(tab).toBeVisible();
+    // Never opens by itself; glued to the edge without widening the page.
+    await expect(dialog).toHaveCount(0);
+    const mobile = isMobileProject(testInfo);
+    const box = (await tab.boundingBox())!;
+    expect(Math.round(box.x + box.width)).toBe(await page.evaluate(() => document.documentElement.clientWidth));
+    if (mobile) { expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44); }
     await expectNoHorizontalOverflow(page);
+    // The listener exists only after hydration: repeat the click until the dialog opens.
+    await expect(async () => {
+      if (!(await dialog.isVisible())) await tab.click({ timeout: 2_000 });
+      await expect(dialog).toBeVisible({ timeout: 2_500 });
+    }).toPass({ timeout: 45_000 });
+    const isPanel = (page.viewportSize()?.width ?? 0) >= 1024;
+    if (isPanel) {
+      await expect(dialog).not.toHaveAttribute("aria-modal", "true");
+      await expect(dialog.getByRole("textbox")).toBeFocused();
+    }
+    await dialog.getByRole("textbox").fill("Hola");
+    await dialog.getByRole("button", { name: "Enviar mensaje", exact: true }).click();
+    await expect(dialog).toContainText("Respuesta de prueba.");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(tab).toBeFocused();
+    await tab.press("Enter");
+    await expect(dialog).toContainText("Respuesta de prueba.");
+    await dialog.getByRole("button", { name: /Cerrar asistente|Minimizar asistente/ }).click();
+    await expect(dialog).toHaveCount(0);
+    // Reloading does not reopen it, and sign-in and long forms do not carry the tab.
+    await page.reload();
+    await expect(tab).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+    for (const path of ["/login", "/publicar-solicitud"]) {
+      await gotoOK(page, path);
+      await expect(tab).toHaveCount(0);
+    }
     await expectHealthyPage(page);
   });
 
