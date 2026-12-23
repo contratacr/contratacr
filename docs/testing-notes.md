@@ -3941,3 +3941,7 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] App: abrir un perfil, tocar un profesional similar y volver atrás; bajar hasta el final. "Profesionales similares" se ve completo por encima de Cotizar y Llamar. Prueba: `tests/e2e/final-sobre-los-botones.spec.ts` (13 pantallas, app y web).
 - [ ] Perfil sin fotos de trabajos: la misma portada que los demás (foto del profesional a la izquierda, nombre, calificación y servicios), sobre los colores de la marca. Tocar la foto la abre en grande. Un nombre largo se lee entero.
 - [ ] El perfil ya no muestra la guía de precios; sigue en los resultados de búsqueda y en la solicitud de cotización.
+
+## Ventanas y pantallas vacías (2026-12-23)
+- [ ] App y web en el teléfono: con cualquier ventana abierta (filtros, guardar en una lista, dejar reseña, publicar solicitud, compartir, eliminar notificaciones, fotos) el encabezado y el menú de abajo quedan oscurecidos o tapados; solo resalta la ventana. Prueba: `tests/direct-chat/ventanas-en-el-cuerpo.test.mjs`.
+- [ ] Notificaciones, empleos, promociones y solicitudes sin nada que mostrar: el dibujo y el texto salen al centro de la pantalla.

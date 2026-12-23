@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {Bookmark,Check,X} from 'lucide-react';
 import {featureReasonText,type SavedList} from '@/lib/directory/place-features';
 import {PANEL_MIS_LISTAS} from '@/lib/directory/panel-links';
@@ -79,7 +80,7 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
   {!hideButton&&<button type="button" aria-haspopup="dialog" aria-expanded={open} data-save-open aria-label={variant==='icon'?(saved?t('Guardado','Saved'):t('Guardar','Save')):undefined}
    className={variant==='icon'?chipClass?`${chipClass} ${saved?'!text-[#7fd6f5]':''}`:`grid h-10 w-10 place-items-center rounded-full border border-[#d7e1ea] ${saved?'bg-[#eaf6fb] text-[#0089bb]':'bg-white text-[#162543]'} ${ring}`:chipClass?`${chipClass} ${saved?'!bg-[#d9f0fb]':''}`:`${secondary} ${saved?'bg-[#eaf6fb]':'bg-white'}`}
    onClick={async()=>{setOpen(true);if(lists===null)await load();}}><Bookmark aria-hidden="true" className={`h-4 w-4 ${saved?'fill-current':''}`}/>{variant==='icon'?null:saved?t('Guardado','Saved'):t('Guardar','Save')}</button>}
-  {open&&<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 sm:items-center" onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+  {open&&<AlCuerpo><div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 sm:items-center" onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div id="save-panel" role="dialog" aria-modal="true" aria-label={t('Guardar en','Save to')} className="max-h-[85vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[#162543] shadow-2xl sm:rounded-3xl sm:pb-5">
     <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{t('Guardar en','Save to')}</h2>
      <button ref={closeRef} type="button" aria-label={t('Cerrar','Close')} onClick={()=>setOpen(false)} className={`grid h-10 w-10 place-items-center rounded-full hover:bg-slate-100 ${ring}`}><X aria-hidden="true" className="h-5 w-5"/></button></div>
@@ -103,6 +104,6 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
      {msg&&<p role="alert" className="text-sm font-semibold text-red-800">{msg.text}</p>}
      <a className={`inline-block text-sm underline underline-offset-2 ${ring}`} href={`${prefix}${PANEL_MIS_LISTAS}`}>{t('Ver mis listas','See my lists')}</a>
     </>}
-   </div></div>}
+   </div></div></AlCuerpo>}
  </div>;
 }

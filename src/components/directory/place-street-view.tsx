@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {X} from 'lucide-react';
 import {streetViewLabel,type StreetView} from '@/lib/directory/street-view';
 import { useDarkStatusBar } from "@/lib/native-status-bar";
@@ -73,7 +74,7 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
    <StreetViewCredit view={view} en={en} className="block font-semibold text-[#374151]"/>
    <span className="block">{note}</span>
   </figcaption>
-  {open&&<div role="dialog" aria-modal="true" aria-label={streetViewLabel(en)} data-street-view-lightbox className="ccr-tope-seguro fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white"
+  {open&&<AlCuerpo><div role="dialog" aria-modal="true" aria-label={streetViewLabel(en)} data-street-view-lightbox className="ccr-tope-seguro fixed inset-0 z-[120] flex flex-col bg-[#0b1220] text-white"
    onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm font-semibold">{streetViewLabel(en)}</p>
@@ -87,6 +88,6 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
     <StreetViewCredit view={view} en={en} className="block font-semibold text-white"/>
     <p>{note}</p>
    </div>
-  </div>}
+  </div></AlCuerpo>}
  </figure>;
 }

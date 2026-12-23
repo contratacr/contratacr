@@ -1,6 +1,7 @@
 "use client";
 
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { manageModalFocus } from "@/lib/modal-focus";
 import { useLateResults } from "@/components/search/late-results";
@@ -960,7 +961,7 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
   if (!hoja.mounted && conContenido) setConContenido(false);
   if (!hoja.mounted) return null;
   return (
-    <div className={`fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={hoja.closing || undefined}>{/* above the mobile tab bar */}
+    <AlCuerpo><div className={`fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={hoja.closing || undefined}>{/* above the mobile tab bar */}
       <div className="ccr-sheet-dim absolute inset-0 bg-black/40" onClick={cerrar} />
       {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
           sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
@@ -979,6 +980,6 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
           </button>
         </div>
       </div>
-    </div>
+    </div></AlCuerpo>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { TypicalPriceNote } from "@/components/price-guides/price-guide-link";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -510,7 +511,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   const obligatorio = <span className="text-red-500"> *</span>;
 
   return (
-    <div className="app-modal-screen fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4">
+    <AlCuerpo><div className="app-modal-screen fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4">
       <div className="absolute inset-0 hidden bg-black/50 sm:block" onClick={onClose} />
 
       <div
@@ -839,6 +840,6 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
         </form>
       </div>
       {dialogNode}
-    </div>
+    </div></AlCuerpo>
   );
 }

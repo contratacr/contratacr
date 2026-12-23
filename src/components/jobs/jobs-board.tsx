@@ -571,7 +571,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           <div className="ccr-lista-viva" data-results-updating={feed.updating||undefined} aria-busy={feed.updating||undefined} inert={feed.updating}>
             {filtered.map((job) => <JobRow key={job.id} job={job} selected={selected?.id === job.id} onSelect={() => setSelectedId(job.id)} />)}
             <MarketplaceFeedFeedback feed={feed}/>
-            {loadFailed && <LoadFailed className="lg:min-h-full" />}
+            {loadFailed && <LoadFailed className="min-h-full" />}
             {!loadFailed && filtered.length === 0 && !feed.loading && !feed.error && (
               // El MISMO vacío del resto del app: mosaico azul con el icono a
               // línea, título, apoyo y una salida. Estaba dibujado a mano con
@@ -583,7 +583,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
               // lo que hace que un vacío se lea como una respuesta y no como
               // un error de dibujo.
               <PanelEmptyState
-                className="lg:min-h-full"
+                className="min-h-full"
                 plano
                 icon={BriefcaseBusiness}
                 title={hasActiveFilters ? copy.noResults : copy.noJobs}

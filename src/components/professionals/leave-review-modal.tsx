@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { EtiquetaObligatoria } from "@/components/ui/etiqueta-campo";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { useTranslations } from "next-intl";
@@ -739,5 +740,5 @@ export function LeaveReviewModal({
 
   const guard = <UnsavedChangesGuard dirty={dirty} onDiscard={discardDraft} />;
   if (embedded) return <>{panel}{guard}</>;
-  return <><div className="app-modal-screen fixed inset-0 z-[200] flex items-end justify-center bg-black/50 sm:items-center sm:px-4">{panel}</div>{guard}</>;
+  return <><AlCuerpo><div className="app-modal-screen fixed inset-0 z-[200] flex items-end justify-center bg-black/50 sm:items-center sm:px-4">{panel}</div></AlCuerpo>{guard}</>;
 }

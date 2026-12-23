@@ -566,7 +566,7 @@ export function OffersBoard({
                 />
               ))}
               <MarketplaceFeedFeedback feed={feed}/>
-              {loadFailed && <LoadFailed className="lg:min-h-full" />}
+              {loadFailed && <LoadFailed className="min-h-full" />}
               {!loadFailed && filtered.length === 0 && !feed.loading && !feed.error && (
                 // El MISMO vacío del resto del app: este tenía el mosaico
                 // copiado a mano y se salía de la tarjeta compartida.
@@ -577,7 +577,7 @@ export function OffersBoard({
                 // lo que hace que un vacío se lea como una respuesta y no como
                 // un error de dibujo.
                 <PanelEmptyState
-                  className="lg:min-h-full"
+                  className="min-h-full"
                   plano
                   icon={Store}
                   title={hasActiveFilters ? copy.noResults : copy.noOffers}

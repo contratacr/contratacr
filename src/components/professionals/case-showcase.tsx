@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { Carril } from "@/components/ui/carril";
 import { useLocale, useTranslations } from "next-intl";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -245,7 +246,7 @@ export function CaseShowcase({
         const photos = c.photos;
         const cur = photos[pi] ?? photos[0];
         return (
-          <>
+          <AlCuerpo>
           {/* PHONE (owner 2026-12-10, «mejorar el contenedor y la foto»): one white page like Houzz — a bar with close and
               the photo count, the photos full width and swipeable (native scroll-snap), their thumbnails, then the text.
               The whole page scrolls; no dark blurred backdrop, no fake sheet handle. */}
@@ -390,7 +391,7 @@ export function CaseShowcase({
               </div>
             </div>
           </div>
-          </>
+          </AlCuerpo>
         );
       })()}
     </div>

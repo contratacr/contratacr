@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { Check, ChevronDown, Layers3, Loader2, Plus, Save, Search, Tag, Trash2, X } from "lucide-react";
 import {
   ALL_CATEGORIES,
@@ -122,7 +123,7 @@ function AdminDialog({
 
   const danger = dialog.tone === "danger";
   return (
-    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[80] flex items-center justify-center bg-[#0f172a]/40 p-4">
+    <AlCuerpo><div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[100] flex items-center justify-center bg-[#0f172a]/40 p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="admin-dialog-title" className="app-centered-modal max-h-[calc(var(--app-visual-viewport-height)-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-[#e5e7eb] bg-white shadow-2xl">
         <div className="p-5">
           <div className="flex items-start justify-between gap-4">
@@ -175,7 +176,7 @@ function AdminDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div></AlCuerpo>
   );
 }
 

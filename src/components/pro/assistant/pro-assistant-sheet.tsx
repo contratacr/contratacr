@@ -1,5 +1,6 @@
 'use client';
 import {useLayoutEffect,useRef,useId} from 'react';
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {useLocale} from 'next-intl';
 import {ChevronRight,X} from 'lucide-react';
 import {manageModalFocus} from '@/lib/modal-focus';
@@ -29,7 +30,7 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
   const unlock=lockBodyScroll(),restore=manageModalFocus(node,()=>closeRef.current());
   return()=>{restore();unlock();};
  },[]);
- return <div data-pro-assistant-sheet className="fixed inset-0 z-[120]">
+ return <AlCuerpo><div data-pro-assistant-sheet className="fixed inset-0 z-[120]">
   <div aria-hidden="true" onMouseDown={onClose} className="ccr-hoja-velo absolute inset-0 bg-[#071426]/40"/>
   <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onPointerDown={arrastrar}
    className="ccr-hoja absolute inset-x-0 bottom-0 flex max-h-[min(90dvh,var(--app-visual-viewport-height,100dvh))] min-w-0 flex-col overflow-hidden rounded-t-3xl bg-white text-[#162543] shadow-[0_-18px_60px_-20px_rgba(4,37,77,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:max-w-full sm:rounded-none">
@@ -54,5 +55,5 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
     </section>
    </div>
   </div>
- </div>;
+ </div></AlCuerpo>;
 }

@@ -854,7 +854,7 @@ export function ProjectsBoard({
                   </div>
                 )}
                 {loadFailed ? (
-                  <LoadFailed className="lg:min-h-full" />
+                  <LoadFailed className="min-h-full" />
                 ) : filtrados.length === 0 && !feed.loading && !feed.error ? (
                   // El MISMO vacío que Empleos y Promociones: plano, mismo
                   // texto y una salida. Este decía «Probá otra búsqueda» —el
@@ -866,7 +866,7 @@ export function ProjectsBoard({
                   // lo que hace que un vacío se lea como una respuesta y no como
                   // un error de dibujo.
                   <PanelEmptyState
-                    className="lg:min-h-full"
+                    className="min-h-full"
                     plano
                     icon={ClipboardList}
                     title={catalogueSize === 0 ? copy.vacio : copy.sinResultados}

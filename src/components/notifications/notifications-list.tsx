@@ -1,6 +1,7 @@
 "use client";
 
 import { withBar } from "@/components/layout/tap-feedback";
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -592,7 +593,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
       </div>
 
       {confirmDelete && (
-        <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <AlCuerpo><div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={() => { if (!deletingAll) setConfirmDelete(false); }} />
           <div
             role="alertdialog"
@@ -610,7 +611,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
               <button disabled={deletingAll} aria-busy={deletingAll} onClick={doDeleteAll} className="flex-1 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-600 transition-colors">{t("deleteAll")}</button>
             </div>
           </div>
-        </div>
+        </div></AlCuerpo>
       )}
       <div className={cn(
         // En la app el fondo del área es el lienzo, no blanco: lo blanco llega
@@ -652,7 +653,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
             icon={AlertTriangle}
             title={t("loadErrorTitle")}
             description={t("loadErrorBody")}
-            className={cn("px-5 py-12", scope === "all" ? altoDeLaTarjeta : "min-h-[16rem] sm:min-h-[18rem]")}
+            className={cn("px-5 py-12", scope === "all" ? cn("h-full", altoDeLaTarjeta) : "min-h-[16rem] sm:min-h-[18rem]")}
             action={(
               <button
                 type="button"
@@ -671,7 +672,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
             // Una cuenta que solo contrata no publica empleos ni promociones:
             // prometerle avisos de eso era listarle cosas que nunca le llegan.
             description={canOffer(user) ? t("emptySub") : t("emptySubClient")}
-            className={cn("px-5 py-12", scope === "all" ? altoDeLaTarjeta : "min-h-[16rem] sm:min-h-[18rem]")}
+            className={cn("px-5 py-12", scope === "all" ? cn("h-full", altoDeLaTarjeta) : "min-h-[16rem] sm:min-h-[18rem]")}
           />
         ) : (
           // Misma altura mínima que el esqueleto y el vacío, y de una pantalla

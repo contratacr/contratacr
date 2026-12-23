@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import { AlCuerpo } from "@/components/ui/al-cuerpo";
 const noSubscribe=()=>()=>{};
 import {Camera,ChevronLeft,ChevronRight,Flag,Maximize2,X} from 'lucide-react';
 import {PHOTO_FLAG_REASONS,photoAlt,photoReasonText,placePhotoId,placePhotoSrc} from '@/lib/directory/place-photos';
@@ -135,8 +136,8 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
      {i===4&&photos.length>5&&<span className="absolute inset-0 grid place-items-center bg-[#162543]/60 text-lg font-bold text-white">+{photos.length-5}</span>}
     </button></li>)}
   </ul>}
-  {cur&&open!==null&&<div ref={dialog} role="dialog" aria-modal="true" aria-label={t(`Foto ${open+1} de ${photos.length}`,`Photo ${open+1} of ${photos.length}`)} tabIndex={-1} data-state="open" data-place-lightbox
-   className="ccr-tope-seguro fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
+  {cur&&open!==null&&<AlCuerpo><div ref={dialog} role="dialog" aria-modal="true" aria-label={t(`Foto ${open+1} de ${photos.length}`,`Photo ${open+1} of ${photos.length}`)} tabIndex={-1} data-state="open" data-place-lightbox
+   className="ccr-tope-seguro fixed inset-0 z-[120] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm" aria-live="polite">{open+1} / {photos.length}</p>
     <button type="button" onClick={close} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-place-lightbox-close className={`grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 ${ring}`}><X aria-hidden className="h-5 w-5"/></button>
@@ -155,7 +156,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
     {placePhotoId(cur.url)&&<PhotoCredit key={'c'+cur.url} id={placePhotoId(cur.url)!} en={en}/>}
     {placePhotoId(cur.url)&&<ReportPhoto key={cur.url} id={placePhotoId(cur.url)!} en={en}/>}
    </div>
-  </div>}
+  </div></AlCuerpo>}
  </>;
 }
 
