@@ -7,7 +7,7 @@ import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition, Suspense, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, Suspense, type FormEvent } from "react";
 import { prefijoDeIdioma, rutaConIdioma, sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import {
   Menu,
@@ -30,7 +30,6 @@ import { useLocale } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { canOffer } from "@/lib/auth/capabilities";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
@@ -38,7 +37,8 @@ import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado, type Seguimiento } from "@/components/asistente/partes";
+import { seguimientosUtiles, type Seguimiento } from "@/lib/asistente/seguimientos";
+import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
 import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFlujo } from "@/lib/asistente/types";
 import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
@@ -90,6 +90,8 @@ export type ChatMessage = {
   deFlujo?: boolean;
   archivo?: ArchivoDeRespuesta;
   followUps?: Seguimiento[];
+  /** What this answer covered (lib/asistente/seguimientos): it is not offered again. */
+  hecho?: string[];
   card?: ConfirmCard;
   cardState?: EstadoTarjeta;
   draft?: Borrador;
@@ -448,7 +450,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           ...(extra.fotos ? { respuesta: extra.fotos } : {}),
           locale,
           platform: nativeApp ? "native" : "web",
-          context: { surface, contexto, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
+          context: { surface, contexto, path: pathname },
           history: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-8).flatMap((message): ChatMessage[] => message.hilo ? [{ role: "user", body: message.hilo }, message] : [message]).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
@@ -483,6 +485,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           action: reply.href && reply.ctaLabel ? { href: String(reply.href), label: String(reply.ctaLabel), kind: (reply.action as string) ?? null } : null,
           professionals: selectedProfessional ? [selectedProfessional] : professionals,
           followUps: Array.isArray(reply.followUps) ? reply.followUps as Seguimiento[] : [],
+          hecho: Array.isArray(reply.hecho) ? reply.hecho as string[] : undefined,
           ...(typeof reply.hilo === "string" ? { hilo: reply.hilo } : {}),
           items: Array.isArray(reply.items) ? reply.items as ItemDeResultado[] : [],
           suggestedService: (reply.suggestedService as string) ?? null,
@@ -604,9 +607,12 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   }
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
-  const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user), tab: typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab") });
+  const starters = startersDe(lang, contexto);
   const espera = esperaDe(messages);
-  return { loading, espera, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
+  // Under the last answer only, and without what this conversation already asked or answered: the same in every place that paints it.
+  // Memoized by hand: the phone screen saves the conversation when this list changes.
+  const visibles = useMemo(() => messages.map((message, i) => message.followUps?.length ? { ...message, followUps: i === messages.length - 1 ? seguimientosUtiles(message.followUps, messages) : [] } : message), [messages]);
+  return { loading, espera, conversationId, setConversationId, suggestingIndex, messages: visibles, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
 }
 
 /** La ventana del asistente. En el armazón la monta `components/asistente/lanzador.tsx`, que la baja solo cuando hace falta;

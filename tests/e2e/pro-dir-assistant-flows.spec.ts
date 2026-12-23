@@ -301,13 +301,16 @@ for(const en of [false,true])test(`prepared conversations: the examples of each 
  await page.goBack();await dice(/Tubos Flujo/);
  expect(fallas).toEqual([]);
 });
-test('prepared conversations: the examples belong to the section, and a profile answers about itself',async({page},info)=>{
+test('prepared conversations: the same examples on every page, and a profile answers about itself only while it is open',async({page},info)=>{
  test.setTimeout(300000);
  const ejemplos=()=>page.locator('[data-asistente-starters]').last();
  await abrir(page,'/empleos');await expect(ejemplos()).toContainText('Buscar empleo');
  await ejemplos().getByRole('button',{name:'Buscar empleo',exact:true}).click();await expect(panel(page)).toContainText('¿Qué trabajo busca?',{timeout:60000});
  await page.evaluate(()=>sessionStorage.clear());
- await abrir(page,`/profesionales/${slug}`);await expect(ejemplos()).toContainText('¿Qué servicios ofrece?');
- await ejemplos().getByRole('button',{name:'¿Qué servicios ofrece?',exact:true}).click();await expect(panel(page)).toContainText(/Tubos Flujo ofrece: Plomería/,{timeout:60000});
+ await abrir(page,`/profesionales/${slug}`);await expect(ejemplos().getByRole('button')).toHaveText(['Encontrar un profesional','Dónde comer','Publicar una solicitud','Buscar empleo']);
+ const pregunta=async()=>{const caja=panel(page).getByRole('textbox').last();await caja.fill('¿Qué servicios ofrece?');await caja.press('Enter');};
+ await pregunta();await expect(panel(page)).toContainText(/Tubos Flujo ofrece: Plomería/,{timeout:60000});
  await captura(page,'guiada-perfil',info.project.name);
+ // The search of a service has the same shape of address: no profile is assumed there.
+ await abrir(page,'/profesionales/plomeria');await pregunta();await expect(panel(page)).toContainText('¿De cuál negocio o profesional?',{timeout:60000});
 });

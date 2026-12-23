@@ -12,6 +12,7 @@ No se usan ni se guardan conversaciones de personas. "Local" es sin modelo: solo
 | 3 | 2026-12-23 | 42 (55 mensajes) | local, primer intento: 35 (83 %) | local: 41 (98 %) |
 | 4 | 2026-12-23 | 40 (45 mensajes) | local, primer intento: 31 (78 %); leyendo las respuestas, 3 de esas estaban mal y 2 fallas eran de lo esperado | local: 40 (100 %) |
 | 5 | 2026-12-23 | 31 (41 mensajes) | local, primer intento: 24 (77 %) | local: 28 (90 %) |
+| 6 | 2026-12-23 | 48 (58 mensajes) | local, primer intento: 25 (52 %); leyendo las respuestas, unas 15 bien | local: 48 (100 %) |
 
 El "después" de la ronda 1 es local y el "antes" es de test: no son el mismo entorno, y las frases de la ronda ya se conocían
 al corregir. La reserva en su primer intento es la medida más honesta de cómo responde a frases nuevas.
@@ -62,12 +63,20 @@ estas frases ya conocidas: 56 de 57 conversaciones; la otra fue una falsa alarma
 - "¿Cómo pongo la página en inglés?" abre el sitio en el otro idioma; "¿tienen aplicación?" lleva a la guía.
 - "Ahora también hago pintura" agrega el servicio; "quite el transporte" quita esa línea de la cotización en cualquier paso.
 
+## Arreglado en la ronda 6
+- Al abrir, los mismos 4 ejemplos en todas las páginas. La búsqueda de un servicio (`/profesionales/electricidad`) se tomaba como el perfil de alguien llamado "electricidad", porque las dos direcciones tienen la misma forma; ahora decide el catálogo, en el servidor.
+- Las sugerencias no repiten lo ya preguntado o contestado, ni ofrecen algo que se sabe vacío.
+- Cambiar el número lleva a la cuenta. Gas, tanque séptico y lavado de tanque llegan a quien lo hace. "Mil usos" pregunta el arreglo principal y guarda la zona.
+- Un servicio sin guía dice que no hay precio publicado. Con pocos precios, dice cuántos hay y lleva a la guía, sin dar un monto.
+- La promoción ya no toma un servicio sin relación. En inglés dice VAT. El currículum separa "3 años en un call center y 2 en una soda" y pregunta solo el puesto.
+
+## Precios buscados en la ronda 6
+- Reparación de computadoras: guía nueva con [Reparación de Computadoras CR](https://www.reparaciondecomputadorascr.com/) y [Pavas Computer](https://pavascomputer.wixsite.com/website).
+- Electricidad: sin fuente propia; lo único en colones era la tabla de un competidor. Queda sin guía.
+- Cerrajería: los dos sitios con precios publican el mismo texto y cuentan como uno. Lavado de muebles: de dos, uno prohíbe reproducir su contenido. Con una sola fuente no se publica.
+
 ## Abierto
-- "Cambiar mi número de teléfono" no lleva a la cuenta. "Who delivers cooking gas" busca chef privado.
-- El precio de un servicio sin guía (electricistas por hora) muestra quién lo hace sin decir que no hay precio publicado.
-- "Handyman" y "tanque séptico" no tienen categoría en test.
-- "Lavado de tanque de agua" busca Bombas de agua. "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
-- En inglés el chat dice "Tax (13%)" y el PDF "VAT (13%)".
-- Promoción: toma el único servicio del profesional aunque no tenga relación.
+- "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
+- "Ocupo un abogado para contratar un empleado" abre la oferta de empleo. "Cambiar el teléfono fijo de la casa" busca reparación de celulares.

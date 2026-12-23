@@ -1,3 +1,4 @@
+import {fichaAbierta} from '@/lib/asistente/pagina';
 import type {ToolResult} from '@/lib/asistente/types';
 
 /**
@@ -36,9 +37,10 @@ const SUPERFICIES:readonly Superficie[]=['inicio','perfil','negocio','resultados
 /** Dónde se abrió el asistente (para los registros y la respuesta guiada). Solo una ruta relativa, nunca una URL externa. */
 export function contextoDeApertura(raw:unknown):{surface:Superficie;path:string;slug:string|null}{
  const r=(raw??{}) as {surface?:unknown;path?:unknown;slug?:unknown};
- const surface=SUPERFICIES.includes(r.surface as Superficie)?r.surface as Superficie:'otro';
  const path=typeof r.path==='string'&&r.path.startsWith('/')&&!r.path.startsWith('//')?r.path.slice(0,200):'/';
- const slug=surface==='perfil'&&typeof r.slug==='string'&&/^[a-z0-9][a-z0-9-]{1,80}$/.test(r.slug)?r.slug:null;
+ // Whether a profile is open is read from the address, here and only here: what the browser says about it is not used.
+ const ficha=fichaAbierta(path),slug=ficha?.tipo==='profesional'?ficha.slug:null,dicha=SUPERFICIES.includes(r.surface as Superficie)?r.surface as Superficie:'otro';
+ const surface=slug?'perfil':dicha==='perfil'?'resultados':dicha;
  return {surface,path,slug};
 }
 

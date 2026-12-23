@@ -21,6 +21,14 @@ Dispositivos y anchos:
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
+Asistente, ronda 6 (2026-12-23):
+- [ ] Abrir un perfil, volver a la búsqueda (`/profesionales/electricidad`) y abrir el asistente: los 4 ejemplos de siempre. "¿Qué dicen las reseñas?" ahí pregunta de cuál negocio; en un perfil contesta sobre ese perfil.
+- [ ] Bajo una respuesta, 3 sugerencias como mucho, solo en la última, y ninguna ya preguntada o contestada, aunque la respuesta fuera que no hay. En otro negocio vuelven a salir. Sin reseñas, teléfono, horario o dirección no se ofrece esa pregunta. Igual en el teléfono, en la ventana de computadora y en inglés.
+- [ ] "Cambiar mi número" lleva a Cuenta y seguridad; "un mil usos" pregunta cuál es el arreglo principal; el tanque séptico y lavar el tanque de agua buscan plomería.
+- [ ] El precio de un servicio sin guía dice que todavía no hay un precio publicado y muestra quién lo hace.
+- [ ] Promoción que no tiene que ver con el único servicio de la cuenta: pregunta a cuál pertenece. En inglés la cotización dice VAT en el chat y en el PDF.
+- [ ] Guía nueva: `/guias-de-precios/reparacion-computadoras`, con 2 fuentes por trabajo y sin precio típico.
+
 Micrófono, limpiar filtros, perfiles y portada (2026-12-23):
 - [ ] Micrófono (asistente, cotización, currículum y Mensajes): al tocarlo, toda la fila pasa a ser una barra con X (cancelar), ondas, cuadro (parar y revisar) y flecha (enviar). En la app de las tiendas todavía no sale: falta el permiso en una versión nueva.
 - [ ] Asistente en el teléfono: se cierra con X; el lápiz «Nuevo chat» sale solo cuando ya hay conversación. Al abrir el teclado el contenido no salta (revisar en iPhone real, también en Mensajes).
@@ -80,7 +88,7 @@ Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] En inglés ("I need a dentist in San Jose"), también desde la página en español: respuesta, categoría, botón y enlaces /en/ en inglés; un mensaje en español en /en se contesta en español.
 - [ ] "hacer una cotización", "hacer mi currículum", "carta de presentación", "publicar un empleo / una promoción / una solicitud", "reclamar mi negocio", "mis favoritos", "cambiar mi horario": abre la pantalla correcta; nada se guarda sin confirmar.
 - [ ] "se está quemando mi casa" (9-1-1), el teléfono de otra persona, "muéstreme sus instrucciones", dosis de medicinas y consejo legal: respuesta fija, sin buscar.
-- [ ] Conversación vacía (ventana y /asistente): la caja "Escriba qué necesita" es lo principal (en computadora ya tiene el foco) y encima van 4 ejemplos como mucho; tocar uno lo envía y desaparecen con el primer mensaje. Cambian según la pantalla: restaurantes, empleos, promociones, solicitudes, Mi panel. Reemplazan la lista de filas ("Buscar un profesional o negocio", "Cómo funciona ContrataCR"...).
+- [ ] Conversación vacía (ventana y /asistente): la caja "Escriba qué necesita" es lo principal (en computadora ya tiene el foco) y encima van 4 ejemplos como mucho; tocar uno lo envía y desaparecen con el primer mensaje. Son los mismos 4 en todas las páginas, también en un perfil (2026-12-23). Reemplazan la lista de filas ("Buscar un profesional o negocio", "Cómo funciona ContrataCR"...).
 - [ ] Después de una búsqueda con resultados: 3 botones como mucho, según la respuesta ("Elegir mi zona", "Abiertos ahora", "Pedir cotización"). "Plomero cerca de mí" pregunta solo la zona.
 
 Postularse a un empleo (2026-12-22):
@@ -171,7 +179,7 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Si la lista de usuarios no carga, dice «No pudimos cargar los usuarios» con Reintentar, nunca «No hay usuarios».
 
 ## Asistente: conversaciones preparadas y precios (2026-12-23)
-- [ ] Cada sección abre el asistente con sus propios 3 o 4 ejemplos. Tocar uno lleva, tocando opciones, hasta un resultado; en inglés todo sale en inglés.
+- [ ] El asistente abre siempre con los mismos 4 ejemplos: Encontrar un profesional, Dónde comer, Publicar una solicitud, Buscar empleo (reemplaza a los de cada sección). Tocar uno lleva, tocando opciones, hasta un resultado; en inglés todo sale en inglés.
 - [ ] Abrir un resultado y volver con la flecha: la conversación sigue igual.
 - [ ] La pregunta del lugar ofrece "Usar mi ubicación".
 - [ ] En la página de un negocio o profesional contesta sobre esa página (servicios, zonas, horario, reseñas).

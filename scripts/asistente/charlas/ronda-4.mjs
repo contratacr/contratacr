@@ -1,7 +1,7 @@
 // Round 4 (2026-12-23): new phrases, written before looking at how the rules read them. Invented people and data (format: ronda-1.mjs).
 const charlas={
  // ---- finding
- 'a-fuga':['v','es',[['huele raro el tanque séptico, estoy en Naranjo',/s[eé]ptic[^]*Naranjo/i]]],
+ 'a-fuga':['v','es',[['huele raro el tanque séptico, estoy en Naranjo',/plomer[^]*Naranjo/i]]],
  'a-lentes':['v','es',[['dónde me hacen anteojos en Alajuela',/([oó]pt[io]|lentes)[^]*Alajuela/i],['y en Grecia?',/([oó]pt[io]|lentes)[^]*Grecia/i]]],
  'a-niera':['v','es',[['quién me cuida al bebé por las tardes en Santa Ana',/(ni[ñn]er|cuido|beb[eé])[^]*Santa Ana/i]]],
  'a-abuela':['v','es',[['alguien que cuide a mi mamá que es adulta mayor, Escazú',/(adult|cuid)[^]*Escaz[uú]/i]]],
@@ -14,7 +14,7 @@ const charlas={
  'a-typo':['v','es',[['nesesito un electrisista en alajuelita',/electric[^]*Alajuelita/i]]],
  'a-typo-en':['v','en',[['need a plummer in Hereda',/plumb[^]*Heredia/i]]],
  'a-24':['v','es',[['farmacia 24 horas en San José centro',/farmacia[^]*San Jos[eé]/i]]],
- 'a-mix':['v','es',[['busco un handyman en Jacó',/(handyman|mantenimiento|reparaciones)[^]*(Jac[oó]|Garabito)/i]]],
+ 'a-mix':['v','es',[['busco un handyman en Jacó',/arreglo principal/],['Pintura',/pintura[^]*(Jac[oó]|Garabito)/i]]],
  'a-pan':['v','es',[['una panadería por Palmares',/panader[^]*Palmares/i]]],
  // ---- prices
  'p-masaje':['v','es',[['cuánto vale un masaje',/masaj[^]*₡/i]]],

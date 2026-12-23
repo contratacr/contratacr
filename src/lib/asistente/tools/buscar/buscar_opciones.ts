@@ -31,7 +31,7 @@ export function ordenarOpciones(opciones:readonly Opcion[],compara:(a:Opcion,b:O
 export const lineaDe=(partes:(string|null|undefined|false)[])=>partes.filter(Boolean).join(' · ');
 
 /** decidir.ts reads what was said before and opens the request with it. */
-const PUBLICAR=(en:boolean)=>{const t=en?'Post a request with this':'Publicar una solicitud con esto';return {label:t,text:t};};
+const PUBLICAR=(en:boolean,servicio:string)=>{const t=en?'Post a request with this':'Publicar una solicitud con esto';return {label:t,text:t,clave:`publicar:${servicio}`};};
 export default defineTool({
  name:'buscar_opciones',
  group:'buscar',
@@ -45,7 +45,7 @@ export default defineTool({
   detalle:'«sí» si pidió algo del lugar que no es su categoría (parqueo, piscina); si no, texto vacío.',
   producto:'Producto cuyo precio quiere saber en farmacias o supermercados; texto vacío si no aplica.',
  },['lugar','cuando','abierto_ahora','modalidad','detalle','producto']),
- input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),detalle:texto(20).optional().default(''),producto:texto(100).optional().default('')}),
+ input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),detalle:texto(20).optional().default(''),/** Set by decidir.ts: the price was asked and there is no guide. */sin_precio:texto(4).optional().default(''),producto:texto(100).optional().default('')}),
  auth:'public',
  write:false,
  status:'live',
@@ -113,17 +113,20 @@ export default defineTool({
    vacio:puedePedir||!objetivo
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
+  if(r.kind==='answer'&&objetivo&&input.sin_precio)r.text=t(`Todavía no tengo un precio publicado de ${que}: cada quien cobra según el trabajo.${encontrados.length?' Puede preguntarle a quien lo hace.':''} ${r.text}`,`I do not have a published price for ${que} yet: each one charges depending on the job.${encontrados.length?' You can ask those who do it.':''} ${r.text}`);
   if(r.kind==='answer'&&si(input.detalle)&&encontrados.length)r.text=t(`No puedo filtrar por eso; en la página de cada lugar puede ver qué ofrece. ${r.text}`,`I cannot filter by that; the page of each place shows what it offers. ${r.text}`);
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
   // Nobody found: the request is made right here, with what was said.
-  if(r.kind==='answer'&&objetivo&&puedePedir&&!encontrados.length){r.href=null;r.ctaLabel=null;r.followUps=[PUBLICAR(en)];}
+  if(r.kind==='answer'&&objetivo&&puedePedir&&!encontrados.length){r.href=null;r.ctaLabel=null;r.followUps=[PUBLICAR(en,objetivo.servicio!)];}
+  const tema=objetivo?.servicio??objetivo?.etiqueta.es,claveAbiertos=`abiertos:${tema}:${lugar?.etiqueta??''}`;
+  if(r.kind==='answer'&&objetivo)r.hecho=[`quien:${tema}`,...(lugar?[`zona:${tema}`]:[]),...(pideAbierto?[claveAbiertos]:[])];
   // What helps after this answer, and only when it changes it: the zone, who is open, prices. Each sends a whole message.
   if(r.kind==='answer'&&objetivo&&encontrados.length){
    const en_=lugar?` ${dondeTxt(lugar,en)}`:'';
    r.followUps=[
-    ...(lugar?[]:[{label:t('Elegir mi zona','Choose my area'),text:t(`${nombre} cerca de mí`,`${nombre} near me`)}]),
-    ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} abiertos ahora${en_}`,`${nombre} open now${en_}`)}]:[]),
-    ...(puedePedir?[PUBLICAR(en)]:[]),
+    ...(lugar?[]:[{label:t('Elegir mi zona','Choose my area'),text:t(`${nombre} cerca de mí`,`${nombre} near me`),clave:`zona:${tema}`}]),
+    ...(!pideAbierto&&encontrados.some(x=>x.abierto!==undefined)?[{label:t('Abiertos ahora','Open now'),text:t(`${nombre} abiertos ahora${en_}`,`${nombre} open now${en_}`),clave:claveAbiertos}]:[]),
+    ...(puedePedir?[PUBLICAR(en,objetivo.servicio!)]:[]),
    ].slice(0,3);
   }
   if(r.kind==='answer'&&limite)r.text+=`\n${limite}`;

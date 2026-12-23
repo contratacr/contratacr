@@ -1,3 +1,4 @@
+import type {Seguimiento} from '@/lib/asistente/seguimientos';
 import type {z} from 'zod';
 
 /**
@@ -75,7 +76,7 @@ export type CardField={label:string;value:string};
 export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string};
 
 export type ToolResult=
- |{kind:'answer';/** The need this answer was about, said in one line: the chat sends it back as what the person asked. */hilo?:string;text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:{label:string;text:string}[]}
+ |{kind:'answer';/** The need this answer was about, said in one line: the chat sends it back as what the person asked. */hilo?:string;text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:Seguimiento[];/** What this answer covered (seguimientos.ts): it is not offered again. */hecho?:string[]}
  |{kind:'confirm';card:ConfirmCard}
  |{kind:'question';text:string;chips?:(string|Chip)[];flujo?:PedidoDeFlujo}
  /** Un borrador para copiar (WhatsApp, reseña, CV) que no se guarda en ningún lado. */

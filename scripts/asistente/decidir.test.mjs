@@ -25,20 +25,21 @@ test('posting a request starts in the chat, with or without an account',()=>{
  const largo='quiero publicar una solicitud para pintar tres cuartos y la sala de mi casa en Heredia la otra semana';
  for(const t of ['quiero publicar una solicitud',largo,'Post a request'])for(const u of [null,user])assert.equal(di(t,null,u).flujo,'crear_solicitud',t);
 });
-// The examples of every screen (partes.tsx): 4 at most, each with a real answer or a prepared conversation, and none waits for a model.
+// The examples of the empty chat (partes.tsx): the same four on every page, each with a prepared conversation, and none waits for a model.
 const {readFileSync}=await import('node:fs');
-const partes=readFileSync(new URL('../../src/components/asistente/partes.tsx',import.meta.url),'utf8');
-const codigo=/export function superficieDeRuta[\s\S]*?(?=export const terminaEnPuntos)/.exec(partes)[0];
+const leer=ruta=>readFileSync(new URL('../../src/'+ruta,import.meta.url),'utf8');
+const codigo=/const EJEMPLOS[\s\S]*?(?=export const terminaEnPuntos)/.exec(leer('components/asistente/partes.tsx'))[0];
 const {stripTypeScriptTypes}=await import('node:module');
-const {superficieDeRuta,startersDe}=new Function(`${stripTypeScriptTypes(codigo).replace(/export /g,'')};return {superficieDeRuta,startersDe}`)();
-const PAGINAS=['/','/profesionales','/buscar','/restaurantes','/cafes','/farmacias','/ferreterias','/supermercados','/talleres','/veterinarias','/gimnasios','/belleza','/hospedaje','/tiendas','/bancos','/salud','/empleos','/promociones','/solicitudes','/mensajes','/dashboard/profesional','/cotizar','/guias-de-precios','/guias-de-precios/plomeria','/soporte','/como-funciona','/profesionales/ana-mora','/negocios/soda-lupita'];
-for(const idioma of ['es','en'])for(const ruta of PAGINAS)for(const profesional of [false,true])test(`examples ${idioma} ${ruta} ${profesional?'professional':'client'}`,()=>{
- const path=(idioma==='en'?'/en':'')+(ruta==='/'&&idioma==='en'?'':ruta),superficie=superficieDeRuta(path);
- const frases=startersDe(superficie,idioma,'publico',{pathname:path,profesional});
- assert.ok(frases.length>=3&&frases.length<=4,frases.join(' / '));
- for(const frase of frases){
-  const d=decidir(frase,{pagina:idioma,user:{...user,isProfessional:profesional},path,slug:superficie==='perfil'?'ana-mora':null});
-  assert.ok(d.via==='flujo'||d.via==='guiada'||(d.via==='herramienta'&&d.confianza==='alta'),`${frase}: ${d.via}`);assert.equal(d.idioma,idioma,frase);
+const startersDe=new Function(`${stripTypeScriptTypes(codigo).replace(/export /g,'')};return startersDe`)();
+const PAGINAS=['/','/profesionales','/profesionales/electricidad','/profesionales/ana-mora-k3d9f2a1','/negocios/soda-lupita','/restaurantes','/empleos','/solicitudes','/dashboard/profesional','/guias-de-precios/plomeria','/asistente'];
+for(const idioma of ['es','en'])test(`examples ${idioma}: the same everywhere, and each works on every page`,()=>{
+ const frases=startersDe(idioma);assert.equal(frases.length,4);
+ // They do not depend on the page or on the session: nothing to swap after loading.
+ assert.equal(startersDe.length,1);assert.match(leer('components/landing/ai-concierge.tsx'),/startersDe\(lang, contexto\)/);
+ for(const frase of frases)assert.doesNotMatch(frase,/\b(este|esta|this|they|ofrece|trabaja|reseñas|reviews|abierto|open)\b/i);
+ for(const ruta of PAGINAS)for(const profesional of [false,true])for(const frase of frases){
+  const d=decidir(frase,{pagina:idioma,user:{...user,isProfessional:profesional},path:(idioma==='en'?'/en':'')+ruta,slug:ruta.includes('ana-mora')?'ana-mora-k3d9f2a1':null});
+  assert.equal(d.via,'flujo',`${ruta} ${frase}`);assert.equal(d.idioma,idioma,frase);assert.notEqual(d.flujo,'pedir_cotizacion');
  }
 });
 test('near me: asks only the zone, and the answer keeps the need',()=>{

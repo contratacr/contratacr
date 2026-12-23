@@ -1,8 +1,9 @@
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {cortesia,temaDeCharla,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
+import {VARIOS,cortesia,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
-import {fichaAbierta,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
+import {fichaAbierta} from '@/lib/asistente/pagina';
+import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
@@ -68,7 +69,7 @@ const PROPONER=/\b((enviar|envio|mandar|mando|hacer|hago|send|make|submit) .{0,1
 /** «Publicar una solicitud con esto»: the button under a list of results. */
 const CON_ESTO=/\b(con esto|con eso|with this|with that)\b/;
 /** «No, perdón, un pintor», «y un electricista»: another need in the same place. */
-const CONTINUA=/^(?:(?:no|perdon|mejor|mas bien|y|tambien|ahora|and|also|actually|sorry|instead|or|o)\b ?)+/;
+const CONTINUA=/^(?:(?:no|pero|but|perdon|mejor|mas bien|y|tambien|ahora|and|also|actually|sorry|instead|or|o)\b ?)+/;
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
@@ -81,7 +82,7 @@ const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cob
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
 /** Asking the price of a service, not looking for who does it. */
-const PRECIO_DE=/\b(cuanto (me )?(cobran?|cuesta|cuestan|sale|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to))\b/;
+const PRECIO_DE=/\b(cuanto (me |nos |le )?(cobran?|clavan?|piden?|cuesta|cuestan|sale|saldria|vale|puede costar|costaria|cobraria|va a (cobrar|costar|salir))|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what (do|does|would) .{2,40} charge|what does .{2,40} cost|(cost|price|prices) (of|for|to)|fees|hourly rate|going rate|honorarios|tarifas?)\b/;
 /** «With a pool», «que tenga parqueo»: something the place should have. The list cannot be filtered by it. */
 const QUE_TENGA=/^(?:(?:y|and|pero|but) )?(?:(?:que )?(?:tenga|tengan|con)|with|that has|has|have) (?:(?:un|una|a|an) )?(?:parqueo|estacionamiento|piscina|wifi|internet|aire( acondicionado)?|terraza|juegos|area de ninos|vista|desayuno|parking|(?:swimming )?pool|air conditioning|ac|breakfast|a view|view|outdoor seating|playground)\b/;
 /** «How much will the electrician charge me»: an exact amount nobody can give; not «cuánto cuesta un plomero», where seeing who does it also helps. */
@@ -97,14 +98,16 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text)??cortesia(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
+ const suya=temaDeCuenta(text);if(suya)return {idioma,via:'fija',tema:suya};
  // What the assistant does in the chat, one question at a time (flujos/).
  // On a profile, «pedir cotización» is for that professional.
  if(o.slug&&/\b(cotiz\w*|presupuest\w*|quote)\b/.test(t)&&!/\b(hacer|haga|hagame|make)\b/.test(t))return {idioma,via:'flujo',flujo:'pedir_cotizacion'};
  if(/\/empleos\/[a-z0-9-]*[0-9a-f]{8}/.test(o.path??'')&&POSTULAR.test(t))return {idioma,via:'flujo',flujo:'postularme'};
  if(/\/solicitudes\/[a-z0-9-]*[0-9a-f]{8}$/.test(o.path??'')&&PROPONER.test(t))return {idioma,via:'flujo',flujo:'enviar_propuesta'};
  // On the page of a business or a professional, a short question is about them.
- const ficha=fichaAbierta(o.path),sobre=ficha&&!flujoDe(text)&&!BUSCA.test(t)&&!lugarEnFrase(text)&&(temaDeFicha(text)==='telefono'||!objetivoDe(text,idioma))?temaDeFicha(text):null;
+ const ficha=fichaAbierta(o.path),sobre=ficha&&(preguntaSinDueno(text)||!flujoDe(text)&&!BUSCA.test(t)&&!lugarEnFrase(text)&&(temaDeFicha(text)==='telefono'||!objetivoDe(text,idioma)))?temaDeFicha(text):null;
  if(ficha&&sobre)return {idioma,via:'herramienta',tool:'ver_ficha',input:{...ficha,tema:sobre},confianza:'alta',plan:null};
+ if(!ficha&&preguntaSinDueno(text))return {idioma,via:'fija',tema:'sin_ficha'};
  const antes=conLimites(o.anteriores??(o.anterior?[o.anterior]:[]),idioma);
  const flujo=flujoDe(text);
  if(flujo?.id==='crear_solicitud'&&CON_ESTO.test(t)){
@@ -151,7 +154,18 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(PRECIO_DE.test(t)&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
   if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
-  if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
+  if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
+  // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
+  if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:''},confianza:'alta',plan:null};
+  // A price asked with a service that has no guide: who does it, after saying there is no published price.
+  if(PRECIO_DE.test(t)&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
+ }
+ // Several small jobs: one question, and the answer keeps the zone said here.
+ const eraVarios=!!o.anterior&&VARIOS.test(fold(o.anterior))&&!objetivoDe(o.anterior,idioma);
+ if(!plan.objetivo&&plan.tool==='buscar_opciones'&&VARIOS.test(t))return {idioma,via:'fija',tema:'varios'};
+ if(eraVarios&&plan.objetivo&&!plan.lugar&&plan.tool==='buscar_opciones'){
+  const lugar=lugarEnFrase(o.anterior!)?.lugar;
+  if(lugar){const input={...plan.input,lugar:lugar.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...plan,input,lugar}};}
  }
  const charla=plan.objetivo||plan.tool!=='buscar_opciones'?null:temaDeCharla(text);
  // «¿Cuánto cuesta el arroz?»: something the stores of the directory may have with its price; without it, the fixed answer.
@@ -163,7 +177,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(QUE_TENGA.test(t)){const input=hilo.plan.input;return {idioma,via:'herramienta',tool:'buscar_opciones',input:{...input,lugar:hilo.lugar?.etiqueta??'',detalle:'sí'},confianza:'alta',plan:{...hilo.plan,lugar:hilo.lugar}};}
   const pueblo=plan.lugar||plan.objetivo?null:lugarDe(Y_EN.exec(t)?.[1]??'');
   if(pueblo){const input={...hilo.plan.input,lugar:pueblo.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,input,lugar:pueblo}};}
-  if(plan.objetivo&&!plan.lugar&&hilo.lugar&&CONTINUA.test(t)){const input={...plan.input,lugar:hilo.lugar.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...plan,input,lugar:hilo.lugar}};}
+  if(plan.objetivo&&!plan.lugar&&hilo.lugar&&(CONTINUA.test(t)||!!plan.objetivo.pagina&&plan.objetivo.pagina.section===hilo.plan.objetivo?.pagina?.section)){const input={...plan.input,lugar:hilo.lugar.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...plan,input,lugar:hilo.lugar}};}
   const detalle=(DETALLE.test(t)||PARA.test(t)&&!plan.objetivo)&&!plan.lugar,misma=!!plan.objetivo&&plan.objetivo.etiqueta.es===hilo.plan.objetivo?.etiqueta.es;
   // «Mañana», «Heredia»: nothing else in the message.
   const suelta=!plan.objetivo&&text.length<60&&!!(plan.lugar||plan.input.cuando||plan.input.abierto_ahora)&&!nucleo(plan.lugar?` ${t} `.replace(` ${lugarEnFrase(text)!.frase} `,' '):t,['manana','tomorrow','para','for','what','how','about','que','tal']);

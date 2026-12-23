@@ -60,8 +60,8 @@ const charlas={
  'es-empleo-quincena':['c','es',[['publicar empleo de chofer en Cañas, tiempo completo, 210 mil la quincena, 2 años de experiencia',/F:publicar_empleo C:descripcion.*(biweekly).*/],['repartir pedidos con licencia B1, lunes a sábado',/K:confirm|C:whatsapp/]]],
  // ---- promotion
  'es-promo':['p','es',[
-  ['quiero hacer una promo: lavado de sillones a 12 mil, antes 18 mil, hasta el 10 de enero',/F:publicar_promocion.*12000.*18000.*2027-01-10/],['es un servicio',/C:descripcion/],['Incluye 3 puestos y secado rápido, solo con cita',/C:zona/],['Heredia',/C:fotos/]]],
- 'en-promo':['p','en',[['Publish a deal: haircut 6,000 colones instead of 9,000 until next Saturday',/F:publicar_promocion.*6000.*9000/],['service',/C:descripcion/]]],
+  ['quiero hacer una promo: lavado de sillones a 12 mil, antes 18 mil, hasta el 10 de enero',/F:publicar_promocion.*12000.*18000.*2027-01-10/],['es un servicio',/C:servicio.*service_offer/],['Electricidad',/C:descripcion/],['Incluye 3 puestos y secado rápido, solo con cita',/C:zona/],['Heredia',/C:fotos/]]],
+ 'en-promo':['p','en',[['Publish a deal: haircut 6,000 colones instead of 9,000 until next Saturday',/F:publicar_promocion.*6000.*9000/],['service',/C:servicio.*service_offer/],['Electrical',/C:descripcion/]]],
  // ---- jobs, applying, boards
  'es-busco-empleo':['v','es',[['busco brete de bodeguero en Heredia',/empleo|bodeg/i],['sin experiencia',/empleo|bodeg/i,/F:/],['y en San José?',/San Jos[eé]/i]]],
  'es-postular':['c','es',[['quiero aplicar para un trabajo de recepcionista',/empleo|recepcion/i],['cómo aplico?',/postul|perfil|empleo/i]]],
