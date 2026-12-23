@@ -22485,7 +22485,7 @@
         {
           "line": 98,
           "tag": "button",
-          "label": "{`${t(\"assistant\")}: ${t(\"assistantAsk\")}`}",
+          "label": "{t(\"assistant\")}",
           "handler": "{() => window.dispatchEvent(new Event(\"contratacr:open-ai\"))}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
