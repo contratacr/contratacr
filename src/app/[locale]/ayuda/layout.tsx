@@ -14,6 +14,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     locale,
     ruta: "/ayuda",
     titulo: en ? 'FAQ | ContrataCR' : 'Preguntas frecuentes | ContrataCR',
-    descripcion: en ? 'Answers about finding services, posting requests, requesting quotes and getting paid for your services in Costa Rica.' : 'Respuestas a las dudas más comunes sobre buscar servicios, publicar solicitudes, pedir cotizaciones y cobrar por sus servicios en Costa Rica.',
+    descripcion: en ? 'Answers about searching, posting requests, asking for quotes, applying for jobs and promoting your business on ContrataCR.' : 'Respuestas sobre cómo buscar, publicar solicitudes, pedir cotizaciones, postularse a empleos y dar a conocer su negocio en ContrataCR.',
   });
 }

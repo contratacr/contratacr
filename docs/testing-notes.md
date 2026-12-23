@@ -3681,3 +3681,11 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
 - Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
 - Portada, «Los mejor calificados» y las demás filas con flechas: tocar la flecha 5 veces rápido avanza 5 tarjetas (o llega al final), sin trabarse.
+
+## Páginas de "Sobre ContrataCR", ayuda y submenús (2026-12-22, noche)
+- Teléfono, menú ☰: "Herramientas" y "Ayuda y soporte" abren sus opciones con el mismo icono en círculo de las filas de arriba, un poco más pequeño. Cotizaciones, currículum y carta llevan el mismo icono en el menú, en "Explorar" y en Mi panel.
+- El enlace "Consejos para su perfil" (antes "Consejos para profesionales" en el menú y "Mejorar mi perfil" en el pie) abre /mejorar-mi-perfil con ese mismo título.
+- /como-funciona: buscar, publicar una solicitud y ofrecer servicios en tres pasos cada uno; después Empleos, Solicitudes, Promociones y las tres herramientas. Abrir cada botón, en español e inglés.
+- /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
+- /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
+- /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
