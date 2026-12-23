@@ -1,0 +1,42 @@
+// node --test scripts/asistente/publicar_promocion.test.mjs — publish a promotion in the chat.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {applyConfirmed,conServidor,dbFalsa,ctxDe,cliente,pro,visitante} from './_crear-helpers.mjs';
+import {conversar,valorDe} from './_flujos.mjs';
+const src=new URL('../../src/',import.meta.url).href;
+const motor=await import(src+'lib/asistente/flujos/motor.ts'),{getFlujo}=await import(src+'lib/asistente/flujos/registro.ts');
+const flujo=getFlujo('publicar_promocion'),registry={applyConfirmed};
+const con=(professions=['limpieza'],ruta=()=>({ok:true,status:200,data:{id:'o-1'}}))=>conServidor({db:dbFalsa({userId:pro.id,tablas:{professionals:{id:'pro-1',professions}}}),ruta});
+const foto={respuesta:{campo:'fotos',valor:['https://ejemplo.supabase.co/storage/v1/object/public/promo/1.jpg']}};
+const todo='Publicar una promoción de limpieza de sillones a 15 mil, antes 20 mil, hasta el 15 de enero, en Heredia';
+
+test('one message: type, description and photo are left; price and photo are required',async()=>{
+ const ll=con();const c=conversar(motor,flujo,ctxDe(pro));await c.abre(todo);
+ assert.deepEqual([c.estado.datos.titulo,c.estado.datos.precio,c.estado.datos.antes,c.estado.datos.vence,c.estado.datos.servicio],['Limpieza de sillones','15000','20000','2027-01-15','limpieza']);
+ assert.match(c.ultima.text,/paquete/);await c.dice('Servicio');assert.match(c.ultima.text,/incluye/);
+ await c.dice('Incluye lavado y secado de un sillón de tres plazas.');assert.match(c.ultima.text,/foto/);assert.equal(c.ultima.flujo.subida.tipo,'promocion');
+ await c.dice('omitir');assert.equal(c.ultima.kind,'question','the photo cannot be skipped');
+ await c.dice('',foto);assert.equal(c.ultima.kind,'confirm');assert.equal(ll.rutas.length,0);
+ const r=await c.confirma(registry);assert.equal(r.ok,true);assert.equal(r.href,'/promociones/o-1');
+ const b=ll.rutas[0].body;assert.equal(ll.rutas[0].path,'/api/offers');
+ assert.deepEqual([b.professional_id,b.price_now,b.price_before,b.offer_type,b.price_unit,b.valid_until,b.status,b.image_urls.length],['pro-1',15000,20000,'service_offer','total','2027-01-15','published',1]);
+});
+for(const [locale,pasos] of [['es',['publicar una promoción','Limpieza de sillones','Limpieza','Servicio','15 mil','omitir','omitir','Incluye lavado y secado de un sillón.','omitir']],['en',['publish a promotion','Sofa cleaning','Cleaning','Service','15,000','skip','skip','Includes washing and drying one sofa.','skip']]])test(`step by step (${locale})`,async()=>{
+ con(['limpieza','plomeria']);const c=conversar(motor,flujo,ctxDe(pro,{locale}));await c.abre(pasos[0]);
+ for(const p of pasos.slice(1)){
+  assert.equal(c.ultima.kind,'question',p);if(locale==='en')assert.doesNotMatch([c.ultima.text,...c.ultima.chips.map(x=>x.label)].join(' ').replace(/San José|Limón/g,''),/[¿ñáéíóú]/);
+  await c.dice(c.estado.campo==='servicio'?c.ultima.chips[0].text:p);
+ }
+ await c.dice('',foto);assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.precio,'15000');assert.ok(valorDe(c.ultima,locale==='es'?'Vence':'Ends'));
+});
+test('correction and cancel; the previous price must be higher',async()=>{
+ con();const c=conversar(motor,flujo,ctxDe(pro));await c.abre(todo);await c.dice('Servicio');await c.dice('Incluye lavado y secado de un sillón de tres plazas.');await c.dice('',foto);
+ await c.dice('cambiar precio de promoción a 12 mil');assert.equal(c.estado.datos.precio,'12000');
+ await c.dice('cambiar precio anterior a 5 mil');assert.notEqual(c.estado.datos.antes,'5000');
+ assert.equal((await c.dice('cancelar')).via,'cancelado');
+});
+test('no session: photos after signing in; a client is sent to create the profile; model unavailable',async()=>{
+ con();const c=conversar(motor,flujo,ctxDe(visitante),{extraer:async()=>{throw Error('x');}});await c.abre(todo);await c.dice('Servicio');await c.dice('Incluye lavado y secado de un sillón de tres plazas.');
+ assert.equal(c.ultima.card.pideSesion,true);c.ctx.user=pro;await c.dice('');assert.match(c.ultima.text,/foto/);
+ const d=conversar(motor,flujo,ctxDe(cliente));await d.abre(todo);assert.equal(d.ultima.kind,'answer');assert.match(d.ultima.href,/registro/);
+});

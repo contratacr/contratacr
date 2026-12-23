@@ -228,11 +228,13 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   useEffect(() => {
     if (editar || searchParams.get("borrador") !== "1") return;
     let vivo = true;
-    void leerBorrador<{ form: typeof form; telefono: string; respuestas?: GuidedAnswers }>("proyecto").then((b) => {
+    void leerBorrador<{ form: typeof form; telefono: string; respuestas?: GuidedAnswers; fotos?: string[] }>("proyecto").then((b) => {
       if (!vivo) return;
       if (!b) return;
       setForm(b.datos.form);
       if (b.datos.respuestas) setRespuestas(b.datos.respuestas);
+      // Photos already uploaded in the assistant (the server keeps only the ones of this account).
+      if (Array.isArray(b.datos.fotos)) setFotos(b.datos.fotos.filter((url) => typeof url === "string").slice(0, 5));
       // Back from signing in: everything is answered, so the review screen opens with «Publicar» at hand.
       setPaso(PASO_FINAL);
       if (b.datos.telefono) { telefonoDelBorrador.current = true; setTelefono(b.datos.telefono); }

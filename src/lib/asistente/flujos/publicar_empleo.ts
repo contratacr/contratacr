@@ -1,0 +1,91 @@
+import {definirFlujo,type Campo,type Opcion} from '@/lib/asistente/flujos/tipos';
+import {leerNumero,partesDeZona} from '@/lib/asistente/flujos/leer';
+import {SESION,SIN_PERFIL,colones,l,montos,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {objetivoDe} from '@/lib/asistente/objetivo';
+import {pareceFijoDeCostaRica} from '@/lib/telefono-movil';
+import type {ToolContext} from '@/lib/asistente/types';
+
+/** Post a job with the data and the endpoint of job-post-form (POST /api/jobs/posts). A professional's goes public; a client's
+ *  goes to review (the route and the database decide it, never this file). */
+const JORNADA:Opcion[]=[{id:'full_time',es:'Tiempo completo',en:'Full time',alias:['jornada completa']},{id:'part_time',es:'Medio tiempo',en:'Part time',alias:['tiempo parcial']},{id:'contract',es:'Por contrato',en:'Contract'},{id:'temporary',es:'Temporal',en:'Temporary',alias:['por temporada','seasonal']},{id:'internship',es:'Pasantía',en:'Internship'}];
+const MODALIDAD:Opcion[]=[{id:'onsite',es:'Presencial',en:'On site',alias:['en el lugar','in person']},{id:'hybrid',es:'Híbrido',en:'Hybrid'},{id:'remote',es:'Remoto',en:'Remote',alias:['teletrabajo','desde la casa','desde casa','work from home']}];
+const EXPERIENCIA:Opcion[]=[{id:'any',es:'Sin experiencia',en:'No experience needed',alias:['no hace falta','sin experiencia requerida','no']},{id:'one_plus',es:'1 año o más',en:'1 year or more',alias:['1 ano','un ano','1 year','one year']},{id:'two_plus',es:'2 años o más',en:'2 years or more',alias:['2 anos','dos anos','2 years','two years']},{id:'three_plus',es:'3 años o más',en:'3 years or more',alias:['3 anos','tres anos','3 years','three years']},{id:'five_plus',es:'5 años o más',en:'5 years or more',alias:['5 anos','cinco anos','5 years','five years']}];
+const PERIODO:Opcion[]=[{id:'monthly',es:'Por mes',en:'Per month',alias:['al mes','mensual','mensuales','a month','monthly']},{id:'biweekly',es:'Por quincena',en:'Every two weeks',alias:['quincenal','quincenales','la quincena','biweekly']},{id:'hourly',es:'Por hora',en:'Per hour',alias:['la hora','an hour','hourly']},{id:'project',es:'Por proyecto',en:'Per project'},{id:'annual',es:'Por año',en:'Per year',alias:['al ano','anual','a year','yearly']}];
+
+const PUESTO=/\b(?:empleo|vacante|puesto|plaza|oferta de (?:trabajo|empleo)|trabajo|job(?: post(?:ing)?)?|position|opening|vacancy)\s+(?:de|para|como|for|as)\s+(?:un |una |a |an )?(.+?)(?=\s+(?:en|in|near|cerca|con|with|de medio|medio|part|full|tiempo|por|a tiempo|que|who|pago|salario|desde)(?![a-zñ])|[,.;:]|$)/i;
+const puestoDe=(t:string)=>{const p=PUESTO.exec(t)?.[1]?.trim();return p&&p.length>=3&&p.length<=80&&!/^(medio|tiempo|part|full)\b/i.test(p)?p:null;};
+/** «300 a 400 mil» → «300000-400000». In a longer message, only with a sign that it is money. */
+function salarioDe(texto:string,suelto:boolean):string|null{
+ if(suelto&&!/₡|\bcolones\b|\bcrc\b|\d\s*mil\b|\bmillon|\d\s*k\b|\d{3}[ .,]\d{3}/i.test(texto))return null;
+ const limpio=texto.replace(/₡|colones|crc/gi,' ').replace(/\b[245678]\d{3}[- ]?\d{4}\b/g,' ');
+ const m=montos(limpio).filter(n=>n>=500);if(!m.length)return null;
+ return m.length>1?`${Math.min(...m)}-${Math.max(...m)}`:String(m[0]);
+}
+const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').split('-').map(Number);return {min:a||null,max:b||null};};
+
+async function cuentaDe(ctx:ToolContext):Promise<{nombre:string;whatsapp:string}>{
+ if(!ctx.user)return {nombre:'',whatsapp:''};
+ const db=await servidor.db();
+ const [{data:emp},{data:perfil}]=await Promise.all([db.rpc('my_employer_profile'),db.from('profiles').select('full_name, phone').eq('id',ctx.user.id).maybeSingle()]);
+ const e=Array.isArray(emp)?emp[0]:emp;
+ return {nombre:String(e?.display_name??perfil?.full_name??'').trim(),whatsapp:String(e?.whatsapp??perfil?.phone??'').replace(/[^\d+]/g,'')};
+}
+const cliente=(ctx:ToolContext)=>!!ctx.user&&!ctx.user.isProfessional;
+const CAMPOS:Campo[]=[
+ {clave:'puesto',tipo:'texto',etiqueta:{es:'Puesto',en:'Position'},pregunta:{es:'¿Qué puesto necesita? Por ejemplo: salonera, chofer o asistente administrativo.',en:'What position are you hiring for? For example: waiter, driver or office assistant.'},min:3,max:120,
+  extraer:t=>{const p=puestoDe(t);return p?p.charAt(0).toUpperCase()+p.slice(1):null;}},
+ {clave:'categoria',tipo:'categoria',etiqueta:{es:'Categoría',en:'Category'},pregunta:{es:'¿En qué categoría va?',en:'Which category is it in?'},callado:true,extraer:(t,ctx)=>{const p=puestoDe(t);return p?objetivoDe(p,ctx.locale)?.servicio??null:null;}},
+ {clave:'modalidad',tipo:'opcion',etiqueta:{es:'Modalidad',en:'Workplace'},opciones:MODALIDAD,pregunta:{es:'¿Es presencial, híbrido o remoto?',en:'Is it on site, hybrid or remote?'}},
+ {clave:'zona',tipo:'zona',etiqueta:{es:'Lugar',en:'Location'},pregunta:{es:'¿En qué cantón o provincia?',en:'In which canton or province?'},aplica:d=>d.modalidad!=='remote'},
+ {clave:'jornada',tipo:'opcion',etiqueta:{es:'Jornada',en:'Hours'},opciones:JORNADA,pregunta:{es:'¿Qué jornada?',en:'What type of hours?'}},
+ {clave:'experiencia',tipo:'opcion',etiqueta:{es:'Experiencia',en:'Experience'},opciones:EXPERIENCIA,pregunta:{es:'¿Pide experiencia?',en:'Do you require experience?'},extraer:t=>/\b(sin experiencia|no experience)\b/i.test(t)?'any':null},
+ {clave:'salario',tipo:'texto',etiqueta:{es:'Salario',en:'Salary'},obligatorio:false,pregunta:{es:'¿Cuánto paga? Puede decir un monto o un rango, por ejemplo "350 mil" o "300 a 400 mil".',en:'How much does it pay? You can give an amount or a range, for example "350,000" or "300,000 to 400,000".'},
+  leer:t=>salarioDe(t,false),extraer:t=>salarioDe(t,true),
+  validar:v=>/^\d{1,12}(-\d{1,12})?$/.test(String(v))?null:{es:'Escriba el monto en colones, por ejemplo "350 mil".',en:'Write the amount in colones, for example "350,000".'},
+  mostrar:(v,ctx)=>{const {min,max}=partesDeSalario(v);return max?`${colones(min!)} ${l(ctx,'a','to')} ${colones(max)}`:colones(min!);}},
+ {clave:'periodo',tipo:'opcion',etiqueta:{es:'Se paga',en:'Paid'},opciones:PERIODO,pregunta:{es:'¿Ese monto es por mes, por quincena o por hora?',en:'Is that per month, every two weeks or per hour?'},aplica:d=>!!d.salario},
+ {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},min:30,max:5000,pregunta:{es:'Cuénteme qué hará la persona, en qué horario y qué requisitos pide.',en:'Tell me what the person will do, the schedule and what you require.'},extraer:false},
+ {clave:'plazas',tipo:'numero',etiqueta:{es:'Plazas',en:'Openings'},pregunta:{es:'¿Cuántas personas busca?',en:'How many people do you need?'},callado:true,extraer:t=>{const m=/(\d{1,2}|dos|tres|cuatro|cinco|two|three|four|five)\s+(plazas|personas|puestos|openings|people|positions)\b/i.exec(t);return m?leerNumero(m[1]!):null;},
+  validar:v=>Number(v)>=1&&Number(v)<=100?null:{es:'Escriba un número de 1 a 100.',en:'Type a number from 1 to 100.'}},
+ {clave:'limite',tipo:'fecha',etiqueta:{es:'Recibe postulaciones hasta',en:'Applications until'},pregunta:{es:'¿Hasta qué fecha recibe postulaciones?',en:'Until what date do you take applications?'},callado:true,extraer:false},
+ {clave:'contratante',tipo:'texto',etiqueta:{es:'Publica',en:'Posted by'},min:2,max:120,conSesion:true,aplica:(_,ctx)=>!ctx.user||cliente(ctx),pregunta:{es:'¿A nombre de quién se publica? Su nombre o el de su negocio.',en:'Under which name is it posted? Your name or your business.'},extraer:false,deLaCuenta:async ctx=>(await cuentaDe(ctx)).nombre||null},
+ {clave:'whatsapp',tipo:'telefono',etiqueta:{es:'WhatsApp de contacto',en:'Contact WhatsApp'},conSesion:true,aplica:(_,ctx)=>!ctx.user||cliente(ctx),pregunta:{es:'¿A qué WhatsApp le pueden escribir?',en:'Which WhatsApp number can people write to?'},extraer:false,deLaCuenta:async ctx=>(await cuentaDe(ctx)).whatsapp||null,
+  validar:v=>pareceFijoDeCostaRica(String(v))?{es:'Ese número parece de teléfono fijo. Escriba un celular con WhatsApp.',en:'That looks like a landline. Enter a mobile number with WhatsApp.'}:null},
+];
+
+export default definirFlujo({
+ id:'publicar_empleo',pantalla:'empleo',
+ titulo:{es:'Revise su oferta de empleo',en:'Review your job post'},
+ description:'Publicar una oferta de empleo: puesto, lugar, jornada, salario y descripción. No es para buscar trabajo.',
+ auth:'signed_in',
+ empieza:/\b(publicar|publique|publica|publico|poner|crear|subir|post|publish|create)\b.{0,14}\b(empleo|vacante|puesto|plaza|oferta de (trabajo|empleo)|job|job posting|vacancy|opening)\b/,
+ campos:CAMPOS,
+ parameters:{type:'object',properties:{
+  puesto:{type:'string',description:'Nombre del puesto con las palabras de la persona.'},zona:{type:'string',description:'Cantón o provincia como lo dijo; texto vacío si no.'},
+  jornada:{type:'string',description:'Jornada si la dijo.'},modalidad:{type:'string',description:'Presencial, híbrido o remoto si lo dijo.'},salario:{type:'string',description:'Salario como lo dijo («350 mil»).'},periodo:{type:'string',description:'Por mes, quincena u hora si lo dijo.'},
+  experiencia:{type:'string',description:'Experiencia que pide, si la dijo.'},descripcion:{type:'string',description:'Tareas, horario y requisitos solo con lo que dijo; texto vacío si no lo dijo.'}},required:['puesto']},
+ confirmar:(_,ctx)=>cliente(ctx)?{es:'Enviar a revisión',en:'Send for review'}:{es:'Publicar',en:'Post'},
+ review:(_,ctx)=>[{label:l(ctx,'Al confirmar','When you confirm'),value:cliente(ctx)
+  ?l(ctx,'El equipo de ContrataCR lo revisa y, cuando lo aprueba, sale en Empleos. Le avisaremos.','The ContrataCR team reviews it and, once approved, it appears in Jobs. We will notify you.')
+  :l(ctx,'Se publica en Empleos. Es gratis.','It is posted in Jobs. It is free.')}],
+ async execute(d,ctx){
+  const zona=partesDeZona(d.zona),{min,max}=partesDeSalario(d.salario),remoto=d.modalidad==='remote';
+  const body:Record<string,unknown>={title:String(d.puesto),description:String(d.descripcion),responsibilities:[],requirements:[],benefits:[],
+   service_category_id:typeof d.categoria==='string'?d.categoria:null,employment_type:d.jornada,experience_level:d.experiencia,workplace_type:d.modalidad,location_label:remoto?'':zona?.etiqueta??'',
+   salary_min:min,salary_max:max,salary_period:typeof d.periodo==='string'?d.periodo:'monthly',currency:'CRC',show_salary:!!min,openings:Number(d.plazas??1),application_deadline:d.limite??null,status:'published',
+   ...(d.whatsapp?{contact_whatsapp:d.whatsapp}:{}),...(d.contratante?{employer_name:d.contratante}:{})};
+  if(ctx.user?.isProfessional){
+   const db=await servidor.db();
+   const {data:{user}}=await db.auth.getUser();
+   if(!user||user.id!==ctx.user.id)return {ok:false,error:SESION(ctx)};
+   const {data:pro}=await db.from('professionals').select('id').eq('profile_id',user.id).maybeSingle();
+   if(!pro?.id)return {ok:false,error:SIN_PERFIL(ctx)};
+   body.employer_id=pro.id;
+  }
+  const r=await servidor.ruta(async()=>(await import('@/app/api/jobs/posts/route')).POST,'/api/jobs/posts',body,ctx);
+  const id=typeof r.data.id==='string'?r.data.id:'';
+  if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo guardar el empleo. Inténtelo de nuevo.','The job could not be saved. Try again.')};
+  if(r.data.enRevision===true||r.data.status==='pending_review')return {ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando salga publicada.','Done: your job post is in review. We will notify you when it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`,ctaLabel:l(ctx,'Ver mis empleos','See my jobs')};
+  return {ok:true,text:l(ctx,'Listo: su empleo quedó publicado.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver el empleo','See the job')};
+ },
+});

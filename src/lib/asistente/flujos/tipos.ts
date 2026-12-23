@@ -47,6 +47,8 @@ export type Campo={
  /** Asked only once there is a session (a photo upload); a visitor is asked for it after signing in. */
  conSesion?:boolean;
  /** Value from the account (name, WhatsApp). Not asked when it exists; it is in the summary and can be changed. */
+ /** `deLaCuenta` also works without an account (it comes from the open page, not from the person). */
+ deLaPagina?:boolean;
  deLaCuenta?:(ctx:ToolContext,datos:Datos)=>Promise<Valor|null>;
  /** Own reader for a direct answer; null = not understood. Without it, the reader of the type. */
  leer?:(texto:string,ctx:ToolContext,datos:Datos)=>Valor|null|Promise<Valor|null>;
@@ -54,6 +56,8 @@ export type Campo={
  extraer?:false|((texto:string,ctx:ToolContext,datos:Datos)=>Valor|null|Promise<Valor|null>);
  /** Never asked: preparar() or corregir() writes it (the text of a letter). It is in the summary and can be changed. */
  generado?:boolean;
+ /** Not asked: it has a usual value. It is taken when the person says it, and «cambiar <etiqueta>» still works. */
+ callado?:boolean;
  /** The same rule as the form. Runs when answered and again before saving. Returns what is wrong, or null. */
  validar?:(valor:Valor,datos:Datos,ctx:ToolContext)=>Texto2|null;
  mostrar?:(valor:Valor,ctx:ToolContext,datos:Datos)=>string;
@@ -93,9 +97,13 @@ export type Flujo={
  /** The record this conversation already saved: `datos[campo]` is its id. With it, a later change saves on the same record.
   *  The id comes from the browser: `esSuyo` checks it belongs to the account, on every turn and before saving. */
  documento?:{campo:string;esSuyo:(id:string,ctx:ToolContext)=>Promise<boolean>};
+ /** First lines of the summary (who it is for). */
+ encabezado?:(datos:Datos,ctx:ToolContext)=>CardField[]|Promise<CardField[]>;
+ /** What the screen where the chat is open already says (this profile, this job). `campos` must have those keys. */
+ contexto?:(donde:{path:string;slug:string|null})=>Datos|null;
  /** Lines of the summary after the answers (what happens on «Confirmar»). */
  review?:(datos:Datos,ctx:ToolContext)=>CardField[]|Promise<CardField[]>;
- confirmar:Texto2;
+ confirmar:Texto2|((datos:Datos,ctx:ToolContext)=>Texto2);
  /** Something that stops it before asking anything («this category does not take requests»). */
  impide?:(datos:Datos,ctx:ToolContext)=>Promise<{text:string;href?:string;ctaLabel?:string}|null>;
  /** Does it, through the same endpoint or function as the form. Data arrives already validated. */

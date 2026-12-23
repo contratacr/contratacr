@@ -70,7 +70,7 @@ export default definirFlujo({
   if(!(await cuentaDe(ctx)).identidad)return {ok:false,
    error:l(ctx,'Solo falta su número de identificación. Por seguridad no se escribe en el chat: ábrala ya llena, póngalo ahí y publique.','Only your ID number is missing. For your safety it is not typed in the chat: open the request already filled in, add it there and post.'),
    href:`${prefijo(ctx)}/publicar-solicitud?borrador=1`,ctaLabel:l(ctx,'Terminar la solicitud','Finish the request'),
-   borrador:{tipo:'proyecto',datos:{form:{categoryId:servicio,description:detalle,provinciaId:zona.provinciaId,cantonId:zona.cantonId??''},telefono:whatsapp,respuestas}}};
+   borrador:{tipo:'proyecto',datos:{form:{categoryId:servicio,description:detalle,provinciaId:zona.provinciaId,cantonId:zona.cantonId??''},telefono:whatsapp,respuestas,fotos:datos.fotos??[]}}};
   const r=await servidor.ruta(async()=>(await import('@/app/api/projects/route')).POST,'/api/projects',{
    description:detalle,categoryId:servicio,provinciaId:zona.provinciaId,cantonId:zona.cantonId,phone:whatsapp||null,
    ...(DIR_ENABLED?{guided:true,guidedAnswers:respuestas,photoUrls:datos.fotos??[]}:{}),

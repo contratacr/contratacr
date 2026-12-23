@@ -46,11 +46,17 @@ const CERCA=/\b(cerca de (mi|aqui|donde estoy|mi casa)|cercan[oa]s?|por aqui|nea
 /** Where the detail of a request is worth a filled card: a signed-in person who already told what the job is. */
 const CON_DETALLE=60;
 
-export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null}):Decision{
+/** «Postularme», «apply to this job»: only on the page of a job; elsewhere it is a question about jobs. */
+const POSTULAR=/\b(postular\w*|aplicar|apply|application)\b/;
+
+export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
  // What the assistant does in the chat, one question at a time (flujos/).
+ // On a profile, «pedir cotización» is for that professional.
+ if(o.slug&&/\b(cotiz\w*|presupuest\w*|quote)\b/.test(t)&&!/\b(hacer|haga|hagame|make)\b/.test(t))return {idioma,via:'flujo',flujo:'pedir_cotizacion'};
+ if(/\/empleos\/[a-z0-9-]*[0-9a-f]{8}/.test(o.path??'')&&POSTULAR.test(t))return {idioma,via:'flujo',flujo:'postularme'};
  const flujo=flujoDe(text);if(flujo)return {idioma,via:'flujo',flujo:flujo.id};
  const pantalla=pantallaDe(text),suyo=flujoDePantalla(pantalla);
  if(suyo)return {idioma,via:'flujo',flujo:suyo.id};
