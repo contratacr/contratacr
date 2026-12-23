@@ -52,7 +52,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor) | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1 | M | escritura doble; variable de lectura a Supabase |
 | 6 | Tiempo real a Durable Objects | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
-| 7 | Profesionales, solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
+| 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
 | 8 | Pro (camino A o B) | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 9 | Cuentas: importar personas, claves, proveedores y factores; probar cada forma de entrar | L | seguir aceptando la sesión de Supabase durante el ensayo |
 | 10 | **La noche del cambio:** mantenimiento, última copia, comparar conteos y sumas por tabla, encender, probar, abrir | S | ver abajo |
