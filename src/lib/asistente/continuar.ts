@@ -107,6 +107,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(!m)return null;
    // Nothing was found before: the same empty answer again says nothing.
    if(!m.items.length&&!m.vistos.length&&pide)return [{kind:'answer',text:copia('sigueVacio',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`}),followUps:[PUBLICAR]}];
+   if(!m.items.length&&!m.vistos.length&&m.tool==='buscar_opciones')return [{kind:'question',text:copia('sigueVacioLugar',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`})}];
    if(!m.items.length&&!m.vistos.length)return [{kind:'answer',text:copia('nadaNuevo'),followUps:m.tool==='buscar_empleos'?[CV]:[]}];
    const {abierto_ahora:_,...sinHora}=m.input;void _;
    const mas=await buscar(m.tool,{...(m.tool==='buscar_opciones'?sinHora:m.input),excluir:m.vistos.join('\n')});
@@ -153,11 +154,13 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const lugar=accion.lugar||m?.input.lugar||'';
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
    if(m?.tool==='buscar_empleos'&&accion.servicio&&!/\b(?:ocupo|necesito|contratar|need|hire)\b/.test(fold(text)))return [await buscar(m.tool,{...m.input,puesto:accion.servicio,lugar})];
+   // Another area with the very same ones: say so, they have already seen them.
+   const mismos=(r:AsistenteReply,antes:Memoria):AsistenteReply=>r.kind==='answer'&&r.items?.length&&r.items.every(x=>antes.items.some(y=>y.href===x.href))?{...r,text:`${copia(r.items.length===1?'sigueSiendoUno':'siguenSiendo',{lugar})}\n${r.text}`}:r;
    const mismo=():AsistenteReply[]=>[{kind:'answer',text:copia('mismoLugar',{lugar}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    if(!accion.servicio&&m){const input={...m.input,lugar};
     // «Closer to Manuel Antonio» with a list of Quepos, its canton: there is nothing closer to search.
     if(accion.lugar&&fold(lugar)===fold(m.input.lugar??'')&&m.items.length)return mismo();
-    return fold(lugar)===fold(m.input.lugar??'')?continuar({a:'dato'},m,text,e):[await buscar(m.tool,input)];}
+    return fold(lugar)===fold(m.input.lugar??'')?continuar({a:'dato'},m,text,e):[mismos(await buscar(m.tool,input),m)];}
    const leido=objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es'),dicho=certezaDe(text,ctx.locale)?objetivoDe(text,ctx.locale):null;
    // The model named the need they already had, and the message names another: «and someone for the flowers too».
    const repite=!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));

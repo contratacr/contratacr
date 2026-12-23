@@ -3,6 +3,8 @@
 //   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --local [--ia http://127.0.0.1:48731]
 import {readFileSync} from 'node:fs';
 import {cargar} from './_carga.mjs';
+/** A deployment in between drops a request or answers 502-504: wait and repeat, it says nothing about the assistant. */
+async function insistir(pedir){for(let i=0;;i++){const r=await pedir().catch(e=>{if(i>=4)throw e;return null;});if(r&&(![502,503,504].includes(r.status)||i>=4))return r;await new Promise(s=>setTimeout(s,20000));}}
 const args=process.argv.slice(2),opcion=n=>{const i=args.indexOf('--'+n);return i<0?null:args[i+1]??'';};
 const url=opcion('url'),local=args.includes('--local'),solo=opcion('solo');
 if(!url&&!local){console.error('Falta --url <sitio> o --local');process.exit(1);}
@@ -20,7 +22,7 @@ for(const [i,c] of charlas.entries()){
   turnos++;const abierto=flujo&&!flujo.hecho,t0=Date.now();
   const cuerpo={action:'propose',text,...(flujo?{flujo}:{}),lista:memoria(msgs),locale,platform:'web',context:{surface:'asistente',contexto:'publico',path},
    history:msgs.filter(m=>!m.deFlujo&&!m.flujo).slice(-8).flatMap(m=>m.hilo?[{role:'user',body:m.hilo},m]:[m]).map(m=>({role:m.role,content:m.body,serviceId:null})).filter(m=>m.content.trim())};
-  const r=local?await ruta.pedir(cuerpo):await fetch(url+'/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:url},body:JSON.stringify(cuerpo)}),j=await r.json().catch(()=>({}));
+  const r=local?await ruta.pedir(cuerpo):await insistir(()=>fetch(url+'/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:url},body:JSON.stringify(cuerpo)})),j=await r.json().catch(()=>({}));
   console.log(`> ${text}   [${r.status} ${Date.now()-t0} ms]${j.error?` ERROR ${j.error}`:''}`);
   const hechos=new Set(msgs.flatMap(m=>m.hecho??[]));msgs.push({role:'user',body:text,...(abierto?{deFlujo:true}:{})});
   for(const q of j.replies??[]){

@@ -21,7 +21,7 @@ import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {esquemaDeEstado,iniciar,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
-import {accionPorReglas,esCotizacionPropia,interpretar,laOfrecida,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {accionPorReglas,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -236,7 +236,7 @@ export async function POST(req:Request){
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   if(decision&&!temaFijo(text)&&!cortesia(text)){
-   let accion:Accion|null=sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
    if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
@@ -244,6 +244,8 @@ export async function POST(req:Request){
    // A guess and nothing before it: one question.
    if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};
    // Not a new need either: a loose word of an earlier message is not searched.
+   // Neither a need nor a question about ContrataCR: it is about the list, never «what do you need?» again.
+   if((!accion||accion.a==='otra_cosa')&&memoria&&decision.via==='pregunta'&&!decision.lugar)accion={a:'no_claro'};
    if(accion?.a==='otra_cosa'&&memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&certezaDe(text,locale)!=='segura')accion={a:'no_claro'};
    if(accion){
     const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
@@ -257,6 +259,11 @@ export async function POST(req:Request){
    if(memoria?.tool==='buscar_empleos'&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'){
     const {excluir:_,...antes}=memoria.input as Record<string,string>,ahora=Object.fromEntries(Object.entries(decision.input as Record<string,string>).filter(([k,v])=>v&&!(k==='puesto'&&/^(?:empleos?|trabajos?|jobs?)$/i.test(v))));void _;
     decision={...decision,input:{...antes,...ahora}};
+    // Nothing was found before: one thing more finds nothing either, and the same words again help nobody.
+    if(!memoria.items.length&&!memoria.vistos.length&&(!ahora.puesto||ahora.puesto===antes.puesto)&&(!ahora.lugar||ahora.lugar===antes.lugar)){
+     const nada=await continuar({a:'mas'},memoria,text,{ctx,copia:copia as Entorno['copia'],dichos:[],usar:async()=>({kind:'answer',text:''})});
+     if(nada)return Response.json({replies:nada,group:'buscar'},{headers});
+    }
    }
    // The zone already said goes on, unless the message names another.
    if(memoria?.input.lugar&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:memoria.input.lugar}};

@@ -55,6 +55,10 @@ export function trabajoDicho(texto: string): Trabajo {
   const soloLugar = !alReves && !directo ? /^(?:en|at|in|para|for)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
   if (soloLugar) { lugar = soloLugar[1]; puesto = ""; funciones = [`${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`.trim(), funciones].filter(Boolean).join(/\b(?:at|in|for)\b/i.test(base.slice(0, 4)) ? " and " : " y "); }
   else if (lugar && ES_FUNCION.test(puesto)) { funciones = [puesto, funciones].filter(Boolean).join(". "); puesto = ""; }
+  // «Con mi tío en Pérez Zeledón pegando block»: with whom is not the position, and the end is what was done.
+  if (/^(?:con|with)\s/i.test(puesto)) puesto = "";
+  const haciendo = !funciones ? /^(.{3,}?)\s+(\p{L}{2,}(?:ando|iendo)(?:\s.+)?)$/iu.exec(lugar) : null;
+  if (haciendo && !/^fern?ando$/i.test(haciendo[2])) { lugar = haciendo[1]; funciones = haciendo[2]; }
   const cola = /^([^,;]+)[,;]\s*(.{12,})$/.exec(lugar);
   if (cola && !funciones) { lugar = cola[1]; funciones = sinPunto(cola[2]); }
   if (propia && !lugar) lugar = /self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia";

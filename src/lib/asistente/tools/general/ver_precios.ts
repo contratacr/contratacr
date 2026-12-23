@@ -30,7 +30,7 @@ export default defineTool({
  input:z.object({servicio:textoObligatorio(80),lugar:texto(200).optional().default(''),/** The question as written, to say the price of that job and not of another. */trabajo:texto(200).optional().default('')}),
  auth:'public',write:false,status:'live',backedBy:'/guias-de-precios',
  async propose(i,ctx){
-  const en=ctx.locale==='en',l=(es:string,english:string)=>en?english:es,servicio=priceGuideHref(i.servicio)?i.servicio:categoriaDe(i.servicio,ctx.locale)?.id??'',ruta=priceGuideHref(servicio);
+  const en=ctx.locale==='en',l=(es:string,english:string)=>en?english:es,servicio=priceGuideHref(i.servicio)||/^[a-z_]+$/.test(i.servicio)&&getCategoryLabel(i.servicio,'es')!==i.servicio?i.servicio:categoriaDe(i.servicio,ctx.locale)?.id??'',ruta=priceGuideHref(servicio);
   if(!servicio)return respuestaFija('precios',ctx.locale);
   const guia=(resumen as unknown as Record<string,Guia>)[servicio],nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
   const followUps=[{label:l('Ver quién lo hace','See who does it'),text:l(`Busco ${nombre}${donde}`,`Find ${nombre}${donde}`),clave:`quien:${servicio}`},{label:l('Publicar una solicitud','Post a request'),text:l('Publicar una solicitud con esto','Post a request with this'),clave:`publicar:${servicio}`}];

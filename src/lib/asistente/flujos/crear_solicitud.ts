@@ -13,15 +13,21 @@ export const DETALLE_MAX=300; // PROJECT_DESCRIPTION_MAX_LENGTH of /api/projects
 const EMPIEZA=/\b(publicar|publique|publica|publico|poner|pongo|hacer|hago|crear|creo|mandar|enviar|post|create|make|send|publish)\b.{0,20}\b(solicitud|request)\b/;
 
 /** How people say the options of the guided questions. */
-const ALIAS:Record<string,string[]>={exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],this_week:['este fin de semana','el fin de semana','this weekend'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
+const ALIAS:Record<string,string[]>={outlets:['toma','tomas','enchufe','enchufes','plug'],exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],this_week:['este fin de semana','el fin de semana','this weekend'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
 const conAlias=(o:{id:string;es:string;en:string}):Opcion=>ALIAS[o.id]?{...o,alias:ALIAS[o.id]}:o;
-const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b|\b(?:lo )?(?:antes|mas pronto|mas rapido) posible\b|\bcuanto antes\b|\burgent\w*\b|\basap\b|\bsoon as possible\b/.test(fold(t))?'this_week':/\b(?:otro|proximo) mes\b|\bmes que viene\b|\bmas adelante\b|\bnext month\b/.test(fold(t))&&o.some(x=>x.id==='no_rush')?'no_rush':null);
+/** «Para enero»: this month, the next two weeks or later, from what day it is. */
+const mesDicho=(t:string,o:readonly Opcion[])=>{
+ const i=MESES_DICHOS.findIndex(([es,en])=>new RegExp(`(?:^|\\b(?:para|en|a|for|in|by|until) )(?:(?:el mes de|mediados de|finales de|inicios de|principios de|early|late|mid) )?(?:${es}|${en})\\b`).test(fold(t)));if(i<0)return null;
+ const id=i===new Date().getMonth()?'this_month':'no_rush';return o.some(x=>x.id===id)?id:null;
+};
+const MESES_DICHOS=[['enero','january'],['febrero','february'],['marzo','march'],['abril','april'],['mayo','may'],['junio','june'],['julio','july'],['agosto','august'],['septiembre|setiembre','september'],['octubre','october'],['noviembre','november'],['diciembre','december']];
+const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b|\b(?:lo )?(?:antes|mas pronto|mas rapido) posible\b|\bcuanto antes\b|\burgent\w*\b|\basap\b|\bsoon as possible\b/.test(fold(t))?'this_week':/\b(?:otro|proximo) mes\b|\bmes que viene\b|\bmas adelante\b|\bnext month\b/.test(fold(t))&&o.some(x=>x.id==='no_rush')?'no_rush':mesDicho(t,o));
 const PRESUPUESTO=/\b(?:presupuesto|budget)\b/,SIN_PRESUPUESTO=/\b(?:no|sin|not|without|dont)\b.{0,24}\b(?:presupuesto|budget)\b/;
 /** The questions of the service, as fields «g_<id>». */
 export const preguntasDelServicio=(servicio:unknown):Campo[]=>typeof servicio!=='string'||!servicio||!DIR_ENABLED?[]:guidedSetFor(servicio).questions.map(q=>({
  clave:`g_${q.id}`,tipo:'opcion',etiqueta:{es:q.label.es.replace(/[¿?]/g,''),en:q.label.en.replace(/\?/g,'')},pregunta:q.label,opciones:q.options.map(conAlias),conOtros:true,...(q.multi?{varias:true,solas:q.alone??[]}:{}),
  // «Mañana» is not one of the dates offered: it is this week, and the description keeps the word.
- ...(q.id==='when'&&q.options.some(o=>o.id==='this_week')?{extraer:(t:string)=>cuandoDe(t,q.options.map(conAlias),true),leer:(t:string)=>cuandoDe(t,q.options.map(conAlias),false)}:{}),
+ ...(q.id==='when'&&q.options.some(o=>o.id==='this_week')?{alias:['fecha','la fecha','cuando','date','when'],extraer:(t:string)=>cuandoDe(t,q.options.map(conAlias),true),leer:(t:string)=>cuandoDe(t,q.options.map(conAlias),false)}:{}),
 }));
 export const respuestasGuiadas=(datos:Datos)=>Object.fromEntries(Object.entries(datos).filter(([k])=>k.startsWith('g_')).map(([k,v])=>[k.slice(2),String(v)]));
 /** What the person already told, without «quiero publicar una solicitud para»: their own words, never rewritten. */
