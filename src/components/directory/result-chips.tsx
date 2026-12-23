@@ -7,6 +7,7 @@ import {useLocale} from 'next-intl';
 import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
+import type {PlaceOffered} from './place-results';
 import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
 import {manageModalFocus} from '@/lib/modal-focus';
 import {usePendingQuery} from '@/lib/ui/pending-query';
@@ -174,7 +175,8 @@ export function SheetGroup({id,title,children,className=''}:{id:string;title:str
 }
 /** Price like Yelp (owner 2026-12-10): one row of four joined buttons, ₡ to ₡₡₡₡, any number of them on. `hint` is the
  *  short amount under the signs, only where it means something (per person to eat, per night to sleep). */
-export const priceRow='grid w-full grid-cols-4 overflow-hidden rounded-xl border border-[#c3ced9] lg:max-w-sm';
+const PRICE_COLUMNS=['','grid-cols-1','grid-cols-2','grid-cols-3','grid-cols-4'];
+export const priceRow=(cells:number)=>`grid w-full ${PRICE_COLUMNS[cells]??PRICE_COLUMNS[4]} overflow-hidden rounded-xl border border-[#c3ced9] lg:max-w-sm`;
 export const priceCell=(active:boolean)=>`flex min-h-[52px] flex-col items-center justify-center border-l border-[#c3ced9] px-1 py-2 text-center first:border-l-0 ${active?'bg-[#EBF5FB] text-[#00688f]':'bg-white text-[#162543]'}`;
 export function PriceCellContent({level,hint}:{level:number;hint?:string}){
  return <><span className="text-[16px] font-extrabold leading-tight">{'₡'.repeat(level)}</span>
@@ -213,7 +215,8 @@ export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear
 /** Place results of the app search (owner 2026-12-10, Yelp/Airbnb): on phones ONE «Filtros» button with the active count;
  *  its sheet holds every group (Ordenar, Horario, Precio, Opciones). This search has no 24-hours, rating or delivery
  *  parameter, so those groups are not offered. Every tap writes the URL in place; «Ver resultados» closes the sheet. */
-export function ResultChips({section,total,bar=false,sidebar=false}:{section?:string;
+export function ResultChips({section,total,offered,bar=false,sidebar=false}:{section?:string;
+ /** The options with results in this search (place-results.tsx); until they are known, only the order and what is chosen. */offered?:PlaceOffered;
  /** Computers (owner 2026-12-11): the same groups in the always-open left sidebar (no button, no sheet). */sidebar?:boolean;
  /** Places of this search, for «Ver N resultados» (re-rendered by the server page after each change). */total?:number;
  /** Computers (owner 2026-12-11): a «Filtros» pill of the title row that opens this same panel. */bar?:boolean}={}){
@@ -237,7 +240,8 @@ export function ResultChips({section,total,bar=false,sidebar=false}:{section?:st
  const toggleLevel=(n:number)=>{const has=niveles.includes(String(n));const next=has?niveles.filter(x=>x!==String(n)):[...niveles,String(n)].sort();write({nivel:next.join(',')||null});};
  const options:{v:string;label:string}[]=[
   {v:'relevance',label:t('Recomendado','Recommended')},{v:'distance',label:t('Distancia','Distance')},
-  {v:'rating',label:t('Calificación','Rating')},{v:'reviews',label:t('Más reseñas','Most reviewed')}];
+  {v:'rating',label:t('Calificación','Rating')},{v:'reviews',label:t('Más reseñas','Most reviewed')}].filter(o=>(o.v!=='rating'&&o.v!=='reviews')||offered?.reviews||placeSort===o.v);
+ const levels=[1,2,3,4].filter(n=>offered?.levels.includes(n)||niveles.includes(String(n)));
  const count=(abierto?1:0)+(llevar?1:0)+(niveles.length?1:0);
  const anything=count>0||placeSort!=='relevance';
  const title=t('Filtros','Filters');
@@ -248,13 +252,13 @@ export function ResultChips({section,total,bar=false,sidebar=false}:{section?:st
      <OptionContent checked={placeSort===o.v}>{o.label}{o.v==='distance'&&!hasPoint?t(' (pedirá su ubicación)',' (will ask for your location)'):''}</OptionContent></button>)}
    </SheetGroup>
    {geoMsg&&<p role="status" className="-mt-2 pb-2 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
-   <SheetGroup id="hours" title={t('Horario','Opening hours')}>
+   {(abierto||offered?.openNow)&&<SheetGroup id="hours" title={t('Horario','Opening hours')}>
     <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={sheetOption(abierto)}><OptionContent multi checked={abierto}>{t('Abierto ahora','Open now')}</OptionContent></button>
-   </SheetGroup>
-   <SheetGroup id="price" title={t('Nivel de precio','Price level')}>
-    <div className={priceRow}>{[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={priceCell(niveles.includes(String(n)))}><PriceCellContent level={n}/></button>)}</div>
-   </SheetGroup>
-   {food&&<SheetGroup id="options" title={t('Servicios y facilidades','Services and amenities')}>
+   </SheetGroup>}
+   {(levels.length>1||niveles.length>0)&&<SheetGroup id="price" title={t('Nivel de precio','Price level')}>
+    <div className={priceRow(levels.length)}>{levels.map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={priceCell(niveles.includes(String(n)))}><PriceCellContent level={n}/></button>)}</div>
+   </SheetGroup>}
+   {food&&(llevar||offered?.takeout)&&<SheetGroup id="options" title={t('Servicios y facilidades','Services and amenities')}>
     <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}><OptionContent multi checked={llevar}>{t('Para llevar','Takeout')}</OptionContent></button>
    </SheetGroup>}
 </>;

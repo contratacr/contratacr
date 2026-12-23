@@ -19,14 +19,11 @@ export function conFiltroDeFecha(total: number) {
 }
 
 /**
- * CON EL DIRECTORIO ENCENDIDO (test), los filtros viven en una sola hoja y cada grupo sale SOLO SI PARTE LOS RESULTADOS
- * (dueño, 10-dic-2026): al menos dos opciones con publicaciones y ninguna con el 85 % o más. Un filtro puesto siempre
- * se ve, para poder quitarlo. En ese camino, Modalidad y Tipo de empleo también pasan por esta regla.
+ * CON EL DIRECTORIO ENCENDIDO (test), los filtros viven en una sola hoja y cada grupo sale SOLO SI AYUDA A ESCOGER
+ * (dueño, 22-dic-2026): al menos dos opciones con publicaciones que cambien la lista. Los conteos ya llevan los demás
+ * filtros puestos (feedFacets). Una opción que comparten todas las publicaciones no cambia nada y no se ofrece. Un filtro
+ * puesto siempre se ve, para poder quitarlo.
  */
-const OPCION_DOMINANTE = 0.85;
-
-export function grupoParte(conteos: Record<string, number> | undefined, total: number) {
-  const conResultados = Object.values(conteos ?? {}).filter((n) => n > 0);
-  return conResultados.length >= 2 && total > 0 && Math.max(...conResultados) / total < OPCION_DOMINANTE;
+export function opcionesUtiles(conteos: Record<string, number> | undefined, base: number): string[] {
+  return Object.entries(conteos ?? {}).filter(([, n]) => n > 0 && n < base).map(([valor]) => valor);
 }
-

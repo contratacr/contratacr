@@ -3,8 +3,8 @@ import { gotoOK } from "./helpers";
 
 // 2026-12-16 (dueño: «Solicitudes en test no tiene filtros»). Los tres tableros públicos tienen sus filtros
 // (botón «Filtros» en el teléfono, columna izquierda en computadora) y cada filtro cambia los resultados, escribe su parámetro en la dirección y «Limpiar» lo quita.
-// Empleos conserva las pastillas de producción —Modalidad, Tipo de empleo y Experiencia— primero, en ese orden y con
-// todas sus opciones. Los datos de test cambian, así que las opciones se eligen de la hoja y no se fijan cantidades.
+// Empleos conserva las pastillas de producción —Modalidad, Tipo de empleo y Experiencia— primero y en ese orden; cada una
+// ofrece solo lo que tiene vacantes y cambia la lista (2026-12-22). Los datos de test cambian, así que las opciones se eligen de la hoja y no se fijan cantidades.
 
 // Desde 1024 px los filtros van en la columna izquierda de las búsquedas, sin botón (2026-12-22); en teléfono y tableta, en la hoja.
 const enColumna = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
@@ -83,33 +83,31 @@ test.describe("Filtros de los tableros", () => {
     }
   });
 
-  test("Empleos: Modalidad, Tipo de empleo y Experiencia primero, completas, y filtran", async ({ page }) => {
+  test("Empleos: Modalidad, Tipo de empleo y Experiencia primero, solo con resultados, y filtran", async ({ page }) => {
     await gotoOK(page, "/empleos");
     await abrirFiltros(page);
     const ids = await filtros(page).locator("[data-filter-group]").evaluateAll((n) => n.map((s) => s.getAttribute("data-filter-group")));
-    expect(ids.slice(0, 3)).toEqual(["workplace", "employment", "experience"]);
-    await expect(filtros(page).locator('[data-filter-group="workplace"] h3')).toHaveText("Modalidad");
-    await expect(filtros(page).locator('[data-filter-group="employment"] h3')).toHaveText("Tipo de empleo");
-    await expect(filtros(page).locator('[data-filter-group="experience"] h3')).toHaveText("Experiencia");
-    // Todas las opciones de producción, más «Cualquier…».
-    await expect(filtros(page).locator("[data-workplace-option]")).toHaveCount(4);
-    await expect(filtros(page).locator("[data-employment-option]")).toHaveCount(6);
-    await expect(filtros(page).locator("[data-experience-option]")).toHaveCount(6);
-    const hay = await verN(page);
-    test.skip(hay < 2, "Hacen falta al menos dos empleos.");
+    const titulos: Record<string, string> = { workplace: "Modalidad", employment: "Tipo de empleo", experience: "Experiencia" };
+    const primeros = Object.keys(titulos).filter((id) => ids.includes(id));
+    expect(ids.slice(0, primeros.length)).toEqual(primeros);
+    for (const id of primeros) {
+      await expect(filtros(page).locator(`[data-filter-group="${id}"] h3`)).toHaveText(titulos[id]!);
+      // «Cualquier…» y al menos dos opciones que cambian la lista.
+      expect(await filtros(page).locator(`[data-${id}-option]`).count()).toBeGreaterThan(2);
+    }
+    test.skip(!primeros.includes("workplace") || !primeros.includes("employment"), "Las vacantes no se reparten en modalidades y tipos.");
     const r = await probarGrupo(page, filtros(page).locator('[data-filter-group="workplace"]'), "data-workplace-option", "workplace");
     const r2 = r.cambio ? r : await probarGrupo(page, filtros(page).locator('[data-filter-group="employment"]'), "data-employment-option", "employment");
     expect(r2.cambio, "Modalidad o Tipo de empleo debe acotar la lista").toBe(true);
-    await filtros(page).locator('[data-workplace-option="remote"]').click();
-    await expect.poll(() => new URL(page.url()).searchParams.get("workplace")).toBe("remote");
+    await filtros(page).locator('[data-workplace-option]:not([data-workplace-option="all"])').first().click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("workplace")).toBeTruthy();
     await filtros(page).locator("[data-filters-clear]").click();
     await expect.poll(() => new URL(page.url()).searchParams.get("workplace")).toBeNull();
   });
 
-  test("Promociones: Ordenar, y Categoría o Zona cambian los resultados", async ({ page }) => {
+  test("Promociones: los órdenes que cambian algo, y Categoría o Zona cambian los resultados", async ({ page }) => {
     await gotoOK(page, "/promociones");
     await abrirFiltros(page);
-    await expect(filtros(page).locator('[data-filter-group="sort"]')).toBeVisible();
     const categoria = filtros(page).locator('[data-filter-group="category"]');
     const zona = filtros(page).locator('[data-filter-group="province"]');
     let cambio = false;
@@ -117,7 +115,9 @@ test.describe("Filtros de los tableros", () => {
     if (!cambio && (await zona.count())) cambio = (await probarGrupo(page, zona, "data-province-option", "location")).cambio;
     test.skip(!(await categoria.count()) && !(await zona.count()), "Las promociones no se reparten en categorías ni zonas.");
     expect(cambio).toBe(true);
-    await filtros(page).locator('[data-sort-option="descuento"]').click();
+    const descuento = filtros(page).locator('[data-sort-option="descuento"]');
+    if (!(await descuento.count())) return; // ninguna promoción de hoy tiene un descuento distinto
+    await descuento.click();
     await expect.poll(() => new URL(page.url()).searchParams.get("orden")).toBe("descuento");
     await filtros(page).locator("[data-filters-clear]").click();
     await expect.poll(() => new URL(page.url()).searchParams.get("orden")).toBeNull();

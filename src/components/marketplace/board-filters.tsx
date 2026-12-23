@@ -4,8 +4,8 @@ import { useLocale } from "next-intl";
 import { ChipSheet, FiltersButton, FiltersColumn, FiltersSidebar, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { grupoParte } from "@/lib/marketplace/filtros-por-volumen";
-import type { FeedFacets } from "@/lib/marketplace/feed";
+import { opcionesUtiles } from "@/lib/marketplace/filtros-por-volumen";
+import { PUBLISHED_DAYS, type FeedFacets } from "@/lib/marketplace/feed";
 
 export type BoardFilterOption = { value: string; label: string; /** Value of the data-* hook when it differs from `value`. */ hook?: string };
 export type BoardFilterGroup = {
@@ -112,49 +112,55 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
   );
 }
 
-/** «Categoría», only if it splits the results or is already chosen (`force`: always, when there is any publication). */
-export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string, force = false): BoardFilterGroup[] {
-  const active = value !== "all";
-  if (!active && !(force ? Object.keys(facets?.categoria ?? {}).length > 0 : grupoParte(facets?.categoria, facets?.total ?? 0))) return [];
+/** The values of a group worth offering (opcionesUtiles), plus the chosen one; none when there are fewer than two and nothing is chosen. */
+function offered(counts: Record<string, number> | undefined, base: number | undefined, chosen: string | null): string[] {
+  const useful = opcionesUtiles(counts, base ?? 0);
+  if (!chosen) return useful.length > 1 ? useful : [];
+  return useful.includes(chosen) ? useful : [...useful, chosen];
+}
+
+/** «Categoría»: the categories with publications. */
+export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string): BoardFilterGroup[] {
+  const ids = offered(facets?.categoria, facets?.base.categoria, value === "all" ? null : value);
+  if (!ids.length) return [];
   const en = locale === "en";
-  const ids = [...new Set([...Object.keys(facets?.categoria ?? {}), ...(active ? [value] : [])])];
   const options = ids.map((id) => ({ value: id, label: getCategoryLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label, en ? "en" : "es"));
   return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value, none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
 }
 
-/** «Zona»: provinces with publications. It writes the same place filter as the search field (`force`: always, when any has a place). */
-export function zoneGroup(facets: FeedFacets | undefined, location: string, onChange: (location: string) => void, locale: string, force = false): BoardFilterGroup[] {
+/** «Zona»: provinces with publications. It writes the same place filter as the search field. */
+export function zoneGroup(facets: FeedFacets | undefined, location: string, onChange: (location: string) => void, locale: string): BoardFilterGroup[] {
   const typed = location.trim();
-  if (!typed && !(force ? Object.keys(facets?.zona ?? {}).length > 0 : grupoParte(facets?.zona, facets?.total ?? 0))) return [];
-  const en = locale === "en";
   const chosen = PROVINCES.find((p) => p.name.toLocaleLowerCase("es-CR") === typed.toLocaleLowerCase("es-CR"));
-  const options: BoardFilterOption[] = PROVINCES
-    .filter((p) => (facets?.zona[p.name] ?? 0) > 0 || p.id === chosen?.id)
-    .map((p) => ({ value: p.name, label: p.name, hook: p.id }));
+  const names = offered(facets?.zona, facets?.base.zona, chosen?.name ?? (typed || null));
+  if (!names.length) return [];
+  const en = locale === "en";
+  const options: BoardFilterOption[] = PROVINCES.filter((p) => names.includes(p.name)).map((p) => ({ value: p.name, label: p.name, hook: p.id }));
   // A place typed in the search that is not a province (a canton) also shows as chosen.
   if (typed && !chosen) options.unshift({ value: typed, label: typed });
   return [{ id: "province", title: en ? "Area" : "Zona", attr: "data-province-option", value: chosen?.name ?? typed, none: "", onChange, options: [{ value: "", label: en ? "Whole country" : "Todo el país", hook: "all" }, ...options] }];
 }
 
-/**
- * A group with fixed values (experience, job type...): only the values with publications, plus the chosen one.
- */
-export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange }: {
-  id: string; title: string; attr: string; counts: Record<string, number> | undefined; total: number; value: string;
+/** A group with fixed values (experience, job type...): only the values with publications, in their own order. */
+export function valueGroup({ id, title, attr, counts, base, value, values, allLabel, label, onChange }: {
+  id: string; title: string; attr: string; counts: Record<string, number> | undefined; base: number | undefined; value: string;
   values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void;
 }): BoardFilterGroup[] {
-  if (value === "all" && !grupoParte(counts, total)) return [];
-  const shown = values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
+  const useful = offered(counts, base, value === "all" ? null : value);
+  const shown = values.filter((v) => useful.includes(v));
+  if (!shown.length) return [];
   return [{ id, title, attr, value, none: "all", onChange, options: [{ value: "all", label: allLabel }, ...shown.map((v) => ({ value: v, label: label(v) }))] }];
 }
 
 /**
- * «Fecha», with production's options. Like production (conFiltroDeFecha) it is offered only once the board has volume;
- * if it arrives already set, it shows so it can be removed.
+ * «Fecha», with production's options. Like production (conFiltroDeFecha) it is offered only once the board has volume, and
+ * only the periods that leave some publication out; if it arrives already set, it shows so it can be removed.
  */
-export function dateGroup({ show, title, value, onChange, labels }: {
-  show: boolean; title: string; value: string; onChange: (value: string) => void; labels: [string, string, string, string];
+export function dateGroup({ show, facets, title, value, onChange, labels }: {
+  show: boolean; facets: FeedFacets | undefined; title: string; value: string; onChange: (value: string) => void; labels: [string, string, string, string];
 }): BoardFilterGroup[] {
   if (!show && value === "all") return [];
-  return [{ id: "date", title, attr: "data-date-option", value, none: "all", onChange, options: [{ value: "all", label: labels[0] }, { value: "1", label: labels[1] }, { value: "7", label: labels[2] }, { value: "30", label: labels[3] }] }];
+  const useful = offered(facets?.published, facets?.base.published, value === "all" ? null : value);
+  if (!useful.length) return [];
+  return [{ id: "date", title, attr: "data-date-option", value, none: "all", onChange, options: [{ value: "all", label: labels[0] }, ...PUBLISHED_DAYS.flatMap((days, i) => useful.includes(days) ? [{ value: days, label: labels[i + 1]! }] : [])] }];
 }

@@ -56,3 +56,7 @@ export const openNowUseful=(s:SectionFilterStats|null)=>!!s&&s.withHours>=OPEN_N
 
 /** Sections where «Para llevar» means something (food and drink). Owner 2026-12-09: never on a veterinary. */
 export const TAKEOUT_SECTIONS:ReadonlySet<string>=new Set(['restaurantes','cafes','pulperias','supermercados','mercados-y-carnicerias']);
+
+/** An option is worth offering when some result has it and choosing it changes the list (owner 2026-12-22: the filters follow
+ * the results). `base` = the results without that option's own filter. */
+export const narrows=(count:number,base:number)=>count>0&&count<base;

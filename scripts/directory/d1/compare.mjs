@@ -30,7 +30,10 @@ async function both(kind,sql,read,label,group){
  let rows=0;t=performance.now();const got=await read({...options(now),onRead:n=>{rows=n;}}),ms=performance.now()-t;
  counts[kind]++;note(kind+' | '+group,rows,ms,pgMs);
  if(got==null)unanswered.add(label);
- else{const d=firstDifference(want,got);if(d)bad.push(label+' '+d);}
+ else{
+  // Counts that only the copy gives (OptionCounts): the database has nothing to compare them with.
+  if(kind==='facets')delete got.facets.options;
+  const d=firstDifference(want,got);if(d)bad.push(label+' '+d);}
  return want;
 }
 const facets=(a,group)=>both('facets',`select dir_facets(${call(a)})`,o=>code.facetsFromCopy(db,a,o),'facets '+JSON.stringify(a),group);

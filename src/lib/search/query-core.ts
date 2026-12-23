@@ -7,6 +7,8 @@ import { compareByRating } from "@/lib/search/ranking";
 import { readsAsOwnName, withServiceFromText } from "@/lib/search/service-from-text";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { workHoursIndex } from "@/lib/work-hours-server";
+import { narrows } from "@/lib/directory/section-filters";
+import { opcionesDeResultados, type OpcionesDeBusqueda } from "@/lib/search/opciones-de-filtro";
 import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type WorkFilter, type WorkStatus } from "@/lib/work-hours";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { treeGroup, treeGroupServiceIds } from "@/lib/directory/group-tree";
@@ -61,6 +63,10 @@ function isModality(value: string): value is "in_person" | "video" {
 export function isExactWorkplacePin(workplace: SearchWorkplace) {
   return workplace.receivesClients !== false && typeof workplace.lat === "number" && typeof workplace.lng === "number";
 }
+
+/** «Buscar en esta área»: an exact pin inside the visible map (the same rule as searchProfessionals). */
+const isPinnedWithin = (b: { north: number; south: number; east: number; west: number }) => (pro: SearchResult) =>
+  ((pro.workplaces ?? []) as SearchWorkplace[]).some((w) => isExactWorkplacePin(w) && w.lat! <= b.north && w.lat! >= b.south && w.lng! <= b.east && w.lng! >= b.west);
 
 /** Every decision the URL implies, resolved once. */
 function parseSearchParams(params: SearchPageParams) {
@@ -298,7 +304,7 @@ export function locationDecisions(params: SearchPageParams, filters: SearchFilte
 // screen renders it, and every "load more" of the same search reads it back
 // instead of running the query and the sort again. Regression runs bypass it.
 const RESOLVED_TTL_MS = 60_000;
-const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[]; workHours: SearchWorkHours; businessSection: string | null; businessPros: SearchResult[] }> }>();
+const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[]; workHours: SearchWorkHours; options: OpcionesDeBusqueda; businessSection: string | null; businessPros: SearchResult[] }> }>();
 
 function resolvedKey(params: SearchPageParams) {
   return Object.entries(params)
@@ -375,11 +381,20 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
   const linked = await confirmedLegacyLinks(businessCandidates.map((pro) => pro.id));
   const businessPros = businessCandidates.filter((pro) => !linked.has(pro.id));
   const workHours = await resolveWorkHours(ordered, params);
+  const shown = workHours.active ? ordered.filter((pro) => matchesWorkFilter(workHours.statusById[pro.id], workHours.active!)) : ordered;
+  // «Presencial» only removes who appears here just because of video or national coverage; without a place it removes nobody.
+  const placed = !!filters.selectedProvinceId || filters.nearLat != null || !!filters.mapBounds;
+  const inPlace = filters.mapBounds ? isPinnedWithin(filters.mapBounds) : locationDecisions(params, filters).matchesSelectedPhysicalLocation;
+  const options = opcionesDeResultados(shown, {
+    presencial: (pro) => !placed || inPlace(pro),
+    experiencia: (pro) => experienceMonths(pro) > 0,
+  });
   // The filter runs AFTER the final order and only removes cards: the order of who stays is exactly the same
   // (ranking neutrality, /como-ordenamos). Without enough hours in this result set it is ignored, never emptied.
   return {
     filters,
-    ordered: workHours.active ? ordered.filter((pro) => matchesWorkFilter(workHours.statusById[pro.id], workHours.active!)) : ordered,
+    ordered: shown,
+    options,
     workHours,
     businessSection,
     businessPros,
@@ -409,6 +424,8 @@ export type SearchWorkHours = {
   useful: boolean;
   /** The filter actually applied (null when not requested or not useful). */
   active: WorkFilter | null;
+  /** The chips that change this list (some have it, some do not), plus the one that is on. */
+  offered: WorkFilter[];
   /** Today's status of every result that published hours (Costa Rica clock at resolve time). */
   statusById: Record<string, WorkStatus>;
 };
@@ -423,5 +440,9 @@ async function resolveWorkHours(ordered: SearchResult[], params: SearchPageParam
     if (status) statusById[pro.id] = status;
   }
   const useful = workHoursUseful(ordered.length, Object.keys(statusById).length);
-  return { useful, active: useful ? requested : null, statusById };
+  const offered = (["hoy", "ahora"] as const).filter((filter) => {
+    const count = ordered.filter((pro) => matchesWorkFilter(statusById[pro.id], filter)).length;
+    return requested === filter || narrows(count, ordered.length);
+  });
+  return { useful: useful && offered.length > 0, active: useful ? requested : null, offered, statusById };
 }

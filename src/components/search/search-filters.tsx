@@ -31,13 +31,8 @@ async function cargarAseguradorasAprobadas(): Promise<{ id: string; label: strin
   return ((data ?? []) as { id: string; label: string }[]).map((d) => ({ id: d.id, label: d.label }));
 }
 
-async function cargarOpcionesDeBusqueda(): Promise<{ languages: string[]; insurers: string[] }> {
-  const r = await fetch("/api/buscar/opciones");
-  const d = r.ok ? await r.json() : null;
-  if (!d || !Array.isArray(d.languages) || !Array.isArray(d.insurers)) throw new Error("buscar-opciones");
-  return { languages: d.languages, insurers: d.insurers };
-}
 import { cn } from "@/lib/utils";
+import type { OpcionesDeBusqueda } from "@/lib/search/opciones-de-filtro";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 
@@ -413,6 +408,8 @@ type SearchFiltersProps = {
   /** Computers (owner 2026-12-11, Yelp): the panel's groups (same as the phones' «Filtros») as the always-open left sidebar
    *  of the results; no close button, a «Limpiar» link instead. */
   sidebar?: boolean;
+  /** The options with results in this search (lib/search/opciones-de-filtro.ts). What is chosen always shows. */
+  offered: OpcionesDeBusqueda;
 };
 
 // «Cerca de mí» sin preguntar, solo si la persona YA dio permiso de ubicación
@@ -430,7 +427,7 @@ function cercaAutomaticaYaIntentada() {
   try { return sessionStorage.getItem(CERCA_AUTOMATICA) === "1"; } catch { return false; }
 }
 
-export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader: hideHeaderProp = false, closable: closableProp = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras, panelButton = false, sidebar = false }: SearchFiltersProps = {}) {
+export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader: hideHeaderProp = false, closable: closableProp = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras, panelButton = false, sidebar = false, offered }: SearchFiltersProps) {
   // The sidebar shows the panel's groups (closable content) with its own heading (FiltersSidebar).
   const closable = closableProp || sidebar;
   const hideHeader = hideHeaderProp || sidebar;
@@ -520,7 +517,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError, setGeoError] = useState<string | null>(null);
   const geoActive = !!params.get("lat") && !!params.get("lng");
-  const selectableSortOptions = SORT_OPTIONS;
+  const selectableSortOptions = SORT_OPTIONS.filter((option) => option !== "experience" || offered.experience || sortBy === option);
 
   // Official list = static INSURERS + admin-approved additions from the DB.
   // The filter never offers a "Ninguna / Todas / sin seguros" entry - those are a
@@ -601,16 +598,11 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     t,
   ]);
 
-  // Solo se ofrecen los idiomas y aseguradoras que tienen al menos un profesional
-  // publicado; mientras llega la respuesta (o si falla), solo español e inglés (nunca idiomas que quizá nadie habla).
-  // Una vez por sesión, como las aseguradoras.
-  const disponibles = useDatoDeSesion<{ languages: string[]; insurers: string[] }>("publico:opciones-busqueda", cargarOpcionesDeBusqueda, { frescoMs: 30 * 60_000 }).valor ?? null;
-  const idiomasOfrecidos = disponibles
-    ? LANGUAGES.filter((item) => disponibles.languages.includes(item.id) || languages.includes(item.id))
-    : LANGUAGES.filter((item) => item.id === "es" || item.id === "en" || languages.includes(item.id));
-  const aseguradorasOfrecidas = disponibles
-    ? insurerOptions.filter((item) => disponibles.insurers.includes(item.id) || insurers.includes(item.id))
-    : insurerOptions;
+  // Solo lo que cumple alguien de esta búsqueda y cambia la lista (opciones-de-filtro.ts), más lo que ya está puesto.
+  const idiomasOfrecidos = LANGUAGES.filter((item) => offered.languages.includes(item.id) || languages.includes(item.id));
+  const aseguradorasOfrecidas = insurerOptions.filter((item) => offered.insurers.includes(item.id) || insurers.includes(item.id));
+  const modalidadesOfrecidas = (["in_person", "video"] as const).filter((item) => offered.modalities.includes(item) || modalities.includes(item))
+    .map((item) => ({ value: item as string, label: t(item === "video" ? "filters.attentionVideo" : "filters.attentionInPerson") }));
 
   // Google Places is only for ADDRESS autocomplete: it loads the first time the
   // location field gets focus (like the home hero), never with the results map,
@@ -693,8 +685,8 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     return options;
   }, [addressSuggestions, localLocationSug, locationQuery]);
   const areaActive = !!(params.get("n") && params.get("s") && params.get("e") && params.get("w"));
-  const showInsurerFilter = isHealthCategory(category && category !== "todas" ? category : null) && aseguradorasOfrecidas.length > 0;
-  const showVideoFilter = supportsVideoConsultCategory(category && category !== "todas" ? category : null);
+  const showInsurerFilter = isHealthCategory(category && category !== "todas" ? category : null) && (aseguradorasOfrecidas.length > 1 || insurers.length > 0);
+  const showVideoFilter = supportsVideoConsultCategory(category && category !== "todas" ? category : null) && modalidadesOfrecidas.length > 0;
 
   const applyFilters = useCallback(
     (overrides: Record<string, string> = {}) => {
@@ -1077,10 +1069,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       { value: ANY_LANGUAGE, label: t("filters.allLanguages") },
       ...idiomasOfrecidos.map((item) => ({ value: item.id, label: languageLabel(item.id, locale) })),
     ];
-    const modalityOptions = [
-      { value: "in_person", label: t("filters.attentionInPerson") },
-      { value: "video", label: t("filters.attentionVideo") },
-    ];
+    const modalityOptions = modalidadesOfrecidas;
     // Solo cuenta lo que se pone DESDE ESTA FILA. El servicio y la ubicación
     // vienen del buscador de arriba y no se borran aquí.
     // «Limpiar filtros» ya no vive aquí: va en la línea del conteo, que la
@@ -1422,8 +1411,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
 
         {closable && showVideoFilter && phoneRows("attention", t("filters.attention"), [modalities[0] ?? ""], [
           { value: "", label: t("filters.attentionAny") },
-          { value: "in_person", label: t("filters.attentionInPerson") },
-          { value: "video", label: t("filters.attentionVideo") },
+          ...modalidadesOfrecidas,
         ], chooseModality)}
         {showVideoFilter && (
           <div className={desktopOnly}>
@@ -1432,10 +1420,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
               label={t("filters.attention")}
               emptyLabel={t("filters.attentionAny")}
               values={modalities}
-              options={[
-                { value: "in_person", label: t("filters.attentionInPerson") },
-                { value: "video", label: t("filters.attentionVideo") },
-              ]}
+              options={modalidadesOfrecidas}
               onChange={(next) => {
                 const nextModalities = next.filter(isSearchModality);
                 setModalities(nextModalities);

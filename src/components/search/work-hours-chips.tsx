@@ -16,7 +16,7 @@ const pill = "ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center
 const idle = `${pill} border-[#d7e1ea] bg-white text-[#162543]`;
 const on = `${pill} border-[#009FD9] bg-[#EBF5FB] text-[#00688f]`;
 
-export function WorkHoursChips({ panel = false }: { /** In the filters panel: a «Horario» group (phones: one row per option; computers: pills, like the other groups). */ panel?: boolean } = {}) {
+export function WorkHoursChips({ panel = false, offered }: { /** The options with results in this search (query-core.ts). */ offered: WorkFilter[]; /** In the filters panel: a «Horario» group (phones: one row per option; computers: pills, like the other groups). */ panel?: boolean }) {
   const en = useLocale() === "en";
   const params = useSearchParams();
   const router = useRouter();
@@ -34,7 +34,7 @@ export function WorkHoursChips({ panel = false }: { /** In the filters panel: a 
   const options = [
     { value: "hoy" as const, hook: "works-today", label: en ? "Available today" : "Atiende hoy" },
     { value: "ahora" as const, hook: "works-now", label: en ? "Available now" : "Atiende ahora" },
-  ];
+  ].filter((option) => offered.includes(option.value) || active === option.value);
   if (panel) {
     const title = en ? "Opening hours" : "Horario";
     return (

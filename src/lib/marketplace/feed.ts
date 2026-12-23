@@ -19,8 +19,13 @@ export type FeedPage<T> = {
   /** How many publications of the WHOLE catalogue fall in each filter option (not only this page). */
   facets?: FeedFacets;
 };
-export type FeedFacetKey = "categoria" | "zona" | "tipo" | "experience" | "employment" | "workplace";
-export type FeedFacets = { total: number } & Record<FeedFacetKey, Record<string, number>>;
+export type FeedFacetKey = "categoria" | "zona" | "tipo" | "experience" | "employment" | "workplace" | "published";
+/**
+ * Publications per filter option, each group counted with every OTHER filter that is on (without its own), so an option is
+ * offered only when tapping it shows something. `base` = how many results each group has without its own filter.
+ * `orden` = the orders of Promociones that change something here.
+ */
+export type FeedFacets = { total: number; base: Record<FeedFacetKey, number>; orden: string[]; /** Every category of the board, whatever the filters. */ categorias: string[] } & Record<FeedFacetKey, Record<string, number>>;
 /** Province of a location label («Escazú, San José» → «San José»), read from its last part. */
 export function provinceOfLabel(label: string | null | undefined): string | null {
   for (const part of (label ?? "").toLocaleLowerCase("es-CR").split(",").reverse()) {
@@ -29,20 +34,35 @@ export function provinceOfLabel(label: string | null | undefined): string | null
   }
   return null;
 }
-export function feedFacets(section: FeedSection, items: FeedItem[]): FeedFacets {
-  const facets: FeedFacets = { total: items.length, categoria: {}, zona: {}, tipo: {}, experience: {}, employment: {}, workplace: {} };
+/** The filter that each group of options writes. */
+const FACET_FILTER: Record<FeedFacetKey, keyof FeedFilters> = { categoria: "categoria", zona: "location", tipo: "tipo", experience: "experience", employment: "employment", workplace: "workplace", published: "published" };
+const FACET_KEYS = Object.keys(FACET_FILTER) as FeedFacetKey[];
+export const PUBLISHED_DAYS = ["1", "7", "30"] as const;
+export function feedFacets(section: FeedSection, items: FeedItem[], filters: FeedFilters = {}, now = Date.now()): FeedFacets {
+  const empty = <T,>(value: () => T) => Object.fromEntries(FACET_KEYS.map((key) => [key, value()])) as Record<FeedFacetKey, T>;
+  const facets: FeedFacets = { total: items.length, base: empty(() => 0), orden: [], categorias: [...new Set(items.map((item) => categoryOf(section, item)).filter((id): id is string => !!id))], ...empty<Record<string, number>>(() => ({})) };
   const add = (key: FeedFacetKey, value: string | null | undefined) => { if (value) facets[key][value] = (facets[key][value] ?? 0) + 1; };
-  for (const item of items) {
-    // A remote job passes every place filter, so it does not count for any single province.
-    if (!(section === "empleos" && (item as JobPost).workplace_type === "remote")) add("zona", provinceOfLabel(item.location_label));
-    add("categoria", categoryOf(section, item));
-    if (section === "promociones") add("tipo", (item as ProfessionalOffer).offer_type);
-    if (section === "empleos") {
-      const job = item as JobPost;
-      add("experience", job.experience_level ?? "any");
-      add("employment", job.employment_type);
-      add("workplace", job.workplace_type);
+  const isSet = (key: FeedFacetKey) => { const value = filters[FACET_FILTER[key]]?.trim(); return !!value && value !== "all"; };
+  const matching = items.filter((item) => feedMatches(section, item, filters, now));
+  for (const key of FACET_KEYS) {
+    const pool = isSet(key) ? items.filter((item) => feedMatches(section, item, { ...filters, [FACET_FILTER[key]]: undefined }, now)) : matching;
+    facets.base[key] = pool.length;
+    for (const item of pool) {
+      if (key === "categoria") add(key, categoryOf(section, item));
+      // A remote job passes every place filter, so it does not count for any single province.
+      else if (key === "zona") { if (!(section === "empleos" && (item as JobPost).workplace_type === "remote")) add(key, provinceOfLabel(item.location_label)); }
+      else if (key === "published") { for (const days of PUBLISHED_DAYS) if (now - Date.parse(item.created_at) <= Number(days) * 86400000) add(key, days); }
+      else if (key === "tipo") { if (section === "promociones") add(key, (item as ProfessionalOffer).offer_type); }
+      else if (section === "empleos") {
+        const job = item as JobPost;
+        add(key, key === "experience" ? job.experience_level ?? "any" : key === "employment" ? job.employment_type : job.workplace_type);
+      }
     }
+  }
+  if (section === "promociones") {
+    const differ = (value: (offer: ProfessionalOffer) => unknown) => new Set(matching.map((item) => value(item as ProfessionalOffer) ?? null)).size > 1;
+    if (differ(offerDiscountPercent)) facets.orden.push("descuento");
+    if (differ((offer) => offer.valid_until)) facets.orden.push("vence");
   }
   return facets;
 }
@@ -91,7 +111,7 @@ export function paginateFeed<T extends FeedItem>(items:T[],section:FeedSection,f
     return {items:page,total:matching.length,catalogTotal:catalogue.length,nextCursor:start+MARKETPLACE_PAGE_SIZE<matching.length?`${start+MARKETPLACE_PAGE_SIZE}|pos`:null,asOf,filters,
       suggestions:[...new Set(catalogue.map(i=>i.title).filter((v):v is string=>!!v))].slice(0,50),
       locations:[...new Set(catalogue.map(i=>i.location_label).filter((v):v is string=>!!v))].slice(0,50),
-      facets:feedFacets(section,catalogue),...(selected?{selected}:{})};
+      facets:feedFacets(section,catalogue,filters,now),...(selected?{selected}:{})};
   }
   const [afterDate,afterId]=cursor?.split("|")??[];
   if(cursor && (!afterId||!Number.isFinite(Date.parse(afterDate))))throw new Error("invalid-feed-cursor");
@@ -101,5 +121,5 @@ export function paginateFeed<T extends FeedItem>(items:T[],section:FeedSection,f
   return {items:page,total:matching.length,catalogTotal:catalogue.length,nextCursor:remaining.length>MARKETPLACE_PAGE_SIZE&&last?`${last.created_at}|${last.id}`:null,asOf,filters,
     suggestions:[...new Set(catalogue.map(i=>section==="proyectos"?(i as ProyectoPublico).category_name:i.title).filter((v):v is string=>!!v))].slice(0,50),
     locations:[...new Set(catalogue.map(i=>i.location_label).filter((v):v is string=>!!v))].slice(0,50),
-    facets:feedFacets(section,catalogue),...(selected?{selected}:{}),};
+    facets:feedFacets(section,catalogue,filters,now),...(selected?{selected}:{}),};
 }

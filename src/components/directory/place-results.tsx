@@ -8,6 +8,7 @@ import {loadSectionAccounts} from '@/lib/directory/section-accounts';
 import {accountValues} from '@/lib/directory/section-page-data';
 import {withoutDuplicatePros} from '@/lib/directory/section-merge';
 import {placeCardExtras,type CardExtra} from '@/lib/directory/card-extras';
+import {narrows} from '@/lib/directory/section-filters';
 import type {PlaceSearchItem,SearchVertical} from '@/lib/directory/search-schemas';
 import {matchedBusinessSections} from '@/components/search/businesses-block';
 import {PlaceResultRow} from './place-result-row';
@@ -21,7 +22,9 @@ import {AddListingCard} from '@/components/search/add-listing-card';
  */
 // kind/cuisine (taxonomy 2026-12-09): a service category that is one subcategory of the section (hotel, pizzería) lists only it.
 export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string};
-export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean};
+export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean;/** What the chips may offer (offeredBy). */offered?:PlaceOffered};
+/** The chips that change this list: price level and takeout narrow the loaded page, so they are counted on it. */
+export type PlaceOffered={openNow:boolean;takeout:boolean;levels:number[];reviews:boolean};
 const LIMIT=40;
 const ACCOUNTS_PATIENCE_MS=1500;
 const ADD_CARD_AFTER=5;
@@ -44,10 +47,14 @@ export async function loadPlaceResults(q:string|undefined,section:string,locale:
  const page=await loadDirectorySearch(match.section as SearchVertical,params).catch(()=>null);
  if(!page||!page.ok)return {section:match.section,label:match.label,sectionHref,items:[],extras:{},total:0,fullTotal:null,failed:true};
  let items=page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place');
+ const loaded=items,has=(test:(i:PlaceSearchItem)=>boolean,pool:PlaceSearchItem[])=>narrows(pool.filter(test).length,pool.length);
+ const isLevel=(i:PlaceSearchItem)=>!f.nivel?.length||f.nivel.includes(Number(i.attributes.priceLevel)),takesOut=(i:PlaceSearchItem)=>i.attributes.takeaway===true;
  if(f.nivel?.length)items=items.filter(i=>f.nivel!.includes(Number(i.attributes.priceLevel)));
  if(f.llevar)items=items.filter(i=>i.attributes.takeaway===true);
  if(f.orden==='reviews')items=[...items].sort((a,b)=>b.rating.count-a.rating.count);
  const total=typeof page.facets?.total==='number'?page.facets.total:items.length;
+ const offered:PlaceOffered={openNow:!f.abierto&&narrows(page.facets?.facets.openNow??0,total),takeout:has(takesOut,loaded.filter(isLevel)),
+  levels:[1,2,3,4].filter(n=>has(i=>Number(i.attributes.priceLevel)===n,f.llevar?loaded.filter(takesOut):loaded)),reviews:loaded.length>1&&loaded.some(i=>i.rating.count>0)};
  const places=items;
  // Price level and takeout only narrow the loaded cards here: their number is not the one of the full list.
  const counted=async():Promise<number|null>=>{
@@ -58,7 +65,7 @@ export async function loadPlaceResults(q:string|undefined,section:string,locale:
   return accounts&&total+withoutDuplicatePros(accounts,places).length;
  };
  const [extras,fullTotal]=await Promise.all([placeCardExtras(items.map(i=>i.slug)),counted()]);
- return {section:match.section,label:match.label,sectionHref,items,extras,total,fullTotal,failed:false};
+ return {section:match.section,label:match.label,sectionHref,items,extras,total,fullTotal,failed:false,offered};
 }
 
 /**
