@@ -306,7 +306,8 @@ test.describe("@seeded dashboard surfaces", () => {
       await expect(page).not.toHaveURL(/tab=sent_projects/);
       await expect(page.getByTestId("panel-tab-tools").filter({ visible: true })).toHaveCount(1);
       await page.getByRole("button", { name: /Abrir men|Open menu/i }).click();
-      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(0);
+      // The assistant is one row of this menu, once.
+      await expect(page.getByText(/^Asistente$|^Assistant$/i).filter({ visible: true })).toHaveCount(1);
     } else {
       await expect(page.getByRole("button", { name: /Abrir asistente de ContrataCR|Open ContrataCR assistant/i })).toHaveCount(0);
     }
