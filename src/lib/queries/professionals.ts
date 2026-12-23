@@ -2,6 +2,7 @@ import { normalizeCv, type CvProfile } from "@/lib/cv/model";
 import { nearbyContext, nearbyRank, compareNearby, ensureCantonBoundaries } from "@/lib/search/nearby";
 import { professionalRevision } from "@/lib/cache/professional-revision";
 import { cache } from "react";
+import { catalogoAntesDeBuscar } from "@/lib/data/server-category-catalog";
 import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
@@ -369,7 +370,7 @@ async function searchProfessionalsOrThrow(
   options: { fresh?: boolean },
 ): Promise<ProfessionalCardData[]> {
   // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
-  await ensureCantonBoundaries();
+  await Promise.all([ensureCantonBoundaries(), catalogoAntesDeBuscar()]);
   const normalized = normalizeSearchFilters(filters);
   // Ya redondeadas a la cuadrícula, las búsquedas por área y por cercanía sí se
   // pueden guardar: dos personas mirando la misma zona comparten el resultado

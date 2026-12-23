@@ -1,6 +1,7 @@
 import { resolveSearchSort } from "@/lib/search/sort";
 import { nearbyContext, nearbyRank, compareNearby, ensureCantonBoundaries } from "@/lib/search/nearby";
 import { searchProfessionals, type ProService } from "@/lib/queries/professionals";
+import { catalogoAntesDeBuscar } from "@/lib/data/server-category-catalog";
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
@@ -316,9 +317,10 @@ function resolvedKey(params: SearchPageParams) {
 
 /** The ordered result set for a URL — the single source of truth for both callers. */
 export async function resolveSearchResults(searchParams: SearchPageParams) {
+  // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts) and the services: the text of
+  // the search is matched against them.
+  await Promise.all([ensureCantonBoundaries(), catalogoAntesDeBuscar()]);
   const params = withServiceFromText(searchParams);
-  // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
-  await ensureCantonBoundaries();
   const key = resolvedKey(params);
   const cached = resolved.get(key);
   if (!params.regression && cached && Date.now() - cached.at < RESOLVED_TTL_MS) return cached.value;

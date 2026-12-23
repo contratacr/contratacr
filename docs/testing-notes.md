@@ -48,6 +48,7 @@ Carga de las búsquedas: primero los nombres (2026-12-22):
 - [ ] Cambiar un filtro, el orden o el texto estando en los resultados (también en los tableros): las tarjetas que estaban se quedan un poco apagadas y no se pueden tocar hasta que llegan las nuevas. Nunca vuelven las filas grises ni la lista en blanco. El título y el conteo cambian al final.
 - [ ] Tocar otra categoría o llegar desde otra pantalla: marco con el nombre de lo elegido desde el toque; las filas grises solo con señal lenta.
 - [ ] Buscar desde la portada con señal lenta: la pantalla de resultados sale al instante con cabecera, título, «Filtros» y el orden ya escritos (antes la portada se quedaba quieta hasta el final) (2026-12-23).
+- [ ] Buscar «mecánico» varias veces, también justo después de publicar una versión: siempre la misma cantidad y los servicios con su nombre corregido (antes a veces salían menos) (2026-12-23).
 - [ ] Las tarjetas grises y las reales tienen el mismo ancho y las grises no son más altas: al llegar los resultados nada se encoge. En computadora las tarjetas ya no cambian de alto al aparecer (2026-12-23).
 - [ ] Bajar hasta que carguen más, abrir un perfil y volver: los profesionales ya cargados siguen ahí y la lista vuelve a la misma tarjeta (antes quedaban solo los primeros 20).
 - [ ] Con sesión: al resolverse si el botón es «Mensaje» o WhatsApp, la foto de la tarjeta no parpadea; en Empleos y Promociones de computadora la ficha de la derecha se ve de una vez y solo el botón espera.

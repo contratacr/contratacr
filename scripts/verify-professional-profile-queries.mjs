@@ -57,6 +57,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/cache/professional-revision') return { professionalRevision: async () => revision };
       if (name === 'react') return { cache: fn => fn };
       // The copy in Cloudflare is off here: these budgets are the ones of the database path.
+      if (name === '@/lib/data/server-category-catalog') return { catalogoAntesDeBuscar: async () => {} };
       if (name === '@/lib/work-hours') return { parseWorkHours: () => null };
       if (name === '@/lib/professionals/d1') return { profileCopy: async () => null, searchCopy: async () => null };
       if (name === 'next/cache') return { unstable_cache: memo };

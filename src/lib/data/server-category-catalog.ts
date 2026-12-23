@@ -35,6 +35,13 @@ export async function ensureServerCategoryCatalog(): Promise<void> {
   }
 }
 
+/** Before a search: with only the built-in list (an isolate that has not read the catalogue yet) it finds fewer people and shows
+ * service names uncorrected, and that answer was then kept for everybody. Free once the isolate has a catalogue. */
+export async function catalogoAntesDeBuscar(): Promise<void> {
+  if (ultimoCatalogoEnTexto !== null && getCustomCategories().length > 0) return;
+  await ensureServerCategoryCatalog();
+}
+
 /** Same serialized registry for server prerender and client hydration. */
 export async function catalogoParaElCliente(): Promise<string | null> {
   await ensureServerCategoryCatalog();
