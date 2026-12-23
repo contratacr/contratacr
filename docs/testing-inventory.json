@@ -8,7 +8,7 @@
     "handlers": 482,
     "components": 888,
     "hooks": 34,
-    "specs": 744
+    "specs": 745
   },
   "dashboardTabs": [
     "pro_tools",
@@ -86127,7 +86127,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 407,
+          "line": 409,
           "tag": "button",
           "label": "{t(\"moreZones\", { count: zonasRestantes })}",
           "handler": "{onVerZonas}",
@@ -86135,7 +86135,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 509,
+          "line": 511,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -86143,7 +86143,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 616,
+          "line": 618,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onResenar}",
@@ -86167,7 +86167,8 @@
         "tests/e2e/search-progressive-loading.spec.ts"
       ],
       "directReferences": [
-        "tests/e2e/search-results.spec.ts"
+        "tests/e2e/search-results.spec.ts",
+        "tests/e2e/tarjeta-entera-abre-perfil.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -107647,6 +107648,19 @@
         {
           "line": 6,
           "title": "\"@contract the loading bar runs for links that travel, not for the ones that open something here\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/tarjeta-entera-abre-perfil.spec.ts",
+      "cases": [
+        {
+          "line": 6,
+          "title": "\"tapping the location line of a card opens the profile\""
+        },
+        {
+          "line": 12,
+          "title": "true"
         }
       ]
     },
