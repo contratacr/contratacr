@@ -32,8 +32,14 @@ export function esTrabajoPorHacer(texto:string):boolean{
  const t=fold(texto),que=TRABAJO_DE.exec(t)?.[1]?.trim();if(!que||DE_PLANILLA.test(t)||DE_OFICIO.test(que))return false;
  const o=objetivoDe(que.replace(/ (?:en|in|para|for) .*$/,''),'es');return !!o?.servicio&&acceptsRequests(o.servicio)&&certezaDe(que.replace(/ (?:en|in|para|for) .*$/,''))==='segura';
 }
+export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';
+/** «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for. */
+export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
+ const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:recomendacion|renuncia|despido|vinos))|cover letter)\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
+ return carta<0&&cv<0?null:cv<0||carta>=0&&carta<cv?'hacer_carta':'hacer_cv';
+}
+/** With one document half done, naming the other («está en mi currículum») does not change to it: only asking for it does. */
+export const pideDocumento=(texto:string)=>/^(?:(?:mejor|ahora|no|perdon|disculpe|ok|bueno|now|actually|instead|please|por favor|primero|first) )*(?:(?:me|le) )?(?:hac\w+|hag\w+|haz|cre[ae]\w*|arm[ae]\w*|prepar\w*|redact\w*|escrib\w*|quiero|necesito|ocupo|make|create|write|build|prepare|i (?:want|need)|need|want)\b.{0,24}\b(?:curricul\w*|cv|hoja de vida|resume|carta|cover letter)\b/.test(fold(texto));
 export function flujoDe(texto:string):Flujo|null{const t=fold(texto),primero=FLUJOS.find(x=>x.empieza.test(t))??null;
- // «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for.
- const carta=t.search(/\b(?:carta|cover letter)\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
- const f=primero===hacer_cv&&carta>=0&&carta<cv&&hacer_carta.empieza.test(t)?hacer_carta:primero===hacer_carta&&cv>=0&&cv<carta&&hacer_cv.empieza.test(t)?hacer_cv:primero;
+ const f=primero&&esDocumento(primero.id)?documentoNombrado(texto)==='hacer_carta'?hacer_carta:documentoNombrado(texto)==='hacer_cv'&&hacer_cv.empieza.test(t)?hacer_cv:primero:primero;
  return f===publicar_empleo&&esTrabajoPorHacer(texto)?crear_solicitud:f;}

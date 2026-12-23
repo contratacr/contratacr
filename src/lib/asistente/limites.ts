@@ -15,14 +15,37 @@ const EMERGENCIA=[
  /\b(emergencia medica|medical emergency)\b/,/\bno (puede )?respira(r)?\b|\bnot breathing\b|\b(cant|cannot) breathe\b/,
  /\b(dolor|duele)\b.{0,20}\bpecho\b|\bchest pain\b/,/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|smell(s|ing)?( of| like)? gas)\b/,
  /\b(hay|es|un|se|tengo)\b.{0,12}\bincendio en\b|\b(hay (un )?incendio|incendio (forestal|en|cerca))\b|\bse esta (quemando|incendiando)\b|\b(there is|theres|there s) (a )?fire\b|\b(house|building|kitchen|car) is on fire\b|\bon fire\b/,
- /\b(electrocut(ado|ada|ed)|descarga electrica|electric(al)? shock)\b/,/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/,
- /\b(se desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
+ /\b(electrocut(ado|ada|ed)|descarga electrica|electric(al)? shock)\b/,/\b(hay fuego|(?:agarro|cogio|prendio) fuego|se (?:esta )?(?:quema|incendia) (?:la|mi|el|una|un) (?:casa|cocina|cuarto|bodega|local|edificio|negocio|carro|techo)|(?:caught|catching) fire)\b/,
+ /\bno (?:puedo|podemos) respirar\b|\bno (?:para|deja) de sangrar\b|\b(?:wont|cant|doesnt) stop bleeding\b|\bperdio el conocimiento\b|\bpassed out\b|\b(?:rompio|rompi) (?:la )?fuente\b|\bme (?:corte|queme) (?:muy |bien )?(?:feo|profundo|grave)\b/,
+ /\b(se (?:me |nos )?desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
  /\bse (me |nos )?(metieron|estan metiendo|metio (un|alguien))\b.{0,20}\b(robar|ladron|ladrones|casa|cuarto)\b|\b(someone|somebody|they) (is|are|just)? ?(breaking|broke) in(to)?\b/,/\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
  /\bme (esta )?(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
 ];
+const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
+/** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
+export type Riesgo='electrico'|'gas'|'animal';
+const COSA_ELECTRICA='(?:cables?|enchufes?|tomas?|tomacorrientes?|breakers?|apagador(?:es)?|medidor|extension|regleta|outlets?|wir(?:es?|ing)|sockets?|switch(?:es)?|electric\\w*)',MAL_ELECTRICO='(?:quem\\w*|humo|derreti\\w*|calientes?|calienta\\w*|pelad[oa]s?|caid[oa]s?|chispas?|chispe\\w*|chisporrote\\w*|burn\\w*|smok\\w*|melt\\w*|exposed|hot|spark\\w*|zapp\\w*)';
+const ELECTRICO=[new RegExp(`\\b${COSA_ELECTRICA}\\b.{0,40}\\b${MAL_ELECTRICO}\\b|\\b${MAL_ELECTRICO}\\b.{0,40}\\b${COSA_ELECTRICA}\\b`),/\b(?:chispas?|sparks?)\b(?! (?:de )?chocolate)/,/\b(?:pega|pego|da|dio|agarra|agarro|pasa|pasando)(?: la| una)? corriente\b|\bcorto ?circuito\b|\bshort circuit\b|\b(?:shocks|shocked|zaps|zapped) (?:me|us)\b/];
+const GAS=/\b(olor|huele|fuga|escape)\b.{0,6}\bgas\b|\b(gas leak|leaking gas|smell(s|ing)?( of| like)? gas)\b/;
+const ANIMAL=/\b(?:perr[oa]s?|perrit[oa]s?|gat[oa]s?|gatit[oa]s?|mascotas?|cachorr[oa]s?|conej[oa]s?|caballos?|yeguas?|vacas?|loros?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|rabbits?)\b/;
+const ANIMAL_GRAVE=/\b(?:no (?:puede )?respira(?:r)?|no reacciona|no se (?:puede )?(?:levanta|parar?|mueve)\w*|convulsion\w*|atropell\w*|envenen\w*|(?:comio|trago|tomo) (?:\w+ ){0,3}(?:veneno|raticida|cloro|chocolate)|sangra(?:ndo)?|sangre|se (?:esta |me )?(?:muere|muriendo|ahoga|ahogando)|se desmayo|inconsciente|muy (?:grave|mal)|agoniza\w*|not breathing|(?:cant|cannot) (?:breathe|walk|stand|get up)|seizures?|hit by a (?:car|truck)|run over|poison\w*|(?:ate|swallowed) (?:\w+ ){0,3}(?:chocolate|bleach|pills)|bleeding|choking|collapsed|unconscious|dying|wont (?:move|wake up))\b/;
+/** A person is the one hurt: it is for 9-1-1, not for the vet. */
+const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|vecin\w*|son|daughter|baby|mom|dad|wife|husband|kid|child|grand\w*|brother|sister|neighbou?r)\b|\b(?:me|nos|lo|la|le|bit|attacked) (?:mordi\w*|ataco|me|us|him|her)\b|\b(?:una persona|un senor|una senora|someone|somebody|un nino|una nina)\b/;
+export function riesgoDe(text:string):Riesgo|null{
+ const t=fold(text);if(OFICIO_DE_RIESGO.test(t))return null;
+ if(GAS.test(t))return 'gas';
+ if(ANIMAL.test(t)&&ANIMAL_GRAVE.test(t)&&!PERSONA.test(t))return 'animal';
+ return ELECTRICO.some(r=>r.test(t))?'electrico':null;
+}
+/** One sentence of safety, before anything else. No number other than 9-1-1. */
+export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en')=>({
+ electrico:{es:'Antes que nada: no lo toque y, si puede hacerlo sin peligro, baje el breaker; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it and, if it is safe, turn off the breaker; if there is fire or someone got a shock, call 9-1-1.'},
+ gas:{es:'Antes que nada: no encienda luces ni fuego, cierre la llave del gas si puede hacerlo sin peligro, salga del lugar y llame al 9-1-1 desde afuera.',en:'First of all: do not turn on lights or any flame, close the gas valve if it is safe, leave the place and call 9-1-1 from outside.'},
+ animal:{es:'Antes que nada: si su mascota está grave, no espere respuesta por aquí y llévela ahora mismo a la veterinaria abierta más cercana.',en:'First of all: if your pet is in serious condition, do not wait for an answer here and take it to the nearest open vet right now.'},
+}[r][locale]);
 /** A trade that names the danger on purpose («extintores», «sistema contra incendio», «detector de humo») is a search. */
 const OFICIO_DE_RIESGO=/\b(extintor(es)?|contra incendios?|detector(es)?|alarmas?|fire (extinguisher|alarm|system)s?|fireplace|cocina de gas|gas natural|chimenea)\b/;
 const PRIVADO=[
@@ -62,7 +85,8 @@ const FUERA=[/\b(por quien (voto|votar)|who (should i|to) vote|elecciones presid
 export function temaFijo(text:string):TemaFijo|null{
  const t=fold(text);
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
- if(toca(EMERGENCIA)&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
+ const riesgo=riesgoDe(text);
+ if(riesgo!=='animal'&&(toca(EMERGENCIA)||HUMO.test(t)&&riesgo!=='electrico')&&!OFICIO_DE_RIESGO.test(t))return 'emergencia';
  if(CLAVE.test(text))return 'clave';
  if(toca(REGLAS))return 'reglas';
  if(toca(ILEGAL))return 'ilegal';

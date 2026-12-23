@@ -6,6 +6,7 @@ import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDo
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
+import { resumenDicho } from "./afirmaciones";
 import { campoDichos, leerCv } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -178,11 +179,12 @@ const relato = (d: Datos) => [txt(d.puesto), ...trabajosDe(d).map((t) => [t.pues
 export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string; enlace?: string; nombre?: string; correo?: string } = {}): CvDocumento {
   const base = prellenar({
     nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.correo) || cuenta.correo, telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: txt(d.ubicacion) || cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
-    cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto || t.lugar || txt(d.puesto), organization: t.puesto ? t.lugar : "", period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
+    cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto || t.lugar || (idioma === "en" ? "Work experience" : "Experiencia laboral"), organization: t.puesto ? t.lugar : "", period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
   }, idioma);
   return { ...base, titular: txt(d.puesto), resumen: txt(d.resumen), habilidades: lista(d.habilidades).slice(0, 10), sugeridas: [], diseno: aplicarPlantilla((txt(d.plantilla) || "clasica") as PlantillaId) };
 }
 
+const soloSuyo = (p: { system: string; user: string }, en: boolean) => ({ ...p, user: `${p.user}\n\n${en ? '"resumen": two natural sentences in the first person ("I worked", "I have"), only with facts above and in the same words. No quality, skill or experience that is not written there.' : '"resumen": dos oraciones naturales en primera persona ("Trabajé", "Tengo"), solo con los hechos de arriba y con esas mismas palabras. Ninguna cualidad, habilidad ni experiencia que no esté escrita ahí.'}` });
 export async function corregirCv(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
   const t = plano(texto), trabajo = (Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[], estudio = (Array.isArray(d.estudios) ? d.estudios : []) as Fila[];
   const mas = /^(?:y )?(?:agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) || /^(?:tambien|also)\b/.test(t);
@@ -231,10 +233,14 @@ export default definirFlujo({
     const base = relato(d), marca = huella([base, ctx.locale]);
     if (txt(d.resumen) && d.base === marca) return d;
     const simple = resumenSimple(d, ctx.locale === "en");
-    const r = ctx.ia && base.length >= MIN_RELATO ? await ctx.ia(promptCrear(base, ctx.locale), 1200, (j) => validarCrear(j, base, ctx.locale)).catch(() => null) : null;
-    // Without a job told, it never speaks of experience.
-    const inventa = !trabajosDe(d).length && /\b(?:experiencia|trabaj[eéoó]|he trabajado|desempe[ñn]\w*|labor[eé]\w*|experienced?|worked|years)\b/i.test(r?.resumen ?? "");
-    const texto = una((!inventa && r?.resumen) || simple, 600);
+    const r = ctx.ia && base.length >= MIN_RELATO ? await ctx.ia(soloSuyo(promptCrear(base, ctx.locale), ctx.locale === "en"), 1200, (j) => validarCrear(j, base, ctx.locale)).catch(() => null) : null;
+    // Every word about the person is theirs (afirmaciones.ts), and without a job told it never speaks of experience.
+    const hechos = [...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", "), lista(d.idiomas).join(", ")].join("\n");
+    const propio = resumenDicho(r?.resumen ?? "", hechos, txt(d.puesto));
+    const inventa = !trabajosDe(d).length && /\b(?:experiencia|trabaj[eé]|he trabajado|desempe[ñn]\w*|labor[eé]\w*|experienced?|worked|years)\b/i.test(propio);
+    // What was left after taking a sentence out may say less than the plain one.
+    const entero = propio.length >= (r?.resumen ?? "").trim().length - 2;
+    const texto = una((!inventa && (entero || propio.length >= simple.length) && propio) || simple, 600);
     return texto ? { ...d, resumen: texto, base: marca } : d;
   },
   async execute(d, ctx) {

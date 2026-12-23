@@ -1,10 +1,11 @@
 import { definirFlujo, type Campo, type Datos } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
-import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
+import { MAX_OFERTA, cvParaIa, promptCarta, textoFuente, validarCarta } from "@/lib/cv/ia";
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
+import { parrafoDicho } from "./afirmaciones";
 import { campoDichos, leerCarta } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -98,11 +99,13 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
   let r: ReturnType<typeof validarCarta> = null;
   if (ctx.ia) {
     const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
-    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full, connected sentences in the first person, always with "I" ("I worked", "I have"). It must sound like a person talking to another one: say why the experience serves for this position instead of listing facts, and do not repeat a fact in two paragraphs. Keep the years, places and alternative position exactly as told.' : 'Escriba oraciones completas y enlazadas, en primera persona ("Tengo", "Trabajé"), en tono cordial. Debe sonar a una persona que le habla a otra: diga por qué esa experiencia sirve para el puesto en vez de enumerar datos, y no repita un mismo dato en dos párrafos. Conserve los años, los lugares y el puesto alternativo tal como los dijo. Palabras de todos los días: nada de "Postulo", "concertar", "desempeño de mis funciones" ni "me brindó".'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato; el cambio se debe notar):\n${pide}${txt(d.carta) ? `\n\nCARTA ANTERIOR, que pidió cambiar:\n${txt(d.carta).slice(0, 1800)}` : ""}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
+    r = await ctx.ia({ ...p, user: `${p.user}\n\n${en ? 'Write full, connected sentences in the first person, always with "I" ("I worked", "I have"). It must sound like a person talking to another one: say why the experience serves for this position instead of listing facts, and do not repeat a fact in two paragraphs. Keep the years, places and alternative position exactly as told. About the person say only what they told, in their words: no quality, experience or skill they did not mention.' : 'Escriba oraciones completas y enlazadas, en primera persona ("Tengo", "Trabajé"), en tono cordial. Debe sonar a una persona que le habla a otra: diga por qué esa experiencia sirve para el puesto en vez de enumerar datos, y no repita un mismo dato en dos párrafos. Conserve los años, los lugares y el puesto alternativo tal como los dijo. De la persona diga solo lo que ella contó, con sus palabras: ninguna cualidad, experiencia ni habilidad que no haya dicho. Palabras de todos los días: nada de "Postulo", "concertar", "desempeño de mis funciones" ni "me brindó".'}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato; el cambio se debe notar):\n${pide}${txt(d.carta) ? `\n\nCARTA ANTERIOR, que pidió cambiar:\n${txt(d.carta).slice(0, 1800)}` : ""}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
   }
   // Sin anuncio no se cita ninguno.
   const citaAnuncio = (x: string) => !oferta && /\b(?:oferta (?:de empleo|laboral|de trabajo)|su (?:oferta|anuncio|publicaci[oó]n)|(?:job|your) (?:post(?:ing)?|ad(?:vertisement)?|offer))\b/i.test(x);
-  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) && !citaAnuncio(r.carta[k]) ? r.carta[k] : simple[k]);
+  // What it says about the person is what the person said: sentence by sentence (afirmaciones.ts).
+  const suyo = [textoFuente({ ...fuente, titular: "" }), propio?.titular ?? ""].join("\n"), sostenida = (x: string) => parrafoDicho(x, { suyo, puesto: `${datos.puesto}\n${datos.empresa}\n${datos.destinatario}`, anuncio: oferta });
+  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) && !citaAnuncio(r.carta[k]) ? sostenida(r.carta[k]) : "") || simple[k];
   const p = { apertura: de("apertura"), encajo: de("porQueEncajo"), empresa: de("porQueLaEmpresa"), cierre: de("cierre") };
   // Everything the person asked to say is in the letter, even if the model left it out.
   const raices = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), todo = plano(Object.values(p).join(" "));

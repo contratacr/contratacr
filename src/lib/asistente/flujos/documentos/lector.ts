@@ -1,5 +1,6 @@
 import type { Campo, Datos, Fila, Lectura, Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
+import { sinRespaldo, soloNegado } from "./afirmaciones";
 import { CORREO, dicho, lista, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { periodoEn } from "./historia";
 import { numerosDichos } from "./numeros";
@@ -79,6 +80,8 @@ function fechasDichas(s: string, fuente: string): string {
   const n = numerosDe(s), hay = numerosDe(fuente);
   return /\b(?:a[ñn]os?|mes(?:es)?|semanas?|d[ií]as|years?|months?|weeks?)/i.test(s) && [...n].every((x) => hay.has(x) || x === 1 && /\b(?:un|una|a|an|one)\b/.test(plano(fuente))) ? sinPunto(s).replace(/^(?:por|durante|como|for|about|desde hace)\s+/i, "").slice(0, 40) : "";
 }
+/** The parts of a list of tasks that were said. */
+const conRespaldo = (s: string, fuente: string) => s.split(/(?<=[.;])\s+|,\s+/).filter((x) => !sinRespaldo(x, fuente).length).join(", ");
 /** The jobs as they are left, or what is wrong. */
 function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean): Fila[] | string {
   if (!Array.isArray(v)) return antes;
@@ -99,7 +102,8 @@ function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string
       if (!y) mal ||= `"${s}" no lo dijo la persona.`;
       return y || previo[k] || "";
     };
-    const f: Fila = { puesto: toma("puesto", 160, 0.5), lugar: toma("lugar", 160, 0.7), fechas: toma("fechas", 60, 0), funciones: toma("funciones", 900, 0.6, (s) => mayuscula(s)) };
+    const f: Fila = { puesto: toma("puesto", 160, 0.5), lugar: toma("lugar", 160, 0.7), fechas: toma("fechas", 60, 0), funciones: toma("funciones", 900, 0.6, (s) => mayuscula(ultima ? conRespaldo(s, fuente) : s)) };
+    if (!ultima && f.funciones && f.funciones !== previo.funciones) { const n = sinRespaldo(f.funciones, fuente); if (n.length) mal ||= `en "funciones", "${n[0]}" no lo dijo la persona: use sus palabras.`; }
     if (f.funciones && plano(f.funciones) === plano(f.puesto)) f.funciones = previo.funciones ?? "";
     const llena = Object.fromEntries(Object.entries(f).filter(([, y]) => y)) as Fila;
     return Object.values(llena).some((y) => y !== "-") ? [llena] : [];
@@ -150,7 +154,7 @@ export async function leerCv(texto: string, { datos, pregunta }: Donde, ctx: Too
     if (t.length) nuevo.trabajos = t; else if (quita) delete nuevo.trabajos;
     for (const [k, antes, max, parte] of [["estudios", estudios, 12, 0.6], ["habilidades", lista(datos.habilidades), 10, 0.6], ["idiomas", lista(datos.idiomas), 6, 0.5]] as const) {
       if (!Array.isArray(r[k])) continue;
-      const dichas = cadenas(r[k], k === "estudios" ? 300 : 80).filter((x) => x !== "-"), suyas = dichas.filter((x) => (antes as string[]).includes(x) || enSusPalabras(x.replace(/\bsin terminar\b|\bincomplet[oa]\b|\bunfinished\b|^(?:manejo|uso) de /gi, " "), fuente, parte));
+      const dichas = cadenas(r[k], k === "estudios" ? 300 : 80).filter((x) => x !== "-"), suyas = dichas.filter((x) => (antes as string[]).includes(x) || enSusPalabras(x.replace(/\bsin terminar\b|\bincomplet[oa]\b|\bunfinished\b|^(?:manejo|uso) de /gi, " "), fuente, parte) && (k === "estudios" || !soloNegado(x, texto) && !sinRespaldo(x.replace(/^(?:manejo|uso) de /i, ""), fuente).length));
       if (suyas.length < dichas.length && !ultima) return `"${dichas.find((x) => !suyas.includes(x))}" no lo dijo así la persona.`;
       let v = [...new Set(suyas.map(mayuscula))].slice(0, max);
       if (v.length < antes.length && !quita) { if (!ultima) return `faltan cosas de "${k}" que ya estaban anotadas.`; v = [...new Set([...antes, ...v])].slice(0, max); }
@@ -201,7 +205,8 @@ export async function leerCarta(texto: string, { datos, pregunta, clave }: Donde
       sueltos({ nombre: r.nombre }, nuevo, texto);
       const d = sinPunto(cadena(r.destinatario, 120)); if (d && enSusPalabras(d, fuente, 1)) nuevo.destinatario = mayuscula(d);
       if (Array.isArray(r.hechos)) {
-        const v = [...new Set(cadenas(r.hechos, 400).filter((x) => antes.some((y) => plano(sinPunto(y)) === plano(x)) || enSusPalabras(x, fuente, 0.6)).map((x) => `${mayuscula(x)}.`))];
+        const v = [...new Set(cadenas(r.hechos, 400).filter((x) => antes.some((y) => plano(sinPunto(y)) === plano(x)) || enSusPalabras(x, fuente, 0.6) && !soloNegado(x, texto) && !sinRespaldo(x, fuente).length).map((x) => `${mayuscula(x)}.`))];
+        const deMas = ultima ? null : cadenas(r.hechos, 400).find((x) => !v.includes(`${mayuscula(x)}.`) && sinRespaldo(x, fuente).length); if (deMas) return `en "hechos", "${sinRespaldo(deMas, fuente)[0]}" no lo dijo la persona: use sus palabras.`;
         const quedan = v.length < antes.length && !quita ? [...new Set([...antes, ...v])] : v;
         const perdido = tiempoPerdido(texto, quedan.join(" ")); if (perdido && !ultima) return `"${perdido}" no quedó en "hechos".`;
         if (quedan.length) nuevo.destacar = quedan.join(" ").slice(0, 1200); else if (quita) delete nuevo.destacar;

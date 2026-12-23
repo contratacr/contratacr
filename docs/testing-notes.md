@@ -3988,3 +3988,8 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Currículum y Carta: solo la primera vez de la sesión se ve la carga; al volver a entrar la lista sale de una vez y no cambia de alto.
 - [ ] Abrir una página justo cuando se publica una versión: si falta un archivo, la página se vuelve a cargar sola una vez (antes el ingreso quedaba bloqueado).
 - [ ] Cotizaciones: si la base falla un instante, el aviso pide intentar de nuevo; ya no dice que solo los profesionales envían cotizaciones.
+- [ ] Asistente, currículum y carta: la presentación y la carta no afirman experiencia, estudios ni cualidades que la persona no dijo; el puesto que busca o lo que pide el anuncio no aparece como experiencia suya. "No sé inglés" no queda como idioma.
+- [ ] Asistente: "ya no", "cancele", "olvídelo, ya lo arreglé" o "never mind" cierran de una vez el formulario abierto y dice que no se guardó nada. En "¿Tuvo otro trabajo?", "ya no" solo significa que no hay más.
+- [ ] Asistente: "mi currículum" dicho dentro de la carta no cambia de documento; "mejor hágame el currículum" sí.
+- [ ] Asistente, peligro: enchufe con chispas, olor a gas o mascota grave muestran primero una frase de seguridad (solo se nombra el 9-1-1) y después electricistas o veterinarias (es y en).
+- [ ] Asistente, límite de 300 mensajes por día: dice que es el límite del día y que el chat queda mientras no se cierre la página. Al día siguiente sigue donde quedó.

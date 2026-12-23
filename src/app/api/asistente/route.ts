@@ -18,15 +18,15 @@ import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
+import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
-import {esquemaDeEstado,iniciar,turno,type Turno} from '@/lib/asistente/flujos/motor';
+import {esquemaDeEstado,iniciar,loDeja,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {accionPorReglas,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {fichaAbierta} from '@/lib/asistente/pagina';
-import {temaFijo} from '@/lib/asistente/limites';
+import {avisoDeSeguridad,riesgoDe,temaFijo} from '@/lib/asistente/limites';
 import type {AssistantUser,ToolContext,ToolResult} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
@@ -148,6 +148,14 @@ const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
 export async function POST(req:Request){
+ const dicho:{texto:string;locale:'es'|'en';antes:string}={texto:'',locale:'es',antes:''},r=await atender(req,dicho),riesgo=dicho.texto?riesgoDe(dicho.texto):null;
+ if(!riesgo||!r.ok)return r;
+ // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once.
+ const aviso=avisoDeSeguridad(riesgo,dicho.locale);if(dicho.antes.includes(aviso))return r;
+ const cuerpo=await r.json() as {replies?:AsistenteReply[]},emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'';
+ return Response.json({...cuerpo,replies:[{kind:'answer',text:aviso},...(cuerpo.replies??[]).filter(x=>x.kind!=='answer'||x.text!==fija)]},{headers});
+}
+async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:string}){
  let raw:Record<string,unknown>;
  try{
   const text=await req.text();
@@ -176,6 +184,8 @@ export async function POST(req:Request){
    // Each confirmed summary has its key: a double tap or a repeated request finds it used.
    unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 
+  /** The limit of the day says so, and that the chat stays: «wait a moment» would not be true. */
+  const delDia=(r:Response|null)=>r?.status===429?Response.json({error:copia('limiteDelDia')},{status:429,headers:{...headers,'Retry-After':r.headers.get('Retry-After')??'3600'}}):r;
   const aCotizaciones=():AsistenteReply=>({kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')});
 
   if(raw.action==='confirm'){
@@ -183,7 +193,7 @@ export async function POST(req:Request){
    // Los mismos límites que proponer: por minuto (cuenta o IP) y por día por cuenta. Confirmar no llama al modelo
    // (apply() solo guarda), así que no gasta del tope diario de llamadas al modelo.
    const limited=await enforceRateLimit(req,'asistente-confirmar',CONFIRMAR_POR_MINUTO,60000)
-    ??(user?await enforceRateLimitKey('asistente-confirmar:'+user.id,CONFIRMAR_POR_MINUTO,60000)??await enforceRateLimitKey('asistente-confirmar-dia:'+user.id,CONFIRMAR_POR_DIA_CUENTA,86400000):null);
+    ??(user?await enforceRateLimitKey('asistente-confirmar:'+user.id,CONFIRMAR_POR_MINUTO,60000)??delDia(await enforceRateLimitKey('asistente-confirmar-dia:'+user.id,CONFIRMAR_POR_DIA_CUENTA,86400000)):null);
    if(limited)return limited;
    const card=raw.card as {tool?:unknown;input?:unknown}|undefined;
    if(!card||typeof card.tool!=='string'||!card.input||typeof card.input!=='object')return falla(400,'Revise los datos antes de confirmar.');
@@ -201,9 +211,10 @@ export async function POST(req:Request){
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
   const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
-   user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
+   user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
+  Object.assign(dicho,{texto:text,locale,antes:history.map(h=>h.content).join('\n')});
   let otra:ToolResult|null=null,yaLeida:Accion|null=null;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
@@ -223,8 +234,8 @@ export async function POST(req:Request){
   if(enFlujo){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
-   const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
-   const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
+   const nuevo=dicho.length<=90&&!enFlujo.estado.otra&&!loDeja(dicho)?flujoDe(dicho):null;
+   const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&!(esDocumento(nuevo.id)&&esDocumento(enFlujo.flujo.id)&&!pideDocumento(dicho))&&(esDocumento(nuevo.id)&&pideDocumento(dicho)||nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0);
    // «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: the person's own quote, not a request for one.
    if(enFlujo.flujo.id==='crear_solicitud'&&esCotizacionPropia(dicho)){
     if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear',finDeFlujo:true},{headers});
@@ -253,14 +264,15 @@ export async function POST(req:Request){
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
+  const riesgo=riesgoDe(text),forzado=(riesgo==='animal'||riesgo==='electrico')&&!memoria&&!enFlujo&&!temaFijo(text)&&!flujoDe(text)&&certezaDe(text,locale)!=='segura'?{animal:'veterinaria',electrico:'electricista'}[riesgo]:null;
+  let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
   const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
   // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
   const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
-  if(decision&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
+  if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
    let accion:Accion|null=loPide||vuelta?null:sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
@@ -277,6 +289,8 @@ export async function POST(req:Request){
     accion??=deReserva(text,decision,memoria);
    }
    if(accion?.a==='flujo'){
+    // A letter is not a résumé: the one that was named wins over the reading of the model.
+    const nombrado=esDocumento(accion.id)?documentoNombrado(text):null;if(nombrado)accion={...accion,id:nombrado};
     // «Ocupo una muchacha para la soda»: the form of that, with what the message already says.
     decision={idioma:decision.idioma,via:'flujo',flujo:accion.id,...(accion.id==='crear_solicitud'&&decision.via==='flujo'&&decision.datos?{datos:decision.datos}:{})};accion=null;
    }
