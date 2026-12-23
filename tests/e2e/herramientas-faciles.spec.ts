@@ -6,13 +6,13 @@ import { canRunSeededRegression, E2E_USERS } from "./seed";
  * HERRAMIENTAS MÁS FÁCILES (14-dic-2026).
  *  - «¿Cómo quiere empezar?» en vez de abrir el editor completo.
  *  - El currículum por preguntas, una por pantalla, termina en «Revisar y descargar».
- *  - Salir de las preguntas no guarda nada.
+ *  - La flecha retrocede una pregunta; volver sin terminar no guarda nada.
  *  - La carta con plantilla abre el editor para escribirla a mano.
  * Lo que crea, lo borra.
  */
 
 const PRO = E2E_USERS.professional;
-const CV_DOCS = /\/rest\/v1\/cv_documents/;
+const CV_DOCS = /\/rest\/v1\/cv_documents|\/api\/cv\/documento/;
 
 async function sinDocumentosLocales(page: Page) {
   await page.addInitScript(() => {
@@ -47,18 +47,49 @@ test.describe("@seeded herramientas más fáciles", () => {
   test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
   test.describe.configure({ mode: "serial" });
 
-  test("salir de las preguntas no guarda ningún documento", async ({ page }) => {
+  test("sin «Salir»: la flecha retrocede una pregunta, conserva lo escrito y no guarda nada", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await loginAs(page, PRO.email, PRO.password);
     const subidas: string[] = [];
     page.on("request", (r) => { if (CV_DOCS.test(r.url()) && r.method() !== "GET") subidas.push(`${r.method()} ${r.url()}`); });
     await sinDocumentosLocales(page);
     await alEmpezar(page, "cv");
+    const asistente = page.getByTestId("cv-asistente");
+    const flecha = page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]').filter({ visible: true }).first();
     await page.getByTestId("cv-empezar-preguntas").click();
-    await expect(page.getByTestId("cv-asistente")).toHaveAttribute("data-paso", "nombre");
-    await page.getByRole("button", { name: "Salir" }).click();
+    await expect(asistente).toHaveAttribute("data-paso", "nombre");
+    await expect(page.getByRole("button", { name: /^(Salir|Cancelar)$/ })).toHaveCount(0);
+    await page.getByLabel("Nombre completo").fill("Ana Flecha");
+    await page.getByTestId("cv-asistente-siguiente").click();
+    await expect(asistente).toHaveAttribute("data-paso", "oficio");
+    await flecha.click();
+    await expect(asistente).toHaveAttribute("data-paso", "nombre");
+    // El gesto de volver, dos veces: tampoco se sale de la sección ni se pierde lo contestado.
+    await page.getByTestId("cv-asistente-siguiente").click();
+    await expect(asistente).toHaveAttribute("data-paso", "oficio");
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await expect(asistente).toHaveAttribute("data-paso", "nombre");
+    await page.waitForTimeout(300);
+    await page.goBack();
     await expect(page.getByTestId("cv-empezar")).toBeVisible();
-    await page.waitForTimeout(3_000);
-    expect(subidas, "salir sin terminar no sube documentos").toEqual([]);
+    await page.getByTestId("cv-empezar-preguntas").click();
+    await expect(page.getByLabel("Nombre completo")).toHaveValue("Ana Flecha");
+    await page.waitForTimeout(2_000);
+    expect(subidas, "sin terminar no sube documentos").toEqual([]);
+  });
+
+  test("con el asistente: el chat empieza a preguntar de una vez", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    for (const [tab, pedido] of [["cv", "Hacer mi currículum"], ["carta", "Hacer mi carta de presentación"]] as const) {
+      await alEmpezar(page, tab);
+      await expect(page.locator('[data-testid^="cv-empezar"], [data-testid^="carta-empezar"], [data-testid="empezar-asistente"]').filter({ hasText: /asistente|por mi cuenta/ }).locator("visible=true").first()).toBeVisible();
+      await page.getByTestId("empezar-asistente").click();
+      await expect(page).toHaveURL(/\/asistente/);
+      const chat = page.locator("[data-assistant-screen]");
+      await expect(chat.getByText(pedido, { exact: true })).toBeVisible();
+      await expect(chat.getByText(/[¿?]/).last()).toBeVisible({ timeout: 25_000 });
+    }
   });
 
   test("el currículum por preguntas termina listo para descargar", async ({ page }) => {
@@ -126,20 +157,9 @@ test.describe("@seeded herramientas más fáciles", () => {
     await loginAs(page, PRO.email, PRO.password);
     await sinDocumentosLocales(page);
     await alEmpezar(page, "carta");
-    await page.getByTestId("carta-empezar-ayuda").click();
-    await expect(page.getByTestId("carta-asistente")).toHaveAttribute("data-paso", "puesto");
-    await page.getByTestId("carta-asistente-puesto").fill("Recepcionista de prueba fácil");
-    await page.getByTestId("carta-asistente-siguiente").click();
-    await expect(page.getByTestId("carta-asistente")).toHaveAttribute("data-paso", "anuncio");
-    // Sin anuncio, la IA no se ofrece todavía; escribirla a mano abre el editor.
-    await expect(page.getByTestId("carta-asistente-ia")).toBeDisabled();
-    await page.getByTestId("carta-asistente-a-mano").click();
+    await page.getByTestId("carta-empezar-plantilla").click();
     await expect(page.getByTestId("cv-builder")).toBeVisible();
-    // Por pasos (22-dic-2026): el puesto ya quedó escrito, así que abre en el contenido; «Atrás» lo enseña.
-    await expect(page.getByTestId("cv-paso-contenido")).toBeVisible();
-    await page.locator("[data-pasos-atras]").click();
     const puesto = page.getByLabel("Puesto", { exact: true });
-    await expect(puesto).toHaveValue("Recepcionista de prueba fácil");
     // Sin puesto no avanza y lo dice en ese campo.
     await puesto.fill("");
     await page.locator("[data-pasos-siguiente]").click();

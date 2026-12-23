@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -129,7 +129,15 @@ export function resumenDeLasRespuestas(cv: CvDocumento): string {
   return partes.join(" ");
 }
 
-export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumento; en: boolean; alTerminar: (cv: CvDocumento) => void; alSalir: () => void }) {
+export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
+  base: CvDocumento;
+  en: boolean;
+  alTerminar: (cv: CvDocumento) => void;
+  /** Back from the first question. The answers go along, so coming back does not start over. */
+  alSalir: (cv: CvDocumento) => void;
+  /** What the header arrow does here: one question back. There is no «Salir» under it (2026-12-23). */
+  atrasRef?: RefObject<(() => void) | null>;
+}) {
   const [cv, setCvState] = useState<CvDocumento>(base);
   const set = (cambio: Partial<CvDocumento>) => setCvState((c) => ({ ...c, ...cambio }));
   const [paso, setPaso] = useState<Paso>("nombre");
@@ -139,6 +147,13 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
   const i = PASOS.indexOf(paso);
   const ultimo = i === PASOS.length - 1;
   const ir = (destino: Paso) => { setPaso(destino); setAgregando(false); window.setTimeout(() => arriba.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); };
+
+  const retroceder = () => { if (agregando) setAgregando(false); else if (i === 0) alSalir(cv); else ir(PASOS[i - 1]); };
+  useEffect(() => {
+    if (!atrasRef) return;
+    atrasRef.current = retroceder;
+    return () => { atrasRef.current = null; };
+  });
 
   const sugeridas = useMemo(() => cv.sugeridas.filter((s) => !cv.habilidades.includes(s)), [cv.sugeridas, cv.habilidades]);
   const alternarHabilidad = (h: string) => set(cv.habilidades.includes(h)
@@ -215,10 +230,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
 
   return (
     <div ref={arriba} className="mx-auto grid w-full max-w-xl scroll-mt-24 gap-5" data-testid="cv-asistente" data-paso={paso}>
-      <div className="grid gap-2">
-        <button type="button" onClick={alSalir} className="-ml-2 inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-full px-2 text-[14px] font-semibold text-[#475467] hover:bg-[#f2f4f7]"><X className="h-4 w-4" aria-hidden />{en ? "Exit" : "Salir"}</button>
-        <ProgresoDePasos paso={i + 1} total={PASOS.length} en={en} />
-      </div>
+      <ProgresoDePasos paso={i + 1} total={PASOS.length} en={en} />
       <div className="grid gap-1">
         <h2 className={TITULO_PASO}>{PREGUNTA[paso][en ? "en" : "es"]}</h2>
         <p className="text-[14px] leading-5 text-[#667085]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>
@@ -238,7 +250,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
         </div>
       ) : cuerpo[paso]}
       <div className="sticky bottom-0 -mx-1 flex gap-3 border-t border-[#eef2f6] bg-white px-1 py-3 sm:justify-end">
-        <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (i === 0 ? alSalir() : ir(PASOS[i - 1]))} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
+        <Button key="atras" type="button" variant="outline" size="lg" onClick={retroceder} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
         {ultimo
           ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi currículum"}</Button>
           : (paso === "experiencia" || paso === "estudios") && entradas.length === 0

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter } from "next/navigation";
 import { installAppResumeRecovery } from "@/lib/app-resume-recovery";
+import { vigilarLaBarra } from "@/lib/mobile/barra-que-responde";
 
 export function AppResumeRecovery() {
   const router = useRouter();
@@ -42,7 +43,9 @@ export function AppResumeRecovery() {
       return;
     }
 
-    return installAppResumeRecovery(() => router.refresh());
+    const soltarRegreso = installAppResumeRecovery(() => router.refresh());
+    const soltarBarra = vigilarLaBarra();
+    return () => { soltarRegreso(); soltarBarra(); };
   }, [router]);
 
   return null;

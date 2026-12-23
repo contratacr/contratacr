@@ -342,8 +342,8 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
               quedar pegado a la lista que filtra. En medio, el botón cortaba esa
               relación. */}
           <SectionHeadline className="mb-3.5" subtitulo={tSub("sent_projects")}>
-            <div className="flex flex-wrap items-center gap-2">
-            {PRO_UI_ENABLED && user && <Button type="button" variant="outline" data-received-estimates-link disabled={showPublish || !!editandoProyecto || deleting || cancellingProject || !!deleteTarget || !!cancelProjectTarget} onClick={() => {
+            <div className={cn("grid gap-2 sm:flex sm:items-center", PRO_UI_ENABLED && user && projects.length > 0 && "grid-cols-2")}>
+            {PRO_UI_ENABLED && user && <Button type="button" variant="outline" className="h-auto min-h-11 whitespace-normal px-3 text-center leading-tight" data-received-estimates-link disabled={showPublish || !!editandoProyecto || deleting || cancellingProject || !!deleteTarget || !!cancelProjectTarget} onClick={() => {
               if (showPublish || editandoProyecto || deleting || cancellingProject || deleteTarget || cancelProjectTarget) return;
               const path = prefijoDeIdioma(locale) + "/dashboard/cotizaciones";
               if (window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE, {cancelable: true, detail: {path}}))) window.location.assign(path);

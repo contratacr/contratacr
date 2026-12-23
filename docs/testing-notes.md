@@ -3959,3 +3959,11 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] App, notificaciones apagadas: en Notificaciones sale "Las notificaciones están apagadas" con el botón Activar. Si el teléfono ya las negó, el botón Abrir Ajustes lleva a los ajustes de ContrataCR (Android desde la 1.0.14 con el archivo nuevo); al volver con ellas activas, la tarjeta y la hoja desaparecen.
 - [ ] App: la hoja para activarlas vuelve a salir sola como mucho una vez al mes después de las primeras veces, y tras pedir una cotización, enviar una propuesta o postularse.
 - [ ] Publicar un empleo, paso del WhatsApp: dice que ahí llegan las preguntas y que las postulaciones con el currículum llegan en ContrataCR.
+
+## Currículum, carta y botones de arriba (2026-12-23)
+- [ ] Currículum y Carta, sin documentos o al tocar "Nuevo currículum" / "Nueva carta": salen dos opciones, "Hacerlo con el asistente" y "Llenarlo por mi cuenta" (carta: "Escribirla por mi cuenta"). En Currículum, además, subir o pegar el que ya se tiene. No hay "Salir" ni "Cancelar" debajo de la flecha.
+- [ ] "Hacerlo con el asistente": abre el asistente en una conversación nueva, ya preguntando; se puede escribir o hablar; al confirmar entrega el PDF y el documento queda en Currículum o Carta. La conversación anterior sigue en el historial.
+- [ ] Por mi cuenta: la flecha de arriba y el gesto de volver retroceden una pregunta y conservan lo escrito. Prueba: `tests/e2e/herramientas-faciles.spec.ts`.
+- [ ] Lista de currículums: el que sale en el perfil lleva la insignia "En su perfil", borde celeste, "Ver" y "Copiar enlace". Mientras no haya elegido, cada uno tiene "Mostrar en mi perfil"; después se cambia en el menú de tres puntos.
+- [ ] Cotizaciones en el teléfono: "Hacerla con IA" a la izquierda y "Nueva cotización" a la derecha, en una sola fila. Un botón solo ocupa todo el ancho; en computadora van a la derecha.
+- [ ] Barra de arriba: el menú, la campana y el logo responden siempre en Mi panel, al volver, tras cerrar ventanas y al regresar a la app. Un toque que se pierde se repite solo y queda anotado en los errores del panel de administración ("Top bar tap lost"). Prueba: `tests/e2e/barra-siempre-responde.spec.ts`. Falta en iPhone real.
