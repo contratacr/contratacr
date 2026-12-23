@@ -62,3 +62,11 @@ for(const section of ["proyectos","promociones","empleos"] as const){
     await mount(page,section,isMobile);await scrollEnd(page,isMobile);await expect(page.getByRole('button',{name:'Reintentar',exact:true})).toBeVisible();await expect(page.locator('[data-feed-row]')).toHaveCount(20);await page.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(page.locator('[data-feed-row]')).toHaveCount(40);expect(requests).toBe(2);await expect(page.locator('[data-marketplace-skeleton]')).toHaveCount(0);
   });
 }
+test("a filter change keeps the rows until the new ones replace them: never blank, never a skeleton",async({page,isMobile})=>{
+  let release=()=>{};const gate=new Promise<void>(resolve=>{release=resolve;});let asked=false;
+  await page.route("**/api/marketplace/results?*",async route=>{asked=true;await gate;await route.fulfill({json:paginateFeed(catalogue("empleos"),"empleos",{q:"Latehit"},asOf)});});
+  try{await mount(page,"empleos",isMobile);await page.evaluate(()=>(window as unknown as {changeFeed:(q:string)=>void}).changeFeed('Latehit'));await expect.poll(()=>asked).toBe(true);
+    await page.waitForTimeout(800);await expect(page.locator('[data-feed-row]')).toHaveCount(20);await expect(page.locator('[data-marketplace-skeleton]')).toHaveCount(0);
+    release();await expect(page.locator('[data-feed-row]')).toHaveCount(5);
+  }finally{release();await page.unrouteAll({behavior:'wait'});}
+});

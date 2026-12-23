@@ -94,8 +94,8 @@ for (const signedIn of [false, true]) for (const slow of [false, true]) {
     if (slow) {
       const status = page.getByRole("status", { name: "Cargando profesionales" });
       await expect(status).toBeVisible();
-      // Two cards with two pill-shaped actions each; no second reveal delay.
-      await expect(status.locator(".h-11.rounded-full")).toHaveCount(4);
+      // Two cards, each with the phone's wide button and the computer's two (CSS shows one set); no second reveal delay.
+      await expect(status.locator(".h-11.rounded-full")).toHaveCount(6);
       await expect(status.locator(".ccr-delayed-loading")).toHaveCount(0);
       await expect(status.locator(".ccr-skeleton-shimmer").first()).toHaveCSS("opacity", "1");
       await expect(page.locator("[data-initial-card]")).toHaveCount(20);
@@ -168,8 +168,12 @@ for (const {scenario,channel} of [
       // A slow channel query never shows a guessed channel: the message button stays a skeleton until it answers.
       await expect(page.locator("[data-contact-skeleton]")).toBeVisible();
       await expect(page.getByRole("button",{name:channel?"Enviar mensaje":"WhatsApp",exact:true})).toHaveCount(0);
+      // The card is the SAME element when the channel arrives (its photos do not load again).
+      await page.locator("[data-ready-card]").evaluate(el=>el.setAttribute("data-misma",""));
       release();
       await expect(page.locator("[data-ready-card]")).toBeVisible();
+      await expect(page.getByRole("button",{name:channel?"Enviar mensaje":"WhatsApp",exact:true})).toBeVisible();
+      await expect(page.locator("[data-ready-card][data-misma]")).toHaveCount(1);
       await expect(page.getByRole("button",{name:channel?"Enviar mensaje":"WhatsApp",exact:true})).toBeVisible();
       await expect(page.getByRole("button",{name:"Llamar",exact:true})).toBeVisible();
       await expect(page.locator("[data-search-card-contact-loading]")).toHaveCount(0);
