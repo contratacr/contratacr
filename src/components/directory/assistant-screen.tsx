@@ -19,8 +19,7 @@ import {
   AssistantMessageBubble,
   localizedDestination,
   useAssistantChat,
-  type ChatMessage,
-} from "@/components/landing/ai-concierge";
+  type ChatMessage, mensajeDelFlujo } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
 import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
@@ -217,7 +216,7 @@ function AssistantScreenContent() {
             {messages.map((m, i) => (
               <AssistantMessageBubble key={`${m.role}-${i}`} message={m} index={i} copy={copy} lang={lang} nativeApp={nativeApp}
                 suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService}
-                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={i === messages.length - 1}
+                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && i === mensajeDelFlujo(messages)}
                 onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
             ))}
             {mostrarCotizar && (

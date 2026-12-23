@@ -266,7 +266,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   message: ChatMessage; index: number; copy: typeof COPY.es | typeof COPY.en; lang: "es" | "en"; nativeApp: boolean;
   suggestingIndex: number | null; onNavigate: (href: string) => void; onSuggest: (index: number, name: string) => void;
   busy?: boolean; onAsk?: (text: string) => void; onConfirm?: (index: number) => void; onCancel?: (index: number) => void; onEdit?: (index: number) => void;
-  onFotos?: (campo: string, urls: string[]) => void; /** The last message: only there the answers of a flow can still be tapped. */ vigente?: boolean;
+  onFotos?: (campo: string, urls: string[]) => void; /** The question waiting for its answer: only there the answers of a flow can be tapped. */ vigente?: boolean;
 }) {
   return (
             <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
@@ -331,13 +331,13 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
 
 /** The flow open in this chat: the last question or summary still waiting. A finished or cancelled one closes it. */
 export function flujoAbierto(messages: ChatMessage[]): EstadoDeFlujo | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i]!;
-    if (m.finDeFlujo) return null;
-    if (m.flujo) return m.flujo.estado;
-    if (m.card?.flujo) return m.cardState === "pending" ? m.card.flujo : null;
-  }
-  return null;
+  const m = messages[mensajeDelFlujo(messages)];
+  return m?.flujo?.estado ?? m?.card?.flujo ?? null;
+}
+/** Its message, or -1. After an error (no connection, too many messages) the same question can still be answered. */
+export function mensajeDelFlujo(messages: ChatMessage[]): number {
+  const i = messages.findLastIndex((m) => m.finDeFlujo || m.flujo || m.card?.flujo), m = messages[i];
+  return !m || m.finDeFlujo || (!m.flujo && m.cardState !== "pending") ? -1 : i;
 }
 
 /** While the open flow works on the last answer: what it is doing (the server says it with each question). null = no flow. */
@@ -911,7 +911,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
         <div ref={scrollRef} data-ai-concierge-messages className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
-              busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={index === messages.length - 1}
+              busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && index === mensajeDelFlujo(messages)}
               onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
           ))}
 

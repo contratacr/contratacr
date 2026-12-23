@@ -30,6 +30,8 @@ import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 // Registros: solo conteos (grupo, herramienta, tokens); nunca el texto, teléfonos ni correos.
 
 const headers={'Cache-Control':'no-store, private'};
+/** An answer to a flow is one more request and rarely uses the model: its own, wider limit (many phones share one address). */
+const FLUJO_POR_MINUTO=60;
 const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
 /** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
 const TOPE_DIARIO_DEFECTO=2000;
@@ -91,10 +93,12 @@ function mismoOrigen(req:Request){
 }
 
 /** The model for a flow: a real call counts in the daily limit; null = no model or limit reached. */
-async function modeloDeFlujo():Promise<AiRunner|null>{
- const binding=await workersAi();if(!binding||await topeDiarioAlcanzado())return null;
+const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
+ const binding=await workersAi();
+ // Over the limit per minute the flow goes on without the model, question by question.
+ if(!binding||await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)||await topeDiarioAlcanzado())return null;
  return (model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)});
-}
+};
 /** A chat with a guided flow open sends its state; photos already uploaded arrive as `respuesta`. */
 function flujoDeLaPeticion(raw:Record<string,unknown>){
  const estado=esquemaDeEstado.safeParse(raw.flujo);if(!estado.success)return null;
@@ -145,7 +149,7 @@ export async function POST(req:Request){
   const cuenta=await usuarioDeSesion();
   const user:AssistantUser|null=cuenta&&contexto!=='negocio'?{...cuenta,isProfessional:cuenta.isProfessional||cuenta.isAdminPro,isAdminPro:false}:cuenta;
   const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
-  const ctx:ToolContext={locale,user,today:hoyCR(),req,ia:iaDeFlujo(modeloDeFlujo,modelEnv),
+  const ctx:ToolContext={locale,user,today:hoyCR(),req,ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
    // Each confirmed summary has its key: a double tap or a repeated request finds it used.
    unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 
@@ -168,11 +172,11 @@ export async function POST(req:Request){
    return Response.json(result,{status:result.ok?200:400,headers});
   }
 
-  const limited=await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)
-   ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
-  if(limited)return limited;
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
+  const limited=await (enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000))
+   ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
+  if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
   let otra:ToolResult|null=null;
   if(enFlujo){
@@ -180,13 +184,16 @@ export async function POST(req:Request){
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
    const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
    const empiezaOtro=nuevo&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
-   const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo,ctx.today,modelEnv)});
+   const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
    if(t.via==='flujo')return Response.json({replies:[t.result],group:'crear'},{headers});
    if(t.via==='cancelado')return Response.json({replies:[t.result],group:'crear',finDeFlujo:true},{headers});
    // A question in the middle: it is answered below and the flow's question comes back after it.
    if(t.via==='duda')otra=t.pregunta;
   }
+  // It was not an answer: a normal message, with its limit.
+  const deMas=enFlujo?await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000):null;
+  if(deMas)return deMas;
   const respuesta=await responder();
   if(!otra||!respuesta.ok)return respuesta;
   const cuerpo=await respuesta.json() as {replies?:AsistenteReply[]};
@@ -202,7 +209,7 @@ export async function POST(req:Request){
   if(decision?.via==='flujo'&&!otra){
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo,ctx.today,modelEnv)});
+   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    return Response.json({replies:[result],group:'crear'},{headers});
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});

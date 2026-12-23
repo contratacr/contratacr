@@ -11,7 +11,7 @@ test.describe("Asistente: documentos en PDF", () => {
   const decir = async (page: Page, texto: string) => {
     const enviar = page.locator("[data-assistant-form] button[type=submit]");
     await expect(async () => {
-      await page.locator("[data-assistant-form] input").fill(texto);
+      await page.locator("[data-assistant-form] textarea").fill(texto);
       await expect(enviar).toBeEnabled({ timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
     const respuesta = page.waitForResponse((r) => r.url().includes("/api/asistente") && r.request().method() === "POST");

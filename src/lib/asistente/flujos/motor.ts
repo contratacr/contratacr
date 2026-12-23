@@ -91,6 +91,7 @@ async function falta(campos:readonly Campo[],datos:Datos,e:EstadoDeFlujo,ctx:Too
  return null;
 }
 
+const LEYENDO:Texto2={es:'Leyendo su respuesta...',en:'Reading your answer...'};
 /** One row of a group, in one line: the same words as the summary. */
 function nombreDeFila(c:Campo,fila:Fila,datos:Datos,ctx:ToolContext):string{
  const t=c.mostrar?c.mostrar([fila],ctx,{...datos,[c.clave]:[fila]}):Object.values(fila).filter(Boolean).slice(0,2).join(', ');
@@ -105,7 +106,7 @@ function preguntaCual(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContex
  const filas=datos[c.clave] as Fila[],fila=e.indice===undefined?undefined:filas[e.indice];
  const chips:Chip[]=[...(fila?partesDeFila(c,fila,ctx):filasComoOpciones(c,filas,datos,ctx)),fila?QUITAR:AGREGAR].map(o=>({label:di(ctx,o),text:di(ctx,o)}));
  const texto=fila?di(ctx,{es:`¿Qué cambia de "${nombreDeFila(c,fila,datos,ctx)}"?`,en:`What do you want to change in "${nombreDeFila(c,fila,datos,ctx)}"?`}):di(ctx,{es:'¿Cuál cambia?',en:'Which one do you want to change?'});
- return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,cual:true,...(fila?{indice:e.indice}:{})}}};
+ return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,cual:true,...(fila?{indice:e.indice}:{})},trabajando:di(ctx,LEYENDO)}};
 }
 /** A row was chosen. With a single field there is nothing to choose inside it: it is said again. */
 function elegirFila(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,i:number,ctx:ToolContext):ToolResult|Promise<ToolResult>{
@@ -148,7 +149,6 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
 
 /** The field of the row being changed: the one taken out of it. */
 const campoDeLaFila=(c:Campo,fila:Fila,vieja:Fila,ctx:ToolContext):Campo|null=>(c.campos??[]).find(x=>aplica(x,fila,ctx)&&fila[x.clave]===undefined&&((c.campos??[]).length===1||vieja[x.clave]!==undefined))??null;
-const LEYENDO:Texto2={es:'Leyendo su respuesta...',en:'Reading your answer...'};
 /** What will take the time after this answer: writing, only if nothing else is left to ask. */
 async function loQueHace(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,enFila:boolean):Promise<Texto2>{
  if(!f.preparar||!f.trabajando||enFila)return LEYENDO;
@@ -230,7 +230,7 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  const r=fold(resto).replace(/^(el|la|los|las|mi|the|my) /,'');
  const llenos=campos.filter(c=>di(ctx,c.etiqueta)&&datos[c.clave]!==undefined&&aplica(c,datos,ctx));
  if(!r)return {kind:'question',text:di(ctx,{es:'¿Qué quiere cambiar?',en:'What do you want to change?'}),
-  chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null}}};
+  chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}};
  const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;

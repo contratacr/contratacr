@@ -46,6 +46,7 @@ test.beforeAll(async()=>{
  slug=(await db.from('professionals').select('slug').eq('id',pro.professionalId!).single().throwOnError()).data!.slug;
 });
 test.afterAll(async()=>{
+ await db.from('quotes').delete().eq('professional_id',pro.professionalId!);await db.from('cv_documents').delete().eq('user_id',pro.id);
  await db.from('direct_conversations').delete().eq('client_id',client.id);
  await db.from('projects').delete().eq('client_id',client.id);
  await db.from('job_posts').delete().eq('employer_id',pro.professionalId!);
@@ -83,28 +84,65 @@ test('without an account, in English: the summary, sign in at the end and the sa
  await expect(tarjeta(page).locator('[data-asistente-confirmar]')).toHaveText('Post',{timeout:60000});await captura(page,'en-con-sesion',info.project.name);
 });
 
-test('quote from a professional, from their profile and without an account',async({page},info)=>{
- test.setTimeout(240000);await abrir(page,`/profesionales/${slug}`);
- await di(page,'Quiero una cotización para arreglar una fuga en el baño, para hoy');
- await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'cotizacion-resumen',info.project.name);
+for(const en of [false,true]){
+const t=(es:string,ingles:string)=>en?ingles:es,L=en?'en':'es';
+test(`quote from a professional, from their profile and without an account [${L}]`,async({page},info)=>{
+ test.setTimeout(240000);await abrir(page,`${en?'/en':''}/profesionales/${slug}`);
+ await di(page,t('Quiero una cotización para arreglar una fuga en el baño, para hoy','I want a quote to fix a leak in the bathroom today'));
+ await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'cotizacion-resumen-'+L,info.project.name);
  await tarjeta(page).locator('[data-asistente-confirmar]').click();
- await expect(page.locator('a[href*="wa.me"], a[href*="whatsapp"]').filter({hasText:'Abrir WhatsApp'})).toBeVisible({timeout:60000});await captura(page,'cotizacion-lista',info.project.name);
+ const enlace=panel(page).getByRole('link',{name:t('Abrir WhatsApp','Open WhatsApp')});await expect(enlace).toBeVisible({timeout:60000});await captura(page,'cotizacion-lista-'+L,info.project.name);
+ expect(decodeURIComponent((await enlace.getAttribute('href'))!)).toMatch(en?/leak/i:/fuga/i);await expect(enlace).toHaveAttribute('target','_blank');
 });
 
-test('job and promotion of a professional',async({page,baseURL},info)=>{
+test(`job and promotion of a professional [${L}]`,async({page,baseURL},info)=>{
  test.setTimeout(300000);await signIn(page,baseURL!,pro);
  // Promotions only take https photos and the local storage is http: only the address changes here.
  await page.route('**/api/upload/photo',async route=>{const r=await route.fetch(),j=await r.json();await route.fulfill({response:r,json:{...j,url:String(j.url).replace(/^http:/,'https:')}});});
- await abrir(page,'/asistente');
- await di(page,'Publicar un empleo de ayudante de plomería en Alajuela, presencial, tiempo completo, sin experiencia, 350 mil al mes');
- await expect(panel(page)).toContainText('requisitos',{timeout:60000});await di(page,'Ayudar en instalaciones y reparaciones, de lunes a viernes de 7 a 4.');
- await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'empleo-resumen',info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();
+ await abrir(page,en?'/en/asistente':'/asistente');
+ await di(page,t('Publicar un empleo de ayudante de plomería en Alajuela, presencial, tiempo completo, sin experiencia, 350 mil al mes','Post a job for a plumbing assistant in Alajuela, on site, full time, no experience needed, 350,000 per month'));
+ await expect(panel(page)).toContainText(t('requisitos','what you require'),{timeout:60000});await di(page,t('Ayudar en instalaciones y reparaciones, de lunes a viernes de 7 a 4.','Help with installations and repairs, Monday to Friday from 7 to 4.'));
+ await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'empleo-resumen-'+L,info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();
  await expect(page.locator('[data-asistente-confirm][data-estado="done"]')).toHaveCount(1,{timeout:90000});
- const jobs=await db.from('job_posts').select('title, salary_min, employment_type').eq('employer_id',pro.professionalId!).throwOnError();expect(jobs.data).toEqual([{title:'Ayudante de plomería',salary_min:350000,employment_type:'full_time'}]);
- await di(page,'Publicar una promoción de limpieza de tanques a 15 mil, antes 20 mil, hasta el 15 de enero, en Alajuela');
- await expect(panel(page)).toContainText('paquete',{timeout:60000});await chip(page,'Servicio');await expect(panel(page)).toContainText('Qué incluye',{timeout:60000});await di(page,'Incluye vaciado, lavado y desinfección del tanque.');
- await expect(panel(page)).toContainText('foto real',{timeout:60000});await foto(page);
- await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'promocion-resumen',info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();
- await expect(page.locator('[data-asistente-confirm][data-estado="done"]')).toHaveCount(2,{timeout:90000});await captura(page,'promocion-lista',info.project.name);
- const ofertas=await db.from('professional_offers').select('title, price_now, price_before').eq('professional_id',pro.professionalId!).throwOnError();expect(ofertas.data).toEqual([{title:'Limpieza de tanques',price_now:15000,price_before:20000}]);
+ const jobs=await db.from('job_posts').select('title, salary_min, employment_type').eq('employer_id',pro.professionalId!).eq('title',t('Ayudante de plomería','Plumbing assistant')).throwOnError();expect(jobs.data).toEqual([{title:t('Ayudante de plomería','Plumbing assistant'),salary_min:350000,employment_type:'full_time'}]);
+ await di(page,t('Publicar una promoción de limpieza de tanques a 15 mil, antes 20 mil, hasta el 15 de enero, en Alajuela','Publish a promotion for tank cleaning at 15,000, before 20,000, until January 15, in Alajuela'));
+ await expect(panel(page)).toContainText(t('paquete','a package'),{timeout:60000});await chip(page,t('Servicio','Service'));await expect(panel(page)).toContainText(t('Qué incluye','What does it include'),{timeout:60000});await di(page,t('Incluye vaciado, lavado y desinfección del tanque.','Includes emptying, washing and disinfecting the tank.'));
+ await expect(panel(page)).toContainText(t('foto real','real photo'),{timeout:60000});await foto(page);
+ await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'promocion-resumen-'+L,info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();
+ await expect(page.locator('[data-asistente-confirm][data-estado="done"]')).toHaveCount(2,{timeout:90000});await captura(page,'promocion-lista-'+L,info.project.name);
+ const ofertas=await db.from('professional_offers').select('title, price_now, price_before, valid_until').eq('professional_id',pro.professionalId!).eq('title',t('Limpieza de tanques','Tank cleaning')).throwOnError();expect(ofertas.data).toEqual([{title:t('Limpieza de tanques','Tank cleaning'),price_now:15000,price_before:20000,valid_until:expect.stringMatching(/-01-15$/)}]);
+});
+}
+
+const cual=(page:Page,re:RegExp)=>page.locator('[data-asistente-chips]').last().getByRole('button',{name:re}).click();
+for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a lost answer, waiting text [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ test.setTimeout(300000);await signIn(page,baseURL!,pro);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');
+ await abrir(page,en?'/en/asistente':'/asistente');
+ await di(page,t('Quiero hacer mi currículum','Make my resume'));await expect(panel(page)).toContainText(t('¿Qué puesto busca','What position are you looking'),{timeout:60000});
+ await di(page,t('Cajera','Cashier'));await expect(panel(page)).toContainText(t('Cuénteme de un trabajo','Tell me about a job'),{timeout:60000});
+ await di(page,t('Cajera en Walmart de 2019 a 2022, atendía clientes','Cashier at Walmart from 2019 to 2022, served customers'));
+ await chip(page,t('Sí, agregar','Yes, add'));await expect(page.locator('[data-asistente-chips]').last()).toContainText(t('Omitir','Skip'));
+ await di(page,t('Salonera en Soda Lila de 2017 a 2018, servía mesas','Waiter at Soda Lila from 2017 to 2018, served tables'));
+ await chip(page,t('No, eso es todo','No, that is all'));await expect(panel(page)).toContainText(t('¿Qué estudió','What did you study'),{timeout:60000});await chip(page,t('Omitir','Skip'));
+ await expect(panel(page)).toContainText(t('¿Qué sabe hacer bien','What are you good at'),{timeout:60000});await di(page,'Excel, Word');
+ await expect(panel(page)).toContainText(t('¿Qué idiomas habla','Which languages do you speak'),{timeout:60000});await chip(page,t('Omitir','Skip'));
+ await expect(panel(page)).toContainText(t('¿Qué diseño prefiere','Which design do you prefer'),{timeout:60000});
+ // Slow answer: it says what it is doing, and there is nothing to press twice.
+ await page.route('**/api/asistente',async route=>{await new Promise(r=>setTimeout(r,2600));await route.continue();},{times:1});
+ await chip(page,t('Omitir','Skip'));await expect(page.locator('[data-asistente-espera]')).toHaveText(t('Redactando su currículum...','Writing your resume...'),{timeout:5000});await captura(page,'cv-espera',p);
+ await expect(tarjeta(page)).toContainText('Soda Lila',{timeout:60000});
+ await di(page,t('Cambiar experiencia','Change experience'));await cual(page,/Soda Lila/);await captura(page,'cv-cual',p);await chip(page,t('Lugar','Place'));await expect(panel(page)).toContainText(t('Ahora dice: Soda Lila','Now it says: Soda Lila'),{timeout:60000});
+ await di(page,'Soda Rosa');await expect(tarjeta(page)).toContainText('Soda Rosa',{timeout:60000});await expect(tarjeta(page)).toContainText('Walmart');await captura(page,'cv-resumen',p);
+ // The server did it but the answer was lost: the same button gives the file.
+ await page.route('**/api/asistente',async route=>{await route.fetch();await route.abort();},{times:1});
+ await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(tarjeta(page).locator('[data-asistente-confirmar]')).toBeEnabled({timeout:60000});
+ await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:60000});
+ const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cv-listo',p);
+ expect((await db.from('cv_documents').select('id').eq('user_id',pro.id).eq('tipo','cv').throwOnError()).data).toHaveLength(en?2:1);
+ await di(page,t('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA','Make a quote for Rosa Mora: 3 outlets at 15,000 each and labor 40,000, plus tax'));
+ await expect(panel(page)).toContainText(t('¿Agrego algo más','Anything else to add'),{timeout:60000});await chip(page,t('Omitir','Skip'));
+ await expect(tarjeta(page)).toContainText('96 050',{timeout:60000});await captura(page,'cot-resumen',p);
+ await di(page,t('Cambiar trabajos','Change work'));await cual(page,/40 000/);await di(page,t('mano de obra 50 mil','labor 50,000'));
+ await expect(tarjeta(page)).toContainText('107 350',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
+ await expect(page.locator('[data-asistente-descargar]')).toHaveCount(2,{timeout:60000});const otra=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').last().click();expect((await otra).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cot-lista',p);
 });

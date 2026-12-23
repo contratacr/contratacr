@@ -43,7 +43,7 @@ async function abrirAsistente(page: Page) {
 
 async function enviar(page: Page, texto: string) {
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/asistente" && r.request().method() === "POST", { timeout: 60_000 });
-  await page.locator("[data-assistant-form] input").fill(texto);
+  await page.locator("[data-assistant-form] textarea").fill(texto);
   await page.locator("[data-assistant-form] button[type=submit]").click();
   return respuesta;
 }
