@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1601,
+    "files": 1597,
     "controls": 7104,
     "pages": 161,
     "handlers": 480,
     "components": 873,
     "hooks": 34,
-    "specs": 730
+    "specs": 731
   },
   "dashboardTabs": [
     "pro_tools",
@@ -913,34 +913,6 @@
       "priority": "P1"
     },
     {
-      "file": "src/app/[locale]/buscar/loading.tsx",
-      "kind": "Layout / estado / módulo de ruta",
-      "group": "Búsqueda y profesionales",
-      "route": null,
-      "exports": [
-        "Loading"
-      ],
-      "methods": [],
-      "controls": [],
-      "testIds": [],
-      "relatedSpecs": [
-        "tests/e2e/search-results.spec.ts",
-        "tests/e2e/search-ranking.spec.ts",
-        "tests/e2e/services.spec.ts",
-        "tests/e2e/native-edge-back.spec.ts",
-        "tests/e2e/search-suggestion-confirmation.spec.ts",
-        "tests/e2e/buscar-servicio-y-lugar.spec.ts",
-        "tests/e2e/mobile-search-focus.spec.ts",
-        "tests/e2e/contact-channel-stability.spec.ts",
-        "tests/e2e/search-progressive-loading.spec.ts"
-      ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
       "file": "src/app/[locale]/buscar/page.tsx",
       "kind": "Página",
       "group": "Búsqueda y profesionales",
@@ -952,7 +924,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 804,
+          "line": 817,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -960,7 +932,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 835,
+          "line": 848,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -968,7 +940,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 877,
+          "line": 890,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -976,7 +948,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 945,
+          "line": 958,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -984,7 +956,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 959,
+          "line": 972,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -992,7 +964,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 975,
+          "line": 988,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -1000,7 +972,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 987,
+          "line": 1000,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -1008,7 +980,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 993,
+          "line": 1006,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -1016,7 +988,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1003,
+          "line": 1016,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1024,7 +996,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1094,
+          "line": 1109,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2615,28 +2587,6 @@
         "tests/e2e/professional-profile.spec.ts",
         "tests/e2e/account-settings-layout.spec.ts",
         "tests/e2e/account-scroll-layout.spec.ts"
-      ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
-      "file": "src/app/[locale]/empleos/(lista)/loading.tsx",
-      "kind": "Layout / estado / módulo de ruta",
-      "group": "Empleos",
-      "route": null,
-      "exports": [
-        "Loading"
-      ],
-      "methods": [],
-      "controls": [],
-      "testIds": [],
-      "relatedSpecs": [
-        "tests/e2e/marketplace-lifecycle.spec.ts",
-        "tests/e2e/marketplace-editors.spec.ts",
-        "tests/e2e/tableros-filtros.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -4891,28 +4841,6 @@
       "priority": "P1"
     },
     {
-      "file": "src/app/[locale]/promociones/(lista)/loading.tsx",
-      "kind": "Layout / estado / módulo de ruta",
-      "group": "Promociones",
-      "route": null,
-      "exports": [
-        "Loading"
-      ],
-      "methods": [],
-      "controls": [],
-      "testIds": [],
-      "relatedSpecs": [
-        "tests/e2e/marketplace-lifecycle.spec.ts",
-        "tests/e2e/marketplace-editors.spec.ts",
-        "tests/e2e/tableros-filtros.spec.ts"
-      ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
       "file": "src/app/[locale]/promociones/(lista)/page.tsx",
       "kind": "Página",
       "group": "Promociones",
@@ -6184,29 +6112,6 @@
         "tests/e2e/public-smoke.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/interaction-surfaces.spec.ts"
-      ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
-      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
-      "coverage": "Alcance detallado pendiente de revisión; no certificado",
-      "priority": "P1"
-    },
-    {
-      "file": "src/app/[locale]/solicitudes/(lista)/loading.tsx",
-      "kind": "Layout / estado / módulo de ruta",
-      "group": "Estados de carga y errores",
-      "route": null,
-      "exports": [
-        "Loading"
-      ],
-      "methods": [],
-      "controls": [],
-      "testIds": [],
-      "relatedSpecs": [
-        "tests/e2e/dashboard-surfaces.spec.ts",
-        "tests/e2e/navigation-loading.spec.ts",
-        "tests/e2e/dashboard-cache-races.spec.ts",
-        "tests/e2e/pantallas-en-todos-los-anchos.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -88963,7 +88868,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 110,
+          "line": 99,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setRetries(0); setFailures(0); }}",
@@ -89620,6 +89525,9 @@
       "route": null,
       "exports": [
         "tituloDelDestino",
+        "useTituloDelDestino",
+        "TituloDelMarco",
+        "FiltrosDelMarco",
         "MarcoDelTelefono"
       ],
       "methods": [],
@@ -89681,7 +89589,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 273,
+          "line": 292,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { attempts.current = 0; setFailed(false); void loadMore(); }}",
@@ -89718,7 +89626,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 829,
+          "line": 809,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89726,7 +89634,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 871,
+          "line": 850,
           "tag": "Link",
           "label": "{limpiar.label}",
           "handler": "",
@@ -89734,7 +89642,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 901,
+          "line": 875,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n              setAreaSearching(true);\n              window.dispatchEvent(new CustomEvent(\"ccr:search-this-area\"));\n            }}",
@@ -89742,7 +89650,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 918,
+          "line": 892,
           "tag": "button",
           "label": "{t(\"centerOnMe\")}",
           "handler": "{() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}",
@@ -89750,7 +89658,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 987,
+          "line": 961,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -89758,7 +89666,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 991,
+          "line": 965,
           "tag": "div",
           "label": "{tBusqueda(\"filters.title\")}",
           "handler": "",
@@ -89766,7 +89674,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 996,
+          "line": 970,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -89774,7 +89682,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 998,
+          "line": 972,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -95197,6 +95105,27 @@
       ]
     },
     {
+      "file": "tests/e2e/busqueda-nombres-primero.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "\"the lists send their rows in the first HTML, not behind a loading frame\""
+        },
+        {
+          "line": 36,
+          "title": "\"a filter keeps the cards, dimmed and inert, until the new ones arrive\""
+        },
+        {
+          "line": 37,
+          "title": "(page.viewportSize()?.width ?? 0) < 1024"
+        },
+        {
+          "line": 40,
+          "title": "!(await page.locator(\"[data-pro-id]\").count())"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/busqueda-nombres-y-servicios-unit.spec.ts",
       "cases": [
         {
@@ -95245,15 +95174,15 @@
       "file": "tests/e2e/busqueda-servicio-cargando.spec.ts",
       "cases": [
         {
-          "line": 11,
+          "line": 12,
           "title": "\"service search loading frame on a phone: the sheet rests mid-screen with its skeleton cards visible\""
         },
         {
-          "line": 12,
+          "line": 13,
           "title": "test.info().project.name !== \"chromium-mobile\""
         },
         {
-          "line": 15,
+          "line": 16,
           "title": "!(await marco.count())"
         }
       ]
@@ -97620,6 +97549,10 @@
         {
           "line": 60,
           "title": "`${section}: a failed page keeps existing results and retry continues once`"
+        },
+        {
+          "line": 65,
+          "title": "\"a filter change keeps the rows until the new ones replace them: never blank, never a skeleton\""
         }
       ]
     },
@@ -105764,11 +105697,11 @@
           "title": "`the card paints at once and only its message button waits when ${scenario}, ending in ${channel ? \"chat\" : \"WhatsApp\"}`"
         },
         {
-          "line": 183,
+          "line": 187,
           "title": "\"an expired result can remount and resume without loading inside its contact button\""
         },
         {
-          "line": 209,
+          "line": 213,
           "title": "`prepared contact paints ready without a second lookup: ${channel}`"
         }
       ]
