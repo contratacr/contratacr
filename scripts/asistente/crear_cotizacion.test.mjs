@@ -1,5 +1,6 @@
 // Run: node --test scripts/asistente/crear_cotizacion.test.mjs
 // Montos en colones, renglones de cotización e IVA (crear_cotizacion).
+import './_json.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';

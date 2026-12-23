@@ -1,5 +1,6 @@
 // Run: node --test scripts/asistente/cotizacion_con_ia.test.mjs
 // Cotización con IA: lo que devuelve el modelo se revisa contra el mensaje; un precio que no se dijo nunca entra.
+import './_json.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';

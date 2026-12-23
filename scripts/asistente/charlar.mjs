@@ -1,6 +1,6 @@
 // Talks to a running site the way the chat screen does, with whole conversations (charlas/*.mjs), and says which ones fail.
 //   NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… \
-//   node scripts/asistente/charlar.mjs --sitio http://localhost:3194 [--ronda ronda-1] [--solo id,id] [--ritmo 6500] [--salida <file>]
+//   node scripts/asistente/charlar.mjs --sitio http://localhost:3194 [--ronda ronda-1] [--solo id,id] [--ritmo 6500] [--salida <file>] [--enlaces]
 // Creates two disposable accounts (client and professional) and always deletes them. Never against production.
 // Each turn sends what use-assistant-chat (ai-concierge.tsx) sends: the thread without the turns of a flow, and the state of the open flow.
 import {createClient} from '@supabase/supabase-js';
@@ -28,6 +28,8 @@ async function cuenta(esPro){
  const e=(await s.auth.signInWithPassword({email,password})).error;if(e)throw e;
  return Object.entries(jar).map(([k,v])=>`${k}=${encodeURIComponent(v)}`).join('; ');
 }
+// Read only by a development server (rate-limit.ts): there the limits per person do not slow the round.
+let turno=0;const suyo=/^http:/.test(SITIO)?()=>({'x-ccr-rate-limit-namespace':`charlar-${process.pid}-${Math.floor(turno++/5)}`}):()=>({});
 const cuentas=[];
 let ultimoLibre=0;
 async function pedir(cookie,cuerpo,enFlujo){
@@ -35,40 +37,53 @@ async function pedir(cookie,cuerpo,enFlujo){
   // Free messages share the limits per minute of a person; an answer inside a flow has a wider one.
   const espera=(enFlujo?1100:RITMO)-(Date.now()-ultimoLibre);if(espera>0)await pausa(espera);
   ultimoLibre=Date.now();
-  const r=await fetch(SITIO+'/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:SITIO,...(cookie?{cookie}:{})},body:JSON.stringify(cuerpo)}).catch(e=>({status:0,json:async()=>({error:String(e.cause?.code??e)})}));
+  const r=await fetch(SITIO+'/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:SITIO,...suyo(),...(cookie?{cookie}:{})},body:JSON.stringify(cuerpo)}).catch(e=>({status:0,json:async()=>({error:String(e.cause?.code??e)})}));
   const ms=Date.now()-ultimoLibre,j=await r.json().catch(()=>({}));
   if(r.status===429&&intento<3){await pausa(31000);continue;}
   return {status:r.status,ms,j};
  }
 }
+// What is wrong in any answer: the other language, «tú» or «vos», or a value that leaked.
+const OTRO_IDIOMA={en:/[¿¡]|\b(todavía|publique|usted|elija|escriba|para|está|cuánto|dígame|quién)\b/i,es:/\b(the|your|please|choose|write|which|you)\b/i},TUTEO=/\b(tú|tienes|puedes|quieres|necesitas|escribe|dime|podés|querés|tenés)\b/i,FUGA=/\bundefined\b|\bNaN\b|\[object|\{\w+\}/;
+const enlaces=new Map();
+/** Only what the assistant says; what the person wrote comes back in summaries and names keep their language. */
+function raro(replies,locale){
+ for(const r of replies){
+  const dice=[r.kind==='confirm'?r.title:r.text,...(r.chips??[]).map(c=>c.label??c),...(r.followUps??[]).map(f=>f.label),r.ctaLabel,...(r.card?.fields??[]).map(f=>f.label),r.card?.confirmLabel].filter(Boolean).join(' \n ').replace(/"[^"]*"/g,'');
+  for(const h of [r.href,...(r.items??[]).slice(0,1).map(i=>i.href)])if(h&&!enlaces.has(h))enlaces.set(h,dice.slice(0,60));
+  if(OTRO_IDIOMA[locale].test(dice))return `LANGUAGE ${OTRO_IDIOMA[locale].exec(dice)[0]}`;
+  if(TUTEO.test(dice))return 'TUTEO';if(FUGA.test(dice))return 'LEAK';
+ }
+ return '';
+}
 const campos=c=>(c.fields??[]).map(f=>`${f.label}=${f.value}`).join(' | ');
 const plano=r=>{
  const e=r.flujo?.estado??r.card?.flujo;
  return [`K:${r.kind}`,e?`F:${e.id} C:${e.campo??'-'} D:${JSON.stringify(e.datos)}${e.fila?` fila:${JSON.stringify(e.fila)}`:''}`:'',`T:${[r.text,r.title,r.card?campos(r.card):''].filter(Boolean).join(' ')}`,
-  r.chips?.length?`X:${r.chips.map(c=>c.label??c).join(' / ')}`:'',[...(r.items??[]).map(i=>[i.title,i.subtitle].filter(Boolean).join(' · ')),...(r.professionals??[]).map(p=>p.name)].map(x=>`I:${x}`).join(' '),r.href?`H:${r.href}`:''].filter(Boolean).join(' ').replace(/\s+/g,' ');
+  r.chips?.length?`X:${r.chips.map(c=>c.label??c).join(' / ')}`:'',[...(r.items??[]).map(i=>[i.title,i.subtitle].filter(Boolean).join(' · ')),...(r.professionals??[]).map(p=>p.name)].map(x=>`I:${x}`).join(' '),r.followUps?.length?`U:${r.followUps.map(f=>`${f.label}→${f.text}`).join(' / ')}`:'',r.href?`H:${r.href} (${r.ctaLabel??''})`:''].filter(Boolean).join(' ').replace(/\s+/g,' ');
 };
-async function charla(id,[quien,locale,turnos,path='/asistente'],cookies){
+async function charla(id,[quien,locale,turnos,path='/asistente',idioma=locale],cookies){
  const lineas=[],fallos=[];let hilo=[],flujo=null,card=null;
  for(const [i,[dice,debe,no]] of turnos.entries()){
-  let texto,x;
+  let texto,x,mal='';
   if(dice==='@confirmar'){
    if(!card){fallos.push(i);lineas.push('> [Confirmar]','  (there is no summary to confirm) X');break;}
    x=await pedir(cookies[quien],{action:'confirm',card:{tool:card.tool,input:card.input},contexto:'publico',locale,platform:'web'},true);
    texto=`OK:${x.j.ok===true} T:${x.j.text??x.j.error??''} H:${x.j.href??''}`;if(x.j.flujo)flujo=x.j.flujo;card=null;
   }else{
    x=await pedir(cookies[quien],{action:'propose',text:dice,...(flujo?{flujo}:{}),locale,platform:'web',context:{surface:'general',contexto:'publico',path},
-    history:hilo.filter(m=>!m.deFlujo).slice(-8).map(m=>({role:m.role,content:m.content,serviceId:m.serviceId??null})).filter(m=>m.content.trim())},!!flujo&&!flujo.hecho);
+    history:hilo.filter(m=>!m.deFlujo).slice(-8).flatMap(m=>m.hilo?[{role:'user',content:m.hilo},m]:[m]).map(m=>({role:m.role,content:m.content,serviceId:m.serviceId??null})).filter(m=>m.content.trim())},!!flujo&&!flujo.hecho);
    hilo.push({role:'user',content:dice,deFlujo:!!flujo&&!flujo.hecho});
-   const replies=x.j.replies??[];texto=replies.length?replies.map(plano).join(' || '):`ERROR ${x.status} ${x.j.error??''}`;
+   const replies=x.j.replies??[];mal=raro(replies,idioma);texto=replies.length?replies.map(plano).join(' || '):`ERROR ${x.status} ${x.j.error??''}`;
    for(const r of replies){
     if(r.kind==='confirm'){card=r.card;if(r.card.flujo)flujo=r.card.flujo;}
     else if(r.flujo){flujo=r.flujo.estado;card=null;}
-    hilo.push({role:'assistant',content:`${r.text??''}${r.professionals?.length?`\nResultados mostrados: ${r.professionals.map((p,n)=>`${n+1}. ${p.name}`).join('; ')}`:''}`,serviceId:r.serviceId,deFlujo:!!r.flujo||!!r.card?.flujo});
+    hilo.push({role:'assistant',content:`${r.text??''}${r.professionals?.length?`\nResultados mostrados: ${r.professionals.map((p,n)=>`${n+1}. ${p.name}`).join('; ')}`:''}`,serviceId:r.serviceId,hilo:r.hilo,deFlujo:!!r.flujo||!!r.card?.flujo});
    }
    if(x.j.finDeFlujo){flujo=null;card=null;}
   }
-  const bien=debe.test(texto)&&!no?.test(texto);if(!bien)fallos.push(i);
-  lineas.push(`> ${dice}`,`  [${x.ms} ms]${bien?'':' X'} ${texto}`);
+  const bien=debe.test(texto)&&!no?.test(texto)&&!mal;if(!bien)fallos.push(i);
+  lineas.push(`> ${dice}`,`  [${x.ms} ms]${bien?'':' X'}${mal?` <${mal}>`:''} ${texto}`);
  }
  return {id,lineas,fallos,turnos:turnos.length};
 }
@@ -89,6 +104,11 @@ try{
   if(salida)writeFileSync(salida,hechas.map(h=>`## ${h.id}${h.fallos.length?' FAILS':''}\n${h.lineas.join('\n')}`).join('\n\n'));
  }
 }finally{await limpiar();}
+// --enlaces: every button leads to a page that opens (screens of the account send to sign in first).
+if(process.argv.includes('--enlaces'))for(const [h,dice] of enlaces){
+ if(!h.startsWith('/')){console.log('external',h);continue;}
+ const r=await fetch(SITIO+h,{redirect:'follow'}).catch(()=>({status:0}));if(r.status!==200)console.log(`link ${r.status} ${h} (${dice})`);
+}
 const bien=hechas.filter(h=>!h.fallos.length).length,turnos=hechas.reduce((n,h)=>n+h.turnos,0),malos=hechas.reduce((n,h)=>n+h.fallos.length,0);
 console.log(`conversations: ${bien}/${hechas.length} (${Math.round(bien/hechas.length*100)} %) · turns: ${turnos-malos}/${turnos}`);
 for(const h of hechas)if(h.fallos.length)console.log(`- ${h.id}: ${h.fallos.map(i=>i+1).join(', ')}`);

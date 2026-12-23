@@ -244,8 +244,8 @@ export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Dat
  await tomarHechos(campos,datos,texto,ctx,null);
  const conDatos=await camposDe(f,datos,ctx);
  await tomarHechos(conDatos,datos,texto,ctx,null);
- // The model only for a message that tells something: a bare «quiero publicar un empleo» has nothing else to read.
- if(texto.trim().split(/\s+/).length>8){
+ // The model takes 3 to 9 seconds: only for a long message of which the rules read nothing. What it could add is one question more.
+ if(texto.trim().split(/\s+/).length>8&&campos.every(c=>c.conSesion||datos[c.clave]===undefined||o.datos?.[c.clave]!==undefined)){
   await tomarDelModelo(conDatos,datos,texto,ctx,o.extraer,f);
   // Some facts only apply once another is known («la hora», after the salary).
   await tomarHechos(await camposDe(f,datos,ctx),datos,texto,ctx,null);
@@ -373,7 +373,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  // Several answers in one message: «Escazú, para hoy, 50 mil».
  if(v===null||c.conOtros||c.tipo!=='texto'||texto.length>80){if(v===null||c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
  if(v===null){
-  await tomarDelModelo([c],con,texto,ctx,texto.length>12?o.extraer:undefined,null);
+  await tomarDelModelo([c],con,texto,ctx,t.split(' ').length>4?o.extraer:undefined,null);
   if(con[c.clave]!==undefined)return avanzar({datos:con});
   const largo=t.split(' ').length>5;
   if(duda||largo&&PIDE_BUSCAR.test(t)&&Object.keys(con).length===Object.keys(datos).length)return {via:'duda',pregunta:await pregunta(f,c,e,datos,ctx)};

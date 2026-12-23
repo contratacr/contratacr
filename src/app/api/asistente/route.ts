@@ -94,6 +94,7 @@ function mismoOrigen(req:Request){
 
 /** The model for a flow: a real call counts in the daily limit; null = no model or limit reached. */
 const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
+ console.log('[asistente] model',JSON.stringify({path:'flujo'}));
  const binding=await workersAi();
  // Over the limit per minute the flow goes on without the model, question by question.
  if(!binding||await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)||await topeDiarioAlcanzado())return null;
@@ -259,6 +260,7 @@ export async function POST(req:Request){
    }
   }
 
+  console.log('[asistente] model',JSON.stringify({path:'mensaje',group}));
   const binding=await workersAi();
   if(!binding||await topeDiarioAlcanzado()){
    if(busquedaLibre)return buscarLibre();

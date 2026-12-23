@@ -6,6 +6,7 @@ import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
+import {priceGuideHref} from '@/lib/price-guides/guide-link';
 import {lugarDe,lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
 import type {AssistantUser} from '@/lib/asistente/types';
 
@@ -64,6 +65,8 @@ const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
+/** Asking the price of a service, not looking for who does it. */
+const PRECIO_DE=/\b(cuanto (me )?(cobran?|cuesta|cuestan|sale|vale|puede costar|costaria|cobraria)|(que )?precios? (de|tiene|del|por|para)|en cuanto (sale|anda)|how much (is|are|does|do|would|should)|what does .{2,40} cost|(cost|price|prices) (of|for|to))\b/;
 const PAIS=/\b(todo (el )?(pais|costa rica)|cualquier (lugar|zona)|all (of )?costa rica|whole country|anywhere)\b/;
 /** The request opens with everything already told: service, zone, description and date. */
 const solicitudDe=(h:Hilo,text:string,lugar:Lugar|null)=>{
@@ -118,6 +121,11 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
 
  const plan=planBusqueda(text,idioma);
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
+ // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
+ if(plan.tool==='buscar_opciones'){
+  const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
+  if(servicio&&priceGuideHref(servicio))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
+ }
  const charla=plan.objetivo||plan.tool!=='buscar_opciones'?null:temaDeCharla(text);
  if(charla)return {idioma,via:'fija',tema:charla};
  if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
