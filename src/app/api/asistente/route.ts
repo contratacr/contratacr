@@ -80,9 +80,11 @@ const TABLERO_POR_MINUTO=30;
 /** Searches read profiles and the copy of the directory: their own limit. Wide: a phone
  *  network or a home shares one address, and with 10 a minute a person was stopped at the second message (2026-12-23). */
 const BUSQUEDA_POR_MINUTO=60,BUSQUEDA_POR_DIA=3000;
+/** Several limits read at the same time: the answer waits for one trip to the database, not for each. */
+const primero=async(...limites:(Promise<Response|null>|null)[])=>(await Promise.all(limites)).find(Boolean)??null;
 async function limiteDeTableros(req:Request,tools:string[]){
  if(tools.includes('buscar_opciones')){
-  const limited=await enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000)??await enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000);
+  const limited=await primero(enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000),enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000));
   if(limited)return limited;
  }
  return tools.some(name=>TABLEROS.has(name))?enforceRateLimit(req,'asistente-tablero',TABLERO_POR_MINUTO,60000):null;
@@ -176,8 +178,8 @@ export async function POST(req:Request){
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
-  const limited=await (enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000))
-   ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
+  const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
+   user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
   let otra:ToolResult|null=null;
