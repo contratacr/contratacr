@@ -32,6 +32,9 @@ Carga de las búsquedas: primero los nombres (2026-12-22):
 - [ ] Bajar hasta que carguen más, abrir un perfil y volver: los profesionales ya cargados siguen ahí y la lista vuelve a la misma tarjeta (antes quedaban solo los primeros 20).
 - [ ] Con sesión: al resolverse si el botón es «Mensaje» o WhatsApp, la foto de la tarjeta no parpadea; en Empleos y Promociones de computadora la ficha de la derecha se ve de una vez y solo el botón espera.
 - [ ] Con «reducir movimiento»: sin brillo en las filas grises ni transición al apagarse la lista.
+- [ ] Entrar a Empleos, Promociones o Solicitudes con el servidor lento: el marco tiene las mismas columnas que la página (1024-1279 filtros y lista; desde 1280 también el detalle) y nada se corre al llegar.
+- [ ] La columna «Filtros» de las búsquedas sale con las tarjetas, no después.
+- [ ] El recuadro de una tarjeta que carga en computadora lleva los botones como la tarjeta real: lado a lado hasta 1279 px y uno debajo del otro desde 1280 px.
 
 Postularse a un empleo (2026-12-22):
 - [ ] App en iPhone: el encabezado «← Postularme» y «← Empleo» mide 64 px debajo de la hora; el título no toca la línea. Igual en toda pantalla con flecha y título al centro.
