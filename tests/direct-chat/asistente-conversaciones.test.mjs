@@ -74,9 +74,9 @@ test('several things in one answer, one more and one less',async()=>{
 });
 test('asked twice without an answer, the question is not asked again',async()=>{
  const c=await chat(),vistas={};let r=await c.di('publicar una solicitud');
- for(let i=0;i<12&&!/pausa/.test(r.text);i++){const q=r.text.split('\n').at(-1);vistas[q]=(vistas[q]??0)+1;r=await c.di('asdf qwer');}
- assert.match(r.text,/pausa/);assert.ok(Object.values(vistas).every(n=>n<=2),JSON.stringify(vistas));
- r=await c.di('sigamos');assert.match(r.text,/¿/);assert.doesNotMatch(r.text,/pausa/);
+ for(let i=0;i<12&&!/[Ss]olo falta/.test(r.text);i++){const q=r.text.split('\n').at(-1);vistas[q]=(vistas[q]??0)+1;r=await c.di('asdf qwer');}
+ assert.match(r.text,/[Ss]olo falta/);assert.ok(Object.values(vistas).every(n=>n<=2),JSON.stringify(vistas));
+ r=await c.di('sigamos');assert.match(r.text,/¿/);assert.doesNotMatch(r.text,/[Ss]olo falta/);
 });
 test('a quote: added, removed, with and without VAT',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion');
@@ -100,4 +100,32 @@ test('a résumé puts each fact in its place',async()=>{
 test('a letter without company and without ad says neither',async()=>{
  const c=await chat();await c.di('ocupo una carta para un trabajo de recepcionista en un hotel');await c.di('soy Karla Mora');await c.di('trabaje 2 años en un hotel y hablo ingles');
  const r=await c.di('no se');assert.equal(r.datos.empresa,undefined);assert.equal(r.datos.nombre,'Karla Mora');assert.doesNotMatch(r.datos.carta??'',/oferta|No se/);
+});
+test('one message with the service and what is wrong; one thing taken out leaves the other',async()=>{
+ const c=await chat();await c.di('publicar una solicitud');
+ let r=await c.di('para arreglar el techo q tiene goteras y cambiar unas canoas');assert.equal(r.datos.servicio,'techos');assert.equal(r.datos.g_issue,'leak,gutters');
+ r=await c.di('mejor quite las canoas');assert.equal(r.datos.g_issue,'leak');assert.doesNotMatch(r.datos.detalle??'',/canoas/);
+ assert.ok((await c.di('no gracias ya no la ocupo')).fin);
+});
+test('a quote for «un cliente» has no line with that name, and what is said at another question is kept',async()=>{
+ const c=await chat();assert.equal((await c.di('ocupo hacer una proforma pa un cliente')).datos.lineas,undefined);
+ let r=await c.di('cambiar 6 tomas a 12 mil cada uno y revisar el panel');assert.equal(r.datos.lineas.length,2);
+ r=await c.di('es para Ana Rojas');assert.match(r.datos.cliente,/Ana Rojas/);
+ r=await c.di('con iva incluido');assert.equal(r.datos.iva,'incluido');
+ r=await c.di('25 mil');assert.equal(r.kind==='confirm'||r.campo==='extras',true);
+});
+test('languages and skills do not become studies',async()=>{
+ const c=await chat();for(const t of ['hacer mi cv','ayudante de construccion','omitir','sexto grado'])await c.di(t);
+ let r=await c.di('manejo mezcladora y se leer planos');assert.equal(r.datos.habilidades.length,2);
+ r=await c.di('español');assert.deepEqual(r.datos.idiomas,['Español']);assert.equal(r.datos.estudios.length,1);
+});
+test('what to do with the list: nobody answers, how to ask for a price, a place that is not in it',async()=>{
+ const c=await chat(),a=await c.di('ocupo un electricista en barva');
+ assert.match((await c.di('y si no me contesta?')).text,/otra persona de la lista/);
+ assert.match((await c.di('como les pido precio')).text,/P|p/);
+ if(a.titulos.length<5)assert.match((await c.di('el quinto que tal')).text,/solo hay/);
+});
+test('a small business said with a diminutive is still the owner',async()=>{
+ for(const t of ['tengo un hotelito en monteverde como hago para que aparezca','tenemos una sodita y queremos salir en la app','tengo una carniceria, como la registro'])assert.match((await (await chat()).di(t)).href??'',/registro\/profesional/,t);
+ assert.doesNotMatch((await (await chat()).di('tengo una averia en la tuberia y quiero que salga el agua')).href??'',/registro\/profesional/);
 });

@@ -16,6 +16,10 @@ export type Accion=
  |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string}
  /** «Más cerca»: closer to where. */
  |{a:'cerca'}
+ /** «El tercero» of a list of two. */
+ |{a:'fuera'}
+ /** «¿Y si no me contesta?», «¿cómo les pido precio?»: what to do with the list. */
+ |{a:'no_contesta'}|{a:'como_pido'}
  /** Something more about the same need («40 personas», «es un yaris 2012»). */
  |{a:'dato'}
  /** A match that is not certain and no model to read it: one question. */
@@ -29,11 +33,14 @@ export type Accion=
 export type FlujoAbierto={titulo:string;/** Name of the field being asked and its question; null = the summary is on screen. */campo:string|null;pregunta:string;/** The closed answers of that question. */opciones:string[];llenos:{nombre:string;valor:string}[];/** The rest of what the form can keep, still empty. */otros:string[]};
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const NOMBRE_DE_NEGOCIO='(?:negocio|empresa|local|emprendimiento|business|company|shop|store|restaurant|soda|barberia|barbershop|salon|taller|tienda|restaurante|cafeteria|panaderia|pulperia|ferreteria|farmacia|veterinaria|gimnasio|hotel|cabinas?|spa|clinica|consultorio|pizzeria|bar|floristeria|libreria)';
+const NOMBRE_DE_NEGOCIO='(?:negocio|empresa|local|emprendimiento|business|company|shop|store|restaurant|soda|barberia|barbershop|salon|taller|tienda|restaurante|cafeteria|farmacia|veterinaria|gimnasio|hotel|hostal|lavacar|academia|escuela|food truck|bakery|cafe|[a-z]{3,}eria|cabinas?|spa|clinica|consultorio|pizzeria|bar|floristeria|libreria)';
 const SALIR='(?:salg\\w*|salir|aparezc\\w*|aparec\\w*|registr\\w*|inscrib\\w*|anunci\\w*|promocion\\w*|reclam\\w*|publicit\\w*|se vea|vean|agreg\\w*|met(?:er|a|erl[oa])|pon(?:er|erl[oa]|ga|gan)|listed|list|appear|show up|register|claim|advertise|add)';
 const MIO=new RegExp(`\\b(?:tengo|tenemos|abri|abrimos|somos|soy (?:el |la )?duen[oa] de|mi|nuestr[oa]|i (?:have|own|run|opened)|we (?:have|own|run)|my|our)\\b(?: \\w+){0,3} ${NOMBRE_DE_NEGOCIO}\\b`),QUE_SALGA=new RegExp(`\\b${SALIR}\\b`);
+const TIPO=new RegExp(`^${NOMBRE_DE_NEGOCIO}$`);
+/** «Hotelito», «sodita», «negocito»: the same business. */
+const sinDiminutivos=(t:string)=>t.split(' ').map(w=>{const x=/^([a-z]{2,}?)(c|ec)?it([oa])s?$/.exec(w);return x?[x[1]!,x[1]!+(x[2]??''),`${x[1]}${x[3]}`,`${x[1]}${x[2]??''}i${x[3]}`,`${x[1]}${x[2]??''}${x[3]}`].find(y=>TIPO.test(y))??w:w;}).join(' ');
 /** «Tengo una soda y quiero que salga en la página»: an owner, not a customer. */
-export function esNegocioPropio(text:string):boolean{const t=fold(text);return esOferente(t)||MIO.test(t)&&QUE_SALGA.test(t)&&!/\b(?:empleo|vacante|puesto|promocion|oferta|descuento|cotizacion|job|vacancy|promotion|quote|cuenta|perfil|horario|foto|fotos)\b/.test(t);}
+export function esNegocioPropio(text:string):boolean{const t=sinDiminutivos(fold(text)).replace(/\b(?:averia|bateria|materia|tuberia|caneria|loteria)s?\b/g,'cosa');return esOferente(t)||MIO.test(t)&&QUE_SALGA.test(t)&&!/\b(?:empleo|vacante|puesto|promocion|oferta|descuento|cotizacion|job|vacancy|promotion|quote|cuenta|perfil|horario|foto|fotos)\b/.test(t);}
 
 /** «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: who it is for and what the person charges. */
 export const esCotizacionPropia=(text:string):boolean=>/(?:^|\s)(?:para|pa|a nombre de|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mrs?\.?)\s+\p{L}{3}|\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)/iu.test(text)&&/\ba\s+(?:₡\s*)?\d[\d.,]*(?:\s*mil)?\b|\d\s*mil\s+(?:cada|c\/u)/i.test(text)&&!/\bpresupuesto\b/i.test(text);
@@ -78,14 +85,15 @@ const COSA='(?: (?:opciones|lugares|personas|perfiles|resultados|options|places|
  `(?:(?:no )?(?:hay|habra|tiene[ns]?|muestre(?:me)?|deme|digame|quiero|quisiera|ver|puede|mostrarme|busque(?:me)?|show me|give me|are there|do you have|is there|any|i want|see|got) )*(?:(?:algun[oa]?s?|any|some|a|un|una) )?(?:otr[oa]s?|mas|more|others?|another(?: one)?|different)${COSA}(?: (?:mas|more|distint[oa]s?|diferentes?|que no sean esos))?`,
  `(?:es que )?ningun[oa](?: de (?:esos|esas|ellos|ellas|los|las)(?: \\w+)?)? (?:me )?(?:sirve|gusta|convence|conviene|contesta|responde|funciona)(?: hay (?:mas|otr[oa]s?))?`,
  `(?:esos|esas|estos|estas)?(?: ?no)? ?(?:me )?(?:sirven|gustan|convencen|gustaron|sirvieron)(?: (?:hay|tiene) (?:mas|otr[oa]s?))?`,
- `(?:i )?(?:dont|do not|didnt) like (?:any of )?(?:them|those|these)`,`none of (?:them|those|these)(?: \\w+){0,4}`,`(?:ive |i )?(?:already )?(?:saw|seen|called|tried) (?:them|those|these)(?: all)?(?: (?:any|are there|more|others?|got))*`,`(?:what|anything|anyone) else`,`alguien mas`);
+ `(?:i )?(?:dont|do not|didnt) like (?:any of )?(?:them|those|these)`,`none of (?:them|those|these)(?: \\w+){0,4}`,`(?:ive |i )?(?:already )?(?:saw|seen|called|tried) (?:them|those|these)(?: all)?(?: (?:any|are there|more|others?|got))*`,`(?:entonces |ya )?no (?:hay|habra|tiene[ns]?)(?: (?:nada|nadie|ningun[oa]))?(?: mas)?`,`(?:is )?(?:there )?(?:nothing|nobody|no one)(?: else)?`,`(?:what|anything|anyone) else`,`alguien mas`);
 const BARATO=entera(`(?:(?:algo|alguien|uno|una|hay|tiene|que|sea|sean|quiero|busco|ocupo|deme|alguno|something|anything|someone|any|one|is there|got|do you have|un poco) )*(?:mas |muy |tan |less |more )*(?:barat[oa]s?|economic[oa]s?|cheap(?:er|est)?|affordable|expensive|car[oa]s?|comod[oa]s?|accesibles?)(?: (?:ones?|options?|opciones|que esos|que eso|por|than that|es|cual|the|which|is|one))*`,`(?:cual|quien|which)(?: \\w+){0,3} (?:mas )?(?:barat[oa]|economic[oa]|cheapest)`);
-const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
+const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|better (?:reviews?|rated|ratings?)|mas recomendad[oa]s?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
 const ABIERTO=entera(`(?:(?:hay|esta|estan|it|they|he|she|que|algun[oa]?|cual|cuales|quien|este|esten|is|are|any|which|ones?|that) )*(?:abiert[oa]s?|open)(?: (?:ahora|ahorita|hoy|now|right|today|mismo|a esta hora|of them))*`);
 const CONTACTO=/\b(?:telefono|whatsapp|numero|contact\w*|llam\w*|escrib\w*|phone|number|call|text (?:him|her|them)|reach|agendar|agende|reserv\w*|cita|book|appointment|schedule)\b/;
 const REFIERE=/\b(?:ese|esa|este|esta|el|ella|lo|la|le|su|esos|that|this|him|her|them|it|its|their|they|he|she)\b/;
 const CERCANO=/^(?:(?:algo|alguien|uno|una|alguno|hay|tiene|que|quede|este|sea|y|pero|un poco|something|anything|someone|one|any|is there) )*(?:mas )?(?:cerca|cercan[oa]s?|closer|nearer|nearby|near me|close by)(?: (?:de|a|to|por) (?:mi|aqui|me|here|casa|mi casa|my house))?$/;
 const SOLO_LUGAR=/^(?:(?:algo|alguien|uno|una|hay|que|sea|quede|este|y|pero|mejor|mas|cerca|cercano|cercana|por|en|de|a|al|la|zona|un poco|something|anything|someone|closer|nearer|near|close|to|in|around|and|but|maybe|better|what|how|about) ?)*$/;
+const NO_CONTESTA=/^(?:(?:y|pero|and|but|que) )*(?:si |que pasa si |what if |if )?(?:no (?:me )?(?:contesta\w*|responde\w*|atiende\w*)|(?:he|she|they|nobody) (?:dont|doesnt|didnt|do not|does not)? ?(?:answers?|reply|replies|respond)|nadie (?:me )?(?:contesta|responde))/,COMO_PIDO=/\b(?:como|how)\b.*\b(?:pido|pedir\w*|solicito|ask|request|get)\b.*\b(?:precio|cotizacion|presupuesto|price|quote|estimate)\b/;
 const PRESUPUESTO=/\b(?:presupuesto|budget)\b/;
 /** Asked about one of the list, in few words. */
 const SOBRE_UNO=/\b(?:que tal|como es|es buen[oa]|informacion|mas de|mas sobre|detalles?|hablame|cuenteme|digame|me interesa|quiero|prefiero|me gusta|vamos con|how about|what about|tell me|more about|is (?:it|he|she) good|i like|ill take|details?)\b/;
@@ -113,6 +121,9 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const otra=!nombrado&&!!lugarEnFrase(text);
  if(palabras<=9&&!otra&&!orden&&MEJOR.test(t))return {a:'mejor'};
  if(enFicha&&!nombrado||otra||palabras>12)return null;
+ if(palabras<=9&&!enFicha&&NO_CONTESTA.test(t))return {a:'no_contesta'};
+ if(palabras<=10&&!nombrado&&!m.foco&&COMO_PIDO.test(t))return {a:'como_pido'};
+ if(orden&&!n&&palabras<=7&&(ORDEN.find(([r])=>r.test(t))?.[1]??0)>m.items.length)return {a:'fuera'};
  const tema=temaDeFicha(text)??(CONTACTO.test(t)&&(nombrado||REFIERE.test(t)||palabras<=5||palabras<=9&&/\b(?:reserv\w*|agend\w*|book|appointment)\b/.test(t))?'telefono':null);
  if(tema==='precio'&&!nombrado&&!m.foco)return null;
  if(tema&&(n>0||REFIERE.test(t)||palabras<=5||tema==='telefono'&&palabras<=9)&&(nombrado||!otraNecesidad(text,m)))return {a:'detalle',n,tema};

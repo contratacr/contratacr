@@ -11,19 +11,26 @@ import type {ToolContext} from '@/lib/asistente/types';
 export const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9@.+]+/g,' ').replace(/(^|\s)[.]+|[.]+(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
 
 const COMUNES=new Set('para otro otra este esta estos estas hasta desde solo sobre algo with this that from into only just other some more menos mas than tengo have necesito need quiero want electrico electrica electric techo techos roof profesional professional'.split(' '));
+/** One form for «goteras» and «gotera», and for «labadora» and «lavadora»: as it sounds. */
+const singular=(w:string)=>(w.length>4?w.replace(/e?s?$/,''):w).replace(/v/g,'b').replace(/z|c(?=[eiy])/g,'s').replace(/(^|[^cs])h/g,'$1').replace(/ll/g,'y'),ACCION=/^(?:cambi|repar|arregl|instal|pon|acer|limpi|constru|rebis|mantenimient|replac|repair|install|chang|clean|build|check|nueb|new)/;
 export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false):string|null{
  const t=fold(texto);if(!t)return null;
  const nombres=(o:Opcion)=>[o.es,o.en,...(o.alias??[])].map(fold);
  const igual=opciones.find(o=>o.id===texto||nombres(o).includes(t));if(igual)return igual.id;
+ // «Son 3 cuartos y la sala» is «Varios cuartos».
+ const cuantos=/\b(?:[2-9]|[1-9]\d|dos|tres|cuatro|cinco|seis|two|three|four|five|six) ([a-z]{4,}s)\b/.exec(t)?.[1],algunos=cuantos?opciones.filter(o=>nombres(o).some(n=>new RegExp(`^(?:varios|varias|several) ${cuantos}\\b`).test(n))):[];
+ if(algunos.length===1)return algunos[0]!.id;
  // Inside a longer answer: the longest name said, and only if one option is named.
  const dichos=opciones.filter(o=>!suelto||!/^(other|any|unknown|several)$/.test(o.id)).flatMap(o=>nombres(o).filter(n=>n.length>=(suelto?3:2)&&!(suelto&&/^\d+$/.test(n))&&` ${t} `.includes(` ${n} `)).map(n=>({o,n})));
  const max=Math.max(0,...dichos.map(d=>d.n.length)),mejores=new Set(dichos.filter(d=>d.n.length===max).map(d=>d.o.id));
  if(mejores.size===1)return [...mejores][0]!;
  if(mejores.size)return null;
  // «arreglar una fuga» is «Una fuga o goteo»: a word that only one option has.
- const palabras=(o:Opcion)=>new Set(nombres(o).flatMap(n=>n.split(' ')).filter(w=>w.length>=4&&!COMUNES.has(w)));
- const juegos=opciones.map(o=>({id:o.id,w:palabras(o)})),en=new Set(t.split(' '));
- const tocadas=juegos.filter(j=>!/^(other|any|unknown|several)$/.test(j.id)&&[...j.w].some(w=>en.has(w)&&juegos.every(k=>k===j||!k.w.has(w))));
+ const palabras=(o:Opcion)=>new Set(nombres(o).flatMap(n=>n.split(' ')).filter(w=>w.length>=4&&!COMUNES.has(w)).map(singular));
+ const juegos=opciones.map(o=>({id:o.id,w:palabras(o)})),en=new Set(t.split(' ').map(singular));
+ const toca=(vale:(w:string)=>boolean)=>juegos.filter(j=>!/^(other|any|unknown|several)$/.test(j.id)&&[...j.w].some(w=>vale(w)&&en.has(w)&&juegos.every(k=>k===j||!k.w.has(w))));
+ // The thing says more than the verb: «cambiar unas canoas» is the gutters, not «Cambiar el techo».
+ const cosas=toca(w=>!ACCION.test(w)),tocadas=cosas.length?cosas:toca(()=>true);
  return tocadas.length===1?tocadas[0]!.id:null;
 }
 /** «Una fuga y cambiar la ducha»: every option said, as ids joined by commas. One that does not combine («No sé») goes alone. */

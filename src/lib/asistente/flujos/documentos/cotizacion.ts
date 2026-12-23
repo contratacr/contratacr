@@ -97,7 +97,7 @@ const lineas: Campo = {
   extraer: async (t, ctx) => {
     if (!PEDIDO.test(t)) return null;
     const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, ""), trabajo = soloTrabajo(pedido, cliente);
-    if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
+    if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |pa |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
   },
@@ -132,6 +132,8 @@ const extras: Campo = {
   clave: "extras", tipo: "texto", obligatorio: false, delModelo: false, max: 1600, etiqueta: dicho("Nota", "Note"),
   pregunta: (d) => { const c = extrasEn(d); return dicho(`¿Agrego algo más? Puede ser ${c.telefono ? "" : "el WhatsApp del cliente, "}una nota (garantía, plazo, forma de pago) o por cuántos días vale. Si no me dice, vale 15 días.`, `Anything else to add? It can be ${c.telefono ? "" : "the client's WhatsApp, "}a note (warranty, timing, payment) or how many days it is valid. If you don't say, it is valid for 15 days.`); },
   leer: (t, _ctx, d) => JSON.stringify(extrasDe(t, extrasEn(d))),
+  // «25 mil», with a line still without its price: that is the price.
+  desvio: (t, _ctx, d) => { const l = filas(d).find((x) => x.precio === null && !txt(d[claveDePrecio(x)])), p = l && /^\D{0,4}\d[\d.,]*\s*(?:mil|thousand|colones|k)?(?:\s+colones)?\W*$/i.test(t.trim()) ? precioDicho(t, l) : ""; return l && PRECIO_VALIDO.test(p) ? { datos: { [claveDePrecio(l)]: p } } : null; },
   extraer: (t) => { const telefono = telefonoEn(t), correo = correoEn(t), { nota: notas, resto } = notaDicha(t), dias = Number(DIAS_RE.exec(resto)?.[1] ?? 0); return PEDIDO.test(t) && (telefono || correo || dias || notas) ? JSON.stringify({ ...SIN_EXTRAS, telefono, correo, notas, ...(dias ? { dias } : {}) }) : null; },
   mostrar: (_v, _ctx, d) => extrasEn(d).notas,
 };
@@ -144,7 +146,7 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   // «Ponga el cielo raso en 55 mil» changes the price of a line that is there; it does not add another.
   const cambiaPrecio = /^(?:y )?(?:pong|dej)\w*\s/.test(t) && montos.length === 1 && / (?:en|a|at) \S*\d/.test(t) && lineaNombrada(texto, hay) >= 0;
   if (!cambiaPrecio && /^(y )?(agreg|sum|anad|inclu|pong|add|also|include)\w*\s/.test(t) && !nota && !contacto && !ivaDicho(texto) && !DIAS_RE.test(texto)) {
-    const mas = await leerLineas(texto.replace(/^\s*(?:y\s+)?\S+\s+(?:tambi[eé]n\s+|also\s+)?(?:(?:una?|otra|another|a)\s+(?:l[ií]nea|line)\s*(?:de|of|for|:)?\s*)?/i, ""), quien.nombre, ctx);
+    const mas = await leerLineas(texto.replace(/^\s*(?:y\s+)?\S+\s+(?:tambi[eé]n\s+|also\s+)?(?:(?:una?|otra|another|a)\s+(?:l[ií]nea|line)\s*(?:de|of|for|:)?\s*|(?:trabajo|work)\s*:\s*)?/i, ""), quien.nombre, ctx);
     return mas.length && hay.length + mas.length <= QUOTE_MAX_ITEMS ? conLineas(d, [...hay, ...mas]) : null;
   }
   // «Y una puerta en 25 mil»: one more line, not a new price for the one there is.

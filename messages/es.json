@@ -4466,6 +4466,15 @@
     "cercaDeQue": "¿Cerca de dónde? Dígame el cantón, el distrito o el barrio y se los muestro.",
     "mismoLugar": "{lugar} es la zona de la lista que ya le mostré, así que esas son las opciones más cercanas que tengo. En la página de cada una está la dirección.",
     "nadaNuevo": "Por ahora no hay nada más publicado de eso. Pruebe con otra zona u otra palabra, o vuelva en unos días: se publica con frecuencia.",
+    "soloUno": "En la lista solo hay una opción. ¿Quiere saber de esta?",
+    "soloHay": "En la lista solo hay {n} opciones. ¿De cuál quiere saber?",
+    "noContesta": "Escríbale también a otra persona de la lista, así no se queda esperando. Si publica una solicitud gratis, le escriben a usted quienes estén disponibles.",
+    "noContestaLugar": "Pruebe con otro lugar de la lista, o revise en su página si está abierto en este momento.",
+    "comoPido": "Abra el perfil de cada uno y pídale la cotización ahí. Si prefiere escribir una sola vez, publique una solicitud gratis: le mandan el precio y usted compara.",
+    "comoPidoLugar": "Abra la página del lugar: ahí están sus datos de contacto para preguntarle el precio.",
+    "datoEmpleo": "No puedo filtrar los empleos por eso; revise el horario y los requisitos en cada oferta. Si quiere, le preparo el currículum para aplicar.",
+    "hacerCv": "Hacer mi currículum",
+    "yaEsEso": "La lista que le mostré es de {que}. ¿Le muestro más opciones o le cuento de alguna?",
     "noAgendo": "Yo no puedo hacer la reserva, pero usted la puede pedir directamente.",
     "anotado": "Entendido. No puedo filtrar la lista por eso, pero si publica una solicitud incluyo lo que me contó y le escriben con precio quienes puedan ayudarle. Es gratis.",
     "anotadoTambien": "Entendido, eso también puede ir en la solicitud. ¿La preparamos?",
@@ -4473,8 +4482,7 @@
     "anotadoLugar": "Eso confírmelo directamente con el lugar. ¿De cuál quiere el teléfono?",
     "queHago": "No le entendí bien. ¿Le muestro más opciones de {que}, o publicamos una solicitud para que le escriban?",
     "queHagoLugar": "No le entendí bien. ¿Le muestro más opciones de {que}, o busca otra cosa?",
-    "queBuscaOtra": "Empecemos por algo sencillo. ¿Cuál de estas se parece más a lo que necesita?",
-    "enPausa": "Lo que empezamos sigue guardado en este chat. Escriba \"sigamos\" para continuar o \"cancelar\" para dejarlo."
+    "queBuscaOtra": "Empecemos por algo sencillo. ¿Cuál de estas se parece más a lo que necesita?"
   },
   "chatVoz": {
     "dictate": "Dictar mensaje",

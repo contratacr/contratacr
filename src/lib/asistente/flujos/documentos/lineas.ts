@@ -52,7 +52,7 @@ function sinMontos(texto: string): LineaC[] {
 }
 /** Las líneas de un texto, sin modelo. `claro` = se entendió todo. */
 export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; claro: boolean } {
-  const base = soloTrabajo(texto, cliente);
+  const base = soloTrabajo(texto, cliente).replace(/^(?:para|pa|a|for)\s+(?:una?|el|la|an?|mi|my|the)\s+(?:client[ea]|client|customer)\s*[:,.]?\s*/i, "");
   if (!base) return { lineas: [], claro: true };
   const montos = montosEn(base);
   if (!montos.length) { const l = sinMontos(base); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
@@ -115,7 +115,7 @@ export function lineaNombrada(texto: string, lineas: LineaC[]): number {
 }
 /** «4 tomas a 18 mil cada una» → 4. */
 export const cantidadDicha = (texto: string): number | null => {
-  const n = CADA_RE.test(texto) ? /(?:^|\s)(\d{1,3})\s+(?!mil\b)\p{L}{3}/u.exec(texto)?.[1] : /\b(?:son|cantidad(?: es| a)?|there are|quantity(?: is| to)?|make it)\s+(\d{1,4})\b(?!\s*(?:mil|d[ií]as|days))/i.exec(texto)?.[1];
+  const n = CADA_RE.test(texto) ? /(?:^|\s)(\d{1,3})\s+(?!mil\b)\p{L}{3}/u.exec(texto)?.[1] : /\b(?:son|eran|ser[ií]an|cantidad(?: es| a)?|there are|there were|quantity(?: is| to)?|make it)\s+(\d{1,4})\b(?!\s*(?:mil|d[ií]as|days))/i.exec(texto)?.[1];
   return n && Number(n) > 0 ? Number(n) : null;
 };
 

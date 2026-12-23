@@ -76,6 +76,10 @@ export function datosPropios(t0: string, d: Datos, clave: string): Datos | null 
     const suyos = trabajosDichos(t0).filter((x) => x.puesto);
     if (suyos.length) return { ...d, trabajos: [...((Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[]), ...suyos.map(aFila)].slice(0, 12) };
   }
+  // «Español», «manejo mezcladora y sé leer planos» where something else was asked.
+  const partes = listaDicha(t0, 6);
+  if (clave !== "idiomas" && clave !== "habilidades" && t.split(" ").length <= 9 && partes.length && partes.every((x) => IDIOMA.test(plano(x).replace(/^(?:hablo|i speak) /, "")))) return { ...d, idiomas: [...new Set([...lista(d.idiomas), ...partes.map((x) => mayuscula(x.replace(/^\s*(?:hablo|i speak)\s+/i, "")))])].slice(0, 6) };
+  if (clave !== "habilidades" && !clave.endsWith(".") && t.split(" ").length <= 14 && /^(?:y |tambien )*(?:manejo|se (?!me|que)[a-z]+(?:ar|er|ir)|domino|i know how|i can) ?/.test(t)) return { ...d, habilidades: [...new Set([...lista(d.habilidades), ...listaDicha(t0.replace(/\s+(?:y|and)\s+/gi, ", ")).map((x) => mayuscula(sinPunto(x.replace(/^\s*(?:s[eé]|i know how to|i can)\s+/i, ""))))])].slice(0, 10) };
   if (clave !== "habilidades") {
     const m = t.split(" ").length <= 7 ? LICENCIA.exec(t0) : null;
     if (m && /^(?:y |tambien )*(?:tengo|saque|licencia|i have|driver)/.test(t)) return { ...d, habilidades: [...new Set([...lista(d.habilidades), mayuscula(sinPunto(t0.replace(/^\s*(?:y\s+)?(?:tambi[eé]n\s+)?(?:tengo|saqu[eé]|i have)\s+(?:(?:la|una|a)\s+)?/i, "")))])].slice(0, 10) };

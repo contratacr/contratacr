@@ -13,7 +13,7 @@ import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/as
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija} from '@/lib/asistente/limites';
-import {objetivoDe} from '@/lib/asistente/objetivo';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarDe} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
@@ -241,6 +241,8 @@ export async function POST(req:Request){
    // Read already inside the flow: not twice.
    if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
+   // Not a new need either: a loose word of an earlier message is not searched.
+   if(accion?.a==='otra_cosa'&&memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&certezaDe(text,locale)!=='segura')accion={a:'no_claro'};
    if(accion){
     const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
      if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};

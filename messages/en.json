@@ -4466,6 +4466,15 @@
     "cercaDeQue": "Close to where? Tell me the canton, district or neighborhood and I will show you.",
     "mismoLugar": "{lugar} is the area of the list I already showed you, so those are the closest options I have. The address is on the page of each one.",
     "nadaNuevo": "There is nothing else posted for that right now. Try another area or another word, or come back in a few days: new ones are posted often.",
+    "soloUno": "There is only one option on the list. Do you want to know about this one?",
+    "soloHay": "There are only {n} options on the list. Which one do you want to know about?",
+    "noContesta": "Write to someone else on the list too, so you are not left waiting. If you post a free request, those who are available write to you.",
+    "noContestaLugar": "Try another place on the list, or check on its page whether it is open right now.",
+    "comoPido": "Open each profile and ask for a quote there. If you would rather write only once, post a free request: they send you a price and you compare.",
+    "comoPidoLugar": "Open the page of the place: its contact details are there so you can ask for the price.",
+    "datoEmpleo": "I cannot filter jobs by that; check the hours and requirements in each posting. If you want, I can prepare your resume so you can apply.",
+    "hacerCv": "Make my resume",
+    "yaEsEso": "The list I showed you is for {que}. Shall I show you more options or tell you about one?",
     "noAgendo": "I cannot make the booking myself, but you can ask them for it directly.",
     "anotado": "Got it. I cannot filter the list by that, but if you post a request I include what you told me and those who can help write to you with a price. It is free.",
     "anotadoTambien": "Got it, that can go in the request too. Shall we prepare it?",
@@ -4473,8 +4482,7 @@
     "anotadoLugar": "Please confirm that with the place directly. Whose phone number do you want?",
     "queHago": "I did not quite understand. Shall I show you more options for {que}, or do we post a request so people write to you?",
     "queHagoLugar": "I did not quite understand. Shall I show you more options for {que}, or are you looking for something else?",
-    "queBuscaOtra": "Let us start simple. Which of these is closest to what you need?",
-    "enPausa": "What we started is still here in this chat. Write \"let's continue\" to go on or \"cancel\" to leave it."
+    "queBuscaOtra": "Let us start simple. Which of these is closest to what you need?"
   },
   "chatVoz": {
     "dictate": "Dictate message",
