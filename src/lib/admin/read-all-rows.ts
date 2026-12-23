@@ -2,6 +2,13 @@ import type { PostgrestError } from "@supabase/supabase-js";
 
 type PageResult<T> = { data: T[] | null; error: PostgrestError | null };
 
+// Several callers return the SAME query with another range (`q.range(from, to)`), and a query only leaves when it is awaited:
+// asked together, every page left with the last range, so a list of more than 500 stopped at 500 (2026-12-23). Each page is
+// sent here, before the next one changes the range.
+function started<T>(page: PromiseLike<T>): Promise<T> {
+  return new Promise((resolve, reject) => { page.then(resolve, reject); });
+}
+
 // Administrative queues must not filter a truncated first page. Callers supply
 // a stable order (including the unique id) and the inclusive PostgREST range.
 export async function readAllAdminRows<T>(
@@ -20,7 +27,7 @@ export async function readAllAdminRows<T>(
   if (rows.length < pageSize) return { data: rows, error: null };
   for (let from = pageSize; ; from += pageSize * wave) {
     const results = await Promise.all(
-      Array.from({ length: wave }, (_, i) => readPage(from + i * pageSize, from + (i + 1) * pageSize - 1)),
+      Array.from({ length: wave }, (_, i) => started(readPage(from + i * pageSize, from + (i + 1) * pageSize - 1))),
     );
     for (const result of results) {
       if (result.error) return { data: null, error: result.error };

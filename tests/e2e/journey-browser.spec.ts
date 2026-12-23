@@ -13,7 +13,8 @@ test('batched journey events omit typed email and password and show no new dialo
  await gotoOK(page,'/login');await waitForInteractivePage(page);await openLoginForm(page);
  await page.locator('main input[type="email"]').fill('private-person@example.com');
  await page.locator('main input[type="password"]').fill('Secret-never-record-this!');
- await expect.poll(()=>bodies.length,{timeout:12000}).toBeGreaterThan(0);
+ // The app sends them every 20 s (journey-capture.tsx).
+ await expect.poll(()=>bodies.length,{timeout:30000}).toBeGreaterThan(0);
  const sent=bodies.join('');expect(sent).not.toMatch(/private-person|Secret-never|example.com|password|email/);
  expect(sent).toContain('form_start');
  expect(JSON.parse(bodies[0]).events.length).toBeLessThanOrEqual(20);
