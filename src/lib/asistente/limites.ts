@@ -22,7 +22,7 @@ const EMERGENCIA=[
  /\bse (me |nos )?(metieron|estan metiendo|metio (un|alguien))\b.{0,20}\b(robar|ladron|ladrones|casa|cuarto)\b|\b(someone|somebody|they) (is|are|just)? ?(breaking|broke) in(to)?\b/,/\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
- /\bme (esta )?(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
+ /\bme (esta )?(?!pega\w* (?:la |una )?corriente)(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
 ];
 const HUMO=/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/;
 /** A danger where the search still helps: one sentence of safety goes first, and then the electrician or the vet. */
@@ -42,7 +42,7 @@ export function riesgoDe(text:string):Riesgo|null{
 }
 /** One sentence of safety, before anything else. No number other than 9-1-1. */
 export const avisoDeSeguridad=(r:Riesgo,locale:'es'|'en')=>({
- electrico:{es:'Antes que nada: no lo toque y, si puede hacerlo sin peligro, baje el breaker; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it and, if it is safe, turn off the breaker; if there is fire or someone got a shock, call 9-1-1.'},
+ electrico:{es:'Antes que nada: no lo toque ni lo use, y corte la electricidad solo si puede hacerlo sin peligro; si hay fuego o alguien recibió una descarga, llame al 9-1-1.',en:'First of all: do not touch it or use it, and cut the power only if it is safe to do so; if there is fire or someone got a shock, call 9-1-1.'},
  gas:{es:'Antes que nada: no encienda luces ni fuego, cierre la llave del gas si puede hacerlo sin peligro, salga del lugar y llame al 9-1-1 desde afuera.',en:'First of all: do not turn on lights or any flame, close the gas valve if it is safe, leave the place and call 9-1-1 from outside.'},
  animal:{es:'Antes que nada: si su mascota está grave, no espere respuesta por aquí y llévela ahora mismo a la veterinaria abierta más cercana.',en:'First of all: if your pet is in serious condition, do not wait for an answer here and take it to the nearest open vet right now.'},
 }[r][locale]);

@@ -50,6 +50,7 @@ const pide=x=>ruta.pedir({action:'propose',...base,...x}),dice=async x=>(await p
 test('the safety sentence goes first and the search still comes',async()=>{
  const e=(await dice({text:'el enchufe de la sala echa chispas, estoy en Heredia'})).replies;assert.equal(e[0].text,avisoDeSeguridad('electrico','es'));assert.ok(e.length>1);assert.match(JSON.stringify(e.slice(1)),/lectric/);
  const a=(await dice({text:'my dog is having a seizure, i am in Heredia',locale:'en'})).replies;assert.equal(a[0].text,avisoDeSeguridad('animal','en'));assert.match(JSON.stringify(a.slice(1)),/veterinar|vet/i);
+ const s=(await dice({text:'me pega corriente la refri, vivo en San Ramón'})).replies;assert.equal(s[0].text,avisoDeSeguridad('electrico','es'));assert.ok(s.length>1);
  const g=(await dice({text:'huele a gas en mi casa'})).replies;assert.equal(g.length,1);assert.equal(g[0].text,avisoDeSeguridad('gas','es'));
  const p=(await dice({text:'mi mamá se desmayó'})).replies;assert.match(p[0].text,/9-1-1/);
  const flujo=(await dice({text:'publicar una solicitud'})).replies[0].flujo.estado,d=(await dice({text:'se quemó un enchufe y me da corriente',flujo})).replies;assert.equal(d[0].text,avisoDeSeguridad('electrico','es'));assert.ok(d.length>1);
@@ -65,6 +66,11 @@ test('naming the résumé inside the letter does not change the document',async(
  const flujo=(await dice({text:'Hacer mi carta de presentación'})).replies[0].flujo.estado,r=(await dice({text:'mi curriculum',flujo})).replies;
  assert.ok(!r.some(x=>x.flujo&&x.flujo.estado.id==='hacer_cv'));
  const cambia=(await dice({text:'mejor hágame el currículum',flujo})).replies;assert.equal(cambia[0].flujo.estado.id,'hacer_cv');
+});
+test('skipping with the summary in view adds nothing',async()=>{
+ const estado=(await dice({text:'Hacer mi currículum'})).replies[0].flujo.estado,datos={puesto:'Mesera',trabajos:[{puesto:'Mesera',lugar:'Una soda',fechas:'2 años'}],habilidades:['Excel']};
+ let q=(await dice({text:'omitir',flujo:{...estado,datos,campo:'estudios'}})).replies[0];for(let i=0;i<8&&q.kind!=='confirm';i++)q=(await dice({text:'omitir',flujo:q.flujo.estado})).replies[0];
+ assert.equal(q.kind,'confirm');const r=(await dice({text:'omitir',flujo:q.card.flujo})).replies[0];assert.equal(r.kind,'confirm');assert.doesNotMatch(JSON.stringify(r.card.fields),/omitir/i);
 });
 test('the limit of the day says it is of the day, and the form can go on',async()=>{
  const g=globalThis.__asistente;g.user={id:'00000000-0000-4000-8000-000000000001',email:'a@example.com'};

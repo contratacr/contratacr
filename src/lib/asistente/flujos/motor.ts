@@ -446,7 +446,8 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if(loDeja(texto,!!c&&(c.obligatorio===false||!!e.otra))&&!(c&&LUEGO.test(t)&&Object.keys(datos).length>1))return cancelado();
  // «Después lo termino»: it stays noted, not thrown away.
  if(c&&LUEGO.test(t)&&Object.keys(datos).length>1)return listo(pausar(f,c,{...e,datos},datos,ctx,di(ctx,{es:'De acuerdo, lo dejo en pausa con lo que ya me dijo. Cuando quiera terminarlo, escriba "sigamos". No se ha publicado nada.',en:'All right, I keep what you told me. To finish it, type "continue". Nothing has been published.'})));
- if(f.documento&&!c&&!enPausa&&VERLO.test(t))return avanzar({datos});
+ // «Omitir» with the summary in view has nothing to skip: it is not one more job.
+ if(f.documento&&!c&&!enPausa&&(VERLO.test(t)||/^(?:omitir|omitala|omitalo|saltar|skip|skip it|not now|no por ahora)$/.test(t)))return avanzar({datos});
  if(f.documento&&c&&c.obligatorio===false&&!enPausa&&VERLO.test(t)){
   const quedan=campos.filter(x=>x.obligatorio===false&&!x.generado&&!x.callado&&(datos[x.clave]===undefined||x===c)).map(x=>x.clave);
   // What the open job still lacks stays empty.
