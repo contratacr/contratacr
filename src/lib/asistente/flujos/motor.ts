@@ -514,7 +514,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   if(Object.keys(otros).length>Object.keys(datos).length)return listo(await seguir(f,{...e,datos:otros,campo:null},ctx,await anotado(campos,datos,otros,ctx)));
  }
  if(!NO.test(t)&&!SI.test(t)&&(c.tipo==='texto'||c.tipo==='lista'?SOSPECHA.test(t):v===null&&palabras>1)){
-  const nuevos=(ES_ORDEN.test(t)||/^(?:y|tambien|ademas|and|also|plus) /.test(t))&&!PREGUNTA.test(t)?await f.corregir?.(texto,datos,ctx):null;
+  const nuevos=(ES_ORDEN.test(t)||/^(?:y|tambien|ademas|and|also|plus) /.test(t)||/\b(?:son|eran|serian|there are|there were) \d/.test(t))&&!PREGUNTA.test(t)?await f.corregir?.(texto,datos,ctx):null;
   if(nuevos)return avanzar({datos:nuevos},await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO));
   if(f.corregir&&ES_QUITAR.test(t))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,NO_ESTA)));
   const r=await leida();if(r)return r;

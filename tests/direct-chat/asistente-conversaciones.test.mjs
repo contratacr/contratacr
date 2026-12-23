@@ -155,3 +155,7 @@ test('from the test site: rain is the roof, and «they» is not the first of the
  const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
  const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/cannot filter/);
 });
+test('a corrected quantity is never lost, even without a model',async()=>{
+ const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');
+ assert.equal((await c.di('son 10 cuartos')).datos.lineas[0].cantidad,'10');
+});
