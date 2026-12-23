@@ -92,8 +92,20 @@ function estaArriba() {
   return desplazadores().every((el) => el.scrollTop <= 0);
 }
 
+// A screen opened at one of its parts (the reviews of a profile): going to the top first and then down was seen as a jump.
+// By the last part of the address: a profile opened at /profesionales/x is renamed to /x at once.
+const ultimaParte = () => window.location.pathname.split("/").filter(Boolean).pop() ?? "";
+let lugarPropio = { ruta: "", hasta: -Infinity };
+/** The screen on this address takes itself to its own place: this opening does not go to the top. */
+export function abreEnSuLugar() {
+  lugarPropio = { ruta: ultimaParte(), hasta: performance.now() + MS_DE_LA_MISMA_APERTURA };
+  noInsistirArriba();
+}
+export const estaAbriendoEnSuLugar = (): boolean => lugarPropio.ruta === ultimaParte() && performance.now() < lugarPropio.hasta;
+
 export function irAlInicio() {
   if (typeof window === "undefined") return;
+  if (estaAbriendoEnSuLugar()) return;
   anotarCambioEnElDocumento();
 
   vigilarGestos();

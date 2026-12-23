@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
 import { fotoDeFicha, originalDeMiniatura } from "@/lib/r2-image-url";
+import { anotarCopiaAusente, anotarFotoVista, copiaQueExiste, enElActo } from "@/lib/ui/fotos-vistas";
 import { cn } from "@/lib/utils";
 
 const Avatar = React.forwardRef<
@@ -29,13 +30,13 @@ Avatar.displayName = AvatarPrimitive.Root.displayName;
 // Un logo con fondo transparente dejaba ver las iniciales a través (2026-12-22): ya cargada, la foto lleva fondo blanco.
 // Antes de cargar, o si falla, no: ahí las iniciales son lo que se ve.
 const taparIniciales = (img: HTMLImageElement) => {
-  if (img.complete && img.naturalWidth > 0) { img.style.backgroundColor = "#fff"; img.style.visibility = ""; }
+  if (img.complete && img.naturalWidth > 0) { anotarFotoVista(img.src); img.style.backgroundColor = "#fff"; img.style.visibility = ""; }
 };
 
 // An avatar never downloads the original photo (2026-12-22): its small copy, and the original only when there is no copy.
 const volverAlOriginal = (img: HTMLImageElement) => {
   const original = originalDeMiniatura(img.src);
-  if (original) img.src = original;
+  if (original) { anotarCopiaAusente(img.src); img.src = original; }
   // The original is gone too: the initials behind show, not the browser's broken-image icon.
   else img.style.visibility = "hidden";
 };
@@ -50,6 +51,9 @@ const AvatarImage = React.forwardRef<
     if (typeof ref === "function") ref(node);
     else if (ref) ref.current = node;
   }, [ref]);
+  // Seen before: it comes back with its frame, never the initials first (2026-12-23).
+  const foto = typeof src === "string" ? copiaQueExiste(fotoDeFicha(src)) : undefined;
+  const [conocida] = React.useState(() => enElActo(foto));
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -57,10 +61,11 @@ const AvatarImage = React.forwardRef<
       ref={setRef}
       onLoad={(event) => { taparIniciales(event.currentTarget); (onLoad as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
       onError={(event) => { volverAlOriginal(event.currentTarget); (onError as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
-      src={typeof src === "string" ? fotoDeFicha(src) : undefined}
+      src={foto}
       alt={alt}
       loading="lazy"
       decoding="async"
+      {...conocida}
       className={cn(
         "ccr-img-reveal absolute inset-0 z-10 aspect-square h-full w-full object-cover",
         className,
@@ -71,10 +76,11 @@ const AvatarImage = React.forwardRef<
 });
 AvatarImage.displayName = "AvatarImage";
 
+// Radix waits a timer with `delayMs` (even 0): the circle was empty for a frame every time a list came back. Never passed on.
 const AvatarFallback = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Fallback>,
   React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Fallback>
->(({ className, ...props }, ref) => (
+>(({ className, delayMs: _delayMs, ...props }, ref) => (
   <AvatarPrimitive.Fallback
     ref={ref}
     className={cn(

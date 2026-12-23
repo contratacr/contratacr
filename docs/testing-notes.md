@@ -21,6 +21,16 @@ Dispositivos y anchos:
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
+Sin parpadeos al ir y volver (2026-12-23). En la app del teléfono, repetir cada una con la flecha de la pantalla y con el gesto de atrás:
+- [ ] Resultados, abrir un profesional o un negocio y volver: la lista está a la misma altura desde el primer momento, con sus fotos puestas, y el mapa se ve como quedó (no aparece gris ni verde ni se corre solo). El mapa responde al dedo enseguida.
+- [ ] Moverse en el mapa, abrir un pin y volver: el mapa queda donde se dejó. Otra búsqueda nunca muestra el mapa de la anterior.
+- [ ] En la ficha de un negocio, "Lugares similares", la marca y las tarjetas del mapa abren la otra ficha sin pantalla en blanco y sin que la barra de abajo salte.
+- [ ] Tocar la calificación en una tarjeta de resultados abre el perfil directamente en las reseñas, sin pasar por el inicio del perfil.
+- [ ] Empleos, Promociones, Solicitudes y las secciones de Mi panel: al volver no hay esqueletos, ni fotos que aparecen de nuevo, y la barra de abajo no se esconde.
+- [ ] Desde la portada, un perfil dice "Volver al inicio" desde que abre (no "Volver a resultados" y después cambia).
+- [ ] Enlaces a iniciar sesión, reclamar negocio y Mi negocio siguen abriendo bien.
+- Prueba automática: `tests/e2e/sin-parpadeo-navegacion.spec.ts` mira cada cuadro al ir y al volver y falla si hay blanco, esqueleto repetido, cabecera o barra que desaparece, saltos de altura, fotos o mapa que se vacían, o una carga completa. Para vigilar otra pantalla se agrega una línea a `VIAJES`.
+
 Asistente, ronda 7: conversación con contexto (2026-12-23):
 - [ ] Buscar "ocupo un electricista en san pedro" y seguir: "hay otros?" muestra personas distintas o dice que ya no hay; "el segundo que tal es", "cual es el mejor calificado" y "como lo contacto" hablan de esa lista; "mejor un pintor" conserva la zona; "y en curridabat?" conserva el servicio.
 - [ ] Contar algo más ("es un yaris 2012", "tengo 50 mil de presupuesto", "en la cocina") no cambia de categoría ni abre una solicitud sola. "Publicar una solicitud con esto" la abre con el servicio, la zona y lo que se contó.

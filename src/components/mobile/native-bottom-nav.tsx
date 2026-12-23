@@ -3,6 +3,7 @@ import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { withBar } from "@/components/layout/tap-feedback";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { sinBarraDeAbajo } from "@/lib/rutas-sin-barra";
+import { seEstaReponiendo } from "@/lib/volver-por-historial";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
 
@@ -306,6 +307,8 @@ export function NativeBottomNav() {
       const delta = actual - posicion.anterior;
       const transcurrido = ahora - posicion.instante;
       posicion.anterior = actual;
+      // The list came back to its height by itself: the bar was shown and slid away on every return (2026-12-23).
+      if (seEstaReponiendo()) { posicion.instante = ahora; return; }
       if (actual <= 0) { cancelarSalida(); ultimaDireccionBaja = false; direccion = 0; posicion.subida = 0; posicion.revelando = false; posicion.instante = ahora; pintar(0, true); return; }
       if (delta === 0) return;
       ultimaDireccionBaja = delta > 0;

@@ -31,5 +31,5 @@ export function HomeRecoveryLink({ href, className, children, documentNavigation
   </>;
   const props = { href, onClick, className, style: { ...style, position: "relative" as const }, "aria-busy": pending || undefined, "data-home-recovery-link": "" };
   // A broken root/router must be discarded rather than reused for recovery.
-  return documentNavigation ? <a {...props}>{content}</a> : <Link {...props} prefetch>{content}</Link>;
+  return documentNavigation ? <a {...props} data-recarga="">{content}</a> : <Link {...props} prefetch>{content}</Link>;
 }

@@ -2,7 +2,7 @@
 import { volverDeLosResultados } from "@/lib/volver-por-historial";
 import { esRutaDeBusqueda, esRutaDeSeccion } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -224,7 +224,6 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
     <>
     {/* Phones (owner, 2026-11-26): this IS the header, compact like Airbnb/Booking — the ContrataCR symbol with a chevron
         (opens the menu) and one search bar on the first row, the sections below. The navbar's own phone row hides while this one shows (body.ccr-dir-header). */}
-    <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
     {floating && <MapStatusBar />}
     <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:z-[60] max-lg:flex max-lg:flex-col lg:hidden", floating
       // Floating card: fixed with equal side margins, never sticky (on a Safari reload sticky won and it hugged the left edge).
@@ -274,6 +273,8 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
         {floating?.listToggle && <FloatingListToggle labels={floating.listToggle} />}
       </div>
     </nav>
+    {/* After the bar: its layout effect needs the ref already set. */}
+    <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
     </>
   );
 }
@@ -281,7 +282,9 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
 /** While the directory header is SHOWN on a phone, the navbar's own row (logo, account) steps aside so the page has one
  * header. Checked on mount and on resize: pages that keep this row desktop-only (Categorías) keep their navbar. */
 function PhoneHeaderFlag({ navRef, floating }: { navRef: React.RefObject<HTMLElement | null>; floating: boolean }) {
-  useEffect(() => {
+  // Layout effect: with the screen that changes, not one painted frame later (the new screen was laid out with the old one's
+  // classes and then moved).
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const sync = () => {
       const on = window.innerWidth < 1024 && !!navRef.current?.getClientRects().length;

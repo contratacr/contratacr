@@ -107,6 +107,12 @@ export function abiertoAnotado(): string | null {
   return leer()[claveDeRuta()]?.o ?? null;
 }
 
+// While a list is being put back at its height the page moves by itself: nobody is scrolling, so what follows the finger
+// (the tab bar that slides away on the way down) must stay still.
+let reposicionEnCurso = false;
+export const marcarReposicion = (si: boolean): void => { reposicionEnCurso = si; };
+export const seEstaReponiendo = (): boolean => reposicionEnCurso;
+
 /** Lleva el desplazador anotado a su altura; devuelve si ya llegó. */
 export function reponer(p: Posicion): boolean {
   const zona = elementoDe(p.s);

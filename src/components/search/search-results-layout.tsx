@@ -20,7 +20,7 @@ import { TextoCruzado } from "@/components/search/texto-cruzado";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
-import { regresoPorHistorial } from "@/lib/volver-por-historial";
+import { regresoPorHistorial, seEstaReponiendo } from "@/lib/volver-por-historial";
 
 interface SearchResultsLayoutProps {
   children: React.ReactNode; // server-rendered list column (cards + pagination)
@@ -256,6 +256,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   const t = useTranslations("searchLayout");
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const primerosResultados = useRef(true);
   const headerRef = useRef<HTMLDivElement | null>(null);
 
   // C4 (section map pages only): the sheet header compacts once its list has scrolled (a discrete switch, CSS does the rest).
@@ -390,8 +391,13 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // The list that comes back is going to where it was left (RouteScrollReset): only another search starts from the top.
+    const alVolver = primerosResultados.current && seEstaReponiendo();
+    primerosResultados.current = false;
+    if (!alVolver) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
     const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
@@ -672,7 +678,9 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   }, []);
 
   // The page behind the panel must not rubber-band or pan while the panel is in use.
-  useEffect(() => {
+  // Layout effect: with the screen that changes, not one painted frame later (the new screen was laid out with the old one's
+  // classes and then moved).
+  useLayoutEffect(() => {
     // On phones the results panel is the only scroll area: the page itself never
     // scrolls, so the browser has no page-level indicator to draw next to the
     // panel's own (that was the second bar at the right edge).

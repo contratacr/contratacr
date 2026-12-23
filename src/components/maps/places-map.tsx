@@ -10,11 +10,13 @@
 import { soloNavegador } from "@/lib/solo-navegador";
 import { monogramInitials } from "@/lib/directory/monogram";
 import { withPendingResults } from "@/lib/search/results-pending";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ponerFotoDelMapa } from "@/lib/maps/foto-del-mapa";
 import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "@/lib/maps/maplibre";
+import { abrirPantalla } from "@/lib/abrir-pantalla";
 import { createMap, loadMapLibre, paddingBox, puntosParaEncuadrar, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -158,7 +160,7 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
   wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => {
     // The action buttons (Llamar, Cómo llegar) follow their own link; the rest of the card opens the place.
     if ((e.target as Element | null)?.closest?.(".ccr-pop-act")) { e.stopPropagation(); return; }
-    e.preventDefault(); e.stopPropagation(); if (p.href) { window.dispatchEvent(new Event("ccr:navigating")); window.location.assign(p.href); }
+    e.preventDefault(); e.stopPropagation(); if (p.href) { window.dispatchEvent(new Event("ccr:navigating")); abrirPantalla(p.href); }
   });
   ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
   ctx.popup.getElement().style.zIndex = "100000";
@@ -352,6 +354,8 @@ export function PlacesMap({
 }) {
   const en = locale === "en";
   const boxRef = useRef<HTMLDivElement>(null);
+  // Coming back: the map as it was left, from the first frame, while the new one loads under it.
+  useLayoutEffect(() => { ponerFotoDelMapa(boxRef.current); }, []);
   const mapRef = useRef<MapLibreMap | null>(null);
   const ctxRef = useRef<Ctx | null>(null);
   const mediaCleanup = useRef<() => void>(() => {});
@@ -683,7 +687,7 @@ export function PlacesMap({
           onSelect={selectCard}
           onPreview={previewCard}
           onClose={closeCard}
-          onOpen={(item) => { closeCard(); window.dispatchEvent(new Event("ccr:navigating")); window.location.assign(item.href); }}
+          onOpen={(item) => { closeCard(); window.dispatchEvent(new Event("ccr:navigating")); abrirPantalla(item.href); }}
           onReveal={revealPin}
         />
       )}
