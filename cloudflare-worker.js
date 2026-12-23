@@ -4,6 +4,7 @@ import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance, isMaintenanceExemptPath } from "./src/lib/maintenance";
+import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 
@@ -118,7 +119,12 @@ const worker = {
     if (await runOutageWatch(env).catch(() => false)) return;
     await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
     await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
-    await runScheduledPushDrain(handler.fetch, env, ctx);
+    // Last, whatever the other jobs did: the D1 copy of the public directory (off without DIRECTORY_D1_SYNC=1).
+    try {
+      await runScheduledPushDrain(handler.fetch, env, ctx);
+    } finally {
+      await runDirectoryCopySync(env).catch(() => {});
+    }
   },
 };
 export default worker;

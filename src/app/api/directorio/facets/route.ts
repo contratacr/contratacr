@@ -2,6 +2,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_LISTINGS_ENABLED,healthSearchAllowed,isHealthSearchVertical,isListingSearchVertical,withoutDisabledFacetValues,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {peekPublicRpc,publicRpc,type EdgeCacheState} from '@/lib/edge-cache/public-rpc';
+import {readDirectoryCopy} from '@/lib/directory/d1';
 import {parseSearchParams,type DirectoryFacets} from '@/lib/directory/search-schemas';
 
 // Multivertical F6 (LOCAL development only): GET /api/directorio/facets → dir_facets (disjunctive counts).
@@ -25,7 +26,7 @@ export async function GET(req:Request){
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-facets:'+parsed.vertical,600,60_000);if(global)return global;
- const r=shared?await publicRpc<DirectoryFacets>('dir_facets',args!,{freshSeconds:120}):{...await createAdminClient().rpc('dir_facets',args!),cache:'BYPASS' as const};
+ const r=shared?await publicRpc<DirectoryFacets>('dir_facets',args!,{freshSeconds:120}):{...await readDirectoryCopy('dir_facets',args!)??await createAdminClient().rpc('dir_facets',args!),cache:'BYPASS' as const};
  const {data,error}=r;
  if(error){
   const code=(error as {code?:string}).code;

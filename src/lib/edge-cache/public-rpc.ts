@@ -3,7 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {despuesDeResponder} from '@/lib/after-response';
-import {peekThroughCache,readThroughCache,type LastGoodStore,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
+import {readDirectoryCopy} from '@/lib/directory/d1';
+import {peekThroughCache,readThroughCache,type CachedRpc,type LastGoodStore,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
 
 // Supabase IO budget (2026-11-29, docs/infra/supabase-io-budget.md): the public directory readers (dir_search,
 // dir_facets, dir_section_filter_stats) are identical for every viewer and expensive (a section search reads every
@@ -40,6 +41,8 @@ const SECTION_READERS=new Set(['dir_search','dir_facets','dir_section_filter_sta
 const source:RpcSource={
  lastGood,
  async call(name,args){
+  // The copy in Cloudflare D1 first (docs/infra/directorio-d1.md; off by default): null = not there, ask the database.
+  const copy=await readDirectoryCopy(name,args);if(copy)return copy;
   const r=await createAdminClient(SECTION_READERS.has(name)?{directory:true}:{timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,args);
   return {data:r.data??null,error:r.error??null};
  },
@@ -51,7 +54,12 @@ const source:RpcSource={
 export const peekPublicRpc=<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions)=>peekThroughCache<T>(source,name,args,opts);
 
 /** supabase.rpc(name,args) through the edge cache. Same {data,error} shape plus the cache state. */
-export const publicRpc=<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions)=>readThroughCache<T>(source,name,args,opts);
+export async function publicRpc<T>(name:string,args:Record<string,unknown>,opts:PublicRpcOptions):Promise<CachedRpc<T>>{
+ // A list of places from the D1 copy costs a few rows and is never kept: a place that was hidden is out of the next answer.
+ // Counts and filter data (no places in them) keep their cache, whatever answers them.
+ if(name==='dir_search'){const copy=await readDirectoryCopy(name,args);if(copy)return {data:copy.data as T,error:null,cache:'BYPASS',ageSeconds:0};}
+ return readThroughCache<T>(source,name,args,opts);
+}
 
 /** The same cache for a public answer computed from several reads (`name` is its key, unique and versioned). `read` throws when
  * any of them failed, so a partial answer is never kept. Throws when there is neither a new answer nor a kept one. */
