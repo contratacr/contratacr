@@ -11,6 +11,7 @@ import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-men
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { treeGroup, treeGroupLabel, treeGroupOfService } from "@/lib/directory/group-tree";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
@@ -669,6 +670,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const currentSearchParams = useParametrosDeBusqueda();
   // Directory on: group names come from the group tree (lib/directory/group-tree.ts).
   const { directorySections } = useSiteFeatures();
+  // Phone web (owner 2026-12-22): the loose robot went unnoticed; it lives in the header, next to the menu.
+  const conAsistenteEnCabecera = directorySections.length > 0;
   const arbol = directorySections.length > 0;
   // En /buscar el campo de la barra nace YA con lo que dice la dirección. Antes
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
@@ -2036,6 +2039,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 {/* EL MENÚ VA A LA DERECHA (1-oct-2026): la marca queda sola a la
                     izquierda y el menú cierra la fila, y su cajón entra desde la
                     derecha. Solo donde antes había menú (no en pantallas con flecha). */}
+                {(!sectionActive || sectionRoot || (!sectionMenu && !sectionShare && !sectionPaso)) && <BotonDelAsistente />}
                 {(!sectionActive || sectionRoot) && (
                   <button
                     data-ccr-menu-burger=""
@@ -2518,15 +2522,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <LanguageMenu />
                 </div>
 
-                {/* Mobile toggle - opens the left drawer. */}
+                {/* Phone web: the assistant next to the menu. Its toggle opens the drawer. */}
+                <div className="ml-auto flex items-center lg:hidden">
+                <BotonDelAsistente />
                 <button
                   type="button"
                   onClick={openMobileMenu}
-                  className="ccr-boton-tactil lg:hidden ml-auto grid h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors"
+                  className={cn("ccr-boton-tactil lg:hidden grid", "h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors")}
                   aria-label={t("openMenu")}
                 >
                   <Menu className="h-5 w-5 stroke-[2.5]" />
                 </button>
+                </div>
               </div>
 
             </div>
@@ -3100,9 +3107,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   )}
                 </div>
                 )}
-                {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). Solo en la
-                    app: en la web la entrada es el robot de la esquina (asistente/lanzador.tsx). */}
-                {nativeHeaderShell && (
+                {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). En el
+                    teléfono también está en la cabecera (web) o en la barra (app). */}
+                {(nativeHeaderShell || conAsistenteEnCabecera) && (
                   <button
                     type="button"
                     onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }}

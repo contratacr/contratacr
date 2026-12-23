@@ -657,19 +657,21 @@ test.describe("@seeded ContrataCR AI", () => {
 
 // Replies are mocked: no seeded data needed.
 test.describe("@smoke ContrataCR AI on the web", () => {
-  test("web: the corner robot opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
+  test("web: the robot opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
     await resetAuth(page);
     await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
     await gotoOK(page, "/como-funciona");
-    const robot = page.locator("[data-asistente-boton]");
+    // Computers: loose in the corner. Phones: in the header, next to the menu.
+    const mobile = isMobileProject(testInfo);
+    const robot = page.locator(mobile ? "[data-asistente-cabecera]:visible" : "[data-asistente-boton]");
     const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" });
     await expect(robot).toBeVisible();
     // Never opens by itself; bottom-right corner, without widening the page.
     await expect(dialog).toHaveCount(0);
-    const mobile = isMobileProject(testInfo);
     const box = (await robot.boundingBox())!;
-    expect(Math.round(await page.evaluate(() => document.documentElement.clientWidth) - box.x - box.width)).toBe(mobile ? 16 : 24);
     expect(box.width).toBeGreaterThanOrEqual(44);
+    if (!mobile) {
+    expect(Math.round(await page.evaluate(() => document.documentElement.clientWidth) - box.x - box.width)).toBe(24);
     // Steps aside going down and comes back going up (below 1440 px).
     await expect(async () => {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -679,6 +681,7 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     }).toPass({ timeout: 45_000 });
     await page.evaluate(() => window.scrollTo({ top: 300, behavior: "instant" }));
     await expect(robot).not.toHaveAttribute("data-apartado", "true");
+    }
     await expectNoHorizontalOverflow(page);
     // The listener exists only after hydration: repeat the click until the dialog opens.
     await expect(async () => {
