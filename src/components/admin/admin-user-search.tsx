@@ -30,7 +30,8 @@ type Result = {
 export function AdminUserSearch({
   size = "md",
   autoFocus = false,
-  placeholder = "Buscar usuario por nombre, cédula o correo",
+  // Corto: en un teléfono de 390 px tiene que leerse completo.
+  placeholder = "Nombre, cédula o correo",
 }: {
   size?: "md" | "lg";
   autoFocus?: boolean;
@@ -88,6 +89,7 @@ export function AdminUserSearch({
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => { if (blurTimer.current) clearTimeout(blurTimer.current); if (results.length) setOpen(true); }}
           onBlur={() => { blurTimer.current = setTimeout(() => setOpen(false), 150); }}
+          aria-label="Buscar usuario por nombre, cédula o correo"
           placeholder={placeholder}
           className={`w-full rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-9 focus:outline-none focus:ring-2 focus:ring-[#009FD9] ${lg ? "h-11 text-base" : "h-9 text-sm"}`}
         />

@@ -1773,7 +1773,7 @@
     "step2Title": "Your prices",
     "addService": "Add price",
     "experience": "{years, plural, one {# year} other {# years}} of experience",
-    "priceRequired": "Enter a price or check \"Ask price\".",
+    "priceRequired": "Enter a price or check \"Price on request\".",
     "experienceRequired": "Select when you started working in this service.",
     "nameLabel": "Service name *",
     "namePlaceholder": "example: Residential electrical installation",

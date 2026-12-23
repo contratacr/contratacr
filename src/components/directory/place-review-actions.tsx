@@ -20,7 +20,8 @@ const REPLY_REASONS:Record<string,[string,string]>={
  not_found:['Esta reseña ya no está disponible.','This review is no longer available.'],
  unavailable:['No se pudo guardar. Intente de nuevo.','Could not save. Please try again.'],
 };
-export function OwnerReplyEditor({target,locale}:{target:ReplyTarget;locale:string}){
+// showUnanswered («Mi negocio › Reseñas»): the «Sin responder» label lives here so it goes away when the reply is saved.
+export function OwnerReplyEditor({target,locale,showUnanswered=false}:{target:ReplyTarget;locale:string;showUnanswered?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const [open,setOpen]=useState(false),[state,setState]=useState<'idle'|'sending'|'saved'>('idle'),[error,setError]=useState<string|null>(null),[saved,setSaved]=useState<{text:string;revision:number}|null>(null);
  const action=useRef(''),text=useRef<HTMLTextAreaElement>(null);
@@ -40,6 +41,7 @@ export function OwnerReplyEditor({target,locale}:{target:ReplyTarget;locale:stri
   }catch{setState('idle');setError(REPLY_REASONS.unavailable![en?1:0]);}
  };
  return <div className="mt-3 space-y-2" data-owner-reply-editor={target.reviewId} data-ready={ready||undefined}>
+  {showUnanswered&&!saved&&<p className="text-xs font-semibold text-[#b45309]">{t('Sin responder','Unanswered')}</p>}
   {saved&&<p role="status" className="rounded-xl bg-emerald-50 p-2 text-sm text-emerald-900" data-owner-reply-saved>{t('Respuesta publicada: ','Reply published: ')}<span className="break-words">&quot;{saved.text}&quot;</span></p>}
   {target.replyStatus==='hidden'&&!saved&&<p className="text-sm text-slate-700">{t('El equipo de ContrataCR ocultó su respuesta. Puede corregirla; seguirá oculta hasta que la revisen.','The ContrataCR team hid your reply. You may correct it; it stays hidden until they review it.')}</p>}
   {!open?<button type="button" onClick={()=>{setOpen(true);setState('idle');}} className={`inline-flex min-h-11 items-center rounded-full border border-[#162543] px-4 text-sm font-semibold ${ring}`}>

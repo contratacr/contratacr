@@ -182,7 +182,7 @@ export function AdminCampaigns() {
           <p className="mt-1 text-[13px] leading-snug text-[#68778d]">
             {cuota.margenMasivo > 0
               ? `Los ${cuota.tope} del día se comparten con los correos que el app necesita mandar. Una campaña deja de salir cuando quedan ${cuota.restantes - cuota.margenMasivo} libres, para reservar cupo a los avisos de cuenta y soporte.`
-              : `Hoy ya no salen campañas: quedan ${cuota.restantes} correos y están reservados para crear cuentas, recuperar contraseñas y soporte. Vuelve mañana o sube de plan.`}
+              : `Hoy ya no salen campañas: quedan ${cuota.restantes} correos y están reservados para crear cuentas, recuperar contraseñas y soporte. Vuelva mañana o suba de plan.`}
           </p>
         </div>
       )}

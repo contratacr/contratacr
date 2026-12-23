@@ -266,11 +266,11 @@ export function AdminProjects() {
             id="admin-projects-search"
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Titulo, cliente, profesional, servicio, identificacion o ubicacion"
+            placeholder="Título, persona, cédula o ubicación"
             className="h-11 w-full rounded-xl border border-[#d7e1ea] bg-white pl-10 pr-3 text-sm text-[#162543] outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#bfefff]"
           />
         </div>
-        <p className="mt-2 text-xs text-[#68778d]">Incluye proyectos activos, finalizados, cancelados y archivados.</p>
+        <p className="mt-2 text-xs text-[#68778d]">Busque por título, cliente, profesional, servicio, identificación o ubicación. Incluye proyectos activos, finalizados, cancelados y archivados.</p>
       </div>
 
       <AdminFilterTabs tabs={FILTERS} value={filter} onChange={changeFilter} counts={filterCounts} />
@@ -307,10 +307,10 @@ export function AdminProjects() {
                             </span>
                             )}
                           </div>
-                          <p className="mt-1 text-sm text-[#4b5563]">{project.description || "Sin descripcion."}</p>
+                          <p className="mt-1 text-sm text-[#4b5563]">{project.description || "Sin descripción."}</p>
                           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6b7280]">
                             <span>{project.category_label || "Sin servicio"}</span>
-                            <span>{project.location_label || "Sin ubicacion"}</span>
+                            <span>{project.location_label || "Sin ubicación"}</span>
                             <span>{fmtBudget(project)}</span>
                             {project.timeline && <span>{project.timeline}</span>}
                             {project.archived_by_client && <span>Archivada por cliente</span>}

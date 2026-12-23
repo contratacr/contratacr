@@ -3,6 +3,7 @@
 import { formatFullPersonName } from "@/lib/display-name";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Search, ShieldOff, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { AdminFilterTabs } from "@/components/admin/admin-filter-tabs";
@@ -49,6 +50,16 @@ const FILTERS = [
   { id: "disabled", label: "Deshabilitados" },
 ] as const;
 
+const VERIFICATION_OPTIONS = [
+  { value: "all", label: "Cualquier verificación" },
+  { value: "verified", label: "Verificados" },
+  { value: "pending", label: "Pendientes" },
+  { value: "under_appeal", label: "En apelación" },
+  { value: "rejected", label: "No aprobados" },
+  { value: "unverified", label: "Sin verificar" },
+  { value: "banned", label: "Profesionales bloqueados" },
+];
+
 const KIND_LABEL: Record<UserKind, string> = {
   professional: "Profesional",
   incomplete: "Profesional incompleto",
@@ -87,11 +98,24 @@ type Listing = { items: ListedUser[]; counts: Record<string, number>; pagination
 const EMPTY_LISTING: Listing = { items: [], counts: {}, pagination: { page: 1, pageSize: 25, total: 0, pages: 1 } };
 
 export function AdminUsers() {
-  const [filter, setFilter] = useState<string>("all");
-  const [q, setQ] = useState("");
-  const [verification, setVerification] = useState("all");
-  const [debouncedQ, setDebouncedQ] = useState("");
-  const [page, setPage] = useState(1);
+  // Lo buscado vive en la dirección: al volver del perfil de una cuenta la lista sigue como estaba.
+  const inicial = useSearchParams();
+  const [filter, setFilter] = useState<string>(() => FILTERS.find((f) => f.id === inicial.get("filtro"))?.id ?? "all");
+  const [q, setQ] = useState(() => inicial.get("q") ?? "");
+  const [verification, setVerification] = useState(() => VERIFICATION_OPTIONS.find((v) => v.value === inicial.get("verificacion"))?.value ?? "all");
+  const [debouncedQ, setDebouncedQ] = useState(() => (inicial.get("q") ?? "").trim());
+  const [page, setPage] = useState(() => Math.max(1, Math.floor(Number(inicial.get("pagina"))) || 1));
+  const vista = useMemo(() => {
+    const params = new URLSearchParams();
+    if (debouncedQ) params.set("q", debouncedQ);
+    if (filter !== "all") params.set("filtro", filter);
+    if (verification !== "all") params.set("verificacion", verification);
+    if (page > 1) params.set("pagina", String(page));
+    return params.toString();
+  }, [debouncedQ, filter, page, verification]);
+  useEffect(() => {
+    if (window.location.search.slice(1) !== vista) window.history.replaceState(null, "", window.location.pathname + (vista ? `?${vista}` : ""));
+  }, [vista]);
   // The listing for these filters lives in the shared cache: coming back to a
   // page already seen paints it at once and refreshes quietly.
   const listQuery = useMemo(() => {
@@ -123,12 +147,13 @@ export function AdminUsers() {
   const { items, counts, pagination } = listing;
 
   useEffect(() => {
+    if (q.trim() === debouncedQ) return;
     const timer = setTimeout(() => {
       setDebouncedQ(q.trim());
       setPage(1);
     }, 250);
     return () => clearTimeout(timer);
-  }, [q]);
+  }, [q, debouncedQ]);
 
   const load = useCallback(async () => {
     await refresh();
@@ -177,7 +202,7 @@ export function AdminUsers() {
               id="admin-users-search"
               value={q}
               onChange={(event) => setQ(event.target.value)}
-              placeholder="Nombre, nombre comercial, correo, teléfono o identificación"
+              placeholder="Nombre, correo, teléfono o cédula"
               className="h-11 w-full rounded-xl border border-[#d7e1ea] bg-white pl-10 pr-3 text-sm text-[#162543] outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#bfefff]"
             />
           </div>
@@ -187,13 +212,7 @@ export function AdminUsers() {
             onChange={(event) => { setVerification(event.target.value); setFilter("professional"); setPage(1); }}
             className="h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm text-[#374151] outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#bfefff]"
           >
-            <option value="all">Cualquier verificación</option>
-            <option value="verified">Verificados</option>
-            <option value="pending">Pendientes</option>
-            <option value="under_appeal">En apelación</option>
-            <option value="rejected">No aprobados</option>
-            <option value="unverified">Sin verificar</option>
-            <option value="banned">Profesionales bloqueados</option>
+            {VERIFICATION_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </div>
         <p className="mt-2 text-xs text-[#68778d]">Los resultados están paginados; puede consultar todas las cuentas, no solo las primeras 100.</p>
@@ -218,7 +237,7 @@ export function AdminUsers() {
             {items.map((user) => (
               <li key={user.id}>
                 <Link
-                  href={`/admin/usuarios/${user.id}`}
+                  href={`/admin/usuarios/${user.id}${vista ? `?lista=${encodeURIComponent(vista)}` : ""}`}
                   className="grid gap-3 px-4 py-3 transition-colors hover:bg-[#f9fafb] sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center"
                 >
                   <div className="flex min-w-0 items-center gap-3">

@@ -184,7 +184,8 @@ export function AdminQueue() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar por nombre, correo o cédula"
+            aria-label="Buscar por nombre, correo o cédula"
+            placeholder="Nombre, correo o cédula"
             className="h-9 w-72 rounded-lg border border-[#e5e7eb] bg-white pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
           />
         </div>
@@ -195,6 +196,7 @@ export function AdminQueue() {
 
       <AdminFilterTabs tabs={FILTERS.map((f) => ({ id: f.value, label: f.label }))} value={status} onChange={setStatus} counts={filterCounts} />
 
+      <p className="mb-2 text-xs font-semibold text-[#6b7280]">Total de cuentas por tipo de identificación (todos los estados)</p>
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {IDENTITY_FILTERS.map((item) => (
           <div key={item.id} className="rounded-xl border border-[#e5e7eb] bg-white px-3 py-2">

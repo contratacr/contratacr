@@ -18,7 +18,7 @@ const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1e
 const historyKey=(account:string)=>'ccr:pro:assistant-history:v1:'+account;
 const EXAMPLES={
  es:['Terminé la instalación eléctrica donde Juan Pérez, cobrar ₡50.000, la próxima visita es el jueves a las 9','Agregue a María Rojas como cliente, 8888-8888'],
- en:['Terminé la instalación eléctrica donde Juan Pérez, cobrar ₡50.000, la próxima visita es el jueves a las 9','Agregue a María Rojas como cliente, 8888-8888'],
+ en:['I finished the electrical installation at Juan Pérez\'s, charge ₡50,000, the next visit is Thursday at 9','Add María Rojas as a client, 8888-8888'],
 };
 
 export function ProAssistant({presets}:{presets?:string[]}={}){

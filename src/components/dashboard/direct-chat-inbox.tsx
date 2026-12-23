@@ -45,6 +45,7 @@ import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { useSiteFeatures } from "@/components/site-features";
 import { DictadoChat, NotaDeVozComposer, ReproductorDeVoz, useGrabacionDisponible } from "@/components/dashboard/chat-voz";
 import { vistaPreviaVoz } from "@/lib/direct-chat/voz";
+import { vistaPreviaDeMensaje } from "@/lib/direct-chat/vista-previa";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { PlaceThreadView } from "@/components/directory/place-threads";
 import type { PlaceInboxThread } from "@/lib/directory/place-messages";
@@ -232,15 +233,6 @@ async function fetchWithSessionRetry(input: string, init?: RequestInit) {
   if (res.status !== 401) return res;
   try { await createClient().auth.refreshSession(); } catch { /* the retry answers */ }
   return fetch(input, init);
-}
-
-// "Isaac Alberto Sanchez Monge" reads as "Isaac Sanchez" in the thread header:
-// long legal names wrapped to two lines and pushed the actions off the bar.
-function compactPersonName(name: string) {
-  const words = name.trim().split(/\s+/);
-  if (words.length >= 4) return `${words[0]} ${words[2]}`;
-  if (words.length === 3) return `${words[0]} ${words[1]}`;
-  return name;
 }
 
 const DRAFTS_STORAGE_PREFIX = "ccr:chat:drafts:";
@@ -1188,6 +1180,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setActiveId(conversations[0]?.id ?? null);
     }
     setMobileThread(false);
+    // Sin esto la dirección seguía con ?conversation= y al recargar se volvía a abrir el hilo ya cerrado.
+    sincronizarUrl(showArchived ? "chatStatus=archived" : "", false);
   }
 
   async function addAttachments(files: FileList | null) {
@@ -1663,7 +1657,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const filaDeChat = (item: Conversation) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
             <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
               <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : (item.last_message && vistaPreviaDeMensaje(item.last_message, isEn)) || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [
@@ -1924,11 +1918,11 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           <div className="min-w-0 flex-1">
             {activePerson?.profileHref ? (
               <button type="button" onClick={openActiveProfile} className={cn(CABECERA_TITULO, "flex !min-h-0 max-w-full items-center gap-0.5 text-left transition hover:text-[#009FD9]")}>
-                <span className="min-w-0 break-words">{compactPersonName(activePerson.name)}</span>
+                <span className="min-w-0 break-words">{activePerson.name}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#8ea0b5]" />
               </button>
             ) : (
-              <p className={CABECERA_TITULO}>{activePerson ? compactPersonName(activePerson.name) : ""}</p>
+              <p className={CABECERA_TITULO}>{activePerson ? activePerson.name : ""}</p>
             )}
 
           </div>

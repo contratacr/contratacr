@@ -157,7 +157,9 @@ export async function GET(req: Request) {
       }
       if (queryTokens.length === 0) return true;
       const haystack = norm(`${row.full_name ?? ""} ${row.business_name ?? ""} ${row.email ?? ""} ${row.cedula ?? ""} ${row.phone ?? ""}`);
-      return queryTokens.every((token) => haystack.includes(token));
+      // The panel shows IDs and phones with hyphens (1-1845-0789) but they are stored as digits.
+      const digits = `${cleanId(row.cedula ?? "")} ${(row.phone ?? "").replace(/\D/g, "")}`;
+      return queryTokens.every((token) => haystack.includes(token) || (/^\d[\d-]*$/.test(token) && digits.includes(cleanId(token))));
     });
 
     const total = filtered.length;

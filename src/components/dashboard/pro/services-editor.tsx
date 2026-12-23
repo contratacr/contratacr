@@ -573,7 +573,7 @@ export function ServicesEditor({
       console.error("[services-editor] service image upload failed", error);
       const code = getImageUploadPreparationErrorCode(error);
       setFormError(code === "too_large"
-        ? (locale === "en" ? "That photo is too large. Choose a lighter photo or take a new one." : "La foto es muy pesada. Elija una foto más liviana o toma una nueva.")
+        ? (locale === "en" ? "That photo is too large. Choose a lighter photo or take a new one." : "La foto es muy pesada. Elija una foto más liviana o tome una nueva.")
         : code === "unsupported"
           ? (locale === "en" ? "Use a JPG, PNG, WEBP, AVIF, HEIC, HEIF, or GIF image." : "Use una imagen JPG, PNG, WEBP, AVIF, HEIC, HEIF o GIF.")
           : (locale === "en" ? "Could not upload the service image. Try again." : "No se pudo subir la imagen del servicio. Intente de nuevo."));
@@ -823,7 +823,7 @@ export function ServicesEditor({
           // Más ancha en computadora: a 512 px el formulario se sentía de
           // teléfono y la descripción se escribía en una columna angosta.
           size="lg"
-          title={t("editInfo")}
+          title={pendingNewCategory ? t("addProfession") : t("editInfo")}
           closeLabel={t("cancel")}
           footerNotice={formError ? (
             <div
@@ -855,7 +855,7 @@ export function ServicesEditor({
                   otra espera y conviene nombrarla. */}
               {imageUploading
                 ? (locale === "en" ? "Uploading image…" : "Subiendo imagen…")
-                : t("saveChanges")}
+                : pendingNewCategory ? t("addProfession") : t("saveChanges")}
             </Button>
             </>
           }
@@ -928,7 +928,7 @@ export function ServicesEditor({
                       {locale === "en" ? "Add service image" : "Agregar imagen"}
                     </span>
                     <span className="max-w-xs text-xs leading-relaxed text-[#64748b]">
-                      {locale === "en" ? "Show this service with a real photo." : "Muestra este servicio con una foto real."}
+                      {locale === "en" ? "Show this service with a real photo." : "Muestre este servicio con una foto real."}
                     </span>
                   </button>
                 )}
@@ -1162,7 +1162,13 @@ export function ServicesEditor({
           </div>
         </Modal>
       )}
-      <UnsavedChangesGuard dirty={dirty} onSave={() => persist(professions, services)} onDiscard={cancelListChanges} />
+      {/* El formulario abierto con cambios también pregunta: sin contarlo aquí nadie atendía el aviso de cancelForm y se
+          cerraba perdiendo lo escrito. Guardar se hace con el botón del formulario, que sabe mostrar lo que falta. */}
+      <UnsavedChangesGuard
+        dirty={dirty || (formConCambios && !saving)}
+        onSave={formConCambios ? undefined : () => persist(professions, services)}
+        onDiscard={formConCambios ? undefined : cancelListChanges}
+      />
     </div>
   );
 }
