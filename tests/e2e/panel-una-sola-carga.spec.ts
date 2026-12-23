@@ -96,3 +96,42 @@ test("Mensajes dice su nombre en la cabecera del teléfono, en los dos idiomas",
     }
   } finally { await cleanupDisposableAccount(cuenta); }
 });
+
+// Opening the address of a section drew one skeleton for the page and another, with a different shape, for the section;
+// «Ofrecer mis servicios» showed a spinner on an empty screen and then another one inside the card.
+test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas", async ({ page, context, baseURL }) => {
+  test.skip(process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321" || process.env.NEXT_PUBLIC_PRO_ENABLED === "false", "local stack with Pro only");
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let cuenta: DisposableAccount | undefined;
+  try {
+    cuenta = await createDisposableAccount({ prefix: "una-carga-directa" });
+    await entrar(context, baseURL!, cuenta);
+    const listas = { appointments: page.getByText("Todavía no tiene citas"), soporte: page.getByText("Todavía no tiene casos") };
+    for (const seccion of Object.keys(listas)) await gotoOK(page, `/dashboard/profesional?tab=${seccion}`); // compiled before measuring
+    await page.addInitScript(() => {
+      const w = window as unknown as { __formas: string[]; __ruedas: number };
+      w.__formas = []; w.__ruedas = 0;
+      const paso = () => {
+        const ve = (e: Element) => e.getClientRects().length > 0 && e.checkVisibility({ opacityProperty: true });
+        // Below the header: its own pieces become the title and the arrow in place.
+        // While one skeleton relieves the other both are there for a moment, piece over piece: that counts once.
+        const forma = [...new Set([...document.querySelectorAll(".ccr-skeleton-shimmer")].filter((e) => ve(e) && e.getBoundingClientRect().top > 66).map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.top)}:${Math.round(r.height)}`; }))].join(",");
+        if (forma && w.__formas.at(-1) !== forma) w.__formas.push(forma);
+        w.__ruedas = Math.max(w.__ruedas, [...document.querySelectorAll(".animate-spin")].filter(ve).length);
+        requestAnimationFrame(paso);
+      };
+      requestAnimationFrame(paso);
+    });
+    await lento(page, "**/api/pro/appointment-requests**", 1200);
+    await lento(page, "**/api/support", 1200);
+    for (const [seccion, vacio] of Object.entries(listas)) {
+      await page.goto(`/dashboard/profesional?tab=${seccion}`);
+      await expect(vacio.filter({ visible: true })).toBeVisible({ timeout: 30_000 });
+      expect(await page.evaluate(() => (window as unknown as { __formas: string[] }).__formas), seccion).toHaveLength(1);
+    }
+    await page.goto("/registro/profesional");
+    await expect(page.getByText("Número de identificación").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => (window as unknown as { __ruedas: number }).__ruedas)).toBe(0);
+  } finally { await cleanupDisposableAccount(cuenta); }
+});

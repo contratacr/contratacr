@@ -1,5 +1,6 @@
 "use client";
 
+import { IdentidadEnEspera, RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import {parseQuoteProfileReturn} from "@/lib/pro/manual-lead-quote-capability";
 import { signupLegalAcceptance } from "@/lib/privacy/legal-version";
@@ -16,7 +17,7 @@ import { useTranslations, useLocale } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
-  CheckCircle2, ArrowLeft, Loader2, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
+  CheckCircle2, ArrowLeft, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -1231,11 +1232,7 @@ export default function RegisterProfessionalPage() {
   // An account that already offers services never sees the form while its profile is being looked up (it used to flash step 1
   // and jump to the panel).
   if (step === -1 || (!noProfile && !submitting && !redirecting && canOffer(currentUser))) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />
-      </div>
-    );
+    return <RegistroSkeleton pasos />;
   }
 
   // ── Post-create redirect — clean loader, never flash the form/step back ──────
@@ -1424,9 +1421,7 @@ export default function RegisterProfessionalPage() {
           {step === 0 && currentUser && (
             <div className="flex flex-col gap-4">
               {accountCedula === null ? (
-                <div className="flex items-center justify-center py-6">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#009FD9]" />
-                </div>
+                <IdentidadEnEspera />
               ) : accountCedula ? (
                 <div className="rounded-2xl border border-[#d8eef8] bg-white px-4 py-3">
                   <p className="text-xs font-semibold text-[#6b7280]">{t("identityAlreadyRegistered")}</p>

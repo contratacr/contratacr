@@ -1839,7 +1839,7 @@ export default function DashboardPage() {
   const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
   const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
-  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />;
+  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} tab={requestedTab} />;
   if (isSigningOut()) return null;
   if (panelCargando || !user) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
