@@ -3672,3 +3672,11 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Carta nueva: "Hacerla con IA" o "Escribirla a mano". Con un anuncio muy corto, lo que se diría de la empresa queda entre [corchetes].
 - [ ] Lista de currículums: "Cambiar nombre" en los tres puntos; la copia dice "(copia)".
 - [ ] Sin IA o con el límite del día usado, se dice claro, lo escrito no se pierde y se puede seguir a mano. Todo igual en inglés ("Make it with AI").
+
+## Menú, formularios por pasos y Solicitudes (2026-12-22, noche)
+- Teléfono: bajar en una página, volver a subir un poco y abrir el menú ☰: entra corrido, sin que el encabezado salte. Cerrar: la página sigue donde estaba.
+- Computadora: «Explorar» y «Sobre ContrataCR» aparecen en su lugar, sin crecer.
+- Publicar solicitud, empleo y promoción: tocar una opción solo la marca; se avanza con «Siguiente». «Atrás» conserva lo elegido.
+- Solicitudes y Empleos en el teléfono: las tarjetas van juntas, sin espacio vacío debajo del texto.
+- Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
+- Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
