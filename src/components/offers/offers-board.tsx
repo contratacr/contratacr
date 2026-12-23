@@ -9,7 +9,7 @@ import { abiertoAlVolver, useAbiertoAlVolver } from "@/hooks/use-abierto-al-volv
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, dateGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
+import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -211,7 +211,10 @@ export function OffersBoard({
     const valor = searchParams.get("tipo") ?? "";
     return filtrosEnHoja && Object.hasOwn(OFFER_TYPES, valor) ? valor : "all";
   });
-  const [published, setPublished] = useState("all");
+  const [published, setPublished] = useState(() => {
+    const valor = searchParams.get("published") ?? "";
+    return filtrosEnHoja && ["1", "7", "30"].includes(valor) ? valor : "all";
+  });
   const [categoria, setCategoria] = useState(() => searchParams.get("categoria")?.trim() || "all");
   const [orden, setOrden] = useState(() => searchParams.get("orden")?.trim() || "recent");
   const [descuento, setDescuento] = useState(() => searchParams.get("descuento") === "1" ? "1" : "all");
@@ -254,6 +257,8 @@ export function OffersBoard({
       if (filtrosEnHoja) {
         if (tipo !== "all") params.set("tipo", tipo);
         else params.delete("tipo");
+        if (published !== "all") params.set("published", published);
+        else params.delete("published");
       }
       if (descuento === "1") params.set("descuento", "1");
       else params.delete("descuento");
@@ -264,7 +269,7 @@ export function OffersBoard({
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [categoria, descuento, filtrosEnHoja, locationFilter, orden, query, tipo]);
+  }, [categoria, descuento, filtrosEnHoja, locationFilter, orden, published, query, tipo]);
   const filtered = useMemo(() => {
     if(feed.enabled)return offers;
     const needle = deferredQuery.trim().toLocaleLowerCase("es-CR");
@@ -399,13 +404,16 @@ export function OffersBoard({
   ] : [];
   const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
   const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); setPublished("all"); };
+  const quitarFiltros = filtrosActivos > 0 || orden !== "recent" ? limpiarFiltros : undefined;
+  // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
+  const columna = grupos.length > 0;
   const hoja = (
     <BoardFilters
       kind="offers"
       groups={grupos}
       activeCount={filtrosActivos}
       total={feed.loading ? undefined : resultTotal ?? filtered.length}
-      onClear={filtrosActivos > 0 || orden !== "recent" ? limpiarFiltros : undefined}
+      onClear={quitarFiltros}
     />
   );
 
@@ -504,7 +512,7 @@ export function OffersBoard({
       </MarketplaceNavbarPortal>
       {/* Título, acciones y filtros en UNA tarjeta blanca (ver jobs-board). */}
       <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+        <div className={cn("mx-auto flex items-center justify-between gap-4 py-2.5", columna ? BOARD_COLUMNS.width : "max-w-7xl px-6")}>
                       {/* SIN RAYA ENTRE EL TÍTULO Y LOS FILTROS. Separaba dos cosas que
                 no compiten: el nombre de la sección es texto y los filtros son
                 pastillas con contorno, así que ya se distinguen solos. Era
@@ -526,16 +534,15 @@ export function OffersBoard({
               </span>
             )}
           </div>
-          {filtrosEnHoja
-            ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{hoja}</div>
-            : hayFiltros && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{renderFilters()}</div>}
+          {!filtrosEnHoja && hayFiltros && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{renderFilters()}</div>}
           <div className="flex shrink-0 gap-2">{renderActions()}</div>
         </div>
       </div>
 
-      <div className="ccr-tablero-cuerpo mx-auto w-full max-w-7xl px-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:max-w-7xl lg:flex-1 lg:min-h-0 lg:px-6 lg:py-0">
-        <div className={`ccr-tablero-marco ${(filtered.length > 0 || feed.loading) ? "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]" : ""} sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:h-full ccr-panel-tablero`}>
-          <section className={(filtered.length > 0 || feed.loading) ? MARKETPLACE_LIST_CLASS : "min-w-0 bg-white"}>
+      <div className={cn("ccr-tablero-cuerpo mx-auto w-full px-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:flex-1 lg:min-h-0 lg:py-0", columna ? BOARD_COLUMNS.body : "lg:max-w-7xl lg:px-6")}>
+        {columna && <BoardFiltersColumn groups={grupos} activeCount={filtrosActivos} onClear={quitarFiltros} />}
+        <div className={`ccr-tablero-marco ${columna ? BOARD_COLUMNS.frame : ""} ${(filtered.length > 0 || feed.loading) ? (columna ? BOARD_COLUMNS.grid : "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]") : ""} sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:h-full ccr-panel-tablero`}>
+          <section className={(filtered.length > 0 || feed.loading) ? cn(MARKETPLACE_LIST_CLASS, columna && BOARD_COLUMNS.list) : "min-w-0 bg-white"}>
             {/* Con cero, el vacío ya lo dice: «0 promociones» encima era lo mismo dos veces. */}
             {hasActiveFilters && filtered.length > 0 && (
               <div className="border-b border-[#e5e7eb] px-4 py-3 lg:hidden">
@@ -603,7 +610,7 @@ export function OffersBoard({
             </div>
           </section>
           {selected && (
-            <MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.professional_id} snapshot={feed.contactFor(selected.professional_id)}>
+            <div className={columna ? BOARD_COLUMNS.detail : "contents"}><MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.professional_id} snapshot={feed.contactFor(selected.professional_id)}>
             <OfferPreview
               onFiltrarServicio={setQuery}
               offer={selected}
@@ -611,7 +618,7 @@ export function OffersBoard({
               currentProfessionalId={currentProfessionalId}
               onEdit={() => setEditingOffer(selected)}
             />
-            </MarketplaceContactBoundary>
+            </MarketplaceContactBoundary></div>
           )}
         </div>
       </div>

@@ -9,7 +9,7 @@ import { abiertoAlVolver, useAbiertoAlVolver } from "@/hooks/use-abierto-al-volv
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, dateGroup, valueGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, valueGroup, zoneGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -329,13 +329,16 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     ...dateGroup({ show: conFiltroDeFecha(feed.enabled ? feed.catalogTotal : jobs.length), title: copy.published, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
   const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length + (locationFilter.trim() ? 1 : 0);
+  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); setLocationFilter(""); } : undefined;
+  // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
+  const columna = !detailOnly && grupos.length > 0;
   const hoja = grupos.length > 0 ? (
     <BoardFilters
       kind="jobs"
       groups={grupos}
       activeCount={filtrosActivos}
       total={feed.loading ? undefined : resultTotal ?? filtered.length}
-      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); setLocationFilter(""); } : undefined}
+      onClear={quitarFiltros}
     />
   ) : null;
   const renderActions = () => (
@@ -468,7 +471,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         fondo, en escritorio se leían como tres bloques sin relación. */}
     {!detailOnly && (
       <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+        <div className={cn("mx-auto flex items-center justify-between gap-4 py-2.5", columna ? BOARD_COLUMNS.width : "max-w-7xl px-6")}>
                       {/* SIN RAYA ENTRE EL TÍTULO Y LOS FILTROS. Separaba dos cosas que
                 no compiten: el nombre de la sección es texto y los filtros son
                 pastillas con contorno, así que ya se distinguen solos. Era
@@ -487,11 +490,11 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             {hasActiveFilters && filtered.length > 0 && (
               <span className="text-[13px] font-semibold text-[#68778d]">
                 <span className="tabular-nums">{resultTotal??filtered.length}</span> {(resultTotal??filtered.length) === 1 ? copy.job.toLocaleLowerCase(locale) : copy.jobs.toLocaleLowerCase(locale)}{locationFilter.trim() ? ` · ${locationFilter.trim()}` : ""}
-                {limpiarFiltros}
+                {!columna && limpiarFiltros}
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtrosEnHoja ? hoja : renderFilters()}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{!filtrosEnHoja && renderFilters()}</div>
           <div className="flex shrink-0 gap-2">{renderActions()}</div>
         </div>
       </div>
@@ -551,9 +554,10 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         quedaron?». Sin filtros, encima de la lista entera, no decía nada que la
         lista no dijera. Y «Costa Rica» se fue: el app entero es Costa Rica, así
         que era una palabra fija debajo de un número. */}
-    {!detailOnly && <div className={`${showingMobileDetail ? "hidden lg:block " : ""}ccr-tablero-cuerpo mx-auto w-full max-w-7xl px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:max-w-7xl lg:flex-1 lg:min-h-0 lg:px-6 lg:py-0`}>
-      <div className={`ccr-tablero-marco ${(filtered.length > 0 || feed.loading) ? "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]" : ""} sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:h-full ccr-panel-tablero`}>
-        <section className={(filtered.length > 0 || feed.loading) ? MARKETPLACE_LIST_CLASS : "min-w-0 bg-white"}>
+    {!detailOnly && <div className={`${showingMobileDetail ? (columna ? "max-lg:hidden " : "hidden lg:block ") : ""}ccr-tablero-cuerpo mx-auto w-full px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:flex-1 lg:min-h-0 lg:py-0 ${columna ? BOARD_COLUMNS.body : "lg:max-w-7xl lg:px-6"}`}>
+      {columna && <BoardFiltersColumn groups={grupos} activeCount={filtrosActivos} onClear={quitarFiltros} />}
+      <div className={`ccr-tablero-marco ${columna ? BOARD_COLUMNS.frame : ""} ${(filtered.length > 0 || feed.loading) ? (columna ? BOARD_COLUMNS.grid : "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]") : ""} sm:overflow-hidden sm:rounded-[22px] sm:border sm:border-[#e5e7eb] sm:bg-white sm:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:h-full ccr-panel-tablero`}>
+        <section className={(filtered.length > 0 || feed.loading) ? cn(MARKETPLACE_LIST_CLASS, columna && BOARD_COLUMNS.list) : "min-w-0 bg-white"}>
           {/* Con cero, el vacío ya lo dice: «0 empleos» encima era lo mismo dos veces. */}
           {hasActiveFilters && filtered.length > 0 && (
             <div className="border-b border-[#e5e7eb] px-4 py-3 lg:hidden">
@@ -602,7 +606,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             )}
           </div>
         </section>
-        {selected && <MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary>}
+        {selected && <div className={columna ? BOARD_COLUMNS.detail : "contents"}><MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary></div>}
       </div>
     </div>}
     {publishOpen && currentProfessionalId && (

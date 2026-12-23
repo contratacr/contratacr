@@ -3,6 +3,7 @@
 import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { FiltersColumn, FiltersSidebar } from "@/components/directory/result-chips";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { Skeleton } from "@/components/ui/content-loading";
 import { esRutaDeSeccion, filtrosDeRuta } from "@/lib/buscar-url";
@@ -45,14 +46,15 @@ export function TituloDelMarco({ destino }: { destino?: string }) {
   return frase ? <p className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{frase}</p> : <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />;
 }
 
-/** The filters column of the loading frame: its real title and quiet rows. */
+/** The filters column of the loading frame: the real column and title, with quiet rows. */
 export function FiltrosDelMarco() {
   const t = useTranslations("search");
   return (
-    <>
-      <p className="text-lg font-bold text-[#162543]">{t("filters.title")}</p>
-      <div className="ccr-delayed-loading space-y-4">{[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-11 w-full rounded-xl" />)}</div>
-    </>
+    <FiltersColumn>
+      <FiltersSidebar title={t("filters.title")}>
+        <div className="ccr-delayed-loading space-y-4 pt-2">{[0, 1, 2, 3, 4, 5].map((n) => <Skeleton immediate key={n} className="h-9 w-full rounded-full" />)}</div>
+      </FiltersSidebar>
+    </FiltersColumn>
   );
 }
 

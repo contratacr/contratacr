@@ -13,6 +13,7 @@ import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
+import { FiltersColumn } from "@/components/directory/result-chips";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
@@ -720,9 +721,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
       <div className="relative flex min-h-0 flex-1 flex-col gap-0 bg-white lg:flex-row lg:gap-5 lg:bg-transparent">
         {/* Filters sidebar, computers only (owner 2026-12-11, Yelp): always open, its own scroll; phones keep «Filtros». */}
         {sidebar && (
-          <aside data-results-sidebar className="hidden min-h-0 min-w-0 shrink-0 lg:order-1 lg:block lg:w-[220px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 xl:w-[250px]">
-            {sidebar}
-          </aside>
+          <FiltersColumn>{sidebar}</FiltersColumn>
         )}
         {/* SIN PANEL LATERAL DE FILTROS. Se llevaba 256 px fijos de 1280 en
             adelante y, encima, repetía el buscador que ya está en la barra de

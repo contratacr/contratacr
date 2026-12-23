@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useLocale } from "next-intl";
-import { ChipSheet, FiltersButton, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
+import { ChipSheet, FiltersButton, FiltersColumn, FiltersSidebar, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { grupoParte } from "@/lib/marketplace/filtros-por-volumen";
@@ -20,9 +20,67 @@ export type BoardFilterGroup = {
   none: string;
 };
 
+/** The groups of a board, the same in the phone sheet and in the computer column. Every tap applies at once. */
+function BoardFilterGroups({ groups }: { groups: BoardFilterGroup[] }) {
+  return (
+    <>
+      {groups.map((group) => (
+        <SheetGroup key={group.id} id={group.id} title={group.title}>
+          {group.options.map((option) => {
+            const active = group.value === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                // Tapping the chosen option again removes it.
+                onClick={() => group.onChange(active ? group.none : option.value)}
+                className={sheetOption(active)}
+                {...{ [group.attr]: option.hook ?? option.value }}
+              >
+                <OptionContent checked={active}>{option.label}</OptionContent>
+              </button>
+            );
+          })}
+        </SheetGroup>
+      ))}
+    </>
+  );
+}
+
+/** Computers (owner 2026-12-22): the filters of a board in the searches' own left column, always open, without a button. */
+export function BoardFiltersColumn({ groups, activeCount, onClear }: { groups: BoardFilterGroup[]; activeCount: number; onClear?: () => void }) {
+  const en = useLocale() === "en";
+  return (
+    <FiltersColumn className="lg:pt-4">
+      <FiltersSidebar
+        title={en ? "Filters" : "Filtros"}
+        clear={onClear ? <button type="button" data-filters-clear onClick={onClear} className="text-[13px] font-bold text-[#007fae] hover:underline">{en ? "Clear" : "Limpiar"}{activeCount > 0 ? ` (${activeCount})` : ""}</button> : undefined}
+      >
+        <BoardFilterGroups groups={groups} />
+      </FiltersSidebar>
+    </FiltersColumn>
+  );
+}
+
 /**
- * The ONE «Filtros» button of Empleos, Promociones and Solicitudes (owner 2026-12-10), on phones and computers: the same
- * button and sheet as the directory results. Every tap applies at once; «Ver N resultados» only closes the sheet.
+ * Widths of a board that shows the column. From 1280 px: filters, list and detail. From 1024 to 1279 px: filters and list,
+ * like the searches, which leave their map out there; a row then opens the publication's own page, as on phones.
+ */
+export const BOARD_COLUMNS = {
+  /** Same left edge as the searches; capped so the lines of the detail stay readable on very wide screens. */
+  width: "min-h-16 max-w-[1536px] lg:px-8",
+  body: "lg:max-w-[1536px] lg:px-8 lg:flex lg:gap-5",
+  frame: "lg:order-2 lg:min-w-0 lg:flex-1",
+  grid: "xl:grid xl:grid-cols-[340px_minmax(0,1fr)] min-[90rem]:grid-cols-[380px_minmax(0,1fr)]",
+  /** Without the detail beside it no row looks chosen, and its title's link covers the row. */
+  list: "lg:max-xl:!border-r-0 lg:max-xl:[&_[data-marketplace-row]]:shadow-none lg:max-xl:[&_[data-marketplace-row]:not(:hover)]:bg-white lg:max-xl:[&_[data-marketplace-row]>button]:hidden lg:max-xl:[&_[data-marketplace-row]_h2_a]:pointer-events-auto",
+  detail: "hidden min-w-0 xl:block xl:h-full xl:min-h-0",
+} as const;
+
+/**
+ * The ONE «Filtros» button of Empleos, Promociones and Solicitudes (owner 2026-12-10), on phones and tablets: the same
+ * button and sheet as the directory results (computers: BoardFiltersColumn). Every tap applies at once; «Ver N resultados» only closes the sheet.
  */
 export function BoardFilters({ kind, groups, activeCount, total, onClear, compact = false }: {
   /** Icon only, beside the search field. */
@@ -47,26 +105,7 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
       <FiltersButton kind={kind} count={activeCount} label={title} compact={compact} onOpen={() => setOpen(true)} />
       {open && (
         <ChipSheet title={title} onClose={() => setOpen(false)} footer={<SheetFooter clear={en ? "Clear" : "Limpiar"} onClear={onClear} seeLabel={see} onSee={() => setOpen(false)} />}>
-          {groups.map((group) => (
-            <SheetGroup key={group.id} id={group.id} title={group.title}>
-              {group.options.map((option) => {
-                const active = group.value === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={active}
-                    // Tapping the chosen option again removes it.
-                    onClick={() => group.onChange(active ? group.none : option.value)}
-                    className={sheetOption(active)}
-                    {...{ [group.attr]: option.hook ?? option.value }}
-                  >
-                    <OptionContent checked={active}>{option.label}</OptionContent>
-                  </button>
-                );
-              })}
-            </SheetGroup>
-          ))}
+          <BoardFilterGroups groups={groups} />
         </ChipSheet>
       )}
     </>

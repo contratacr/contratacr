@@ -18,7 +18,7 @@ async function Tablero({searchParams}:{searchParams:Promise<Record<string,string
   if(hasSupabaseServerConfig())try{
     const db=await createClient();const user=await safeGetUser(db);
     const [feed,{data:professional}]=await Promise.all([
-      marketplacePage("promociones",{q:params.q,location:params.location,categoria:params.categoria,descuento:params.descuento,orden:params.orden,tipo:sitemapSections().length?params.tipo:undefined},user?.id,locale,{selectedId:params.offer}),
+      marketplacePage("promociones",{q:params.q,location:params.location,categoria:params.categoria,descuento:params.descuento,orden:params.orden,...(sitemapSections().length?{tipo:params.tipo,published:params.published}:{})},user?.id,locale,{selectedId:params.offer}),
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),
     ]);
     props={offers:feed.items as ProfessionalOffer[],initialFeed:feed as FeedPage<ProfessionalOffer>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null};

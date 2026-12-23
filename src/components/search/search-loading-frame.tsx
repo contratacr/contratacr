@@ -34,9 +34,7 @@ export function SearchLoadingFrame({ sobrePantalla = false, destino }: { sobrePa
         <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8">
           <div className="relative flex h-[calc(100dvh-var(--ccr-native-header-height,64px))] flex-col overflow-hidden bg-white lg:block lg:h-auto lg:overflow-visible">
             <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row lg:gap-5">
-              <aside className="hidden min-w-0 shrink-0 space-y-4 lg:order-1 lg:block lg:w-[220px] lg:pr-1 xl:w-[250px]">
-                <FiltrosDelMarco />
-              </aside>
+              <FiltrosDelMarco />
               <aside className="min-h-0 min-w-0 flex-1 max-lg:fixed max-lg:inset-0 max-lg:z-0 lg:order-3 lg:hidden lg:flex-[2] xl:block">
                 <div className="h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb]" />
               </aside>
