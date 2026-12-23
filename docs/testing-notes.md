@@ -21,6 +21,15 @@ Dispositivos y anchos:
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
+Micrófono, limpiar filtros, perfiles y portada (2026-12-23):
+- [ ] Micrófono (asistente, cotización, currículum y Mensajes): al tocarlo, toda la fila pasa a ser una barra con X (cancelar), ondas, cuadro (parar y revisar) y flecha (enviar). En la app de las tiendas todavía no sale: falta el permiso en una versión nueva.
+- [ ] Asistente en el teléfono: se cierra con X; el lápiz «Nuevo chat» sale solo cuando ya hay conversación. Al abrir el teclado el contenido no salta (revisar en iPhone real, también en Mensajes).
+- [ ] Resultados en el teléfono: solo «N resultados». En computadora sigue la frase completa.
+- [ ] «Limpiar» y quitar un filtro: cambian solo los resultados; la hoja abierta queda a la misma altura y no sale la pantalla de carga.
+- [ ] Ficha en la app: el menú marca la sección que se está viendo; sin franja blanca vacía sobre los botones de abajo.
+- [ ] Mi perfil › «Cambiar portada»: abre ahí mismo sus fotos y «Subir una foto»; un toque la deja de portada, sin perder casos de éxito.
+- [ ] Ícono en la pantalla de inicio del iPhone: el logo de carga no salta de lugar ni cambia de gorro (revisar en iPhone real).
+
 Pantalla «No pudimos cargar» (2026-12-22):
 - [ ] En la app y en la web: caja de icono de la app (degradado celeste) con nube, título, «Revise su conexión o inténtelo de nuevo en un momento.» y botón «Reintentar» de 48 px (antes se veía aplastado en la búsqueda de la app). Al tocarlo gira el icono y recarga.
 

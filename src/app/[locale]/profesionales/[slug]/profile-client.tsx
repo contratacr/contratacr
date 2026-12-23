@@ -1979,7 +1979,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
           </div>
             {/* Owner 2026-12-14: the similar professionals row spans the whole width (under both columns), not just the left one. */}
-          {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
+          {(directoryOn || unaPagina) && !!similaresIniciales?.length && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
         </div>
       </main>
 

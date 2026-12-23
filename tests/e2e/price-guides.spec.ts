@@ -30,7 +30,7 @@ for (const language of ["es", "en"] as const) {
     const crumbs = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((n) => JSON.parse(n.textContent ?? "{}")).find((d) => d["@type"] === "BreadcrumbList"));
     expect(crumbs.itemListElement).toHaveLength(3);
     await expectNoHorizontalOverflow(page);
-    expect(errors).toEqual([]);
+    expect(errors()).toEqual([]);
   });
 }
 

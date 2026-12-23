@@ -4426,13 +4426,12 @@
   },
   "chatVoz": {
     "dictate": "Dictar mensaje",
-    "stopDictation": "Detener dictado",
+    "stopDictation": "Detener y revisar el texto",
     "dictationDenied": "Para dictar, permita el uso del micrófono para ContrataCR en la configuración del navegador o del teléfono.",
     "record": "Grabar nota de voz",
     "recording": "Grabando nota de voz",
-    "recordingHint": "Grabando, máximo 2:00",
     "cancelRecording": "Cancelar grabación",
-    "stopRecording": "Detener grabación",
+    "stopRecording": "Detener y escuchar antes de enviar",
     "preview": "Vista previa de la nota de voz",
     "discard": "Descartar nota de voz",
     "send": "Enviar nota de voz",
@@ -4445,6 +4444,25 @@
     "pause": "Pausar nota de voz",
     "position": "Posición de la nota de voz",
     "couldNotPlay": "No se pudo reproducir",
-    "speed": "Velocidad {v}x"
+    "speed": "Velocidad {v}x",
+    "dictating": "Dictando mensaje",
+    "cancelDictation": "Cancelar dictado",
+    "sendDictation": "Enviar mensaje"
+  },
+  "coverPicker": {
+    "title": "Cambiar portada",
+    "subtitle": "Toque una foto y queda como portada de su perfil.",
+    "close": "Cerrar",
+    "upload": "Subir una foto",
+    "uploading": "Subiendo la foto…",
+    "yourPhotos": "Sus fotos",
+    "current": "Portada actual",
+    "currentPhoto": "Foto {n}, portada actual",
+    "usePhoto": "Usar la foto {n} como portada",
+    "loadError": "No pudimos cargar sus fotos. Cierre y vuelva a intentarlo.",
+    "saveError": "No se pudo cambiar la portada. Vuelva a intentarlo.",
+    "uploadError": "No se pudo subir la foto. Vuelva a intentarlo.",
+    "tooLarge": "La foto pesa demasiado. Pruebe con otra.",
+    "unsupported": "Ese tipo de archivo no sirve. Use una foto JPG, PNG o WebP."
   }
 }

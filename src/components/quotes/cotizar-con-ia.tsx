@@ -86,7 +86,7 @@ export function CotizarConIa({ abiertaAlInicio = false, alLlenar, alDeshacer, on
       <div className="relative">
         <textarea rows={4} maxLength={MAX_DETALLE} value={detalle} onChange={(e) => setDetalle(e.target.value)} disabled={cargando} aria-label={t("aiFieldLabel")} placeholder={t("aiPlaceholder")}
           className={cn("w-full resize-none rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 text-[16px] leading-6 text-[#162543] outline-none placeholder:text-[#8f9aaa] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15", conVoz && "pr-12")} />
-        {!cargando && <VoiceButton lang={locale} label={t("aiDictate")} onText={(texto) => setDetalle((d) => `${d.trim()}${d.trim() ? " " : ""}${texto}`.slice(0, MAX_DETALLE))} className="absolute bottom-3 right-1.5 grid h-10 w-10 place-items-center rounded-full text-[#007fae] hover:bg-[#eef6fb]" />}
+        {!cargando && <VoiceButton barClassName="inset-x-2 bottom-2.5 top-auto rounded-[26px]" lang={locale} label={t("aiDictate")} onText={(texto) => setDetalle((d) => `${d.trim()}${d.trim() ? " " : ""}${texto}`.slice(0, MAX_DETALLE))} className="absolute bottom-3 right-1.5 grid h-10 w-10 place-items-center rounded-full text-[#007fae] hover:bg-[#eef6fb]" />}
       </div>
       {fallo && <p role="alert" className="rounded-xl bg-[#fffaeb] px-3 py-2.5 text-[13px] font-semibold leading-5 text-[#93370d]">{t(`aiError.${fallo}`, { limit: LIMITE_COTIZACION_IA })}</p>}
       <button type="button" disabled={corto || cargando} onClick={() => void llenar()} className={cn(pastilla, "w-full bg-[#009FD9] text-white hover:bg-[#0089bb] sm:w-auto sm:justify-self-end")} data-testid="cotizacion-ia-llenar">

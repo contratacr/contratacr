@@ -22,7 +22,8 @@ import {accountsNotListed} from '@/lib/directory/section-accounts';
 import {SectionAccountCard} from './section-account-card';
 import {sectionList} from '@/lib/directory/section-list';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
-import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
+import {EnlaceDeFiltro} from '@/components/search/enlace-de-filtro';
+import {fmtCount,phoneHeadline,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,narrows,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {freshPlaces} from '@/lib/directory/open-now';
@@ -255,6 +256,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
  const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
   :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
+ // Phones (owner 2026-12-23): the card above already says what and where, so the sheet only counts: «1.050 resultados».
+ const phoneCount=total==null||widenedKm?count:phoneHeadline(total,en);
  // The pins carry the number of their card.
  const points=placeMapPoints(places,locale,1,true,sub,extras).map(p=>({...p,rank:rankOf.get(p.id)??p.rank}));
  const filtersLabel=t('Filtros','Filters');
@@ -318,7 +321,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   {/* No «Ver también profesionales de este rubro» link (owner 2026-11-27). */}
   <main id="contenido" className="flex-1 bg-white">
    <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8 lg:pb-0 lg:pt-0">
-    <SearchResultsLayout movimiento="seccion" hojaAbiertaAlInicio={data.openList} locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
+    <SearchResultsLayout movimiento="seccion" hojaAbiertaAlInicio={data.openList} locale={locale} filters={null} map={map} countLabel={phoneCount??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
      limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={entries.length===0}
      // Phones: only «Filtros» (owner 2026-12-11: no filters outside Filtros, so no «Abierto ahora» chip over the map).
      sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}
@@ -336,9 +339,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
-          {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
-          {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}
-          {activeFilters>0&&<a href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</a>}
+          {area&&<EnlaceDeFiltro href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</EnlaceDeFiltro>}
+          {on('openNow')&&activeFilters>1&&<EnlaceDeFiltro href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</EnlaceDeFiltro>}
+          {activeFilters>0&&<EnlaceDeFiltro href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</EnlaceDeFiltro>}
          </div>
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
          <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>
