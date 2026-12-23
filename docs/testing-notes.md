@@ -3598,3 +3598,8 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] App: igual que antes, el asistente se abre desde el menú; no hay pestaña.
 - [ ] En inglés dice «Assistant» y nada se corta.
 - Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the edge tab…»). Rutas sin pestaña: `src/lib/asistente/donde-se-muestra.ts`.
+
+### Filtros según los resultados (2026-12-22)
+- [ ] Secciones: «Tipo» ofrece solo los tipos con negocios (el más común primero); «Precio: menor a mayor» solo si algún negocio tiene precio; «Abierto ahora» y «Abierto 24/7» solo si hay alguno. Lo elegido siempre se ve, para poder quitarlo.
+- [ ] Empleos: Modalidad, Tipo de empleo y Experiencia solo con opciones que tienen vacantes.
+- [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.

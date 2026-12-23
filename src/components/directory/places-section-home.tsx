@@ -94,8 +94,15 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const values=page.values,def=placeSection(section),kinds=(def?.kinds??[]).filter(k=>!opticasOnly||HEALTH_PUBLIC_KINDS.includes(k.value)),priceMode=placePriceMode(section);
  const link=(patch:Record<string,string|undefined>)=>hrefWith(basePath,{...values,cursor:undefined,...patch});
  const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!NOT_FILTERS.includes(k)).length;
+ // Owner 2026-12-22 («los filtros tienen que ir en base a los resultados»): an option is offered only when some result of this
+ // page has it (counts of dir_facets, each without its own filter), or while it is on. No counts (failed read) = as before.
+ const found=page.ok?page.facets?.facets??null:null;
+ const countOf=(kind?:string)=>(kind??'').split(',').reduce((n,k)=>n+(found?.kind?.find(x=>String(x.value)===k)?.count??0),0);
+ const byCount=<T,>(list:T[],kind:(x:T)=>string|undefined,isOn:(x:T)=>boolean)=>!found?.kind?list:list.filter(x=>countOf(kind(x))>0||isOn(x)).sort((a,b)=>countOf(kind(b))-countOf(kind(a)));
+ const priceOn=!!(values.priceMin||values.priceMax)||values.sort==='price_asc'||values.sort==='price_desc';
+ const withPrices=!found||(found.withPrice??(found.price?.max!=null?1:0))>0||priceOn;
  // Same sort rule as the filters form: price sorts only where a price exists; distance only with the visitor's position.
- const priceSorts=priceMode==='menu'||(priceMode==='product'&&!!values.product);
+ const priceSorts=withPrices&&(priceMode==='menu'||(priceMode==='product'&&!!values.product));
  // Like the professionals search in production (owner 2026-11-26): Mejor calificados by default, Más cercanos (asks for the
  // position), and the price sorts where prices exist. The chip shows the current order. Sections where some or all places
  // take no reviews (trámites, centros comerciales, educación, transporte) never sort by rating: Más relevantes by default.
@@ -107,16 +114,18 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const storeTypes=section==='tiendas'?treeSubcategories(section).map(x=>({key:x.key,label:en?x.en:x.es,kind:subcategoryParams(x).kind})):[];
  const storeType=storeTypes.length&&values.kind?activeSubcategory(section,values):null;
  if(storeTypes.length&&values.kind&&!storeType){const v=placeViewLabel(section,values);if(v)storeTypes.push({key:`tiendas:${values.kind}`,label:en?v.en:v.es,kind:values.kind});}
+ const shownStoreTypes=byCount(storeTypes,x=>x.kind,x=>!!values.kind&&(storeType?x.key===storeType.key:x.kind===values.kind));
+ const shownKinds=byCount(kinds,k=>k.value,k=>k.value===values.kind);
  const isStoreType=(x:{key:string;kind?:string})=>!!values.kind&&(storeType?x.key===storeType.key:x.kind===values.kind);
  const menus:ChipMenu[]=[
   {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s,...(s==='distance'?{bbox:undefined}:{})}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
   {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined,bbox:undefined}),current:!values.province},
    ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
-  ...(storeTypes.length?[{key:'kind',label:storeTypes.find(isStoreType)?.label??t('Tipo de tienda','Type of store'),active:!!values.kind,
+  ...(shownStoreTypes.length>1||(shownStoreTypes.length&&values.kind)?[{key:'kind',label:storeTypes.find(isStoreType)?.label??t('Tipo de tienda','Type of store'),active:!!values.kind,
    options:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind},
-    ...storeTypes.map(x=>({value:`kind-${x.key.slice('tiendas:'.length)}`,label:x.label,href:link({kind:x.kind}),current:isStoreType(x)}))]}]
-  :kinds.length?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
-   options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...kinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
+    ...shownStoreTypes.map(x=>({value:`kind-${x.key.slice('tiendas:'.length)}`,label:x.label,href:link({kind:x.kind}),current:isStoreType(x)}))]}]
+  :!storeTypes.length&&(shownKinds.length>1||(shownKinds.length&&(values.kind||opticasOnly)))?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
+   options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...shownKinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
  ];
  const on=(k:string)=>values[k]==='1'||values[k]==='true';
  const facets=page.ok?page.facets:null;
@@ -189,7 +198,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const toggles:ChipToggle[]=[
   // «Cerca de mí» left the chips (owner 2026-11-26): it lives in the search's location field; «Más cercanos» stays in Ordenar.
   // «Abierto ahora» (2026-11-27): only where the hours are known for enough places (openNowUseful), or when it is on.
-  ...(openNowUseful(stats)||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
+  ...((openNowUseful(stats)&&(!found||(found.openNow??0)>0))||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
   // «24 horas» left the chips (owner 2026-11-26): «Abierto ahora» already covers it.
   // Restaurantes: «Sodas y comida típica» lives in «Tipo de comida» (owner 2026-12-10), not as an option of its own.
   ...(sodaInCuisine?[]:flag('soda',t('Sodas','Sodas'),stats?.soda??0)),
@@ -241,10 +250,11 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // Ordenar, Horario (Abierto ahora · Abierto 24 horas), Distancia, Tipo, Nivel de precio, Calificación, Marca/Cadena,
  // Tipo de comida, Provincia (only while it is on: the place goes in the search's location field), Opciones, Rango de precio.
  // Each group keeps its usefulness rule (openNowUseful, MIN_VALUE_PLACES…): a group without data is not offered.
- const hours=openNowUseful(stats)||on('openNow')||on('open24h')?[
-  {key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')},
+ const useful=openNowUseful(stats);
+ const hours=[
+  ...((useful&&(!found||(found.openNow??0)>0))||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
   // Two different needs (owner 2026-12-10): open at this moment, or open any time of day or night.
-  {key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[];
+  ...((useful&&(!found||(found.open24h??0)>0))||on('open24h')?[{key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[])];
  const PANEL_ORDER=['sort',...(section==='tiendas'?['kind']:[]),'hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
  const panelGroups:PanelGroup[]=[
   ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),
@@ -254,7 +264,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // Phones offer «Precio de un producto» only once the section has current prices in enough places (or while it is on).
  const productPrices=priceMode==='product'&&(!!(values.product||values.priceMin||values.priceMax)||await data.productPrices);
  const phone={groups:panelGroups,
-  priceRange:priceMode&&productPrices?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
+  priceRange:priceMode&&productPrices&&withPrices?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
   seeLabel:total==null?t('Ver resultados','Show results'):t(`Ver ${fmt(total,en)} ${total===1?'resultado':'resultados'}`,`Show ${fmt(total,en)} ${total===1?'result':'results'}`)};
  // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);

@@ -138,14 +138,13 @@ export function zoneGroup(facets: FeedFacets | undefined, location: string, onCh
 
 /**
  * A group with fixed values (experience, job type...): only the values with publications, plus the chosen one.
- * `always` (production's job chips): the group always shows, with every value in its fixed order.
  */
-export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange, always = false }: {
+export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange }: {
   id: string; title: string; attr: string; counts: Record<string, number> | undefined; total: number; value: string;
-  values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void; always?: boolean;
+  values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void;
 }): BoardFilterGroup[] {
-  if (!always && value === "all" && !grupoParte(counts, total)) return [];
-  const shown = always ? values : values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
+  if (value === "all" && !grupoParte(counts, total)) return [];
+  const shown = values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
   return [{ id, title, attr, value, none: "all", onChange, options: [{ value: "all", label: allLabel }, ...shown.map((v) => ({ value: v, label: label(v) }))] }];
 }
 

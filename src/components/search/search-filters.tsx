@@ -602,12 +602,12 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   ]);
 
   // Solo se ofrecen los idiomas y aseguradoras que tienen al menos un profesional
-  // publicado; mientras llega la respuesta (o si falla) se ofrece la lista completa.
+  // publicado; mientras llega la respuesta (o si falla), solo español e inglés (nunca idiomas que quizá nadie habla).
   // Una vez por sesión, como las aseguradoras.
   const disponibles = useDatoDeSesion<{ languages: string[]; insurers: string[] }>("publico:opciones-busqueda", cargarOpcionesDeBusqueda, { frescoMs: 30 * 60_000 }).valor ?? null;
   const idiomasOfrecidos = disponibles
     ? LANGUAGES.filter((item) => disponibles.languages.includes(item.id) || languages.includes(item.id))
-    : LANGUAGES;
+    : LANGUAGES.filter((item) => item.id === "es" || item.id === "en" || languages.includes(item.id));
   const aseguradorasOfrecidas = disponibles
     ? insurerOptions.filter((item) => disponibles.insurers.includes(item.id) || insurers.includes(item.id))
     : insurerOptions;
