@@ -29,9 +29,9 @@ async function fixture(context:BrowserContext,baseURL:string){
 async function watchReadFailures(page:Page){
  let mode:'503'|'abort'|'success'='503';const attempts:string[]=[];
  await page.addInitScript(()=>window.addEventListener('notificationsChanged',event=>{const detail=(event as CustomEvent<{sinLeer?:number}>).detail;if(detail?.sinLeer===0)sessionStorage.setItem('qa:false-read-zero',String(Number(sessionStorage.getItem('qa:false-read-zero')||0)+1));}));
- await page.route('**/rest/v1/notifications?**',route=>{
+ await page.route('**/api/notifications',route=>{
   if(route.request().method()!=='PATCH')return route.continue();
-  expect(route.request().postDataJSON()).toEqual({read:true});attempts.push(route.request().url());
+  attempts.push(route.request().postData()??'');
   if(mode==='success')return route.continue();
   return mode==='abort'?route.abort('failed'):route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Local simulated read failure'})});
  });
@@ -60,7 +60,7 @@ for(const language of ['es','en'] as const){
    // Opening remains useful even when the read receipt cannot be saved.
    await list.getByRole('button').filter({hasText:'Read QA 0'}).click();await expect(page).toHaveURL(new RegExp(prefix+'/empleos(?:[?#]|$)'));expect(await unread()).toBe(total);await assertCachedUnread(page,actor.id);await expect(bell(page,language)).toContainText('9+');
    network.setMode('503');await page.goto(prefix+'/notificaciones');await expect(page.getByRole('alert').filter({hasText:errorCopy(language)})).toBeVisible();network.setMode('success');await page.getByRole('button',{name:retryCopy(language),exact:true}).click();await expect.poll(unread).toBe(0);expect((await db.from('notifications').select('*').eq('user_id',actor.id).order('id').throwOnError()).data).toEqual(saved.map(row=>({...row,read:true})));
-   const retryUrl=new URL(network.attempts.at(-1)!);expect(retryUrl.searchParams.get('user_id')).toBe('eq.'+actor.id);expect(retryUrl.searchParams.get('read')).toBe('eq.false');expect(retryUrl.searchParams.has('id')).toBe(false);
+   expect(JSON.parse(network.attempts.at(-1)!)).toEqual({todas:true}); // the whole account, and never who
    await expect(page.getByRole('alert').filter({hasText:errorCopy(language)})).toHaveCount(0);
    // /proyectos is the mobile Projects hub (directory app) with no header bell; /empleos keeps the bell on every width.
    await page.goto(prefix+'/empleos');await expect(bell(page,language)).not.toContainText('9+');
@@ -79,7 +79,7 @@ for(const language of ['es','en'] as const){
    // Choose a distinct valid destination so navigation is observable even on failure.
    await page.getByRole('button').filter({hasText:'Read QA 0'}).click();await expect(page).toHaveURL(new RegExp(prefix+'/empleos(?:[?#]|$)'));await expect(bell(page,language)).toHaveAttribute('aria-expanded','false');expect(await unread()).toBe(total);await assertCachedUnread(page,actor.id);
    await bell(page,language).click();network.setMode('success');await page.getByRole('button',{name:markAllCopy(language),exact:true}).click();await expect.poll(unread).toBe(0);expect((await db.from('notifications').select('*').eq('user_id',actor.id).order('id').throwOnError()).data).toEqual(saved.map(row=>({...row,read:true})));await expect(bell(page,language)).not.toContainText('9+');
-   const retryUrl=new URL(network.attempts.at(-1)!);expect(retryUrl.searchParams.get('user_id')).toBe('eq.'+actor.id);expect(retryUrl.searchParams.get('read')).toBe('eq.false');expect(retryUrl.searchParams.has('id')).toBe(false);
+   expect(JSON.parse(network.attempts.at(-1)!)).toEqual({todas:true}); // the whole account, and never who
   }finally{await page.goto('about:blank');await cleanupDisposableAccount(actor);}
  });
 }
@@ -91,10 +91,10 @@ for(const surface of ['center','bell'] as const)test(`A delayed ${surface} mark-
  test.setTimeout(120000);const {actor,db,saved}=await fixture(page.context(),baseURL!);
  let release=()=>{};const acknowledgement=new Promise<void>(resolve=>{release=resolve;});let savedBeforeAcknowledgement=false,patches=0;
  await page.addInitScript(()=>window.addEventListener('notificationsChanged',event=>{if((event as CustomEvent<{sinLeer?:number}>).detail?.sinLeer===0)sessionStorage.setItem('qa:false-read-zero','1');}));
- await page.route('**/rest/v1/notifications?**',async route=>{
+ await page.route('**/api/notifications',async route=>{
   if(route.request().method()!=='PATCH')return route.continue();
-  patches++;expect(route.request().postDataJSON()).toEqual({read:true});
-  const response=await route.fetch();expect(response.status()).toBe(204);savedBeforeAcknowledgement=true;
+  patches++;expect(route.request().postDataJSON()).toEqual({todas:true});
+  const response=await route.fetch();expect(response.status()).toBe(200);savedBeforeAcknowledgement=true;
   await acknowledgement;return route.fulfill({response});
  });
  try{

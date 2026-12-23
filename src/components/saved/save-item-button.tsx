@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { Bookmark } from "lucide-react";
 import { useLocale } from "next-intl";
-import { createClient } from "@/lib/supabase/client";
+import { estaGuardado, guardarItem, quitarItem } from "@/lib/saved/mis-guardados";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,9 @@ export type SaveItemKind = "offer" | "job" | "project";
 /** Lo que se supo o se tocó en ESTA visita, por `tipo:id`. Manda sobre lo que
  *  trajo el layout al cargar, que no se entera de los cambios al navegar. */
 const conocidos = new Map<string, boolean>();
+/** Cuántas veces se tocó cada uno: una lectura que salió antes del toque no lo corrige. */
+const toques = new Map<string, number>();
+const tocar = (clave: string) => toques.set(clave, (toques.get(clave) ?? 0) + 1);
 
 type SaveItemButtonProps = {
   itemType: SaveItemKind;
@@ -93,14 +96,10 @@ export function useGuardado({
         setSabido(null);
         return;
       }
-      const { data } = await createClient()
-        .from("saved_items")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("item_type", itemType)
-        .eq("item_id", itemId)
-        .maybeSingle();
-      if (mounted) setSaved(Boolean(data));
+      const antes = toques.get(clave);
+      const guardado = await estaGuardado(userId, clave);
+      // Si no se pudo preguntar, el botón se queda como estaba.
+      if (mounted && guardado !== null && toques.get(clave) === antes) setSaved(guardado);
     }
     void load();
     const onChange = () => void load();
@@ -109,25 +108,24 @@ export function useGuardado({
       mounted = false;
       window.removeEventListener(EVENT_NAME, onChange);
     };
-  }, [itemId, itemType, setSaved, userId]);
+  }, [clave, setSaved, userId]);
 
+  const enviando = useRef(false);
   async function alternar() {
     if (!userId) {
       const redirect = encodeURIComponent(loginRedirect || window.location.pathname + window.location.search);
       window.location.assign(`${prefijoDeIdioma(locale)}/login?redirect=${redirect}`);
       return;
     }
-    const supabase = createClient();
-    if (saved) {
-      await supabase.from("saved_items").delete().eq("user_id", userId).eq("item_type", itemType).eq("item_id", itemId);
-      setSaved(false);
-    } else {
-      await supabase.from("saved_items").upsert(
-        { user_id: userId, item_type: itemType, item_id: itemId, snapshot: payload },
-        { onConflict: "user_id,item_type,item_id" },
-      );
-      setSaved(true);
-    }
+    if (enviando.current) return;
+    enviando.current = true;
+    // Cambia al tocar; si no se pudo guardar, vuelve a como estaba.
+    tocar(clave);
+    setSaved(!saved);
+    const hecho = await (saved ? quitarItem(userId, itemType, itemId) : guardarItem(userId, itemType, itemId, payload));
+    tocar(clave);
+    enviando.current = false;
+    if (!hecho) { setSaved(saved); return; }
     window.dispatchEvent(new CustomEvent(EVENT_NAME));
   }
 

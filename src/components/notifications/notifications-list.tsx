@@ -10,6 +10,7 @@ import { Bell, CheckCheck, Check, Trash2, AlertTriangle, MoreHorizontal } from "
 import { useRouter } from "next/navigation";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { createClient } from "@/lib/supabase/client";
+import { borrarAvisos, leerAvisos } from "@/lib/notifications/mis-avisos";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
 import { useAuth } from "@/hooks/use-auth";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
@@ -136,7 +137,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
   // querer se arregla con «Deshacer» (ver borrarPorDeslizar).
   const [filaAbierta, setFilaAbierta] = useState<string | null>(null);
   const [enTarjeta, setEnTarjeta] = useState<Notification | null>(null);
-  const borradoPendiente = useRef<{ quitada: Notification; indice: number; temporizador: number } | null>(null);
+  const borradoPendiente = useRef<{ quitada: Notification; indice: number; temporizador: number; de: string | undefined } | null>(null);
   const [puedeDeshacer, setPuedeDeshacer] = useState(false);
   // Salir de la pantalla con un borrado pendiente lo confirma: quien deslizó
   // quería borrarla.
@@ -144,7 +145,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
     const pendiente = borradoPendiente.current;
     if (!pendiente) return;
     window.clearTimeout(pendiente.temporizador);
-    void createClient().from("notifications").delete().eq("id", pendiente.quitada.id)
+    void borrarAvisos(pendiente.de, { ids: [pendiente.quitada.id] })
       .then(() => window.dispatchEvent(new CustomEvent("notificationsChanged")));
   }, []);
   const [itemMenuPosition, setItemMenuPosition] = useState<{ top: number; right: number } | null>(null);
@@ -158,33 +159,26 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
-    const supabase = createClient();
-    const pedir = () => supabase
-      .from("notifications")
-      .select("*")
-      .eq("user_id", user.id)
-      // Los mensajes del chat no son notificaciones, como en Facebook: tienen su
-      // propio icono con su contador. La fila existe igual —es la que dispara el
-      // push—, pero no se lista.
-      .neq("type", "direct_message")
-      .order("created_at", { ascending: false })
-      .limit(100);
+    // Los mensajes del chat no son notificaciones, como en Facebook: tienen su
+    // propio icono con su contador. La fila existe igual —es la que dispara el
+    // push—, pero no se lista.
+    const pedir = () => leerAvisos<Notification>(user.id, "vista=lista&limite=100");
 
-    let { data, error } = await pedir();
+    let filas = await pedir();
     // Una sesión vencida contesta sin datos y sin ruido: la pantalla decía «no
     // tienes notificaciones» cuando en realidad no había podido preguntar, y es
     // justo lo que se ve al abrir el app desde un aviso del teléfono. Se
     // renueva la sesión y se pregunta otra vez antes de dar nada por vacío.
-    if (error) {
-      const { data: sesion } = await supabase.auth.refreshSession();
-      if (sesion?.session) ({ data, error } = await pedir());
+    if (!filas) {
+      const sesion = await createClient().auth.refreshSession().then(({ data }) => data.session, () => null);
+      if (sesion) filas = await pedir();
     }
-    if (error) {
+    if (!filas) {
       setErrorDeCarga(true);
       setBusy(false);
       return;
     }
-    const next = uniqueNotifications(data ?? []);
+    const next = uniqueNotifications(filas);
     setErrorDeCarga(false);
     setNotificationState({ userId: user.id, items: next });
     cacheNotifications(user.id, next);
@@ -415,7 +409,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
       return { userId: user?.id, items: next };
     });
     const temporizador = window.setTimeout(() => confirmarBorradoPendiente(), 5000);
-    borradoPendiente.current = { quitada, indice, temporizador };
+    borradoPendiente.current = { quitada, indice, temporizador, de: user?.id };
     setPuedeDeshacer(true);
   }
 
@@ -425,7 +419,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
     borradoPendiente.current = null;
     window.clearTimeout(pendiente.temporizador);
     setPuedeDeshacer(false);
-    void createClient().from("notifications").delete().eq("id", pendiente.quitada.id)
+    void borrarAvisos(pendiente.de, { ids: [pendiente.quitada.id] })
       .then(() => window.dispatchEvent(new CustomEvent("notificationsChanged")));
   }
 
@@ -451,8 +445,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
       cacheNotifications(user?.id, next);
       return { userId: user?.id, items: next };
     });
-    const supabase = createClient();
-    await supabase.from("notifications").delete().eq("id", id);
+    await borrarAvisos(user?.id, { ids: [id] });
     window.dispatchEvent(new CustomEvent("notificationsChanged"));
   }
 
@@ -461,14 +454,10 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
     setDeletingAll(true);
     setDeleteAllError(false);
     try {
-      const supabase = createClient();
       // The full inbox can contain more than the 100 fetched rows. Keep chat
       // delivery records and permanent campaign receipts untouched.
-      const query = supabase.from("notifications").delete().eq("user_id", user.id);
-      const { error } = await (scope === "all"
-        ? query.neq("type", "direct_message")
-        : query.in("id", visible.map((notification) => notification.id)));
-      if (error) throw error;
+      const borradas = await borrarAvisos(user.id, scope === "all" ? { todas: true } : { ids: visible.map((notification) => notification.id) });
+      if (!borradas) throw new Error("notifications-delete");
       const ids = new Set(visible.map((notification) => notification.id));
       setNotificationState((prev) => {
         const next = scope === "all" ? [] : prev.items.filter((notification) => !ids.has(notification.id));

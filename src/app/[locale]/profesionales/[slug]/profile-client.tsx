@@ -47,7 +47,7 @@ import { buildSocialUrl, buildWebsiteUrl } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
 import { AvisoNoLogroContactar } from "@/components/professionals/aviso-no-logro-contactar";
 import { enlaceDeWhatsapp, useVolverDeContacto } from "@/hooks/use-volver-de-contacto";
-import { hayPantallaAnterior, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
+import { anotarFicha, hayPantallaAnterior, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
 import { Navbar } from "@/components/layout/navbar";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -364,6 +364,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       window.history.replaceState(window.history.state, "", destino);
       // Same screen, new address: the in-app screen trail must know it, or «Volver» thinks the ficha was opened directly.
       renombrarPantallaActual(previa);
+      anotarFicha(corta);
     }
   }, [professional?.slug]);
   // En la app la barra de arriba siempre toma el «volver» (y ya se sabe en el

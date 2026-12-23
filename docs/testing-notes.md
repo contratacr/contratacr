@@ -3908,3 +3908,15 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] iPhone, toda la app: al cerrar el teclado, los botones del pie (Atrás, Enviar, Siguiente, la caja de Mensajes, Soporte y Asistente) bajan junto con él; no quedan en el aire ni brincan. Pasar de un campo a otro no los mueve. Prueba: `tests/e2e/botones-al-cerrar-teclado.spec.ts`; falta en un iPhone real.
 - [ ] Ficha de profesional y de negocio, al volver de WhatsApp, una llamada o el sitio web: sale una franja baja (no la tarjeta con botón azul), una vez por visita y solo si estuvo fuera 3 segundos o más; se quita sola a los 30 s. Si salió a WhatsApp, ofrece "Abrir WhatsApp de nuevo" con el mismo mensaje. Prueba: `tests/e2e/ajustes-de-octubre.spec.ts`.
 - [ ] Correos automáticos: apagados "Encuentre un profesional" y "Publique una solicitud" (casi nadie hizo clic). Siguen reseña, completar perfil, precio y "¿Cómo le fue?".
+
+## Avisos, favoritos y currículums por el servidor (2026-12-23)
+Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests/e2e/mis-datos-por-el-servidor.spec.ts`.
+- [ ] Notificaciones: entrar baja la campana a cero; deslizar borra y "Deshacer" la devuelve; "Eliminar todas" deja los mensajes del chat. Al abrir un caso de Soporte se limpia su aviso.
+- [ ] Guardar una promoción, un empleo, una solicitud y un profesional: el botón cambia al tocar. Sin conexión, promociones, empleos y solicitudes vuelven a como estaban.
+- [ ] Una lista con muchas tarjetas pregunta por sus guardados en una sola petición (`/api/saved?claves=`).
+- [ ] Favoritos: quitar uno lo saca al tocar; si falla, vuelve a su lugar.
+- [ ] Currículum y carta: escribir guarda en la cuenta, se ve en otro aparato, y elegir el CV público funciona. Sin conexión dice que no se guardó en la cuenta y al volver la señal lo sube.
+- [ ] Postularme: lo escrito sigue ahí al ir al generador y volver, y el ojo muestra el documento.
+- [ ] Dos pestañas: entrar con otra cuenta en una; la otra no muestra ni cambia los datos de la nueva cuenta.
+- [ ] Una pestaña abierta desde antes de publicar esta versión sigue marcando avisos y guardando.
+- [ ] Resultados de búsqueda (servicios y negocios): la flecha de arriba lleva a la sección de donde venía, y a la portada si no hay ninguna; nunca vuelve a un perfil ni a un negocio. Probar: abrir un perfil por un enlace directo, tocar su flecha y después la de los resultados. Prueba: `tests/e2e/flecha-volver-pantalla-anterior.spec.ts`.

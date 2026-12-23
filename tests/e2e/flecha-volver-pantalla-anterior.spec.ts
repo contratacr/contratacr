@@ -133,6 +133,30 @@ test.describe('la flecha de arriba vuelve a la pantalla anterior', () => {
     await expect.poll(() => ruta(page), { timeout: 30_000 }).toBe(resultados);
   });
 
+  // Dueño, 2026-12-23: con un perfil detrás, la búsqueda y el perfil se devolvían uno al otro sin fin.
+  test('la flecha de los resultados nunca vuelve a un perfil: sale a la sección anterior o a la portada', async ({ page, baseURL }) => {
+    test.setTimeout(180_000);
+    await nativa(page, baseURL!);
+    const html = await (await page.request.get('/profesionales/electricidad')).text();
+    const perfil = html.match(/href="(\/profesionales\/[a-z0-9-]+-[a-z0-9]{8})["?]/)?.[1];
+    test.skip(!perfil, 'Sin profesionales en este ambiente.');
+    const salir = page.locator('[data-quick-nav-back]').filter({ visible: true }).first();
+
+    // Perfil abierto directo → su flecha abre resultados → la de resultados lleva a la portada.
+    await page.goto(perfil!); await waitForInteractivePage(page); await lista(page);
+    await flecha(page).click();
+    await expect(salir).toBeVisible({ timeout: 30_000 }); await lista(page);
+    await salir.click();
+    await expect.poll(() => ruta(page), { timeout: 20_000 }).toBe('/');
+
+    // Empleos → resultados → perfil → otros resultados: sale a Empleos, también con páginas completas de por medio.
+    await page.goto('/empleos'); await waitForInteractivePage(page); await lista(page);
+    for (const destino of ['/profesionales/electricidad', perfil!, '/profesionales/plomeria']) { await tocarEnlace(page, destino); await page.waitForTimeout(1500); await waitForInteractivePage(page); await lista(page); }
+    await expect(salir).toBeVisible({ timeout: 30_000 });
+    await salir.click();
+    await expect.poll(() => ruta(page), { timeout: 20_000 }).toBe('/empleos');
+  });
+
   test('servicios → grupo → categoría → atrás vuelve al mismo grupo', async ({ page, baseURL }) => {
     test.setTimeout(120_000);
     await nativa(page, baseURL!);

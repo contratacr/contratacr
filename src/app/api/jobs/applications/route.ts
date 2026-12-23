@@ -9,6 +9,7 @@ import { scanUpload } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { despuesDeResponder } from "@/lib/after-response";
+import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
 import { ESTADOS_POSTULACION, MAX_NOTA, normalizarPreguntas, textoDeRespuesta, validarRespuestas, type TarjetaPostulacion } from "@/lib/jobs/postulacion";
 
@@ -27,7 +28,9 @@ export const dynamic = "force-dynamic";
  * retirarse («withdrawn»), y al retirarse se borran su CV y su carta de la
  * postulación.
  *
- * Todo se escribe con la llave de servicio DESPUÉS de validar: la base ya no
+ * PUT {jobId, datos}: el borrador propio de la postulación.
+ *
+ * Todo lo demás se escribe con la llave de servicio DESPUÉS de validar: la base ya no
  * deja escribir postulaciones desde el navegador.
  */
 
@@ -72,6 +75,19 @@ async function leerArchivo(valor: FormDataEntryValue | null, en: boolean): Promi
   } catch (error) {
     return { error: error instanceof Error && error.message ? error.message : (en ? "Choose a valid PDF or DOCX." : "Elija un PDF o DOCX válido.") };
   }
+}
+
+/** El borrador: una fila por persona y empleo. La persona es la de la sesión; la base limita su tamaño. */
+export async function PUT(req: Request) {
+  const mio = await ownWriter(req, "postulacion-borrador", { maxBytes: 32_768 });
+  if (mio instanceof Response) return mio;
+  const { jobId, datos } = mio.body;
+  if (!isUuid(jobId) || !isObject(datos)) return json({ error: "Solicitud inválida." }, 400);
+  const { error } = await mio.db.from("job_application_drafts").upsert(
+    { user_id: mio.userId, job_id: jobId, datos, updated_at: new Date().toISOString() },
+    { onConflict: "user_id,job_id" },
+  );
+  return error ? ownDbFail(error) : json({ ok: true });
 }
 
 export async function POST(req: Request) {

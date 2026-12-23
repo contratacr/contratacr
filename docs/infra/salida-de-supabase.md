@@ -49,7 +49,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
 | 2 | Terminar el directorio en D1, también sus escrituras | L | `DIRECTORY_D1_READ=0` |
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase | M | leer otra vez de Supabase; siguen los dos al día |
-| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor) | M | revertir el commit; no se movieron datos |
+| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums y borrador de postulación (sección 8). Faltan perfiles y profesionales | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1 | M | escritura doble; variable de lectura a Supabase |
 | 6 | Tiempo real a Durable Objects | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
@@ -110,3 +110,29 @@ Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
 **Llaves:** el proyecto de test publica una llave ES256. Que esté publicada no prueba que sea la que firma: puede estar en espera. Si en Supabase, "JWT Keys", la llave actual sigue siendo la secreta heredada (HS256), nada falla, pero no se ahorra ninguna llamada; el dueño tendría que rotar para que la ES256 sea la actual. Producción no se revisó.
 
 **Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.
+
+## 8. Del navegador al servidor (2026-12-23)
+
+El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la persona de la sesión (`src/lib/session/own-rows.ts`). Del lado del navegador, `ownFetch` (`src/lib/session/own-fetch.ts`) contesta `null` si algo falla y la pantalla se queda como estaba.
+
+| Tabla | Ruta | Lo que permite RLS | Lo que permite la ruta |
+|---|---|---|---|
+| `notifications` | `/api/notifications` GET, PATCH, DELETE | ver, cambiar (cualquier columna) y borrar lo propio; `admin_attention` solo lo ve un administrador activo | ver y borrar lo propio; cambiar solo `read` a verdadero |
+| `saved_items` | `/api/saved` GET, POST, DELETE | ver, crear, cambiar y borrar lo propio | lo mismo; columnas `item_type`, `item_id`, `snapshot` |
+| `saved_professionals` | `/api/saved` GET, POST, DELETE | ver, crear y borrar lo propio; **no** cambiar | lo mismo: repetir uno ya guardado no lo cambia ni da error |
+| `cv_documents` | `/api/cv/documento` GET, PUT, PATCH, DELETE; uno solo, `/api/cv/documento/<id>?datos=1` | ver, crear, cambiar y borrar lo propio | crear y cambiar solo `tipo`, `titulo`, `datos`; `publico` solo con `set_public_cv_document` |
+| `job_application_drafts` | `/api/jobs/applications` PUT | ver, crear, cambiar y borrar lo propio | crear y cambiar `datos`; lo leen y borran la página y el envío, ya en el servidor |
+
+**Reglas de estas rutas**
+- La persona nunca viene del navegador. Cada consulta filtra por dueño, aunque RLS también lo haga.
+- Usan la sesión de la persona, no la llave de servicio: RLS y `enforce_session_mfa` siguen siendo el segundo candado. El primero del doble factor es el middleware (`enforceApiMfa`, toda `/api`).
+- Todo se confirma en vivo (`livePerson`), menos leer favoritos (`readingPerson`).
+- Escrituras: mismo origen, tamaño máximo y 120 por minuto por cuenta y ruta. Las lecturas no cuentan en el limitador, igual que `/api/direct-chat`: contarlas escribiría en la base en cada visita.
+- Respuestas `private, no-store`.
+- `ownFetch` no pregunta si en el navegador ya entró otra cuenta.
+
+**Cuando estas tablas pasen a D1** ya no habrá RLS debajo. Hay que escribir en la ruta lo que hoy pone la base: que `admin_attention` exija administrador activo, los límites de `cv_documents` (20 por persona, 300 KB, un solo público, `updated_at`) y el tamaño del borrador (8 KB).
+
+**Regreso:** revertir el commit. RLS, permisos y la función siguen iguales, así que una página abierta con la versión anterior sigue funcionando.
+
+**Queda directo en el navegador:** 44 operaciones de tabla y 18 llamadas a `get_my_profile` y `get_my_professional`. Tablas: `professionals` (23), `profiles` (14), `job_posts` (2), `professional_offers` (2), `insurers` (2) y `proposals` (1). También el tiempo real (`src/lib/supabase/shared-channel.ts`).

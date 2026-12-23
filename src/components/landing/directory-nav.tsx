@@ -1,5 +1,7 @@
 "use client";
-import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
+import { volverDeLosResultados } from "@/lib/volver-por-historial";
+import { esRutaDeBusqueda, esRutaDeSeccion } from "@/lib/buscar-url";
+import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
@@ -18,6 +20,8 @@ import { MAP_LAND_COLOR } from "@/lib/maps/maplibre";
 
 // Public navigation to the place directory (2026-11-18): the «Categorías» menu (desktop) and the mobile drawer list the
 // sections that are on (useSiteFeatures, from the server flags). Short menu labels; the section page keeps its full name.
+const esPantallaDeResultados = (ruta: string) => esRutaDeSeccion(ruta) || esRutaDeBusqueda(ruta, esServicioDelCatalogo);
+
 /** Kept for existing importers; the icons come from lib/visuals/section-visuals.ts. */
 export { DIRECTORY_SECTION_ICONS };
 const SECTIONS: Record<string, { es: string; en: string; icon: LucideIcon }> = Object.fromEntries(
@@ -250,10 +254,11 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
       {/* Floating card (Yelp): a wide white rectangle, 6px corners, ~60px tall over the map and ~42px when the results
           sheet is full — the height follows the sheet through --ccr-card-p (search-results-layout, .ccr-floating-card). */}
       <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 lg:hidden", floating ? "ccr-floating-card rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md" : "px-3 pb-1.5 pt-2")}>
-        {/* Search and map screens (owner 2026-11-26): ← goes back to wherever the person was; straight in, to the home. */}
+        {/* Search and map screens (owner 2026-11-26 and 2026-12-23): ← goes back to the section the person came from, never to a
+            profile (it was a loop); straight in, to the home. */}
         {floating ? (
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
-            onClick={() => volverAPantallaAnterior(() => router.push("/"))}
+            onClick={() => volverDeLosResultados(esPantallaDeResultados, () => router.push("/"))}
             className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
             <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
           </button>

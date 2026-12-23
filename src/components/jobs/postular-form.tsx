@@ -6,7 +6,7 @@ import { useLocale } from "next-intl";
 import { ArrowLeft, CheckCircle2, FileText, Mail, MessageSquareText, PenLine } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
+import { ownFetch } from "@/lib/session/own-fetch";
 import { Button } from "@/components/ui/button";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
@@ -105,11 +105,9 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     const fila = { ...datos, ...extra };
     const texto = JSON.stringify(fila);
     if (texto === guardado.current) return true;
-    try {
-      const { error: e } = await createClient().from("job_application_drafts").upsert({ job_id: job.id, datos: fila, updated_at: new Date().toISOString() }, { onConflict: "user_id,job_id" });
-      if (!e) guardado.current = texto;
-      return !e;
-    } catch { return false; }
+    const hecho = await ownFetch("/api/jobs/applications", { method: "PUT", body: { jobId: job.id, datos: fila } });
+    if (hecho) guardado.current = texto;
+    return !!hecho;
   };
   const guardarRef = useRef(guardar);
   useEffect(() => { guardarRef.current = guardar; });

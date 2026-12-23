@@ -1,0 +1,75 @@
+import { idList, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * MIS AVISOS. Leer los propios, marcarlos como leídos y borrarlos; nada más: el
+ * texto, el tipo y la fecha los escribe el servidor.
+ *
+ * GET ?vista=lista[&limite=100] | sin-leer | total | desde&fecha=ISO | ultima | resena
+ * PATCH  {todas:true} | {ids:[…]} | {ticketId}
+ * DELETE {todas:true} (deja los del chat) | {ids:[…]}
+ */
+const COLUMNAS = "id,type,title,message,data,read,created_at";
+const MAX_IDS = 100;
+
+export async function GET(req: Request) {
+  const params = new URL(req.url).searchParams;
+  const vista = params.get("vista") ?? "lista";
+  const mio = await ownReader();
+  if (mio instanceof Response) return mio;
+  const { db, userId } = mio;
+  const leer = (columnas: string) => db.from("notifications").select(columnas).eq("user_id", userId);
+  const contar = () => db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("read", false);
+
+  if (vista === "total" || vista === "desde") {
+    let consulta = contar();
+    if (vista === "total") consulta = consulta.neq("type", "direct_message");
+    else {
+      const fecha = Date.parse(params.get("fecha") ?? "");
+      if (!Number.isFinite(fecha)) return ownFail(400, "Solicitud inválida.");
+      consulta = consulta.gt("created_at", new Date(fecha).toISOString());
+    }
+    const { count, error } = await consulta;
+    return error || typeof count !== "number" ? ownDbFail(error ?? {}) : ownJson({ count });
+  }
+
+  // Los mensajes del chat no son avisos de la campana: tienen su propio icono.
+  const recientes = (n: number) => leer(COLUMNAS).order("created_at", { ascending: false }).limit(n);
+  const limite = Math.min(100, Math.max(1, Math.trunc(Number(params.get("limite"))) || 20));
+  const consulta = vista === "lista" ? recientes(limite).neq("type", "direct_message")
+    : vista === "sin-leer" ? leer("id,type,data").eq("read", false).neq("type", "direct_message")
+      : vista === "ultima" ? recientes(1).eq("read", false)
+        : vista === "resena" ? leer("id,created_at").eq("type", "resena_google").eq("read", false).limit(1)
+          : null;
+  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  const { data, error } = await consulta;
+  return error ? ownDbFail(error) : ownJson({ items: data });
+}
+
+export async function PATCH(req: Request) {
+  const mio = await ownWriter(req, "avisos");
+  if (mio instanceof Response) return mio;
+  const { db, userId, body } = mio;
+  const marcar = db.from("notifications").update({ read: true }).eq("user_id", userId);
+  const ids = idList(body.ids, MAX_IDS);
+  const consulta = body.todas === true ? marcar.eq("read", false)
+    : ids ? marcar.in("id", ids)
+      : isUuid(body.ticketId) ? marcar.eq("type", "support_reply").eq("read", false).contains("data", { ticketId: body.ticketId })
+        : null;
+  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  const { error } = await consulta;
+  return error ? ownDbFail(error) : ownJson({ ok: true });
+}
+
+export async function DELETE(req: Request) {
+  const mio = await ownWriter(req, "avisos");
+  if (mio instanceof Response) return mio;
+  const { db, userId, body } = mio;
+  const borrar = db.from("notifications").delete().eq("user_id", userId);
+  const ids = idList(body.ids, MAX_IDS);
+  const consulta = body.todas === true ? borrar.neq("type", "direct_message") : ids ? borrar.in("id", ids) : null;
+  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  const { error } = await consulta;
+  return error ? ownDbFail(error) : ownJson({ ok: true });
+}

@@ -208,6 +208,7 @@ export function renombrarPantallaActual(anterior: string): void {
 // reloads and the back/forward cache: 0 = opened from outside, n > 0 = an in-app entry is behind.
 const ESTADO_N = "ccrN";
 const CLAVE_N = "ccr:n-actual";
+const CLAVE_RUTAS_N = "ccr:rutas-por-n";
 let nActual: number | null = null;
 let claveActual: string | null = null;
 
@@ -218,7 +219,16 @@ function nDelEstado(estado: unknown): number | null {
 function recordar(n: number | null): void {
   nActual = n;
   claveActual = claveDeRuta();
-  try { if (n === null) sessionStorage.removeItem(CLAVE_N); else sessionStorage.setItem(CLAVE_N, String(n)); } catch { /* sin almacenamiento */ }
+  try {
+    if (n === null) { sessionStorage.removeItem(CLAVE_N); return; }
+    sessionStorage.setItem(CLAVE_N, String(n));
+    const rutas = leerRutasPorN();
+    if (rutas[n] !== claveActual) sessionStorage.setItem(CLAVE_RUTAS_N, JSON.stringify({ ...rutas, [n]: claveActual }));
+  } catch { /* sin almacenamiento */ }
+}
+/** The screen at each depth of this tab's history. Only the depths under the current one are true: a push rewrites its own. */
+function leerRutasPorN(): Record<string, string> {
+  try { return JSON.parse(sessionStorage.getItem(CLAVE_RUTAS_N) || "{}") ?? {}; } catch { return {}; }
 }
 /** The depth of the entry on screen, or null when it is unknown (an entry written before this existed). */
 function nDeEstaEntrada(): number | null {
@@ -257,6 +267,7 @@ export function instalarProfundidadDelHistorial(): void {
       }
     }
   } catch { /* sin almacenamiento: queda la pila */ }
+  seguirSaliendo();
   const push = window.history.pushState;
   const replace = window.history.replaceState;
   window.history.pushState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
@@ -293,7 +304,7 @@ export function instalarProfundidadDelHistorial(): void {
   window.addEventListener("popstate", alRecorrer);
   window.addEventListener("hashchange", alRecorrer);
   // Back to a page kept in the back/forward cache: no route change runs, so the trail is told here.
-  window.addEventListener("pageshow", (e) => { if (e.persisted) { alRecorrer(); anotarCambioDeRuta(); } });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) { alRecorrer(); anotarCambioDeRuta(); seguirSaliendo(); } });
 }
 
 /** True when an in-app screen is behind the current one in this tab's history. */
@@ -333,6 +344,67 @@ export function volverHastaSalir(): void {
   window.addEventListener("pagehide", fin);
   saliendo = fin;
   window.history.back();
+}
+
+// THE ARROW OF THE RESULTS (owner 2026-12-23: «si la sección anterior es un perfil, queda en un bucle, nunca puedo salir de los
+// search»). A profile opened directly sends its arrow to the results, and theirs went back to the profile, forever. The results
+// never go back to a profile or a business: they leave to the screen the person was on before, or to the home page.
+const CLAVE_FICHAS = "ccr:fichas";
+const CLAVE_SALIENDO = "ccr:saliendo-a";
+/** A profile whose address was rewritten to its short one (/juan-perez), which says nothing by itself. */
+export function anotarFicha(pathname: string): void {
+  try {
+    const fichas: string[] = JSON.parse(sessionStorage.getItem(CLAVE_FICHAS) || "[]");
+    const clave = sinIdiomaNiBarra(pathname);
+    if (!fichas.includes(clave)) sessionStorage.setItem(CLAVE_FICHAS, JSON.stringify([...fichas, clave].slice(-60)));
+  } catch { /* sin almacenamiento */ }
+}
+function esFicha(clave: string, esResultados: (ruta: string) => boolean): boolean {
+  const ruta = sinIdiomaNiBarra(clave.split("?")[0]);
+  if (/^\/negocios\/./.test(ruta)) return true;
+  if (/^\/profesionales\/./.test(ruta)) return !esResultados(ruta);
+  try { return (JSON.parse(sessionStorage.getItem(CLAVE_FICHAS) || "[]") as string[]).includes(ruta); } catch { return false; }
+}
+
+/** `esResultados`: whether a path is a results screen (the caller knows the catalogue). `alternativa`: the home page. */
+export function volverDeLosResultados(esResultados: (ruta: string) => boolean, alternativa: () => void): void {
+  if (!hayPantallaAnterior()) { alternativa(); return; }
+  const n = nDeEstaEntrada();
+  const rutas = leerRutasPorN();
+  const previa = (n !== null ? rutas[n - 1] : undefined) ?? rutaAnterior();
+  if (previa && !esFicha(previa, esResultados)) { volverHastaSalir(); return; }
+  // Behind the profile there may be older results: leaving means leaving those too.
+  let k = (n ?? 0) - 1;
+  while (k >= 0 && (!rutas[k] || esFicha(rutas[k], esResultados) || esResultados(rutas[k].split("?")[0]))) k--;
+  if (k < 0) alternativa(); else volverAProfundidad(k);
+}
+
+/** Back through the history to the depth `k`, across full-page loads too (seguirSaliendo goes on in the next document). */
+function volverAProfundidad(k: number): void {
+  if (soltarCapas(() => volverAProfundidad(k))) return;
+  saliendo?.();
+  const soltar = () => { window.removeEventListener("popstate", alVolver); window.removeEventListener("pagehide", soltar); saliendo = null; };
+  const fin = () => { soltar(); try { sessionStorage.removeItem(CLAVE_SALIENDO); } catch { /* sin almacenamiento */ } };
+  let pasos = 0;
+  function alVolver() {
+    const n = nDeEstaEntrada();
+    if (n === null || n <= k || ++pasos > 40) { fin(); return; }
+    window.history.back();
+  }
+  try { sessionStorage.setItem(CLAVE_SALIENDO, JSON.stringify({ k, en: Date.now() })); } catch { /* sin almacenamiento */ }
+  window.addEventListener("popstate", alVolver);
+  window.addEventListener("pagehide", soltar);
+  saliendo = fin;
+  window.history.back();
+}
+function seguirSaliendo(): void {
+  try {
+    const pendiente = JSON.parse(sessionStorage.getItem(CLAVE_SALIENDO) || "null") as { k: number; en: number } | null;
+    if (!pendiente) return;
+    sessionStorage.removeItem(CLAVE_SALIENDO);
+    const n = nDeEstaEntrada();
+    if (n !== null && n > pendiente.k && Date.now() - pendiente.en < 8000) volverAProfundidad(pendiente.k);
+  } catch { /* sin almacenamiento */ }
 }
 
 /**
