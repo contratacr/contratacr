@@ -4,6 +4,7 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {categoriaDe,nucleo} from '@/lib/asistente/tools/buscar/entender';
 import {priceGuideHref} from '@/lib/price-guides/guide-link';
+import {l} from '@/lib/asistente/tools/crear/_comun';
 import guias from '@/lib/price-guides/services.json';
 import type {AssistantTool,ToolContext,ToolResult} from '@/lib/asistente/types';
 
@@ -12,7 +13,6 @@ import type {AssistantTool,ToolContext,ToolResult} from '@/lib/asistente/types';
  * Same engine as the rest: one question at a time, answers to tap, and typing always works. Everything is read by rules, so no
  * step waits for the model. The examples of each screen (partes.tsx, EJEMPLOS) start them.
  */
-const l=(ctx:ToolContext,es:string,en:string)=>ctx.locale==='en'?en:es;
 const TODO_EL_PAIS:Texto2={es:'Todo el país',en:'The whole country'};
 const zona=(pregunta:Texto2):Campo=>({clave:'zona',tipo:'zona',obligatorio:false,saltar:TODO_EL_PAIS,etiqueta:{es:'Zona',en:'Area'},pregunta});
 const lugarDe=(d:Datos)=>partesDeZona(d.zona)?.etiqueta??'';

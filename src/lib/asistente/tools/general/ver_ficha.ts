@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
+import {l as di} from '@/lib/asistente/tools/crear/_comun';
 import {weekSummary} from '@/lib/work-hours';
 import type {ToolContext,ToolResult} from '@/lib/asistente/types';
 
@@ -63,7 +64,7 @@ export default defineTool({
  input:z.object({tipo:textoObligatorio(20),slug:textoObligatorio(130),tema:texto(20)}),
  auth:'public',write:false,status:'live',backedBy:'dir_place_public / fichaEnCache',
  async propose(i,ctx):Promise<ToolResult>{
-  const l=(es:string,e:string)=>ctx.locale==='en'?e:es;
+  const l=(es:string,e:string)=>di(ctx,es,e);
   const d=await (i.tipo==='negocio'?negocio:profesional)(i.slug,ctx).catch(()=>null);
   if(!d)return {kind:'answer',text:l('No pude leer esta página en este momento. Inténtelo de nuevo en un minuto.','I could not read this page right now. Try again in a minute.')};
   const tema=(TEMAS as readonly string[]).includes(i.tema)?i.tema as TemaDeFicha:'servicios';
