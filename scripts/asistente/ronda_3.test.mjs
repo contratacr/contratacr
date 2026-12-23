@@ -85,3 +85,8 @@ test('a job told in one line: the title ends where the other facts start',async(
 test('"I also work in Naranjo now" adds an area',async()=>{
  for(const [t,l] of [['I also work in Naranjo now','en'],['también atiendo en Naranjo','es']])assert.equal(d(t,[],l).flujo,'cambiar_zonas',t);
 });
+test('a price said "a cómo está", a job asked as "algo de…", and a quote in dollars',async()=>{
+ const p=d('a cómo está el kilo de frijoles');assert.equal(p.tema,'precios');assert.equal(p.producto,true);
+ const e=d('hay algo de bodeguero en Alajuela');assert.equal(e.tool,'buscar_empleos');assert.match(e.input.puesto,/^bodeguero$/);
+ const r=await iniciar(getFlujo('hacer_cotizacion'),'make a quote: paint 2 rooms for $300',ctx('en'));assert.equal(r.flujo.estado.datos.lineas[0].descripcion,'Paint 2 rooms');
+});
