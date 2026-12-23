@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { PanelListSkeleton } from "@/components/ui/content-loading";
 import { useAuth } from "@/hooks/use-auth";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 
@@ -17,8 +16,7 @@ export function ServiceRequestInvitations({ onComplete }: { onComplete?: (catego
   const locale = useLocale();
   const { user } = useAuth();
   const [error, setError] = useState(false);
-  // CARGA UNA SOLA VEZ (Carga inmediata, 2026-11-30): las invitaciones viven en la caché del panel. Solo la primera
-  // consulta enseña el esqueleto; volver a Servicios pinta lo guardado de una y la consulta (al entrar, al volver a la
+  // CARGA UNA SOLA VEZ (Carga inmediata, 2026-11-30): las invitaciones viven en la caché del panel. Volver a Servicios pinta lo guardado de una y la consulta (al entrar, al volver a la
   // ventana o al guardar servicios) solo lo actualiza. Antes cada entrada a Servicios repetía el esqueleto.
   const cargar = useCallback(async () => {
     try {
@@ -41,8 +39,8 @@ export function ServiceRequestInvitations({ onComplete }: { onComplete?: (catego
     setItems(current => current.map(i => i.suggestionId === suggestionId ? { ...i, dismissed: true } : i));
   }
   const visible = items.filter((i, index) => !i.dismissed && items.findIndex(other => other.categoryId === i.categoryId) === index);
-  if (loading && !error) return <PanelListSkeleton rows={1} compacto className="mb-4" />;
-  if (!visible.length) return null;
+  // Almost nobody has one: a skeleton here promised a card that never came and the services jumped up (2026-12-23).
+  if (loading || !visible.length) return null;
   return <div className="mb-4 space-y-3" data-testid="service-request-invitations">
     {visible.map(item => <div key={item.suggestionId} className="relative rounded-2xl border border-[#bfe8f5] bg-[#f0faff] p-4 pr-12">
       <button type="button" onClick={() => void cerrar(item.suggestionId)} aria-label={t("close")} data-testid="service-request-invitation-close" className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-full text-[#52627a] hover:bg-white/70 hover:text-[#162543]"><X className="h-5 w-5" /></button>

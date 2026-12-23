@@ -1,5 +1,6 @@
 "use client";
 
+import { RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { withBar } from "@/components/layout/tap-feedback";
 import { signupLegalAcceptance } from "@/lib/privacy/legal-version";
 
@@ -225,11 +226,7 @@ export default function RegisterClientPage() {
   // the registration form — so an already-logged-in user never sees the "create
   // account" flash before being redirected to their panel.
   if (checking) {
-    return (
-      <div className="min-h-dvh flex items-center justify-center bg-white">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />
-      </div>
-    );
+    return <RegistroSkeleton />;
   }
 
   if (otpEmail) {
