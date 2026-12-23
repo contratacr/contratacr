@@ -424,6 +424,7 @@ const handlerRules = [
   [/^\/api\/(?:check-availability|professionals|buscar)(?:\/|$)/, "search-results.spec.ts"],
   [/^\/api\/professional-cv$/, "professional-cv-runtime.spec.ts"],
   [/^\/api\/cv\/ai\/(?:adaptar|mejorar|carta|crear)$/, "cv-ia-runtime.spec.ts"],
+  [/^\/api\/cv\/documento\/\[id\]$/, "asistente-documentos.spec.ts"],
   [/^\/\[locale\]\/profesionales\/\[slug\]\/cv$/, "professional-cv-runtime.spec.ts"],
   [/^\/api\/analytics\/professional-ready$/, "meta-growth-runtime.spec.ts"],
   [/^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, "product-contract.spec.ts"],
