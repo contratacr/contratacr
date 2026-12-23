@@ -33,7 +33,9 @@ export const enDolares = (t: string) => t.search(DOLARES) >= 0;
 
 /** Lo que es del cliente, del IVA o de la vigencia no es parte del trabajo. */
 export function soloTrabajo(texto: string, cliente = ""): string {
-  let t = ` ${texto} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ")
+  // «3 llantas a 45 mil»: each one.
+  const cada = texto.replace(/((?:^|[,;\s])(?:\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?!mil\b)\p{L}{3,}s\b(?:\s+(?!a\b|y\b|por\b|en\b)\p{L}+){0,3}\s+a\s+₡?\s*\d[\d.,]*(?:\s*mil\b)?)(?!\s*(?:mil|colones|cada|c\/u|por|la\s|el\s|each|\d))/giu, "$1 cada uno");
+  let t = ` ${cada} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ")
     // «Paint 2 rooms for $300»: dollars are asked again in colones, and the «for» is not part of the work.
     .replace(/\s+(?:for|at|por|a|en|de)\s+(?=(?:US)?\$\s*\d)/gi, " ");
   if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|pa|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");

@@ -202,7 +202,7 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
    const despues=[...(e.despues??[]),c.clave];
    if(await faltaDe((await camposDe(f,datos,ctx)).filter(x=>!despues.includes(x.clave)),datos,e,ctx))return seguir(f,{...base,despues},ctx,nota.trim()||di(ctx,{es:'Lo otro lo vemos al final.',en:'We will come back to the rest at the end.'}));
   }
-  return pausar(f,c,{...e,fila,indice},datos,ctx,nota+di(ctx,{es:`Lo demás ya está anotado. Solo falta esto: ${enFrase(di(ctx,c.etiqueta))}. Cuando quiera terminar, escriba "sigamos". Mientras tanto, puede preguntarme otra cosa.`,en:`I have the rest noted. Only this is missing: ${enFrase(di(ctx,c.etiqueta))}. To finish it, type "continue". Meanwhile, you can ask me something else.`}));
+  return pausar(f,c,{...e,fila,indice},datos,ctx,nota+di(ctx,{es:`Lo demás ya está anotado. Solo falta esto: ${enFrase(di(ctx,c.etiqueta))}. Cuando quiera terminar, escriba "sigamos". Mientras tanto, puede preguntarme otra cosa.`,en:`I have the rest noted. Only this is missing: ${enFrase(di(ctx,c.etiqueta))}. To finish it, type "continue". Meanwhile, you can ask me something else.`}),c.tipo==='opcion'?await opcionesDe(c,datos,ctx):[]);
  }
  if(actual.varias&&!van&&texto)texto=`${texto} ${di(ctx,{es:'Puede decir más de una.',en:'You can give more than one.'})}`;
  return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,
@@ -340,8 +340,8 @@ async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolC
  return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
 
-function pausar(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,text:string):ToolResult{
- return {kind:'question',text,chips:[{es:'Sigamos',en:'Continue'},{es:'Cancelar',en:'Cancel'}].map(o=>({label:di(ctx,o),text:di(ctx,o)})),
+function pausar(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,text:string,opciones:readonly Opcion[]=[]):ToolResult{
+ return {kind:'question',text,chips:[...opciones.slice(0,7).map(o=>({label:di(ctx,o),text:di(ctx,o)})),...[{es:'Sigamos',en:'Continue'},{es:'Cancelar',en:'Cancel'}].slice(opciones.length?1:0).map(o=>({label:di(ctx,o),text:di(ctx,o)}))],
   flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,despues:e.despues,...(e.fila?{fila:e.fila}:{}),...(e.indice!==undefined?{indice:e.indice}:{}),pausa:true},trabajando:di(ctx,LEYENDO)}};
 }
 /** One turn: the message of the person on top of the state the browser kept. */
@@ -387,6 +387,11 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
    // «Este fin de semana» answers another question of the same form.
    const otros={...datos};if(!nuevos&&!PREGUNTA.test(t)&&t.split(' ').length<=6&&!objetivoDe(texto,ctx.locale))await tomarHechos(campos.filter(x=>x!==c&&!['texto','grupo','lista','categoria'].includes(x.tipo)),otros,texto,ctx,c?.clave??null);
    if(Object.keys(otros).length>Object.keys(datos).length)return avanzar({datos:otros},await anotado(campos,datos,otros,ctx));
+   // «No, cada semana»: a new value for what was already answered.
+   if(!nuevos&&CORRIGE.test(t)&&t.split(' ').length<=8){
+    const mejor:Datos={};await tomarHechos(campos.filter(x=>x!==c&&datos[x.clave]!==undefined&&['zona','fecha','opcion','numero','monto'].includes(x.tipo)),mejor,texto.trim().replace(/^(?:(?:no|mejor|perd[oó]n|actually|wait)[, ]+)+/i,''),ctx,c?.clave??null);
+    if(Object.keys(mejor).length){const con={...datos,...mejor};return avanzar({datos:con},await anotado(campos,datos,con,ctx));}
+   }
    return nuevos?avanzar({datos:nuevos,veces:undefined},await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)):{via:'libre'};
   }
  }

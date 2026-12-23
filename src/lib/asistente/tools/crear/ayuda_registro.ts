@@ -8,7 +8,7 @@ import {l,prefijo} from '@/lib/asistente/tools/crear/_comun';
  * opcional «Nombre comercial o de su negocio» que busca el negocio en el directorio y lleva al reclamo al terminar;
  * ?negocio=1 enfoca ese campo). No hay registro aparte de negocio.
  */
-const TEMAS=['elegir','registrarse_cliente','registrarse_profesional','registrar_negocio','negocio_requisitos','negocio_reclamar','negocio_menu','negocio_costo','negocio_sin_local','negocio_ingles','iniciar_sesion','recuperar_contrasena'] as const;
+const TEMAS=['elegir','registrarse_cliente','registrarse_profesional','registrar_negocio','negocio_requisitos','negocio_reclamar','negocio_menu','negocio_costo','negocio_sin_local','negocio_ingles','negocio_salir','iniciar_sesion','recuperar_contrasena'] as const;
 
 export default defineTool({
  name:'ayuda_registro',
@@ -41,6 +41,7 @@ export default defineTool({
     negocio_menu:l(ctx,'El menú, las fotos y el horario se cambian cuando el negocio ya está a su nombre: primero lo registra o lo reclama, y después los edita desde Mi panel. Si no encuentra dónde, escriba a soporte y le ayudan.','The menu, photos and hours can be changed once the business is yours: first register or claim it, and then edit them from My panel. If you cannot find where, write to support and they will help.'),
     negocio_costo:l(ctx,'No cuesta nada: registrar el negocio y aparecer en las búsquedas es gratis, y ContrataCR no cobra comisión por los clientes que le escriban.','It costs nothing: listing the business and showing up in searches is free, and ContrataCR takes no commission from the clients who write to you.'),
     negocio_sin_local:l(ctx,'No hace falta un local. Al registrarse indica las zonas donde atiende y sale en las búsquedas de esos lugares.','You do not need a fixed place. When you sign up you choose the areas where you work, and you show up in searches for those places.'),
+    negocio_salir:l(ctx,'Puede salirse cuando quiera, sin costo: en su panel, en Cuenta y seguridad, elige Eliminar cuenta. Si solo quiere una pausa, ahí mismo puede deshabilitarla.','You can leave whenever you want, at no cost: in your panel, under Account and security, choose Delete account. If you only want a break, you can disable it there.'),
     negocio_ingles:l(ctx,'Sí, puede registrarse con la página en inglés.','Yes, you can sign up using the site in English.')}[i.tema as 'registrar_negocio'];
    return {kind:'answer',text:texto,...abrir,hecho:[`negocio:${i.tema}`],followUps:[...pasos,...(i.tema==='negocio_reclamar'||i.tema==='negocio_menu'?[{label:l(ctx,'Escribir a soporte','Write to support'),text:l(ctx,'Escribir a soporte','Write to support'),clave:'flujo:caso_soporte'}]:[])].filter(x=>x.clave!==`negocio:${i.tema}`)};
   }

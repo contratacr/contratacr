@@ -191,6 +191,8 @@ export default definirFlujo({
   campos: (d) => [campoDocumento, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
   corregir: corregirCotizacion,
+  // A discount is not a line nor the price of one: it is said, never guessed.
+  siempre: (t, d) => (/\b(?:descuento|rebaja|discount)\b/i.test(t) && /\d/.test(t) && lineasDe(d).length ? { datos: d, aviso: dicho('La cotización no lleva descuentos aparte. Dígame el precio ya rebajado del trabajo, por ejemplo: "la mano de obra es 35 mil".', 'The quote has no separate discounts. Tell me the reduced price of the work, for example: "labor is 35,000".') } : null),
   review: (d, ctx) => {
     const t = totalesDe(d), e = extrasEn(d), en = ctx.locale === "en", sin = d.iva === "exento";
     return [

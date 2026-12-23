@@ -305,8 +305,8 @@ const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
 export function certezaDe(text:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
  if(!objetivoDe(text,locale))return null;
- const t=fold(text);if(HECHOS.some(([r])=>r.test(t)))return 'segura';
- const base=fold(conUnas(text)),e=frase(foco(base)||base);
+ const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(HECHOS.some(([r])=>r.test(t)))return 'segura';
+ const base=fold(conUnas(t)),e=frase(foco(base)||base);
  if(!e){const w=t.split(' ').filter(x=>!SUELTAS.has(x));return w.length<=2||!frase(text,true)&&!mismaFamilia(text)&&!conError(text)?'segura':'dudosa';}
  if(e.prioridad>=2.5)return 'segura';
  const suyas=new Set(e.clave.split(' ')),resto=clave(t).split(' ').filter(x=>!suyas.has(x)&&!SUELTAS.has(x));

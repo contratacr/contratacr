@@ -5,7 +5,7 @@ import { PLANTILLAS, aplicarPlantilla, type PlantillaId } from "@/lib/cv/diseno"
 import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDocumento } from "@/lib/cv/documento";
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
-import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, trabajosDichos, type Trabajo } from "./historia";
+import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -103,7 +103,10 @@ const trabajos: Campo = {
   pregunta: dicho("¿Cuál fue su último trabajo?", "What was your last job?"),
   otra: dicho("¿Tuvo otro trabajo?", "Did you have another job?"),
   // «Chofer en Dos Pinos de 2018 a 2023, repartía leche» while only the place was asked.
-  filaEntera: (t, f) => { const r = t.length > 18 ? trabajosDichos(t) : []; return r.length === 1 && r[0].lugar && r[0].fechas ? { ...f, ...aFila({ ...r[0], puesto: r[0].puesto || f.puesto || "", funciones: r[0].funciones || f.funciones || NADA }) } : null; },
+  filaEntera: (t, f) => {
+    // «Revisaba bultos y hacía rondas» where the position was asked: it is what they did.
+    if (f.lugar && !f.puesto && !f.funciones && esFuncion(t)) return { ...f, puesto: NADA, fechas: f.fechas || NADA, funciones: mayuscula(sinPunto(t)).slice(0, 900) };
+    const r = t.length > 18 ? trabajosDichos(t) : []; return r.length === 1 && r[0].lugar && r[0].fechas ? { ...f, ...aFila({ ...r[0], puesto: r[0].puesto || f.puesto || "", funciones: r[0].funciones || f.funciones || NADA }) } : null; },
   campos: [
     {
       clave: "puesto", tipo: "texto", max: 160, etiqueta: dicho("Trabajo", "Job"),

@@ -141,6 +141,8 @@ async function guiada(req:Request,body:Record<string,unknown>,locale:'es'|'en'):
  return {replies:respuestaGuiadaAReplies(payload,locale),understood:payload.understood!==false};
 }
 
+/** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
+const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
 export async function POST(req:Request){
  let raw:Record<string,unknown>;
  try{
@@ -237,7 +239,7 @@ export async function POST(req:Request){
   let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
-  const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿La preparamos\?|precio final lo pone|post a (?:free )?request|final price|shall we prepare it/i.test(ultima);
+  const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
   // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
   const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
@@ -282,6 +284,8 @@ export async function POST(req:Request){
    }
   }
   if(decision?.via==='flujo'&&!otra){
+   // «Hágame la carta entonces», after looking for a job: for that position.
+   if(['hacer_carta','hacer_cv'].includes(decision.flujo)&&memoria?.tool==='buscar_empleos'&&memoria.input.puesto&&!decision.datos?.puesto)decision={...decision,datos:{...decision.datos,puesto:memoria.input.puesto.charAt(0).toUpperCase()+memoria.input.puesto.slice(1)}};
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
    const result=await iniciar(flujo,(decision.texto??String(raw.text??'').trim()).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});

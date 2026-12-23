@@ -20,6 +20,12 @@ export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false)
  // «Son 3 cuartos y la sala» is «Varios cuartos».
  const cuantos=/\b(?:[2-9]|[1-9]\d|dos|tres|cuatro|cinco|seis|two|three|four|five|six) ([a-z]{4,}s)\b/.exec(t)?.[1],algunos=cuantos?opciones.filter(o=>nombres(o).some(n=>new RegExp(`^(?:varios|varias|several) ${cuantos}\\b`).test(n))):[];
  if(algunos.length===1)return algunos[0]!.id;
+ // «4 cuartos y 3 baños»: the option with that number of rooms.
+ const cuartos=/\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|one|two|three|four|five|six) (?:cuartos?|habitacion(?:es)?|dormitorios?|recamaras?|bedrooms?|rooms?)\b/.exec(t)?.[1];
+ if(cuartos&&opciones.some(o=>/\bhabitaciones\b|\bbedrooms\b/.test(nombres(o).join(' ')))){
+  const n=Number(cuartos)||NUMEROS[cuartos]||0,suya=opciones.find(o=>{const e=fold(o.es);if(/oficina|local|piso/.test(e))return false;const v=(e.match(/\d+/g)??[]).map(Number);return v.includes(n)||/ o mas\b/.test(e)&&v.length>0&&n>=v[0]!;});
+  if(suya)return suya.id;
+ }
  // Inside a longer answer: the longest name said, and only if one option is named.
  const dichos=opciones.filter(o=>!suelto||!/^(other|any|unknown|several)$/.test(o.id)).flatMap(o=>nombres(o).filter(n=>n.length>=(suelto?3:2)&&!(suelto&&/^\d+$/.test(n))&&` ${t} `.includes(` ${n} `)).map(n=>({o,n})));
  // «Inside and outside» is «Interior y exterior».

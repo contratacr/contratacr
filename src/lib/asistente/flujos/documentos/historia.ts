@@ -41,6 +41,7 @@ const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?
 
 /** «Limpiaba oficinas», «making cocktails»: what was done, not the position. */
 const ES_FUNCION = /^(?:\p{L}+(?:aba|[ií]a)|\p{L}+(?:ando|iendo)|\p{L}{3,}ing)(?!\p{L})/iu;
+export const esFuncion = (t: string) => ES_FUNCION.test(t.trim());
 /** «Cajera en Walmart de 2019 a 2022, atendía clientes» → sus cuatro datos. */
 export function trabajoDicho(texto: string): Trabajo {
   const { fechas, resto } = periodoEn(una(texto, 1200));

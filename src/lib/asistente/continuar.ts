@@ -1,3 +1,4 @@
+import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools/buscar/entender';
@@ -99,13 +100,15 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
  const nombre=(objetivo?.etiqueta[ctx.locale]??que).replace(/^\p{Lu}(?=\p{Ll})/u,c=>c.toLowerCase()),pide=!!objetivo?.servicio&&acceptsRequests(objetivo.servicio);
  const PUBLICAR={label:copia('publicarConEsto'),text:copia('publicarConEsto'),clave:`publicar:${objetivo?.servicio??''}`};
  const CV={label:copia('hacerCv'),text:copia('hacerCv'),clave:'flujo:hacer_cv'};
+ const suyo=(t:string)=>{const x=t.trim().replace(/\s+/g,' ').replace(/["“”]/g,'').replace(/[.,;:!?\s]+$/,'');return x.length>90?`${x.slice(0,90).replace(/\s+\S*$/,'')}…`:x;};
  const buscar=async(tool:Busqueda['tool'],input:Record<string,string>)=>conBusqueda(await e.usar(tool,input),busquedaDe(tool,input)) as AsistenteReply;
  switch(accion.a){
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
   case 'duda':return [{kind:'question',text:copia('busca',{que:accion.que.charAt(0).toLowerCase()+accion.que.slice(1)}),chips:[{label:copia('siEso'),text:accion.que},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
   case 'mas':{
    if(!m)return null;
-   // Nothing was found before: the same empty answer again says nothing.
+   // Nothing on screen: it may never have been looked for (a question came first), so it is looked for before saying there is nobody.
+   if(!m.items.length&&!m.vistos.length&&m.tool==='buscar_opciones'){const ahora=await buscar(m.tool,m.input);if(ahora.kind==='answer'&&ahora.items?.length)return [ahora];}
    if(!m.items.length&&!m.vistos.length&&pide)return [{kind:'answer',text:copia('sigueVacio',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`}),followUps:[PUBLICAR]}];
    if(!m.items.length&&!m.vistos.length&&m.tool==='buscar_opciones')return [{kind:'question',text:copia('sigueVacioLugar',{que:`${nombre}${m.input.lugar?` ${en?'in':'en'} ${m.input.lugar}`:''}`})}];
    if(!m.items.length&&!m.vistos.length)return [{kind:'answer',text:copia('nadaNuevo'),followUps:m.tool==='buscar_empleos'?[CV]:[]}];
@@ -134,12 +137,15 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'precio':{
    const otro=accion.servicio?objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es'):null;
    if(otro?.servicio&&otro.servicio!==objetivo?.servicio&&acceptsRequests(otro.servicio)){const r=await e.usar('ver_precios',{servicio:otro.servicio,lugar:m?.input.lugar??'',trabajo:''});return [r as AsistenteReply];}
+   // A kind inside a wider service («tatuajes» in beauty salons): the prices of the others are not its price.
+   if(objetivo?.servicio&&objetivo.pagina?.query&&fold(getCategoryLabel(objetivo.servicio,'es'))!==fold(objetivo.etiqueta.es))return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
    if(!objetivo?.servicio||!pide)return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
    const r=await e.usar('ver_precios',{servicio:objetivo.servicio,lugar:m!.input.lugar??'',trabajo:''});
    return [(r.kind==='answer'?{...r,hecho:[...(r.hecho??[]),`precio:${objetivo.servicio}`]}:r) as AsistenteReply];
   }
   case 'detalle':{
    if(!m?.items.length)return null;
+   if(!accion.n&&accion.tema==='telefono'&&/\b(?:llame\w*|llamar\w*|escriba\w*|contacte\w*|avise\w*|call|message|text)\b.*\b(?:por mi|usted|for me)\b|^(?:\w+ ){0,2}(?:llamel[oae]s?|escribal[ea]s?|contactel[oa]s?)\b/.test(fold(text)))return [{kind:'question',text:copia('noLlamo'),chips:nombres(m)}];
    if(!accion.n)return [{kind:'question',text:copia(accion.tema==='otro'?'preguntaleACual':'deCual'),chips:nombres(m)}];
    const x=m.items[accion.n-1]!,f=fichaDeEnlace(x.href);
    if(!f)return [{kind:'answer',text:`${x.title}${x.subtitle?`\n${x.subtitle}`:''}`,href:x.href,ctaLabel:copia('verPagina'),foco:x.href}];
@@ -177,11 +183,12 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(!m)return null;
    if(m.tool==='buscar_empleos')return [{kind:'answer',text:copia(m.items.length?'datoEmpleo':'nadaNuevo'),followUps:[CV]}];
    // «No, repuestos no, un taller»: that is the list they have.
-   if(m.items.length&&objetivo&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
+   if(m.items.length&&objetivo&&(/^no\b/.test(fold(text))||fold(text).split(' ').length<=2)&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    if(!m.input.lugar&&m.tool==='buscar_opciones'&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.includes(copia('anotadoZona')))return [{kind:'question',text:copia('anotadoZona')}];
    // «¿Será la batería?»: nobody can tell from here.
    if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
-   if(pide)return [{kind:'answer',text:copia(e.dichos.includes(copia('anotado'))?'anotadoTambien':'anotado'),followUps:[PUBLICAR]}];
+   if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
+   if(pide)return [{kind:'answer',text:copia(e.dichos.some(x=>/^(?:Anotado|Noted)(?: también| too)?: "/.test(x))?'anotadoTambien':'anotado',{que:suyo(text)}),followUps:[PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);

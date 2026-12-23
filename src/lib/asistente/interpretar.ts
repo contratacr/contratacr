@@ -13,7 +13,7 @@ import type {Turno} from '@/lib/asistente/respuesta';
  * - `interpretar`: one small call to the model with the last turns, the open flow and the last list. Its answer is a proposal:
  *   `validar` drops what is not in the list, in the flow or in the person's words.
  */
-type TemaDeNegocio='negocio_requisitos'|'negocio_reclamar'|'negocio_menu'|'negocio_costo'|'negocio_sin_local'|'negocio_ingles';
+type TemaDeNegocio='negocio_requisitos'|'negocio_reclamar'|'negocio_menu'|'negocio_costo'|'negocio_sin_local'|'negocio_ingles'|'negocio_salir';
 export type Accion=
  |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string}
  /** «Más cerca»: closer to where. */
@@ -51,6 +51,7 @@ export const esCotizacionPropia=(text:string):boolean=>/(?:^|\s)(?:para|pa|a nom
 const OFREZCO=/\b(?:alquilo|hago|hacemos|vendo|vendemos|ofrezco|ofrecemos|doy|damos|soy|somos|arreglo|reparo|instalo|trabajo|corto|pinto|limpio|cuido|i (?:do|sell|rent|am|offer|make|run|fix|clean|teach)|im an?|we (?:do|sell|rent|offer|make))\b/,ANUNCIARME=/\b(?:(?:me|nos) (?:anuncio|anunciamos|registro|inscribo|apunto|publicito)|anunciarme|anunciarnos|publicitarme|darme a conocer|(?:ofrecer|anunciar|publicar|promocionar) (?:mis?|nuestros?|el) (?:servicios?|trabajos?|productos?)|(?:conseguir|tener|buscar|busco|quiero|ocupo|get|find|more|mas) (?:mas |more )?(?:clientes|clients|customers)|(?:salir|aparecer|estar|vender|be|appear|get listed|list) (?:en|por|on|in|aqui|here) ?(?:la |esta |the |this )?(?:pagina|app|contratacr|contrata cr|aqui|here|site|platform)?|advertise|offer my services)\b/;
 const esOferente=(t:string)=>OFREZCO.test(t)&&ANUNCIARME.test(t)&&!/\b(?:empleo|vacante|puesto|curriculum|job|vacancy|resume)\b/.test(t);
 const DE_NEGOCIO:[RegExp,TemaDeNegocio][]=[
+ [/\b(?:(?:me |nos )?(?:quiero|quisiera|puedo) (?:salir(?:me|nos)?|borrar(?:me)?|quitar(?:me)?|darme de baja)|(?:eliminar|borrar|cerrar) (?:la |mi )?cuenta|(?:leave|quit|delete my account|cancel later))\b/,'negocio_salir'],
  [/\b(?:in english|en ingles)\b/,'negocio_ingles'],
  [/\b(?:(?:no tengo|sin) (?:un |una )?(?:local|oficina|lugar)|local fijo|desde (?:mi |la )?casa|ambulante|no (?:shop|store|office|fixed)|from home|mobile)\b/,'negocio_sin_local'],
  [/\b(?:cuanto (?:cobran|cuesta|vale|sale|es|hay que pagar)|how much|(?:is there|any) (?:a )?(?:fee|cost|charge))\b/,'negocio_costo'],
@@ -62,7 +63,9 @@ const DE_NEGOCIO:[RegExp,TemaDeNegocio][]=[
 export function sobreSuNegocio(text:string,turnos:readonly Turno[]):Accion|null{
  if(!turnos.some(x=>x.role==='user'?esNegocioPropio(x.content):/(?:Registrar mi negocio|Reclamar este negocio|Register my business|Claim this business)/.test(x.content)))return null;
  const t=fold(text);if(t.split(' ').length>12||/\b(?:busco|donde (?:hay|queda|puedo))\b/.test(t))return null;
- const tema=DE_NEGOCIO.find(([r])=>r.test(t))?.[1];return tema?{a:'negocio_propio',tema}:null;
+ const tema=DE_NEGOCIO.find(([r])=>r.test(t))?.[1];if(tema)return {a:'negocio_propio',tema};
+ // Said again after being told where: what it takes.
+ return turnos.some(x=>x.role==='assistant'&&/(?:Registrar mi negocio|Register my business)/.test(x.content))&&(QUE_SALGA.test(t)||/\bencuentren\b|\bfind me\b/.test(t))?{a:'negocio_propio',tema:'negocio_requisitos'}:null;
 }
 
 const ORDEN:[RegExp,number][]=[
@@ -98,7 +101,7 @@ const CONTACTO=/\b(?:telefono|whatsapp|numero|contact\w*|llam\w*|escrib\w*|phone
 const REFIERE=/\b(?:ese|esa|este|esta|el|ella|lo|la|le|su|esos|that|this|him|her|them|it|its|their|they|he|she)\b/;
 const CERCANO=/^(?:(?:algo|alguien|uno|una|alguno|hay|tiene|que|quede|este|sea|y|pero|un poco|something|anything|someone|one|any|is there) )*(?:mas )?(?:cerca|cercan[oa]s?|closer|nearer|nearby|near me|close by)(?: (?:de|a|to|por) (?:mi|aqui|me|here|casa|mi casa|my house))?$/;
 const SOLO_LUGAR=/^(?:(?:algo|alguien|uno|una|hay|que|sea|quede|este|y|pero|mejor|mas|cerca|cercano|cercana|por|en|de|a|al|la|zona|un poco|something|anything|someone|closer|nearer|near|close|to|in|around|and|but|maybe|better|what|how|about) ?)*$/;
-const NO_CONTESTA=/^(?:(?:y|pero|and|but|que) )*(?:si |que pasa si |what if |if )?(?:no (?:me )?(?:contesta\w*|responde\w*|atiende\w*)|(?:he|she|they|nobody) (?:dont|doesnt|didnt|do not|does not)? ?(?:answers?|reply|replies|respond)|nadie (?:me )?(?:contesta|responde))/,COMO_PIDO=/\b(?:como|how)\b.*\b(?:pido|pedir\w*|solicito|ask|request|get)\b.*\b(?:precio|cotizacion|presupuesto|price|quote|estimate)\b/;
+const NO_CONTESTA=/^(?:(?:y|pero|and|but|que) )*(?:si |que pasa si |what if |if )?(?:no (?:me )?(?:contesta\w*|responde\w*|atiende\w*)|(?:he|she|they|nobody) (?:dont|doesnt|didnt|do not|does not)? ?(?:answers?|reply|replies|respond)|(?:nadie|ningun[oa]?) (?:me )?(?:contesta|contesto|responde|respondio))/,COMO_PIDO=/\b(?:como|how)\b.*\b(?:pido|pedir\w*|solicito|ask|request|get)\b.*\b(?:precio|cotizacion|presupuesto|price|quote|estimate)\b/;
 const PRESUPUESTO=/\b(?:presupuesto|budget)\b/;
 /** Asked about one of the list, in few words. */
 const SOBRE_UNO=/\b(?:que tal|como es|es buen[oa]|informacion|mas de|mas sobre|detalles?|hablame|cuenteme|digame|me interesa|quiero|prefiero|me gusta|vamos con|how about|what about|tell me|more about|is (?:it|he|she) good|i like|ill take|details?)\b/;
@@ -146,7 +149,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  // «Solo mujeres», «que sea mujer», «alguien que venga ya»: how they want it, about the same need.
- if(m.tool==='buscar_opciones'&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};
+ if((m.tool==='buscar_opciones'||m.tool==='buscar_empleos'&&!/\b(?:remot\w*|virtual|presencial|hibrid\w*|medio tiempo|tiempo completo|part time|full time)\b/.test(t))&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
  // Nothing was found: there is nothing to sort nor to open.
  if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||NO_CONTESTA.test(t)||COMO_PIDO.test(t)||ORDEN.some(([r])=>r.test(t))&&!otraNecesidad(text,m)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};
@@ -164,6 +167,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=10&&!nombrado&&!m.foco&&COMO_PIDO.test(t))return {a:'como_pido'};
  if(orden&&!n&&palabras<=7&&(ORDEN.find(([r])=>r.test(t))?.[1]??0)>m.items.length)return {a:'fuera'};
  const tema=temaDeFicha(text)??(CONTACTO.test(t)&&(nombrado||REFIERE.test(t)||palabras<=5||palabras<=9&&/\b(?:reserv\w*|agend\w*|book|appointment)\b/.test(t))?'telefono':null);
+ if(tema==='telefono'&&m.items.length===1&&palabras<=8)return {a:'detalle',n:1,tema};
  if(tema==='precio'&&!nombrado&&!m.foco)return null;
  if(tema&&(n>0||REFIERE.test(t)||palabras<=5||tema==='telefono'&&palabras<=9)&&(nombrado||!otraNecesidad(text,m)))return {a:'detalle',n,tema};
  if(nombrado&&n>0&&(palabras<=4||SOBRE_UNO.test(t)))return {a:'detalle',n,tema:'general'};
