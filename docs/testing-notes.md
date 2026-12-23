@@ -45,9 +45,12 @@ Cotización, carta y currículum por pasos (2026-12-22):
 - [ ] "Duplicar y editar", "Continuar" una sin terminar y volver de iniciar sesión (?borrador=1): abre en la revisión si está completa, o en el paso donde falta algo, con los números para saltar.
 - [ ] En el teléfono la flecha de arriba retrocede un paso; en el primero cierra. Con el teclado abierto en un formulario largo la franja de botones se esconde y vuelve al cerrarlo, igual que en Publicar empleo.
 - [ ] Enviar una cotización dentro de una solicitud: tres pasos (el cliente ya se sabe). El editor de ContrataCR Pro sigue en una sola pantalla.
-- [ ] Carta: Puesto y empresa; Contenido; Diseño; Revisar y descargar. Sin puesto no avanza. Al cambiar el puesto o la empresa, los párrafos sin tocar se ponen al día y los escritos no cambian. Cada párrafo con [corchetes] lo avisa ahí mismo. Diseño ya no es una pestaña en la carta; en el currículum sí.
+- [ ] Carta: Puesto y empresa; Contenido; Diseño; Revisar y descargar. Sin puesto no avanza. Al cambiar el puesto o la empresa, los párrafos sin tocar se ponen al día y los escritos no cambian. Cada párrafo con [corchetes] lo avisa ahí mismo. Diseño es un paso, no una pestaña.
 - [ ] Carta con IA o "Escribirla yo", desde un empleo, duplicar, copiar como texto y PDF: siguen igual. Desde un empleo abre en Contenido con el anuncio puesto.
-- [ ] Currículum: los mismos 7 pasos, con el mismo progreso, título y botones que los demás. En el primer paso "Atrás" vuelve a la lista.
+- [ ] Currículum: ocho pasos en una sola tarjeta, como Publicar empleo: Contacto; Resumen; Experiencia; Estudios y certificados; Habilidades e idiomas; Más secciones; Idioma y diseño; Revisar y descargar. Un tema por paso, con el mismo progreso, título y botones. En el primer paso "Atrás" vuelve a la lista.
+- [ ] En Contacto, sin nombre, con el correo mal escrito, o sin correo ni teléfono, "Siguiente" no avanza y el aviso sale en ese campo.
+- [ ] En Revisar y descargar cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión. Un currículum o una carta que ya existía abre en la revisión (o en el paso donde falta algo), con los números para ir a cualquier paso.
+- [ ] Un currículum guardado antes de este cambio conserva su contenido, secciones, orden, diseño y firma. Llenar desde archivo, Word, foto o texto pegado; "Usar en mi perfil"; adaptar a una oferta; revisar para una vacante y copiar como texto siguen igual.
 
 Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] "necesito un plomero en Atenas", "sushi en Escazú", "uñas en Heredia", "una ferretería abierta": una sola lista, mejor calificados primero, con categoría, zona, nota y abierto o cerrado cuando se sabe. Nunca pregunta ni menciona si es profesional o negocio.

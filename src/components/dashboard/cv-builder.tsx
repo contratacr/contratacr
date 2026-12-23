@@ -3,11 +3,12 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { AlertCircle, ArrowDown, ArrowUp, Bold, Palette, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, Lightbulb, Link2, List, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, UserRound } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, Bold, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, Lightbulb, Link2, List, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, UserRound } from "lucide-react";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
-import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
+import { OptionRows } from "@/components/projects/guided-request-fields";
+import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { Skeleton } from "@/components/ui/content-loading";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -22,7 +23,7 @@ import { languageLabel } from "@/lib/data/languages";
 import { blankDates, parseCvDates, serializeCvDates, type CvDates } from "@/lib/cv/dates";
 import type { CvEntry } from "@/lib/cv/model";
 import {
-  LIMITES, TITULOS, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, sumarDesdeArchivo,
+  LIMITES, TITULOS, asuntoPorDefecto, cartaComoTexto, cartaInicial, despedidaPorDefecto, fechaDeLaCarta, saludoPorDefecto, saludosSugeridos, cvComoTexto, encabezadoDeEntrada, nombreDeArchivo, ordenDeSecciones, palabrasClave, prellenar, revisarCarta, revisarCv, seccionConContenido, tituloDeSeccion, sumarDesdeArchivo,
   type Aviso, type Carta, type CvDocumento, type DatosDelPerfil, type Idioma, type Referencia, type SeccionId, type SeccionLibre,
 } from "@/lib/cv/documento";
 import { VistaPrevia } from "./cv-hoja";
@@ -33,6 +34,7 @@ import { AdaptarConIa, CartaConIa, MejorarConIa } from "./cv-ia";
 import { EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
+import { textoPlano } from "@/lib/cv/texto-rico";
 import { htmlDeTexto, textoDeHtml } from "@/lib/cv/editor-formato";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
@@ -85,42 +87,19 @@ function datosDelPerfil(pro: ProData, nombreCuenta: string, correo: string, idio
 const campo = "w-full rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] outline-none transition-colors placeholder:text-[#98a2b3] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15";
 const pastilla = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
 
+/** Un tema dentro del paso. Todo el paso va en una sola tarjeta, como en «Publicar empleo»: aquí solo una línea los separa. */
 function Tarjeta({ titulo, ayuda, children, accion }: { titulo: string; ayuda?: string; children: ReactNode; accion?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
+    <section className="border-t border-[#eef2f6] pt-5 first:border-t-0 first:pt-0">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1 basis-56">
-          <h3 className="text-[15px] font-black text-[#162543]">{titulo}</h3>
-          {ayuda && <p className="mt-0.5 text-[13px] leading-5 text-[#667085]">{ayuda}</p>}
+          <h3 className="text-[15px] font-bold text-[#162543]">{titulo}</h3>
+          {ayuda && <p className="mt-0.5 text-[13px] leading-5 text-[#68778d]">{ayuda}</p>}
         </div>
         {accion}
       </div>
       {children}
     </section>
-  );
-}
-
-function Segmentos<T extends string>({ valor, opciones, alCambiar, etiqueta }: { valor: T; opciones: { id: T; texto: string }[]; alCambiar: (v: T) => void; etiqueta: string }) {
-  return (
-    // La etiqueta se ve: sin ella «Español / English» no decía que era el
-    // idioma del documento (16-nov-2026).
-    <div className="flex flex-col gap-1.5">
-    <span className="text-xs font-semibold text-[#52627a]">{etiqueta}</span>
-    <div role="radiogroup" aria-label={etiqueta} className="inline-flex w-fit rounded-full bg-[#eef3f7] p-1">
-      {opciones.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="radio"
-          aria-checked={valor === o.id}
-          onClick={() => alCambiar(o.id)}
-          className={cn("h-9 rounded-full px-4 text-[13px] font-bold transition-colors", valor === o.id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}
-        >
-          {o.texto}
-        </button>
-      ))}
-    </div>
-    </div>
   );
 }
 
@@ -390,7 +369,7 @@ function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCamb
             <ConfirmarBorrado en={en} alCancelar={() => setBorrando(null)} alConfirmar={() => { setBorrando(null); alCambiar(lista.filter((_, j) => j !== i)); }}
               texto={en ? `Delete "${encabezadoDeEntrada(e) || "this entry"}"?` : `¿Eliminar "${encabezadoDeEntrada(e) || "esta entrada"}"?`} />
           )}
-          <div className="grid gap-3 @[560px]:grid-cols-2">
+          <div className="grid gap-4 @[560px]:grid-cols-2">
             <Input id={`${idLista}-${i}-titulo`} label={c.titulo[k]} value={e.title} maxLength={160} onChange={(ev) => cambiar(i, { title: ev.target.value })} />
             <Input id={`${idLista}-${i}-org`} label={c.org[k]} value={e.organization} maxLength={160} onChange={(ev) => cambiar(i, { organization: ev.target.value })} />
             {/* La ubicación de cada puesto o estudio, como en FlowCV (18-nov-2026). */}
@@ -987,26 +966,34 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   );
 }
 
-type PasoCv = "contacto" | "experiencia" | "educacion" | "habilidades" | "perfil" | "extras" | "revisar";
+type PasoCv = "contacto" | "experiencia" | "educacion" | "habilidades" | "perfil" | "extras" | "diseno" | "revisar";
 type PasoCarta = "puesto" | "contenido" | "diseno" | "revisar";
 // EL RESUMEN VA SEGUNDO (18-nov-2026), justo después del contacto, como en
 // FlowCV, Resume.io y los demás armadores: es lo primero que se lee en el CV.
 // «Más secciones» (opcional) antes de revisar, como el «Agregar contenido» de FlowCV.
-const PASOS_CV: PasoCv[] = ["contacto", "perfil", "experiencia", "educacion", "habilidades", "extras", "revisar"];
-// La carta por partes (22-dic-2026): el diseño es un paso, no una pestaña.
+const PASOS_CV: PasoCv[] = ["contacto", "perfil", "experiencia", "educacion", "habilidades", "extras", "diseno", "revisar"];
+// El diseño es un paso, no una pestaña (22-dic-2026), en el currículum y en la carta.
 const PASOS_CARTA: PasoCarta[] = ["puesto", "contenido", "diseno", "revisar"];
 const NOMBRE_PASO: Record<PasoCv | PasoCarta, { es: string; en: string }> = {
   contacto: { es: "Contacto", en: "Contact" },
   experiencia: { es: "Experiencia", en: "Experience" },
-  educacion: { es: "Educación", en: "Education" },
-  habilidades: { es: "Habilidades", en: "Skills" },
+  educacion: { es: "Estudios y certificados", en: "Education and certificates" },
+  habilidades: { es: "Habilidades e idiomas", en: "Skills and languages" },
   perfil: { es: "Resumen", en: "Summary" },
   extras: { es: "Más secciones", en: "More sections" },
   revisar: { es: "Revisar y descargar", en: "Review & download" },
   puesto: { es: "Puesto y empresa", en: "Position and company" },
   contenido: { es: "Contenido", en: "Content" },
-  diseno: { es: "Diseño", en: "Design" },
+  diseno: { es: "Idioma y diseño", en: "Language and design" },
 };
+/** Una línea bajo el título del paso, solo donde ayuda. */
+const AYUDA_PASO: Partial<Record<PasoCv | PasoCarta, { es: string; en: string }>> = {
+  perfil: { es: "2 o 3 líneas que van arriba en su CV: qué hace, su experiencia y en qué es fuerte.", en: "2–3 lines at the top of your CV: what you do, your experience and your strengths." },
+  experiencia: { es: "Lo más reciente primero. Empiece cada logro con un verbo y agregue números.", en: "Most recent first. Start each achievement with a verb and add numbers." },
+  extras: { es: "Opcional. Agregue solo lo que ayude para el puesto que busca; lo vacío no sale.", en: "Optional. Add only what helps for the job you want; empty sections don't appear." },
+  puesto: { es: "La carta acompaña su currículum: una página, unas 300 palabras.", en: "A cover letter goes with your resume: one page, about 300 words." },
+};
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * ORDEN DE LAS SECCIONES (19-nov-2026), como «Section order» de FlowCV: subir,
@@ -1110,9 +1097,8 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
     return <button type="button" onClick={() => (conAlgo ? setQuitando(clave) : hacer())} className={quitar}><Trash2 className="h-4 w-4" /> {en ? "Remove section" : "Quitar sección"}</button>;
   };
   return (
-    <div className="grid gap-4">
+    <div className="flex flex-col gap-5">
       <OrganizarSecciones cv={cv} setCv={setCv} en={en} />
-      <p className="text-[13px] leading-5 text-[#667085]">{en ? "Optional. Add only what helps for the job you want; empty sections don't appear." : "Opcional. Agregue solo lo que ayude para el puesto que busca; lo que quede vacío no sale en el CV."}</p>
       {EXTRAS.filter((x) => abiertas.has(x.id)).map((x) => (
         <Tarjeta key={x.id} titulo={cv.titulosPropios?.[x.id]?.trim() || t[x.id]} ayuda={x.ayuda[k]}>
           <div className="grid gap-3">
@@ -1145,7 +1131,7 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
           <div className="grid gap-3">
             {referencias.map((r, i) => (
               <div key={i} className="grid gap-3 rounded-xl border border-[#eef2f6] bg-[#fbfcfd] p-3">
-                <div className="grid gap-3 @[560px]:grid-cols-2">
+                <div className="grid gap-4 @[560px]:grid-cols-2">
                   <Input id={`${idLista}-ref-${i}-nombre`} label={en ? "Name" : "Nombre"} value={r.nombre} maxLength={120} onChange={(e) => cambiarRef(i, { nombre: e.target.value })} />
                   <Input id={`${idLista}-ref-${i}-cargo`} label={en ? "Role and company" : "Cargo y empresa"} placeholder={en ? "E.g. Manager, Hotel Atenas" : "Ej.: Gerente, Hotel Atenas"} value={r.cargo} maxLength={160} onChange={(e) => cambiarRef(i, { cargo: e.target.value })} />
                   <div className="@[560px]:col-span-2"><Input id={`${idLista}-ref-${i}-contacto`} label={en ? "Phone or email" : "Teléfono o correo"} value={r.contacto} maxLength={160} onChange={(e) => cambiarRef(i, { contacto: e.target.value })} /></div>
@@ -1398,18 +1384,32 @@ function UsarEnMiPerfil({ professionalId, cv, en, avisar }: { professionalId: st
   );
 }
 
-type Vista = "editar" | "diseno" | "vista";
-const VISTAS = [["editar", Pencil, "Editar", "Edit"], ["diseno", Palette, "Diseño", "Design"], ["vista", Eye, "Vista previa", "Preview"]] as const;
+const SECCIONES_DE_PASO = new Set<string>(["resumen", "experiencia", "educacion", "certificaciones", "habilidades", "idiomas"]);
+type Vista = "editar" | "vista";
+const VISTAS = [["editar", Pencil, "Editar", "Edit"], ["vista", Eye, "Vista previa", "Preview"]] as const;
 
 function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, alVolver, disenoDelCv, alCrearCopia, ofertaInicial, pasoInicial, avisoInicial }: { pro: ProData; documento: Tipo; borrador: Borrador; setBorrador: Dispatch<SetStateAction<Borrador>>; desdeElPerfil: (idioma: Idioma) => Borrador; nube: EstadoNube; alVolver: () => void; disenoDelCv?: Partial<Diseno>; alCrearCopia?: (b: Borrador) => void; ofertaInicial?: OfertaDeEmpleo; pasoInicial?: ComoAbrir["paso"]; avisoInicial?: string }) {
   const idiomaApp: Idioma = useLocale() === "en" ? "en" : "es";
   const en = idiomaApp === "en";
   const pestana = documento;
-  const [pasoCv, setPasoCv] = useState<PasoCv>(pasoInicial === "revisar" ? "revisar" : "contacto");
-  const [pasoCarta, setPasoCarta] = useState<PasoCarta>(
+  const idBase = useId();
+  // Uno que ya existía abre en la revisión, como al editar un empleo; si le falta algo indispensable, en ese paso (22-dic-2026).
+  const [pasoCv, setPasoCv] = useState<PasoCv>(() => {
+    if (pasoInicial) return pasoInicial === "revisar" ? "revisar" : "contacto";
+    const falta = new Set(revisarCv(borrador.cv).filter((a) => a.nivel === "falta").map((a) => a.id));
+    if (falta.has("nombre") || falta.has("contacto") || falta.has("correo")) return "contacto";
+    return falta.has("experiencia") ? "experiencia" : "revisar";
+  });
+  const [pasoCarta, setPasoCarta] = useState<PasoCarta>(() => {
+    if (pasoInicial === "revisar" || pasoInicial === "contenido") return pasoInicial;
+    if (pasoInicial || !borrador.carta.puesto.trim()) return "puesto";
     // Desde un empleo el puesto ya viene escrito: se sigue por el contenido, con el anuncio listo para la IA.
-    pasoInicial === "revisar" ? "revisar" : pasoInicial === "contenido" || ofertaInicial?.puesto ? "contenido" : "puesto",
-  );
+    return ofertaInicial?.puesto || revisarCarta(borrador.carta).some((a) => a.id === "corchetes") ? "contenido" : "revisar";
+  });
+  // Ir directo a cualquier paso: solo cuando el documento ya venía lleno o ya se llegó a la revisión.
+  const [conSalto, setConSalto] = useState(!!avisoInicial || (pasoInicial !== "contacto" && pasoInicial !== "puesto"));
+  // Con «Editar» en la revisión, «Siguiente» devuelve a ella.
+  const [desdeRevision, setDesdeRevision] = useState(false);
   // El ✓ es "ya pasaste por aquí y quedó completo", no "el dato existe": al
   // abrir por primera vez el CV viene lleno desde el perfil y todos los pasos
   // salían marcados sin haberlos visto (16-nov-2026). Se anota el paso que se
@@ -1441,6 +1441,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ["educacion", cv.educacion.some((e) => e.title.trim())],
     ["habilidades", cv.habilidades.length >= 4 && cv.habilidades.length <= LIMITES.habilidades],
     ["perfil", cv.resumen.trim().length >= 80],
+    ["diseno", true],
   ] as [PasoCv, boolean][]).filter(([p, ok]) => ok && visitados.has(`cv:${p}`)).map(([p]) => p)), [cv, visitados]);
   const hechosCarta = useMemo(() => new Set<PasoCarta>(([
     ["puesto", !!carta.puesto.trim()],
@@ -1457,6 +1458,16 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     return { ...b, carta: nueva };
   });
   const [faltaPuesto, setFaltaPuesto] = useState(false);
+  // Los avisos de contacto salen al tocar «Siguiente» y se quitan al corregir el campo.
+  const [revisarContacto, setRevisarContacto] = useState(false);
+  const campoNombre = useRef<HTMLInputElement>(null);
+  const campoCorreo = useRef<HTMLInputElement>(null);
+  const faltaNombre = !cv.nombre.trim();
+  const correoMal = cv.correo.trim() ? !CORREO_VALIDO.test(cv.correo.trim()) : !cv.telefono.trim();
+  const errorNombre = revisarContacto && faltaNombre ? (en ? "Enter your full name." : "Escriba su nombre completo.") : undefined;
+  const errorCorreo = !revisarContacto || !correoMal ? undefined : cv.correo.trim()
+    ? (en ? "This email doesn't look valid." : "Este correo no parece válido.")
+    : (en ? "Add an email or a phone number." : "Agregue un correo o un teléfono.");
   const campoPuesto = useRef<HTMLInputElement>(null);
 
   const irA = (accion: () => void) => { accion(); window.setTimeout(() => arriba.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0); };
@@ -1464,17 +1475,21 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   const paso = pestana === "cv" ? pasoCv : pasoCarta;
   const indice = pasos.indexOf(paso);
   const tituloDelPaso = useRef<HTMLHeadingElement>(null);
-  const irAlPaso = (n: number) => irA(() => {
+  const irAlPaso = (n: number, volver = false) => irA(() => {
     const destino = pasos[Math.max(0, Math.min(pasos.length, n) - 1)];
     dejar(`${pestana}:${paso}`);
     setFaltaPuesto(false);
+    setRevisarContacto(false);
+    setDesdeRevision(volver);
+    if (destino === "revisar") setConSalto(true);
     if (pestana === "cv") setPasoCv(destino as PasoCv); else setPasoCarta(destino as PasoCarta);
     // El foco sigue al paso (teclado y lectores de pantalla).
     window.requestAnimationFrame(() => tituloDelPaso.current?.focus({ preventScroll: true }));
   });
   const siguiente = () => {
     if (paso === "puesto" && !carta.puesto.trim()) { setFaltaPuesto(true); campoPuesto.current?.focus(); return; }
-    irAlPaso(indice + 2);
+    if (paso === "contacto" && (faltaNombre || correoMal)) { setRevisarContacto(true); (faltaNombre ? campoNombre : campoCorreo).current?.focus(); return; }
+    irAlPaso(desdeRevision ? pasos.length : indice + 2);
   };
 
   const avisar = (texto: string) => { setAviso(texto); window.setTimeout(() => setAviso(""), 2500); };
@@ -1523,9 +1538,19 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   };
 
   // ── LOS PASOS ──
+  const nombreIdioma = `${idBase}-idioma`;
+  const diseno = (panel: ReactNode) => (
+    <>
+      <div>
+        <p id={nombreIdioma} className="mb-2 text-sm font-medium text-[#374151]">{en ? "Document language" : "Idioma del documento"}</p>
+        <OptionRows labelledBy={nombreIdioma} dataAttr="data-opcion-idioma" selected={cv.idioma} onSelect={(id) => cambiarIdioma(id as Idioma)} options={[{ id: "es", label: "Español" }, { id: "en", label: "English" }]} />
+      </div>
+      <div className="border-t border-[#eef2f6] pt-5">{panel}</div>
+    </>
+  );
   const pasoDelCv: Record<PasoCv, ReactNode> = {
     contacto: (
-      <div className="grid gap-4">
+      <>
       <LlenarDesdeCv professionalId={String(pro?.id ?? "")} vacio={!cv.experiencia.length && !cv.educacion.length} en={en} alLeer={sumarArchivo} />
       <Tarjeta
         titulo={en ? "Your details" : "Sus datos"}
@@ -1541,21 +1566,19 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             </span>
           </div>
         )}
-        <div className="grid gap-3 @[560px]:grid-cols-2">
-          <Input label={en ? "Full name" : "Nombre completo"} value={cv.nombre} maxLength={120} onChange={(e) => setCv({ nombre: e.target.value })} />
+        <div className="grid gap-4 @[560px]:grid-cols-2">
+          <Input ref={campoNombre} error={errorNombre} label={en ? "Full name" : "Nombre completo"} value={cv.nombre} maxLength={120} onChange={(e) => setCv({ nombre: e.target.value })} />
           <Input label={en ? "Professional title" : "Título profesional"} placeholder={en ? "E.g. Residential electrician" : "Ej.: Electricista residencial"} value={cv.titular} maxLength={120} onChange={(e) => setCv({ titular: e.target.value })} />
-          <Input label={en ? "Email" : "Correo"} type="email" value={cv.correo} maxLength={160} onChange={(e) => setCv({ correo: e.target.value })} />
+          <Input ref={campoCorreo} error={errorCorreo} label={en ? "Email" : "Correo"} type="email" value={cv.correo} maxLength={160} onChange={(e) => setCv({ correo: e.target.value })} />
           <Input label={en ? "Phone" : "Teléfono"} inputMode="tel" value={cv.telefono} maxLength={40} onChange={(e) => setCv({ telefono: e.target.value })} />
           <Input label={en ? "Location" : "Ubicación"} value={cv.ubicacion} maxLength={120} onChange={(e) => setCv({ ubicacion: e.target.value })} />
           <Input label={en ? "Link (profile or website)" : "Enlace (perfil o sitio web)"} value={cv.enlace} maxLength={200} onChange={(e) => setCv({ enlace: e.target.value })} />
         </div>
       </Tarjeta>
-      </div>
+      </>
     ),
     experiencia: (
-      <Tarjeta titulo={tituloCv.experiencia} ayuda={en ? "Most recent first. Start each achievement with a verb and add numbers." : "Lo más reciente primero. Empiece cada logro con un verbo y agregue números."}>
-        <Entradas tipo="experiencia" en={en} lista={cv.experiencia} alCambiar={(experiencia) => setCv({ experiencia })} ia={{ idioma: cv.idioma, titular: cv.titular }} />
-      </Tarjeta>
+      <Entradas tipo="experiencia" en={en} lista={cv.experiencia} alCambiar={(experiencia) => setCv({ experiencia })} ia={{ idioma: cv.idioma, titular: cv.titular }} />
     ),
     educacion: (
       <>
@@ -1564,9 +1587,6 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         </Tarjeta>
         <Tarjeta titulo={tituloCv.certificaciones} ayuda={en ? "Only certificates, short courses and licenses." : "Solo certificados, cursos cortos y licencias."}>
           <Etiquetas en={en} lista={cv.certificaciones} alCambiar={(certificaciones) => setCv({ certificaciones })} ejemplo={en ? "CPR · Red Cross · 2024" : "RCP · Cruz Roja · 2024"} />
-        </Tarjeta>
-        <Tarjeta titulo={tituloCv.idiomas}>
-          <Etiquetas en={en} lista={cv.idiomas} alCambiar={(idiomas) => setCv({ idiomas })} ejemplo={en ? "English (B2)" : "Inglés (B2)"} />
         </Tarjeta>
       </>
     ),
@@ -1581,7 +1601,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             habilidades,
             // La que se quita vuelve a las sugeridas: no se pierde.
             sugeridas: [...cv.habilidades.filter((x) => !habilidades.includes(x)), ...cv.sugeridas.filter((x) => !habilidades.includes(x))],
-          })} ejemplo={en ? "Excel, customer service…" : "Excel, servicio al cliente…"} />
+          })} ejemplo={en ? "E.g. Excel" : "Ej.: Excel"} />
           {cv.sugeridas.length > 0 && (
             <div className="mt-4">
               <p className="mb-2 text-xs font-semibold text-[#52627a]">{en ? "From your profile — tap to add" : "De su perfil: toque para agregar"}</p>
@@ -1602,10 +1622,13 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
             </div>
           )}
         </Tarjeta>
+        <Tarjeta titulo={tituloCv.idiomas}>
+          <Etiquetas en={en} lista={cv.idiomas} alCambiar={(idiomas) => setCv({ idiomas })} ejemplo={en ? "E.g. English (B2)" : "Ej.: Inglés (B2)"} />
+        </Tarjeta>
       </>
     ),
     perfil: (
-      <Tarjeta titulo={tituloCv.resumen} ayuda={en ? "2–3 lines at the top of your CV: what you do, your experience and your strengths." : "2 o 3 líneas que van arriba en su CV: qué hace, su experiencia y en qué es fuerte."}>
+      <div>
         <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => setCv({ resumen })} />
         <div className="mt-1 flex items-center justify-between gap-2">
           <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
@@ -1614,22 +1637,21 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
         </div>
         <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />
-      </Tarjeta>
+      </div>
     ),
     extras: <MasSecciones cv={cv} setCv={setCv} en={en} />,
+    diseno: diseno(<PanelDiseno cv={cv} setCv={setCv} en={en} />),
     revisar: null,
   };
   const pasoDeLaCarta: Record<PasoCarta, ReactNode> = {
     puesto: (
       <>
-      <Tarjeta titulo={en ? "The position" : "El puesto"} ayuda={en ? "A cover letter goes with your resume: one page, about 300 words." : "La carta acompaña su currículum: una página, unas 300 palabras."}>
-        <div className="grid gap-3 @[560px]:grid-cols-2">
-          <Input label={en ? "Position" : "Puesto"} value={carta.puesto} maxLength={120} ref={campoPuesto} error={faltaPuesto && !carta.puesto.trim() ? (en ? "Say which position you are applying for." : "Indique a qué puesto se postula.") : undefined} onChange={(e) => setPuesto({ puesto: e.target.value })} />
-          <Input label={en ? "Company" : "Empresa"} value={carta.empresa} maxLength={120} onChange={(e) => setPuesto({ empresa: e.target.value })} />
-        </div>
-      </Tarjeta>
+      <div className="grid gap-4 @[560px]:grid-cols-2">
+        <Input label={en ? "Position" : "Puesto"} value={carta.puesto} maxLength={120} ref={campoPuesto} error={faltaPuesto && !carta.puesto.trim() ? (en ? "Say which position you are applying for." : "Indique a qué puesto se postula.") : undefined} onChange={(e) => setPuesto({ puesto: e.target.value })} />
+        <Input label={en ? "Company" : "Empresa"} value={carta.empresa} maxLength={120} onChange={(e) => setPuesto({ empresa: e.target.value })} />
+      </div>
       <Tarjeta titulo={en ? "Who it is for" : "Para quién es"} ayuda={en ? "Only the name is needed; the rest appears above the greeting if you fill it in." : "Basta con el nombre; lo demás sale arriba del saludo si lo completa."}>
-        <div className="grid gap-3 @[560px]:grid-cols-2">
+        <div className="grid gap-4 @[560px]:grid-cols-2">
           <Input label={en ? "Addressed to" : "Dirigida a"} value={carta.destinatario} maxLength={120} onChange={(e) => setCarta({ destinatario: e.target.value })} />
           <Input label={en ? "Their role (optional)" : "Cargo (opcional)"} placeholder={en ? "E.g. HR Manager" : "Ej.: Jefa de Recursos Humanos"} value={carta.cargo ?? ""} maxLength={120} onChange={(e) => setCarta({ cargo: e.target.value })} />
           <div className="@[560px]:col-span-2"><Input label={en ? "Company address (optional)" : "Dirección de la empresa (opcional)"} placeholder={en ? "E.g. Escazú, San José" : "Ej.: Escazú, San José"} value={carta.direccion ?? ""} maxLength={160} onChange={(e) => setCarta({ direccion: e.target.value })} /></div>
@@ -1644,7 +1666,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <RotateCcw className="h-4 w-4" />{en ? "Rewrite with this position" : "Rehacer con este puesto"}
       </button>
       <Tarjeta titulo={en ? "Date and subject" : "Fecha y asunto"}>
-        <div className="grid gap-3 @[560px]:grid-cols-2">
+        <div className="grid gap-4 @[560px]:grid-cols-2">
           <div className="grid gap-1.5">
             <Input type="date" label={en ? "Date" : "Fecha"} value={carta.fecha ?? ""} onChange={(e) => setCarta({ fecha: e.target.value })} />
             <p className="text-[12px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `Empty: the day you download it (${fechaDeLaCarta({}, cv.idioma)}).` : `Vacía: el día que la descargue (${fechaDeLaCarta({}, cv.idioma)}).`)}</p>
@@ -1685,49 +1707,63 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       </Tarjeta>
       </>
     ),
-    diseno: <PanelDiseno cv={cv} carta={carta} setCv={setCv} en={en} disenoDelCv={disenoDelCv} />,
+    diseno: diseno(<PanelDiseno cv={cv} carta={carta} setCv={setCv} en={en} disenoDelCv={disenoDelCv} />),
     revisar: null,
   };
   const sinIndicar = en ? "Not specified" : "Sin indicar";
   const enRevision = paso === "revisar";
+  const lineas = (partes: (string | undefined)[], separador = "\n") => partes.map((x) => x?.trim()).filter(Boolean).join(separador) || sinIndicar;
+  const filaDiseno = (n: number): FilaDeResumen[] => [
+    { id: "idioma", label: en ? "Document language" : "Idioma del documento", value: cv.idioma === "en" ? "English" : "Español", paso: n },
+    { id: "diseno", label: en ? "Design" : "Diseño", value: PLANTILLAS.find((p) => p.id === disenoDe(cv).plantilla)?.nombre[en ? "en" : "es"] ?? sinIndicar, paso: n },
+  ];
+  const filas: FilaDeResumen[] = pestana === "carta" ? [
+    { id: "puesto", label: en ? "Position" : "Puesto", value: lineas([carta.puesto]), paso: 1 },
+    { id: "empresa", label: en ? "Company" : "Empresa", value: lineas([carta.empresa]), paso: 1 },
+    { id: "destinatario", label: en ? "Addressed to" : "Dirigida a", value: lineas([carta.destinatario]), paso: 1 },
+    { id: "contenido", label: en ? "Content" : "Contenido", value: revisarCarta(carta).some((a) => a.id === "corchetes") ? (en ? "Needs completing" : "Falta completar") : (en ? "Complete" : "Completo"), paso: 2 },
+    ...filaDiseno(3),
+  ] : [
+    { id: "nombre", label: en ? "Name and title" : "Nombre y título", value: lineas([cv.nombre, cv.titular]), paso: 1 },
+    { id: "contacto", label: en ? "Contact" : "Contacto", value: lineas([cv.correo, cv.telefono, cv.ubicacion, cv.enlace]), paso: 1 },
+    { id: "resumen", label: en ? "Summary" : "Resumen", value: lineas([textoPlano(cv.resumen)]), paso: 2 },
+    { id: "experiencia", label: en ? "Experience" : "Experiencia", value: lineas(cv.experiencia.map(encabezadoDeEntrada)), paso: 3 },
+    { id: "educacion", label: en ? "Education" : "Educación", value: lineas(cv.educacion.map(encabezadoDeEntrada)), paso: 4 },
+    { id: "certificaciones", label: en ? "Certificates" : "Certificados", value: lineas(cv.certificaciones, ", "), paso: 4 },
+    { id: "habilidades", label: en ? "Skills" : "Habilidades", value: lineas(cv.habilidades, ", "), paso: 5 },
+    { id: "idiomas", label: en ? "Languages" : "Idiomas", value: lineas(cv.idiomas, ", "), paso: 5 },
+    { id: "extras", label: en ? "More sections" : "Más secciones", value: lineas(ordenDeSecciones(cv).filter((id) => !SECCIONES_DE_PASO.has(id) && seccionConContenido(cv, id)).map((id) => (id === "libres" ? lineas((cv.secciones ?? []).map((x) => x.titulo), ", ") : tituloDeSeccion(cv, id))), ", "), paso: 6 },
+    ...filaDiseno(7),
+  ];
   const revision = (
-    <div className="grid gap-4 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Segmentos etiqueta={en ? "Document language" : "Idioma del documento"} valor={cv.idioma} alCambiar={cambiarIdioma} opciones={[{ id: "es", texto: "Español" }, { id: "en", texto: "English" }]} />
-      </div>
+    <>
+      <ResumenDePasos en={en} onEditar={(n) => irAlPaso(n, true)} filas={filas} />
       <div>
-        <p className="mb-2 text-[13px] font-black text-[#162543]">{en ? "Review before sending" : "Revisión antes de enviar"}</p>
+        <p className="mb-2 text-[15px] font-bold text-[#162543]">{en ? "Review before sending" : "Revisión antes de enviar"}</p>
         <Revision avisos={avisos} idiomaApp={idiomaApp} />
       </div>
-      {pestana === "carta" && (
-        <ResumenDePasos en={en} onEditar={irAlPaso} filas={[
-          { id: "puesto", label: en ? "Position" : "Puesto", value: carta.puesto.trim() || sinIndicar, paso: 1 },
-          { id: "empresa", label: en ? "Company" : "Empresa", value: carta.empresa.trim() || sinIndicar, paso: 1 },
-          { id: "destinatario", label: en ? "Addressed to" : "Dirigida a", value: carta.destinatario.trim() || sinIndicar, paso: 1 },
-          { id: "contenido", label: en ? "Content" : "Contenido", value: revisarCarta(carta).some((a) => a.id === "corchetes") ? (en ? "Needs completing" : "Falta completar") : (en ? "Complete" : "Completo"), paso: 2 },
-          { id: "diseno", label: en ? "Design" : "Diseño", value: PLANTILLAS.find((p) => p.id === disenoDe(cv).plantilla)?.nombre[en ? "en" : "es"] ?? sinIndicar, paso: 3 },
-        ]} />
-      )}
       {pestana === "cv" && <RevisarVacante cv={cv} en={en} textoInicial={ofertaInicial?.texto} />}
-      <div className="grid gap-2 @[560px]:grid-cols-2">
-        <button type="button" disabled={generando} onClick={() => void descargar()} className={cn(pastilla, "w-full bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
-          <Download className="h-4 w-4" />{pestana === "cv" ? (en ? "Download resume (PDF)" : "Descargar currículum (PDF)") : (en ? "Download letter (PDF)" : "Descargar carta (PDF)")}
-        </button>
+      <div className="grid gap-2">
         <button type="button" onClick={() => void copiar()} className={cn(pastilla, "w-full border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}>
           {pestana === "cv" ? <Copy className="h-4 w-4" /> : <Mail className="h-4 w-4" />}{en ? "Copy as text" : "Copiar como texto"}
         </button>
+        {pestana === "cv" && pro?.id && <UsarEnMiPerfil professionalId={String(pro.id)} cv={cv} en={en} avisar={avisar} />}
+        <p role="status" aria-live="polite" className="min-h-4 text-center text-xs font-semibold text-[#067647]">{aviso}</p>
+        <Link href={pestana === "cv" ? "/dashboard/profesional?tab=carta" : "/dashboard/profesional?tab=cv"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb]">
+          {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi currículum")}<ChevronRight className="h-4 w-4" />
+        </Link>
       </div>
-      {pestana === "cv" && pro?.id && <UsarEnMiPerfil professionalId={String(pro.id)} cv={cv} en={en} avisar={avisar} />}
-      <p role="status" aria-live="polite" className="-mt-2 min-h-4 text-center text-xs font-semibold text-[#067647]">{aviso}</p>
-      <Link href={pestana === "cv" ? "/dashboard/profesional?tab=carta" : "/dashboard/profesional?tab=cv"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb]">
-        {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi currículum")}<ChevronRight className="h-4 w-4" />
-      </Link>
-      <EstadoGuardado estado={nube} en={en} className="-mt-2 justify-self-center" />
-    </div>
+    </>
   );
 
   const contenido = enRevision ? revision : (pestana === "cv" ? pasoDelCv[pasoCv] : pasoDeLaCarta[pasoCarta]);
-  const enDiseno = vista === "diseno";
+  const ayuda = AYUDA_PASO[paso]?.[idiomaApp];
+  const adaptar = pestana === "cv" && (ofertaInicial || paso === "revisar") ? (
+    <AdaptarConIa cv={cv} en={en} puedeCrear={!!alCrearCopia} ofertaInicial={ofertaInicial} alAplicar={(nuevo, como) => {
+      if (como.nuevo && alCrearCopia) alCrearCopia({ cv: nuevo, carta, etiqueta: como.nombre });
+      else { setCv(nuevo); avisar(en ? "Changes applied." : "Cambios aplicados."); }
+    }} />
+  ) : null;
   return (
     // El ancho que manda es el del panel, no el de la pantalla: lado a lado
     // solo cuando el panel mide 980 px o más; si no, la hoja va en su pestaña.
@@ -1742,67 +1778,57 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       <button type="button" onClick={alVolver} className="hidden min-h-11 items-center gap-1 justify-self-start rounded-full pr-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb] lg:inline-flex" data-testid="cv-volver-lista">
         <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}
       </button>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label={en ? "Editor" : "Editor"} className={cn("grid w-full gap-1 rounded-2xl bg-[#eef3f7] p-1", pestana === "cv" ? "grid-cols-3 @[980px]:w-fit @[980px]:grid-cols-2" : "grid-cols-2 @[980px]:hidden")}>
-          {VISTAS.filter(([id]) => pestana === "cv" || id !== "diseno").map(([id, Icono, es, eng]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={vista === id}
-              onClick={() => irA(() => setVista(id))}
-              className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-colors @[980px]:px-5", vista === id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]", id === "vista" && "@[980px]:hidden")}
-              data-testid={`cv-vista-${id}`}
-            >
-              {/* En un teléfono angosto sin ícono: «Vista previa» cabe en una línea. */}
-              <Icono className="hidden h-4 w-4 shrink-0 @[440px]:block" /><span className="whitespace-nowrap">{en ? eng : es}</span>
-            </button>
-          ))}
-        </div>
-        <EstadoGuardado estado={nube} en={en} className="ml-auto" />
+      <div role="tablist" aria-label="Editor" className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[#eef3f7] p-1 @[980px]:hidden">
+        {VISTAS.map(([id, Icono, es, eng]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={vista === id}
+            onClick={() => irA(() => setVista(id))}
+            className={cn("inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-colors", vista === id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}
+            data-testid={`cv-vista-${id}`}
+          >
+            <Icono className="h-4 w-4 shrink-0" /><span className="whitespace-nowrap">{en ? eng : es}</span>
+          </button>
+        ))}
       </div>
-      {/* «Adaptar a una oferta» ya no encabeza cada paso (14-dic-2026): sale al llegar desde un empleo
-          y en «Revisar y descargar», cuando el currículum ya tiene con qué adaptarse. */}
-      {pestana === "cv" && !enDiseno && (ofertaInicial || paso === "revisar") && (
-        <div className={cn("min-w-0", vista === "vista" && "hidden @[980px]:block")}>
-          <AdaptarConIa cv={cv} en={en} puedeCrear={!!alCrearCopia} ofertaInicial={ofertaInicial} alAplicar={(nuevo, como) => {
-            if (como.nuevo && alCrearCopia) alCrearCopia({ cv: nuevo, carta, etiqueta: como.nombre });
-            else { setCv(nuevo); avisar(en ? "Changes applied." : "Cambios aplicados."); }
-          }} />
-        </div>
-      )}
-      {!enDiseno && (
-        <div className={cn("grid min-w-0 gap-3", vista === "vista" && "hidden @[980px]:grid")}>
-          <ProgresoDePasos paso={indice + 1} total={pasos.length} en={en} />
-          <SaltoDePasos en={en} nombres={pasos.map((p) => NOMBRE_PASO[p as PasoCv | PasoCarta][en ? "en" : "es"])} actual={indice + 1} onElegir={irAlPaso}
-            hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
-          <h2 ref={tituloDelPaso} tabIndex={-1} className={cn(TITULO_PASO, "outline-none")}>{NOMBRE_PASO[paso][en ? "en" : "es"]}</h2>
-        </div>
-      )}
 
       <div className="grid items-start gap-4 @[980px]:grid-cols-[minmax(0,1fr)_minmax(360px,0.9fr)]">
-        <div className={cn("grid min-w-0 gap-4", vista === "vista" && "hidden @[980px]:grid")} data-testid={enDiseno ? "cv-paso-diseno" : `cv-paso-${paso}`}>
-          {enDiseno
-            ? <PanelDiseno cv={cv} setCv={setCv} en={en} />
-            : contenido}
-          {/* Atrás / Siguiente pegados al fondo en el teléfono, ENCIMA de la
-              barra del app (antes la barra tapaba descargar). */}
-          <AccionesAlPie className="flex-row gap-3 sm:justify-end">
-            {enDiseno ? (
-              <>
-                <Button key="editar" type="button" variant="outline" size="lg" onClick={() => irA(() => setVista("editar"))} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Edit" : "Editar"}</Button>
-                {botonDescargar}
-              </>
-            ) : (
-              <>
-                {/* En el primer paso, «Atrás» vuelve a la lista: lo escrito ya está guardado. */}
-                <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
-                {enRevision ? botonDescargar : (
-                  <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
-                )}
-              </>
-            )}
-          </AccionesAlPie>
+        <div className={cn("@container grid min-w-0 gap-4", vista === "vista" && "hidden @[980px]:grid")}>
+          {/* «Adaptar a una oferta»: arriba al llegar desde un empleo; si no, debajo de la revisión. */}
+          {ofertaInicial && adaptar}
+          {/* La misma tarjeta de «Publicar empleo»: progreso, título, campos y Atrás / Siguiente. */}
+          <div className="flex min-w-0 flex-col gap-5 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm" data-form-pasos={pestana === "cv" ? "curriculum" : "carta"} data-form-paso={indice + 1} data-testid={`cv-paso-${paso}`}>
+            <div className="flex flex-col gap-3">
+              <ProgresoDePasos paso={indice + 1} total={pasos.length} en={en} />
+              {conSalto && (
+                <SaltoDePasos en={en} nombres={pasos.map((p) => NOMBRE_PASO[p as PasoCv | PasoCarta][idiomaApp])} actual={indice + 1} onElegir={irAlPaso}
+                  hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
+              )}
+              <div>
+                <h2 ref={tituloDelPaso} tabIndex={-1} className={cn(TITULO_PASO, "outline-none")}>{NOMBRE_PASO[paso][idiomaApp]}</h2>
+                {ayuda && <p className="mt-1 text-[13px] leading-5 text-[#68778d]">{ayuda}</p>}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-5" onKeyDown={(e) => {
+              // Como en los demás formularios: Enter en un campo de texto de los pasos cortos es «Siguiente».
+              if (e.key !== "Enter" || e.defaultPrevented || !(e.target instanceof HTMLInputElement) || (paso !== "contacto" && paso !== "puesto")) return;
+              e.preventDefault();
+              siguiente();
+            }}>
+              {contenido}
+            </div>
+            <AccionesAlPie className="flex-row gap-2 sm:justify-end">
+              {/* En el primer paso, «Atrás» vuelve a la lista: lo escrito ya está guardado. */}
+              <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (indice === 0 ? alVolver() : irAlPaso(indice))} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{en ? "Back" : "Atrás"}</Button>
+              {enRevision ? botonDescargar : (
+                <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{en ? "Next" : "Siguiente"}</Button>
+              )}
+            </AccionesAlPie>
+          </div>
+          <EstadoGuardado estado={nube} en={en} className="justify-self-end" />
+          {!ofertaInicial && adaptar}
         </div>
         {/* Una sola vista previa: a la derecha en la computadora, y en su
             pestaña en el teléfono. */}

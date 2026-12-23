@@ -7,7 +7,7 @@ import { loginAs, isMobileProject } from "./helpers";
  *    no con un segundo «< Mis currículums» debajo de la barra.
  *  - En la lista, tocar la fila abre el documento y lo demás va en el «···».
  *  - «Más secciones» suma Proyectos, Referencias o una sección propia.
- *  - Editar / Diseño / Vista previa en pestañas; la hoja es la misma maqueta del PDF.
+ *  - Editar / Vista previa en pestañas y Diseño como paso; la hoja es la misma maqueta del PDF.
  *  - (19-nov-2026) Logros con negrita, más secciones y orden de las secciones.
  *    Los documentos se guardan en la cuenta: la prueba borra los que crea.
  */
@@ -80,8 +80,12 @@ test.describe("editor de currículum", () => {
   test("lista con menú «···», más secciones, pestañas de vista previa y diseño", async ({ page }) => {
     await abrirEditorNuevo(page);
 
-    await page.getByRole("button", { name: /Más secciones/ }).click();
-    await expect(page.getByTestId("cv-paso-extras")).toBeVisible();
+    // Paso a paso con «Siguiente», como «Publicar empleo» (22-dic-2026).
+    const alPaso = async (id: string) => {
+      for (let i = 0; i < 8 && !(await page.getByTestId(`cv-paso-${id}`).isVisible()); i++) await page.locator("[data-pasos-siguiente]").click();
+      await expect(page.getByTestId(`cv-paso-${id}`)).toBeVisible();
+    };
+    await alPaso("extras");
     await page.getByRole("button", { name: "Proyectos", exact: true }).click();
     await expect(page.getByLabel("Nombre del proyecto")).toBeVisible();
     await page.getByLabel("Nombre del proyecto").fill("Tienda en línea");
@@ -115,7 +119,8 @@ test.describe("editor de currículum", () => {
     await expect(hoja.getByText("PROYECTOS", { exact: true })).toBeVisible();
 
     // Diseño: cambiar de plantilla cambia la hoja, no el contenido.
-    await pestana("Diseño").click();
+    await pestana("Editar").click();
+    await alPaso("diseno");
     await expect(page.getByTestId("cv-panel-diseno")).toBeVisible();
     await page.getByTestId("cv-plantilla-lateral").click();
     await expect(page.getByTestId("cv-plantilla-lateral")).toHaveAttribute("aria-checked", "true");
@@ -126,8 +131,13 @@ test.describe("editor de currículum", () => {
     await expect(page.getByText(/^\d+ páginas?$/)).toBeVisible();
 
     await pestana("Editar").click();
-    await page.getByRole("button", { name: /Revisar y descargar/ }).click();
     await expect(page.getByRole("radiogroup", { name: "Idioma del documento" })).toBeVisible();
+    await alPaso("revisar");
+    // Cada fila del resumen vuelve a su paso, y «Siguiente» devuelve a la revisión.
+    await page.locator('[data-resumen-editar="habilidades"]').click();
+    await expect(page.getByTestId("cv-paso-habilidades")).toBeVisible();
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByTestId("cv-paso-revisar")).toBeVisible();
 
     await flechaDeLaBarra(page).click();
     const fila = page.getByTestId("cv-documento").first();

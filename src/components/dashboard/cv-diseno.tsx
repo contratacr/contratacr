@@ -17,10 +17,10 @@ type Texto = { es: string; en: string };
 
 function Grupo({ titulo, ayuda, children, accion }: { titulo: string; ayuda?: string; children: ReactNode; accion?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
+    <section className="border-t border-[#eef2f6] pt-5 first:border-t-0 first:pt-0">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-black text-[#162543]">{titulo}</h3>
+          <h3 className="text-[15px] font-bold text-[#162543]">{titulo}</h3>
           {ayuda && <p className="mt-0.5 text-[13px] leading-5 text-[#667085]">{ayuda}</p>}
         </div>
         {accion}
@@ -34,8 +34,8 @@ function Grupo({ titulo, ayuda, children, accion }: { titulo: string; ayuda?: st
 function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCambiar }: { etiqueta: string; valor: T; opciones: { id: T; texto: ReactNode; nombre?: string }[]; alCambiar: (v: T) => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-xs font-semibold text-[#52627a]">{etiqueta}</span>
-      <div role="radiogroup" aria-label={etiqueta} className="flex w-full max-w-full flex-wrap gap-1 rounded-2xl bg-[#eef3f7] p-1 sm:w-fit">
+      <span className="text-sm font-medium text-[#374151]">{etiqueta}</span>
+      <div role="radiogroup" aria-label={etiqueta} className="flex flex-wrap gap-2">
         {opciones.map((o) => (
           <button
             key={String(o.id)}
@@ -44,7 +44,7 @@ function Opciones<T extends string | number>({ etiqueta, valor, opciones, alCamb
             aria-checked={valor === o.id}
             aria-label={o.nombre}
             onClick={() => alCambiar(o.id)}
-            className={cn("min-h-9 flex-1 rounded-xl px-3 text-[13px] font-bold transition-colors sm:flex-none", valor === o.id ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a] hover:text-[#162543]")}
+            className={cn("inline-flex min-h-10 items-center justify-center rounded-full border px-4 text-[13px] font-semibold transition-colors", valor === o.id ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#344054] hover:border-[#9fd4ea]")}
           >
             {o.texto}
           </button>
@@ -145,7 +145,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
   const retocada = !!plantilla && JSON.stringify(aplicarPlantilla(d.plantilla)) !== JSON.stringify(d);
 
   return (
-    <div className="grid min-w-0 gap-4" data-testid="cv-panel-diseno">
+    <div className="grid min-w-0 gap-5" data-testid="cv-panel-diseno">
       <Grupo
         titulo={t("Plantillas", "Templates")}
         ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Para postular en línea, mejor una apta para ATS.", "They change the look; what you wrote stays the same. To apply online, prefer an ATS-friendly one.")}

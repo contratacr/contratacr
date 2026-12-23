@@ -106,6 +106,15 @@ test.describe("@seeded herramientas más fáciles", () => {
 
     await expect(page.getByTestId("cv-builder")).toBeVisible();
     await expect(page.getByTestId("cv-paso-revisar")).toBeVisible();
+    // El currículum va por pasos: el resumen vuelve al paso, y ahí se avisa lo que falta.
+    await expect(page.locator('[data-resumen-fila="experiencia"]')).toContainText("Súper Prueba");
+    await page.locator('[data-resumen-editar="nombre"]').click();
+    await page.getByLabel("Nombre completo").fill("");
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByTestId("cv-paso-contacto").getByText("Escriba su nombre completo.")).toBeVisible();
+    await page.getByLabel("Nombre completo").fill("Ana Prueba Fácil");
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByTestId("cv-paso-revisar")).toBeVisible();
 
     // El currículum se encuentra en su propia sección (Herramientas ya no tiene «Mis documentos»).
     await page.waitForTimeout(2_000);
