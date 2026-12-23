@@ -3095,7 +3095,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
                 )}
                 {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). Solo en la
-                    app: en la web el asistente no responde. */}
+                    app: en la web la entrada es la pestaña del borde (asistente/lanzador.tsx). */}
                 {nativeHeaderShell && (
                   <button
                     type="button"

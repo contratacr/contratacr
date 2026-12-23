@@ -18,6 +18,7 @@ import {
   SendHorizontal,
   Sparkles,
   Star,
+  X,
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import Image from "next/image";
@@ -36,7 +37,7 @@ import { VoiceButton } from "@/components/directory/voice-button";
 import { ConfirmCardView, DraftBlock, FilasDeInicio, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
 import type { ConfirmCard } from "@/lib/asistente/types";
-import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
+import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const subscribeHydration = () => () => {};
@@ -85,7 +86,6 @@ type StoredAssistantSession = {
   messages: ChatMessage[];
 };
 
-const PENDING_INTENT_KEY = "contratacr:pending-intent";
 const OPEN_KEY = "contratacr:ai-open";
 const MAX_STORED_MESSAGES = 30;
 const SIN_SESION: StoredAssistantSession = { messages: [] };
@@ -127,6 +127,7 @@ const COPY = {
   es: {
     closedLabel: "Abrir asistente de ContrataCR",
     minimize: "Minimizar asistente",
+    close: "Cerrar asistente",
     title: "Asistente ContrataCR",
     shortTitle: "Asistente",
     send: "Enviar mensaje",
@@ -146,6 +147,7 @@ const COPY = {
   en: {
     closedLabel: "Open ContrataCR assistant",
     minimize: "Minimize assistant",
+    close: "Close assistant",
     title: "ContrataCR Assistant",
     shortTitle: "Assistant",
     send: "Send message",
@@ -480,11 +482,13 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters, surface };
 }
 
-export function AiConcierge(props: { embedded?: boolean; onBack?: () => void } = {}) {
+/** La ventana del asistente. En el armazón la monta `components/asistente/lanzador.tsx`, que la baja solo cuando hace falta;
+ *  `abrirAlMontar`: la persona ya tocó la pestaña mientras este archivo bajaba. */
+export function AiConcierge(props: { embedded?: boolean; onBack?: () => void; abrirAlMontar?: boolean } = {}) {
   return <Suspense fallback={null}><AiConciergeContent {...props} /></Suspense>;
 }
 
-function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; onBack?: () => void } = {}) {
+function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }: { embedded?: boolean; onBack?: () => void; abrirAlMontar?: boolean } = {}) {
   const locale = useLocale();
   const router = useRouter();
   // Los destinos del asistente ya traen su prefijo de idioma: van por el router
@@ -493,33 +497,46 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const routeKey = `${pathname}?${searchParams.toString()}`;
-  const { user, loading: authLoading } = useAuth();
+  const { user } = useAuth();
   const esProfesional = canOffer(user);
   const nativeApp = useNativeApp();
   const lang = language(locale);
   const copy = COPY[lang];
-  const [open, setOpen] = useState(embedded);
+  const [open, setOpen] = useState(embedded || abrirAlMontar);
   const [sessionHydrated, setSessionHydrated] = useState(false);
   const [compactViewport, setCompactViewport] = useState(false);
   const hidratado = useSyncExternalStore(subscribeHydration, () => true, () => false);
   const { loading, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = useAssistantChat();
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sessionHydratedRef = useRef(false);
   const [navigating, startNavigation] = useTransition();
   const [previousRouteKey, setPreviousRouteKey] = useState(routeKey);
   // Keep the assistant over the origin while Next resolves the destination.
   // Dismiss/restore it in the destination render, never an intermediate frame.
+  // Computadora, web: panel al lado de la página, que se sigue usando. Cambiar un filtro o abrir una ficha en la misma
+  // pantalla no lo cierra; ir a otra pantalla, o salir desde el propio asistente, sí.
+  const panelDePc = !embedded && !nativeApp && !compactViewport;
+  const [saliendo, setSaliendo] = useState(false);
   if (previousRouteKey !== routeKey && !navigating) {
+    const mismaPantalla = previousRouteKey.split("?")[0] === pathname;
     setPreviousRouteKey(routeKey);
-    if (!embedded) setOpen(isAssistantReturn(pathname, searchParams.toString()));
+    if (saliendo) setSaliendo(false);
+    // En la web no se abre solo: al volver sigue abierto si «atrás» (alVolver) o la flecha del perfil ya lo abrieron.
+    if (!embedded && !(panelDePc && mismaPantalla && !saliendo)) setOpen((nativeApp || open) && isAssistantReturn(pathname, searchParams.toString()));
   }
-  useContainedTouchScroll(scrollRef, open || embedded);
+  useContainedTouchScroll(scrollRef, (open || embedded) && !panelDePc);
   const dismissAssistant = useCallback(() => {
     try { window.sessionStorage.removeItem(VOLVER_AL_ASISTENTE); } catch { /* Storage is optional. */ }
     setOpen(false);
   }, []);
+  // La X y Escape: además, el foco vuelve a la pestaña.
+  const cerrarDesdeLaVentana = useCallback(() => {
+    window.dispatchEvent(new Event(ASISTENTE_CERRADO));
+    dismissAssistant();
+  }, [dismissAssistant]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -564,15 +581,16 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
     window.dispatchEvent(new CustomEvent("contratacr:ai-open-changed", { detail: { open } }));
   }, [embedded, open]);
 
-  // La conversación ya está en el caché de la sesión (useAssistantChat): aquí solo se recuerda si la ventana estaba abierta.
+  // La conversación ya está en el caché de la sesión (useAssistantChat): aquí solo se recuerda si la ventana estaba abierta
+  // (solo en la app: en la web, recargar la página no la abre).
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (!embedded && (readOpen() || isAssistantReturn())) setOpen(true);
+      if (!embedded && nativeApp && (readOpen() || isAssistantReturn())) setOpen(true);
       sessionHydratedRef.current = true;
       setSessionHydrated(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [embedded]);
+  }, [embedded, nativeApp]);
 
   useEffect(() => {
     if (!sessionHydratedRef.current || embedded) return;
@@ -582,11 +600,24 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
   useEffect(() => {
     if (!open || embedded) return;
     const minimizeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismissAssistant();
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Con una ventana de la página encima del panel, Escape es de esa ventana.
+      const otraVentana = [...document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"], dialog[open]')]
+        .some((el) => !el.matches("[data-ai-concierge-dialog]") && !el.closest('[hidden], [inert], [aria-hidden="true"]') && el.getClientRects().length > 0);
+      if (panelDePc && otraVentana) return;
+      cerrarDesdeLaVentana();
     };
     window.addEventListener("keydown", minimizeOnEscape);
     return () => window.removeEventListener("keydown", minimizeOnEscape);
-  }, [dismissAssistant, embedded, open]);
+  }, [cerrarDesdeLaVentana, embedded, open, panelDePc]);
+
+  // Web: el foco entra a la ventana al abrirla. En computadora, a la caja de texto; en el teléfono, a la ventana misma
+  // (enfocar la caja subiría el teclado).
+  const ventanaVisible = open && sessionHydrated;
+  useEffect(() => {
+    if (!ventanaVisible || embedded || nativeApp) return;
+    (panelDePc ? inputRef.current : panelRef.current)?.focus({ preventScroll: true });
+  }, [embedded, nativeApp, panelDePc, ventanaVisible]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -603,24 +634,6 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
       releaseBodyScroll();
     };
   }, [embedded, open]);
-
-  useEffect(() => {
-    if (authLoading || !user || user.user_metadata?.onboarding_completed !== true) return;
-    const frame = requestAnimationFrame(() => {
-      try {
-        const pending = JSON.parse(window.sessionStorage.getItem(PENDING_INTENT_KEY) || "null") as { href?: string; createdAt?: number } | null;
-        if (!pending?.href || !pending.createdAt || Date.now() - pending.createdAt > 2 * 60 * 60 * 1000) {
-          window.sessionStorage.removeItem(PENDING_INTENT_KEY);
-          return;
-        }
-        window.sessionStorage.removeItem(PENDING_INTENT_KEY);
-        router.replace(pending.href);
-      } catch {
-        window.sessionStorage.removeItem(PENDING_INTENT_KEY);
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [authLoading, router, user]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -672,6 +685,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
     }
     // A same-page action has no route commit to dismiss the overlay for us.
     if (!embedded && destination.split("#")[0] === `${window.location.pathname}${window.location.search}`) setOpen(false);
+    setSaliendo(true);
     startNavigation(() => routerDeNext.push(destination));
   }
 
@@ -681,9 +695,8 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
   // deja el árbol distinto al del servidor y React tira toda la pantalla.
   const barraDeIndice = hidratado && nativeAssistantShell && !embedded;
   if ((!embedded && !sessionHydrated) || pathname.startsWith("/admin")) return null;
-  // The assistant is a native-app feature. Keep the web experience focused on
-  // search and direct navigation, even if an old browser event tries to open it.
-  if (!embedded && !nativeApp) return null;
+  // En la web la entrada es la pestaña del borde (lanzador.tsx); la ventana cerrada no pinta nada.
+  if (!embedded && !nativeApp && !open) return null;
   if (!embedded && nativeAssistantShell && !open) return null;
   if (!embedded && !open) {
     return (
@@ -714,7 +727,8 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
     <section
       data-ai-concierge-dialog
       role="dialog"
-      aria-modal={embedded ? undefined : "true"}
+      aria-modal={embedded || panelDePc ? undefined : "true"}
+      data-panel-de-pc={panelDePc || undefined}
       aria-label={copy.title}
       onMouseDown={(event) => {
         if (!embedded && event.target === event.currentTarget) dismissAssistant();
@@ -722,15 +736,22 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
       className={cn(
         embedded
           ? "fixed inset-x-0 top-0 z-[120] flex h-[var(--app-visual-viewport-height)] min-h-[360px] w-full items-stretch justify-stretch overflow-hidden lg:relative lg:z-auto lg:h-[min(780px,calc(100dvh-220px))] lg:min-h-[540px]"
+          : panelDePc
+          // Debajo de la cabecera (64 px, z-50) y de los menús; sobre las barras pegadas de la página (z-40).
+          ? "fixed bottom-0 right-0 top-16 z-[45] w-[390px]"
           : "fixed inset-x-0 top-0 z-[100] flex h-[var(--app-visual-viewport-height)] items-end justify-end overflow-hidden bg-[#071426]/45 sm:pointer-events-none sm:inset-0 sm:h-auto sm:bg-transparent sm:p-0",
       )}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         data-ai-concierge-panel
         className={cn(
-          "flex w-full flex-col overflow-hidden border border-[#d7e8f5] bg-white shadow-[0_35px_100px_-25px_rgba(4,37,77,0.75)]",
+          "outline-none flex w-full flex-col overflow-hidden border border-[#d7e8f5] bg-white shadow-[0_35px_100px_-25px_rgba(4,37,77,0.75)]",
           embedded
             ? "h-full rounded-[28px] shadow-[0_18px_54px_-34px_rgba(4,37,77,0.6)] lg:rounded-2xl"
+            : panelDePc
+            ? "h-full border-y-0 border-r-0 border-[#d7e1ea] shadow-[-10px_0_30px_-22px_rgba(22,37,67,0.45)]"
             : "max-h-full h-[min(820px,calc(var(--app-visual-viewport-height)_-_0.5rem))] rounded-t-[34px] sm:pointer-events-auto sm:fixed sm:bottom-6 sm:right-6 sm:h-[min(780px,calc(100dvh-3rem))] sm:w-[min(520px,calc(100vw-3rem))] sm:rounded-[34px]",
         )}
       >
@@ -738,7 +759,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
             (cabecera.ts): fila de 64, menú de 40 a 16 px del borde, marca de 32
             y título de 17. Con medidas propias el logo y el título salían más
             chicos y corridos al pasar de otra sección al Asistente. */}
-        <header className={cn("relative flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", nativeApp && "ccr-tope-seguro", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
+        <header className={cn("relative flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", nativeApp && "ccr-tope-seguro", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : panelDePc ? "min-h-16 gap-2 px-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
           {barraDeIndice && (
             <>
               <button
@@ -778,7 +799,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
               <ArrowLeft className="h-5 w-5" />
             </button>
           )}
-          <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>
+          <div className={cn("-my-2 -ml-1.5 h-[58px] w-[58px] shrink-0 sm:-my-3 sm:-ml-2 sm:h-[92px] sm:w-[92px]", panelDePc && "m-0 h-11 w-11 sm:m-0 sm:h-11 sm:w-11", barraDeIndice && "hidden")}><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={112} height={112} className="h-full w-full object-contain drop-shadow-[0_10px_16px_rgba(0,99,189,0.18)]" /></div>
           <div className="min-w-0 flex-1 py-1">
             <h2 className={CABECERA_TITULO}>{barraDeIndice ? copy.shortTitle : copy.title}</h2>
           </div>
@@ -790,19 +811,22 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
               // El ícono de «nueva conversación» (hoja con lápiz), el de ChatGPT
               // y WhatsApp: la flecha circular se confundía con recargar, y el
               // botón con texto pesaba tanto como el título.
-              className="ccr-ai-reset-action grid h-10 w-10 place-items-center rounded-full text-[#162543] transition hover:bg-[#eef7ff] active:scale-95"
+              className="ccr-ai-reset-action ccr-boton-tactil grid h-10 w-10 place-items-center rounded-full text-[#162543] transition hover:bg-[#eef7ff] active:scale-95"
             >
               <SquarePen className="h-[22px] w-[22px]" />
             </button>
-            {!embedded && !nativeAssistantShell && (
+            {panelDePc && (
+              <button type="button" onClick={cerrarDesdeLaVentana} aria-label={copy.close} className={cn(CABECERA_BOTON, "rounded-full")}><X className="h-[22px] w-[22px]" /></button>
+            )}
+            {!embedded && !nativeAssistantShell && !panelDePc && (
               <AppTooltip label={copy.minimize}>
-                <button type="button" onClick={dismissAssistant} className="grid h-9 w-9 place-items-center rounded-full border border-[#bcd8f1] bg-white text-[#102f5b] shadow-sm transition hover:bg-[#eef7ff] sm:h-11 sm:w-11" aria-label={copy.minimize}><Minus className="h-5 w-5 sm:h-6 sm:w-6" /></button>
+                <button type="button" onClick={cerrarDesdeLaVentana} className="relative grid h-9 w-9 place-items-center rounded-full border border-[#bcd8f1] bg-white text-[#102f5b] shadow-sm transition hover:bg-[#eef7ff] sm:h-11 sm:w-11" aria-label={copy.minimize}><Minus className="h-5 w-5 sm:h-6 sm:w-6" /></button>
               </AppTooltip>
             )}
           </div>
         </header>
 
-        <div ref={scrollRef} data-ai-concierge-messages className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6">
+        <div ref={scrollRef} data-ai-concierge-messages className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", panelDePc && "sm:px-4")}>
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
               busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard}
@@ -838,7 +862,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
           )}
         </div>
 
-        <footer className="ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3">
+        <footer className={cn("ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3", panelDePc && "sm:px-4")}>
           <form onSubmit={submitDraft} className="flex items-center gap-2">
             <input
               ref={inputRef}

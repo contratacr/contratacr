@@ -1476,6 +1476,17 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
   }
 }
 
+/* Pestaña del asistente en la web (components/asistente/lanzador.tsx): se aparta de lo que ocupa la pantalla entera o
+   ya trae un asistente. Las rutas donde no va están en lib/asistente/donde-se-muestra.ts. */
+html[data-keyboard-open] [data-asistente-pestana],
+.contratacr-chat-thread-open [data-asistente-pestana],
+.ccr-native-app [data-asistente-pestana],
+body:has([data-pro-assistant-fab]) [data-asistente-pestana] { display: none; }
+/* Teléfono: el mapa de resultados con su hoja ocupa toda la pantalla. */
+@media (max-width: 1023px) {
+  html:has([data-quick-nav-floating]) [data-asistente-pestana] { display: none; }
+}
+
 /* Brief brand-blue flash when a "Completa tu perfil" item scrolls the user to the
    exact field to complete (profile editor). Border-radius keeps the ring rounded. */
 /* Cambia el color de un contorno fijo (nunca se anima box-shadow). */

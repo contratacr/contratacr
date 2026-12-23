@@ -48,11 +48,11 @@ export function ConfirmCardView({ card, state, lang, onConfirm, onEdit, onCancel
   const t = (es: string, en: string) => (lang === "en" ? en : es);
   const closed = state === "done" || state === "cancelled";
   return (
-    <section data-asistente-confirm data-estado={state} aria-label={card.title} className="overflow-hidden rounded-2xl border border-[#cfe3f0] bg-white shadow-[0_4px_16px_-12px_rgba(15,35,60,0.35)]">
+    <section data-asistente-confirm data-estado={state} aria-label={card.title} className="@container overflow-hidden rounded-2xl border border-[#cfe3f0] bg-white shadow-[0_4px_16px_-12px_rgba(15,35,60,0.35)]">
       <h3 className="break-words border-b border-[#eef2f6] px-4 py-3 text-[15px] font-extrabold leading-snug text-[#162543]">{card.title}</h3>
       <dl className="divide-y divide-[#eef2f6]">
         {card.fields.map((field, index) => (
-          <div key={`${field.label}-${index}`} className="grid gap-0.5 px-4 py-2.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] sm:gap-3">
+          <div key={`${field.label}-${index}`} className="grid gap-0.5 px-4 py-2.5 @sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)] @sm:gap-3">
             <dt className="break-words text-[13px] font-semibold text-[#5b6b80]">{field.label}</dt>
             <dd className="whitespace-pre-line break-words text-[15px] font-medium text-[#162543]">{field.value || "—"}</dd>
           </div>
