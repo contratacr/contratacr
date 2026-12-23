@@ -41,10 +41,19 @@ const que=(pregunta:Texto2,sugerencias:Texto2[]):Campo=>({clave:'que',tipo:'text
 const resultadoDeOpciones=(d:Datos,ctx:ToolContext)=>buscar(()=>import('@/lib/asistente/tools/buscar/buscar_opciones'),{que:String(d.que),lugar:lugarDe(d),abierto_ahora:d.abierto==='si'?'sí':''},`${String(d.que)}${en_(d,ctx)}`,ctx);
 
 export const encontrar=guiado({id:'encontrar',description:'Encontrar un profesional o un negocio paso a paso.',
- empieza:/^(ayudeme a |quiero |help me )?(encontrar|find) (un profesional|un negocio|una ferreteria|una farmacia|un supermercado|un taller|una veterinaria|un gimnasio|un salon de belleza|un hotel|una tienda|un lugar|a professional|a pro|a business|a hardware store|a pharmacy|a supermarket|a repair shop|a vet|a gym|a beauty salon|a hotel|a store|a place)$/,
+ empieza:/^(ayudeme a |quiero |help me )?(encontrar|find) (un profesional|un negocio|una ferreteria|una farmacia|un supermercado|un taller|una veterinaria|un gimnasio|un salon de belleza|un hotel|a professional|a pro|a business|a hardware store|a pharmacy|a supermarket|a repair shop|a vet|a gym|a beauty salon|a hotel)$/,
  campos:[que({es:'¿Qué necesita?',en:'What do you need?'},[{es:'Plomería',en:'Plumbing'},{es:'Electricidad',en:'Electrical'},{es:'Limpieza',en:'Cleaning'},{es:'Pintura',en:'Painting'}]),
   zona({es:'¿En qué lugar? Toque una provincia o escriba el cantón.',en:'Where? Tap a province or write the canton.'}),abierto],
  resultado:resultadoDeOpciones});
+
+/** From the sections of shops and places: their first answers are shops and places, not trades. */
+const encontrarSitio=(id:string,description:string,empieza:RegExp,pregunta:Texto2,sugerencias:Texto2[])=>guiado({id,description,empieza,
+ campos:[{...que(pregunta,sugerencias),extraer:false},zona({es:'¿En qué lugar? Toque una provincia o escriba el cantón.',en:'Where? Tap a province or write the canton.'}),abierto],
+ resultado:resultadoDeOpciones});
+export const encontrar_tienda=encontrarSitio('encontrar_tienda','Encontrar una tienda paso a paso.',/^(ayudeme a |quiero |help me )?(encontrar una tienda|find a store)$/,
+ {es:'¿Qué tipo de tienda?',en:'What kind of store?'},[{es:'Floristería',en:'Flower shop'},{es:'Juguetería',en:'Toy store'},{es:'Librería',en:'Bookstore'},{es:'Joyería',en:'Jewelry store'},{es:'Tiendas',en:'Stores'}]);
+export const encontrar_lugar=encontrarSitio('encontrar_lugar','Encontrar un lugar paso a paso.',/^(ayudeme a |quiero |help me )?(encontrar un lugar|find a place)$/,
+ {es:'¿Qué lugar busca?',en:'What place are you looking for?'},[{es:'Supermercado',en:'Supermarket'},{es:'Banco',en:'Bank'},{es:'Gasolinera',en:'Gas station'},{es:'Museo',en:'Museum'},{es:'Hospital',en:'Hospital'}]);
 
 export const donde_comer=guiado({id:'donde_comer',description:'Elegir dónde comer paso a paso.',
  empieza:/^(donde comer|buscar donde comer|where to eat|find somewhere to eat|elegir donde comer)$/,
@@ -92,4 +101,4 @@ export const consultar_precio=guiado({id:'consultar_precio',description:'Consult
  resultado:async(d,ctx)=>{const id=String(d.servicio),r=await (await import('@/lib/asistente/tools/general/ver_precios')).default.propose({servicio:id,lugar:''},ctx) as ToolResult,nombre=getCategoryLabel(id,ctx.locale);
   return r.kind!=='answer'?r:priceGuideHref(id)?{...r,hilo:nombre}:{...r,hilo:nombre,text:`${l(ctx,`Todavía no hay guía de precios de ${nombre.toLowerCase()}.`,`There is no ${nombre.toLowerCase()} price guide yet.`)} ${r.text}`};}});
 
-export const GUIADOS:readonly Flujo[]=[encontrar,donde_comer,buscar_trabajo,buscar_clientes,buscar_ofertas,consultar_precio];
+export const GUIADOS:readonly Flujo[]=[encontrar,encontrar_tienda,encontrar_lugar,donde_comer,buscar_trabajo,buscar_clientes,buscar_ofertas,consultar_precio];

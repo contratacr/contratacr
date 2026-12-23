@@ -18,7 +18,7 @@ async function hasta(id,locale,primera,elegir){
  }
  return {datos,preguntas,r};
 }
-const EMPIEZA={encontrar:['Encontrar un profesional','Find a professional'],donde_comer:['Dónde comer','Where to eat'],buscar_trabajo:['Buscar empleo','Find a job'],buscar_clientes:['Buscar clientes','Find clients'],buscar_ofertas:['Ver promociones','See promotions'],consultar_precio:['Cuánto cuesta un servicio','How much does a service cost']};
+const EMPIEZA={encontrar:['Encontrar un profesional','Find a professional'],encontrar_tienda:['Encontrar una tienda','Find a store'],encontrar_lugar:['Encontrar un lugar','Find a place'],donde_comer:['Dónde comer','Where to eat'],buscar_trabajo:['Buscar empleo','Find a job'],buscar_clientes:['Buscar clientes','Find clients'],buscar_ofertas:['Ver promociones','See promotions'],consultar_precio:['Cuánto cuesta un servicio','How much does a service cost']};
 for(const f of GUIADOS)for(const [i,locale] of ['es','en'].entries())test(`${f.id} ${locale}: tapping any first answer reaches the result`,async()=>{
  const frase=EMPIEZA[f.id][i];assert.equal(decidir(frase,{pagina:locale,user:null}).flujo,f.id);
  const {preguntas}=await hasta(f.id,locale,frase,r=>r.chips[0].text);

@@ -79,12 +79,13 @@ export default defineTool({
   for(const nivel of niveles(lugar,{pais:video})){
    const zona={province:nivel?.provincia,canton:nivel?.canton??undefined};
    const [perfiles,...listas]=await Promise.all([
-    objetivo&&!objetivo.servicio?Promise.resolve([] as Perfiles):aTiempo<Perfiles>(searchProfessionals({categoryId:objetivo?.servicio??undefined,provinceId:nivel?.provinciaId,cantonId:nivel?.cantonId??undefined,modality:video?'video':nivel?'in_person':'any',query:q||undefined}),[]),
+    abierto||objetivo&&!objetivo.servicio?Promise.resolve([] as Perfiles):aTiempo<Perfiles>(searchProfessionals({categoryId:objetivo?.servicio??undefined,provinceId:nivel?.provinciaId,cantonId:nivel?.cantonId??undefined,modality:video?'video':nivel?'in_person':'any',query:q||undefined}),[]),
     ...(video?[]:vistas).map((v:Vista)=>aTiempo(lugaresDelAsistente(v.section,{...zona,filtro:v.filtro,texto:v.texto,abierto}),null)),
    ]);
    sinLista=listas.some(l=>l===null);
-   const vistos=new Set<string>(),lugares=listas.flatMap(l=>l??[]).filter((i:PlaceSearchItem)=>!vistos.has(i.slug)&&!!vistos.add(i.slug)).filter(i=>!abierto||i.openNow!==false);
-   const unicos=withoutDuplicatePros(perfiles,lugares);
+   const vistos=new Set<string>(),lugares=listas.flatMap(l=>l??[]).filter((i:PlaceSearchItem)=>!vistos.has(i.slug)&&!!vistos.add(i.slug)).filter(i=>!abierto||i.openNow===true);
+   // A profile does not say whether it is open at this moment: it never goes under «con horario abierto».
+   const unicos=abierto?[]:withoutDuplicatePros(perfiles,lugares);
    const nota=(prom:number|null|undefined,n:number)=>prom!=null&&n>0?`${prom.toFixed(1)} ★ (${n})`:'';
    encontrados=ordenarOpciones([
     ...unicos.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.businessName?.trim()||x.fullName,href:`${p}/profesionales/${x.slug}`,ratingAvg:x.ratingAvg??null,reviewCount:x.reviewCount??0,verificationStatus:x.verificationStatus??null,puesto:i,

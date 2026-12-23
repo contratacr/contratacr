@@ -839,6 +839,21 @@ const SETS: Record<string, GuidedSet> = {
     ]),
     WHEN,
   ] },
+  network: { id: "network", questions: [
+    q("issue", "¿Qué necesita?", "What do you need?", [
+      o("slow", "Mejorar una señal lenta o débil", "Improve a slow or weak signal"),
+      o("install", "Instalar o configurar el WiFi", "Install or set up WiFi"),
+      o("cabling", "Cablear una red", "Run network cables"),
+      o("down", "No hay internet", "There is no internet"),
+      o("other", "Otro", "Other"),
+    ]),
+    q("place", "¿Dónde es?", "Where is it?", [
+      o("home", "Casa o apartamento", "House or apartment"),
+      o("office", "Oficina o local", "Office or shop"),
+      o("building", "Edificio o condominio", "Building or condominium"),
+    ]),
+    WHEN,
+  ] },
   software: { id: "software", questions: [
     q("issue", "¿Qué necesita?", "What do you need?", [
       o("website", "Página web informativa", "Business website"),
@@ -1496,7 +1511,7 @@ const SET_BY_CATEGORY: Record<string, string> = {
   mecanica_bicicletas: "bike",
   // Tecnología
   tecnologia: "tech", reparacion_computadoras: "tech", soporte_tecnico: "tech", reparacion_celulares: "tech",
-  reparacion_impresoras: "tech", redes_internet: "tech",
+  reparacion_impresoras: "tech", redes_internet: "network",
   desarrollo_web: "software", diseno_apps: "software",
   ciberseguridad: "it_services", consultoria_ti: "it_services",
   impresion_3d: "print3d",
