@@ -140,6 +140,11 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Ficha de una cadena (por ejemplo, una farmacia con varias sucursales): la marca y la lista de sucursales salen igual; un cambio en ellas puede tardar hasta 30 minutos en verse.
 - [ ] Los robots que recorren el sitio (Perplexity, los de anuncios e índice de Meta, GPTBot…) reciben como mucho 20 páginas por minuto cada uno y ningún filtro (429); las herramientas de SEO (Ahrefs, Semrush…) reciben 403. Personas, Google, Bing y las vistas previas de Facebook y WhatsApp no cambian.
 
+## Micrófono en la app de tienda (2026-12-23)
+
+- [ ] App 1.0.14 o más nueva (iPhone y Android): el micrófono aparece en el asistente y en Mensajes; al primer uso el teléfono pide permiso; dos audios seguidos funcionan; si se niega el permiso, se explica cómo darlo.
+- [ ] App 1.0.13 o anterior: el micrófono sigue oculto y la app no se cierra. En el navegador del teléfono todo sigue igual.
+
 ## Foto de perfil con el sistema ocupado (2026-12-23)
 
 - [ ] Registro profesional, completar perfil y panel: si el servidor responde que está ocupado, la subida espera lo que él pide (5 s) y reintenta hasta dos veces antes de mostrar el error. Mientras tanto se sigue viendo que la foto se está subiendo.

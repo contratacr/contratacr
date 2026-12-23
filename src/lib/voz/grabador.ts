@@ -1,13 +1,15 @@
 /** The phone's recorder, shared by dictation (assistant, quote, résumé, Mensajes) and the voice notes of Mensajes. */
 const TIPOS = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
 
-// La app nativa todavía no declara el micrófono (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO): hasta la próxima
-// versión de tienda no se ofrece ahí. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
+// Las apps de tienda hasta la 1.0.13 no declaran el micrófono (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO) y en
+// iPhone pedirlo cierra la app. Desde la 1.0.14 la app agrega «ContrataCRMic/1» a su user agent: solo ahí se ofrece. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
 export const esAppNativa = () => typeof window !== "undefined" && (Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) || document.documentElement.classList.contains("ccr-native-app"));
+
+const appSinMicrofono = () => esAppNativa() && !/\bContrataCRMic\/\d/.test(navigator.userAgent);
 
 /** null = this browser cannot record; "" = it records with its own default type. */
 export function tipoDeGrabacion(): string | null {
-  if (typeof window === "undefined" || esAppNativa() || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
+  if (typeof window === "undefined" || appSinMicrofono() || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
   for (const t of TIPOS) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch { /* sigue */ } }
   return "";
 }
