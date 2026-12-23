@@ -3773,3 +3773,6 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
 - [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
 
+
+## Revisión con sesión iniciada (2026-12-23, `qa-panel`)
+- [ ] Teléfono, cuenta profesional: al entrar (y al recargar `/dashboard/profesional` sin `?tab=`) el panel aparece de una vez y la consola no dice "Hydration failed". Antes el servidor pintaba el esqueleto y el navegador el panel, y la pantalla se rehacía entera. Prueba: `sin-fallos-de-hidratacion.spec.ts`.
