@@ -4,6 +4,8 @@ import { installNativeEdgeBackGesture, visibleNativeBackControl } from "@/lib/mo
 import { syncAnalyticsPlatform } from "@/lib/analytics/platform-client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
+import { estaAbriendoEnSuLugar } from "@/lib/ir-al-inicio";
+import { seEstaReponiendo } from "@/lib/volver-por-historial";
 import { usePathname } from "next/navigation";
 import { esRutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
@@ -280,6 +282,9 @@ export function MobileAppBridge() {
   useEffect(() => {
     if (!isNativeAppRuntime()) return;
     const frame = window.requestAnimationFrame(() => {
+      // A screen that is coming back goes to where it was left (RouteScrollReset), and one opened at a part of itself stays
+      // there: this showed its top for one frame.
+      if (seEstaReponiendo() || estaAbriendoEnSuLugar()) return;
       document.querySelector<HTMLElement>("main:not(.ccr-page-route-loading)")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     });

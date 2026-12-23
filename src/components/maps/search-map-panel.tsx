@@ -12,7 +12,8 @@ import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { VERIFIED_SEAL_SVG } from "@/lib/verified-seal";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ponerFotoDelMapa } from "@/lib/maps/foto-del-mapa";
 import { useTranslations } from "next-intl";
 import { VerificationExplanation } from "@/components/ui/verification-info";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -161,6 +162,8 @@ function highlightCard(proId: string | undefined, on: boolean, scroll: boolean) 
 export function SearchMapPanel({ professionals, locale = "es", numbering, focusTarget, pinIcon }: SearchMapPanelProps) {
   const en = locale === "en";
   const mapRef = useRef<HTMLDivElement>(null);
+  // Coming back: the map as it was left, from the first frame, while the new one loads under it.
+  useLayoutEffect(() => { ponerFotoDelMapa(mapRef.current); }, []);
   const libRef = useRef<MapLibreModule | null>(null);
   const mapInstanceRef = useRef<MapLibreMap | null>(null);
   const userLocationCleanupRef = useRef<() => void>(() => {});

@@ -46,7 +46,8 @@ import { buildSocialUrl, buildWebsiteUrl } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
 import { AvisoNoLogroContactar } from "@/components/professionals/aviso-no-logro-contactar";
 import { enlaceDeWhatsapp, useVolverDeContacto } from "@/hooks/use-volver-de-contacto";
-import { anotarFicha, hayPantallaAnterior, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
+import { abreEnSuLugar } from "@/lib/ir-al-inicio";
+import { anotarFicha, hayPantallaAnterior, regresoPorHistorial, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
 import { Navbar } from "@/components/layout/navbar";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { LandingFooter } from "@/components/landing/landing-footer";
@@ -333,18 +334,17 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     const explicit = searchParams.get("from");
     return explicit ? safeProfileReturnHref(explicit) : "/profesionales";
   });
-  useEffect(() => {
+  // Layout effect: the header said "Volver a resultados" for some frames and then the real place.
+  useLayoutEffect(() => {
     const destination = initialProfileReturnHref();
     let fromAssistant = false;
     try {
       const origin = sessionStorage.getItem("ccr:volver-al-asistente");
       fromAssistant = !!origin && safeProfileReturnHref(origin) === destination;
     } catch { /* Regular route label without storage. */ }
-    const frame = requestAnimationFrame(() => {
-      setProfileReturnHref(destination);
-      setAssistantReturn(fromAssistant);
-    });
-    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the browser is the only one who knows it, before the first paint
+    setProfileReturnHref(destination);
+    setAssistantReturn(fromAssistant);
   }, []);
   // LA BARRA DE DIRECCIONES CON EL ENLACE BONITO (4-oct-2026): ya calculado el
   // regreso, la dirección pasa a contratacr.com/nombre-apellido —la misma de
@@ -627,14 +627,20 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       .catch(() => setPanelHref(null));
   }, []);
 
-  useEffect(() => {
-    if (!professional || typeof window === "undefined") return;
+  // Layout effect: opened from the rating of a card, the profile was seen at its top and then sliding down to the reviews.
+  useLayoutEffect(() => {
+    // Coming back, the height it was left at wins.
+    if (!professional || regresoPorHistorial()) return;
     const tab = new URLSearchParams(window.location.search).get("tab");
     if (tab !== "resenas") return;
 
     const scrollToReviews = () => {
-      document.getElementById(unaPagina ? "perfil-resenas" : "resenas")?.scrollIntoView({ block: "start" });
+      document.getElementById(unaPagina ? "perfil-resenas" : "resenas")?.scrollIntoView({ block: "start", behavior: "instant" });
     };
+    abreEnSuLugar();
+    scrollToReviews();
+    // Again when the shell's own layout effects and what they render have run (they decide what scrolls), before the paint.
+    queueMicrotask(() => { scrollToReviews(); queueMicrotask(scrollToReviews); });
     // activeTab already reads ?tab=resenas. A background profile refresh must
     // not reset a section the visitor selected while that request was loading.
     const firstFrame = window.requestAnimationFrame(scrollToReviews);

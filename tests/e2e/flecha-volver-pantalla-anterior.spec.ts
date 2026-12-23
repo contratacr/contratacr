@@ -28,11 +28,12 @@ const lista = (page: Page) => page.waitForFunction(() => {
   try { return (JSON.parse(sessionStorage.getItem('ccr:pila-rutas') ?? '[]') as string[]).some(r => r.split('?')[0] === (location.pathname.replace(/\/$/, '') || '/')); } catch { return false; }
 }, null, { timeout: 30_000 });
 
-/** A link tapped inside the app (a new in-app screen); `sinReferrer` models a full-page link that arrives without one. */
+/** A full-page link (a new document: `data-recarga` keeps it out of enlaces-sin-recarga); `sinReferrer`: it arrives without
+ *  a referrer. The brand link of the first case is the page's own and opens inside the app. */
 async function tocarEnlace(page: Page, href: string, sinReferrer = false) {
   await page.evaluate(({ href, sinReferrer }) => {
     const a = document.createElement('a');
-    a.href = href; a.id = 'qa-ir'; a.textContent = 'ir';
+    a.href = href; a.id = 'qa-ir'; a.textContent = 'ir'; a.dataset.recarga = '';
     if (sinReferrer) a.rel = 'noreferrer';
     a.style.cssText = 'position:fixed;top:200px;left:100px;z-index:2147483647;background:#fff;padding:20px';
     document.body.append(a);

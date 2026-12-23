@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 // Registers the shared early popstate listener while the page hydrates, before Next's router listener.
 import "@/lib/popstate-first";
 import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { esSeccionPrincipal } from "@/lib/secciones-principales";
-import { anotarCambioDeRuta, anotarPosicion, documentoPorHistorial, instalarProfundidadDelHistorial, posicionAnotada, reponer, rutaAnterior, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { anotarCambioDeRuta, anotarPosicion, documentoPorHistorial, marcarReposicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, rutaAnterior, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 
 // Volver o avanzar con el historial (flecha del navegador, gesto de iOS o una
 // flecha de la app que vuelve a la pantalla anterior) repone la altura en vez
@@ -19,6 +19,7 @@ let porHistorial = documentoPorHistorial();
 // not «coming back», and the mark stayed on until the NEXT section, which then opened at its old height (owner 2026-12-22).
 let rutaEnPantalla = typeof window === "undefined" ? "" : window.location.pathname;
 let reponiendo = false;
+const reponiendoAhora = (si: boolean) => { reponiendo = si; marcarReposicion(si); };
 // The first route of this document (its initial load), as opposed to later client-side route changes.
 let primeraRuta = true;
 if (typeof window !== "undefined") {
@@ -68,8 +69,12 @@ if (typeof window !== "undefined") {
  */
 export function RouteScrollReset() {
   const pathname = usePathname();
+  const desdeArriba = useRef(false);
 
-  useEffect(() => {
+  // Layout effect (2026-12-23): in the same frame the screen changes. As an effect, the new screen was painted once at the
+  // height of the one that was left, and a list that came back was painted at its top, before each went to its place.
+  useLayoutEffect(() => {
+    desdeArriba.current = false;
     const antes = primeraRuta ? rutaAnterior()?.split("?")[0] ?? null : rutaEnPantalla;
     anotarCambioDeRuta(primeraRuta);
     const documentoNuevo = primeraRuta && documentoRecienAbierto();
@@ -87,7 +92,7 @@ export function RouteScrollReset() {
       // hasta llegar o hasta 1,2 s, y se corta si el dedo arrastra.
       noInsistirArriba();
       recoverBodyScrollLock();
-      reponiendo = true;
+      reponiendoAhora(true);
       const inicio = performance.now();
       let cortado = false;
       const cortar = () => { cortado = true; };
@@ -95,18 +100,21 @@ export function RouteScrollReset() {
       window.addEventListener("wheel", cortar, { passive: true, capture: true });
       let id = 0;
       const paso = () => {
-        if (cortado) { reponiendo = false; return; }
+        if (cortado) { reponiendoAhora(false); return; }
         const llego = reponer(destino);
         // Se sigue sosteniendo un rato aunque ya llegó: la pantalla termina de
         // acomodarse (la hoja de resultados cambia de alto) y la movía de nuevo.
         const t = performance.now() - inicio;
         if ((!llego || t < 900) && t < 3000) id = window.requestAnimationFrame(paso);
-        else reponiendo = false;
+        else reponiendoAhora(false);
       };
       // Now, and then on every frame: the list was seen at its top for a moment.
       paso();
+      // And once more when every other layout effect of this same change has run (the app's shell decides there how tall its
+      // scroller is): still before the paint.
+      queueMicrotask(() => { if (!cortado && reponiendo) reponer(destino); });
       return () => {
-        reponiendo = false;
+        reponiendoAhora(false);
         window.cancelAnimationFrame(id);
         window.removeEventListener("touchmove", cortar, { capture: true });
         window.removeEventListener("wheel", cortar, { capture: true });
@@ -124,6 +132,14 @@ export function RouteScrollReset() {
       recoverBodyScrollLock();
       return;
     }
+    recoverBodyScrollLock();
+    irAlInicio();
+    desdeArriba.current = true;
+  }, [pathname]);
+
+  // Again once the screen that left has undone its own locks and heights (its effects are cleaned up after the paint).
+  useEffect(() => {
+    if (!desdeArriba.current) return;
     const frame = window.requestAnimationFrame(() => {
       recoverBodyScrollLock();
       irAlInicio();

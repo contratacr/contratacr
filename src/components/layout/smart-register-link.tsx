@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { canOffer } from "@/lib/auth/capabilities";
 import { createClient } from "@/lib/supabase/client";
+import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache } from "@/lib/dashboard-prefetch-cache";
 
 // A professional-entry link that respects the account's real capability.
 // Clients see the registration action; existing providers see their panel and
@@ -33,6 +34,14 @@ export function SmartRegisterLink({
       return;
     }
     let cancelled = false;
+    // The header already asked this for the session (landing-navbar.tsx, same five minutes): the home asked again on every
+    // return.
+    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
+    const deLaSesion = getDashboardCache<{ hasProfessionalProfile: boolean; capabilityKnown: boolean }>(claveSesion);
+    if (deLaSesion?.capabilityKnown && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+      queueMicrotask(() => { if (!cancelled) setCanonicalCapability({ userId: user.id, hasProfessionalProfile: deLaSesion.hasProfessionalProfile, status: "known" }); });
+      return () => { cancelled = true; };
+    }
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     const loadCapability = async (attempt: number) => {

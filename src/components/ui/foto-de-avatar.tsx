@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
+import { anotarFotoVista, enElActo } from "@/lib/ui/fotos-vistas";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +20,7 @@ export function FotoDeAvatar({ src, alt = "", iniciales, priority = false, class
   const [ancha, setAncha] = useState<string | null>(null);
   const [fallida, setFallida] = useState<string | null>(null);
   const medir = useCallback((img: HTMLImageElement) => {
+    if (img.naturalHeight > 0) anotarFotoVista(src);
     if (img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setAncha(src);
   }, [src]);
   // It can load, or fail, before React is alive: `onLoad` and `onError` do not come then.
@@ -27,6 +29,7 @@ export function FotoDeAvatar({ src, alt = "", iniciales, priority = false, class
     if (img.naturalWidth === 0) setFallida(src);
     else medir(img);
   }, [src, medir]);
+  const [conocida] = useState(() => enElActo(src));
   if (fallida === src) return <>{iniciales}</>;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -37,6 +40,7 @@ export function FotoDeAvatar({ src, alt = "", iniciales, priority = false, class
       loading="eager"
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
+      {...conocida}
       onLoad={(e) => medir(e.currentTarget)}
       onError={() => setFallida(src)}
       className={cn("absolute inset-0 h-full w-full bg-white", ancha === src ? "object-contain p-[8%]" : "object-cover", className)}

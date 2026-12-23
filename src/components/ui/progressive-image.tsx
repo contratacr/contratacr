@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type SyntheticEvent } from "react";
 import { cldPreview } from "@/lib/cloudinary";
 import { originalDeMiniatura } from "@/lib/r2-image-url";
+import { anotarCopiaAusente, anotarFotoVista, copiaAusente, fotoYaVista } from "@/lib/ui/fotos-vistas";
 import { cn } from "@/lib/utils";
 
 // One way to show a picture everywhere in the product: something sensible is on
@@ -19,13 +20,18 @@ import { cn } from "@/lib/utils";
 // - El fundido queda para las imágenes que nacen DESPUÉS, ya con la app viva
 //   (una lista que llega, una ventana que se abre): ahí no hay nada pintado
 //   antes, así que aparecen una sola vez, suaves.
+// - UNA FOTO QUE YA SE VIO NO SE FUNDE OTRA VEZ (2026-12-23): al volver a una
+//   lista todas sus fotos quedaban en blanco y subían de nuevo. Sale en el acto.
 // - Sizing is the caller's: pass the already-transformed URL (cldThumb/cldLarge)
 //   and the usual className; `fit` decides cover vs contain.
 // Falso en el servidor y durante la hidratación (los efectos aún no corrieron),
 // así que el primer render del cliente coincide con el HTML. Verdadero después.
 let appYaHidratada = false;
-type Fase = "ssr" | "waiting" | "loaded";
-const faseInicial = (): Fase => (appYaHidratada ? "waiting" : "ssr");
+// "known": seen before in this document. Painted at once, without a transition.
+type Fase = "ssr" | "known" | "waiting" | "loaded";
+const faseInicial = (src: string): Fase => (!appYaHidratada ? "ssr" : fotoYaVista(src) ? "known" : "waiting");
+/** Phases in which the browser paints the picture by itself. */
+const quieta = (fase: Fase) => fase === "ssr" || fase === "known";
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "onLoad" | "onError"> & {
   src: string;
@@ -59,11 +65,11 @@ export function ProgressiveImage({
   ...rest
 }: Props) {
   const ref = useRef<HTMLImageElement | null>(null);
-  const [phase, setPhase] = useState<Fase>(faseInicial);
-  const [failed, setFailed] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(() => (appYaHidratada && copiaAusente(pedida) ? pedida : null));
   // A small copy that does not exist: the original instead.
   const original = originalDeMiniatura(pedida);
   const src = original && failed === pedida ? original : pedida;
+  const [phase, setPhase] = useState<Fase>(() => faseInicial(src));
   const previewUrl = preview ? cldPreview(src) ?? unsplashPreview(src) : null;
 
   useEffect(() => {
@@ -71,10 +77,11 @@ export function ProgressiveImage({
     const img = ref.current;
     if (!img) return;
     // The file can fail before React is alive: no broken-image icon, the neutral tone stays (2026-12-22).
-    if (img.complete && img.currentSrc && img.naturalWidth === 0) setFailed(src);
+    if (img.complete && img.currentSrc && img.naturalWidth === 0) { anotarCopiaAusente(src); setFailed(src); }
+    if (img.complete && img.naturalWidth > 0) anotarFotoVista(src);
     // Solo las que nacieron con la app ya viva esperan escondidas. Una que vino
     // del servidor se queda como está: visible, a cargo del navegador.
-    setPhase((fase) => (fase === "ssr" ? "ssr" : img.complete && img.naturalWidth > 0 ? "loaded" : "waiting"));
+    setPhase((fase) => (quieta(fase) ? fase : img.complete && img.naturalWidth > 0 ? "loaded" : "waiting"));
   }, [src]);
 
   return (
@@ -90,16 +97,16 @@ export function ProgressiveImage({
         ref={ref}
         src={src}
         alt={alt}
-        loading={priority ? "eager" : "lazy"}
+        loading={priority || phase === "known" ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
-        decoding="async"
+        decoding={phase === "known" ? "sync" : "async"}
         data-ccr-fundido=""
-        onLoad={(event) => { if (src === pedida) setFailed(null); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
-        onError={(event) => { setFailed(src); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onError?.(event); }}
+        onLoad={(event) => { anotarFotoVista(src); if (src === pedida) setFailed(null); setPhase((fase) => (quieta(fase) ? fase : "loaded")); onLoad?.(event); }}
+        onError={(event) => { anotarCopiaAusente(src); setFailed(src); setPhase((fase) => (quieta(fase) ? fase : "loaded")); onError?.(event); }}
         className={cn("h-full w-full", fit === "cover" ? "object-cover" : "object-contain", className)}
         style={{
           opacity: phase === "waiting" ? 0 : 1,
-          transition: phase === "ssr" ? undefined : "opacity 250ms cubic-bezier(.23, 1, .32, 1)",
+          transition: quieta(phase) ? undefined : "opacity 250ms cubic-bezier(.23, 1, .32, 1)",
           ...style,
           ...(failed === src ? { visibility: "hidden" as const } : null),
         }}

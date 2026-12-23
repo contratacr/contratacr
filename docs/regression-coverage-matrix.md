@@ -262,6 +262,7 @@ certificación de que la última ejecución haya pasado.
 | Pantalla antigua / parpadeo al abrir Android | `native-home-paint`, `mobile-native-shell`: arranque frío y caché; complementar con instalación real de Google Play |
 | Teléfono omitido tras acceso social | `native-social-access`: onboarding de cliente sin completar pide teléfono |
 | Mensajes desaparecen al volver de Archivados | `mensajes-sin-parpadeo`: respuestas tardías y borradores |
+| Parpadeo al cambiar de pantalla o al volver | `sin-parpadeo-navegacion`: cada cuadro de la ida y la vuelta, por historial y por flecha |
 | Gesto atrás en selectores y secciones | `native-edge-back`, `create-sheet-navigation` |
 | Banner de descarga al final del contenido | `app-download`: listas, teclado, cierre, inicio agregado y distinción de app nativa |
 | Menú inferior en administración | `admin-bottom-nav` |

@@ -562,6 +562,8 @@ type Auto = Record<string, string> | undefined;
 const esIntacto = (d: Documento, auto: Auto) => !d.nube && auto?.[d.id] === JSON.stringify(d.borrador);
 /** Volver a la lista: lo que se abrió y no se tocó no queda como documento. */
 const accionDePerfil = "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb] disabled:opacity-60";
+/** Accounts whose documents were already read in this session: opening Currículum or Carta again shows no loading. */
+const CUENTA_LEIDA = new Map<string, { publico: string | null | undefined }>();
 const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto; empezando?: boolean }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined, empezando: false });
 function pedidoDeAbrir(): string | null {
   try { const id = window.sessionStorage.getItem(CV_ABRIR); if (id) window.sessionStorage.removeItem(CV_ABRIR); return id; } catch { return null; }
@@ -630,7 +632,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // (incluidos los de antes de guardar en la cuenta) se sube una vez.
   const [nube, setNube] = useState<EstadoNube>("cargando");
   // El CV que se abre en contratacr.com/<perfil>/cv (20-nov-2026).
-  const [publico, setPublico] = useState<string | null | undefined>(undefined);
+  const [publico, setPublico] = useState<string | null | undefined>(() => CUENTA_LEIDA.get(uid)?.publico);
   const [cambiandoPublico, setCambiandoPublico] = useState(false);
   const [avisoPublico, setAvisoPublico] = useState<string | null>(null);
   const enlaceCvPublico = pro?.slug ? `${enlacePerfil(pro.slug)}/cv` : "";
@@ -652,6 +654,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     void leerDeLaNube().then((filas) => {
       if (!vivo) return;
       if (!filas) { setNube("local"); return; }
+      CUENTA_LEIDA.set(uid, { publico: undefined });
       // undefined: la base todavía no sabe de CV públicos (antes de la 291).
       setPublico(filas.some((f) => "publico" in f) || !filas.length ? (filas.find((f) => f.publico)?.id ?? null) : undefined);
       setEstado((s) => {
@@ -712,7 +715,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     });
     return () => { vivo = false; };
     // tipo no cambia mientras el componente vive (es parte de su key).
-  }, [tipo]);
+  }, [tipo, uid]);
   // Cada cambio se sube un momento después de dejar de escribir.
   const conectada = nube !== "cargando" && nube !== "local";
   useEffect(() => {
@@ -753,7 +756,9 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // El documento que se abrió solo no se muestra hasta saber si la cuenta ya
   // tiene los suyos: antes salía el editor un instante y luego la lista. Si la
   // nube tarda más de 2,5 s o falla, se deja de esperar y sale el editor.
-  const [sinEspera, setSinEspera] = useState(false);
+  const [sinEspera, setSinEspera] = useState(() => CUENTA_LEIDA.has(uid));
+  // Lo que se sabe de la cuenta queda para la próxima vez que se abra la sección en esta sesión.
+  useEffect(() => { if (nube !== "cargando" && CUENTA_LEIDA.has(uid)) CUENTA_LEIDA.set(uid, { publico }); }, [nube, publico, uid]);
   useEffect(() => {
     const t = window.setTimeout(() => setSinEspera(true), 2500);
     return () => window.clearTimeout(t);
@@ -873,7 +878,9 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
 
   // Not known yet whether the account has documents: only the section's skeleton. The title «Mis currículums» was drawn first
   // and, a moment later, an account without documents was moved to «¿Cómo quiere empezar?» on its own (2026-12-23).
-  if (propios.length === 0) return <>{avisoPostulacion}<div data-testid="cv-lista-cargando"><PanelListSkeleton rows={3} compacto /></div></>;
+  // The first time in the session the list also waits for the account: which one is on the profile adds a row to it, and
+  // the list grew by itself (2026-12-23). Later openings use what is already known and draw at once.
+  if (propios.length === 0 || (nube === "cargando" && !sinEspera)) return <>{avisoPostulacion}<div data-testid="cv-lista-cargando"><PanelListSkeleton rows={3} compacto /></div></>;
 
   const fecha = (t: number) => new Date(t).toLocaleDateString(en ? "en-US" : "es-CR", { day: "numeric", month: "short", year: "numeric" });
   return (
@@ -913,7 +920,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                 ]} />}
               {/* Cuál sale en el perfil se ve en el propio currículum (2026-12-23): insignia y enlace en el elegido,
                   un botón en cada uno mientras no haya elegido. Antes era una tarjeta aparte que mandaba al «···». */}
-              {tipo === "cv" && publico !== undefined && enlaceCvPublico && conectada && d.nube && renombrar?.id !== d.id && borrar !== d.id && (publico === d.id ? (
+              {tipo === "cv" && publico !== undefined && enlaceCvPublico && nube !== "local" && d.nube && renombrar?.id !== d.id && borrar !== d.id && (publico === d.id ? (
                 <div className="flex basis-full flex-wrap items-center gap-2 border-t border-[#eef2f6] pt-3" data-testid="cv-publico">
                   <p className="basis-full text-[13px] leading-5 text-[#667085]">{en ? "People see it without your email, phone or signature." : "Se ve sin su correo, teléfono ni firma."}</p>
                   <a href={enlaceCvPublico} target="_blank" rel="noopener noreferrer" className={accionDePerfil}><Eye className="h-4 w-4" aria-hidden />{en ? "View" : "Ver"}</a>

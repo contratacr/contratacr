@@ -16,6 +16,7 @@
 // and the CSP hosts each one needs.
 
 import { soloNavegador } from "@/lib/solo-navegador";
+import { recordarFotoDelMapa } from "@/lib/maps/foto-del-mapa";
 import type { Map as MapLibreMap, MapOptions, StyleSpecification } from "maplibre-gl";
 
 export type MapLibreModule = typeof import("maplibre-gl");
@@ -205,7 +206,7 @@ export function createMap(
   { language = "es", ...options }: CreateMapOptions,
 ): MapLibreMap {
   const styleUrl = mapStyleUrl();
-  return new maplibre.Map({
+  const map = new maplibre.Map({
     container,
     style: styleUrl,
     transformStyle: (_previous, next) => brandMapStyle(next, styleUrl),
@@ -222,6 +223,8 @@ export function createMap(
     },
     ...options,
   });
+  recordarFotoDelMapa(map, container);
+  return map;
 }
 
 /** Costa Rica with its islands near the coast (west, south, east, north). Isla del Coco is left out on purpose. */

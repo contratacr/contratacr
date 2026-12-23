@@ -51,6 +51,7 @@ import { SombrasAlDesplazar } from "@/components/util/sombras-al-desplazar";
 import { GlobalActionLoading } from "@/components/global-action-loading";
 import { OptionalChoiceRecorder } from "@/components/privacy/optional-choice-recorder";
 import { GlobalDataRefresh } from "@/components/util/global-data-refresh";
+import { EnlacesSinRecarga } from "@/components/util/enlaces-sin-recarga";
 import { RouteScrollReset } from "@/components/util/route-scroll-reset";
 import { SearchPendingScreen } from "@/components/search/search-pending-screen";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
@@ -233,6 +234,7 @@ export default async function LocaleLayout({
       <ProDemoAutoExit />
       <GlobalDataRefresh />
       <RouteScrollReset />
+      <EnlacesSinRecarga />
       <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread}>
         <DocumentLocale locale={locale} />
         <ProApiErrorLocalizer locale={locale} />

@@ -1024,7 +1024,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     };
   }, []);
 
-  useEffect(() => {
+  // Layout effect: with the screen that changes, not one painted frame later (the new screen was laid out with the old one's
+  // classes and then moved).
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const roots = [document.documentElement, document.body];
     const updateHeaderHeight = () => {

@@ -51,7 +51,8 @@ import * as names from '../../src/lib/nombres';
 import * as seguimiento from '../../src/lib/email/seguimiento-policy';
 function workerHarness(usedBeforeSend: boolean, lookupFails=false) {
  let providerCalls=0;
- const profile={...account,id:'account',created_at:new Date(Date.now()-30*86400000).toISOString()};
+ // A professional still missing the profile: the general tips for clients are off since 2026-12-23.
+ const profile={...account,is_provider:true,id:'account',created_at:new Date(Date.now()-30*86400000).toISOString()};
  const source=ts.transpileModule(readFileSync('src/lib/email/lifecycle-worker.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const box={exports:{} as {runLifecycleEmails:(db:unknown,simulate:boolean)=>Promise<{sent:number;eligible:Record<string,number>;skipped:number;mobileUsageVerified?:boolean}>}};
  const result=(data:unknown,error:unknown=null)=>{

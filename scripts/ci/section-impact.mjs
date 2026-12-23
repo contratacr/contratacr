@@ -34,7 +34,7 @@ export const sectionSuites = {
 };
 // Every section change also covers public entry, URL/language behavior, the
 // native shell and the instant-load / no-flicker contract (AGENTS.md, 2026-11-29). They are still separate web and WebView configurations.
-export const entrySuites = ['public-smoke', 'app-link-coverage', 'shared-link-language', 'native-link-launch', 'mobile-native-shell', 'native-edge-back', 'navbar-brand-consistency', 'carga-inmediata'];
+export const entrySuites = ['public-smoke', 'app-link-coverage', 'shared-link-language', 'native-link-launch', 'mobile-native-shell', 'native-edge-back', 'navbar-brand-consistency', 'carga-inmediata', 'sin-parpadeo-navegacion'];
 const routeSections = new Map([
   ['empleos','empleos'], ['promociones','promociones'], ['proyectos','proyectos'], ['publicar-solicitud','proyectos'],
   ['profesionales','profesionales'], ['buscar','profesionales'], ['categorias','servicios'], ['servicios','servicios'],
