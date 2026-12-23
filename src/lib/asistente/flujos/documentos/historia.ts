@@ -5,7 +5,7 @@ import type { CvEntry } from "@/lib/cv/model";
 export type Trabajo = { puesto: string; lugar: string; fechas: string; funciones: string };
 
 const MESES = ["ene|jan", "feb", "mar", "abr|apr", "may", "jun", "jul", "ago|aug", "sep|set", "oct", "nov", "dic|dec"];
-const MES = String.raw`(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|mayo?|june?|junio|july?|julio|ago(?:sto)?|aug(?:ust)?|se[pt](?:t?iembre|tember)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?|jan(?:uary)?)\.?`;
+const MES = String.raw`(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|mayo?|june?|junio|july?|julio|ago(?:sto)?|aug(?:ust)?|se[pt](?:tiembre|iembre|tember)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?|jan(?:uary)?)\.?`;
 const PARTE = String.raw`(?:(?:${MES}\s+(?:del?\s+)?|(?:0?[1-9]|1[0-2])/)?(?:19|20)\d{2})`;
 const HOY = String.raw`(?:(?:la\s+)?(?:fecha|actualidad)|actual(?:mente)?|(?:el\s+)?presente|(?:el\s+d[ií]a\s+de\s+)?hoy|ahora|the\s+present|present|now|today|current)`;
 const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
