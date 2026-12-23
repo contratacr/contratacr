@@ -185,6 +185,10 @@ const RESOURCES_LINKS: { key: string; href: string }[] = [
   // ContrataCR Pro lives in Explorar › Herramientas as «Mi negocio» (owner 2026-12-11), not here.
 ];
 
+/** Same delays as Categorías (categories-mega-menu.tsx). */
+const MENU_HOVER_OPEN_MS = 150;
+const MENU_HOVER_CLOSE_MS = 250;
+
 const CURRENT_LOCATION_STORAGE_KEY = "contratacr_current_location_hint";
 
 const CANTON_CENTER_HINTS: Record<string, { lat: number; lng: number }> = {
@@ -347,6 +351,7 @@ interface AccountMenuProps {
   isPro: boolean;
   isAdmin: boolean;
   displayName: string;
+  avatarUrl?: string | null;
   professionalPanelHref: string;
   clientPanelHref: string;
   savedHref: string;
@@ -355,14 +360,14 @@ interface AccountMenuProps {
 }
 
 function AccountMenu({
-  isPro, isAdmin, displayName, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
+  isPro, isAdmin, displayName, avatarUrl, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
 }: AccountMenuProps) {
   const t = useTranslations("header");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const managesBusiness = useManagesBusiness(true);
-  const menuItemClass = "flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]";
+  const menuItemClass = "flex min-h-[56px] w-full items-center gap-3 border-b border-[#e5e9ee] py-2 text-left text-[15px] font-semibold leading-snug text-[#162543] transition-colors last:border-b-0 hover:text-[#009FD9]";
 
   useEffect(() => {
     function onClickOutside(e: Event) {
@@ -401,22 +406,29 @@ function AccountMenu({
         className="grid h-10 w-10 place-items-center rounded-xl text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]"
         aria-label={displayName || t("myPanel")}
       >
-        <UserRound className="h-5 w-5" />
+        {avatarUrl
+          // eslint-disable-next-line @next/next/no-img-element -- account photo, same as the phone menu
+          ? <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+          : <UserRound className="h-5 w-5" />}
       </button>
       {open && (
-        <div className="ccr-desplegable ccr-desplegable-der absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-72 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 py-1.5">
-          <div className="mb-1 border-b border-gray-100 px-3 py-2.5">
-            <p className="break-words text-sm font-bold text-[#162543]">{displayName || t("myPanel")}</p>
-          </div>
-
-          <div className="pt-1">
+        <div className="ccr-desplegable ccr-desplegable-der absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-80 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 px-5 py-2">
+          {/* Same rows as the phone menu (owner 2026-12-22): photo and name open the panel, large rows with a fine line. */}
+          <div>
             <Link
               href={isPro ? professionalPanelHref : clientPanelHref}
               onClick={() => setOpen(false)}
               className={menuItemClass}
+              data-account-panel
             >
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><UserRound /></span>
-              {t(isAdmin && isPro ? "professionalPanel" : "myPanel")}
+              {avatarUrl
+                // eslint-disable-next-line @next/next/no-img-element -- account photo, same as the phone menu
+                ? <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words">{displayName || t("myPanel")}</span>
+                {displayName && <span className="mt-0.5 block text-[13px] font-medium text-[#52627a]">{t(isAdmin && isPro ? "professionalPanel" : "myPanel")}</span>}
+              </span>
             </Link>
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
                 dos cosas se hacen en el tablero de /solicitudes, que ya está en el
@@ -426,22 +438,22 @@ function AccountMenu({
                 la barra de abajo y aquí, en la web, en su menú. */}
             {(isPro || PRO_UI_ENABLED) && (
               <Link href={`${professionalPanelHref.split("?")[0]}?${isPro ? "mode=offer&" : ""}tab=tools`} onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Wrench /></span>
+                <DrawerIcon><Wrench /></DrawerIcon>
                 {t("tools")}
               </Link>
             )}
             <Link href="/mensajes" onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><MessageSquareText /></span>
+              <DrawerIcon><MessageSquareText /></DrawerIcon>
               {locale === "en" ? "Messages" : "Mensajes"}
             </Link>
             {managesBusiness && (
               <Link href="/dashboard/negocio" prefetch={false} data-account-business onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Store /></span>
+                <DrawerIcon><Store /></DrawerIcon>
                 {locale === "en" ? "My business" : "Mi negocio"}
               </Link>
             )}
             <Link href={savedHref} onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Bookmark /></span>
+              <DrawerIcon><Bookmark /></DrawerIcon>
               {t("favorites")}
             </Link>
             <Link
@@ -449,17 +461,17 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Settings /></span>
+              <DrawerIcon><Settings /></DrawerIcon>
               {locale === "en" ? "Profile and account" : "Perfil y cuenta"}
             </Link>
           </div>
 
           <button
             onClick={onSignOut}
-            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-gray-50"
+            className={cn(menuItemClass, "border-t")}
           >
             {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
-            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><LogOut /></span>
+            <DrawerIcon><LogOut /></DrawerIcon>
             {locale === "en" ? "Sign out" : "Salir"}
           </button>
         </div>
@@ -703,6 +715,34 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const exploreMenuRef = useRef<HTMLDivElement>(null);
   const resourcesMenuRef = useRef<HTMLDivElement>(null);
+  // Owner 2026-12-22: Explorar and Sobre ContrataCR open when the mouse rests on them, like Categorías (same delays). A click
+  // right after keeps it open; touch and keyboard work as before.
+  const hoverMenu = useRef<{ timer: number | null; opened: string | null }>({ timer: null, opened: null });
+  useEffect(() => { const h = hoverMenu.current; return () => { if (h.timer) window.clearTimeout(h.timer); }; }, []);
+  const hoverProps = (menu: "explorar" | "recursos") => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const h = hoverMenu.current;
+      if (h.timer) window.clearTimeout(h.timer);
+      h.timer = null;
+      if (openMenu !== menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = menu; setOpenMenu(menu); }, MENU_HOVER_OPEN_MS);
+    },
+    onPointerLeave: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const h = hoverMenu.current;
+      if (h.timer) window.clearTimeout(h.timer);
+      h.timer = null;
+      if (openMenu === menu && h.opened === menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = null; setOpenMenu((now) => (now === menu ? null : now)); }, MENU_HOVER_CLOSE_MS);
+    },
+  });
+  const clickMenu = (menu: "explorar" | "recursos") => {
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu === menu && h.opened === menu) { h.opened = null; return; }
+    h.opened = null;
+    setOpenMenu(openMenu === menu ? null : menu);
+  };
   const appMenuRef = useRef<HTMLDivElement>(null);
   const drawerTouchStart = useRef<{ x: number; y: number } | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -2091,11 +2131,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu(v ? "categorias" : null)} label={t("categories")} />
                   </div>
 
-                  <div ref={exploreMenuRef} className="relative">
+                  <div ref={exploreMenuRef} className="relative" {...hoverProps("explorar")}>
                     <button
                       type="button"
                       aria-expanded={openMenu === "explorar"}
-                      onClick={() => setOpenMenu(openMenu === "explorar" ? null : "explorar")}
+                      onClick={() => clickMenu("explorar")}
                       className={cn(
                         "relative flex items-center gap-1 rounded-xl py-2 text-sm font-medium transition-colors hover:bg-gray-50 hover:text-[#009FD9]",
                         effectiveMarketplaceDesktop ? "px-2.5" : "px-3",
@@ -2362,12 +2402,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       buscador quedaba en «¿Qué necesita». */}
                   <div
                     ref={resourcesMenuRef}
+                    {...hoverProps("recursos")}
                     className={cn("relative hidden", user ? "min-[1536px]:block" : "xl:block")}
                   >
                     <button
                       type="button"
                       aria-expanded={openMenu === "recursos"}
-                      onClick={() => setOpenMenu(openMenu === "recursos" ? null : "recursos")}
+                      onClick={() => clickMenu("recursos")}
                       className={cn(
                         "relative flex items-center gap-1 rounded-xl py-2 text-sm font-medium transition-colors after:absolute after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#009FD9] after:transition-opacity",
                         effectiveMarketplaceDesktop ? "px-2.5 after:left-2.5 after:right-2.5" : "px-3 after:left-3 after:right-3",
@@ -2450,6 +2491,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         isPro={isPro}
                         isAdmin={isAdminUser}
                         displayName={accountDisplayName}
+                        avatarUrl={avatarUrlCuenta}
                         professionalPanelHref={professionalPanelHref}
                         clientPanelHref={clientPanelHref}
                         profileHref={profilePanelHref}

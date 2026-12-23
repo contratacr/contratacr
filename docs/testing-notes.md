@@ -3564,3 +3564,5 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 ### Categorías sin repetidos y tarjetas al pasar el ratón (2026-12-22)
 - [ ] Categorías: «Restaurantes» y «Supermercados» no se repiten dentro de su grupo; «Ver todo» abre la lista completa de esa sección. Al escribir «restaurantes» en el buscador sí aparece.
 - [ ] Computadora: al pasar el ratón por una tarjeta de resultados el borde se pone celeste, sin cuadro gris en las esquinas.
+- [ ] Computadora: «Explorar» y «Sobre ContrataCR» se abren al pasar el ratón, se cierran al salir, y un clic los deja abiertos.
+- [ ] Computadora, con sesión: el menú de la cuenta tiene las filas del menú del celular, con la foto de perfil arriba y en el botón (sin foto, la silueta).
