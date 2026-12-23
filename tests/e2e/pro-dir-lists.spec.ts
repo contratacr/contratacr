@@ -1,4 +1,4 @@
-import {test,expect} from 'playwright/test';
+import {test,expect,type Route} from 'playwright/test';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
@@ -31,14 +31,23 @@ test('saved lists: save from the place page, private by default, share link with
   expect((await postJson(context,'/api/listas',{actionId:uid(),action:'create',listId:uid(),name:'X'})).status).toBe(401);
   user=await createDisposableAccount({prefix:'dir-lists'});await login(context,user);
   const listName=`Sodas ${tag}`;
+  // The sheet opens with its rows drawn while the lists arrive, never a loose «Cargando…».
+  let releaseLists=()=>{};const heldLists=new Promise<void>(done=>{releaseLists=done;});
+  const holdLists=async(route:Route)=>{if(route.request().method()==='GET')await heldLists;await route.continue().catch(()=>{});};
+  await page.route('**/api/listas*',holdLists);
   await gotoOK(page,`/negocios/${a}`);
   // Phones (owner 2026-11-27): «Guardar» is an option of the bar's «…» sheet (MenuFicha); from lg it sits in the chip row.
   const phone=(page.viewportSize()?.width??1280)<1024;
   const menuItem=(name:string)=>page.locator('[data-menu-ficha]').filter({visible:true}).getByRole('menuitem',{name});
   if(phone)await expect(async()=>{await page.locator('[data-ccr-section-menu]').filter({visible:true}).first().click();await menuItem('Guardar').click({timeout:1500});
-   await expect(page.locator('[data-save-new-name]')).toBeVisible({timeout:3000});}).toPass({timeout:45000});
+   await expect(page.locator('#save-panel')).toBeVisible({timeout:3000});}).toPass({timeout:45000});
   else{await expect(page.locator('[data-save-to-list][data-ready]').filter({visible:true})).toBeVisible({timeout:45000});
    await page.locator('[data-save-open]').filter({visible:true}).click();}
+  try{
+   const sheet=page.locator('#save-panel');await expect(sheet.locator('.ccr-skeleton-shimmer').first()).toBeVisible();
+   await expect(sheet.getByText('Cargando…',{exact:true}).and(sheet.locator(':not(.sr-only)'))).toHaveCount(0);
+  }finally{releaseLists();}
+  await page.unroute('**/api/listas*',holdLists);
   await page.locator('[data-save-new-name]').fill(listName);await page.locator('[data-save-create]').click();
   await expect(page.locator(`[data-save-list="${listName}"]`)).toBeChecked({timeout:20000});
   if(phone){await page.keyboard.press('Escape');await page.locator('[data-ccr-section-menu]').filter({visible:true}).first().click();await expect(menuItem('Guardado')).toBeVisible();await page.keyboard.press('Escape');}

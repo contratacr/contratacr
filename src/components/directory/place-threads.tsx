@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {PanelListSkeleton,Skeleton} from '@/components/ui/content-loading';
 import type {PlaceThread,PlaceThreadSummary} from '@/lib/directory/place-messages';
 
 /**
@@ -47,7 +48,8 @@ export function PlaceThreadView({locale,threadId,expectedActor,onBack,backLabel,
  };
  const back=<button type="button" className={secondary} onClick={onBack} data-place-thread-back>{backLabel??t('← Todas las conversaciones','← All conversations')}</button>;
  if(!open||open.threadId!==threadId)return <section className={`space-y-4 ${className??''}`} data-place-thread-loading>{back}
-  {error?<p role="alert" className="text-sm font-semibold text-red-700">{error}</p>:<p className="text-sm text-[#52627a]">{t('Cargando...','Loading...')}</p>}</section>;
+  {error?<p role="alert" className="text-sm font-semibold text-red-700">{error}</p>:<div role="status" aria-busy="true" className="space-y-4"><span className="sr-only">{t('Cargando','Loading')}</span>
+   <Skeleton className="h-6 w-1/2 rounded-full"/><Skeleton className="h-4 w-2/3 rounded-full"/><Skeleton className="h-16 w-[70%] rounded-2xl"/><Skeleton className="ml-auto h-16 w-[70%] rounded-2xl"/></div>}</section>;
  const side=open.side,mine=(sender:'customer'|'business')=>sender===side;
  const who=side==='business'?(open.customerName??t('Cliente','Customer')):open.placeName;
  return <section data-place-thread={open.threadId} data-place-thread-side={open.side} className={`space-y-4 ${className??''}`}>
@@ -95,7 +97,7 @@ export function PlaceThreads({locale,side,listUrl,expectedActor,initialThread}:{
 
  return <section className="space-y-3" data-place-threads={threads?threads.length:'loading'}>
   {error&&<p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-  {threads===null&&!error&&<p className="text-sm text-[#52627a]">{t('Cargando...','Loading...')}</p>}
+  {threads===null&&!error&&<PanelListSkeleton compacto/>}
   {threads?.length===0&&<p data-place-threads-empty className="rounded-2xl border border-slate-200 bg-white p-5 text-[#334155]">{side==='business'
    ?t('Todavía no tiene mensajes. Cuando un cliente le escriba o le pida una cotización desde su ficha, aparecerá aquí.','No messages yet. When a customer writes to you or asks for a quote from your page, it will show here.')
    :t('Todavía no tiene conversaciones con negocios. Escriba a un negocio desde su ficha.','You have no conversations with businesses yet. Write to a business from its page.')}</p>}

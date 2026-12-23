@@ -1,5 +1,5 @@
 import {test,expect,type BrowserContext} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,waitForInteractivePage} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {openPlaceTab,claimByEmail,dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
@@ -81,7 +81,15 @@ for(const language of ['es','en'] as const)test(`messages and quote requests bet
   // Owner A: two conversations (quote + message); opens the message from the notice link and replies.
   const linkA=(await noticeFor(db,ownerA.id,'dir_message_received',1))[0]!.link;
   expect(linkA).toBe(`/dashboard/negocio/mensajes?conversacion=${threadId}`);
-  await gotoOK(page,`${prefix}/dashboard/negocio/mensajes?lugar=${a}`);
+  // While the list is on its way: rows with the shape of the list, never a loose «Cargando...».
+  let releaseList=()=>{};const heldList=new Promise<void>(done=>{releaseList=done;});
+  await page.route('**/api/negocio/mensajes?placeId=*',async route=>{await heldList;await route.continue().catch(()=>{});});
+  try{
+   await gotoOK(page,`${prefix}/dashboard/negocio/mensajes?lugar=${a}`);
+   const waiting=page.locator('[data-place-threads="loading"]');await expect(waiting).toBeVisible({timeout:30000});
+   await expect(waiting.locator('.ccr-skeleton-shimmer').first()).toBeVisible();
+   await expect(waiting.getByText(/^(Cargando|Loading)\.\.\.$/)).toHaveCount(0);
+  }finally{releaseList();}
   await expect(page.locator('[data-place-threads="2"]')).toBeVisible({timeout:30000});
   await gotoOK(page,`${prefix}${linkA}`);
   const thread=page.locator(`[data-place-thread="${threadId}"][data-place-thread-side="business"]`);await expect(thread).toBeVisible({timeout:30000});
@@ -127,6 +135,7 @@ for(const language of ['es','en'] as const)test(`messages and quote requests bet
   const rv=await postJson(cc,`/api/lugar/${a}/resenas`,{actionId:uid(),rating:3,comment:t('La comida bien, la atención lenta.','Food was fine, service was slow.')});
   expect(rv.status,JSON.stringify(rv.body)).toBe(200);const reviewId=rv.body!.reviewId as string;
   await gotoOK(page,`${prefix}/dashboard/negocio/resenas?lugar=${a}`);
+  await waitForInteractivePage(page);
   const pm=page.locator(`[data-business-review="${reviewId}"] [data-reviewer-message="${reviewId}"]`);await expect(pm).toBeVisible({timeout:30000});
   await pm.getByRole('button',{name:t('Escribir en privado','Write privately')}).click();
   await pm.getByLabel(t('Mensaje privado a quien escribió la reseña (no se publica)','Private message to the reviewer (not published)')).fill(t('Gracias por su reseña. Le invitamos un café en su próxima visita.','Thank you for your review. Coffee is on us on your next visit.'));

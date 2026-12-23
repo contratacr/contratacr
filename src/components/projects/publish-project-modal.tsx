@@ -531,10 +531,12 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             type="button"
             onClick={() => { if (conPreguntas && !published && pasoActual > 0 && window.matchMedia("(max-width: 639px)").matches) atras(); else onClose(); }}
             data-native-back="publish-project"
-            aria-label={t("dismiss")}
             className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
           >
-            <ArrowLeft className="h-5 w-5 sm:hidden" /><X className="hidden h-5 w-5 sm:block" />
+            {/* On phones the arrow goes back one step after the first one: its name says so. */}
+            <span className="sr-only sm:hidden">{conPreguntas && !published && pasoActual > 0 ? t("atras") : t("dismiss")}</span>
+            <span className="sr-only hidden sm:block">{t("dismiss")}</span>
+            <ArrowLeft aria-hidden className="h-5 w-5 sm:hidden" /><X aria-hidden className="hidden h-5 w-5 sm:block" />
           </button>
         </div>
 

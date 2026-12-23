@@ -89,7 +89,8 @@ test("Project opens its own form and Back returns to the original section", asyn
   await expect(form).toBeVisible();
   await expect(form.getByText('Tu solicitud sale con "Verificado". El número no se muestra.')).toHaveCount(0);
   await expect(form.locator('[data-cedula-de-la-cuenta]')).toHaveCount(0);
-  await expect(form.locator('input[type="tel"]')).toBeVisible();
+  await expect(form.locator('[data-publicar-paso="1"]')).toBeVisible();
+  await expect(form.locator("[data-publicar-siguiente]")).toBeDisabled();
   await expectNoHorizontalOverflow(page);
   await form.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(page).toHaveURL(/tab=cuenta/);
@@ -142,11 +143,33 @@ test("Completion opens the profile subsection without painting its menu first", 
 
 
 test("Project form keeps search prefills and safely closes on desktop", async ({ page }) => {
-  await gotoOK(page, "/publicar-solicitud?categoria=electricidad&provincia=heredia&returnTo=%2Fprofesionales");
+  await gotoOK(page, "/publicar-solicitud?categoria=electricidad&provincia=he&returnTo=%2Fprofesionales");
+  await waitForInteractivePage(page);
   const form = page.getByRole("dialog");
   await expect(form).toBeVisible();
   await expect(form.getByText('Tu solicitud sale con "Verificado". El número no se muestra.')).toHaveCount(0);
+  // By steps: the prefills are in the review, next to the phone number.
+  const next = form.locator("[data-publicar-siguiente]"), summary = form.locator("[data-guided-summary]");
+  for (let step = 1; step < 12 && !(await summary.count()); step++) {
+    await expect(form.locator(`[data-publicar-paso="${step}"]`)).toBeVisible();
+    const options = form.getByRole("radio");
+    if (step > 1 && (await options.count()) && !(await form.getByRole("radio", { checked: true }).count())) await options.first().click();
+    await next.click();
+    await expect(form.locator(`[data-publicar-paso="${step + 1}"]`)).toBeVisible();
+  }
+  await expect(summary.locator('[data-resumen-fila="servicio"]')).toContainText("Electricidad");
+  await expect(summary.locator('[data-resumen-fila="donde"]')).toContainText("Heredia");
   await expect(form.locator('input[type="tel"]')).toBeVisible();
-  await form.getByRole("button", { name: "Cerrar", exact: true }).click();
+  // On phones the header arrow goes back one step and is announced as «Atrás»; from the first step it closes.
+  const header = form.locator('[data-native-back="publish-project"]');
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    for (let step = Number(await form.locator("[data-publicar-paso]").getAttribute("data-publicar-paso")); step > 1; step--) {
+      await expect(header).toHaveAccessibleName("Atrás");
+      await header.click();
+      await expect(form.locator(`[data-publicar-paso="${step - 1}"]`)).toBeVisible();
+    }
+  }
+  await expect(header).toHaveAccessibleName("Cerrar");
+  await header.click();
   await expect(page).toHaveURL(/\/profesionales$/);
 });
