@@ -8,10 +8,9 @@ import {expectNoHorizontalOverflow} from './helpers';
 
 // Guided flows of the assistant (docs/asistente/flujos.md), end to end against the LOCAL stack with disposable accounts:
 // the chat asks, shows the summary, and only the tap on the card writes. The rules read these messages; no model is needed.
-test.describe.configure({mode:'serial'});
 test.use({serviceWorkers:'block'});
 const db=regressionAdminClient();
-let client:DisposableAccount,pro:DisposableAccount;const slug=`flujo-${Date.now()}`;
+let client:DisposableAccount,pro:DisposableAccount;let slug='';
 const shots=process.env.FLOW_SHOTS_DIR;
 
 async function signIn(page:Page,baseURL:string,a:DisposableAccount){
@@ -42,7 +41,9 @@ test.beforeAll(async()=>{
  client=await createDisposableAccount({prefix:'flujo-cliente'});
  await db.from('profiles').update({phone:'+50670009988',cedula:`1${String(Date.now()).slice(-8)}`,client_identity_status:'verified'}).eq('id',client.id).throwOnError();
  pro=await createDisposableAccount({prefix:'flujo-pro',professional:true,publicDiscoverable:true});
- await db.from('professionals').update({business_name:'Tubos Flujo',slug,category_id:'plomeria',professions:['plomeria'],provincia_id:'al',canton_id:'al-al',oculto_del_buscador:false}).eq('id',pro.professionalId!).throwOnError();
+ await db.from('professionals').update({business_name:'Tubos Flujo',category_id:'plomeria',professions:['plomeria'],provincia_id:'al',canton_id:'al-al',oculto_del_buscador:false}) .eq('id',pro.professionalId!).throwOnError();
+ // The database writes the address again from the business name.
+ slug=(await db.from('professionals').select('slug').eq('id',pro.professionalId!).single().throwOnError()).data!.slug;
 });
 test.afterAll(async()=>{
  await db.from('direct_conversations').delete().eq('client_id',client.id);
@@ -71,7 +72,7 @@ test('post a request: facts taken from the message, photo, change, summary, conf
 
 test('without an account, in English: the summary, sign in at the end and the same point afterwards',async({page,baseURL},info)=>{
  test.setTimeout(240000);await abrir(page,'/en/asistente');
- await di(page,'I want to post a request');await expect(panel(page)).toContainText('What service do you need',{timeout:60000});
+ await di(page,'I want to post a request');await expect(panel(page)).toContainText('Which service do you need',{timeout:60000});
  await di(page,'plumbing');for(const o of ['A leak or drip','Bathroom','Today','Skip'])await chip(page,o);
  await chip(page,'Alajuela');await expect(tarjeta(page)).toBeVisible({timeout:60000});
  await expect(tarjeta(page).locator('[data-asistente-confirmar]')).toHaveText('Sign in and continue');await captura(page,'en-sin-sesion',info.project.name);
@@ -91,7 +92,10 @@ test('quote from a professional, from their profile and without an account',asyn
 });
 
 test('job and promotion of a professional',async({page,baseURL},info)=>{
- test.setTimeout(300000);await signIn(page,baseURL!,pro);await abrir(page,'/asistente');
+ test.setTimeout(300000);await signIn(page,baseURL!,pro);
+ // Promotions only take https photos and the local storage is http: only the address changes here.
+ await page.route('**/api/upload/photo',async route=>{const r=await route.fetch(),j=await r.json();await route.fulfill({response:r,json:{...j,url:String(j.url).replace(/^http:/,'https:')}});});
+ await abrir(page,'/asistente');
  await di(page,'Publicar un empleo de ayudante de plomería en Alajuela, presencial, tiempo completo, sin experiencia, 350 mil al mes');
  await expect(panel(page)).toContainText('requisitos',{timeout:60000});await di(page,'Ayudar en instalaciones y reparaciones, de lunes a viernes de 7 a 4.');
  await expect(tarjeta(page)).toBeVisible({timeout:60000});await captura(page,'empleo-resumen',info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();

@@ -137,6 +137,7 @@ export function mostrarValor(c:Campo,v:Valor,ctx:ToolContext,opciones:readonly O
   case 'zona':return partesDeZona(v)?.etiqueta??v;
   case 'fecha':return fechaDicha(v,en);
   case 'monto':return colones(Number(v));
+  case 'telefono':return v.replace(/^\+?506(?=\d{8}$)/,'').replace(/^(\d{4})(\d{4})$/,'$1-$2');
   default:return v;
  }
 }

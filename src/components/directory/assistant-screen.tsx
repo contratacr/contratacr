@@ -243,7 +243,7 @@ function AssistantScreenContent() {
           <CajaDeTexto caja={inputRef} value={borrador} onChange={setBorrador} placeholder={t.placeholder}
             className="min-h-12 bg-transparent py-3 text-[16px] font-medium leading-6 outline-none placeholder:text-[#7b8da7]" />
           {/* Dictado del navegador: el texto cae en la caja y la persona lo revisa y envía (nunca se envía solo). */}
-          <VoiceButton lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
+          <VoiceButton className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]" lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
             className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}

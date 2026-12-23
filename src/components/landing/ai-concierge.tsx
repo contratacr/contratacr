@@ -200,6 +200,7 @@ function messageTime(createdAt?: string) {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+const BOTON_DE_ACCION = "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#009FD9] bg-[#eef9fd] px-4 py-2.5 text-center text-sm font-extrabold text-[#008dbf] transition hover:bg-[#dff5fc] active:scale-[0.99]";
 function actionIcon(kind?: string | null) {
   if (kind === "publish_request") return <ClipboardList className="h-4 w-4" />;
   return <ArrowRight className="h-4 w-4" />;
@@ -298,8 +299,12 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                   <ProfessionalResult key={result.id} result={result} copy={copy} onNavigate={onNavigate} nativeApp={nativeApp} lang={lang} />
                 ))}
 
-                {message.action && (
-                  <button type="button" onClick={() => onNavigate(message.action!.href)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#009FD9] bg-[#eef9fd] px-4 py-2.5 text-center text-sm font-extrabold text-[#008dbf] transition hover:bg-[#dff5fc] active:scale-[0.99]">
+                {message.action && (/^https:\/\//.test(message.action.href)
+                  // Outside the app (WhatsApp): its own tab, like the button of the profile; the conversation stays here.
+                  ? <a href={message.action.href} target="_blank" rel="noopener noreferrer" onClick={() => window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"))} className={BOTON_DE_ACCION}>
+                    {straightDoubleQuotes(message.action.label)}{actionIcon(message.action.kind)}
+                  </a>
+                  : <button type="button" onClick={() => onNavigate(message.action!.href)} className={BOTON_DE_ACCION}>
                     {straightDoubleQuotes(message.action.label)}{actionIcon(message.action.kind)}
                   </button>
                 )}

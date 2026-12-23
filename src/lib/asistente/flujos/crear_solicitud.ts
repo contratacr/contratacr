@@ -1,5 +1,5 @@
 import {definirFlujo,type Campo,type Datos,type Hecho,type Opcion} from '@/lib/asistente/flujos/tipos';
-import {partesDeZona} from '@/lib/asistente/flujos/leer';
+import {extraerValor,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {l,prefijo,servidor} from '@/lib/asistente/tools/crear/_comun';
 import {acceptsRequests,requestRefusalMessage} from '@/lib/data/accepts-requests';
 import {getCategoryLabel} from '@/lib/data/categories';
@@ -19,8 +19,12 @@ export const preguntasDelServicio=(servicio:unknown):Campo[]=>typeof servicio!==
 export const respuestasGuiadas=(datos:Datos)=>Object.fromEntries(Object.entries(datos).filter(([k])=>k.startsWith('g_')).map(([k,v])=>[k.slice(2),String(v)]));
 /** What the person already told, without «quiero publicar una solicitud para»: their own words, never rewritten. */
 export function detalleDicho(texto:string):string|null{
- const resto=texto.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/i,'').trim();
- return resto.length>=30&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
+ const lugar=partesDeZona(extraerValor(campoZona,texto,{locale:'es',user:null,today:{date:'',weekday:''}},[])??undefined);
+ // The date and the place are answers of their own: here they would contradict them once one is changed.
+ const sin=[lugar?.canton,lugar?.provincia].filter((x):x is string=>!!x).reduce((t,n)=>t.replace(new RegExp(`,?\\s+(?:en|in)\\s+(?:el\\s+|la\\s+)?${[...n].map(c=>({á:'[aá]',é:'[eé]',í:'[ií]',ó:'[oó]',ú:'[uú]',ñ:'[nñ]'} as Record<string,string>)[c.toLowerCase()]??c).join('')}(?![\\p{L}])`,'giu'),''),texto)
+  .replace(/,?\s+(?:para |for )?(?:hoy(?: mismo)?|mañana|esta semana|lo antes posible|today|tomorrow|this week|as soon as possible)(?![\p{L}])/giu,'');
+ const resto=sin.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/i,'').trim();
+ return resto.length>=20&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
 }
 export const campoDetalle:Campo={
  clave:'detalle',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},max:DETALLE_MAX,obligatorio:!DIR_ENABLED,

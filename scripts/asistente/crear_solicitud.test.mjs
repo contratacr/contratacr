@@ -15,7 +15,7 @@ test('everything in one message: only the photos are left, then the summary',asy
  assert.match(c.ultima.text,/fotos/);assert.equal(c.ultima.flujo.subida.max,5);
  await c.dice('Omitir');
  assert.equal(c.ultima.kind,'confirm');assert.equal(valorDe(c.ultima,'Servicio'),'Plomería');assert.match(valorDe(c.ultima,'Lugar'),/^Escazú/);
- assert.equal(valorDe(c.ultima,'Qué necesita'),'Una fuga o goteo');assert.equal(valorDe(c.ultima,'Para cuándo lo necesita'),'Hoy');assert.equal(valorDe(c.ultima,'Su WhatsApp'),'88887777');
+ assert.equal(valorDe(c.ultima,'Qué necesita'),'Una fuga o goteo');assert.equal(valorDe(c.ultima,'Para cuándo lo necesita'),'Hoy');assert.equal(valorDe(c.ultima,'Su WhatsApp'),'8888-7777');
  assert.equal(llamadas.rutas.length,0,'nothing is posted before the tap');
  const r=await c.confirma(registry);assert.equal(r.ok,true);assert.match(r.href,/project=p-1$/);
  const b=llamadas.rutas[0].body;assert.equal(llamadas.rutas[0].path,'/api/projects');
@@ -65,4 +65,9 @@ test('model: its words are read with the same rules; made up facts are dropped; 
 test('restaurants and shops take no requests',async()=>{
  conCuenta();const c=conversar(motor,flujo,ctxDe(cliente));await c.abre('publicar una solicitud',{servicio:'restaurantes_comida'});
  assert.equal(c.ultima.kind,'answer');assert.match(c.ultima.href,/servicios/);
+});
+test('the description keeps the words, without the place and the date that are answers of their own',async()=>{
+ const {detalleDicho}=await import(src+'lib/asistente/flujos/crear_solicitud.ts');
+ assert.equal(detalleDicho('Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy'),'Un plomero para arreglar una fuga en el baño');
+ assert.equal(detalleDicho('Post a request for a plumber in Escazu to fix a leak in the bathroom this week'),'A plumber to fix a leak in the bathroom');
 });

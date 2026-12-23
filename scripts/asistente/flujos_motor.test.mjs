@@ -92,7 +92,7 @@ test('changing a group: which row, what of it, and the rest stays',async()=>{
  assert.equal(c.ultima.kind,'confirm');assert.deepEqual(c.estado.datos.trabajos,[datos.trabajos[0],{...datos.trabajos[1],lugar:'Soda Rosa'}]);
  await c.dice('Cambiar experiencia');await c.dice('la de Walmart');await c.dice('Quitar');assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.trabajos.length,1);
  await c.dice('Cambiar experiencia');assert.match(c.ultima.text,/¿Qué cambia de "Salonera/,'one row: no need to choose it');
- await c.dice('Quitar');assert.equal(c.ultima.kind,'question');
+ await c.dice('Quitar');assert.equal(c.ultima.kind,'confirm');assert.equal(c.estado.datos.trabajos,undefined);
  await inicio();
  await c.dice('Cambiar experiencia: en Walmart fue de 2018 a 2023');assert.equal(c.ultima.kind,'confirm');assert.match(c.estado.datos.trabajos[0].fechas,/2018.*2023/);assert.equal(c.estado.datos.trabajos.length,2);
  await c.dice('Cambiar experiencia');await c.dice('Agregar otra');assert.equal(c.ultima.kind,'question');assert.equal(c.estado.datos.trabajos.length,2);
