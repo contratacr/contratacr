@@ -216,7 +216,7 @@ export async function preparePublicPhotoForUpload(file: File) {
   return prepareImageForUpload(file, PUBLIC_IMAGE_OPTIONS);
 }
 
-export async function uploadPhotoFormDataWithRetry(formData: FormData, attempts = 2): Promise<UploadPhotoResult> {
+export async function uploadPhotoFormDataWithRetry(formData: FormData, attempts = 3): Promise<UploadPhotoResult> {
   // Every photo sent here also gets a 400 px thumbnail made in the browser, stored next to it so cards and avatars
   // never download the large file (r2Thumb). Best effort: without one the photo is stored alone, as before.
   const main = formData.get("file");
@@ -226,6 +226,8 @@ export async function uploadPhotoFormDataWithRetry(formData: FormData, attempts 
   }
   let lastError: unknown;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    let pause = 650 * (attempt + 1);
+    let busy = false;
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS);
     try {
@@ -235,13 +237,18 @@ export async function uploadPhotoFormDataWithRetry(formData: FormData, attempts 
         return { ok: res.ok, status: res.status, data };
       }
       lastError = new Error(data?.error || `upload failed with ${res.status}`);
+      // A busy server says how long to wait (5 s). Asking again sooner fails the same way and stops a registration.
+      busy = res.status === 503;
+      if (busy) pause = Math.min(Math.max(Number(res.headers.get("Retry-After")) || 0, 1), 6) * 1000;
     } catch (error) {
       lastError = error;
     } finally {
       window.clearTimeout(timeout);
     }
 
-    if (attempt < attempts - 1) await wait(650 * (attempt + 1));
+    // The third try is only for a busy server; a photo that times out twice is reported right away.
+    if (!busy && attempt >= 1) break;
+    if (attempt < attempts - 1) await wait(pause);
   }
 
   const message = lastError instanceof Error && lastError.message ? lastError.message : "upload failed";

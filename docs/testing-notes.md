@@ -131,6 +131,10 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Los íconos van en el círculo "mejorado" de producción, el de la fila Profesionales · Negocios · Solicitudes · Promociones · Empleos: degradado celeste suave `.ccr-caja-icono` con dibujo azul marino; el elegido, degradado azul con dibujo blanco. Cambia el tamaño, nunca el dibujo.
 - [ ] `node scripts/verify-section-visuals.mjs` pasa: sin URLs de Unsplash ni mapas de íconos por pantalla, y ningún nombre con dos fotos o dos íconos.
 
+## Foto de perfil con el sistema ocupado (2026-12-23)
+
+- [ ] Registro profesional, completar perfil y panel: si el servidor responde que está ocupado, la subida espera lo que él pide (5 s) y reintenta hasta dos veces antes de mostrar el error. Mientras tanto se sigue viendo que la foto se está subiendo.
+
 ## Categorías mejor divididas (2026-12-22)
 - [ ] «Reparaciones y otros servicios» ya no existe: ahora son Reparaciones, Tecnología y Mudanzas y envíos; lo demás pasó a Servicios para el hogar y Servicios profesionales. Ningún servicio se perdió (group-tree-unit.spec.ts). El enlace viejo ?grupo=servicios-locales abre Reparaciones.
 - [ ] «Servicios públicos y gobierno» se llama Gobierno y trámites.
