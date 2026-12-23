@@ -31,7 +31,7 @@ export function SearchCardContactBoundary({ professionalId, children }: { profes
 export function ProfessionalCardSkeleton() {
   return (
     <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3" aria-hidden>
-      {/* Phones: photo, name and rating, the row of photos, place and price, the button. */}
+      {/* Phones: photo, name and rating, the row of photos, place and price, the two buttons side by side. */}
       <div className="lg:hidden">
         <div className="flex items-start gap-3">
           <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full" />
@@ -48,7 +48,10 @@ export function ProfessionalCardSkeleton() {
           <Skeleton immediate className="h-3 w-1/3 rounded" />
           <Skeleton immediate className="h-3 w-1/4 rounded" />
         </div>
-        <Skeleton immediate className="mt-3 h-11 w-full rounded-full" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Skeleton immediate className="h-11 w-full rounded-full" />
+          <Skeleton immediate className="h-11 w-full rounded-full" />
+        </div>
       </div>
       {/* Computers: the square photo slot, the lines and the buttons on the right. */}
       <div className="hidden items-start gap-4 lg:flex">

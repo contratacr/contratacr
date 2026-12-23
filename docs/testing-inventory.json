@@ -105990,15 +105990,15 @@
           "title": "`${signedIn ? \"signed-in\" : \"guest\"} search keeps twenty cards and ${slow ? \"shows matching skeletons only while waiting\" : \"skips skeletons for an immediate next batch\"}`"
         },
         {
-          "line": 141,
+          "line": 142,
           "title": "`the card paints at once and only its message button waits when ${scenario}, ending in ${channel ? \"chat\" : \"WhatsApp\"}`"
         },
         {
-          "line": 187,
+          "line": 188,
           "title": "\"an expired result can remount and resume without loading inside its contact button\""
         },
         {
-          "line": 213,
+          "line": 214,
           "title": "`prepared contact paints ready without a second lookup: ${channel}`"
         }
       ]
