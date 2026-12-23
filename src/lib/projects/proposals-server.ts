@@ -111,7 +111,10 @@ export async function loadProposalsForOwner(projectId: string, ownerId: string):
 /** La propuesta de ESTE profesional (y su id de profesional), o null si todavía no mandó una. */
 export async function loadOwnProposal(projectId: string, profileId: string): Promise<{ professionalId: string | null; proposal: ProposalView | null }> {
   const db = createAdminClient();
-  const { data: pro } = await db.from("professionals").select("id").eq("profile_id", profileId).maybeSingle();
+  const leer = () => db.from("professionals").select("id").eq("profile_id", profileId).maybeSingle();
+  let { data: pro, error: sinLeer } = await leer();
+  if (sinLeer) ({ data: pro, error: sinLeer } = await leer());
+  if (sinLeer) console.error("[proposals] professional lookup failed", sinLeer.message);
   const professionalId = (pro as { id?: string } | null)?.id ?? null;
   if (!professionalId) return { professionalId: null, proposal: null };
   const { data, error } = await db.from("proposals").select(PROPOSAL_COLUMNS).eq("project_id", projectId).eq("professional_id", professionalId).maybeSingle();
