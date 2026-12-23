@@ -28,7 +28,7 @@ const D={
  '@/lib/queries/professionals':`export const searchProfessionals=async f=>globalThis.__asistente.perfiles(f);export const fichaEnCache=async s=>globalThis.__asistente.ficha(s);`,
  '@/lib/directory/assistant-places':`export const seccionesDelAsistente=()=>['restaurantes','cafes','belleza','ferreterias','farmacias','hospedaje','tours','tiendas','veterinarias','talleres','supermercados','mercados-y-carnicerias','parqueos','atracciones','bancos','gimnasios','salud','transporte','tramites'];export const lugaresDelAsistente=async(s,o)=>globalThis.__asistente.lugares(s,o);export const lugarPublico=async s=>globalThis.__asistente.lugar(s);`,
 };
-process.env.DIR_ENABLED??='true';
+process.env.DIR_ENABLED??='true';process.env.ASISTENTE_COTIZACIONES??='on';
 /** `ia`: URL of a worker that runs {model,inputs} on Workers AI, or a function in its place; without it there is no model, as on a day over the limit. */
 export async function rutaLocal({ia,vacios}={}){
  if(vacios)globalThis.__asistente.vacios=vacios;

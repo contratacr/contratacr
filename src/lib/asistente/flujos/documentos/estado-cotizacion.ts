@@ -22,7 +22,7 @@ const SISTEMA = `Usted lleva la cotización que un profesional de Costa Rica le 
 {"tipo":"cotizacion","lineas":[{"trabajo":"","cantidad":1,"cada":null,"total":null}],"cliente":"","iva":"","descuento":null,"por_todo":null,"dias":null,"nota":""}
 - "tipo": "cotizacion" casi siempre; "no_sabe" si no sabe lo que se le pregunta; "listo" si solo dice que ya terminó o da las gracias; "otra_cosa" solo si pide algo que no tiene que ver con esta cotización.
 - "lineas": TODAS, en el mismo orden, también las que no cambian. "trabajo" es lo que se cobra, corto y claro ("Cambio de láminas", "Limpieza de casa", "Pasajes"): nunca solo una medida ("Horas"), ni el nombre del cliente, ni el precio. Si cobra por hora, metro o día, la medida va entre paréntesis: "Limpieza de casa (horas)". Escríbalo con las palabras y en el idioma de la persona; no traduzca.
-- "cantidad": cuántas unidades. "cada": precio de UNA, si lo dijo así ("a 5 mil", "a 5 mil cada una", "el metro a 5 mil"). "total": precio de todas juntas, si lo dijo así ("en total", "por todo", "las 3 en 45 mil"). Llene solo uno de los dos; el otro es null; los dos null si no dijo precio. Montos en colones y completos: 12 mil = 12000. Si dice "180" hablando de un precio de miles, son 180000. No multiplique, no sume y no divida: copie el número que dijo.
+- "cantidad": cuántas unidades. "cada": precio de UNA, si lo dijo así ("a 5 mil", "a 5 mil cada una", "el metro a 5 mil"). "total": precio de todas juntas, si lo dijo así ("en total", "por todo", "las 3 en 45 mil"). Si dijo un trabajo sin precio ("pintar una casa"), póngalo como línea sin precio. Llene solo uno de los dos; el otro es null; los dos null si no dijo precio. Montos en colones y completos: 12 mil = 12000. Si dice "180" hablando de un precio de miles, son 180000. No multiplique, no sume y no divida: copie el número que dijo.
 - Una corrección ("son 25", "eran 7", "mejor en 180", "a 12 mil no, a 10") cambia la línea de la que habla, aunque no la nombre: vea los mensajes anteriores, la última que se tocó o la única que calza. Si vuelve a un precio de antes, búsquelo en los mensajes anteriores. Algo que no está anotado y que se cobra es una línea nueva. Quite una línea solo si lo pide ("quite el andamio", "el andamio ya no", "sin el andamio"). Si pide subir o bajar un precio ("10 mil menos en la mano de obra"), ponga el precio ya cambiado.
 - "por_todo": el monto, si dice un solo precio por TODA la cotización y hay varias líneas con su precio.
 - "descuento": {"porcentaje":10} o {"monto":5000} si pide un descuento; no lo reste ni lo ponga como línea.
@@ -37,7 +37,7 @@ const paraElModelo = (l: LineaC) => { const g = enGrupo(l); return g ? { ...g, c
 const deTodas = (trabajo: string, cantidad: number, total: number): LineaC => ({ descripcion: `${cantidad} ${trabajo.charAt(0).toLowerCase()}${trabajo.slice(1)}`.slice(0, 140), cantidad: 1, precio: total });
 
 const CADA = /\b(?:cada\s*un[oa]|cada|c\/u|por unidad|la unidad|unidad|each|apiece|per|(?:el|la|por|an?) (?:metros?|m2|kilos?|horas?|dias?|semanas?|mes|noches?|visitas?|piezas?|litros?|sacos?|viajes?|puntos?|personas?|platos?|meter|hour|day|week|visit|piece|person|sq\w*|foot))\b/;
-const TODAS = /\b(?:en total|total|por tod[oa]s?|tod[oa]s? (?:juntos|juntas|en|por|a)|junt[oa]s|completo|por l[oa]s (?:\d+|dos|tres|cuatro|cinco|seis)|together|altogether|for (?:all|the|both|everything))\b/;
+const TODAS = /\b(?:en total|total|por tod[oa]s?|tod[oa]s? (?:juntos|juntas|en|por|a)|junt[oa]s|completo|por l[oa]s (?:\d+|dos|tres|cuatro|cinco|seis)|l[oa]s (?:dos|tres|cuatro|cinco|seis)$|together|altogether|for (?:all|the|both|everything))\b/;
 /** How the amount was said: each, for all of them, or not clear. Only the part of the message where it is. */
 function comoLoDijo(texto: string, valor: number, cantidad: number): "cada" | "total" | null {
   const donde = numerosDichos(texto).filter((n) => n.valores.includes(valor) || n.valores.includes(valor / 1000)); if (!donde.length) return null;
@@ -47,12 +47,12 @@ function comoLoDijo(texto: string, valor: number, cantidad: number): "cada" | "t
   const parte = t.slice(ini, fin), antes = t.slice(ini, n.index), cola = t.slice(fin, fin + 24);
   if (CADA.test(parte) || /^[,;\s]*(?:cada|c\/u|each)\b/.test(cola)) return "cada";
   if (TODAS.test(parte) || /^[,;\s]*(?:en total|por tod[oa]s?|in total|total)\b/.test(cola)) return "total";
-  // «5 láminas a 14 mil», «3 rooms at 40k».
-  if (/(?:^|\s)(?:a|at|@|x)\s*₡?\s*$/.test(antes)) return "cada";
+  // «5 láminas a 14 mil» can be either: it is asked.
   if (new RegExp(`\\b(?:l[oa]s|the) (?:${cantidad}|dos|tres|cuatro|cinco|seis|two|three|four|five|six)\\b.*\\b(?:en|por|for)\\s*₡?\\s*$`).test(antes)) return "total";
   return null;
 }
 const numero = (v: unknown) => { const n = v === null || v === undefined || v === "" ? NaN : Number(v); return Number.isFinite(n) && n >= 0 ? n : null; };
+const numerosEn = (t: string): string[] => t.match(/\d+/g) ?? [];
 const GRATIS = /\b(?:gratis|sin costo|cortesia|regalad\w*|no (?:le |se lo )?cobro|free|no charge)\b/;
 const REBAJA = /\b(?:descuent\w*|rebaj\w*|desc|discount\w*|% off|percent off|off)\b/;
 const HABLA_DE_IVA = /\b(?:iva|impuestos?|tax(?:es)?|vat)\b/;
@@ -85,6 +85,7 @@ export function comprobar(r: Leido, texto: string, hay: Cotizacion, dichos: stri
   for (const [i, x] of (r.lineas as Leido[]).slice(0, 40).entries()) {
     const cantidad = numero(x?.cantidad) || 1, trabajo = mayuscula(sinPunto(cadena(x?.trabajo, 140).replace(new RegExp(cantidad > 1 ? `(^|\\s)${cantidad}\\s+(?=\\p{L}{3})` : "(?!)", "u"), "$1"))); let cada = numero(x?.cada), total = numero(x?.total);
     if (!trabajo) return 'una línea no tiene "trabajo".';
+    if (preguntan === "precio" && hay.lineas[i] && r.lineas.length === hay.lineas.length && numerosEn(trabajo).some((n) => !numerosEn(hay.lineas[i].descripcion).includes(n))) return 'el número que dijo es el precio, no cambia el nombre del trabajo.';
     if (!enSusPalabras(trabajo.replace(/\([^)]*\)/g, " "), fuente, 0.5)) return `"${trabajo}" no lo dijo la persona.`;
     const previa = previas.find((l) => plano(l.trabajo) === plano(trabajo)) ?? (r.lineas.length === previas.length ? previas[i] : undefined);
     if (cantidad > 9999 || cantidad !== previa?.cantidad && !cantidadesDichas.has(cantidad)) return `la cantidad ${cantidad} de "${trabajo}" no se dijo.`;
@@ -96,6 +97,8 @@ export function comprobar(r: Leido, texto: string, hay: Cotizacion, dichos: stri
     const de = previa ? previa.cada ?? previa.total : null, ajuste = monto !== null && de !== null && !permitidos.has(monto) && deAhora.has(Math.abs(monto - de)) ? Math.abs(monto - de) : null;
     if (ajuste !== null) usados.add(ajuste);
     if (monto !== null && monto > 0 && ajuste === null && !permitidos.has(monto)) return `el monto ${monto} de "${trabajo}" no se dijo; copie el que dijo.`;
+    // «Los tomacorrientes son 8», with six of them noted: how many there are, not ₡8 000.
+    if (previa && previa.cantidad > 1 && cantidad === previa.cantidad && monto !== null && monto !== (previa.cada ?? previa.total) && new RegExp(`\\b(?:son|eran|serian|seran|are|were|its) ${monto / 1000}\\b(?! ?(?:mil|k|thousand|colones|cada|each))`).test(t)) return `${monto / 1000} es la cantidad de "${trabajo}", no el precio.`;
     if (monto !== null) usados.add(monto);
     // «Limpiar 3 cuartos» for one price: with 4 it is not known.
     if (previa && cantidad === 1 && monto !== null && !deAhora.has(monto) && ajuste === null && CUANTOS.exec(trabajo)?.[1] !== CUANTOS.exec(previa.trabajo)?.[1]) { lineas.push({ descripcion: trabajo, cantidad, precio: null }); continue; }
@@ -107,7 +110,9 @@ export function comprobar(r: Leido, texto: string, hay: Cotizacion, dichos: stri
     // The price was for the ones there were: with another quantity it is not known.
     if (previa?.total != null && monto === previa.total && cantidad !== previa.cantidad && !deAhora.has(monto)) { lineas.push({ descripcion: trabajo, cantidad, precio: null }); continue; }
     const modo = !nuevo && previa ? (previa.total !== null ? "total" : "cada") : comoLoDijo(limpio, monto, cantidad) ?? (deAhora.has(monto) ? (previa && anterior !== null ? (previa.total !== null ? "total" : previa.cantidad > 1 ? "cada" : null) : preguntan === "precio" ? "cada" : null) : cada !== null ? "cada" : "total");
-    if (modo === null) { lineas.push({ descripcion: trabajo, cantidad, precio: null, duda: Math.round(monto) }); continue; }
+    // Asked if it is each one or all of them, and this message does not say it: it is still not known.
+    const dudosa = previa ? hay.lineas.find((l) => l.duda && plano(l.descripcion) === plano(previa.trabajo)) : undefined;
+    if (modo === null || dudosa?.duda === Math.round(monto) && !deAhora.has(monto) && !CADA.test(t) && !TODAS.test(t)) { lineas.push({ descripcion: trabajo, cantidad, precio: null, duda: Math.round(monto) }); continue; }
     if (modo === "cada") lineas.push({ descripcion: trabajo, cantidad, precio: Math.round(monto) });
     else lineas.push(cantidad % 1 ? { descripcion: `${trabajo} (${cantidad})`, cantidad: 1, precio: Math.round(monto) } : deTodas(trabajo, cantidad, Math.round(monto)));
   }

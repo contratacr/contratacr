@@ -515,7 +515,8 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   if(nuevos&&(nuevos[c.clave] as Fila[]|undefined)?.length===hay.length)return listo(await seguir(f,{...e,datos:nuevos,campo:e.otra?c.clave:null},ctx,await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)));
  }
  // «No, el precio es 30 mil»: a correction names the answer it changes.
- if((CORRIGE.test(t)||!f.corregir&&/^pong\w* .*\d/.test(t))&&t.split(' ').length>2){
+ // «No cobro IVA» is the answer to the VAT question, not «no: cobro IVA».
+ if(!(/^no \w/.test(t)&&c?.tipo==='opcion'&&c.leer&&await c.leer(texto,ctx,datos)!==null)&&(CORRIGE.test(t)||!f.corregir&&/^pong\w* .*\d/.test(t))&&t.split(' ').length>2){
   const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually|wait|espere|oops)[, ]+)+/i,'');
   // «No, son 3 cuartos» at the next question: the flow knows what of the earlier answers it changes.
   const nuevos=c&&c.tipo!=='grupo'&&!PREGUNTA.test(t)?await f.corregir?.(dice,datos,ctx):null;
