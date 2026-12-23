@@ -3703,3 +3703,11 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Una respuesta larga (una descripción de empleo) cabe completa: la caja de texto crece.
 - [ ] Currículum: "Cambiar experiencia" pregunta cuál trabajo y qué cambia; los demás quedan. Mientras escribe dice "Redactando su currículum...".
 - [ ] Sin conexión al confirmar: al tocar otra vez sale el resultado, sin duplicar. Todo igual en inglés.
+
+## Páginas de "Sobre ContrataCR", ayuda y submenús (2026-12-22, noche)
+- Teléfono, menú ☰: "Herramientas" y "Ayuda y soporte" abren sus opciones con el mismo icono en círculo de las filas de arriba, un poco más pequeño. Cotizaciones, currículum y carta llevan el mismo icono en el menú, en "Explorar" y en Mi panel.
+- El enlace "Consejos para su perfil" (antes "Consejos para profesionales" en el menú y "Mejorar mi perfil" en el pie) abre /mejorar-mi-perfil con ese mismo título.
+- /como-funciona: buscar, publicar una solicitud y ofrecer servicios en tres pasos cada uno; después Empleos, Solicitudes, Promociones y las tres herramientas. Abrir cada botón, en español e inglés.
+- /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
+- /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
+- /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.

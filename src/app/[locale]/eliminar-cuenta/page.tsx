@@ -73,7 +73,7 @@ export default async function DeleteAccountPage({
             <p className="mx-auto mt-3 max-w-xl leading-7 text-[#6b7280]">
               {en
                 ? "If you can sign in, manage this directly from Account and security. Support is only for people who cannot access their account."
-                : "Si puede iniciar sesión, hazlo directamente desde Cuenta y seguridad. Soporte queda solo para quienes no pueden entrar a su cuenta."}
+                : "Si puede iniciar sesión, hágalo directamente desde Cuenta y seguridad. Soporte es solo para quienes no pueden entrar a su cuenta."}
             </p>
           </header>
 

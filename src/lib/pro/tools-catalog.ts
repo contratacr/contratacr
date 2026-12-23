@@ -1,4 +1,4 @@
-import { Mail, MessageSquareText, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Mail, MessageSquareText, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FileUser, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { proHubGroups } from "@/lib/pro/hub-sections";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
@@ -30,7 +30,7 @@ export function toolsCatalog(en: boolean): ToolsGroup[] {
     tools: g.items.filter((i) => !i.href && !i.team).map((i) => ({ key: i.key, label: i.label, icon: PRO_TOOL_ICONS[i.key] ?? Briefcase, href: `/dashboard/pro?${new URLSearchParams({ tab: i.tab, ...(i.extra ?? {}) }).toString()}` })),
   }));
   return [...pro, { id: "free", icon: FileText, label: en ? "Job search" : "Búsqueda de empleo", tools: [
-    { key: "cv", label: en ? "Resume" : "Currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
+    { key: "cv", label: en ? "Resume" : "Currículum", icon: FileUser, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
     { key: "letter", label: en ? "Cover letter" : "Carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
   ] }];
 }
@@ -52,7 +52,7 @@ export function toolsCatalogFor(en: boolean, professional: boolean): ToolsGroup[
 export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
   return [
     ...(professional ? [{ key: "quotes-free", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
-    { key: "cv", label: en ? "Create a resume" : "Crear currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
+    { key: "cv", label: en ? "Create a resume" : "Crear currículum", icon: FileUser, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
     { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
   ];
 }
