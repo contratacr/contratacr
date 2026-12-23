@@ -1,5 +1,6 @@
 // Run: node --test scripts/asistente/crear_cita.test.mjs
 // Fechas y horas en español de Costa Rica (crear_cita, crear_tarea). Hoy = miércoles 2026-12-16.
+import './_json.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';

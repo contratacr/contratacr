@@ -77,6 +77,12 @@ export type Campo={
  maxArchivos?:number;
  /** texto: the model may write it from what the person said (a description). Without it, the words must be theirs. */
  redactar?:boolean;
+ /** What to say when the person asks what the question means. */
+ ayuda?:Texto2;
+ /** grupo: true = these rows still miss something the next question asks for; «¿agrega otra?» waits. */
+ sigue?:(filas:Fila[])=>boolean;
+ /** grupo: what has to be said about the rows just read («the quote is in colones»). */
+ aviso?:(texto:string)=>Texto2|null;
  /** grupo: the fields of a row, and the question after each complete one. */
  campos?:readonly Campo[];
  otra?:Texto2;

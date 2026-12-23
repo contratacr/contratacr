@@ -997,7 +997,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=jobs`,
   },
   {
-    test: (n) => EMPLEOS_VISIBLE && (/(postular|postulo|postularme|aplicar|aplico|apply|applying).{0,20}(trabajo|empleo|puesto|vacante|job|position)/.test(n) || /(trabajo|empleo|job).{0,20}(postular|aplicar|apply)/.test(n)),    action: "help",
+    test: (n) => EMPLEOS_VISIBLE && (/(postular|postulo|postularme|aplicar|aplico|apply|applying).{0,20}(trabajo|empleo|puesto|vacante|job|position)/.test(n) || /(trabajo|empleo|job).{0,20}(postular|aplicar|apply)/.test(n) || /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)[\s?!.]*$/.test(n)),    action: "help",
     answer: {
       es: "Entre a Empleos y abra el puesto que le interesa. Desde ahí le escribe a quien lo publicó por WhatsApp o, en la app, por Mensajes, y por ese mismo chat le envía su currículum.",
       en: "Go to Jobs and open the position you like. From there you write to whoever posted it on WhatsApp or, in the app, through Messages, and send your résumé in that same chat.",

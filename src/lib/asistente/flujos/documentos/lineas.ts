@@ -33,7 +33,7 @@ export const enDolares = (t: string) => t.search(DOLARES) >= 0;
 /** Lo que es del cliente, del IVA o de la vigencia no es parte del trabajo. */
 export function soloTrabajo(texto: string, cliente = ""): string {
   let t = ` ${texto} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ");
-  if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
+  if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|pa|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
   // «15 thousand each and labor 40,000»: la «and» que sigue a un monto separa líneas.
   t = t.replace(/(\d|\bmil|\bthousand|\beach|\bcolones)\s+and\s+/gi, "$1 y ").replace(/\s+(?:at|for|is|es)\s+(?=[₡\d])/gi, " a ");
   // «200 metros de zacate a 1500 el metro», «tarjetas 100 unidades a 150»: el precio es de cada uno.

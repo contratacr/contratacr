@@ -7,7 +7,7 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
  * Takes the person to the screen where something is done. Saves nothing and sends nothing: each screen asks for its own
  * confirmation, and the person's words are not put in the address (only the category and the zone, which are public ids).
  */
-export const PANTALLAS=['solicitud','empleo','promocion','cotizacion','cv','carta','registro','reclamar','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios','soporte','categorias'] as const;
+export const PANTALLAS=['solicitud','empleo','promocion','cotizacion','cv','carta','registro','reclamar','favoritos','mis_solicitudes','mensajes','cuenta','perfil','servicios','soporte','categorias','precios'] as const;
 export type Pantalla=typeof PANTALLAS[number];
 type Copia={es:string;en:string;cta:{es:string;en:string};ruta:string};
 const COPIA:Record<Pantalla,Copia>={
@@ -26,6 +26,7 @@ const COPIA:Record<Pantalla,Copia>={
  perfil:{es:'En Mi perfil edita su descripción, su horario y sus zonas.',en:'In My profile you edit your description, your hours and your areas.',cta:{es:'Ir a mi perfil',en:'Open my profile'},ruta:'/dashboard/profesional?tab=profile'},
  servicios:{es:'En Servicios agrega lo que ofrece, con su precio y su experiencia.',en:'In Services you add what you offer, with your price and experience.',cta:{es:'Ir a mis servicios',en:'Open my services'},ruta:'/dashboard/profesional?tab=services'},
  soporte:{es:'Cuéntele al equipo qué pasó y le responden en su caso de soporte.',en:'Tell the team what happened and they will answer in your support case.',cta:{es:'Ir a soporte',en:'Go to support'},ruta:'/soporte'},
+ precios:{es:'En la guía de precios hay precios publicados de varios servicios, cada uno con su fuente.',en:'The price guide has published prices for several services, each with its source.',cta:{es:'Ver la guía de precios',en:'See the price guide'},ruta:'/guias-de-precios'},
  categorias:{es:'Aquí están todas las categorías.',en:'Here are all the categories.',cta:{es:'Ver categorías',en:'See categories'},ruta:'/servicios'},
 };
 /** Public screens need no account; the rest send the person to sign in first, on their own. */
@@ -41,13 +42,14 @@ const PEDIDOS:[Pantalla,RegExp][]=[
  ['promocion',/ (public\w*|crear|cree|subir|poner|hacer|post|publish|create|add) (una |mi |a |my )?(promo|promocion|oferta|descuento|promotion|deal|offer|discount)(?! (de|of) (empleo|trabajo)) /],
  ['empleo',/ (public\w*|crear|cree|subir|poner|post|publish|create) (una |un |mi |a |my )?(oferta de )?(empleo|vacante|puesto|trabajo|job|vacancy|position)( offer| opening)? | (contratar|hire|necesito|busco|ocupo) (personal|un empleado|una empleada|empleados|staff|an employee|employees) /],
  ['cotizacion',/ (hacer|haga|hagame|crear|cree|armar|enviar|mandar|preparar|make|create|send|prepare|write) (una |la |a |an |my )?(cotizacion|factura proforma|proforma|presupuesto|quote|estimate)( (para|a|for|to) (un|mi|el|una|a|my|the) (cliente|clienta|client|customer))? /],
- ['favoritos',/ (favoritos?|guardados|favou?rites|saved) /],
+ ['favoritos',/ (favoritos?|guardados|favou?rites|saved) | donde \w+ (lo|los|las) que guard\w+ /],
  ['registro',/ (registrar(me)?|registro|inscribir(me)?|unirme|sign up|join|register) .{0,24}(ofrecer|mis servicios|como profesional|trabajar|offer|my services|as a professional) | (quiero|want to) (ofrecer|vender|offer|sell) (mis|my) (servicios|services) | (anunciar|publicar|advertise) (mis|my) (servicios|services) /],
  ['mis_solicitudes',/^ (mis|my) (solicitudes|propuestas|requests|proposals) $/],
  ['soporte',/ (hablar|chatear|comunicarme|talk|speak|chat) (con|to|with) (una |a |un )?(persona|humano|human|person|agente|agent|asesor|alguien de contratacr|someone from contratacr) /],
  ['servicios',/^ (quiero |deseo |i want to |i would like to )?(agregar|anadir|cambiar|editar|actualizar|add|edit|change|update) (un |una |mis |mi |a |my )?(nuevo |new )?(servicios?|precios?|services?|prices?)( a mi perfil| de mi perfil| to my profile)? $/],
  ['mis_solicitudes',/ (ver|donde estan|see|show|where are) (mis|my) (solicitudes|propuestas|requests|proposals) /],
  ['mensajes',/ (ver|abrir|donde estan|see|open|show) (mis|my) (mensajes|chats|conversaciones|messages) /],
+ ['precios',/ guias? de precios? | price guides? /],
  ['categorias',/ (que|cuales|todas las|ver las|what|all the|see the) (categorias|servicios hay|categories) /],
 ];
 /** Asking how something works about an account is answered with its own text (guided answers), not with a button alone. */
