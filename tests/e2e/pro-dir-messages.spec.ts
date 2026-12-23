@@ -7,8 +7,7 @@ import {openPlaceTab,claimByEmail,dirDb,hideSeededPlaces,label,postJson,seedPlac
 // Yelp parity Y20/Y21/Y33 (migration 581): a signed-in person writes to a claimed business and asks for a quote that
 // also goes to another business THEY tick (same section, nearest first, none ticked by default, an unclaimed place is
 // never offered); each business sees only its own conversation in «Mi negocio › Mensajes» and replies; the person reads
-// it in the single «Mensajes» inbox (2026-12-11); the business writes once in private to the author of a review. In-app notices only (push
-// suppressed). Idempotent sends, links and offensive text refused, strangers refused. Owner of /dashboard/negocio/
+// it in the single «Mensajes» inbox (2026-12-11); the business writes once in private to the author of a review. Notices in the app and on the phone. Idempotent sends, links and offensive text refused, strangers refused. Owner of /dashboard/negocio/
 // mensajes, /mis-mensajes, /api/lugar/[slug]/mensajes, /api/mis-mensajes and /api/negocio/mensajes.
 test.afterEach(()=>hideSeededPlaces());
 
@@ -17,7 +16,7 @@ async function noticeFor(db:ReturnType<typeof dirDb>,userId:string,type:string,c
  expect(n.length,`${type} for ${userId}`).toBe(count);
  for(const row of n){
   expect((row.data as {push_suppressed?:boolean}).push_suppressed).toBeUndefined();
-  expect((await db.from('notification_push_outbox').select('status').eq('notification_id',row.id)).data?.map(r=>r.status)).toEqual(['suppressed']);
+  expect((await db.from('notification_push_outbox').select('status').eq('notification_id',row.id)).data?.map(r=>r.status)).toEqual(['pending']);
  }
  return n.map(r=>r.data as {link:string;thread_id:string});
 }

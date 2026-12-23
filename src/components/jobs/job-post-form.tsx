@@ -162,7 +162,7 @@ const JOB_POST_COPY = {
     vacantes: (n: number) => `${n} ${n === 1 ? "vacante" : "vacantes"}`,
     listas: (r: number, q: number, b: number) => [r ? `${r} ${r === 1 ? "responsabilidad" : "responsabilidades"}` : "", q ? `${q} ${q === 1 ? "requisito" : "requisitos"}` : "", b ? `${b} ${b === 1 ? "beneficio" : "beneficios"}` : ""].filter(Boolean).join(" · ") || "Ninguno agregado",
     preguntasN: (n: number) => n ? `${n} ${n === 1 ? "pregunta" : "preguntas"}` : "Ninguna",
-    notaContacto: "Las postulaciones llegan a este WhatsApp.", notaContactoVacio: "Si lo deja vacío, se usa el de su cuenta.",
+    notaContacto: "A este WhatsApp le escriben si tienen preguntas. Las postulaciones con el currículum le llegan en ContrataCR.", notaContactoVacio: "Si lo deja vacío, se usa el de su cuenta.",
   },
   en: {
     optional: "optional",
@@ -259,7 +259,7 @@ const JOB_POST_COPY = {
     vacantes: (n: number) => `${n} ${n === 1 ? "opening" : "openings"}`,
     listas: (r: number, q: number, b: number) => [r ? `${r} ${r === 1 ? "responsibility" : "responsibilities"}` : "", q ? `${q} ${q === 1 ? "requirement" : "requirements"}` : "", b ? `${b} ${b === 1 ? "benefit" : "benefits"}` : ""].filter(Boolean).join(" · ") || "None added",
     preguntasN: (n: number) => n ? `${n} ${n === 1 ? "question" : "questions"}` : "None",
-    notaContacto: "Applications go to this WhatsApp.", notaContactoVacio: "If you leave it empty, your account's number is used.",
+    notaContacto: "People write to this WhatsApp with questions. Applications with the resume reach you in ContrataCR.", notaContactoVacio: "If you leave it empty, your account's number is used.",
   },
 } as const;
 

@@ -8,7 +8,7 @@
     "handlers": 486,
     "components": 897,
     "hooks": 36,
-    "specs": 759
+    "specs": 760
   },
   "dashboardTabs": [
     "pro_tools",
@@ -88677,8 +88677,10 @@
         "tests/e2e/push-outbox-contract.spec.ts",
         "tests/e2e/mobile-native-shell.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/avisos-que-llegan.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -96145,6 +96147,23 @@
       ]
     },
     {
+      "file": "tests/e2e/avisos-que-llegan.spec.ts",
+      "cases": [
+        {
+          "line": 37,
+          "title": "\"every message goes back to the phone queue, also while the first one is unread\""
+        },
+        {
+          "line": 63,
+          "title": "`notifications ${permiso}: the card in Notificaciones lets the person turn them on`"
+        },
+        {
+          "line": 96,
+          "title": "\"a month after refusing, the app reminds how to turn them on, once\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/barra-de-voz.spec.ts",
       "cases": [
         {
@@ -101721,7 +101740,7 @@
       "file": "tests/e2e/pro-dir-messages.spec.ts",
       "cases": [
         {
-          "line": 25,
+          "line": 24,
           "title": "`messages and quote requests between people and businesses, private review message [${language}]`"
         }
       ]

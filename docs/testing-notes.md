@@ -3958,3 +3958,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Negocios: mensaje, pedido de cotización, reseña y reserva llegan al teléfono de quien administra el negocio.
 - [ ] App, notificaciones apagadas: en Notificaciones sale "Las notificaciones están apagadas" con el botón Activar. Si el teléfono ya las negó, el botón Abrir Ajustes lleva a los ajustes de ContrataCR (Android desde la 1.0.14 con el archivo nuevo); al volver con ellas activas, la tarjeta y la hoja desaparecen.
 - [ ] App: la hoja para activarlas vuelve a salir sola como mucho una vez al mes después de las primeras veces, y tras pedir una cotización, enviar una propuesta o postularse.
+- [ ] Publicar un empleo, paso del WhatsApp: dice que ahí llegan las preguntas y que las postulaciones con el currículum llegan en ContrataCR.
