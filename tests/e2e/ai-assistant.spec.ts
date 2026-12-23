@@ -715,3 +715,19 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     await expectHealthyPage(page);
   });
 });
+
+// Owner 2026-12-23: opening the keyboard moved the assistant's content up to five times. Its box already sits on the keyboard.
+test("the keyboard opening does not move the assistant's content", async ({ page }, testInfo) => {
+  test.skip(!isMobileProject(testInfo), "phones only");
+  await resetAuth(page);
+  await gotoOK(page, "/como-funciona");
+  const dialog = page.getByRole("dialog", { name: "Asistente ContrataCR" }), robot = page.locator("[data-asistente-cabecera]:visible");
+  await expect(async () => { if (!(await dialog.isVisible())) await robot.click({ timeout: 2_000 }); await expect(dialog).toBeVisible({ timeout: 2_500 }); }).toPass({ timeout: 45_000 });
+  await page.evaluate(() => { const w = window as unknown as { __movidas: number }; w.__movidas = 0; const real = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (...a) { w.__movidas++; return real.apply(this, a); }; });
+  const size = page.viewportSize()!;
+  await dialog.getByRole("textbox").focus();
+  await page.setViewportSize({ width: size.width, height: 380 });
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => (window as unknown as { __movidas: number }).__movidas)).toBe(0);
+  await expect(dialog.getByRole("textbox")).toBeInViewport();
+});

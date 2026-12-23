@@ -959,8 +959,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (!mobileThread) return;
     window.setTimeout(() => {
       const scroller = scrollRef.current;
-      if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
-      textareaRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      // Once and without animation (owner 2026-12-23): two animated scrolls while the keyboard rises looked like a flicker.
+      // The box needs none of its own: the thread already measures what the keyboard leaves free.
+      if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
     }, 120);
   }, [mobileThread]);
   useEffect(() => {
