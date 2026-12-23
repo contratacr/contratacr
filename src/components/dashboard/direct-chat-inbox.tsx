@@ -19,6 +19,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { downloadChatAttachment } from "@/lib/chat-download";
+import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
 import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, ChevronRight, Copy, Download, FileText, Flag, Loader2, MessageSquareMore, MessageSquareText, MoreHorizontal, Paperclip, Pencil, Reply, Search, SendHorizontal, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppDialog } from "@/hooks/use-app-dialog";
@@ -2212,7 +2213,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               accept={IMAGE_DOC_ACCEPT}
               multiple
               disabled={sending || preparingAttachments}
-              className="hidden"
+              className={CAMPO_SOBRE_EL_BOTON}
+              tabIndex={-1}
+              aria-hidden
               onChange={(event) => { void addAttachments(event.currentTarget.files); }}
             />
             {editando ? (
@@ -2227,7 +2230,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             ) : (
             <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => abrirArchivos(fileInputRef.current)}
                 disabled={sending || preparingAttachments || selectedAttachments.length >= MAX_ATTACHMENTS}
                 className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
                 aria-label={isEn ? "Attach file" : "Adjuntar archivo"}

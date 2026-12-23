@@ -18,7 +18,7 @@ export const REVIEW_CAMPAIGN = {
   key: "primeras-resenas-profesionales-2026",
   historyKeys: ["primeras-resenas-profesionales-2026"],
   nombre: "Pedir primeras reseñas",
-  subject: "Destaca su perfil con su primera reseña",
+  subject: "Destaque su perfil con su primera reseña",
   body: "Seguimos trabajando para dar a conocer ContrataCR y atraer a más personas que necesiten servicios. Mientras la comunidad crece, una reseña de un trabajo real puede ayudar a que quienes vean su perfil conozcan la experiencia de sus clientes.\n\nNo necesita esperar a conseguir un cliente en ContrataCR: puede pedir una reseña a personas para las que ya trabajó.\n\nEntre a Compartir → Pedir una reseña en su panel y envíeles el mensaje preparado por WhatsApp.",
   ctaLabel: "Pedir mi primera reseña",
   ctaPath: "/dashboard/profesional?mode=offer&share=reviews",

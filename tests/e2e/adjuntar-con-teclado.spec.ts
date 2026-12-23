@@ -1,0 +1,28 @@
+import { test, expect } from "playwright/test";
+import { build } from "esbuild";
+
+// Dueño, 2026-12-23: con el teclado abierto, el menú de adjuntar del iPhone quedaba en el aire porque la barra bajaba después.
+// El menú cuelga de la caja del campo: tiene que abrirse cuando la barra ya está abajo, y nunca quedarse sin abrir.
+for (const cierra of [true, false]) test(`adjuntar espera a que baje la barra (el teclado ${cierra ? "se cierra" : "no avisa"})`, async ({ page }) => {
+  const { outputFiles } = await build({ stdin: { contents: `import{abrirArchivos}from"./src/lib/ui/abrir-archivos";window.abrirArchivos=abrirArchivos`, resolveDir: process.cwd() }, bundle: true, write: false, format: "iife" });
+  await page.setContent(`<div id="barra" style="position:fixed;left:0;top:200px"><input id="archivo" type="file" style="width:40px;height:40px"><button id="clip">Adjuntar</button><textarea id="texto"></textarea></div>`);
+  await page.addScriptTag({ content: outputFiles[0].text });
+  await page.evaluate((avisa) => {
+    const raiz = document.documentElement, barra = document.getElementById("barra")!, texto = document.getElementById("texto")!;
+    const archivo = document.getElementById("archivo") as HTMLInputElement;
+    raiz.setAttribute("data-keyboard-visible", "");
+    texto.focus();
+    texto.addEventListener("blur", () => { if (avisa) setTimeout(() => { barra.style.top = "600px"; raiz.removeAttribute("data-keyboard-visible"); }, 120); });
+    const w = window as unknown as { abrirArchivos: (c: HTMLInputElement) => void; alto: number; veces: number };
+    w.veces = 0;
+    archivo.addEventListener("click", () => { w.veces++; w.alto = archivo.getBoundingClientRect().top; });
+    document.getElementById("clip")!.addEventListener("click", () => w.abrirArchivos(archivo));
+  }, cierra);
+  const elegir = page.waitForEvent("filechooser", { timeout: 3000 });
+  await page.evaluate(() => { const b = document.getElementById("clip")!; b.addEventListener("mousedown", (e) => e.preventDefault()); });
+  await page.click("#clip");
+  await elegir;
+  const r = await page.evaluate(() => { const w = window as unknown as { alto: number; veces: number }; return { alto: w.alto, veces: w.veces }; });
+  expect(r.veces).toBe(1);
+  if (cierra) expect(r.alto).toBeGreaterThan(550);
+});

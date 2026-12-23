@@ -26,6 +26,6 @@ test.describe("ventanas de la app debajo de la hora", () => {
       await expect.poll(async () => (await pieza.boundingBox())!.y).toBeGreaterThanOrEqual(HORA);
     }
     // La ventana sigue tapando toda la pantalla: detrás de la hora se ve su propio fondo.
-    expect((await ventana.boundingBox())!.y).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await ventana.boundingBox())!.y).toBeLessThanOrEqual(1);
   });
 });

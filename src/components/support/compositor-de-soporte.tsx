@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
 import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
@@ -158,11 +159,11 @@ export function CompositorDeSoporte({
           {texto.length >= SUPPORT_MESSAGE_MAX_LENGTH && (en ? " · Limit reached: send it in two messages." : " · Llegó al límite: envíelo en dos mensajes.")}
         </p>
       )}
-      <div className="flex items-center gap-2">
-        <input ref={archivoRef} type="file" multiple accept={IMAGE_DOC_ACCEPT} className="hidden" onChange={(e) => void agregar(e.target.files)} />
+      <div className="relative flex items-center gap-2">
+        <input ref={archivoRef} type="file" multiple accept={IMAGE_DOC_ACCEPT} className={CAMPO_SOBRE_EL_BOTON} tabIndex={-1} aria-hidden onChange={(e) => void agregar(e.target.files)} />
         <button
           type="button"
-          onClick={() => archivoRef.current?.click()}
+          onClick={() => abrirArchivos(archivoRef.current)}
           disabled={enviando || preparando || elegidos.length >= MAX_ADJUNTOS_SOPORTE}
           className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277] transition after:absolute after:-inset-1 after:content-[''] hover:border-[#9fd8ec] hover:text-[#009FD9] disabled:opacity-45"
           aria-label={en ? "Attach file" : "Adjuntar archivo"}
