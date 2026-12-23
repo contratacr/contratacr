@@ -13,6 +13,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
 import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
+import { redactContact } from "@/lib/contact/redact";
 import { nombreVisible } from "@/lib/display-name";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
@@ -47,13 +50,16 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
   // With the copy on (docs/infra/profesionales-d1.md) all of this came with the profile; otherwise, the reads of always.
   const copia = await copiedProfile(slug);
-  const [movedTo, ficha, publicaciones, horarios] = await Promise.all([
+  const [movedTo, leida, publicaciones, horarios, conCuenta] = await Promise.all([
     negocio && copia?.moved !== false ? movedLegacyProfile(slug) : Promise.resolve(null),
     getProfessionalBySlug(slug).catch(() => undefined),
     copia ? publicacionesVigentes(copia.ofertas, copia.empleos) : base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
     copia ? copia.horario : base ? profileWorkHours(base.id) : Promise.resolve(null),
+    createClient().then((supabase) => safeGetUser(supabase)).then((user) => !!user).catch(() => false),
   ]);
+  // Same contact rules as /api/professionals/[slug]; a professional's public number is printed apart (`telefono`).
+  const ficha = leida && redactContact(leida, conCuenta);
   if (movedTo) permanentRedirect(`${prefijoDeIdioma(locale)}/negocios/${movedTo}`);
   if (ficha === undefined) return <ProfileClient />;
   if (ficha === null) notFound(); // suspendida: tampoco existe para el público
