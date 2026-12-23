@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { ChevronRight, ClipboardPaste, FileUp, Loader2, MessageCircleQuestion, PenLine, UserRound, X } from "lucide-react";
+import { ChevronRight, ClipboardPaste, FileUp, Loader2, MessageCircleQuestion, PenLine, Sparkles, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cartaInicial, sumarDesdeArchivo, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { AsistenteCv } from "./cv-asistente";
 import { AsistenteCarta } from "./carta-asistente";
+import { CvConIa } from "./cv-relato";
 
 /**
  * «¿CÓMO QUIERE EMPEZAR?» (14-dic-2026). Antes, tocar «Nuevo» abría directo el
@@ -26,7 +27,7 @@ function Opcion({ icono, titulo, texto, recomendada, en, onClick, testid, childr
   return (
     <div className={cn("rounded-2xl border bg-white", recomendada ? "border-[#9fd8ee] shadow-[0_10px_28px_-24px_rgba(0,127,174,0.9)]" : "border-[#e5e7eb]")}>
       <button type="button" disabled={disabled} onClick={onClick} data-testid={testid} className="flex w-full items-center gap-3 rounded-2xl p-4 text-left transition-colors hover:bg-[#fafcfd] disabled:opacity-60">
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-xl", recomendada ? "bg-[#009FD9] text-white" : "bg-[#e6f6fc] text-[#007fae]")}>{icono}</span>
+        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", recomendada ? "bg-[#009FD9] text-white" : "bg-[#e6f6fc] text-[#007fae]")}>{icono}</span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-[16px] font-black leading-5 text-[#162543]">{titulo}</span>
@@ -41,7 +42,9 @@ function Opcion({ icono, titulo, texto, recomendada, en, onClick, testid, childr
   );
 }
 
-export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear, alCancelar }: {
+export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear, alCancelar, conIa = false }: {
+  /** Se llegó pidiendo la IA (`&ia=1`): se abre directo, sin elegir. */
+  conIa?: boolean;
   tipo: "cv" | "carta";
   base: Inicio;
   /** El currículum más reciente: la carta toma de ahí el encabezado y lo que la IA puede contar. */
@@ -52,7 +55,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
   /** Solo cuando ya hay documentos: volver a la lista. */
   alCancelar?: () => void;
 }) {
-  const [modo, setModo] = useState<"elegir" | "preguntas" | "carta">(tipo === "carta" && vacante?.puesto ? "carta" : "elegir");
+  const [modo, setModo] = useState<"elegir" | "ia" | "preguntas" | "carta">(tipo === "carta" && (vacante?.puesto || conIa) ? "carta" : conIa ? "ia" : "elegir");
   const [leyendo, setLeyendo] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [pegando, setPegando] = useState(false);
@@ -84,6 +87,15 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
   if (modo === "preguntas") {
     return <AsistenteCv base={base.cv} en={en} alSalir={() => setModo("elegir")} alTerminar={(cv) => alCrear({ cv, carta: cartaInicial(cv) }, { paso: "revisar" })} />;
   }
+  if (modo === "ia") {
+    return <CvConIa idioma={base.cv.idioma} en={en} alSalir={() => setModo("elegir")} alPreguntas={() => setModo("preguntas")} alTerminar={(c) => {
+      const { cv, agregadas } = sumarDesdeArchivo(base.cv, c.perfil);
+      if (!agregadas && !c.resumen) return false;
+      const lleno = { ...cv, titular: c.titular || cv.titular, resumen: c.resumen || cv.resumen };
+      alCrear({ cv: lleno, carta: cartaInicial(lleno) }, { paso: "contacto", aviso: en ? "Done. Review each step and complete what's missing." : "Listo. Revise cada paso y complete lo que falte." });
+      return true;
+    }} />;
+  }
   if (modo === "carta") {
     return <AsistenteCarta cv={cvCarta} inicial={vacante} en={en} alSalir={() => (vacante?.puesto && alCancelar ? alCancelar() : setModo("elegir"))}
       alTerminar={(carta, conIa) => alCrear({ cv: cvCarta, carta }, { paso: conIa ? "revisar" : "contenido", aviso: conIa ? (en ? "Done. Read it before sending and fill in anything in [brackets]." : "Listo. Léala antes de enviarla y complete lo que esté entre [corchetes].") : undefined })} />;
@@ -100,7 +112,10 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
       </div>
       {tipo === "cv" ? (
         <div className="grid gap-3">
-          <Opcion recomendada en={en} testid="cv-empezar-preguntas" icono={<MessageCircleQuestion className="h-5 w-5" />} onClick={() => setModo("preguntas")}
+          <Opcion recomendada en={en} testid="cv-empezar-ia" icono={<Sparkles className="h-5 w-5" />} onClick={() => setModo("ia")}
+            titulo={en ? "Make it with AI" : "Hacerlo con IA"}
+            texto={en ? "Tell us about your experience in your own words. AI fills in your resume and you review it." : "Cuente su experiencia con sus palabras. La IA llena su currículum y usted lo revisa."} />
+          <Opcion en={en} testid="cv-empezar-preguntas" icono={<MessageCircleQuestion className="h-5 w-5" />} onClick={() => setModo("preguntas")}
             titulo={en ? "Answer a few questions" : "Contestar unas preguntas"}
             texto={en ? "One question at a time. We already filled in what your profile says." : "Una pregunta a la vez. Lo que ya dice su perfil viene escrito."} />
           <Opcion en={en} testid="cv-empezar-archivo" disabled={leyendo !== null} icono={leyendo !== null ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileUp className="h-5 w-5" />} onClick={() => archivo.current?.click()}
@@ -127,11 +142,11 @@ export function EmpezarDocumento({ tipo, base, cvReciente, vacante, en, alCrear,
         </div>
       ) : (
         <div className="grid gap-3">
-          <Opcion recomendada en={en} testid="carta-empezar-ayuda" icono={<MessageCircleQuestion className="h-5 w-5" />} onClick={() => setModo("carta")}
-            titulo={en ? "Write it with help" : "Escribirla con ayuda"}
-            texto={en ? "Tell us the job and paste or photograph the post: AI writes it from your resume." : "Díganos el puesto y pegue o fotografíe el anuncio: la IA la escribe con lo que dice su currículum."} />
+          <Opcion recomendada en={en} testid="carta-empezar-ayuda" icono={<Sparkles className="h-5 w-5" />} onClick={() => setModo("carta")}
+            titulo={en ? "Make it with AI" : "Hacerla con IA"}
+            texto={en ? "Tell us the job and paste or photograph the post. AI writes it from your resume and you review it." : "Díganos el puesto y pegue o fotografíe el anuncio. La IA la escribe con lo que dice su currículum y usted la revisa."} />
           <Opcion en={en} testid="carta-empezar-plantilla" icono={<PenLine className="h-5 w-5" />} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "contenido", intacto: true })}
-            titulo={en ? "Use the template" : "Usar la plantilla"}
+            titulo={en ? "Write it by hand" : "Escribirla a mano"}
             texto={en ? "A ready letter with the usual parts. You fill in each paragraph." : "Una carta lista con sus partes de siempre. Usted completa cada párrafo."} />
         </div>
       )}

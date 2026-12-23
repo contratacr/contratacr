@@ -20,9 +20,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * enviarla se guarda y se pide entrar o registrarse como profesional. Con
  * cuenta profesional, va directo al editor de Cotizaciones del panel.
  */
-export default async function CotizarPage({ searchParams }: { searchParams: Promise<{ borrador?: string }> }) {
+export default async function CotizarPage({ searchParams }: { searchParams: Promise<{ borrador?: string; ia?: string }> }) {
   const locale = await getLocale();
-  const conBorrador = (await searchParams).borrador === "1";
+  const query = await searchParams;
+  const conBorrador = query.borrador === "1";
+  const conIa = query.ia === "1";
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   // La flecha vuelve a la página de la que se vino.
@@ -33,8 +35,8 @@ export default async function CotizarPage({ searchParams }: { searchParams: Prom
   // sí lo ve) la devolvía aquí y esta página al registro, en bucle.
   const { data: professional } = await createAdminClient().from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) {
-    const volver = `${prefijoDeIdioma(locale)}/cotizar${conBorrador ? "?borrador=1" : ""}`;
+    const volver = `${prefijoDeIdioma(locale)}/cotizar${conBorrador ? "?borrador=1" : conIa ? "?ia=1" : ""}`;
     redirect(`${prefijoDeIdioma(locale)}/registro/profesional?redirect=${encodeURIComponent(volver)}`);
   }
-  redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer&tab=quotes&nueva=1${conBorrador ? "&borrador=1" : ""}`);
+  redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer&tab=quotes&nueva=1${conBorrador ? "&borrador=1" : ""}${conIa ? "&ia=1" : ""}`);
 }

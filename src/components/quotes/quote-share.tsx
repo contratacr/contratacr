@@ -48,7 +48,7 @@ function useCompartirCotizacion({ quote, proName, proSlug, activo = true }: { qu
       cliente: t("clientLabel"), vigente: fecha ? t("imageValidUntil", { date: fecha }) : "",
       subtotal: t("subtotal"), iva: t("tax"), total: t("total"),
       totalNota: quote.tax_mode === "exento" ? t("totalNoTax") : "",
-      pie: t("imageFooter"), deQuien: t("publicFrom"), nota: t("noteLabel"),
+      pie: t("imageFooter"), deQuien: t("publicFrom"), nota: t("noteLabel"), cedula: t("clientCedulaLabel"),
     }, fecha, proSlug ? enlacePerfil(proSlug) : "").then((blob) => { if (vivo) setPrepared({ key: generationKey, blob, failed: !blob }); }).catch(() => { if (vivo) setPrepared({ key: generationKey, blob: null, failed: true }); });
     return () => { vivo = false; };
   }, [activo, quote, proName, proSlug, fecha, t, generationKey]);

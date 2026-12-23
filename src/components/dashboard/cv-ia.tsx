@@ -45,7 +45,8 @@ export function mensajeDeFallo(f: Fallo, accion: AccionIa, en: boolean): string 
     case "no_disponible": return en ? "AI isn't available right now. You can keep editing by hand." : "La IA no está disponible en este momento. Puede seguir editando a mano.";
     case "respuesta": return en ? "The AI didn't return something we can use. Try again." : "La IA no dio un resultado que podamos usar. Pruebe de nuevo.";
     case "sesion": return en ? "Your session ended. Sign in again." : "Su sesión se cerró. Inicie sesión de nuevo.";
-    case "invalido": return accion === "mejorar"
+    case "invalido": if (accion === "crear") return en ? "Write a bit more: where you worked and what you did." : "Escriba un poco más: dónde trabajó y qué hacía.";
+      return accion === "mejorar"
       ? (en ? "Write a bit more first: AI improves what you wrote." : "Escriba un poco más primero: la IA mejora lo que ya escribió.")
       : (en ? "Paste the job post." : "Pegue el anuncio.");
     default: return en ? "No connection. Try again." : "Sin conexión. Pruebe de nuevo.";
@@ -137,7 +138,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
         className="flex w-full items-center gap-3 rounded-2xl border border-[#cfe7f3] bg-gradient-to-r from-[#f2fafe] to-white p-3.5 text-left transition-colors hover:border-[#009FD9]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with AI" : "Adaptar a una oferta con IA"}</span>
+          <span className="block text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with AI" : "Adaptar a un empleo con IA"}</span>
           <span className="block text-[13px] leading-5 text-[#52627a]">{en ? "Paste the post. It rewrites what you already wrote; it never makes up data." : "Pegue el anuncio. Reescribe lo que ya escribió; nunca inventa datos."}</span>
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-[#98a2b3]" />
@@ -150,7 +151,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0 flex-1">
-          <h3 id="cv-ia-titulo" className="text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post" : "Adaptar a una oferta"}</h3>
+          <h3 id="cv-ia-titulo" className="text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with AI" : "Adaptar a un empleo con IA"}</h3>
           <p className="text-[13px] leading-5 text-[#52627a]">{en ? "AI reorders and rewrites what's already in your resume for this job. It doesn't add companies, dates, titles or numbers: if something is missing, it asks you." : "La IA reordena y reescribe lo que ya tiene su CV para este puesto. No agrega empresas, fechas, títulos ni cifras: si falta algo, se lo pregunta."}</p>
         </div>
         <button type="button" onClick={() => { setAbierto(false); setResultado(null); setFallo(null); }} aria-label={en ? "Close" : "Cerrar"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#52627a] hover:bg-[#f2f4f7]"><X className="h-4 w-4" /></button>
@@ -184,7 +185,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f6f9fb] px-3 py-2.5" role="status">
             <span className="text-[13px] font-semibold text-[#52627a]">{en ? "Keyword match" : "Coincidencia con la oferta"}</span>
             <span className="text-[15px] font-black text-[#162543]">{antes.puntaje} % → <span className="text-[#067647]">{despues.puntaje} %</span></span>
-            <span className="text-[12px] text-[#667085]">{en ? "with what you accept" : "con lo que aceptes"}</span>
+            <span className="text-[12px] text-[#667085]">{en ? "with what you accept" : "con lo que acepte"}</span>
           </div>
 
           {resultado.sugerencias.length === 0 && <Aviso tono="info" texto={en ? "Your resume already fits this post well: there was nothing to change without making things up." : "Su CV ya calza bien con esta oferta: no había nada que cambiar sin inventar."} />}
@@ -253,7 +254,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => { setResultado(null); setFallo(null); }} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}><RotateCcw className="h-4 w-4" />{en ? "Another post" : "Otra oferta"}</button>
                 <button type="button" disabled={!aceptadas.length} onClick={aplicar} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-ia-aplicar">
-                  <Check className="h-4 w-4" />{aceptadas.length ? (en ? `Apply ${aceptadas.length} change${aceptadas.length === 1 ? "" : "s"}` : `Aplicar ${aceptadas.length} ${aceptadas.length === 1 ? "cambio" : "cambios"}`) : (en ? "Accept something to apply" : "Acepta algo para aplicar")}
+                  <Check className="h-4 w-4" />{aceptadas.length ? (en ? `Apply ${aceptadas.length} change${aceptadas.length === 1 ? "" : "s"}` : `Aplicar ${aceptadas.length} ${aceptadas.length === 1 ? "cambio" : "cambios"}`) : (en ? "Accept something to apply" : "Acepte algo para aplicar")}
                 </button>
               </div>
             </div>
@@ -333,7 +334,7 @@ export function CartaConIa({ cv, carta, en, alEscribir, ofertaInicial }: { cv: C
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-black text-[#162543]">{en ? "Write it with AI" : "Escribir con IA"}</h3>
+          <h3 className="text-[15px] font-black text-[#162543]">{en ? "Make it with AI" : "Hacerla con IA"}</h3>
           <p className="text-[13px] leading-5 text-[#52627a]">{en ? "Paste the job post. AI writes the four paragraphs from your resume; what it doesn't know goes in [brackets] for you to fill in." : "Pegue el anuncio. La IA escribe los cuatro párrafos con lo que dice su CV; lo que no sabe queda entre [corchetes] para que usted lo complete."}</p>
         </div>
       </div>

@@ -2224,7 +2224,7 @@ Currículum y carta:
 - [ ] Salir a medio camino de las preguntas no guarda ningún documento.
 - [ ] CV "Subir el CV que ya tengo": PDF, Word o FOTO (se lee en el propio teléfono, muestra el porcentaje). Abre el editor en Contacto con el aviso verde "Agregamos N datos…". Un archivo sin datos útiles dice que no se encontró nada y no crea documento. "O pegue el texto" hace lo mismo con texto.
 - [ ] CV "Partir de mi perfil": abre el editor en Contacto; si no se toca nada y se vuelve, no queda en la lista ni se sube.
-- [ ] Carta "Escribirla con ayuda": puesto y empresa, luego el anuncio pegado o en foto (la foto también llena puesto y empresa si se leen). "Escribir mi carta con IA" abre la carta en "Revisar" con el aviso de los [corchetes]. Sin IA (límite o no disponible) se dice claro y queda "Escribirla yo".
+- [ ] Carta "Hacerla con IA" (reemplaza a "Escribirla con ayuda"): puesto y empresa, luego el anuncio pegado o en foto (la foto también llena puesto y empresa si se leen). "Escribir mi carta con IA" abre la carta en "Revisar" con el aviso de los [corchetes]. Sin IA (límite o no disponible) se dice claro y queda "Escribirla yo".
 - [ ] Carta "Usar la plantilla": abre la carta para escribirla a mano.
 - [ ] "Adaptar a una oferta" ya no encabeza todos los pasos del CV: sale en "Revisar y descargar" y al llegar desde un empleo.
 - [ ] "¿Ya tiene un CV?" dentro del editor también acepta foto.
@@ -3659,3 +3659,13 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Asistente web: en computadora, robot suelto de 96 px que flota; en teléfono, el robot en un disco blanco que se esconde al bajar y vuelve al subir. Al minimizar siempre queda a mano, aunque se haya bajado la página.
 - Nieve de la portada: copos suaves sin contorno y cristales que giran; 70 en computadora y 32 en teléfono. No sale con «reducir movimiento».
 - Ayuda y Cómo funciona ya explican cómo buscar negocios (no solo profesionales), administrar el suyo y corregir un dato; las tres tarjetas de Cómo funciona van en una fila.
+
+### Herramientas: cotizaciones, currículum y carta, con IA desde el inicio (2026-12-22)
+- [ ] Cotizaciones: "Hacerla con IA" sale en la lista, en la lista vacía y dentro de la cotización nueva. Se cuenta el trabajo (escrito o dictado) y se llena el mismo formulario; nada se crea hasta tocar "Crear cotización". "Deshacer" devuelve lo que había.
+- [ ] Un precio que la persona no dijo queda vacío y marcado "Falta el precio". Nunca aparece un monto que no se haya escrito.
+- [ ] Una línea sin descripción, con cantidad 0 o sin precio, y un correo incompleto, se avisan antes de crear (antes la línea con cantidad 0 desaparecía sin aviso).
+- [ ] PDF de la cotización: nombre del cliente, título y notas completos, con sus saltos de línea; sin IVA sale solo el Total (antes "Subtotal" quedaba encima de "Total"); el archivo pesa mucho menos que antes (eran 4 a 8 MB).
+- [ ] Currículum nuevo: "Hacerlo con IA" va de primero. Con lo que la persona cuenta se llenan los pasos; una empresa, un año o una cifra que no dijo no aparece.
+- [ ] Carta nueva: "Hacerla con IA" o "Escribirla a mano". Con un anuncio muy corto, lo que se diría de la empresa queda entre [corchetes].
+- [ ] Lista de currículums: "Cambiar nombre" en los tres puntos; la copia dice "(copia)".
+- [ ] Sin IA o con el límite del día usado, se dice claro, lo escrito no se pierde y se puede seguir a mano. Todo igual en inglés ("Make it with AI").

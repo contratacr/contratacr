@@ -34,7 +34,7 @@ const month = '(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:i
 const date = `(?:(?:0?[1-9]|1[0-2])[/.-]|${month}\\.?\\s+)?(?:19|20)\\d{2}`;
 const periodPattern = new RegExp(`(?:^|\\s)(${date}(?:\\s*(?:[-–—]|to|hasta|a)\\s*(?:${date}|present|current|actualidad|actual|presente))?)$`, 'i');
 const cleanLine = (s: string) => s.replace(/\s+/g, ' ').replace(/\s+([,;:])/g, '$1').trim();
-const role = /\b(engineer|developer|analyst|manager|director|assistant|specialist|technician|consultant|designer|ingenier[oa]|desarrollador|analista|gerente|asistente|especialista|tecnic[oa]|consultor|disenador|coordinador|supervisor|contador|auxiliar|chofer)\b/i;
+const role = /\b(engineer|developer|analyst|manager|director|assistant|specialist|technician|consultant|designer|ingenier[oa]|desarrollador|analista|gerente|asistente|especialista|tecnic[oa]|consultor|disenador|coordinador|supervisor|contador|auxiliar|chofer|electricista|cajer[oa]|fontaner[oa]|vendedora?|dependient[ea]|cociner[oa]|meser[oa]|salonero|secretari[oa]|recepcionista|guarda|pintora?|mecanic[oa]|soldadora?|jardiner[oa]|albanil|carpinter[oa]|enfermer[oa]|profesora?|maestr[oa]|operari[oa]|bodeguer[oa]|miscelane[oa]|estilista|cashier|driver|electrician|plumber|waiter|waitress|teacher|nurse|receptionist|cook|chef)\b/i;
 export type CvImportReview = { profile: CvProfile; warnings: string[] };
 /** Preserve entry boundaries and flag unsupported/oversized content instead of silently cutting it. */
 export function reviewCv(source: string): CvImportReview {

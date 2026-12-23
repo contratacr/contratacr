@@ -597,6 +597,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
   // Lo que pidió abrir la lista de Herramientas (se lee una sola vez).
+  const pidioIa = useSearchParams().get("ia") === "1";
   const [pedidoInicial] = useState<string | null>(() => (typeof window === "undefined" ? null : pedidoDeAbrir()));
   const pedido = useRef<string | null>(pedidoInicial);
   const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto; empezando?: boolean; como?: ComoAbrir & { id: string } }>(() => {
@@ -618,9 +619,12 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     }
     // 14-dic-2026: sin documentos ya no se abre el editor solo; sale «¿Cómo quiere empezar?».
     if (pedidoInicial && docs.some((d) => d.id === pedidoInicial && d.tipo === tipo)) return { docs, abierto: pedidoInicial };
-    return { docs, abierto: null };
+    return { docs, abierto: null, empezando: pidioIa };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
+  const [renombrar, setRenombrar] = useState<{ id: string; nombre: string } | null>(null);
+  // `&ia=1` (el asistente flotante): directo a "Hacerlo con IA".
+  const [conIa, setConIa] = useState(pidioIa);
   useEffect(() => { try { window.sessionStorage.removeItem(VACANTE); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => {
     const t = window.setTimeout(() => guardarDocumentos(uid, estado.docs.filter((d) => !esIntacto(d, estado.auto))), 400);
@@ -785,7 +789,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     try { await bajarPdf(d.borrador, d.tipo); } catch (error) { if (!esCancelacion(error)) setErrorPdf(true); } finally { setBajando(null); }
   };
   const lleno = propios.length >= MAX_DOCUMENTOS;
-  const crear = () => setEstado((s) => ({ ...aLaLista(s), empezando: true }));
+  const crear = () => { setConIa(false); setEstado((s) => ({ ...aLaLista(s), empezando: true })); };
   // Lo elegido en «¿Cómo quiere empezar?» se vuelve documento recién ahora, ya con contenido.
   const alCrear = (inicio: Inicio, como: ComoAbrir) => setEstado((s) => {
     const doc: Documento = { id: nuevoId(), tipo, actualizado: Date.now(), borrador: { cv: inicio.cv, carta: inicio.carta } };
@@ -795,6 +799,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     const original = s.docs.find((d) => d.id === id);
     if (!original) return s;
     const copia: Documento = { ...original, id: nuevoId(), actualizado: Date.now(), borrador: JSON.parse(JSON.stringify(original.borrador)) as Borrador };
+    // Con el mismo nombre no se sabía cuál era la copia.
+    if (tipo === "cv") copia.borrador.etiqueta = `${tituloDe(original, en)} (${en ? "copy" : "copia"})`.slice(0, 120);
     return { ...s, docs: [copia, ...s.docs] };
   });
   const eliminar = (id: string) => {
@@ -868,7 +874,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
 
   if (estado.empezando || (propios.length === 0 && (nube !== "cargando" || sinEspera))) {
     const cvReciente = estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
-    return <>{avisoPostulacion}<EmpezarDocumento tipo={tipo} base={desdeElPerfil(idiomaApp)} cvReciente={cvReciente} en={en} alCrear={alCrear}
+    return <>{avisoPostulacion}<EmpezarDocumento tipo={tipo} conIa={conIa} base={desdeElPerfil(idiomaApp)} cvReciente={cvReciente} en={en} alCrear={alCrear}
       alCancelar={propios.length > 0 ? () => setEstado((s) => ({ ...s, empezando: false })) : undefined} /></>;
   }
 
@@ -936,12 +942,27 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                 ? <span className="grid h-10 w-10 shrink-0 place-items-center" role="status" aria-label={en ? "Creating PDF" : "Creando PDF"}><span className="h-5 w-5 animate-spin rounded-full border-2 border-[#d7e1ea] border-t-[#009FD9]" /></span>
                 : <MenuFicha className="shrink-0" opciones={[
                   { id: "descargar", icono: <Download className="h-[18px] w-[18px]" />, texto: en ? "Download PDF" : "Descargar PDF", onSelect: () => void descargar(d) },
-                  ...(tipo === "cv" && publico !== undefined && d.nube && conectada && !cambiandoPublico ? [publico === d.id
+                  ...(tipo === "cv" && publico !== undefined && enlaceCvPublico && d.nube && conectada && !cambiandoPublico ? [publico === d.id
                     ? { id: "publico", icono: <EyeOff className="h-[18px] w-[18px]" />, texto: en ? "Remove from my profile" : "Quitar de mi perfil", onSelect: () => void hacerPublico(null) }
                     : { id: "publico", icono: <Globe className="h-[18px] w-[18px]" />, texto: en ? "Show on my profile" : "Mostrar en mi perfil", onSelect: () => void hacerPublico(d.id) }] : []),
                   ...(lleno ? [] : [{ id: "duplicar", icono: <CopyPlus className="h-[18px] w-[18px]" />, texto: en ? "Duplicate" : "Duplicar", onSelect: () => duplicar(d.id) }]),
-                  { id: "eliminar", icono: <Trash2 className="h-[18px] w-[18px]" />, texto: en ? "Delete" : "Eliminar", onSelect: () => setBorrar(d.id), peligro: true },
+                  ...(tipo === "cv" ? [{ id: "nombre", icono: <Pencil className="h-[18px] w-[18px]" />, texto: en ? "Rename" : "Cambiar nombre", onSelect: () => { setBorrar(null); setRenombrar({ id: d.id, nombre: tituloDe(d, en) }); } }] : []),
+                  { id: "eliminar", icono: <Trash2 className="h-[18px] w-[18px]" />, texto: en ? "Delete" : "Eliminar", onSelect: () => { setRenombrar(null); setBorrar(d.id); }, peligro: true },
                 ]} />}
+              {renombrar?.id === d.id && (
+                <form className="flex basis-full flex-wrap items-center gap-2" data-testid="cv-renombrar" onSubmit={(e) => {
+                  e.preventDefault();
+                  const nombre = renombrar.nombre.trim();
+                  if (nombre) setEstado((s) => ({ ...s, docs: s.docs.map((x) => (x.id === d.id ? { ...x, actualizado: Date.now(), borrador: { ...x.borrador, etiqueta: nombre } } : x)) }));
+                  setRenombrar(null);
+                }}>
+                  <input autoFocus value={renombrar.nombre} maxLength={120} onChange={(e) => setRenombrar({ id: d.id, nombre: e.target.value })} aria-label={en ? "Name of the resume" : "Nombre del currículum"} className={cn(campo, "min-w-0 flex-1 basis-52")} />
+                  <span className="ml-auto flex gap-2">
+                  <button type="button" onClick={() => setRenombrar(null)} className="h-11 rounded-full px-3 text-[13px] font-semibold text-[#52627a] hover:bg-[#f2f4f7]">{en ? "Cancel" : "Cancelar"}</button>
+                  <button type="submit" disabled={!renombrar.nombre.trim()} className="h-11 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white disabled:opacity-50">{en ? "Save" : "Guardar"}</button>
+                  </span>
+                </form>
+              )}
               {borrar === d.id && (
                 <div role="alert" className="flex basis-full flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] text-[#912018]">
                   <span>{en ? `Delete "${tituloDe(d, en)}"? This can't be undone.` : `¿Eliminar "${tituloDe(d, en)}"? No se puede deshacer.`}</span>

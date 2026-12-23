@@ -24,6 +24,6 @@ export function ServiceAssistantCard({firstName,category,auto}:{firstName?:strin
    <input value={text} onChange={e=>setText(e.target.value)} maxLength={300} aria-label={t('Cuéntenos qué necesita','Tell us what you need')} placeholder={t('Cuéntenos qué necesita','Tell us what you need')} className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#7a889c]"/>
    <button type="submit" aria-label={t('Enviar','Send')} disabled={!text.trim()} className="ccr-boton-tactil inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#009FD9] text-white disabled:bg-[#b6c2d1]"><ArrowUp className="h-4 w-4" aria-hidden="true"/></button>
   </form>
-  <p className="mt-2 text-[12.5px] font-medium text-[#5b6b82]">{t('El asistente le conectará con profesionales locales','The assistant will connect you with local professionals')}</p>
+  <p className="mt-2 text-[12.5px] font-medium text-[#5b6b82]">{t('El asistente busca en todas las categorías','The assistant searches every category')}</p>
  </section>;
 }

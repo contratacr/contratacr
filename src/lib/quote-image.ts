@@ -16,13 +16,13 @@ const M = 72;
 
 type Textos = {
   titulo: string; cliente: string; vigente: string; subtotal: string; iva: string; total: string;
-  totalNota: string; pie: string; deQuien: string; nota: string;
+  totalNota: string; pie: string; deQuien: string; nota: string; cedula: string;
 };
 
 /** Datos del cliente que van bajo su nombre, si el profesional los puso. */
-function datosCliente(quote: Quote): string[] {
+function datosCliente(quote: Quote, cedula: string): string[] {
   const filas: string[] = [];
-  if (quote.client_cedula) filas.push(`Cédula ${quote.client_cedula}`);
+  if (quote.client_cedula) filas.push(`${cedula} ${quote.client_cedula}`);
   if (quote.client_phone) filas.push(quote.client_phone.replace(/^506/, "").replace(/(\d{4})(\d{4})/, "$1-$2"));
   if (quote.client_email) filas.push(quote.client_email);
   return filas;
@@ -38,7 +38,9 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 function partirLineas(ctx: CanvasRenderingContext2D, texto: string, maxW: number): string[] {
-  const palabras = texto.split(/\s+/); const lineas: string[] = []; let actual = "";
+  // Una palabra más ancha que el renglón (un enlace, un código) se parte: si no, se salía de la hoja.
+  const palabras = texto.split(/\s+/).flatMap((p) => (ctx.measureText(p).width > maxW ? partirSeguido(ctx, p, maxW) : [p]));
+  const lineas: string[] = []; let actual = "";
   for (const p of palabras) {
     const prueba = actual ? `${actual} ${p}` : p;
     if (ctx.measureText(prueba).width <= maxW || !actual) actual = prueba;
@@ -90,7 +92,7 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   const medidor = document.createElement("canvas").getContext("2d");
   if (!medidor) return null;
   medidor.font = `800 36px ${FUENTE}`;
-  const lineasTitulo = quote.title ? partirLineas(medidor, quote.title, ancho).slice(0, 2) : [];
+  const lineasTitulo = quote.title ? partirLineas(medidor, quote.title, ancho) : [];
   medidor.font = `500 30px ${FUENTE}`;
   const filas = quote.items.map((it) => {
     const cola = `  × ${it.quantity}`;
@@ -98,7 +100,7 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
     return { lineas, cola, it, alto: lineas.length * 38 + 28 };
   });
   medidor.font = `400 28px ${FUENTE}`;
-  const lineasNotas = quote.notes ? partirLineas(medidor, quote.notes, ancho) : [];
+  const lineasNotas = quote.notes ? quote.notes.split(/\n/).flatMap((l) => (l.trim() ? partirLineas(medidor, l.trim(), ancho) : [""])) : [];
 
   // Alturas de cada bloque, de arriba abajo.
   const altoBanda = 144;
@@ -109,7 +111,12 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   medidor.font = `400 22px ${FUENTE}`;
   const lineasIdentidad: string[] = [];
   const altoEmisor = Math.max(Math.max(1, lineasEmisor.length) * 44 + lineasIdentidad.length * 28, logo ? LOGO + 14 : 0);
-  const altoQuien = 60 + Math.max(altoEmisor, 44 + Math.max(0, datosCliente(quote).length * 32 - 10)) + 30;
+  // Los dos nombres comparten renglón, cada uno en su mitad: el del cliente que
+  // no cabe baja a otro renglón, completo (antes se cortaba con puntos).
+  medidor.font = `700 30px ${FUENTE}`;
+  const lineasCliente = quote.client_name ? partirLineas(medidor, nombreQueCabe(quote.client_name, () => true), ancho / 2 - 24) : [];
+  const masCliente = Math.max(0, lineasCliente.length - 1) * 36;
+  const altoQuien = 60 + Math.max(altoEmisor, 44 + masCliente + Math.max(0, datosCliente(quote, textos.cedula).length * 32 - 10)) + 30;
   const altoTitulo = (lineasTitulo.length ? lineasTitulo.length * 44 + 12 : 0) + (fechaVigencia ? 40 : 0) + (lineasTitulo.length || fechaVigencia ? 30 : 0);
   const altoRenglones = filas.reduce((acc, f) => acc + f.alto, 0) + 20;
   const altoNotaTotal = textos.totalNota ? 34 : 0;
@@ -134,21 +141,9 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
 
   // Quién cotiza a la izquierda y el cliente a la derecha, como en cualquier
   // factura: bajo el nombre del cliente van sus datos, si los hay.
-  const datos = datosCliente(quote);
+  const datos = datosCliente(quote, textos.cedula);
   let y = altoBanda + 60;
   ctx.font = `700 22px ${FUENTE}`; ctx.fillStyle = "#68778d"; ctx.fillText(textos.deQuien.toUpperCase(), M, y);
-  // Los dos nombres comparten renglón: cada uno tiene su mitad, menos un
-  // respiro en el centro. El que no cabe pierde primero el segundo nombre,
-  // luego el segundo apellido y, si ni así, se corta con puntos. Antes se
-  // dibujaban sin límite y dos nombres largos se montaban uno sobre el otro.
-  const anchoNombre = quote.client_name ? (W - 2 * M) / 2 - 24 : W - 2 * M;
-  const ajustar = (nombre: string) => {
-    const corto = nombreQueCabe(nombre, (t) => ctx.measureText(t).width <= anchoNombre);
-    if (ctx.measureText(corto).width <= anchoNombre) return corto;
-    let recorte = corto;
-    while (recorte.length > 1 && ctx.measureText(`${recorte}…`).width > anchoNombre) recorte = recorte.slice(0, -1);
-    return `${recorte.trimEnd()}…`;
-  };
   if (logo) {
     // Recorte cuadrado al centro, con las esquinas redondeadas, como el logo del perfil.
     const lado = Math.min(logo.naturalWidth, logo.naturalHeight);
@@ -163,12 +158,12 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   if (quote.client_name) {
     ctx.textAlign = "right";
     ctx.font = `700 22px ${FUENTE}`; ctx.fillStyle = "#68778d"; ctx.fillText(textos.cliente.toUpperCase(), W - M, y);
-    ctx.font = `700 30px ${FUENTE}`; ctx.fillStyle = "#162543"; ctx.fillText(ajustar(quote.client_name), W - M, y + 42);
+    ctx.font = `700 30px ${FUENTE}`; ctx.fillStyle = "#162543"; lineasCliente.forEach((linea, i) => ctx.fillText(linea, W - M, y + 42 + i * 36));
     ctx.font = `500 24px ${FUENTE}`; ctx.fillStyle = "#68778d";
-    datos.forEach((linea, i) => ctx.fillText(linea, W - M, y + 78 + i * 32));
+    datos.forEach((linea, i) => ctx.fillText(linea, W - M, y + 78 + masCliente + i * 32));
     ctx.textAlign = "left";
   }
-  y += Math.max(altoEmisor, 44 + Math.max(0, datos.length * 32 - 10)) + 30;
+  y += Math.max(altoEmisor, 44 + masCliente + Math.max(0, datos.length * 32 - 10)) + 30;
 
   // Título y vigencia, en su propio bloque.
   if (lineasTitulo.length) {
@@ -212,7 +207,8 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
     ctx.textAlign = "left"; ctx.fillText(etq, M, yy);
     ctx.textAlign = "right"; ctx.fillText(val, W - M, yy); ctx.textAlign = "left";
   };
-  fila(textos.subtotal, formatColones(montos.base), y + 48);
+  // Sin IVA el subtotal es el mismo total, y las dos filas quedaban una encima de la otra.
+  if (conIva) fila(textos.subtotal, formatColones(montos.base), y + 48);
   if (conIva) fila(textos.iva, formatColones(montos.iva), y + 88);
   fila(textos.total, formatColones(montos.total), y + altoCuadro - 24 - altoNotaTotal, true);
   if (textos.totalNota) {
@@ -263,7 +259,8 @@ export async function renderQuotePdf(quote: Quote, proName: string, textos: Text
   const escala = anchoMm / canvas.width;
   const altoMm = Math.max(279.4, canvas.height * escala);
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [anchoMm, altoMm] });
-  doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, anchoMm, altoMm);
+  // Con compresión: sin ella el archivo pesaba de 4 a 8 MB y tardaba en mandarse por WhatsApp.
+  doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, anchoMm, altoMm, undefined, "FAST");
   // El enlace y el QR, clicables: en el PDF el texto es parte de la imagen, así
   // que se pone encima una zona que abre la dirección.
   if (enlace.url && enlace.w > 0) doc.link(enlace.x * escala, enlace.y * escala, enlace.w * escala, enlace.h * escala, { url: enlace.url });
