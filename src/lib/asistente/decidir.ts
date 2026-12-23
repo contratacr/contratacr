@@ -36,7 +36,8 @@ const PRODUCTO=[
  /\b(como|how) (se |le |do i |can i |to |puedo )?(message |dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
  /^(y |and |pero |but )?((esto|eso|usar esto|using this) )?(es gratis|es gratuito|is (it|this)( really)? free|cuesta algo|cobran algo|tiene( algun)? costo|hay que pagar|does (it|this) cost)\b/,
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
- /\b(me estafaron|estafa|scam|reportar|report a)\b/,
+ /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,
+ /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
  // What happens with what the person writes, and what it costs to be here.
@@ -71,6 +72,9 @@ const CONTINUA=/^(?:(?:no|perdon|mejor|mas bien|y|tambien|ahora|and|also|actuall
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
 /** Things the guide of their section does not price: a tattoo is not a haircut, and dog food is not a visit to the vet. */
+/** «¿Cuánto cuesta un iPhone 15?»: the thing itself, not its repair. */
+const COSA=/\b(?:un|una|an?|the|el|la) (?:iphone|ipad|samsung|celular|telefono|laptop|computadora|compu|televisor|tele|tv|playstation|refrigeradora|refri|lavadora|secadora|microondas|phone|computer|fridge|washing machine)\b/;
+const ARREGLO=/\b(?:arregl\w*|repar\w*|cambi\w*|pantalla|instal\w*|revis\w*|mantenimiento|limpi\w*|fix\w*|repair\w*|replac\w*|screen|service|colgar|montar|mount)\b/;
 const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebrows?|brows?|microblading|pestanas|eyelash\w*|lash(?:es)?|alimento|comida|food|adiestra\w*|training|mural(?:es|s)?)\b/;
 const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
@@ -143,6 +147,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
+  if(PRECIO_DE.test(t)&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
   if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??''},confianza:'alta',plan:null};
