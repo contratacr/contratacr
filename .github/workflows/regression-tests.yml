@@ -118,6 +118,9 @@ jobs:
             printf '%s=%s\n' "SUPABASE_SERVICE_ROLE_KEY" "$SERVICE_ROLE_KEY"
             echo "SUPABASE_DB_URL=$DB_URL"
             echo "LOCAL_REGRESSION_SEED=1"
+            # The directory is ON in production and on test («vars» in wrangler.jsonc): without it this build had no
+            # «Categorías» menu and no assistant button on the web, and the checks of both looked at another site.
+            echo "DIR_ENABLED=true"
             echo "E2E_FIXTURES_READY=1"
             echo "E2E_LEGACY_SEED=0"
             echo "E2E_ALLOW_NON_TEST_SUPABASE=1"

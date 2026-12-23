@@ -159,7 +159,9 @@ for (const ambiente of ["web", "app"] as const) {
     await page.waitForURL(/\/profesionales(?:\?|$)/, { timeout: 30_000 });
     await page.waitForTimeout(2_000);
     expect(new URL(page.url()).pathname).not.toMatch(/\/login/);
-    // Con sesión, el menú muestra la cuenta y no «Ingresar».
+    // Con sesión, el menú muestra la cuenta y no «Ingresar». Los resultados tienen su propia cabecera, sin menú: se mira en Empleos.
+    await gotoOK(page, "/empleos");
+    await waitForInteractivePage(page);
     await page.getByRole("button", { name: /Abrir men[uú]/i }).filter({ visible: true }).first().click();
     await expect(page.locator(".ccr-menu-completo.ccr-menu-abierto").getByRole("link", { name: /^Ingresar$/ })).toHaveCount(0);
   });

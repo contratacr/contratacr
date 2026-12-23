@@ -1223,7 +1223,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 182,
+          "line": 179,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit}",
@@ -1231,7 +1231,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 185,
+          "line": 182,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => photoInputRef.current?.click()}",
@@ -1239,7 +1239,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 214,
+          "line": 211,
           "tag": "input",
           "label": "{t(\"namePlaceholder\")}",
           "handler": "{(e) => setFullName(limitText(e.target.value, NAME_MAX_LENGTH))}",
@@ -1247,7 +1247,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 228,
+          "line": 225,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setPhone}",
@@ -1255,7 +1255,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 230,
+          "line": 227,
           "tag": "CedulaInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setCedula}",
@@ -1263,7 +1263,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 236,
+          "line": 233,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -96580,7 +96580,7 @@
           "title": "`completion titles wrap and the price step opens at the price field (${locale})`"
         },
         {
-          "line": 67,
+          "line": 69,
           "title": "'price notifications explain the benefit consistently in both languages'"
         }
       ]
@@ -97067,71 +97067,71 @@
           "title": "\"panel tabs navigate without reloading the document\""
         },
         {
-          "line": 296,
+          "line": 292,
           "title": "\"dashboard landing keeps core sections in the panel and shared tools in the navbar\""
         },
         {
-          "line": 321,
+          "line": 317,
           "title": "\"review email link opens the professional's ready-to-share review message\""
         },
         {
-          "line": 331,
+          "line": 327,
           "title": "\"review email link survives sign-in\""
         },
         {
-          "line": 338,
+          "line": 334,
           "title": "\"navbar hides professional registration for providers\""
         },
         {
-          "line": 354,
+          "line": 350,
           "title": "\"guides open in a window over the panel, without losing the section behind\""
         },
         {
-          "line": 373,
+          "line": 369,
           "title": "\"the old guides address still opens them\""
         },
         {
-          "line": 382,
+          "line": 378,
           "title": "\"favorites keep every saveable filter and connections show verification\""
         },
         {
-          "line": 393,
+          "line": 389,
           "title": "\"every populated dashboard filter works without clipping at 320, 390 and desktop widths\""
         },
         {
-          "line": 426,
+          "line": 422,
           "title": "\"guides cover the current client, marketplace, and professional flows in both languages\""
         },
         {
-          "line": 486,
+          "line": 482,
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 520,
+          "line": 516,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 532,
+          "line": 528,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 551,
+          "line": 547,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 593,
+          "line": 589,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 616,
+          "line": 612,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 646,
+          "line": 642,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 647,
+          "line": 643,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -97189,7 +97189,7 @@
           "title": "`${ambiente}: cliente recién creado: «Buscar servicios» abre la búsqueda con la sesión puesta`"
         },
         {
-          "line": 167,
+          "line": 169,
           "title": "`${ambiente}: profesional recién creado: al publicar el perfil llega a su panel con la sesión puesta`"
         }
       ]
@@ -99404,6 +99404,14 @@
         {
           "line": 103,
           "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\" || process.env.NEXT_PUBLIC_PRO_ENABLED === \"false\""
+        },
+        {
+          "line": 142,
+          "title": "\"después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil\""
+        },
+        {
+          "line": 143,
+          "title": "process.env.NEXT_PUBLIC_SUPABASE_URL !== \"http://127.0.0.1:54321\""
         }
       ]
     },
@@ -108192,7 +108200,7 @@
           "title": "\"web and native resume the same conversation for the same account\""
         },
         {
-          "line": 112,
+          "line": 114,
           "title": "`service drafts stay editable and leave a small keyboard gap in ${locale}`"
         }
       ]

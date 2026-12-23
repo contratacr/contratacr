@@ -91,7 +91,9 @@ test("web and native resume the same conversation for the same account", async (
       await expect(trigger).toBeFocused();
       await page.screenshot({ path: test.info().outputPath("mensajes-pc-limpio.png") });
       await trigger.click();
-      await header.click();
+      // Its empty right edge: in the middle a long name is a button that opens the person's profile.
+      const edge = (await header.boundingBox())!;
+      await header.click({ position: { x: edge.width - 6, y: edge.height / 2 } });
       await expect(menu).toHaveCount(0);
       await trigger.click();
       await menu.getByRole("menuitem", { name: "Eliminar", exact: true }).click();

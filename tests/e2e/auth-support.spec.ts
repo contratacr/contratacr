@@ -22,7 +22,7 @@ test.describe("@smoke auth and support", () => {
     await gotoOK(page, "/soporte");
 
     await expect(page.getByRole("textbox", { name: /Su nombre/i })).toBeVisible();
-    await expect(page.getByRole("textbox", { name: /tucorreo/i })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /nombre@correo/i })).toBeVisible();
     await expect(page.getByRole("textbox", { name: /^Mensaje/i })).toBeVisible();
 
     // El selector se rotula con su marcador, «Motivo de su consulta». Decía

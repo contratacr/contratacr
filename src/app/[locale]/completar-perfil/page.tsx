@@ -15,6 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import { isSigningOut } from "@/lib/auth/sign-out";
 import { CabeceraDeTramite } from "@/components/layout/focused-header";
+import { RegistroSkeleton } from "@/components/ui/section-skeletons";
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { PROFILE_IMAGE_OPTIONS, getImageUploadPreparationErrorCode, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { deleteOwnedMediaUrl } from "@/lib/client-media-cleanup";
@@ -151,11 +152,7 @@ export default function CompleteProfilePage() {
   }
 
   if (authLoading || !user || checking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />
-      </div>
-    );
+    return <RegistroSkeleton />;
   }
 
   const inputClass =

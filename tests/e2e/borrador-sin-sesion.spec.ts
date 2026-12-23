@@ -454,9 +454,11 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   await expect(main.getByText("¿Desde cuánto cobra?")).toHaveCount(0);
   await publicarPerfil.click();
 
-  // 8. Cae en «Completa tu perfil», con los opcionales en su propio grupo.
-  await page.waitForURL((url) => url.pathname.endsWith("/dashboard/profesional") && url.searchParams.get("tab") === "completion", { timeout: 60_000 });
+  // 8. Cae en el PANEL, no en la lista de pasos (2026-12-22). «Complete su perfil» se abre aparte y tiene los
+  //    opcionales en su propio grupo.
+  await page.waitForURL((url) => url.pathname.endsWith("/dashboard/profesional") && !url.searchParams.has("tab"), { timeout: 60_000 });
   await ocultarDelBuscador();
+  await gotoOK(page, "/dashboard/profesional?mode=offer&tab=completion");
   await expect(page.getByText("Opcionales", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("opcional", { exact: true })).toHaveCount(0);
 

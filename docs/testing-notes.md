@@ -3803,6 +3803,7 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Mi panel > Currículum (y Carta) sin documentos: del esqueleto se pasa directo a "¿Cómo quiere empezar?"; ya no aparece un instante la lista "Mis currículums" que cambiaba sola. Con documentos sale la lista de una vez. Prueba: `panel-una-sola-carga.spec.ts`.
 - [ ] Mi negocio › Mensajes: mientras llega la lista se ven filas grises con la forma de la lista, no «Cargando...»; al abrir una conversación, lo mismo con sus mensajes. Specs `pro-dir-messages` (la lista).
 - [ ] «Guardar en» de un negocio: la hoja abre con sus filas dibujadas mientras llegan las listas, no «Cargando…». Spec `pro-dir-lists`.
+- [ ] Al entrar con una cuenta que ya existe: `/onboarding` muestra el esqueleto del panel (antes, la página en blanco) y `/completar-perfil` el del formulario (antes, una rueda). Spec `panel-una-sola-carga`.
 - [ ] Publicar solicitud en el teléfono: la flecha de arriba retrocede un paso y el lector de pantalla la anuncia como «Atrás»; en el primer paso cierra y se anuncia «Cerrar». En computadora siempre es «Cerrar». Spec `create-sheet-navigation`.
 
 ## Base de datos más liviana (2026-12-23)

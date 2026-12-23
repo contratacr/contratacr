@@ -8,7 +8,7 @@ for (const context of ["service","job","product","service_offer"] as const) {
       "next-intl":`export const useLocale=()=> 'es';export const useTranslations=()=>key=>key;`,
       "@/hooks/use-app-dialog":`export const useAppDialog=()=>({dialogNode:null,showMessage:async()=>{}});`,
       "@/hooks/use-native-app":`export const useNativeApp=()=>false;`,
-      "@/hooks/use-profesional-con-app":`export const useProfesionalConApp=()=>false;`,
+      "@/hooks/use-profesional-con-app":`export const useProfesionalConApp=()=>false;export const useContactSkeleton=()=>false;`,
       "@/components/professionals/message-launcher":`export const MessageLauncher=()=>null;`,
       "@/components/professionals/contact-gate":`export const useContactGate=()=>({requireAccount:()=>{},modals:null});`,
       "@/lib/analytics/interaction-events":`export const trackInteraction=event=>{window.events.push(event);};`,

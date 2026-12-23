@@ -136,3 +136,28 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
     expect(await page.evaluate(() => (window as unknown as { __ruedas: number }).__ruedas)).toBe(0);
   } finally { await cleanupDisposableAccount(cuenta); }
 });
+
+// The two pages between signing in and the panel: an existing account saw a blank page at /onboarding, and
+// /completar-perfil turned a wheel on an empty screen.
+test("después de entrar no hay pantalla en blanco ni rueda: /onboarding y /completar-perfil", async ({ page, context, baseURL }) => {
+  test.skip(process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321", "local stack only");
+  test.setTimeout(150_000);
+  let cuenta: DisposableAccount | undefined;
+  try {
+    cuenta = await createDisposableAccount({ prefix: "una-carga-entrar" });
+    await entrar(context, baseURL!, cuenta);
+    await page.goto("/completar-perfil"); await expect(page.locator('input[type="tel"]')).toBeVisible({ timeout: 60_000 }); // compiled first
+    await page.goto("/onboarding"); await page.waitForURL(/\/dashboard\//, { timeout: 60_000 });
+    let soltar = () => {};
+    const retenido = new Promise<void>((ok) => { soltar = ok; });
+    await page.route("**/rest/v1/rpc/get_my_profile*", async (r) => { await retenido; await r.continue().catch(() => {}); });
+    try {
+      for (const ruta of ["/onboarding", "/completar-perfil"]) {
+        await page.goto(ruta);
+        await expect(page.locator(".ccr-skeleton-shimmer").filter({ visible: true }).first(), ruta).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator(".animate-spin").filter({ visible: true }), ruta).toHaveCount(0);
+      }
+    } finally { soltar(); }
+    await expect(page.locator('input[type="tel"]')).toBeVisible({ timeout: 30_000 });
+  } finally { await cleanupDisposableAccount(cuenta); }
+});
