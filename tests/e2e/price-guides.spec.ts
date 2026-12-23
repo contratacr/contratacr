@@ -62,8 +62,11 @@ test("price guides: the request form shows a typical price only for a job with 5
   const without = guides.find((g) => !g.jobs.some((j) => j.level === "range") && g.service === "pintura");
   for (const [service, count] of [[withRange.service, 1], ...(without ? [[without.service, 0] as const] : [])] as const) {
     await gotoOK(page, `/publicar-solicitud?categoria=${service}`);
-    await page.getByRole("button", { name: "Siguiente", exact: true }).click();
-    await expect(page.locator("[data-guided-question]")).toBeVisible();
+    // Before hydration the button does nothing yet; without an answer the next step cannot be skipped by a second click.
+    await expect(async () => {
+      if (!(await page.locator("[data-guided-question]").count())) await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+      await expect(page.locator("[data-guided-question]")).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 25000 });
     await expect(page.locator("[data-typical-price]")).toHaveCount(count);
   }
 });

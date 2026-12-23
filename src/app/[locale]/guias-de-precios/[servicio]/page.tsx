@@ -68,10 +68,8 @@ export default async function PriceGuidePage({ params }: Params) {
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
   const ranges = guide.jobs.filter((j) => j.level === "range"), references = guide.jobs.filter((j) => j.level === "reference");
   const factors = guideFactors(guide.service, locale);
-  // Same category first; the rest fill up to six.
   const group = getCategoryGroupId(guide.service);
-  const near = (g: { service: string }) => Number(getCategoryGroupId(g.service) !== group);
-  const others = PRICE_GUIDES.filter((g) => g.service !== guide.service).sort((a, b) => near(a) - near(b)).slice(0, 6);
+  const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
   const questions = guideQuestions(guide, en);
   const pros = await guideProfessionals(guide.service);
   const actions = (
@@ -143,13 +141,11 @@ export default async function PriceGuidePage({ params }: Params) {
           <div className="space-y-3 text-[16px] leading-7 text-[#334155]">{c.howBody.map((p) => <p key={p}>{p}</p>)}</div>
         </section>
         {actions}
-        {others.length > 0 && (
-          <section aria-labelledby="guia-otras">
-            <h2 id="guia-otras" className="mb-2 text-xl font-extrabold">{c.more}</h2>
+          <section aria-label={c.more} data-price-guides-related>
+            {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}
             <ul className="grid gap-x-6 sm:grid-cols-2">{others.map((g) => <li key={g.service}><Link href={priceGuidePath(g.service)} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{getCategoryLabel(g.service, locale)}</Link></li>)}</ul>
             <Link href="/guias-de-precios" prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{c.all}</Link>
           </section>
-        )}
       </main>
     </DirectoryShell>
   );
