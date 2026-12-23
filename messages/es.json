@@ -324,6 +324,7 @@
       "province": "Provincia",
       "canton": "Cantón",
       "sortBy": "Ordenar por",
+      "sortShort": "Ordenar",
       "attention": "Modalidad",
       "attentionAny": "Cualquier modalidad",
       "attentionInPerson": "Presencial",
@@ -348,6 +349,7 @@
       "geoFailed": "No pudimos obtener su ubicación. Permita el acceso a la ubicación e intente de nuevo, o busque por provincia y cantón."
     },
     "sort": {
+      "relevance": "Más relevantes",
       "rating": "Mejor calificados",
       "cercania": "Más cercanos",
       "successCases": "Más casos de éxito",

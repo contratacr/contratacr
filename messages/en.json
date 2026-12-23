@@ -324,6 +324,7 @@
       "province": "Province",
       "canton": "Canton",
       "sortBy": "Sort by",
+      "sortShort": "Sort",
       "attention": "Mode",
       "attentionAny": "Any mode",
       "attentionInPerson": "In person",
@@ -348,6 +349,7 @@
       "geoFailed": "We couldn't get your location. Allow location access and try again, or search by province and cantón."
     },
     "sort": {
+      "relevance": "Most relevant",
       "rating": "Best rated",
       "cercania": "Nearest",
       "reviews": "Most reviews",

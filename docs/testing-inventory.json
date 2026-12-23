@@ -90379,7 +90379,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 73,
+          "line": 72,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",

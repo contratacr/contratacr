@@ -47,30 +47,29 @@ export function TituloDelMarco({ destino }: { destino?: string }) {
   return frase ? <p className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{frase}</p> : <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />;
 }
 
-/** The order group of the results, when the address alone tells it: every search opens with it, so it is never a grey line. */
-export function ordenDelDestino(destino: string, en: boolean): { titulo: string; opciones: string[] } | null {
+/** The order group of the results (keys of messages: search.*), when the address alone tells it: every search opens with
+ *  it, so it is never a grey line. */
+export function ordenDelDestino(destino: string): { titulo: "filters.sortBy" | "filters.sortShort"; opciones: ("sort.rating" | "sort.relevance" | "sort.cercania")[] } | null {
   const url = new URL(destino, "https://contratacr.com");
   // Another order chosen, or a position (the mark moves): left to the results.
   if (["sort", "sortBy", "orden", "lat"].some((k) => url.searchParams.has(k))) return null;
   const ruta = url.pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
-  if (!esRutaDeSeccion(ruta)) return { titulo: en ? "Sort by" : "Ordenar por", opciones: en ? ["Best rated", "Nearest"] : ["Mejor calificados", "Más cercanos"] };
-  const primero = sectionRatingSort(ruta.split("/")[1]) ? (en ? "Best rated" : "Mejor calificados") : en ? "Most relevant" : "Más relevantes";
-  return { titulo: en ? "Sort" : "Ordenar", opciones: [primero, en ? "Nearest" : "Más cercanos"] };
+  if (!esRutaDeSeccion(ruta)) return { titulo: "filters.sortBy", opciones: ["sort.rating", "sort.cercania"] };
+  return { titulo: "filters.sortShort", opciones: [sectionRatingSort(ruta.split("/")[1]) ? "sort.rating" : "sort.relevance", "sort.cercania"] };
 }
 
 /** The filters column of the loading frame: the real column, title and order; only the filters that depend on the results wait. */
 export function FiltrosDelMarco({ destino }: { destino?: string }) {
   const t = useTranslations("search");
-  const en = useLocale() === "en";
   const pathname = usePathname();
-  const orden = ordenDelDestino(destino ?? pathname ?? "/", en);
+  const orden = ordenDelDestino(destino ?? pathname ?? "/");
   return (
     <FiltersColumn>
       <FiltersSidebar title={t("filters.title")}>
         {orden && (
-          <SheetGroup id="sort" title={orden.titulo}>
+          <SheetGroup id="sort" title={t(orden.titulo)}>
             {orden.opciones.map((opcion, i) => (
-              <button key={opcion} type="button" tabIndex={-1} aria-hidden className={sheetOption(i === 0)}><OptionContent checked={i === 0}>{opcion}</OptionContent></button>
+              <button key={opcion} type="button" tabIndex={-1} aria-hidden className={sheetOption(i === 0)}><OptionContent checked={i === 0}>{t(opcion)}</OptionContent></button>
             ))}
           </SheetGroup>
         )}
