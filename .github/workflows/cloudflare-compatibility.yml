@@ -75,6 +75,12 @@ jobs:
       EFFECTIVE_SPLIT: ${{ (((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') || ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr' && github.ref == 'refs/heads/main')) && 'true' || 'false' }}
       EFFECTIVE_PRO_WORKER_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && 'contratacr-pro' || 'contratacr-pro-preview' }}
       EFFECTIVE_AUX_WORKER_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && 'contratacr-aux' || 'contratacr-aux-preview' }}
+      # Copy of the public directory in Cloudflare D1 (docs/infra/directorio-d1.md): variables of each GitHub Environment.
+      # Without them scripts/cloudflare/directory-d1-binding.mjs changes nothing.
+      DIRECTORY_D1_DATABASE_ID: ${{ vars.DIRECTORY_D1_DATABASE_ID }}
+      DIRECTORY_D1_DATABASE_NAME: ${{ vars.DIRECTORY_D1_DATABASE_NAME }}
+      DIRECTORY_D1_SYNC: ${{ vars.DIRECTORY_D1_SYNC }}
+      DIRECTORY_D1_READ: ${{ vars.DIRECTORY_D1_READ }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -420,6 +426,7 @@ jobs:
               fs.writeFileSync("wrangler.pro.jsonc", next);
             '
           fi
+          node scripts/cloudflare/directory-d1-binding.mjs wrangler.pro.jsonc
           npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
 
@@ -439,6 +446,7 @@ jobs:
               fs.writeFileSync("wrangler.aux.jsonc", next);
             '
           fi
+          node scripts/cloudflare/directory-d1-binding.mjs wrangler.aux.jsonc
           npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
@@ -446,7 +454,9 @@ jobs:
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
+        run: |
+          if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/directory-d1-binding.mjs wrangler.jsonc; fi
+          npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
