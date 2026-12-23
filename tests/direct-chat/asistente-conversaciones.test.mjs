@@ -129,3 +129,17 @@ test('a small business said with a diminutive is still the owner',async()=>{
  for(const t of ['tengo un hotelito en monteverde como hago para que aparezca','tenemos una sodita y queremos salir en la app','tengo una carniceria, como la registro'])assert.match((await (await chat()).di(t)).href??'',/registro\/profesional/,t);
  assert.doesNotMatch((await (await chat()).di('tengo una averia en la tuberia y quiero que salga el agua')).href??'',/registro\/profesional/);
 });
+test('the third set: what is said late still counts and nothing is started by a «no»',async()=>{
+ let c=await chat();await c.di('publicar una solicitud');
+ let r=await c.di('instalar 3 abanicos y un toma en la sala');assert.equal(r.datos.servicio,'electricidad');
+ r=await c.di('este fin de semana');assert.equal(r.datos.g_when,'this_week');
+ c=await chat();await c.di('post a request','en');r=await c.di('i need my house painted outside, in atenas','en');assert.equal(r.datos.g_scope,'exterior');
+ r=await c.di('actually make it inside and outside','en');assert.equal(r.datos.g_scope,'both');
+ r=await c.di('change the area to grecia','en');assert.doesNotMatch(r.datos.detalle??'',/grecia/i);
+ c=await chat();await c.di('un abogado en cartago');r=await c.di('no quiero publicar nada');assert.equal(r.datos,undefined);assert.match(r.text,/lo dejamos así/);
+ c=await chat();for(const t of ['hacer mi cv','cocinera','trabaje en Soda Lupita de 2020 a 2024 cocinando y comprando','omitir'])await c.di(t);
+ r=await c.di('no estudie mas que la escuela');assert.equal(r.datos.estudios.length,1);assert.equal(r.datos.trabajos.length,1);
+});
+test('two needs, the first about a parent',async()=>{
+ const r=await (await chat()).di('necesito alguien que cuide a mi papa y que limpie la casa en moravia');assert.match(r.text,/[Cc]uidado de adultos/);assert.match(r.text,/limpieza/);
+});

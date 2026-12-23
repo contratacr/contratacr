@@ -13,7 +13,7 @@ export const DETALLE_MAX=300; // PROJECT_DESCRIPTION_MAX_LENGTH of /api/projects
 const EMPIEZA=/\b(publicar|publique|publica|publico|poner|pongo|hacer|hago|crear|creo|mandar|enviar|post|create|make|send|publish)\b.{0,20}\b(solicitud|request)\b/;
 
 /** How people say the options of the guided questions. */
-const ALIAS:Record<string,string[]>={exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
+const ALIAS:Record<string,string[]>={exterior:['por fuera','afuera','outside'],interior:['por dentro','adentro','inside'],this_week:['este fin de semana','el fin de semana','this weekend'],next_2_weeks:['la proxima semana','la otra semana','la semana que viene','la semana entrante','next week']};
 const conAlias=(o:{id:string;es:string;en:string}):Opcion=>ALIAS[o.id]?{...o,alias:ALIAS[o.id]}:o;
 const cuandoDe=(t:string,o:readonly Opcion[],suelto:boolean)=>leerOpcion(t,o,suelto)??(/(?<!\b(?:la|de|en) )\bmanana\b|\btomorrow\b|\b(?:lo )?(?:antes|mas pronto|mas rapido) posible\b|\bcuanto antes\b|\burgent\w*\b|\basap\b|\bsoon as possible\b/.test(fold(t))?'this_week':/\b(?:otro|proximo) mes\b|\bmes que viene\b|\bmas adelante\b|\bnext month\b/.test(fold(t))&&o.some(x=>x.id==='no_rush')?'no_rush':null);
 const PRESUPUESTO=/\b(?:presupuesto|budget)\b/,SIN_PRESUPUESTO=/\b(?:no|sin|not|without|dont)\b.{0,24}\b(?:presupuesto|budget)\b/;

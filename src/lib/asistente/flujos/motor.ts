@@ -309,7 +309,7 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,previo:Estado
  const llenos=campos.filter(c=>di(ctx,c.etiqueta)&&datos[c.clave]!==undefined&&aplica(c,datos,ctx));
  if(!r)return {kind:'question',text:di(ctx,{es:'¿Qué quiere cambiar?',en:'What do you want to change?'}),
   chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}};
- const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en,...(c.alias??[])].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
+ const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en,...(c.alias??[]),...(c.tipo==='zona'?['zona','area','lugar','ubicacion','canton','location','place']:[])].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;
  if(c.tipo==='grupo'&&(datos[c.clave] as Fila[]|undefined)?.length){
@@ -375,6 +375,9 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   if(directa===null||c&&await problemaDe(c,directa,datos,ctx)){
    // «Agréguele IVA» is still about it.
    const nuevos=ES_ORDEN.test(t)&&!PREGUNTA.test(t)?await f.corregir?.(texto,datos,ctx):null;
+   // «Este fin de semana» answers another question of the same form.
+   const otros={...datos};if(!nuevos&&!PREGUNTA.test(t)&&t.split(' ').length<=6&&!objetivoDe(texto,ctx.locale))await tomarHechos(campos.filter(x=>x!==c&&!['texto','grupo','lista','categoria'].includes(x.tipo)),otros,texto,ctx,c?.clave??null);
+   if(Object.keys(otros).length>Object.keys(datos).length)return avanzar({datos:otros},await anotado(campos,datos,otros,ctx));
    return nuevos?avanzar({datos:nuevos,veces:undefined},await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO)):{via:'libre'};
   }
  }
@@ -408,7 +411,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually|wait|espere|oops)[, ]+)+/i,'');
   // «No, son 3 cuartos» at the next question: the flow knows what of the earlier answers it changes.
   const nuevos=c&&c.tipo!=='grupo'&&!PREGUNTA.test(t)?await f.corregir?.(dice,datos,ctx):null;
-  if(nuevos)return avanzar({datos:nuevos});
+  if(nuevos)return avanzar({datos:nuevos},await anotado(campos,datos,nuevos,ctx));
   const r=await cambiar(f,campos.filter(x=>x!==c),datos,e,dice,ctx);
   if(r)return listo(r);
   // «Mejor en Barva» while something else is asked: a new value for what was already answered.
@@ -422,6 +425,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const suyos=f.siempre?.(texto,datos,ctx,e.fila&&Object.keys(e.fila).length?`${c.clave}.`:c.clave);
   if(suyos)return listo(await seguir(f,{...e,datos:suyos.datos,campo:e.fila||e.otra?c.clave:null},ctx,suyos.aviso?di(ctx,suyos.aviso):await anotado(campos,datos,suyos.datos,ctx)||di(ctx,ANOTADO)));
  }
+ const notar=async():Promise<Turno|null>=>{const nuevos=conNota(f,datos,texto);return nuevos?listo(await seguir(f,{...e,datos:nuevos,campo:null},ctx,di(ctx,ANOTADO))):null;};
  const leida=async():Promise<Turno|null>=>{
   if(!o.interpretar)return null;
   const a=await o.interpretar(texto,await abierto(f,campos,datos,c,e,ctx)).catch(()=>null);if(!a)return null;
@@ -431,9 +435,15 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
    case 'cancelar':return /\b(?:no|ya|dej\w*|cancel\w*|olvid\w*|despues|luego|otro dia|stop|forget|never|later|quit)\b/.test(t)&&!NO.test(t)&&!SI.test(t)?cancelado():null;
    case 'valor':
     if(!a.valor)return c&&c.tipo!=='grupo'?noSabe(c):null;
+    // «Instalar 3 abanicos»: the trade is the reading of the model, and the rest of the message still counts.
+    if(c?.tipo==='categoria'){
+     const v=leerValor(c,a.valor,ctx,[]);if(typeof v!=='string'||await problemaDe(c,v,datos,ctx))return null;
+     const con={...datos,[c.clave]:v};await tomarHechos(await camposDe(f,con,ctx),con,texto,ctx,c.clave);
+     return avanzar({datos:con},await anotado((await camposDe(f,con,ctx)).filter(x=>x.clave!==f.notas),datos,con,ctx));
+    }
     return c&&fold(a.valor)!==t?turno(f,previo,a.valor,ctx,{...o,interpretar:undefined}):null;
-   case 'editar':{const nuevos=(c?.tipo==='grupo'?null:await f.corregir?.(texto,datos,ctx))??await editado(f,campos,datos,a.campo,a.valor,ctx),enFila=!!e.fila&&Object.keys(e.fila).length>0;return nuevos?listo(await seguir(f,{...e,datos:nuevos,campo:enFila?e.campo:null,fila:enFila?e.fila:null,cual:undefined},ctx,await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO))):null;}
-   case 'dato':{const nuevos=conNota(f,datos,texto);return nuevos?listo(await seguir(f,{...e,datos:nuevos,campo:null},ctx,di(ctx,ANOTADO))):null;}
+   case 'editar':{const nuevos=(c?.tipo==='grupo'?null:await f.corregir?.(texto,datos,ctx))??await editado(f,campos,datos,a.campo,a.valor,ctx),enFila=!!e.fila&&Object.keys(e.fila).length>0;return nuevos?listo(await seguir(f,{...e,datos:nuevos,campo:enFila?e.campo:null,fila:enFila?e.fila:null,cual:undefined},ctx,await anotado(campos,datos,nuevos,ctx)||di(ctx,ANOTADO))):notar();}
+   case 'dato':return notar();
    case 'no_claro':return null;
    // In the middle of an open answer, only a clear need for something else leaves the question.
    case 'buscar':if(libre&&(!PIDE_BUSCAR.test(t)||certezaDe(a.servicio||texto,ctx.locale)!=='segura'))return null;break;
@@ -455,7 +465,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const corregidos=PREGUNTA.test(t)?null:await f.corregir?.(texto,datos,ctx);
   if(corregidos)return avanzar({datos:corregidos});
   // On the summary: a new fact changes the answer it names; the rest is a question or something else.
-  const nuevos:Datos={};await tomarHechos(campos.filter(x=>x.tipo!=='categoria'),nuevos,texto,ctx,null);
+  const nuevos:Datos={};await tomarHechos(campos.filter(x=>x.tipo!=='categoria'&&(x.clave!==f.notas||datos[x.clave]===undefined&&!cambio)),nuevos,texto,ctx,null);
   if(Object.keys(nuevos).length&&!PREGUNTA.test(t))return avanzar({datos:{...datos,...nuevos}});
   // The same thing asked for again («quiero hablar con alguien» with the support case ready): its summary.
   if(f.empieza.test(t))return listo(await seguir(f,{...e,datos},ctx));
@@ -508,7 +518,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  }
  const con={...datos};
  // Several answers in one message: «Escazú, para hoy, 50 mil».
- if(v===null||c.conOtros||c.tipo!=='texto'||texto.length>80){if(v===null||c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
+ if(v===null||c.conOtros||c.tipo!=='texto'||texto.length>80){if(v===null||c.conOtros||c.tipo==='zona'&&palabras>=3||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
  if(v===null){
   await tomarDelModelo([c],con,texto,ctx,t.split(' ').length>4?o.extraer:undefined,null);
   if(con[c.clave]!==undefined)return avanzar({datos:con});
@@ -585,7 +595,7 @@ async function abierto(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|null,
   llenos.push({nombre,valor:x.mostrar?x.mostrar(datos[x.clave]!,ctx,datos):mostrarValor(x,datos[x.clave]!,ctx,await opcionesDe(x,datos,ctx))});
  }
  const sub=c?.tipo==='grupo'&&!e.otra?(c.campos??[]).find(y=>aplica(y,e.fila??{},ctx)&&e.fila?.[y.clave]===undefined):null;
- return {titulo:f.description.split('.')[0]!.slice(0,140),campo:c?di(ctx,c.etiqueta):null,pregunta:!c?'':e.otra&&c.otra?di(ctx,c.otra):sub?preguntaDe(sub,e.fila??{},ctx):preguntaDe(c,datos,ctx),opciones:c?.tipo==='opcion'?(await opcionesDe(c,datos,ctx)).map(x=>di(ctx,x)):[],llenos,otros};
+ return {titulo:f.description.split('.')[0]!.slice(0,140),campo:c?di(ctx,c.etiqueta):null,pregunta:!c?'':e.otra&&c.otra?di(ctx,c.otra):sub?preguntaDe(sub,e.fila??{},ctx):preguntaDe(c,datos,ctx),...(c?.tipo==='categoria'?{oficio:true}:{}),opciones:c?.tipo==='opcion'?(await opcionesDe(c,datos,ctx)).map(x=>di(ctx,x)):[],llenos,otros};
 }
 
 async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:string,ctx:ToolContext,campos:readonly Campo[]=[]):Promise<Turno>{

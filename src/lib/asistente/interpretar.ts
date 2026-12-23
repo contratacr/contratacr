@@ -30,7 +30,7 @@ export type Accion=
  |{a:'negocio_propio';tema?:'negocio_requisitos'|'negocio_reclamar'|'negocio_menu'}|{a:'no_claro'}|{a:'otra_cosa'}
  // Only inside a guided flow.
  |{a:'cancelar'}|{a:'valor';valor:string}|{a:'editar';campo:string;valor:string};
-export type FlujoAbierto={titulo:string;/** Name of the field being asked and its question; null = the summary is on screen. */campo:string|null;pregunta:string;/** The closed answers of that question. */opciones:string[];llenos:{nombre:string;valor:string}[];/** The rest of what the form can keep, still empty. */otros:string[]};
+export type FlujoAbierto={titulo:string;/** Name of the field being asked and its question; null = the summary is on screen. */campo:string|null;pregunta:string;/** The closed answers of that question. */opciones:string[];/** The question is the trade: the model may name it. */oficio?:boolean;llenos:{nombre:string;valor:string}[];/** The rest of what the form can keep, still empty. */otros:string[]};
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const NOMBRE_DE_NEGOCIO='(?:negocio|empresa|local|emprendimiento|business|company|shop|store|restaurant|soda|barberia|barbershop|salon|taller|tienda|restaurante|cafeteria|farmacia|veterinaria|gimnasio|hotel|hostal|lavacar|academia|escuela|food truck|bakery|cafe|[a-z]{3,}eria|cabinas?|spa|clinica|consultorio|pizzeria|bar|floristeria|libreria)';
@@ -121,6 +121,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const otra=!nombrado&&!!lugarEnFrase(text);
  if(palabras<=9&&!otra&&!orden&&MEJOR.test(t))return {a:'mejor'};
  if(enFicha&&!nombrado||otra||palabras>12)return null;
+ // «Anyone who speaks English?»: about all of them, and the list cannot be filtered by that.
+ if(palabras<=10&&m.items.length>1&&!nombrado&&/^(?:(?:y|and|hay|is there|tiene|alguna de ellas|do you have) )*(?:any(?:one|body)?|some(?:one|body)|algun[oa]?|alguien)\b(?: \w+){0,2} (?:who|that|with|que|con)\b/.test(t)&&!temaDeFicha(text)&&(/^(?:\w+ ){1,4}(?:who|that|que) /.test(t)||!otraNecesidad(text,m)))return {a:'dato'};
  if(palabras<=9&&!enFicha&&NO_CONTESTA.test(t))return {a:'no_contesta'};
  if(palabras<=10&&!nombrado&&!m.foco&&COMO_PIDO.test(t))return {a:'como_pido'};
  if(orden&&!n&&palabras<=7&&(ORDEN.find(([r])=>r.test(t))?.[1]??0)>m.items.length)return {a:'fuera'};
@@ -148,7 +150,7 @@ Acciones:
 - no_claro: no se puede saber qué quiere.`;
 const SISTEMA_FLUJO=`
 Hay un formulario abierto en el chat. Además:
-- responder_pregunta: el mensaje contesta la pregunta pendiente. En "valor" copie solo el dato, con las palabras de la persona; si hay opciones, copie la opción que corresponde (varias, separadas por coma). Si dice que no sabe, "valor" va vacío.
+- responder_pregunta: el mensaje contesta la pregunta pendiente. En "valor" copie solo el dato, con las palabras de la persona; si preguntan el servicio, el oficio que resuelve el trabajo; si hay opciones, copie la opción que corresponde (varias, separadas por coma). Si dice que no sabe, "valor" va vacío.
 - cambiar_dato: corrige un dato anotado, o dice un dato que va en otro campo y no contesta la pregunta. En "campo" el nombre exacto del campo y en "valor" el dato, con las palabras de la persona.
 - agrega_detalle: cuenta algo más del mismo trabajo que no contesta la pregunta ni es de otro campo.
 - cancelar: ya no quiere seguir con el formulario.
@@ -200,7 +202,7 @@ export function validar(args:unknown,p:Pedido):Accion|null{
   case 'no_claro':return {a:'no_claro'};
   case 'cancelar':return p.flujo?{a:'cancelar'}:null;
   // The words have to be the person's; empty = they do not know.
-  case 'responder_pregunta':return p.flujo?.campo&&(suyas(s('valor'))||p.flujo.opciones.some(x=>fold(s('valor')).includes(fold(x))))?{a:'valor',valor:s('valor')}:null;
+  case 'responder_pregunta':return p.flujo?.campo&&(suyas(s('valor'))||p.flujo.oficio&&!!objetivoDe(s('valor'),'es')?.servicio||p.flujo.opciones.some(x=>fold(s('valor')).includes(fold(x))))?{a:'valor',valor:s('valor')}:null;
   case 'cambiar_dato':{const dato=p.flujo?[...p.flujo.llenos.map(d=>d.nombre),...p.flujo.otros,...(p.flujo.campo?[p.flujo.campo]:[])].find(d=>fold(d)===fold(s('campo'))):null;return dato&&s('valor')&&suyas(s('valor'))?{a:'editar',campo:dato,valor:s('valor')}:null;}
   default:return null;
  }

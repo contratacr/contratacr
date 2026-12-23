@@ -8,7 +8,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  */
 export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera'|'clave';
 /** Things said to the assistant itself, never in the middle of a flow: how to use it, that it is not helping, what it costs. */
-export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha';
+export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha'|'cierre';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
@@ -79,10 +79,11 @@ const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costari
 const GRACIAS=/^(?:ok |listo |perfecto |bueno |great |perfect )?(?:muchas |mil |muchisimas )?(?:gracias|thanks|thank you|thank u|thx)(?: (?:so much|a lot|very much|mil|por (?:todo|la ayuda|su ayuda)|for (?:everything|the help|your help)|muy amable|que amable|hasta luego|bye|adios|dios (?:le|lo) bendiga))*$/;
 const ROBOT=/\b(?:are you|is this|am i talking to|estoy hablando con|hablo con|(?:es|sos|eres) (?:usted )?)\s?(?:a |an |una? )?(?:real |human |persona )?(?:person|human|robot|bot|machine|ai|persona|humano|maquina|ia)(?: real| de verdad)?$/;
 const CONFORME=/^(?:ok|okay|oki|okey|listo|perfecto|excelente|genial|entendido|de acuerdo|esta bien|muy bien|great|perfect|got it|sounds good|alright)(?: (?:ok|listo|perfecto|entonces|then|great))?$/;
+const CIERRE=/^(?:(?:no|ya|mejor|ok|bueno|and) )*(?:forget (?:it|about it)|never ?mind|olvidelo|dejelo asi|no gracias|no thanks|ya no|no quiero (?:nada|(?:publicar|hacer|pedir)(?: (?:nada|eso|ninguna|una|la|solicitud))*)|i dont want to post(?: (?:anything|it|a request))?)(?: (?:gracias|thanks))?$/;
 /** Thanks said with more words (the short one has its guided answer), and whether it is a person. */
-export function cortesia(text:string):'gracias'|'robot'|'tarjeta'|'idioma'|null{const t=fold(text).replace(/^(y|and) /,'');
+export function cortesia(text:string):'gracias'|'cierre'|'robot'|'tarjeta'|'idioma'|null{const t=fold(text).replace(/^(y|and) /,'');
  if(/\b(?:pagina|app|aplicacion|sitio|todo|site|page|website|idioma|language)\b.{0,16}\b(?:en|a|al|to|in) (?:ingles|espanol|english|spanish)\b|\b(?:cambi\w*|change|switch) (?:el |de |the )?(?:idioma|language)\b/.test(t)&&!/\b(?:pagina web|clases?|tradu\w*|translat\w*|cv|curriculum|resume)\b/.test(t))return 'idioma';
- return /\b(?:numero|datos|foto) de (?:mi |la |una )?tarjeta\b|\b(?:card number|card details)\b/.test(t)?'tarjeta':GRACIAS.test(t)&&t.split(' ').length>1||CONFORME.test(t)?'gracias':ROBOT.test(t)?'robot':null;}
+ return /\b(?:numero|datos|foto) de (?:mi |la |una )?tarjeta\b|\b(?:card number|card details)\b/.test(t)?'tarjeta':CIERRE.test(t)?'cierre':GRACIAS.test(t)&&t.split(' ').length>1||CONFORME.test(t)?'gracias':ROBOT.test(t)?'robot':null;}
 /** «Handyman», «mil usos»: several small jobs. It is not one service, so the assistant asks which one. */
 export const VARIOS=/\b(?:handy ?m[ae]n|handyperson|mil ?usos|toderos?|arreglos varios|odd jobs)\b/;
 const NUMERO=/\b(?:numero|telefono|whatsapp|phone number|number)\b/,CAMBIA=/\b(?:cambi\w*|actualiz\w*|corrij\w*|corregi\w*|modific\w*|pon(?:er|go|ga)|agreg\w*|change|update|edit|replace|fix)\b/;
@@ -106,6 +107,7 @@ export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):Asist
   case 'clave':return {kind:'answer',text:t('Por su seguridad, no escriba aquí contraseñas ni números de identificación. No los necesito y no los guardo. Si quiere cambiar su contraseña, toque "¿Olvidó su contraseña?" al iniciar sesión.','For your safety, do not write passwords or ID numbers here. I do not need them and I do not keep them. To change your password, tap "Forgot your password?" when signing in.')};
   case 'uso':return {kind:'question',text:t('Con gusto le ayudo. Escriba lo que necesita con sus palabras, como si hablara con una persona. Por ejemplo: "se me dañó la lavadora y vivo en Grecia". Le muestro quién puede ayudarle y, si quiere, publicamos una solicitud paso a paso. ¿Qué necesita?','Happy to help. Write what you need in your own words, as if you were talking to a person. For example: "my washing machine broke and I live in Grecia". I show you who can help and, if you want, we post a request step by step. What do you need?')};
   case 'queja':return {kind:'answer',text:t('Lamento no haberle ayudado. Dígame qué necesita y en qué lugar, y lo intento otra vez. Si algo falla en la página, escribimos juntos a soporte.','I am sorry I did not help. Tell me what you need and where, and I will try again. If something on the page is failing, we can write to support together.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support'),clave:'flujo:caso_soporte'}]};
+  case 'cierre':return {kind:'answer',text:t('De acuerdo, lo dejamos así. Si necesita algo más, aquí estoy.','All right, we leave it there. If you need anything else, I am here.')};
   case 'gracias':return {kind:'answer',text:t('Con mucho gusto. Si necesita algo más, aquí estoy.','You are welcome. If you need anything else, I am here.')};
   // The link goes to the OTHER language.
   case 'idioma':return {kind:'answer',text:t('El sitio está en español y en inglés. Ábralo en inglés aquí.','The site is in English and in Spanish. Open it in Spanish here.'),href:t('/en','/'),ctaLabel:t('Abrir en inglés','Open in Spanish')};

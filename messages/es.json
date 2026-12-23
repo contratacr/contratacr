@@ -4475,6 +4475,8 @@
     "datoEmpleo": "No puedo filtrar los empleos por eso; revise el horario y los requisitos en cada oferta. Si quiere, le preparo el currículum para aplicar.",
     "hacerCv": "Hacer mi currículum",
     "yaEsEso": "La lista que le mostré es de {que}. ¿Le muestro más opciones o le cuento de alguna?",
+    "noEscribo": "Yo no puedo escribirle por usted.",
+    "confirmeConEllos": "Eso confírmelo directamente con ellos.",
     "noAgendo": "Yo no puedo hacer la reserva, pero usted la puede pedir directamente.",
     "anotado": "Entendido. No puedo filtrar la lista por eso, pero si publica una solicitud incluyo lo que me contó y le escriben con precio quienes puedan ayudarle. Es gratis.",
     "anotadoTambien": "Entendido, eso también puede ir en la solicitud. ¿La preparamos?",

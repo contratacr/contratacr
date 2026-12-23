@@ -34,7 +34,7 @@ async function leerTrabajos(texto: string, ctx: ToolContext): Promise<Trabajo[]>
 }
 const aFila = (t: Trabajo): Fila => Object.fromEntries(Object.entries(t).filter(([, v]) => v)) as Fila;
 export const trabajosDe = (d: Datos): Trabajo[] => (Array.isArray(d.trabajos) ? (d.trabajos as Fila[]) : [])
-  .map((f) => ({ puesto: valor(f.puesto), lugar: valor(f.lugar), fechas: valor(f.fechas), funciones: valor(f.funciones) })).filter((t) => t.puesto).slice(0, 12);
+  .map((f) => ({ puesto: valor(f.puesto), lugar: valor(f.lugar), fechas: valor(f.fechas), funciones: valor(f.funciones) })).filter((t) => t.puesto || (t.lugar && t.fechas)).slice(0, 12);
 export const estudiosDe = (d: Datos): CvEntry[] => (Array.isArray(d.estudios) ? (d.estudios as Fila[]) : []).flatMap((f) => (f.estudio ?? "").split(/\n+|;\s*/)).filter((x) => /\p{L}{2}/u.test(x)).map(estudioDicho).slice(0, 12);
 
 export const CAMPOS_DE_CUENTA: Record<"nombre" | "correo" | "telefono", Campo> = {
@@ -68,6 +68,9 @@ export function datosPropios(t0: string, d: Datos, clave: string): Datos | null 
   if (n) return clave === "nombre" ? null : { ...d, nombre: n };
   const vive = /^\s*(?:yo\s+)?(?:vivo|soy|resido|i live|i'm from|i am from)\s+(?:en|de|in)?\s*(\p{L}[\p{L}\s,.]{2,60})$/iu.exec(t0)?.[1];
   if (vive && /^\s*(?:yo\s+)?(?:vivo|resido|i live)/i.test(t0)) return { ...d, ubicacion: mayuscula(sinPunto(vive)) };
+  // «No estudié más que la escuela» while the jobs are asked.
+  const hasta = /^\s*(?:yo\s+)?(?:no\s+estudi[eé]\s+m[aá]s\s+que|s[oó]lo\s+(?:estudi[eé]|tengo|llegu[eé]\s+(?:a|hasta))|estudi[eé]\s+hasta|i\s+only\s+(?:finished|have|studied))\s+(.{3,80})$/iu.exec(t0)?.[1];
+  if (hasta && ES_ESTUDIO.test(plano(hasta))) return { ...d, estudios: [...((Array.isArray(d.estudios) ? d.estudios : []) as Fila[]), { estudio: mayuscula(sinPunto(hasta.replace(/^(?:la|el|the)\s+/i, ""))) }].slice(0, 12) };
   if (!clave.startsWith("estudios") && t.split(" ").length <= 9 && ES_ESTUDIO.test(t)) {
     const hay = (Array.isArray(d.estudios) ? d.estudios : []) as Fila[];
     return { ...d, estudios: [...hay, { estudio: mayuscula(sinPunto(t0.replace(/^\s*(?:tengo|saqu[eé]|termin[eé]|i have|i finished)\s+/i, ""))) }].slice(0, 12) };
@@ -157,7 +160,7 @@ const resumen: Campo = {
 
 /** Sin modelo: una o dos oraciones que solo repiten los hechos. */
 export function resumenSimple(d: Datos, en: boolean): string {
-  const reciente = masRecientePrimero(trabajosDe(d).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
+  const reciente = masRecientePrimero(trabajosDe(d).filter((x) => x.puesto).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${y} ${x.at(-1)}` : x[0] ?? "");
   return [
     t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : "",
@@ -169,7 +172,7 @@ const relato = (d: Datos) => [txt(d.puesto), ...trabajosDe(d).map((t) => [t.pues
 export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string; enlace?: string; nombre?: string; correo?: string } = {}): CvDocumento {
   const base = prellenar({
     nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.correo) || cuenta.correo, telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: txt(d.ubicacion) || cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
-    cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto, organization: t.lugar, period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
+    cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto || t.lugar, organization: t.puesto ? t.lugar : "", period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
   }, idioma);
   return { ...base, titular: txt(d.puesto), resumen: txt(d.resumen), habilidades: lista(d.habilidades).slice(0, 10), sugeridas: [], diseno: aplicarPlantilla((txt(d.plantilla) || "clasica") as PlantillaId) };
 }

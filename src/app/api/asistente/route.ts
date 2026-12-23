@@ -241,6 +241,8 @@ export async function POST(req:Request){
    // Read already inside the flow: not twice.
    if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
+   // A guess and nothing before it: one question.
+   if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};
    // Not a new need either: a loose word of an earlier message is not searched.
    if(accion?.a==='otra_cosa'&&memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&certezaDe(text,locale)!=='segura')accion={a:'no_claro'};
    if(accion){
@@ -250,6 +252,11 @@ export async function POST(req:Request){
     const replies=await continuar(accion,memoria,text,e);
     console.log('[asistente] propose',JSON.stringify({path:'hilo',accion:accion.a,ok:!!replies,surface:apertura.surface}));
     if(replies)return Response.json({replies:replies.map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r),group:'buscar'},{headers});
+   }
+   // «Medio tiempo» after «trabajo de cocinera en San José»: the same job search, with one thing more.
+   if(memoria?.tool==='buscar_empleos'&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'){
+    const {excluir:_,...antes}=memoria.input as Record<string,string>,ahora=Object.fromEntries(Object.entries(decision.input as Record<string,string>).filter(([k,v])=>v&&!(k==='puesto'&&/^(?:empleos?|trabajos?|jobs?)$/i.test(v))));void _;
+    decision={...decision,input:{...antes,...ahora}};
    }
    // The zone already said goes on, unless the message names another.
    if(memoria?.input.lugar&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:memoria.input.lugar}};

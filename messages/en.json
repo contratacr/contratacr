@@ -4475,6 +4475,8 @@
     "datoEmpleo": "I cannot filter jobs by that; check the hours and requirements in each posting. If you want, I can prepare your resume so you can apply.",
     "hacerCv": "Make my resume",
     "yaEsEso": "The list I showed you is for {que}. Shall I show you more options or tell you about one?",
+    "noEscribo": "I cannot write to them for you.",
+    "confirmeConEllos": "Please confirm that directly with them.",
     "noAgendo": "I cannot make the booking myself, but you can ask them for it directly.",
     "anotado": "Got it. I cannot filter the list by that, but if you post a request I include what you told me and those who can help write to you with a price. It is free.",
     "anotadoTambien": "Got it, that can go in the request too. Shall we prepare it?",

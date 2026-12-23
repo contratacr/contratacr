@@ -32,7 +32,7 @@ const clave=(t:string)=>sinArticulos(fold(conUnas(t)).replace(/\bstores?\b/g,'sh
 const DICHOS:Record<string,string[]>={
  aire_acondicionado:['ac','aire','aires','a c','minisplit','split','ac repair','air conditioner','air conditioning','clima'],
  plomeria:['tubo','bota agua','botando agua','se sale el agua','water leak','pipe','fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
- electricidad:['electricista','corto circuito','cortocircuito','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
+ electricidad:['electricista','corto circuito','cortocircuito','abanico','abanico de techo','ventilador de techo','ceiling fan','instalar lampara','instalar lamparas','apagador','apagadores','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
  mecanica:['tubo de escape','mufla','muffler','exhaust pipe','mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
  cambio_llantas:['llanta','pinchazo','ponchado','flat tire','tires'],
  hojalateria:['enderezado','enderezar','chapista','pintura de carro','choque','body shop'],
@@ -86,7 +86,7 @@ const DICHOS:Record<string,string[]>={
  costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo','hem','hemming','tailor','clothes alterations'],
  vidrieria:['vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
- dj_sonido:['dj','discomovil','sonido para fiesta'],
+ dj_sonido:['dj','musica','musica en vivo','musica para fiesta','musico','musicos','live music','discomovil','sonido para fiesta'],
  organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','organizar una fiesta','organizar una boda','wedding planner','event planner'],
  alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','inflable','party rental'],
  animacion_infantil:['payaso','pintacarita','clown'],
@@ -318,7 +318,7 @@ export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  // Selling one's own things is not a category here («vender mi carro» is not a mechanic).
  if(/\b(vender|vendo|sell|selling) (mi|mis|my|un|una)\b/.test(fold(text)))return null;
  // «Mi abuelita necesita que alguien la cuide de noche».
- if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b/.test(fold(text)))return deServicio('cuidado_adultos');
+ if(/\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|grandm\w+|grandp\w+|grandfather|elderly)\b.{0,50}\b(cuide|cuiden|cuidarl[oa]|take care of|look after)\b|\b(cuid(?:e|en|ar|ando)|take care of|look after|caring for)\b.{0,14}\b(abuel\w+|mama|papa|adult[oa]s? mayor\w*|mother|father|mom|dad|grandm\w+|grandp\w+|elderly)\b/.test(fold(text)))return deServicio('cuidado_adultos');
  // «It» is not the trade «IT».
  const dicho=/[A-Z]{2}/.test(text)?text:text.replace(/\bit\b/g,' ');
  const hecho=HECHOS.find(([r])=>r.test(fold(text)))?.[1],destino=hecho?comoDestino(hecho):null;

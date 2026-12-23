@@ -136,7 +136,8 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const agenda=accion.tema==='telefono'&&/\b(?:book|reserv\w*|agend\w*|cita|appointment|schedule|apart\w+)\b/.test(fold(text));
    // The name goes first when the answer does not say it: «el primero, ¿dónde queda?».
    const cuerpo=r.text.includes(x.title.slice(0,12))?r.text:`${x.title}: ${r.text}`;
-   return [{...r,text:agenda?`${copia('noAgendo')} ${cuerpo}`:cuerpo,href:r.href??x.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:x.href}];
+   const encargo=accion.tema==='telefono'&&/\b(?:(?:escrib|llam|mand|contact|pregunt|avis)[ae]\w*(?:le|lo|la)|pida(?:le|les)|diga(?:le|les))\b|\b(?:message|text|write|call|contact|ask)\b.*\bfor me\b/.test(fold(text));
+   return [{...r,text:agenda?`${copia('noAgendo')} ${cuerpo}`:encargo?`${copia('noEscribo')} ${cuerpo}`:cuerpo,href:r.href??x.href,ctaLabel:r.ctaLabel??copia('verPagina'),foco:x.href}];
   }
   case 'buscar':{
    const lugar=accion.lugar||m?.input.lugar||'';
@@ -161,7 +162,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(!m.input.lugar&&m.tool==='buscar_opciones'&&!e.dichos.includes(copia('anotadoZona')))return [{kind:'question',text:copia('anotadoZona')}];
    if(pide)return [{kind:'answer',text:copia(e.dichos.includes(copia('anotado'))?'anotadoTambien':'anotado'),followUps:[PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
-   if(foco||m.items.length===1)return continuar({a:'detalle',n:foco||1,tema:'telefono'},m,text,e);
+   if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}
    return m.items.length?[{kind:'question',text:copia('anotadoLugar'),chips:nombres(m)}]:continuar({a:'no_claro'},m,text,e);
   }
   case 'no_claro':{

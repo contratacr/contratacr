@@ -12,7 +12,7 @@ export const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerC
 
 const COMUNES=new Set('para otro otra este esta estos estas hasta desde solo sobre algo with this that from into only just other some more menos mas than tengo have necesito need quiero want electrico electrica electric techo techos roof profesional professional'.split(' '));
 /** One form for «goteras» and «gotera», and for «labadora» and «lavadora»: as it sounds. */
-const singular=(w:string)=>(w.length>4?w.replace(/e?s?$/,''):w).replace(/v/g,'b').replace(/z|c(?=[eiy])/g,'s').replace(/(^|[^cs])h/g,'$1').replace(/ll/g,'y'),ACCION=/^(?:cambi|repar|arregl|instal|pon|acer|limpi|constru|rebis|mantenimient|replac|repair|install|chang|clean|build|check|nueb|new)/;
+const singular=(w:string)=>(w.length>4?w.replace(/([a-z]{4})(?:ing|ed)$/,'$1').replace(/e?s?$/,''):w).replace(/v/g,'b').replace(/z|c(?=[eiy])/g,'s').replace(/(^|[^cs])h/g,'$1').replace(/ll/g,'y'),ACCION=/^(?:cambi|repar|arregl|instal|pon|acer|limpi|constru|rebis|mantenimient|replac|repair|install|chang|clean|build|check|nueb|new)/;
 export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false):string|null{
  const t=fold(texto);if(!t)return null;
  const nombres=(o:Opcion)=>[o.es,o.en,...(o.alias??[])].map(fold);
@@ -22,6 +22,9 @@ export function leerOpcion(texto:string,opciones:readonly Opcion[],suelto=false)
  if(algunos.length===1)return algunos[0]!.id;
  // Inside a longer answer: the longest name said, and only if one option is named.
  const dichos=opciones.filter(o=>!suelto||!/^(other|any|unknown|several)$/.test(o.id)).flatMap(o=>nombres(o).filter(n=>n.length>=(suelto?3:2)&&!(suelto&&/^\d+$/.test(n))&&` ${t} `.includes(` ${n} `)).map(n=>({o,n})));
+ // «Inside and outside» is «Interior y exterior».
+ const varios=[...new Set(dichos.map(d=>d.o))],juntos=varios.length>1?opciones.filter(o=>!varios.includes(o)&&varios.every(x=>` ${fold(o.es)} `.includes(` ${fold(x.es)} `))):[];
+ if(juntos.length===1)return juntos[0]!.id;
  const max=Math.max(0,...dichos.map(d=>d.n.length)),mejores=new Set(dichos.filter(d=>d.n.length===max).map(d=>d.o.id));
  if(mejores.size===1)return [...mejores][0]!;
  if(mejores.size)return null;
