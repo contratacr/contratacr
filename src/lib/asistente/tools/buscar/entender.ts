@@ -192,7 +192,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  if(!o.soloServicio&&(has(p,EMPLEO)||TRABAJO_PARA.test(fold(text)))){
   const f=filtrosDeEmpleo(text);
   const puesto=nucleo(sinLugar.replace(PARA_QUIEN,' '),['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
-   'job','jobs','work','working','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
+   'job','jobs','work','working','from','desde','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }
  if(!o.soloServicio&&has(p,SOLICITUD)){

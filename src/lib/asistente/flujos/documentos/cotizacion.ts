@@ -116,13 +116,13 @@ const cliente: Campo = {
   mostrar: (_v, _ctx, d) => { const c = clienteDe(d), e = extrasEn(d); return [c.nombre, telefonoBonito(e.telefono), e.correo].filter(Boolean).join("\n"); },
 };
 const iva: Campo = {
-  clave: "iva", tipo: "opcion", etiqueta: dicho("IVA", "Tax"),
-  pregunta: dicho("¿Los precios ya incluyen el IVA?", "Do the prices already include tax (IVA)?"),
-  ayuda: dicho("El IVA es el impuesto de ventas, el 13 %. Si usted no lo cobra, elija \"Sin IVA\".", "IVA is the sales tax, 13%. If you do not charge it, choose \"No tax\"."),
+  clave: "iva", tipo: "opcion", etiqueta: dicho("IVA", "VAT"),
+  pregunta: dicho("¿Los precios ya incluyen el IVA?", "Do the prices already include VAT (IVA)?"),
+  ayuda: dicho("El IVA es el impuesto de ventas, el 13 %. Si usted no lo cobra, elija \"Sin IVA\".", "VAT (IVA) is the sales tax, 13%. If you do not charge it, choose \"No VAT\"."),
   opciones: [
     { id: "incluido", es: "Ya lo incluyen", en: "Already included", alias: ["si", "yes", "incluido", "included", "ya incluyen iva"] },
     { id: "mas_iva", es: "Hay que sumarlo", en: "Add it on top", alias: ["mas iva", "plus tax", "no lo incluyen", "sumarlo"] },
-    { id: "exento", es: "Sin IVA", en: "No tax", alias: ["exento", "no cobro iva", "no lleva"] },
+    { id: "exento", es: "Sin IVA", en: "No VAT", alias: ["exento", "no tax", "no cobro iva", "no lleva"] },
   ],
   extraer: (t) => ivaDicho(t),
   // Ya se lee en las líneas del total.
@@ -187,8 +187,8 @@ export default definirFlujo({
   review: (d, ctx) => {
     const t = totalesDe(d), e = extrasEn(d), en = ctx.locale === "en", sin = d.iva === "exento";
     return [
-      ...(sin ? [] : [{ label: "Subtotal", value: colones(t.base) }, { label: en ? "Tax (13%)" : "IVA (13 %)", value: colones(t.iva) }]),
-      { label: sin ? (en ? "Total, no tax" : "Total, sin IVA") : "Total", value: colones(t.total) },
+      ...(sin ? [] : [{ label: "Subtotal", value: colones(t.base) }, { label: en ? "VAT (13%)" : "IVA (13 %)", value: colones(t.iva) }]),
+      { label: sin ? (en ? "Total, no VAT" : "Total, sin IVA") : "Total", value: colones(t.total) },
       { label: en ? "Valid for" : "Vale por", value: en ? `${e.dias} ${e.dias === 1 ? "day" : "days"}` : `${e.dias} ${e.dias === 1 ? "día" : "días"}` },
     ];
   },

@@ -45,3 +45,13 @@ test('the answer of «Confirmar» was lost: the repeat gives the link and publis
  const db=dbFalsa({userId:pro.id,tablas:{professionals:{id:'pro-1',professions:['limpieza']},professional_offers:[{id:'o-7'}]}});const ll2=conServidor({db});
  const r=await c.confirma(registry);assert.equal(r.ok,true);assert.equal(r.href,'/promociones/o-7');assert.equal(ll.rutas.length+ll2.rutas.length,0);
 });
+test('the only service of the account is taken when the promotion is about it, and asked when it names another trade',async()=>{
+ const servicio=async(professions,texto)=>{con(professions);const c=conversar(motor,flujo,ctxDe(pro));await c.abre(texto);return c.estado.datos.servicio;};
+ assert.equal(await servicio(['electricidad'],'publicar promoción: corte de cabello a 5 mil'),undefined);
+ assert.equal(await servicio(['peluqueria'],'publicar promoción: corte de cabello a 5 mil'),'peluqueria');
+ assert.equal(await servicio(['limpieza'],todo),'limpieza');assert.equal(await servicio(['electricidad'],'publicar promoción: descuento de fin de año a 5 mil'),'electricidad');
+ // Categories loaded from the database may come without a group: no group in common is not the same trade.
+ const {setCustomCategories,getAllCategories}=await import(src+'lib/data/categories.ts');
+ setCustomCategories(getAllCategories().filter(x=>['electricidad','fotografia'].includes(x.id)).map(x=>({...x,groupId:undefined})),[]);
+ assert.equal(await servicio(['electricidad'],'publicar promoción: sesión de fotos a 5 mil'),undefined);
+});

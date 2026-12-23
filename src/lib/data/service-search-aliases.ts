@@ -234,7 +234,8 @@ const CR_SEARCH_PHRASES: Record<string, string[]> = {
  * («plumbing»), so typing the noun found nothing (2026-12-22). The same nouns as the results heading (CATEGORY_NOUNS).
  */
 const ENGLISH_TRADES: Record<string, string[]> = {
-  plomeria: ["plumber", "plumbers"],
+  plomeria: ["plumber", "plumbers", "tanque septico", "limpieza de tanque septico", "drenaje", "septic tank", "septic pumping", "septic"],
+  servicio_gas: ["gas propano", "propano", "propane", "cooking gas", "gas delivery", "gas cylinder", "gas a domicilio"],
   electricidad: ["electrician", "electricians"],
   maestro_obras: ["builder", "builders", "foreman"],
   construccion: ["construction worker", "bricklayer"],

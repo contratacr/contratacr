@@ -61,8 +61,11 @@ export function trabajoDicho(texto: string): Trabajo {
   puesto = mayuscula(sinPunto(puesto));
   return { puesto: puesto.slice(0, 160), lugar: mayuscula(sinArticulo(lugar)).slice(0, 160), fechas, funciones: mayuscula(funciones).slice(0, 900) };
 }
+const OTRO_TIEMPO = /(?:,|\s+(?:y|and))\s+(?:otros?\s+|another\s+)?(\d{1,2}|uno?|dos|tres|cuatro|cinco|seis|one|two|three|four|five|six)\s+(?:(a[ñn]os?|meses|years?|months?)\s+)?(?=(?:en|at|in|de|como|as)\s)/giu;
 /** Varios trabajos en un mensaje: uno por renglón, por punto y coma o con «luego…». */
-export function trabajosDichos(texto: string): Trabajo[] {
+export function trabajosDichos(dicho: string): Trabajo[] {
+  // «3 años en un call center y 2 en una soda»: another job, with the unit said before.
+  const texto = dicho.replace(OTRO_TIEMPO, (todo, n: string, u: string | undefined, i: number) => { const antes = [...dicho.slice(0, i).matchAll(/(a[ñn]os?|meses|years?|months?)(?!\p{L})/giu)].at(-1)?.[0]; return u || antes ? `; ${n} ${u ?? antes} ` : todo; });
   const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
   const todos = trozos.map(trabajoDicho);
   // Un trozo sin lugar ni fechas es la continuación del anterior («atendía clientes»).
