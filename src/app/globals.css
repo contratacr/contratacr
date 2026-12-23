@@ -2846,9 +2846,19 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 }
 
 /* A filters sheet is a task of its own: below 1024 px the notice covered its last rows and «Ver N resultados». It steps
-   aside while the sheet is open and is back, still undecided, when it closes. */
+   aside while the sheet is open and is back, still undecided, when it closes. The same for a window opened from the
+   page (quote request, gate): its button was under the notice (2026-12-23). */
 @media (max-width: 1023px) {
- html body:has([data-chip-sheet], [data-dir-filters-drawer="open"]) .ccr-aviso-cookies { visibility: hidden; }
+ html body:has([data-chip-sheet], [data-dir-filters-drawer="open"], [data-filters-footer], .app-modal-screen:not(.ccr-ventana-pagina) [data-native-back="modal"]) .ccr-aviso-cookies,
+ html body.contratacr-ai-open .ccr-aviso-cookies, html.contratacr-ai-open body .ccr-aviso-cookies { visibility: hidden; }
+}
+/* «Publicar solicitud», «Nueva cotización» and the assistant are pages of their own (the notice may be seen there first):
+   the notice sits above their footer or message box. */
+@media (max-width: 639px) {
+ html body:has(.ccr-ventana-pagina .ccr-pie-ventana) .ccr-aviso-cookies { bottom: calc(5.0625rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); max-height: 70dvh; }
+ html body:has([data-assistant-form]) .ccr-aviso-cookies { bottom: calc(10.3125rem + env(safe-area-inset-bottom, 0px)); max-height: 60dvh; }
+ html body:has([data-publicar-pie]) .ccr-aviso-cookies { bottom: calc(5.8125rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); max-height: 70dvh; }
+ html.ccr-native-app body:has([data-publicar-pie]) .ccr-aviso-cookies { bottom: calc(4.5625rem + max(env(safe-area-inset-bottom, 0px) - 1rem, 0px)); }
 }
 
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header

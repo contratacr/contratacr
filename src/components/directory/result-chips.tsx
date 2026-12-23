@@ -2,6 +2,7 @@
 import { withPendingResults } from "@/lib/search/results-pending";
 import {Children,cloneElement,createContext,isValidElement,useContext,useEffect,useRef,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
+import {useCerrarConAtras} from '@/hooks/use-cerrar-con-atras';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
 import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
@@ -53,6 +54,8 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  const [closing,setClosing]=useState(false);
  const close=(then:()=>void)=>{if(closing)return;setClosing(true);window.setTimeout(then,SHEET_EXIT_MS);};
  // Keyboard and screen readers (2026-12-22): focus goes in, Tab stays inside, Escape closes, and it returns to the button.
+ // Phone's back closes it (2026-12-23); the filters chosen in it stay.
+ useCerrarConAtras(!closing,()=>close(onClose),{sigueDireccion:true});
  const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef<()=>void>(()=>{});
  useEffect(()=>{closeRef.current=()=>close(onClose);});
  useEffect(()=>dialogRef.current?manageModalFocus(dialogRef.current,()=>closeRef.current()):undefined,[]);

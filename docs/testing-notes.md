@@ -3824,3 +3824,8 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] Teléfono: en Empleos, Solicitudes y Promociones ponga un filtro, abra un resultado y toque "←": la lista sale de una vez filtrada, a la misma altura, sin mostrar antes la lista completa.
 - [ ] Lo mismo después de bajar más de 20 resultados.
 - [ ] En el asistente, los nombres de profesionales salen igual que en la búsqueda ("DCM Cascante", no "DCM CASCANTE").
+
+- [ ] Teléfono, hoja de Filtros abierta (Profesionales, negocios, Empleos, Promociones, Solicitudes): el "atrás" del teléfono o del navegador cierra la hoja y deja puesto lo que se eligió; un segundo "atrás" sale de la sección. Antes el primero ya salía. Prueba: `tests/e2e/filtros-cierran-con-atras.spec.ts`.
+- [ ] Primera visita en teléfono, con el aviso de cookies a la vista: abrir Filtros en Profesionales o una ventana (por ejemplo, Solicitar cotización) deja libres sus botones; en "Publicar solicitud", "Nueva cotización" y el Asistente el aviso queda encima de los botones o del cuadro de texto, sin taparlos.
+- [ ] "Publicar solicitud", paso 1: al elegir y cambiar de servicio la lista no se mueve cuando llega "N profesionales recibirán su solicitud". Prueba: `tests/e2e/publicar-solicitud-sin-saltos.spec.ts`.
+- [ ] Profesionales: tocar cualquier parte de la tarjeta (también la línea de la ubicación) abre el perfil; solo sus botones hacen otra cosa. Prueba: `tests/e2e/tarjeta-entera-abre-perfil.spec.ts`.
