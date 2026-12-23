@@ -27,7 +27,4 @@ export function hasRange(guide: PriceGuide): boolean {
   return guide.jobs.some((j) => j.level === "range");
 }
 
-/** "₡15 000" / "$1 200": digits grouped with a non-breaking space, so an amount never splits across lines. */
-export function money(n: number, currency: "CRC" | "USD"): string {
-  return `${currency === "USD" ? "$" : "₡"}${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}`;
-}
+export { money } from "./money";
