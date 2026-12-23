@@ -8,6 +8,7 @@ import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
+import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { escribirHistorial, leerHistorial as leerConversaciones, type ConversacionGuardada } from "@/lib/directory/assistant-history";
@@ -73,7 +74,8 @@ function AssistantScreenContent() {
   const nativeApp = useNativeApp();
   const [desde] = useState(() => params.get("desde"));
   const chat = useAssistantChat({ desde });
-  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = chat;
+  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters } = chat;
+  const { user } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
@@ -106,6 +108,18 @@ function AssistantScreenContent() {
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back from signing in (?borrador=1): the guided flow continues where it was, now in the account.
+  const retomado = useRef(false);
+  const cuenta = user?.id;
+  useEffect(() => {
+    if (!cuenta || retomado.current || params.get("borrador") !== "1") return;
+    retomado.current = true;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* the address keeps the mark */ }
+    void retomarFlujo();
+    // Once, when the session is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cuenta]);
 
   // Guarda la conversación en el historial local cada vez que cambia.
   useEffect(() => {
@@ -201,7 +215,7 @@ function AssistantScreenContent() {
             {messages.map((m, i) => (
               <AssistantMessageBubble key={`${m.role}-${i}`} message={m} index={i} copy={copy} lang={lang} nativeApp={nativeApp}
                 suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService}
-                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard}
+                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={i === messages.length - 1}
                 onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, 240)); inputRef.current?.focus(); } }} />
             ))}
             {mostrarCotizar && (

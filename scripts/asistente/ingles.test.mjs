@@ -10,8 +10,8 @@ const texto='I have worked for five years in hotels and restaurants, serving gue
 const casos=[
  ...PANTALLAS.map(pantalla=>['abrir_herramienta',{pantalla,servicio:'',lugar:''},null]),
  ...['elegir','registrarse_cliente','registrarse_profesional','iniciar_sesion','recuperar_contrasena'].flatMap(tema=>[['ayuda_registro',{tema,negocio:'Acme'},null],['ayuda_registro',{tema,negocio:''},user]]),
- ['crear_solicitud',{servicio:'plumber',lugar:'Escazú',detalle:'fix a leaking faucet',fecha:'',urgencia:'hoy',presupuesto:'50000'},user],
- ['crear_solicitud',{servicio:'plumber',lugar:'',detalle:'',fecha:'',urgencia:'',presupuesto:''},user],
+ ['crear_solicitud',{servicio:'plumber',zona:'Escazú',detalle:'fix a leaking faucet'},user],
+ ['crear_solicitud',{servicio:'plumber',zona:'',detalle:''},user],
  ['publicar_empleo',{puesto:'Waiter',lugar:'Escazú',detalle:texto,jornada:'',modalidad:'',salario:'350 mil',periodo:'',contratante:'Acme',whatsapp:'88888888'},user],
  ['agregar_servicio',{servicio:'plumber',precio:'',unidad:'',descripcion:'',experiencia:'5'},pro],
  ...['descripcion','nombre_negocio','horario','zonas','fotos','verificar_cedula'].flatMap(tema=>[['configurar_perfil',{tema,contenido:''},pro],['configurar_perfil',{tema,contenido:'I fix pipes and heaters in Heredia.'},pro]]),

@@ -1,4 +1,6 @@
-import type {ApplyResult,AssistantTool,AssistantUser,ConfirmCard,ToolAuth,ToolContext,ToolGroup,ToolResult} from '@/lib/asistente/types';
+import type {ApplyResult,AssistantTool,ConfirmCard,ToolContext,ToolGroup,ToolResult} from '@/lib/asistente/types';
+import {allowsAuth} from '@/lib/asistente/permiso';
+import {FLUJOS,herramientaDeFlujo} from '@/lib/asistente/flujos/registro';
 // Una línea por herramienta, en orden alfabético dentro de cada grupo. Cada herramienta vive en su propio archivo:
 // quien implementa una solo edita ese archivo (y su test), así varios pueden trabajar en paralelo sin conflictos.
 import buscar_empleos from '@/lib/asistente/tools/buscar/buscar_empleos';
@@ -8,7 +10,6 @@ import buscar_solicitudes from '@/lib/asistente/tools/buscar/buscar_solicitudes'
 import agregar_servicio from '@/lib/asistente/tools/crear/agregar_servicio';
 import ayuda_registro from '@/lib/asistente/tools/crear/ayuda_registro';
 import configurar_perfil from '@/lib/asistente/tools/crear/configurar_perfil';
-import crear_solicitud from '@/lib/asistente/tools/crear/crear_solicitud';
 import publicar_empleo from '@/lib/asistente/tools/crear/publicar_empleo';
 import redactar_carta from '@/lib/asistente/tools/crear/redactar_carta';
 import redactar_cv from '@/lib/asistente/tools/crear/redactar_cv';
@@ -32,23 +33,19 @@ import redactar_whatsapp from '@/lib/asistente/tools/negocio/redactar_whatsapp';
  */
 export const ALL_TOOLS:readonly AssistantTool[]=[
  buscar_empleos,buscar_opciones,buscar_promociones,buscar_solicitudes,
- agregar_servicio,ayuda_registro,configurar_perfil,crear_solicitud,publicar_empleo,redactar_carta,redactar_cv,redactar_resena,
+ agregar_servicio,ayuda_registro,configurar_perfil,publicar_empleo,redactar_carta,redactar_cv,redactar_resena,
  abrir_herramienta,preguntar,
  actualizar_trabajo,anotar_en_proyecto,crear_cita,crear_cliente,crear_cotizacion,crear_factura,crear_proyecto,crear_tarea,redactar_whatsapp,
+ // The guided flows (flujos/registro.ts): the assistant asks, shows the summary and does it.
+ ...FLUJOS.map(herramientaDeFlujo),
 ] as unknown as readonly AssistantTool[];
 
 const byName=new Map(ALL_TOOLS.map(tool=>[tool.name,tool]));
 if(byName.size!==ALL_TOOLS.length)throw Error('nombres de herramientas repetidos');
 export const getTool=(name:string)=>byName.get(name)??null;
 
-/** admin_pro = la puerta de Pro (PRO_ACCESS=admins). El profesional normal no ve Mi negocio mientras Pro sea solo de administradores. */
-export function allows(auth:ToolAuth,user:AssistantUser|null){
- if(auth==='public')return true;
- if(!user)return false;
- if(auth==='signed_in')return true;
- if(auth==='professional')return user.isProfessional||user.isAdminPro;
- return user.isAdminPro;
-}
+/** Permission of a tool (permiso.ts, shared with the guided flows). */
+export const allows=allowsAuth;
 /** Herramientas que se ofrecen al modelo: implementadas, permitidas, del grupo pedido (más las generales). */
 export function toolsFor(ctx:Pick<ToolContext,'user'>,groups:ToolGroup[]|'all'='all',opts:{includePlanned?:boolean}={}){
  return ALL_TOOLS.filter(tool=>(opts.includePlanned||tool.status==='live')&&allows(tool.auth,ctx.user)&&(groups==='all'||tool.group==='general'||groups.includes(tool.group)));
@@ -95,7 +92,7 @@ export async function proposeCall(call:ValidCall,ctx:ToolContext):Promise<ToolRe
 export async function applyConfirmed(card:Pick<ConfirmCard,'tool'|'input'>,ctx:ToolContext):Promise<ApplyResult>{
  const tool=getTool(card.tool);
  if(!tool||tool.status!=='live'||!tool.write||!tool.apply)return {ok:false,error:dicho(ctx,'Esta acción no se puede confirmar.','This action cannot be confirmed.')};
- if(!allows(tool.auth,ctx.user))return {ok:false,error:dicho(ctx,'No tiene acceso a esta acción.','You do not have access to this action.')};
+ if(!allows(tool.authParaAplicar??tool.auth,ctx.user))return {ok:false,error:dicho(ctx,'No tiene acceso a esta acción.','You do not have access to this action.')};
  const parsed=tool.input.safeParse(card.input);if(!parsed.success)return {ok:false,error:dicho(ctx,'Revise los datos antes de confirmar.','Check the details before confirming.')};
  return tool.apply(parsed.data as Record<string,unknown>,ctx);
 }

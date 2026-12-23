@@ -2,6 +2,8 @@ import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {temaFijo,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
+import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
 import {lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
 import type {AssistantUser} from '@/lib/asistente/types';
@@ -15,6 +17,7 @@ export type Decision={idioma:'es'|'en'}&(
  |{via:'fija';tema:TemaFijo}
  |{via:'guiada'}
  |{via:'herramienta';tool:string;input:Record<string,string>;confianza:'alta'|'baja';plan:PlanBusqueda|null}
+ |{via:'flujo';flujo:string;datos?:Record<string,string>}
  |{via:'pregunta';lugar:Lugar|null;/** The need is known and only its zone is missing («plomero cerca de mí»). */que?:string}
  |{via:'modelo';grupo:'crear'|'buscar'});
 
@@ -47,7 +50,10 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
- const pantalla=pantallaDe(text);
+ // What the assistant does in the chat, one question at a time (flujos/).
+ const flujo=flujoDe(text);if(flujo)return {idioma,via:'flujo',flujo:flujo.id};
+ const pantalla=pantallaDe(text),suyo=flujoDePantalla(pantalla);
+ if(suyo)return {idioma,via:'flujo',flujo:suyo.id};
  // A long message with the facts of the CV, the letter or the vacancy: the drafting tools work with them (and ask to confirm).
  if(pantalla&&!(o.user&&text.length>140&&['cv','carta','empleo'].includes(pantalla)))
   return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla,servicio:'',lugar:''},confianza:'alta',plan:null};
@@ -69,8 +75,7 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
   // «Quiero una cotización» after «plomero en Heredia»: the request opens with that service and zone.
   const antes=!solo.categoria&&o.anterior&&!temaFijo(o.anterior)?planBusqueda(o.anterior,idioma,{soloServicio:true}):null;
   const plan=antes?{...antes,lugar:solo.lugar??antes.lugar}:solo;
-  if(o.user&&text.length>=CON_DETALLE)return {idioma,via:'modelo',grupo:'crear'};
-  return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'solicitud',servicio:plan.categoria?.label??'',lugar:plan.lugar?.etiqueta??''},confianza:'alta',plan};
+  return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{...(plan.categoria?{servicio:plan.categoria.id}:{}),...(plan.lugar?{zona:zonaDe(plan.lugar)}:{})}};
  }
 
  const plan=planBusqueda(text,idioma);

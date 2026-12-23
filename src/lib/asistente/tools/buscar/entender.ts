@@ -112,6 +112,8 @@ export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
  const tryNgrams=(from:number,to:number,admin:boolean,fuzzy:boolean)=>{
   for(let n=4;n>=1;n--)for(let i=from;i+n<=to;i++){
    const frase=words.slice(i,i+n).join(' ');
+   // «para» is also a district (Pará): only with its accent.
+   if(frase==='para'&&!/par[áÁ]/i.test(text))continue;
    const s=porApodo(frase)??exacto(frase,admin)??(fuzzy&&i===from&&n<=3?parecido(frase):null);
    if(s)return {lugar:aLugar(s),frase};
   }
