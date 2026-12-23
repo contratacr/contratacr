@@ -57,7 +57,7 @@ export default definirFlujo({
  titulo:{es:'Zonas donde atiende',en:'Areas where you work'},
  description:'Agregar, quitar o cambiar las zonas donde el profesional atiende a domicilio.',
  auth:'professional',
- empieza:new RegExp(PIDE+'(?:cambi\\w*|actuali\\w*|edit\\w*|modific\\w*|agreg\\w*|anad\\w*|sum\\w*|quit\\w*|elimin\\w*|poner\\w*|change|update|set|edit|add|remove)\\b(?:'+LO+'(?:service |work |coverage )?(?:zonas?|areas?|cobertura|coverage)\\b(?! (?:verdes?|comun\\w*|green|common|de juego))|.{2,60} (?:a|de|to|from) (?:mis?|my) (?:zonas?|areas?|cobertura|coverage)\\b)'),
+ empieza:new RegExp('^(?:ya no (?:trabajo|atiendo|voy)|ahora (?:solo )?(?:trabajo|atiendo)|i (?:no longer|now) (?:work|serve)) (?:only |solo )?(?:en|a|in) (?!una? |la |el |a |the )|'+PIDE+'(?:cambi\\w*|actuali\\w*|edit\\w*|modific\\w*|agreg\\w*|anad\\w*|sum\\w*|quit\\w*|elimin\\w*|poner\\w*|change|update|set|edit|add|remove)\\b(?:'+LO+'(?:service |work |coverage )?(?:zonas?|areas?|cobertura|coverage)\\b(?! (?:verdes?|comun\\w*|green|common|de juego))|.{2,60} (?:a|de|to|from) (?:mis?|my) (?:zonas?|areas?|cobertura|coverage)\\b)'),
  campos:async(d,ctx)=>[
   {clave:'modo',tipo:'opcion',etiqueta:{es:'Cambio',en:'Change'},opciones:MODO,pregunta:{es:'¿Qué quiere hacer con sus zonas?',en:'What do you want to do with your areas?'},mostrar:()=>'',
    extraer:t=>{const f=fold(t);return /\b(agreg\w*|anad\w*|sum(ar|e)|add)\b/.test(f)?'agregar':/\b(quit\w*|elimin\w*|remove|ya no)\b/.test(f)?'quitar':/\b(zonas?|areas?|cobertura|coverage)\b.{0,12}\b(a|por|to|son|are)\b/.test(f)&&leerZonas(t,true)?'cambiar':null;}},

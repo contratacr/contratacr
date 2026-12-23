@@ -83,6 +83,8 @@ export type ChatMessage = {
   /** Guided flow: the question on screen, or where it ended. */
   flujo?: PedidoDeFlujo;
   finDeFlujo?: boolean;
+  /** What a prepared search was about: it goes back as the thread, because its answers do not. */
+  hilo?: string;
   /** An answer of a flow (a phone, an address): it is not sent again as history. */
   deFlujo?: boolean;
   archivo?: ArchivoDeRespuesta;
@@ -446,7 +448,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           locale,
           platform: nativeApp ? "native" : "web",
           context: { surface, contexto, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
-          history: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-8).map((message) => ({
+          history: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-8).flatMap((message): ChatMessage[] => message.hilo ? [{ role: "user", body: message.hilo }, message] : [message]).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
             serviceId: message.serviceId ?? null,
@@ -480,6 +482,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           action: reply.href && reply.ctaLabel ? { href: String(reply.href), label: String(reply.ctaLabel), kind: (reply.action as string) ?? null } : null,
           professionals: selectedProfessional ? [selectedProfessional] : professionals,
           followUps: Array.isArray(reply.followUps) ? reply.followUps as Seguimiento[] : [],
+          ...(typeof reply.hilo === "string" ? { hilo: reply.hilo } : {}),
           items: Array.isArray(reply.items) ? reply.items as ItemDeResultado[] : [],
           suggestedService: (reply.suggestedService as string) ?? null,
           serviceId: typeof reply.serviceId === "string" ? reply.serviceId : null,
@@ -600,7 +603,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   }
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
-  const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user) });
+  const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user), tab: typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab") });
   const espera = esperaDe(messages);
   return { loading, espera, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
 }

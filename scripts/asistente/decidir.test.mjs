@@ -25,15 +25,20 @@ test('posting a request starts in the chat, with or without an account',()=>{
  const largo='quiero publicar una solicitud para pintar tres cuartos y la sala de mi casa en Heredia la otra semana';
  for(const t of ['quiero publicar una solicitud',largo,'Post a request'])for(const u of [null,user])assert.equal(di(t,null,u).flujo,'crear_solicitud',t);
 });
-// The examples of the empty conversation (partes.tsx): 4 at most, each with a real answer or a real screen, never a question back.
+// The examples of every screen (partes.tsx): 4 at most, each with a real answer or a prepared conversation, and none waits for a model.
 const {readFileSync}=await import('node:fs');
 const partes=readFileSync(new URL('../../src/components/asistente/partes.tsx',import.meta.url),'utf8');
-const ejemplos=new Function(`return (${/const EJEMPLOS[^=]*= (\{[\s\S]*?\n\});/.exec(partes)[1]})`)();
-for(const [idioma,grupos] of Object.entries(ejemplos))for(const [grupo,frases] of Object.entries(grupos))test(`examples ${idioma} ${grupo}`,()=>{
- assert.ok(frases.length<=4);
+const codigo=/export function superficieDeRuta[\s\S]*?(?=export const terminaEnPuntos)/.exec(partes)[0];
+const {stripTypeScriptTypes}=await import('node:module');
+const {superficieDeRuta,startersDe}=new Function(`${stripTypeScriptTypes(codigo).replace(/export /g,'')};return {superficieDeRuta,startersDe}`)();
+const PAGINAS=['/','/profesionales','/buscar','/restaurantes','/cafes','/farmacias','/ferreterias','/supermercados','/talleres','/veterinarias','/gimnasios','/belleza','/hospedaje','/tiendas','/bancos','/salud','/empleos','/promociones','/solicitudes','/mensajes','/dashboard/profesional','/cotizar','/guias-de-precios','/guias-de-precios/plomeria','/soporte','/como-funciona','/profesionales/ana-mora','/negocios/soda-lupita'];
+for(const idioma of ['es','en'])for(const ruta of PAGINAS)for(const profesional of [false,true])test(`examples ${idioma} ${ruta} ${profesional?'professional':'client'}`,()=>{
+ const path=(idioma==='en'?'/en':'')+(ruta==='/'&&idioma==='en'?'':ruta),superficie=superficieDeRuta(path);
+ const frases=startersDe(superficie,idioma,'publico',{pathname:path,profesional});
+ assert.ok(frases.length>=3&&frases.length<=4,frases.join(' / '));
  for(const frase of frases){
-  const d=di(frase,null,{...user,isProfessional:grupo==='panelProfesional'},idioma);
-  assert.ok(d.via==='flujo'||(d.via==='herramienta'&&d.confianza==='alta'),`${frase}: ${d.via}`);assert.equal(d.idioma,idioma,frase);
+  const d=decidir(frase,{pagina:idioma,user:{...user,isProfessional:profesional},path,slug:superficie==='perfil'?'ana-mora':null});
+  assert.ok(d.via==='flujo'||d.via==='guiada'||(d.via==='herramienta'&&d.confianza==='alta'),`${frase}: ${d.via}`);assert.equal(d.idioma,idioma,frase);
  }
 });
 test('near me: asks only the zone, and the answer keeps the need',()=>{
