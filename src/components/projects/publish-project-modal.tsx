@@ -1,5 +1,6 @@
 "use client";
 
+import { TypicalPriceNote } from "@/components/price-guides/price-guide-link";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -601,6 +602,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   />
                 </div>
               )}
+
+              {pasoActual === 1 && <TypicalPriceNote service={form.categoryId} locale={locale} />}
 
               {esDonde && (
                 <div>

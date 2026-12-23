@@ -48,8 +48,8 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
   reparacion_electrodomesticos: {
     question: ["¿Cuánto cuesta la revisión de un electrodoméstico en Costa Rica?", "How much does an appliance check cost in Costa Rica?"],
     factors: [
-      ["La distancia: algunas empresas cobran más fuera de su zona.", "The distance: some companies charge more outside their area."],
-      ["Si acepta la reparación: varias empresas descuentan la revisión del total.", "Whether you accept the repair: several companies deduct the check from the total."],
+      ["La distancia: algunos negocios cobran más fuera de su zona.", "The distance: some businesses charge more outside their area."],
+      ["Si acepta la reparación: varios negocios descuentan la revisión del total.", "Whether you accept the repair: several businesses deduct the check from the total."],
       ["Los repuestos, que se cotizan después de la revisión.", "The spare parts, which are quoted after the check."],
     ],
   },
@@ -64,7 +64,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
   limpieza: {
     question: ["¿Cuánto cuesta la limpieza de una casa en Costa Rica?", "How much does house cleaning cost in Costa Rica?"],
     factors: [
-      ["Si contrata a una persona directamente o a una empresa, que incluye personal y seguros.", "Whether you hire a person directly or a company, which includes staff and insurance."],
+      ["Si contrata a una persona directamente o a un negocio, que incluye personal y seguros.", "Whether you hire a person directly or a business, which includes staff and insurance."],
       ["La zona y la cantidad de horas.", "The area and the number of hours."],
       ["El tipo de limpieza: una limpieza profunda cuesta más que una regular.", "The type of cleaning: a deep cleaning costs more than a regular one."],
       ["Quién pone los productos y el equipo.", "Who provides the products and equipment."],

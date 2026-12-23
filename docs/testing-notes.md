@@ -3761,5 +3761,9 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] "Publicar una solicitud" abre el formulario con el servicio ya elegido; "Ver profesionales de" abre la búsqueda. Veterinaria no aplica.
 - [ ] Menú, Explorar y Herramientas llevan a las guías. No queda ningún enlace al comparador viejo (/precios) en el menú ni en la portada; la página sigue existiendo.
 - [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
+- [ ] Índice: "Trabajos con más precios" primero y después las categorías. Escribir "destaqueo" en el buscador deja solo ese trabajo; al borrar vuelven las categorías; un trabajo sin guía da un aviso.
+- [ ] Guía: hasta 4 profesionales del servicio, solo si hay; preguntas frecuentes que abren y cierran; guías relacionadas y "Ver todas las guías".
+- [ ] Precio típico en una línea en la búsqueda, el perfil y el segundo paso de la solicitud (plomería sí, pintura no, porque tiene menos de 5 fuentes).
+- [ ] Los nombres de categorías son los mismos que en el resto de la aplicación, también en la primera visita.
 - [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
 

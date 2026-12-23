@@ -17,6 +17,14 @@ for (const language of ["es", "en"] as const) {
     await expect(page.locator("h1")).toHaveCount(1);
     await expect(page.locator("[data-price-guide]")).toHaveCount(guides.length);
     await expectNoHorizontalOverflow(page);
+    expect(await page.locator("[data-price-top-job]").count()).toBeGreaterThan(0);
+    const search = page.locator("[data-price-guide-search]");
+    await search.fill(language === "en" ? "unclogging" : "destaqueo de una tuberia");
+    await expect(page.locator("[data-price-guide-results] a")).toHaveCount(1);
+    await expect(page.locator("[data-price-guides-group]").first()).toBeHidden();
+    await search.fill("zzzz");
+    await expect(page.locator("[data-price-guide-empty]")).toBeVisible();
+    await search.fill("");
     await page.locator(`[data-price-guide="${withRange.service}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${prefix}/guias-de-precios/${categorySlug(withRange.service)}$`));
     await expect(page.locator("h1")).toContainText("Costa Rica");
@@ -27,6 +35,11 @@ for (const language of ["es", "en"] as const) {
     }
     await expect(page.locator("[data-price-guide-request]").first()).toHaveAttribute("href", `${prefix}/publicar-solicitud?categoria=${withRange.service}`);
     await expect(page.locator("[data-price-guide-professionals]").first()).toHaveAttribute("href", `${prefix}/profesionales/${categorySlug(withRange.service)}`);
+    // Common questions computed from the sources; up to 4 professionals, only when there are any; related guides.
+    const question = page.locator("[data-price-questions] details").first();
+    await question.locator("summary").click();
+    await expect(question.locator("p")).toBeVisible();
+    expect(await page.locator("[data-price-guide-pros] [data-pro-card], [data-price-guide-pros] .ccr-search-card-slot").count()).toBeLessThanOrEqual(4);
     const crumbs = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((n) => JSON.parse(n.textContent ?? "{}")).find((d) => d["@type"] === "BreadcrumbList"));
     expect(crumbs.itemListElement).toHaveLength(3);
     await expectNoHorizontalOverflow(page);
@@ -43,4 +56,14 @@ test("price guides: a typical price needs 5 sources; no guide for other services
 
 test("price guides: painted at once", async ({ page }) => {
   await expectInstantLoad(page, `/guias-de-precios/${categorySlug(withRange.service)}`);
+});
+
+test("price guides: the request form shows a typical price only for a job with 5 or more sources", async ({ page }) => {
+  const without = guides.find((g) => !g.jobs.some((j) => j.level === "range") && g.service === "pintura");
+  for (const [service, count] of [[withRange.service, 1], ...(without ? [[without.service, 0] as const] : [])] as const) {
+    await gotoOK(page, `/publicar-solicitud?categoria=${service}`);
+    await page.getByRole("button", { name: "Siguiente", exact: true }).click();
+    await expect(page.locator("[data-guided-question]")).toBeVisible();
+    await expect(page.locator("[data-typical-price]")).toHaveCount(count);
+  }
 });

@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { buildGuides } from './guide-rules.mjs';
+import { buildGuides, lightList } from './guide-rules.mjs';
 import { crClock } from '../prices/lib.mjs';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -20,4 +20,4 @@ const published = new Set(data.guides.flatMap((g) => g.jobs.map((j) => `${g.serv
 for (const j of jobs) if (!published.has(`${j.service}/${j.id}`)) console.log(`sin publicar: ${j.service} · ${j.es}`);
 if (process.argv.includes('--check')) process.exit(readFileSync(out, 'utf8') === text ? 0 : 1);
 writeFileSync(out, text);
-writeFileSync(outIds, `${JSON.stringify(data.guides.map((g) => g.service))}\n`);
+writeFileSync(outIds, `${JSON.stringify(lightList(data))}\n`);

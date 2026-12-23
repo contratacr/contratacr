@@ -71,3 +71,8 @@ export function buildGuides({ jobs, observations, official = [], today }) {
   }).filter((g) => g.jobs.length);
   return { rejected, data: { updated: valid.map((o) => o.readOn).sort().at(-1) ?? today, guides } };
 }
+
+/** What screens that only link to a guide need: { service: [jobs with a range] }. A job with fewer than 5 sources is not in it. */
+export function lightList({ guides }) {
+  return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
+}

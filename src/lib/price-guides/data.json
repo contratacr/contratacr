@@ -1181,8 +1181,8 @@
    "jobs": [
     {
      "id": "contabilidad-mes",
-     "es": "Contabilidad mensual de una empresa",
-     "en": "Monthly accounting for a company",
+     "es": "Contabilidad mensual de un negocio",
+     "en": "Monthly accounting for a business",
      "unit": "mes",
      "currency": "CRC",
      "count": 3,
