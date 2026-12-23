@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext } from "next/navigation";
-import { Loader2, SendHorizontal } from "lucide-react";
+import { ArrowUp, Loader2 } from "lucide-react";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { ASSISTANT_COPY, AssistantMessageBubble, localizedDestination, useAssistantChat } from "@/components/landing/ai-concierge";
 import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
@@ -69,7 +69,7 @@ export function ChatCompacto({ onNavigate }: { onNavigate?: () => void }) {
             className="h-12 min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#7b8da7]" />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={copy.send}
             className="grid h-11 w-11 place-items-center rounded-full bg-[#d8e4e9] text-white transition-colors enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
-            {loading ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <SendHorizontal aria-hidden className="h-5 w-5" />}
+            {loading ? <Loader2 aria-hidden className="h-5 w-5 animate-spin" /> : <ArrowUp aria-hidden className="h-5 w-5" strokeWidth={2.5} />}
           </button>
         </div>
       </form>

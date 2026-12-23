@@ -24,7 +24,7 @@ const hayPuesto = (d: Datos) => d.puesto !== NADA;
 async function leerTrabajos(texto: string, ctx: ToolContext): Promise<Trabajo[]> {
   const solos = trabajosDichos(texto);
   // El modelo tarda: solo para lo que las reglas no entendieron.
-  const claro = solos.length > 0 && solos.every((t) => t.lugar && t.fechas && t.puesto.length <= 60 && t.lugar.length <= 60);
+  const claro = solos.length > 0 && solos.every((t) => t.lugar && (t.fechas || !t.puesto) && t.puesto.length <= 60 && t.lugar.length <= 60);
   if (claro || !ctx.ia || texto.trim().length < MIN_RELATO) return solos;
   const r = await ctx.ia(promptCrear(texto, ctx.locale), 1200, (j) => validarCrear(j, texto, ctx.locale)).catch(() => null);
   const suyos = (r?.perfil.experience ?? []).map((e): Trabajo => ({ puesto: mayuscula(e.title), lugar: e.organization, fechas: e.period, funciones: e.description.replace(/^- /gm, "").replace(/\n/g, ". ") }));
@@ -49,6 +49,10 @@ export const CAMPOS_DE_CUENTA: Record<"nombre" | "correo" | "telefono", Campo> =
   telefono: { clave: "telefono", tipo: "telefono", obligatorio: false, conSesion: true, extraer: false, etiqueta: dicho("Teléfono", "Phone"), pregunta: dicho("¿Qué teléfono pongo?", "Which phone number should I use?"), deLaCuenta: async (ctx) => (await servidorDeDocumentos.cuenta(ctx))?.telefono || null },
 };
 
+/** «…, saqué bachillerato en 2018 y sé Excel»: each fact of the first message goes to its own question. */
+const OTRO_DATO = /(?:[,.;]\s*|\s+)(?:y\s+|and\s+)?(?=(?:saqu[eé]|estudi[eé]|me gradu[eé]|s[eé]|manejo|hablo|i (?:studied|graduated|know|speak))\s)/iu;
+const datosDe = (t: string, empieza: RegExp) => (PEDIDO.test(t) ? t.replace(PEDIDO, " ").split(OTRO_DATO).filter((x) => empieza.test(x)).map((x) => sinPunto(x)) : []);
+const IDIOMA = /^(?:espanol|ingles|frances|portugues|italiano|aleman|mandarin|lesco|english|spanish|french|portuguese|german|italian)\b/;
 const PEDIDO = /^.*?\b(?:curr[ií]culum|curr[ií]culo|cv|hoja de vida|r[eé]sum[eé])\b\s*/i;
 const puesto: Campo = {
   clave: "puesto", tipo: "texto", max: 120, etiqueta: dicho("Puesto que busca", "Position you want"),
@@ -64,7 +68,7 @@ const trabajos: Campo = {
   campos: [
     {
       clave: "puesto", tipo: "texto", max: 160, etiqueta: dicho("Trabajo", "Job"),
-      pregunta: dicho("Cuénteme de un trabajo que ha tenido: el puesto, el lugar, los años y qué hacía. Por ejemplo: cajera en un supermercado de 2019 a 2022, atendía clientes.", "Tell me about a job you have had: the position, the place, the years and what you did. For example: cashier at a supermarket from 2019 to 2022, served customers."),
+      pregunta: (f) => (f.lugar || f.funciones ? dicho("¿Qué puesto tenía ahí? Por ejemplo: cajera.", "What was your position there? For example: cashier.") : dicho("Cuénteme de un trabajo que ha tenido: el puesto, el lugar, los años y qué hacía. Por ejemplo: cajera en un supermercado de 2019 a 2022, atendía clientes.", "Tell me about a job you have had: the position, the place, the years and what you did. For example: cashier at a supermarket from 2019 to 2022, served customers.")),
       // Omitido, la fila queda vacía: no se pregunta nada más de ella ni sale en el currículum.
       sugerencias: OMITIR, leer: oNada((t) => mayuscula(una(sinPunto(t), 160))),
     },
@@ -75,20 +79,26 @@ const trabajos: Campo = {
   leer: async (t, ctx) => { if (NO_TIENE.test(plano(t)) || /\?\s*$/.test(t)) return null; const r = await leerTrabajos(t, ctx); return r.length ? r.map(aFila) : null; },
   // Solo si el mensaje que pide el currículum cuenta un trabajo con su lugar o sus años.
   extraer: async (t, ctx) => {
-    const m = /\b(?:trabaj[eéo]|he trabajado|fui|estuve|i worked|worked|i was)\b[\s\S]+/i.exec(t);
-    const r = PEDIDO.test(t) && m ? (await leerTrabajos(m[0], ctx)).filter((x) => x.lugar || x.fechas) : [];
-    return r.length ? r.map(aFila) : null;
+    const m = /(?<!\p{L})(?:trabaj[eéo]|he trabajado|fui|estuve|i worked|worked|i was)(?!\p{L})[\s\S]+/iu.exec(t);
+    const r = PEDIDO.test(t) && m ? (await leerTrabajos(m[0].split(OTRO_DATO)[0], ctx)).filter((x) => x.lugar || x.fechas) : [];
+    // A job told with its place is kept; what was not said stays empty and can be added on the summary.
+    return r.length ? r.map((x) => (x.puesto ? { lugar: NADA, fechas: NADA, funciones: NADA, ...aFila(x) } : aFila(x))) : null;
   },
   mostrar: (_v, ctx, d) => trabajosDe(d).map((t) => [[t.puesto, t.lugar].filter(Boolean).join(", ") + (t.fechas ? ` (${periodoVisible(t.fechas, ctx.locale === "en")})` : ""), t.funciones].filter(Boolean).join("\n")).join("\n\n"),
 };
 const estudios: Campo = {
-  clave: "estudios", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Estudios", "Education"), extraer: false,
+  clave: "estudios", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Estudios", "Education"),
+  extraer: (t) => { const x = datosDe(t, /^(?:saqu|estudi|me gradu|i (?:studied|graduated))/i); return x.length ? x.map((estudio) => ({ estudio })) : null; },
   pregunta: dicho("¿Qué estudió?", "What did you study?"), otra: dicho("¿Agrega otro estudio o curso?", "Do you want to add another study or course?"),
   campos: [{ clave: "estudio", tipo: "texto", max: 600, sugerencias: OMITIR, etiqueta: dicho("Estudio", "Study"), pregunta: dicho("¿Qué estudió, dónde y en qué año? Por ejemplo: Bachillerato en el Liceo de Atenas, 2015.", "What did you study, where and in what year? For example: High school diploma at Liceo de Atenas, 2015."), leer: oNada((t) => t.trim().slice(0, 600)) }],
   mostrar: (_v, ctx, d) => estudiosDe(d).map((e) => [e.title, e.organization].filter(Boolean).join(", ") + (e.period ? ` (${periodoVisible(e.period, ctx.locale === "en")})` : "")).join("\n"),
 };
 const habilidades = (falta: boolean): Campo => ({
-  clave: "habilidades", tipo: "lista", obligatorio: falta, max: 80, extraer: false, etiqueta: dicho("Habilidades", "Skills"),
+  clave: "habilidades", tipo: "lista", obligatorio: falta, max: 80,
+  extraer: (t) => { const x = datosDe(t, /^(?:s[eé]|manejo|i know)\s/i).flatMap((s) => listaDicha(s)); return x.length ? x : null; },
+  // «Español nativo, inglés básico» answers the next question.
+  desvio: (t) => { const x = listaDicha(t, 6); return x.length && x.every((i) => IDIOMA.test(plano(i))) ? { datos: { idiomas: x } } : null; },
+  etiqueta: dicho("Habilidades", "Skills"),
   pregunta: dicho("¿Qué sabe hacer bien? Escríbalo separado por comas, por ejemplo: servicio al cliente, Excel, licencia B1.", "What are you good at? Separate with commas, for example: customer service, Excel, driver's license."),
   leer: (t) => listaDicha(t),
 });

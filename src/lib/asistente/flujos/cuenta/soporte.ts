@@ -21,7 +21,7 @@ export default definirFlujo({
  titulo:{es:'Caso de soporte',en:'Support case'},
  description:'Abrir un caso con el equipo de soporte de ContrataCR: un problema con la página, la cuenta, un usuario o una publicación.',
  auth:'public',
- empieza:new RegExp(PIDE+'(?:(?:abrir|crear|poner|hacer|open|create|file|submit|make) (?:un |una |a )?(?:caso|ticket|queja|support case|support ticket|case|complaint)\\b(?! (?:legal|judicial|penal|laboral))|(?:reportar|report) (?:un |a )?(?:problema|error|falla|bug|problem|issue)\\b|(?:contactar|escribir|escribirle|hablar|contact|write|message|talk|speak)(?: a| al| con| to| with)? (?:el equipo de )?(?:soporte|support)\\b(?! tecnico))'),
+ empieza:new RegExp(PIDE+'(?:(?:abrir|crear|poner|hacer|open|create|file|submit|make) (?:un |una |a )?(?:caso|ticket|queja|support case|support ticket|case|complaint)\\b(?! (?:legal|judicial|penal|laboral))|(?:reportar|report) (?:un |a )?(?:problema|error|falla|bug|problem|issue)\\b|(?:contactar|escribir|escribirle|hablar|contact|write|message|talk|speak)(?: a| al| con| to| with)? (?:el equipo de )?(?:soporte|support)\\b(?! tecnico))|\\b(?:hablar|comunicarme|talk|speak) (?:con|to|with) (?:alguien|una persona|un humano|un agente|someone|a (?:real )?(?:person|human)|an agent)$'),
  // With an account the case goes with its name and email: the server takes them from there.
  campos:(_,ctx)=>[
   {clave:'tema',tipo:'opcion',etiqueta:{es:'Asunto',en:'Subject'},opciones:TEMA,pregunta:{es:'¿Sobre qué es?',en:'What is it about?'}},

@@ -15,12 +15,12 @@ import { huella, servidorDeDocumentos, suyo } from "./servidor";
 const MAX_ANUNCIO = Math.min(4900, MAX_OFERTA);
 const PEDIDO = /^.*?\b(?:carta(?: de presentaci[oó]n| de trabajo)?|cover letter)\b\s*/i;
 /** Lo que alguien cuenta de sí mismo («trabajé 4 años…», «hablo inglés»). Un anuncio también habla de «usted» o pide requisitos. */
-const DE_SI = /(?:^|[\s,.;:])((?:yo\s+)?(?:trabaj[eé]|trabajo\s+(?:en|de|como)|he\s+trabajado|llevo\s+\S+\s+a[ñn]os|tengo\s+(?:experiencia|\S+\s+(?:a[ñn]os|meses))|hablo|s[eé]\s+(?:usar|hacer|manejar|trabajar)|soy|estudi[eé]|manejo|me\s+gradu[eé])|i(?:\s+have|\s+worked|\s+work|\s+speak|\s+am|\s+know|\s+can|\s+studied|['’]m|['’]ve))(?=[\s,.;]|$)/i;
+const DE_SI = /(?:^|[\s,.;:])((?:yo\s+)?(?:trabaj[eé]|(?<!\b(?:pedir|solicitar|buscar|busco|conseguir|un|el|al|del|para|este|puesto|carta)\s)trabajo\s+(?:en|de|como)|he\s+trabajado|llevo\s+\S+\s+a[ñn]os|tengo\s+(?:experiencia|\S+\s+(?:a[ñn]os|meses))|hablo|s[eé]\s+(?:usar|hacer|manejar|trabajar)|soy|estudi[eé]|manejo|me\s+gradu[eé]|(?:\d{1,2}|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+a[ñn]os\s+(?:en|de|como|trabajando))|i(?:\s+have|\s+worked|\s+work|\s+speak|\s+am|\s+know|\s+can|\s+studied|['’]m|['’]ve)|(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+years\s+(?:in|of|as|at|working))(?=[\s,.;]|$)/i;
 const DE_ANUNCIO = /\b(?:se\s+(?:busca|necesita|solicita|requiere)|buscamos|solicitamos|necesitamos|requisitos|ofrecemos|vacante|we\s+are\s+(?:looking|hiring|seeking)|we\s+offer|requirements|responsibilities|hiring|env[ií]e?\s+(?:su\s+)?(?:cv|curr)|send\s+your)/i;
 const deSiMismo = (t: string): string => { const m = DE_ANUNCIO.test(t) ? null : DE_SI.exec(t); return m ? mayuscula(t.slice(m.index).replace(/^[\s,.;:]+/, "").trim()).slice(0, 1200) : ""; };
 const contarDeSi: NonNullable<Campo["desvio"]> = (t, _ctx, d) => { const x = deSiMismo(t); return x ? { datos: { destacar: txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ${x}`.slice(0, 1200) : x } } : null; };
 const esAnuncio = (t: string) => !deSiMismo(t) &&  t.trim().length > 180 || /\n.*\n/.test(t.trim());
-const QUITAR = String.raw`(?:(?:es|para|el|la|de|puesto|cargo|trabajo|como|un|una|vacante|the|for|an?|position|job|as|of|is)\s+)*`;
+const QUITAR = String.raw`(?:(?:es|para|el|la|de|puesto|cargo|trabajo|como|un|una|vacante|pedir|solicitar|postularme|postular|aplicar|empleo|a|al|the|for|an?|position|job|as|of|is)\s+)*`;
 /** «receptionist position» → «Receptionist». */
 const sinCola = (t: string) => mayuscula(sinPunto(sinPunto(t).replace(/\s+(?:position|job|role)$/i, "")));
 const parrafos = (t: string) => t.split(/\n\s*\n/).map((x) => una(x, 900)).filter(Boolean);
@@ -133,7 +133,7 @@ export default definirFlujo({
   pantalla: "carta",
   trabajando: dicho("Redactando su carta...", "Writing your letter..."),
   confirmar: dicho("Crear carta", "Create letter"),
-  empieza: /\b(carta de presentacion|cover letter)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
+  empieza: /\b(carta de presentacion|cover letter)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
   campos: async (d, ctx) => [campoDocumento, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,

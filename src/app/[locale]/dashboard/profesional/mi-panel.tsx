@@ -553,6 +553,7 @@ function acknowledgedNavbarHeader() {
   return header.__ccrSectionAck ? header.__ccrSectionHeader ?? null : null;
 }
 const emptyExternalSnapshot = () => null;
+const sinCambios = () => () => {};
 
 // Sections that only one tab shows load on demand (same pattern as pro-space.tsx). Imported statically they put the whole
 // Pro suite (agenda, clients, sales, work files), the CV builder and the statistics charts into the panel's first load:
@@ -829,7 +830,11 @@ export default function DashboardPage() {
   // INSTANT PANEL (owner 2026-12-22: «que entre inmediatamente»). The list of Mi panel does not depend on the database: with the
   // session known (name, photo, professional or not) it paints at once, and only the strip of pending steps waits for the record.
   // It decides nothing about permissions: a section opened meanwhile still waits for the real record.
-  const panelAlInstante = !authLoading && !!user && !proLoadError && !pro && canOffer(user) && preferMobileMenuDefault
+  // While HYDRATING it stays off: the server cannot know it is a phone (matchMedia) and paints the skeleton, so the first browser
+  // render must be that same skeleton. React then repaints with the panel before the next frame, instead of throwing away the
+  // whole screen («Hydration failed» right after signing in, 2026-12-23). Mounted by an in-app navigation, it is on from the start.
+  const yaHidratado = useSyncExternalStore(sinCambios, () => true, () => false);
+  const panelAlInstante = yaHidratado && !authLoading && !!user && !proLoadError && !pro && canOffer(user) && preferMobileMenuDefault
     && (visibleRequestedTab === null || visibleRequestedTab === "home") && noProTries === 0;
   const mode: Mode = esProfesional || panelAlInstante ? "offer" : "use";
   // Citas salieron del menú: el panel abre en lo que sí se usa —Oportunidades

@@ -4427,6 +4427,8 @@
   "chatVoz": {
     "dictate": "Dictar mensaje",
     "stopDictation": "Detener y revisar el texto",
+    "dictationEmpty": "No se escuchó ninguna voz. Toque el micrófono e intente de nuevo.",
+    "dictationFailed": "No pudimos pasar el audio a texto. Intente de nuevo o escriba el mensaje.",
     "dictationDenied": "Para dictar, permita el uso del micrófono para ContrataCR en la configuración del navegador o del teléfono.",
     "record": "Grabar nota de voz",
     "recording": "Grabando nota de voz",

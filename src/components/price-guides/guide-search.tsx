@@ -12,7 +12,6 @@ export function GuideSearch({ items, en, children }: { items: GuideSearchItem[];
   const [text, setText] = useState("");
   const input = useRef<HTMLInputElement>(null);
   // Uncontrolled field: what someone typed before the page finished loading is searched too.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the field once, after hydration
   useEffect(() => { if (input.current?.value) setText(input.current.value); }, []);
   const words = sinTildes(text).split(/\s+/).filter(Boolean);
   const found = words.length ? items.filter((i) => { const all = sinTildes(`${i.service} ${i.job}`); return words.every((w) => all.includes(w)); }) : [];

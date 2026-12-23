@@ -1,4 +1,5 @@
 import { expect, test, type ConsoleMessage, type Page } from "playwright/test";
+import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
 import { firstProfessionalHref, loginAs } from "./helpers";
 
 /**
@@ -61,4 +62,18 @@ test("con sesión, ninguna pantalla falla al hidratar", async ({ page }) => {
   await loginAs(page, "e2e.pro@contratacr.test", process.env.E2E_TEST_PASSWORD || "");
   const rotas = await fallosDeHidratacion(page, CON_SESION);
   expect(rotas, `pantallas que React tuvo que repintar enteras:\n${rotas.join("\n")}`).toEqual([]);
+});
+
+// El teléfono de una cuenta profesional justo después de entrar (/dashboard/profesional sin ?tab=): el servidor pintaba el
+// esqueleto y el navegador, que ya sabía que era un teléfono, el panel completo. React tiraba la pantalla entera.
+test("el panel del teléfono no falla al hidratar al entrar una cuenta profesional", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  let cuenta: DisposableAccount | undefined;
+  try {
+    cuenta = await createDisposableAccount({ prefix: "hidratacion-panel", professional: true });
+    await loginAs(page, cuenta.email, cuenta.password);
+    const rotas = await fallosDeHidratacion(page, ["/dashboard/profesional?postLogin=1", "/dashboard/profesional", "/en/dashboard/profesional"]);
+    expect(rotas, `pantallas que React tuvo que repintar enteras:\n${rotas.join("\n")}`).toEqual([]);
+  } finally { await cleanupDisposableAccount(cuenta); }
 });

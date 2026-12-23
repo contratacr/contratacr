@@ -39,6 +39,8 @@ const PROPIA = /\b(?:por\s+cuenta\s+propia|por\s+mi\s+cuenta|independiente|freel
 const FUNCION = /(?:[,.;:]\s*(?:y\s+|and\s+)?|\s+(?:y|and|donde|where)\s+)(?=(?:me\s+encarg|\p{L}+(?:aba|[ií]a|ía|é|í)\b|\p{L}+(?:ing|ed)\b|I\s|(?:hac|atend|manej|cobr|vend|limpi|serv|repar|instal|cuid|prepar|organiz|cocin)))/iu;
 const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?|the)\s+/, "");
 
+/** «Limpiaba oficinas», «making cocktails»: what was done, not the position. */
+const ES_FUNCION = /^(?:\p{L}+(?:aba|[ií]a)|\p{L}+(?:ando|iendo)|\p{L}{3,}ing)(?!\p{L})/iu;
 /** «Cajera en Walmart de 2019 a 2022, atendía clientes» → sus cuatro datos. */
 export function trabajoDicho(texto: string): Trabajo {
   const { fechas, resto } = periodoEn(una(texto, 1200));
@@ -49,6 +51,10 @@ export function trabajoDicho(texto: string): Trabajo {
   const alReves = /^(?:en|at|for|para|in)\s+(.+?)\s+(?:como|de|as)\s+(?:an?\s+|the\s+)?(.+)$/i.exec(base);
   const directo = alReves ? null : /^(.+?)\s+(?:en|at|for|para|with|in)\s+(.+)$/i.exec(base) ?? /^([^,|–—]{3,60}?)\s*[,|–—]\s*(.+)$/.exec(base);
   let puesto = alReves ? alReves[2] : directo ? directo[1] : base, lugar = alReves ? alReves[1] : directo ? directo[2] : "";
+  // «En Bar Lila sirviendo cócteles»: the place and what was done; the position was not said and is asked.
+  const soloLugar = !alReves && !directo ? /^(?:en|at|in|para|for)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
+  if (soloLugar) { lugar = soloLugar[1]; puesto = ""; funciones = [`${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`.trim(), funciones].filter(Boolean).join(/\b(?:at|in|for)\b/i.test(base.slice(0, 4)) ? " and " : " y "); }
+  else if (lugar && ES_FUNCION.test(puesto)) { funciones = [puesto, funciones].filter(Boolean).join(". "); puesto = ""; }
   const cola = /^([^,;]+)[,;]\s*(.{12,})$/.exec(lugar);
   if (cola && !funciones) { lugar = cola[1]; funciones = sinPunto(cola[2]); }
   if (propia && !lugar) lugar = /self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia";
@@ -57,14 +63,14 @@ export function trabajoDicho(texto: string): Trabajo {
 }
 /** Varios trabajos en un mensaje: uno por renglón, por punto y coma o con «luego…». */
 export function trabajosDichos(texto: string): Trabajo[] {
-  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)/i).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
+  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
   const todos = trozos.map(trabajoDicho);
   // Un trozo sin lugar ni fechas es la continuación del anterior («atendía clientes»).
   return todos.reduce<Trabajo[]>((out, t, i) => {
     if (i && !t.lugar && !t.fechas) out[out.length - 1].funciones = [out[out.length - 1].funciones, mayuscula(sinPunto(trozos[i]))].filter(Boolean).join(". ").slice(0, 900);
     else out.push(t);
     return out;
-  }, []).filter((t) => t.puesto);
+  }, []).filter((t) => t.puesto || t.lugar);
 }
 export function estudioDicho(texto: string): CvEntry {
   const { fechas, resto } = periodoEn(una(texto, 300));
