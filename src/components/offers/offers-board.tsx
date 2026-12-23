@@ -390,24 +390,25 @@ export function OffersBoard({
       )}
     </>
   );
-  // La hoja: Ordenar siempre; Categoría, Zona y Tipo solo si parten las promociones (ver grupoParte) o están puestos.
-  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("promociones", offers)) : undefined;
+  // La hoja: cada orden, categoría, zona y tipo solo si cambia la lista (ver opcionesUtiles) o está puesto.
+  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("promociones", offers, { q: deferredQuery, location: locationFilter, tipo, published, categoria, descuento })) : undefined;
+  const ordenes = [{ value: "descuento", label: copy.sortDiscount }, { value: "vence", label: copy.sortEnds }].filter((o) => o.value === orden || facets?.orden.includes(o.value));
   const grupos: BoardFilterGroup[] = filtrosEnHoja ? [
-    { id: "sort", title: copy.sort, attr: "data-sort-option", value: orden, none: "recent", onChange: setOrden, options: [{ value: "recent", label: copy.sortRecent }, { value: "descuento", label: copy.sortDiscount }, { value: "vence", label: copy.sortEnds }] },
+    ...(ordenes.length > 0 ? [{ id: "sort", title: copy.sort, attr: "data-sort-option", value: orden, none: "recent", onChange: setOrden, options: [{ value: "recent", label: copy.sortRecent }, ...ordenes] }] : []),
     ...categoryGroup(facets, categoria, setCategoria, locale),
     ...zoneGroup(facets, locationFilter, setLocationFilter, locale),
-    ...valueGroup({ id: "type", title: copy.type, attr: "data-type-option", counts: facets?.tipo, total: facets?.total ?? 0, value: tipo, values: Object.keys(OFFER_TYPES), allLabel: copy.anyType, label: (v) => copy.typeShort[v as keyof typeof OFFER_TYPES], onChange: setTipo }),
+    ...valueGroup({ id: "type", title: copy.type, attr: "data-type-option", counts: facets?.tipo, base: facets?.base.tipo, value: tipo, values: Object.keys(OFFER_TYPES), allLabel: copy.anyType, label: (v) => copy.typeShort[v as keyof typeof OFFER_TYPES], onChange: setTipo }),
     // «Solo con descuento» ya no se ofrece; si llegó en la dirección, se ve para poder quitarlo.
     ...(descuento === "1" ? [{ id: "discount", title: copy.discount, attr: "data-discount-option", value: descuento, none: "all", onChange: setDescuento, options: [{ value: "1", label: copy.withDiscount }] }] : []),
     // «Fecha» con la regla de producción: desde 30 promociones (conFiltroDeFecha), o si ya está puesta.
-    ...dateGroup({ show: hayFiltros, title: copy.date, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
+    ...dateGroup({ show: hayFiltros, facets, title: copy.date, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
   const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
   const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); setPublished("all"); };
   const quitarFiltros = filtrosActivos > 0 || orden !== "recent" ? limpiarFiltros : undefined;
   // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
   const columna = grupos.length > 0;
-  const hoja = (
+  const hoja = !columna ? null : (
     <BoardFilters
       kind="offers"
       groups={grupos}
@@ -496,7 +497,7 @@ export function OffersBoard({
           </div>
           {!dirHeader && <div className="flex items-center gap-2 px-4 pb-3"><div className="min-w-0 flex-1">{renderSearch()}</div>{filtrosEnHoja && hoja && <div>{cloneElement(hoja, { compact: true })}</div>}</div>}
           {filtrosEnHoja
-            ? dirHeader && <div className="px-4 pb-3">{hoja}</div>
+            ? dirHeader && hoja && <div className="px-4 pb-3">{hoja}</div>
             : hayFiltros && <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>}
           <div className="px-4 pb-3" data-testid="offers-mobile-sticky-actions">
             {renderActions()}

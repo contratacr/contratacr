@@ -24,7 +24,7 @@ import {sectionList} from '@/lib/directory/section-list';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
-import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
+import {CUISINE_LABELS,MIN_VALUE_PLACES,narrows,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {freshPlaces} from '@/lib/directory/open-now';
 import type {SectionPageData} from '@/lib/directory/section-page-data';
 import {activeSubcategory,subcategoryParams} from '@/lib/directory/place-subcategories';
@@ -99,6 +99,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const found=page.ok?page.facets?.facets??null:null;
  const countOf=(kind?:string)=>(kind??'').split(',').reduce((n,k)=>n+(found?.kind?.find(x=>String(x.value)===k)?.count??0),0);
  const byCount=<T,>(list:T[],kind:(x:T)=>string|undefined,isOn:(x:T)=>boolean)=>!found?.kind?list:list.filter(x=>countOf(kind(x))>0||isOn(x)).sort((a,b)=>countOf(kind(b))-countOf(kind(a)));
+ // The options dir_facets does not count (food, brand, price level, services), with the other filters on. null (the database
+ // answered, not the copy) = the counts of the whole section, as before.
+ const counts=found?.options??null;
  const priceOn=!!(values.priceMin||values.priceMax)||values.sort==='price_asc'||values.sort==='price_desc';
  const withPrices=!found||(found.withPrice??(found.price?.max!=null?1:0))>0||priceOn;
  // Same sort rule as the filters form: price sorts only where a price exists; distance only with the visitor's position.
@@ -120,11 +123,11 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const menus:ChipMenu[]=[
   {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s,...(s==='distance'?{bbox:undefined}:{})}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
   {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined,bbox:undefined}),current:!values.province},
-   ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
+   ...CR_PROVINCES.filter(p=>!found?.province||p===values.province||found.province.some(x=>String(x.value)===p&&x.count>0)).map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
   ...(shownStoreTypes.length>1||(shownStoreTypes.length&&values.kind)?[{key:'kind',label:storeTypes.find(isStoreType)?.label??t('Tipo de tienda','Type of store'),active:!!values.kind,
    options:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind},
     ...shownStoreTypes.map(x=>({value:`kind-${x.key.slice('tiendas:'.length)}`,label:x.label,href:link({kind:x.kind}),current:isStoreType(x)}))]}]
-  :!storeTypes.length&&(shownKinds.length>1||(shownKinds.length&&(values.kind||opticasOnly)))?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
+  :!storeTypes.length&&(shownKinds.length>1||(shownKinds.length&&values.kind&&!opticasOnly))?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
    options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...shownKinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
  ];
  const on=(k:string)=>values[k]==='1'||values[k]==='true';
@@ -132,10 +135,13 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // 2026-11-27 (owner «aplica tus recomendaciones», migration 546): section chips with data only. Value lists come from
  // the section's places (count order, ≥ MIN_VALUE_PLACES each); «Abierto ahora» only where enough places have hours.
  const extra=sectionExtraFilters(section),stats=await data.stats;
- const sodaInCuisine=section==='restaurantes'&&extra.includes('soda')&&((stats?.soda??0)>=MIN_VALUE_PLACES||on('soda'));
+ const sodaInCuisine=section==='restaurantes'&&extra.includes('soda')&&(((stats?.soda??0)>=MIN_VALUE_PLACES&&(!counts||narrows(counts.soda,counts.base.cuisine)))||on('soda'));
  const listMenu=(key:'cuisine'|'brand',label:string,all:string,list:{value:string;label:string;count:number}[]):ChipMenu|null=>{
-  const current=values[key],shown=list.filter(x=>x.count>=MIN_VALUE_PLACES||x.value===current);
-  if(!shown.length&&!current)return null;
+  const current=values[key],here=(v:string)=>counts?.[key].find(x=>String(x.value)===v)?.count??0;
+  const shown=list.filter(x=>x.value===current||(x.count>=MIN_VALUE_PLACES&&(!counts||narrows(here(x.value),counts.base[key]))));
+  if(counts)shown.sort((a,b)=>here(b.value)-here(a.value));
+  // One option alone is no choice (in Restaurantes the sodas are the other one).
+  if(shown.length<(key==='cuisine'&&sodaInCuisine?1:2)&&!current)return null;
   // A value from the URL that the (cached, 10 min) section stats do not list yet keeps its proper label (QA 2026-11-28 bug 8).
   if(current&&!shown.some(x=>x.value===current))shown.push({value:current,label:key==='cuisine'?cuisineLabel(current,en):current,count:0});
   return {key,label:shown.find(x=>x.value===current)?.label??label,active:!!current,
@@ -143,11 +149,12 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  };
  const extraMenus:ChipMenu[]=[];
  if(extra.includes('cuisine')){const m=listMenu('cuisine',t('Tipo de comida','Cuisine'),t('Todos los tipos de comida','All cuisines'),
-  (stats?.cuisines??[]).flatMap(x=>CUISINE_LABELS[x.value]?[{...x,label:CUISINE_LABELS[x.value][en?'en':'es']}]:[]));
+  // «Sodas y comida típica» already covers the typical food.
+  (stats?.cuisines??[]).flatMap(x=>CUISINE_LABELS[x.value]&&!(sodaInCuisine&&x.value==='comida-tipica'&&values.cuisine!==x.value)?[{...x,label:CUISINE_LABELS[x.value][en?'en':'es']}]:[]));
   // Restaurantes (owner 2026-12-10): «Sodas y comida típica» (the soda filter) is the FIRST type of food, then the cuisines.
   // One type at a time: soda and cuisine are joined with AND, so picking one clears the other (same links as the
   // subcategory row). data-chip="soda" keeps the hook of the old «Sodas» chip.
-  if(sodaInCuisine){
+  if(sodaInCuisine&&(m||on('soda'))){
    const pick=(o:ChipMenu['options'][number])=>o.value==='cuisine-all'?{...o,href:link({cuisine:undefined,soda:undefined}),current:!values.cuisine&&!on('soda')}
     :{...o,href:link({cuisine:o.value.slice('cuisine-'.length),soda:undefined})};
    const base=m??{key:'cuisine',label:t('Tipo de comida','Cuisine'),active:false,options:[{value:'cuisine-all',label:t('Todos los tipos de comida','All cuisines'),href:'',current:!values.cuisine}]};
@@ -165,19 +172,23 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // option asks for it first (same flow as «Más cercanos»).
  const hasPoint=!!values.lat&&!!values.lng,radius=values.radiusKm;
  const kmLabel=(n:string|number)=>`${t('Hasta','Within')} ${n} km`;
- const yelpMenus:ChipMenu[]=[{key:'distance',label:radius&&hasPoint?kmLabel(radius):t('Distancia','Distance'),active:!!radius&&hasPoint,
-  
+ // Everything already loaded with its distance: only the radii that leave some place out and some place in.
+ const kms=page.ok&&hasPoint&&!radius&&!page.result.nextCursor?page.result.items.flatMap(x=>x.kind==='place'?[x.distanceKm==null?Infinity:Number(x.distanceKm)]:[]):null;
+ const radii=!radius&&page.ok&&page.facets&&page.facets.total<2?[]:RADIUS_KM_OPTIONS.filter(n=>!kms||narrows(kms.filter(k=>k<=n).length,kms.length));
+ const yelpMenus:ChipMenu[]=!radii.length?[]:[{key:'distance',label:radius&&hasPoint?kmLabel(radius):t('Distancia','Distance'),active:!!radius&&hasPoint,
   options:[{value:'distance-all',label:t('Cualquier distancia','Any distance'),href:link({radiusKm:undefined}),current:!radius},
-   ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n),bbox:undefined}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
+   ...radii.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n),bbox:undefined}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
  // Sections whose places take no reviews (sectionRatingSort false) get no rating filter.
  // Owner 2026-12-09: no «Calificación» chip, «Ordenar → Mejor calificados» covers it; shown only while it is on.
  if(rated&&values.ratingMin){const r=values.ratingMin,stars=(v:string)=>t(`${v}+ estrellas`,`${v}+ stars`);
   yelpMenus.push({key:'rating',label:r?stars(r):t('Calificación','Rating'),active:!!r,
    options:[{value:'rating-all',label:t('Cualquier calificación','Any rating'),href:link({ratingMin:undefined}),current:!r},
-    ...RATING_MIN_VALUES.map(v=>({value:`rating-${v}`,label:stars(v),href:link({ratingMin:v}),current:r===v}))]});}
+    // From the chosen one down there is always some result; above it, only when one of the loaded places reaches it.
+    ...RATING_MIN_VALUES.filter(v=>Number(v)<=Number(r)||(page.ok&&page.result.items.some(x=>x.kind==='place'&&Number(x.rating.average??0)>=Number(v)))).map(v=>({value:`rating-${v}`,label:stars(v),href:link({ratingMin:v}),current:r===v}))]});}
  // Price level only where enough places of the section have one (dir_section_filter_stats.priceLevel), or when it is on.
  const levels=String(values.priceLevel??'').split(',').filter(x=>/^[1-4]$/.test(x));
- if((stats?.priceLevel??0)>=MIN_VALUE_PLACES||levels.length){
+ const levelsHere=[1,2,3,4].filter(n=>levels.includes(String(n))||!counts||narrows(counts.priceLevel.find(x=>String(x.value)===String(n))?.count??0,counts.base.priceLevel));
+ if(((stats?.priceLevel??0)>=MIN_VALUE_PLACES&&levelsHere.length>1)||levels.length){
   const names=[t('Económico','Inexpensive'),t('Moderado','Moderate'),t('Caro','Pricey'),t('Muy caro','Very pricey')];
   const sign=(n:number)=>'₡'.repeat(n);
   // Owner 2026-12-10: colones signs plus an approximate amount where it means something (per person to eat, per night
@@ -189,21 +200,26 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
    :stay?[t('menos de 30 mil','under 30k'),t('30 a 60 mil','30k–60k'),t('60 a 120 mil','60k–120k'),t('más de 120 mil','over 120k')]:null;
   yelpMenus.push({key:'price-level',label:levels.length?levels.map(Number).sort().map(sign).join(' · '):t('Nivel de precio','Price level'),active:levels.length>0,
    options:[{value:'price-level-all',label:t('Cualquier precio','Any price'),href:link({priceLevel:undefined}),current:!levels.length},
-    ...[1,2,3,4].map(n=>{const has=levels.includes(String(n)),next=has?levels.filter(x=>x!==String(n)):[...levels,String(n)];
+    ...levelsHere.map(n=>{const has=levels.includes(String(n)),next=has?levels.filter(x=>x!==String(n)):[...levels,String(n)];
      return {value:`price-level-${n}`,hint:hints?.[n-1],label:`${sign(n)} ${names[n-1]}${ranges?` · ${ranges[n-1]}`:''}`,href:link({priceLevel:next.map(Number).sort().join(',')||undefined}),current:has};})]});
  }
  menus.splice(2+extraMenus.length,0,...yelpMenus);
  const flag=(key:'soda'|'reservations'|'atm'|'public',label:string,count:number,min=MIN_VALUE_PLACES):ChipToggle[]=>
-  extra.includes(key)&&(count>=min||on(key))?[{key,label,href:link({[key]:on(key)?undefined:'1'}),active:on(key)}]:[];
+  extra.includes(key)&&((count>=min&&(!counts||narrows(counts[key],counts.base[key==='soda'?'cuisine':key])))||on(key))?[{key,label,href:link({[key]:on(key)?undefined:'1'}),active:on(key)}]:[];
+ // Without a filter of hours on, the total is what each of the two is compared with.
+ const hoursOn=on('openNow')||on('open24h'),allPlaces=page.ok&&!hoursOn?page.facets?.total??Infinity:Infinity;
+ const offersHours=(key:'openNow'|'open24h')=>on(key)||(openNowUseful(stats)&&(!found||narrows(found[key]??0,allPlaces)));
+ // In Bancos «Con cajero» repeats the type «Cajero automático» while no branch says it has one.
+ const atmIsType=!!counts&&counts.atm>0&&!values.kind&&counts.atm===countOf('atm');
  const toggles:ChipToggle[]=[
   // «Cerca de mí» left the chips (owner 2026-11-26): it lives in the search's location field; «Más cercanos» stays in Ordenar.
   // «Abierto ahora» (2026-11-27): only where the hours are known for enough places (openNowUseful), or when it is on.
-  ...((openNowUseful(stats)&&(!found||(found.openNow??0)>0))||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
+  ...(offersHours('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
   // «24 horas» left the chips (owner 2026-11-26): «Abierto ahora» already covers it.
   // Restaurantes: «Sodas y comida típica» lives in «Tipo de comida» (owner 2026-12-10), not as an option of its own.
   ...(sodaInCuisine?[]:flag('soda',t('Sodas','Sodas'),stats?.soda??0)),
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
-  ...flag('atm',t('Con cajero','With ATM'),stats?.atm??0),
+  ...(atmIsType&&!on('atm')?[]:flag('atm',t('Con cajero','With ATM'),stats?.atm??0)),
   ...flag('public',section==='educacion'?t('Pública (MEP)','Public (MEP)'):t('CCSS','CCSS (public)'),stats?.public??0),
   // «Promociones» (603) only while it is on (owner 2026-12-09: almost no business publishes promotions, so the chip
   // mostly led to an empty page, e.g. in Bancos). Bring it back per section once there are places with promotions.
@@ -250,11 +266,10 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  // Ordenar, Horario (Abierto ahora · Abierto 24 horas), Distancia, Tipo, Nivel de precio, Calificación, Marca/Cadena,
  // Tipo de comida, Provincia (only while it is on: the place goes in the search's location field), Opciones, Rango de precio.
  // Each group keeps its usefulness rule (openNowUseful, MIN_VALUE_PLACES…): a group without data is not offered.
- const useful=openNowUseful(stats);
  const hours=[
-  ...((useful&&(!found||(found.openNow??0)>0))||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
+  ...(offersHours('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
   // Two different needs (owner 2026-12-10): open at this moment, or open any time of day or night.
-  ...((useful&&(!found||(found.open24h??0)>0))||on('open24h')?[{key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[])];
+  ...(offersHours('open24h')?[{key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[])];
  const PANEL_ORDER=['sort',...(section==='tiendas'?['kind']:[]),'hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
  const panelGroups:PanelGroup[]=[
   ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),

@@ -38,6 +38,7 @@ test("a filter keeps the cards, dimmed and inert, until the new ones arrive", as
   await gotoOK(page, "/profesionales");
   await waitForInteractivePage(page);
   test.skip(!(await page.locator("[data-pro-id]").count()), "No results in this environment.");
+  test.skip(!(await page.locator('[data-results-sidebar] [data-filter-option="experience"]').count()), "Nobody here published experience.");
   await page.route(/_rsc=/, async (route) => { await new Promise((r) => setTimeout(r, 900)); await route.continue(); });
   await grabar(page);
   await page.locator('[data-results-sidebar] [data-filter-option="experience"]').click();

@@ -318,15 +318,14 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   // La hoja (2026-12-16, paridad con producción): primero Modalidad, Tipo de empleo y Experiencia, con las
   // opciones que tienen vacantes (dueño 2026-12-22); después Zona y Categoría (extras de test, solo si parten
   // las vacantes) y la Fecha con la regla de producción (desde 30 publicaciones, o si llegó puesta en la dirección).
-  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("empleos", jobs)) : undefined;
-  const total = facets?.total ?? 0;
+  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("empleos", jobs, { q: query, location: locationFilter, published, workplace, experience, employment, categoria }, ahora)) : undefined;
   const grupos = filtrosEnHoja ? [
-    ...valueGroup({ id: "workplace", title: copy.workplace, attr: "data-workplace-option", counts: facets?.workplace, total, value: workplace, values: Object.keys(WORKPLACE_TYPES), allLabel: copy.anyWorkplace, label: (v) => workplaceTypeLabel(v as keyof typeof WORKPLACE_TYPES, locale), onChange: setWorkplace }),
-    ...valueGroup({ id: "employment", title: copy.employmentType, attr: "data-employment-option", counts: facets?.employment, total, value: employment, values: Object.keys(EMPLOYMENT_TYPES), allLabel: copy.anyEmploymentType, label: (v) => employmentTypeLabel(v as keyof typeof EMPLOYMENT_TYPES, locale), onChange: setEmployment }),
-    ...valueGroup({ id: "experience", title: copy.experience, attr: "data-experience-option", counts: facets?.experience, total, value: experience, values: Object.keys(EXPERIENCE_LEVELS), allLabel: copy.anyExperience, label: (v) => experienceLevelLabel(v as keyof typeof EXPERIENCE_LEVELS, locale), onChange: setExperience }),
+    ...valueGroup({ id: "workplace", title: copy.workplace, attr: "data-workplace-option", counts: facets?.workplace, base: facets?.base.workplace, value: workplace, values: Object.keys(WORKPLACE_TYPES), allLabel: copy.anyWorkplace, label: (v) => workplaceTypeLabel(v as keyof typeof WORKPLACE_TYPES, locale), onChange: setWorkplace }),
+    ...valueGroup({ id: "employment", title: copy.employmentType, attr: "data-employment-option", counts: facets?.employment, base: facets?.base.employment, value: employment, values: Object.keys(EMPLOYMENT_TYPES), allLabel: copy.anyEmploymentType, label: (v) => employmentTypeLabel(v as keyof typeof EMPLOYMENT_TYPES, locale), onChange: setEmployment }),
+    ...valueGroup({ id: "experience", title: copy.experience, attr: "data-experience-option", counts: facets?.experience, base: facets?.base.experience, value: experience, values: Object.keys(EXPERIENCE_LEVELS), allLabel: copy.anyExperience, label: (v) => experienceLevelLabel(v as keyof typeof EXPERIENCE_LEVELS, locale), onChange: setExperience }),
     ...zoneGroup(facets, locationFilter, setLocationFilter, locale),
     ...categoryGroup(facets, categoria, setCategoria, locale),
-    ...dateGroup({ show: conFiltroDeFecha(feed.enabled ? feed.catalogTotal : jobs.length), title: copy.published, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
+    ...dateGroup({ show: conFiltroDeFecha(feed.enabled ? feed.catalogTotal : jobs.length), facets, title: copy.published, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
   const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length + (locationFilter.trim() ? 1 : 0);
   const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); setLocationFilter(""); } : undefined;

@@ -3613,9 +3613,14 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the corner robot…»). Rutas sin robot: `src/lib/asistente/donde-se-muestra.ts`.
 
 ### Filtros según los resultados (2026-12-22)
-- [ ] Secciones: «Tipo» ofrece solo los tipos con negocios (el más común primero); «Precio: menor a mayor» solo si algún negocio tiene precio; «Abierto ahora» y «Abierto 24/7» solo si hay alguno. Lo elegido siempre se ve, para poder quitarlo.
-- [ ] Empleos: Modalidad, Tipo de empleo y Experiencia solo con opciones que tienen vacantes.
-- [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.
+Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si elegirla cambia la lista, contando los demás filtros puestos (también la zona). Un grupo de opciones sale con dos o más; los de sí o no ("Abierto ahora", "Idioma: inglés") con una. Lo elegido siempre se ve, para poder quitarlo. Todo sale de los datos: vuelve solo cuando haya resultados.
+- [ ] Secciones: "Tipo", "Tipo de comida", "Marca", "Banco", "Cadena", "Nivel de precio" y "Servicios y facilidades" cambian con la provincia y con los demás filtros; ninguna opción lleva a una lista vacía. "Precio: menor a mayor" solo si algún negocio tiene precio; "Abierto ahora" y "Abierto 24/7" solo si hay alguno.
+- [ ] Restaurantes: "Comida típica" no sale aparte de "Sodas y comida típica". Bancos: "Con cajero" no sale si solo repite el tipo "Cajero automático". Ópticas: sin grupo "Tipo" cuando es el único.
+- [ ] Empleos, Promociones y Solicitudes: elija una zona; las categorías y los demás grupos quedan solo con lo que hay en esa zona. En Promociones, "Mayor descuento" y "Vencen pronto" solo si cambian el orden.
+- [ ] Profesionales: idioma, aseguradora, atención, horario y "Más experiencia" salen de la lista de esa búsqueda. El español no se ofrece si lo hablan todos. "Presencial" solo con una zona elegida.
+- [ ] Búsqueda de una sección (por ejemplo, "restaurantes"): horario, nivel de precio y "Para llevar" solo si los negocios cargados los tienen.
+- [ ] Eventos: sin eventos no sale el formulario de filtros; provincias y secciones solo con eventos.
+- Pruebas: `tests/e2e/filtros-resultados-unit.spec.ts`, `tests/e2e/tableros-hoja-filtros.spec.ts`.
 - [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.
 - [ ] Mi panel en computadora: baje un poco y toque varias opciones del menú de la izquierda (una larga y una corta): el menú no se mueve y la sección abre desde su comienzo.
 

@@ -1135,17 +1135,17 @@ async function Resultados({ searchParams }: SearchPageProps) {
             sinResultados={!streaming && allResults.length === 0 && !d.businessMix && !d.hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
             // No <Suspense> around the filters: with one they left the first paint and the column popped in after the cards.
-            filters={<SearchFilters initialValues={filterInitialValues} />}
+            filters={<SearchFilters offered={resolvedSearch.options} initialValues={filterInitialValues} />}
             sidebar={placeSection
-              ? <ResultChips sidebar section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
-              : <SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} />}
+              ? <ResultChips sidebar offered={d.placeResults?.offered} section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters sidebar offered={resolvedSearch.options} initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel offered={workHours.offered} /> : undefined} />}
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeSection
-              ? <ResultChips section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
-              : <SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} />}
+              ? <ResultChips offered={d.placeResults?.offered} section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters variant="chips" single offered={resolvedSearch.options} workNow={workHours.useful} initialValues={filterInitialValues} />}
             // No title row on phones (owner 2026-12-11): the count row already says what and where in one line.
-            drawerFilters={<SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel /> : undefined} />}
+            drawerFilters={<SearchFilters closable offered={resolvedSearch.options} initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel offered={workHours.offered} /> : undefined} />}
           >
 
             {column}
