@@ -107,7 +107,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
   try {
     cuenta = await createDisposableAccount({ prefix: "una-carga-directa" });
     await entrar(context, baseURL!, cuenta);
-    const listas = { appointments: page.getByText("Todavía no tiene citas"), soporte: page.getByText("Todavía no tiene casos") };
+    const listas = { appointments: page.getByText("Todavía no tiene citas"), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere empezar?") };
     for (const seccion of Object.keys(listas)) await gotoOK(page, `/dashboard/profesional?tab=${seccion}`); // compiled before measuring
     await page.addInitScript(() => {
       const w = window as unknown as { __formas: string[]; __ruedas: number };
@@ -125,6 +125,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
     });
     await lento(page, "**/api/pro/appointment-requests**", 1200);
     await lento(page, "**/api/support", 1200);
+    await lento(page, "**/rest/v1/cv_documents**", 1200);
     for (const [seccion, vacio] of Object.entries(listas)) {
       await page.goto(`/dashboard/profesional?tab=${seccion}`);
       await expect(vacio.filter({ visible: true })).toBeVisible({ timeout: 30_000 });
