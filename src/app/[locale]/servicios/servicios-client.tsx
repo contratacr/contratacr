@@ -6,7 +6,7 @@ import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useR
 import { Carril } from "@/components/ui/carril";
 import { useDesvanecidoVertical } from "@/hooks/use-desvanecido-vertical";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { useScrollTopOnViewChange } from "@/hooks/use-scroll-top-on-view-change";
+import { iniciarSeccionArriba, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { cn } from "@/lib/utils";
 import { useLocale } from "next-intl";
@@ -31,12 +31,30 @@ import {
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { menuGroups, type MenuItem } from "@/lib/directory/category-menu";
-import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
+import { reponer, volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { ROW_ICON_SM, rowIconTono } from "@/lib/visuals/row-icon";
 import "./servicios-movimiento.css";
+
+/**
+ * What this screen keeps in its history entries (same address): the open group on phones, whether that entry was opened
+ * from the list (then the list is the entry behind it), the height the list was left at, and the group chosen on computers.
+ */
+type EstadoDeCategorias = {
+  ccrGrupoServicios?: unknown;
+  ccrGrupoAbierto?: unknown;
+  ccrAlturaGrupos?: { s: string; y: number };
+  ccrGrupoEscritorio?: unknown;
+};
+function estadoDeCategorias(): EstadoDeCategorias & Record<string, unknown> {
+  return (window.history.state ?? {}) as EstadoDeCategorias & Record<string, unknown>;
+}
+/** The height of the list now: the window on the web, <main> in the app. */
+function alturaDeLaLista(): { s: string; y: number } {
+  return window.scrollY > 0 ? { s: "ventana", y: Math.round(window.scrollY) } : { s: "main", y: Math.round(document.querySelector("main")?.scrollTop ?? 0) };
+}
 
 /**
  * Directory on (owner 2026-12-22): the category tree (lib/directory/category-tree.ts), 21 headings with businesses and
@@ -68,22 +86,62 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   const [query, setQuery] = useState("");
   const [activeGroupKey, setActiveGroupKey] = useState(grupoInicial ?? "hogar");
   const [mobileGroupKey, setMobileGroupKey] = useState<string | null>(grupoInicial);
-  // Entering a group (and coming back to the groups) is a new view: it opens from the top, never at the height the
-  // previous list had been scrolled to (owner 2026-12-21). The app scrolls <main>, not the window.
-  useScrollTopOnViewChange(mobileGroupKey);
+  // Entering a group is a new view: it opens from the top, never at the height the list had been scrolled to (owner
+  // 2026-12-21). Going back to the list returns to the height it was left at. The app scrolls <main>, not the window.
+  const vistaEnPantalla = useRef(mobileGroupKey);
+  const alturaAlVolver = useRef<{ s: string; y: number } | "igual" | null>(null);
+  useLayoutEffect(() => {
+    if (vistaEnPantalla.current === mobileGroupKey) return;
+    vistaEnPantalla.current = mobileGroupKey;
+    const altura = alturaAlVolver.current;
+    alturaAlVolver.current = null;
+    // The group put back when returning from another screen: RouteScrollReset already restores its height.
+    if (altura === "igual") return;
+    if (!altura) { iniciarSeccionArriba(); return; }
+    noInsistirArriba();
+    if (!reponer(altura)) window.requestAnimationFrame(() => reponer(altura));
+  }, [mobileGroupKey]);
   // The open group lives in its history entry: back from a category's results returns to that group, the screen the
   // person left, not to the list of groups (owner 2026-12-21: the arrow must land on the previous screen).
   const grupoRepuesto = useRef(false);
+  const enGrupoAbierto = useRef(false);
   useLayoutEffect(() => {
-    const guardado = (window.history.state as { ccrGrupoServicios?: unknown } | null)?.ccrGrupoServicios;
+    const { ccrGrupoServicios: guardado, ccrGrupoEscritorio: elegido } = estadoDeCategorias();
     // Read once from the history entry (not available on the server), before the first paint.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (typeof guardado === "string" || guardado === null) setMobileGroupKey(guardado);
+    if (typeof guardado === "string" || guardado === null) {
+      if (guardado !== vistaEnPantalla.current) alturaAlVolver.current = "igual";
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMobileGroupKey(guardado);
+    }
+    // Computers: the group chosen on the left, when coming back from a category or from "Ver todo".
+    if (typeof elegido === "string") setActiveGroupKey(elegido);
     grupoRepuesto.current = true;
   }, []);
+  // The phone's back gesture between a group and the list: both are entries of this same address.
+  useEffect(() => {
+    const ruta = window.location.pathname;
+    const alRecorrer = () => {
+      if (window.location.pathname !== ruta) return;
+      const estado = estadoDeCategorias();
+      const guardado = estado.ccrGrupoServicios;
+      const destino = typeof guardado === "string" || guardado === null ? guardado : grupoInicial;
+      if (destino !== vistaEnPantalla.current) {
+        alturaAlVolver.current = destino === null ? estado.ccrAlturaGrupos ?? null : null;
+        setMobileGroupKey(destino);
+      }
+      if (enGrupoAbierto.current !== !!estado.ccrGrupoAbierto) {
+        // A search typed inside the group does not stay over the list.
+        enGrupoAbierto.current = !!estado.ccrGrupoAbierto;
+        setQuery("");
+      }
+    };
+    enGrupoAbierto.current = !!estadoDeCategorias().ccrGrupoAbierto;
+    window.addEventListener("popstate", alRecorrer);
+    return () => window.removeEventListener("popstate", alRecorrer);
+  }, [grupoInicial]);
   useEffect(() => {
     if (!grupoRepuesto.current) return;
-    const estado = (window.history.state ?? {}) as Record<string, unknown>;
+    const estado = estadoDeCategorias();
     if ((estado.ccrGrupoServicios ?? null) === mobileGroupKey) return;
     window.history.replaceState({ ...estado, ccrGrupoServicios: mobileGroupKey }, "");
   }, [mobileGroupKey]);
@@ -209,6 +267,14 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
     else router.push(withBar("/profesionales"));
   }
 
+  /** The arrow of a group: a step back when the list is behind it; opened from another screen (a heading of the home), that
+   *  screen; without one, the list of headings. */
+  function volverDelGrupo() {
+    if (estadoDeCategorias().ccrGrupoAbierto) window.history.back();
+    else if (mobileGroupKey === grupoInicial) volverAPantallaAnterior(() => setMobileGroupKey(null));
+    else setMobileGroupKey(null);
+  }
+
   function clearMobileSearch() {
     setQuery("");
     setMobileGroupKey(null);
@@ -225,8 +291,21 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
       const m = marco.getBoundingClientRect();
       setIris((prev) => ({ x: r.left + r.width / 2 - m.left, y: r.top + r.height / 2 - m.top, n: (prev?.n ?? 0) + 1 }));
     }
-    // Phone: the group's list starts at the top through useScrollTopOnViewChange (window and the app's <main>).
-    if (!mobile) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    const estado = estadoDeCategorias();
+    if (mobile) {
+      // The group is one more history entry (same address): the phone's back gesture returns to the list, at its height.
+      // A second tap on the row while the group opens adds nothing.
+      if (estado.ccrGrupoServicios !== groupKey) {
+        window.history.replaceState({ ...estado, ccrAlturaGrupos: alturaDeLaLista() }, "");
+        // The app's «first screen» tag (mobile-app-bridge) belongs to the list only.
+        window.history.pushState({ ...estado, ccrGrupoServicios: groupKey, ccrGrupoAbierto: true, ccrAlturaGrupos: undefined, __ccrNativeBackRoot: undefined }, "");
+        enGrupoAbierto.current = true;
+      }
+    } else {
+      // Computers: choosing another group is not one more step back, only what this entry shows when returning to it.
+      window.history.replaceState({ ...estado, ccrGrupoEscritorio: groupKey }, "");
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
     startTransition(() => {
       if (mobile) setMobileGroupKey(groupKey);
       else setActiveGroupKey(groupKey);
@@ -276,8 +355,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
               <div className={cn(CABECERA_FILA_CENTRADA, tieneServicios(mobileGroup.ids) && "pr-[88px]")}>
                 <button
                   type="button"
-                  // Opened from another screen (a heading of the home): back is that screen; without one, the list of headings.
-                  onClick={() => (mobileGroupKey === grupoInicial ? volverAPantallaAnterior(() => setMobileGroupKey(null)) : setMobileGroupKey(null))}
+                  onClick={volverDelGrupo}
                   data-native-back="service-group"
                   className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}
                   aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}

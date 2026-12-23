@@ -18,6 +18,13 @@ import { useNativeApp } from "@/hooks/use-native-app";
 const subscribeClient = () => () => {};
 const DISMISSED_KEY = "ccr:app-download-dismissed-until:v2";
 
+// The artwork at 24 and 48 px, inline (like the hero's): the section shows its photo from the first frame, never a plain
+// brown block while the file arrives. Made from the two .webp files below.
+const ARTE_BORROSO = {
+  telefono: "data:image/webp;base64,UklGRhIBAABXRUJQVlA4IAYBAAAQBgCdASoYAB4APwF2slOrJyQiqAgBYCAJbACdMt1zHsSHSgYZCTMk6IpDLU1VIUwXTZ/4B+m44gAA/uDFxDpZGchUf7BID4UxoIj/EtN4RAQu9fbESpvrQ7FaSUaZyiLJ0K+NCLGgPULhpwTRAUn5MNCudbwN5KyRge4vb23CJHaMJw4exji++WM1A+pILlcTxN3r/FOoMHqerW+clE/gW5+rm/eUgqJGG4EEeVEOj84B41ji62lsNlC1xEVtvCSiTqD6CDAD5dpapQ5eGvSeJOFYPTJOXN5gbcuQYw/8nuqH/qvfbsVUjyfB1PJITA4K088myEFBLJjwunhR5dhurFgTPAAA",
+  computadora: "data:image/webp;base64,UklGRvIAAABXRUJQVlA4IOYAAABwBQCdASowABAAPu1epk6ppSOiNUgBMB2JZACsMuil0E4VpCOiIUkiuNw91dDRRlZCz1YAAP78aSeTZ3L8L0pBayeew04HqkgjO4v9JyqyI00TCE6eDGrP6bY5MXGJXoBlUeVAxYrmOgJ+gG/HyGukYUaNlEVY9FAZ0g3nn9adHHv5HVPQ6RHQAA2675+etguxVxS4VQ3z4tycdqXJDv6EkvKVneVUjumgxzPgAEzlPgTvoor33jQgHqUBuTcuXbnd+JYMKoNRwmE2pdcubJafRkIYqvO3rQXgasVKuO1wFHuK4CAAAA==",
+};
+
 export function AppStoreLinks() {
   const native = useNativeApp();
   const en = useLocale() === "en";
@@ -50,10 +57,14 @@ export function AppDownloadSection() {
   }, [native, near]);
   if (native) return null;
   return <section ref={section} id="descargar-app" data-testid="app-download-section" className="ccr-solo-web ccr-download-section relative isolate flex w-full min-w-0 min-h-[max(520px,140vw)] items-end overflow-hidden bg-[#38261c] sm:aspect-[3/1] sm:min-h-[360px] sm:items-center lg:min-h-[460px]">
+    <div aria-hidden className="absolute inset-0 -z-10 bg-cover bg-top sm:hidden" style={{ backgroundImage: `url(${ARTE_BORROSO.telefono})` }} />
+    <div aria-hidden className="absolute inset-0 -z-10 hidden bg-cover bg-right sm:block" style={{ backgroundImage: `url(${ARTE_BORROSO.computadora})` }} />
     {near && <picture className="absolute inset-0 -z-10">
       <source media="(max-width: 639px)" srcSet="/stores/app-workshop-mobile-welcome-20261013.webp" width={1122} height={1402} />
       <Image src="/stores/app-workshop-desktop-welcome-20261013.webp" width={2172} height={724} unoptimized alt={en ? "ContrataCR on a phone in a carpentry workshop" : "ContrataCR en un teléfono dentro de un taller de carpintería"} data-testid="app-download-artwork" className="h-full w-full object-cover object-top sm:object-right" />
     </picture>}
+    {/* Computers: the text beside the QR falls on the lit part of the table; this shade keeps it readable. */}
+    <div aria-hidden className="absolute inset-0 -z-10 hidden lg:block" style={{ background: "linear-gradient(to right, rgba(24,14,8,0.72) 0%, rgba(24,14,8,0.62) 34%, rgba(24,14,8,0) 60%)" }} />
     <div className="relative mx-auto w-full max-w-7xl px-5 pb-5 pt-8 sm:px-8 sm:py-6 lg:px-14 lg:py-7">
       <div className="mx-auto max-w-md text-center text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.6)] sm:mx-0 sm:max-w-[49%] sm:text-left">
         <p className="mb-3 hidden text-[11px] font-semibold tracking-[0.14em] text-white/90 sm:block lg:mb-4 lg:text-sm">{en ? "AVAILABLE FOR iOS AND ANDROID" : "DISPONIBLE PARA iOS Y ANDROID"}</p>
@@ -62,7 +73,7 @@ export function AppDownloadSection() {
         <AppStoreLinks />
         <div className="mt-4 hidden items-center gap-4 lg:flex">
           <Image src="/stores/download-app-qr.svg?v=20261013-store-redirect" width={104} height={104} alt={en ? "Scan to download ContrataCR" : "Escanea para descargar ContrataCR"} className="shrink-0 rounded-lg bg-white" />
-          <div className="max-w-[240px]"><p className="text-sm font-semibold">{en ? "Scan with your phone" : "Escanee con su celular"}</p><p className="mt-2 text-sm leading-relaxed text-white/90">{en ? "Sign in with your existing account." : "Ingrese con su cuenta de siempre."}</p></div>
+          <div className="max-w-[240px]"><p className="text-sm font-semibold">{en ? "Scan with your phone" : "Escanee con su celular"}</p><p className="mt-2 text-sm leading-relaxed text-white">{en ? "Sign in with your existing account." : "Ingrese con su cuenta de siempre."}</p></div>
         </div>
       </div>
     </div>

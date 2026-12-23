@@ -215,8 +215,17 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       if (menuRef.current?.contains(target) || menuPanelRef.current?.contains(target)) return;
       setMenuOpen(false);
     }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    }
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [menuOpen]);
 
   const openNotifications = () => {

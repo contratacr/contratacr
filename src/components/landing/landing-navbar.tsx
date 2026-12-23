@@ -375,6 +375,18 @@ function AccountMenu({
     };
   }, []);
 
+  // Escape closes it and the focus goes back to its button, like Categorías and Explorar.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector<HTMLElement>("[data-account-menu-button]")?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   function toggle() {
     setOpen((o) => !o);
   }
@@ -384,6 +396,7 @@ function AccountMenu({
       <button
         data-account-menu-button
         onClick={toggle}
+        aria-expanded={open}
         className="grid h-10 w-10 place-items-center rounded-xl text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]"
         aria-label={displayName || t("myPanel")}
       >
@@ -1552,8 +1565,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       return;
     }
     // Searching again from the results changes them in place; «back» still leaves the results (owner 2026-12-11).
-    if (esRutaDeBusqueda(pathname, esServicioDelCatalogo) && esRutaDeBusqueda(target.pathname, esServicioDelCatalogo)) router.replace(withBar(destination));
-    else router.push(withBar(destination));
+    const enElSitio = esRutaDeBusqueda(pathname, esServicioDelCatalogo) && esRutaDeBusqueda(target.pathname, esServicioDelCatalogo);
+    soltarEntradaDelBuscador(() => {
+      if (enElSitio) router.replace(withBar(destination));
+      else router.push(withBar(destination));
+    });
   }
 
   function handleCompactSearch(e: React.FormEvent) {
@@ -1561,8 +1577,29 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     runCompactSearch();
   }
 
+  // The full-screen search owns ONE history entry (same address), so the phone's back gesture closes only the search. It
+  // is pushed in the tap, not in an effect, and remembered in a ref (as in place-map-dialog.tsx).
+  const entradaDelBuscador = useRef(false);
+  function abrirEntradaDelBuscador() {
+    if (entradaDelBuscador.current) return;
+    const estado = (window.history.state ?? {}) as Record<string, unknown>;
+    // A form with unsaved changes and a step inside Mi panel keep their own entry on top.
+    if (estado.ccrUnsavedGuard || estado.ccrPasoInterno) return;
+    // The app's «first screen» tag (mobile-app-bridge) belongs to the screen underneath only.
+    window.history.pushState({ ...estado, __ccrNativeBackRoot: undefined }, "");
+    entradaDelBuscador.current = true;
+  }
+  /** Takes the search's entry out of the history and then runs `luego`: a result never leaves an empty step behind it. */
+  function soltarEntradaDelBuscador(luego?: () => void) {
+    if (!entradaDelBuscador.current) { luego?.(); return; }
+    entradaDelBuscador.current = false;
+    if (luego) window.addEventListener("popstate", () => luego(), { once: true });
+    window.history.back();
+  }
+
   function openNativeSearch() {
     nativeSearchNavigating.current = false;
+    abrirEntradaDelBuscador();
     // iOS solo levanta el teclado si el foco ocurre DENTRO del mismo toque. El
     // campo real todavía no existe al pulsar (el panel se monta después), así
     // que el foco salta primero a este campo puente —invisible y de un píxel— y
@@ -1579,6 +1616,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }
 
   function closeNativeSearch() {
+    soltarEntradaDelBuscador();
+    ocultarBuscador();
+  }
+
+  function ocultarBuscador() {
     nativeSearchNavigating.current = false;
     soltarFoco();
     setNativeSearchOpen(false);
@@ -1603,12 +1645,25 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (ultimaRuta.current && ultimaRuta.current !== ahora && nativeSearchOpen) {
       olvidarDesplazamientoGuardado();
       soltarFoco();
+      entradaDelBuscador.current = false;
       setNativeSearchOpen(false);
       setSearchFocused(false);
       setNavLocOpen(false);
     }
     ultimaRuta.current = ahora;
   }, [pathname, currentSearchParams, nativeSearchOpen]);
+
+  // The phone's back gesture with the search open: its entry is gone, the search closes and the screen stays.
+  useEffect(() => {
+    if (!nativeSearchOpen) return;
+    const alVolver = () => {
+      if (!entradaDelBuscador.current) return;
+      entradaDelBuscador.current = false;
+      ocultarBuscador();
+    };
+    window.addEventListener("popstate", alVolver);
+    return () => window.removeEventListener("popstate", alVolver);
+  }, [nativeSearchOpen]);
 
   function searchCurrentLocation() {
       const label = locale === "en" ? "Current location" : "Ubicación actual";
@@ -1680,6 +1735,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       window.removeEventListener("ccr:open-native-search", open);
       window.removeEventListener("ccr:close-native-search", cerrar);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- both only use refs, setters and the history
   }, []);
 
   useEffect(() => {
@@ -2181,7 +2237,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 right inset) keeps the whole placeholder; the service side still fits «Buscar». */}
                             {/* Parity audit 2026-12-11: at 1280 px «¿Qué necesita hoy?» was cut; below 1360 px the place keeps only
                                 what «Ubicación» needs and the rest goes to the service. */}
-                            <div ref={compactLocRef} className="hidden h-full min-w-[7.25rem] flex-[0_1_7.25rem] items-center gap-2 pr-2 sm:flex min-[1360px]:flex-[2_1_0%]">
+                            {/* Signed in, Mensajes, the bell and the account take that room: the place grows only from 1700 px. */}
+                            <div ref={compactLocRef} className={cn("hidden h-full min-w-[7.25rem] flex-[0_1_7.25rem] items-center gap-2 pr-2 sm:flex", user ? "min-[1700px]:flex-[2_1_0%]" : "min-[1360px]:flex-[2_1_0%]")}>
                               <MapPin className="h-5 w-5 shrink-0 text-[#162543]" />
                               <input
                                 type="text"
@@ -2299,11 +2356,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       material de consulta —también está en el pie—, mientras
                       que el buscador, Ingresar y «Ofrecer mis servicios» son a
                       lo que la gente viene. Con todo adentro no caben 1024 px.
-                      Con sesión, desde 1440 px: el ícono de Mensajes ocupa su
-                      lugar y a 1280 el buscador quedaba en «¿Qué necesita h». */}
+                      Con sesión, desde 1536 px: Mensajes, la campana, la cuenta y
+                      «Ofrecer mis servicios» ocupan su lugar, y a 1440 el
+                      buscador quedaba en «¿Qué necesita». */}
                   <div
                     ref={resourcesMenuRef}
-                    className={cn("relative hidden", user ? "min-[1440px]:block" : "xl:block")}
+                    className={cn("relative hidden", user ? "min-[1536px]:block" : "xl:block")}
                   >
                     <button
                       type="button"
@@ -2352,7 +2410,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   {/* Con sesión y por debajo de 1280 px el botón de la app es solo
                       un teléfono sin texto, y Mensajes, la campana y la cuenta
                       dejaban el buscador en «¿Qué solicitud bus». Cede él. */}
-                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
+                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu conSesion={!!user} open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
                   {authLoading && !user ? (
                     <div className="flex w-[144px] items-center justify-end gap-2" aria-hidden="true">
                       <div className="h-10 w-24 animate-pulse rounded-xl bg-[#eef2f6]" />
@@ -2464,6 +2522,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <button
                     type="button"
                     onClick={closeNativeSearch}
+                    data-native-back="search"
                     aria-label={t("back")}
                     className={SEARCH_SHEET_LEADING}
                   >
@@ -2698,7 +2757,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <div key={reciente.clave} className="flex w-full items-center rounded-xl active:bg-[#eef9fd]">
                             <Link
                               href={reciente.visita!.href}
-                              onClick={irSinParpadeo}
+                              onClick={(event) => {
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                irSinParpadeo();
+                                if (!entradaDelBuscador.current) return;
+                                event.preventDefault();
+                                const href = reciente.visita!.href;
+                                soltarEntradaDelBuscador(() => router.push(withBar(href)));
+                              }}
                               className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left"
                             >
                               {reciente.visita!.imagen ? (
