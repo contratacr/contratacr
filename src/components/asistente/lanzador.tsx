@@ -18,7 +18,7 @@ const cargarVentana = () => import("@/components/landing/ai-concierge").then((m)
 /**
  * El asistente de toda la app, montado una vez en el armazón.
  *
- * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: en computadora, suelto y flotando; en el teléfono, sobre un botón celeste que dice «Pregúnteme» (el robot solo pasaba desapercibido); en computadora abre una
+ * WEB (dueño 2026-12-22): el robot en la esquina de abajo a la derecha: en computadora, suelto y flotando; en el teléfono, más pequeño y en un disco blanco; en computadora abre una
  * ventana flotante en esa misma esquina y en el teléfono la hoja de siempre. Sin globo ni saludo, y sin abrirse solo.
  * Al bajar la página se aparta y al subir vuelve, para no quedar sobre los botones de las tarjetas (globals.css,
  * `[data-asistente-boton]`: ahí también está cuándo se esconde y cuánto sube sobre barras y mapas).
@@ -100,7 +100,7 @@ function Lanzador() {
           type="button"
           data-asistente-boton
           data-apartado={apartado || undefined}
-          aria-label={`${t("assistant")}: ${t("assistantAsk")}`}
+          aria-label={t("assistant")}
           aria-haspopup="dialog"
           aria-expanded={abierta}
           aria-busy={pedida && !Ventana}
@@ -108,19 +108,16 @@ function Lanzador() {
           onFocus={() => { setApartado(false); void cargarVentana().catch(() => {}); }}
           onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))}
           className={cn(
-            // Computadora: el robot suelto, sin disco ni letrero. Teléfono: botón con el robot asomado.
-            "fixed right-4 z-[35] flex h-[50px] items-center rounded-full bg-[#009FD9] pl-5 pr-[78px] text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(0,90,140,0.35)] outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 lg:bg-transparent lg:p-0 lg:shadow-none print:hidden",
+            // El robot va suelto, sin disco ni letrero.
+            "fixed right-4 z-[35] grid h-[60px] w-[60px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
             !vaAqui && "max-lg:hidden",
             abierta && "invisible",
           )}
         >
-          <span className="lg:hidden">{t("assistantAsk")}</span>
-          <span className="absolute -bottom-0.5 right-0.5 grid h-[72px] w-[72px] place-items-center lg:inset-0 lg:h-24 lg:w-24">
           {pedida && !Ventana
-            ? <Loader2 aria-hidden className="h-6 w-6 translate-y-2.5 animate-spin text-white lg:h-8 lg:w-8 lg:translate-y-0 lg:text-[#009FD9] motion-reduce:animate-none" />
+            ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] lg:h-8 lg:w-8 motion-reduce:animate-none" />
             // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
-            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[72px] w-[72px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
-          </span>
+            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[60px] w-[60px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
         </button>
       )}
       {Ventana && <Ventana abrirAlMontar={pedida} />}
