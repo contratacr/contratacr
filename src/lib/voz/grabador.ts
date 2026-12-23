@@ -1,0 +1,34 @@
+/** The phone's recorder, shared by dictation (assistant, quote, résumé, Mensajes) and the voice notes of Mensajes. */
+const TIPOS = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
+
+// La app nativa todavía no declara el micrófono (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO): hasta la próxima
+// versión de tienda no se ofrece ahí. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
+export const esAppNativa = () => typeof window !== "undefined" && (Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) || document.documentElement.classList.contains("ccr-native-app"));
+
+/** null = this browser cannot record; "" = it records with its own default type. */
+export function tipoDeGrabacion(): string | null {
+  if (typeof window === "undefined" || esAppNativa() || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
+  for (const t of TIPOS) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch { /* sigue */ } }
+  return "";
+}
+
+/** Volumen real del micrófono (0 a 1) mientras se graba. Sin Web Audio, las ondas quedan quietas y la grabación sigue. */
+export function medidorDe(stream: MediaStream): { nivel: () => number; cerrar: () => void } {
+  try {
+    const ac = new AudioContext();
+    const analizador = ac.createAnalyser();
+    analizador.fftSize = 512;
+    ac.createMediaStreamSource(stream).connect(analizador);
+    void ac.resume().catch(() => {});
+    const datos = new Uint8Array(analizador.fftSize);
+    return {
+      nivel: () => {
+        analizador.getByteTimeDomainData(datos);
+        let suma = 0;
+        for (const d of datos) suma += ((d - 128) / 128) ** 2;
+        return Math.min(1, Math.sqrt(suma / datos.length) * 5);
+      },
+      cerrar: () => { void ac.close().catch(() => {}); },
+    };
+  } catch { return { nivel: () => 0, cerrar: () => {} }; }
+}

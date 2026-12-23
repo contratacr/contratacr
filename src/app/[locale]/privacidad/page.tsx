@@ -79,7 +79,7 @@ const ES_SECTIONS: LegalSection[] = [
           "Mensajes enviados dentro de ContrataCR y datos necesarios para identificar a los participantes y el contexto de la conversación.",
           "El estado de cada mensaje (enviado, recibido o visto), si fue editado o eliminado, y su preferencia de confirmaciones de lectura, que puede desactivar en Privacidad.",
           "Imágenes y documentos PDF que usted adjunte en mensajes o solicitudes de soporte.",
-          "Notas de voz que usted grabe y envíe en un chat. Se guardan de forma privada: solo las dos personas de esa conversación pueden escucharlas, no tienen enlace público y el audio se borra cuando usted elimina la nota para todos. El dictado usa el reconocimiento de voz de su navegador o teléfono, que puede procesar el audio en los servidores de su proveedor (por ejemplo, Google o Apple); ContrataCR solo recibe el texto que usted decida enviar.",
+          "Notas de voz que usted grabe y envíe en un chat. Se guardan de forma privada: solo las dos personas de esa conversación pueden escucharlas, no tienen enlace público y el audio se borra cuando usted elimina la nota para todos. El dictado graba su voz solo mientras usted lo tiene encendido y la convierte en texto con Cloudflare, nuestro proveedor de servicios en la nube. ContrataCR no guarda ese audio: solo recibe el texto que usted decida enviar.",
           "Consultas, tickets, reportes y comunicaciones con soporte."
         ]
       },
@@ -416,7 +416,7 @@ const EN_SECTIONS: LegalSection[] = [
           "Private messages and the data needed to identify participants and conversation context.",
           "Each message's status (sent, delivered, or seen), whether it was edited or deleted, and your read-receipt preference, which you can turn off in Privacy.",
           "Images and PDF documents attached to messages or support requests.",
-          "Voice notes you record and send in a chat. They are stored privately: only the two people in that conversation can listen to them, they have no public link, and the audio is erased when you delete the note for everyone. Dictation uses your browser or phone speech recognition, which may process the audio on your provider's servers (for example, Google or Apple); ContrataCR only receives the text you choose to send.",
+          "Voice notes you record and send in a chat. They are stored privately: only the two people in that conversation can listen to them, they have no public link, and the audio is erased when you delete the note for everyone. Dictation records your voice only while you have it on and turns it into text with Cloudflare, our cloud services provider. ContrataCR does not store that audio: it only receives the text you choose to send.",
           "AI assistant prompts, to answer you. The conversation is kept only in your browser while the tab is open and is erased when you sign out; we do not save it in your account. If you use AI for your resume, cover letter or a quote, we process the text you write and the details of your experience, education and skills needed for the draft, without your name or contact fields, and the job ad you paste. The result is saved only if you save it. Do not include ID numbers, passwords, card details, health data or other sensitive data."
         ]
       },

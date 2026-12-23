@@ -31,8 +31,8 @@ import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
 const headers={'Cache-Control':'no-store, private'};
 /** An answer to a flow is one more request and rarely uses the model: its own, wider limit (many phones share one address). */
-const FLUJO_POR_MINUTO=60;
-const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
+const FLUJO_POR_MINUTO=120;
+const PROPONER_POR_MINUTO=40,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
 /** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
 const TOPE_DIARIO_DEFECTO=2000;
 /** Presupuesto de tokens por petición: salida máxima del modelo (la entrada se limita en presupuestoDeTexto; los tiempos y
@@ -76,9 +76,10 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
 
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
 const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
-const TABLERO_POR_MINUTO=8;
-/** Searches read profiles and the copy of the directory: their own limit, the one the directory questions already had. */
-const BUSQUEDA_POR_MINUTO=10,BUSQUEDA_POR_DIA=200;
+const TABLERO_POR_MINUTO=30;
+/** Searches read profiles and the copy of the directory: their own limit. Wide: a phone
+ *  network or a home shares one address, and with 10 a minute a person was stopped at the second message (2026-12-23). */
+const BUSQUEDA_POR_MINUTO=60,BUSQUEDA_POR_DIA=3000;
 async function limiteDeTableros(req:Request,tools:string[]){
  if(tools.includes('buscar_opciones')){
   const limited=await enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000)??await enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000);

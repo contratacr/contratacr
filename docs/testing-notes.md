@@ -3754,6 +3754,16 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
 - /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.
 
+## Asistente: voz, ubicación y copiar (2026-12-23)
+
+- **Dictado** (asistente, cotización y CV): se graba el audio y `/api/asistente/voz` lo pasa a texto con Workers AI; el audio no se guarda. Probar en iPhone dos y tres dictados seguidos, cancelar, silencio y sin permiso.
+- **Mensajes**: un solo micrófono, el de la nota de voz. Grabar varias seguidas.
+- **«Cerca de mí»** pide la ubicación, la convierte en cantón en el teléfono y la escribe en el mensaje. Sin permiso quedan las provincias. «Usar mi ubicación» sale cuando el asistente pregunta la zona.
+- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa la voz del teléfono.
+- **Teléfono**: el asistente abre a pantalla completa y enviar es una flecha hacia arriba.
+- **Límites**: 60 búsquedas por minuto por conexión (antes 10; varias personas comparten conexión).
+- Pruebas: `tests/e2e/barra-de-voz.spec.ts`, `scripts/asistente/cerca_de_mi.test.mjs`, `tests/direct-chat/barra-de-voz.test.mjs`.
+
 ## Guías de precios de servicios (2026-12-23)
 - /guias-de-precios: índice por categoría, solo con los servicios que tienen guía. /guias-de-precios/plomeria y las demás, en español e inglés.
 - [ ] Cada trabajo con 5 fuentes o más muestra bajo, típico y alto; "Ver las 5 fuentes" abre cada precio con su enlace y su fecha. Con 2 a 4 fuentes solo salen los precios sueltos, sin precio típico.
