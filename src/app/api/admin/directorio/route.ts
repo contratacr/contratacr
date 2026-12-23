@@ -7,6 +7,7 @@ import {dirDbError,dirFail,dirOk} from '@/lib/directory/public-route';
 import {photoStaffDecisionSchema} from '@/lib/directory/place-photos';
 import {photoDbError} from '@/lib/directory/place-photos-server';
 import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from '@/lib/directory/place-features';
+import {hideFromDirectoryCopy} from '@/lib/directory/d1';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -97,6 +98,7 @@ export async function POST(req:Request){
   const r=await createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
    source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}});
   if(r.error)return dirDbError(r.error);
+  await hideFromDirectoryCopy(r.data);
   // The requester is told (in-app + e-mail; idempotent, never fails the decision).
   await notifyPlaceRequestDecision(createAdminClient(),{placeId:f.data.placeId,decision:f.data.decision});
   return dirOk(r.data);
@@ -119,7 +121,10 @@ export async function POST(req:Request){
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
  const result=await createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))});
- return result.error?dirDbError(result.error):dirOk(result.data);
+ if(result.error)return dirDbError(result.error);
+ // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
+ await hideFromDirectoryCopy(result.data);
+ return dirOk(result.data);
 }
 
 /** Same folding as the SQL dir_normalize(): lower case, no accents, only [a-z0-9] separated by single spaces. */
