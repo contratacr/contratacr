@@ -214,7 +214,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
                       un vacío, un diálogo, una tarjeta de portada.
                       Y con LOGO dentro la caja va blanca con filo fino: la
                       imagen es contenido, no una pastilla del app. */}
-                  <div className={cn("grid h-[52px] w-[52px] min-h-0 min-w-0 shrink-0 place-items-center overflow-hidden rounded-xl sm:h-14 sm:w-14", imageUrl ? "ccr-caja-imagen" : "ccr-caja-icono-plana")}>
+                  <div className={cn("grid h-[52px] w-[52px] min-h-0 min-w-0 shrink-0 place-items-center overflow-hidden sm:h-14 sm:w-14", imageUrl ? "rounded-xl ccr-caja-imagen" : "rounded-full ccr-caja-icono !shadow-none")}>
                     {imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={imageUrl} alt="" className="block h-full max-h-full w-full max-w-full object-contain object-center" />

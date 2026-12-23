@@ -2157,6 +2157,11 @@
     }
   },
   "savedPros": {
+    "profilesTab": "Profiles",
+    "emptyProfiles": "You have not saved any professionals or businesses yet.",
+    "allCategories": "All categories",
+    "myLists": "My lists",
+    "placesError": "We could not load your saved businesses. Reload the page.",
     "viewProfile": "View profile",
     "unsave": "Remove from favorites",
     "empty": "You don't have any favorites",
@@ -4249,8 +4254,7 @@
     "emailPlaceholder": "you@email.com",
     "activityError": "Something went wrong",
     "receivedQuotes": "Received quotes",
-    "noPublicRequests": "You have not posted any public request. Need another professional?",
-    "savedCompanies": "Saved businesses (My lists)"
+    "noPublicRequests": "You have not posted any public request. Need another professional?"
   },
   "ProRegistrationCopy": {
     "backToLead": "Back to lead",

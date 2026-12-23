@@ -3623,3 +3623,9 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Al tocar la portada se abre grande la foto que se estaba viendo.
 - [ ] Mi panel, Casos de éxito: ya no sale «Portada del perfil».
 - [ ] Carta y «Adaptar mi CV»: al pegar un anuncio corto (20 letras o más) el botón se activa y la IA responde.
+
+### Favoritos ordenado (2026-12-22)
+- [ ] Mi panel, Favoritos: «Perfiles» junta profesionales y negocios guardados; con dos o más categorías sale el filtro por categoría, solo con las que tienen algo.
+- [ ] Quitar un negocio lo saca de la lista (y de sus listas, menos «He estado»). «Mis listas» abre desde el enlace.
+- [ ] Cotizaciones usa el mismo ícono en Herramientas, en su lista, en avisos y en Crear; las listas del panel (solicitudes, empleos, promociones) usan el círculo mejorado.
+- [ ] Ventanas en computadora: la X va plana, igual que los tres puntos; al pasar el mouse sale el círculo gris.

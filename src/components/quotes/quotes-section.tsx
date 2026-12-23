@@ -7,7 +7,8 @@ import { leerBorrador } from "@/lib/borrador-sin-sesion";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Plus, ReceiptText } from "lucide-react";
+import { ChevronRight, Plus, FileSignature } from "lucide-react";
+import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
 import { formatColones } from "@/lib/pricing";
 import { isQuoteExpired, type Quote } from "@/lib/quotes";
@@ -131,16 +132,11 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // Cada estado con su color y su ícono: se lee de un vistazo cuál está viva.
   const marca = (q: Quote) => {
     const e = estadoDe(q);
-    // Una cotización lleva SIEMPRE el mismo ícono (el recibo), como en el menú
-    // y en el botón "+" (16-nov-2026). Antes cambiaba según el estado (apretón
-    // de manos, reloj, X) y parecían cosas distintas; el estado ya lo dice la
-    // pastilla de color. Las vencidas y retiradas solo se ven apagadas.
-    const caja = "ccr-caja-icono-plana";
-    const apagada = "border border-[#e5e7eb] bg-white text-[#68778d]";
-    const icono = <ReceiptText className="h-[18px] w-[18px]" strokeWidth={1.6} />;
-    if (e === "enviada") return { fondo: caja, pastilla: "bg-[#eaf7fc] text-[#0089bb]", icono };
-    if (e === "documento") return { fondo: caja, pastilla: "bg-[#eef3f8] text-[#52627a]", icono };
-    return { fondo: apagada, pastilla: "bg-[#f3f4f6] text-[#6b7280]", icono };
+    // Una cotización lleva SIEMPRE el mismo ícono y la misma caja que su fila en
+    // Herramientas (22-dic-2026); el estado ya lo dice la pastilla de color.
+    if (e === "enviada") return { pastilla: "bg-[#eaf7fc] text-[#0089bb]" };
+    if (e === "documento") return { pastilla: "bg-[#eef3f8] text-[#52627a]" };
+    return { pastilla: "bg-[#f3f4f6] text-[#6b7280]" };
   };
   const lista = (quotes ?? []).filter((q) => !q.deleted_at);
 
@@ -177,7 +173,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         // ícono, así que Cotizaciones era la única sección que se veía distinta
         // al no tener nada.
         <PanelEmptyState
-          icon={ReceiptText}
+          icon={FileSignature}
           title={t("emptyTitle")}
           description={t("emptyBody")}
           action={puedeCrear ? (
@@ -191,7 +187,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
               const m = marca(q);
               return (
                 <button key={q.id} type="button" onClick={() => setDetalle({ quote: q, recien: false })} className="group flex w-full items-center gap-3.5 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]">
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] ${m.fondo}`}>{m.icono}</span>
+                  <span className={ROW_ICON}><FileSignature aria-hidden /></span>
                   <span className="min-w-0 flex-1">
                     {/* Sin "…": el nombre y el título se ven completos y bajan de línea. */}
                     <span className="block break-words text-[15px] font-extrabold text-[#162543]">{q.client_name || q.title || t("noClientName")}</span>

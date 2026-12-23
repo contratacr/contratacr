@@ -777,7 +777,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const yelpOn = directorioEncendido && !previewMode;
   const enLocale = locale === "en";
   const fotosDeTrabajo = (professional.portfolioItems?.length ? professional.portfolioItems.flatMap((c) => c.photos?.length ? c.photos : c.url ? [c.url] : []) : professional.portfolioUrls ?? [])
-    .filter((u): u is string => typeof u === "string" && u.trim().length > 0);
+    .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+    // Each photo once, and never the profile photo: it is already the avatar on the cover (owner 2026-12-22).
+    .filter((u, i, all) => all.indexOf(u) === i && u !== professional.avatarUrl);
   // THE VARIANT (owner 2026-12-21): any real work photo (cases, portfolio) -> the big cover with the profile photo as the
   // avatar on top; only the profile photo (or none) -> the brand band below. Decided by the photos themselves, not by
   // portfolio_urls alone: cases saved only in portfolio_items also count.

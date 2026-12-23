@@ -12,7 +12,7 @@ import { cargarCotizaciones } from "@/lib/quotes-store";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
-import { FolderOpen, ClipboardList, Plus, FileText, CheckCircle2, Bookmark, ChevronRight } from "lucide-react";
+import { FolderOpen, ClipboardList, Plus, FileText, CheckCircle2 } from "lucide-react";
 import { useSiteFeatures } from "@/components/site-features";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { Card } from "@/components/ui/card";
@@ -300,19 +300,8 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   }
 
   if (section === "saved") {
-    // Directory on (owner 2026-11-26): saved companies (the lists) are managed from here too, with the panel's row style.
-    return (
-      <>
-        {directoryOn && alAbrirListas && (
-          <button type="button" onClick={alAbrirListas} data-saved-companies className="mb-4 flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]">
-            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#52627a]"><Bookmark className="h-5 w-5" aria-hidden /></span>
-            <span className="min-w-0 flex-1 break-words">{cs("savedCompanies")}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-          </button>
-        )}
-        <SavedProfessionalsTab />
-      </>
-    );
+    // Professionals and businesses are one list there; «Mis listas» opens from it (directory on).
+    return <SavedProfessionalsTab alAbrirListas={directoryOn ? alAbrirListas : undefined} />;
   }
 
   if (section === "projects" && projectsResource.failed) {
@@ -451,7 +440,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
                               un icono suelto sin fondo y Empleos ninguna—, así que
                               la misma lista cambiaba de cara al cambiar de
                               sección. El aviso de novedad lo sigue dando el punto. */}
-                          <div className="grid h-[52px] w-[52px] place-items-center rounded-xl ccr-caja-icono-plana">
+                          <div className="grid h-[52px] w-[52px] place-items-center rounded-full ccr-caja-icono !shadow-none">
                             <ClipboardList className="h-5 w-5" />
                           </div>
                         </div>

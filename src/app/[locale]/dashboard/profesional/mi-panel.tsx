@@ -35,7 +35,7 @@ import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
   User, Award, Wrench,
   ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
-  BriefcaseBusiness, Store, Star, ReceiptText, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
+  BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
   } from "lucide-react";
 import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
@@ -150,7 +150,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   pro_expenses: <ReceiptText className="h-4 w-4" />,
   pro_billing: <ReceiptText className="h-4 w-4" />,
   pro_clients: <Users className="h-4 w-4" />,
-  pro_quotes: <ReceiptText className="h-4 w-4" />,
+  pro_quotes: <FileSignature className="h-4 w-4" />,
   pro_inventory: <BriefcaseBusiness className="h-4 w-4" />,
   pro_social: <Sparkles className="h-4 w-4" />,
   pro: <Sparkles className="h-4 w-4" />,
@@ -159,7 +159,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   profile: <User className="h-4 w-4" />,
   services: <Wrench className="h-4 w-4" />,
   photos: <Award className="h-4 w-4" />,
-  quotes: <ReceiptText className="h-4 w-4" />,
+  quotes: <FileSignature className="h-4 w-4" />,
   verificacion: <ShieldCheck className="h-4 w-4" />,
   sent_projects: <ClipboardList className="h-4 w-4" />,
   appointments: <ClipboardList className="h-4 w-4" />,
@@ -188,7 +188,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   pro_leads: <MessageSquareMore className="h-4 w-4" />,
   pro_team: <Users className="h-4 w-4" />,
   pro_editions: <Settings className="h-4 w-4" />,
-  pro_estimates: <ReceiptText className="h-4 w-4" />,
+  pro_estimates: <FileSignature className="h-4 w-4" />,
 };
 
 // Toda sección abre con una línea que dice qué es. Va en el cuerpo, arriba de

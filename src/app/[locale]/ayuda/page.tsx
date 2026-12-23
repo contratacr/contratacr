@@ -14,7 +14,7 @@ import {
   ChevronDown,
   Headset,
   MessageCircle,
-  ReceiptText,
+  FileSignature,
   Check,
   Search,
   ShieldCheck,
@@ -37,7 +37,7 @@ const TOPICS = [
   { icon: Tags, faq: 10, cat: 7 },
   // Cotizaciones y Mensajes existen en el panel desde hace tiempo y el centro
   // de ayuda no los mencionaba en ninguna parte.
-  { icon: ReceiptText, faq: 12, cat: 8 },
+  { icon: FileSignature, faq: 12, cat: 8 },
   { icon: MessageCircle, faq: 13, cat: 9 },
   // Consejos contra estafas: aquí y no dentro del chat, para no estorbar.
   { icon: ShieldCheck, faq: 16, cat: 10 },

@@ -2157,6 +2157,11 @@
     }
   },
   "savedPros": {
+    "profilesTab": "Perfiles",
+    "emptyProfiles": "Todavía no ha guardado profesionales ni negocios.",
+    "allCategories": "Todas las categorías",
+    "myLists": "Mis listas",
+    "placesError": "No pudimos cargar sus negocios guardados. Recargue la página.",
     "viewProfile": "Ver perfil",
     "unsave": "Quitar de favoritos",
     "empty": "No tiene favoritos",
@@ -4249,8 +4254,7 @@
     "emailPlaceholder": "nombre@correo.com",
     "activityError": "No se pudo completar la acción",
     "receivedQuotes": "Cotizaciones recibidas",
-    "noPublicRequests": "No ha publicado solicitudes. ¿Necesita otro profesional?",
-    "savedCompanies": "Negocios guardados (Mis listas)"
+    "noPublicRequests": "No ha publicado solicitudes. ¿Necesita otro profesional?"
   },
   "ProRegistrationCopy": {
     "backToLead": "Volver a solicitud",

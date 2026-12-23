@@ -193,6 +193,8 @@ export function Modal({
           ? CABECERA_BOTON
           : cn(
               "ccr-boton-tactil flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_4px_14px_-6px_rgba(22,37,67,0.28)] transition-transform hover:bg-[#f7fafc] active:scale-95",
+              // Computers (owner 2026-12-22): flat like the «…» on the other side; the grey circle shows only with the pointer.
+              "sm:border-transparent sm:bg-transparent sm:shadow-none sm:hover:bg-[#f1f5f9]",
               // The phone's full-screen window shows the SAME flat back arrow as every «Mi panel» section (owner 2026-12-14).
               fullscreenMobile && "max-sm:rounded-xl max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-[#eef5f9] max-sm:active:scale-100",
             ),

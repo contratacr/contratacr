@@ -13,7 +13,7 @@ import { proMoney } from "@/lib/pro/money";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {useProSearchParams} from "./use-pro-search-params";
-import { ReceiptText, Plus } from "lucide-react";
+import { FileSignature, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
@@ -148,13 +148,13 @@ export function ConnectedQuotes({
           {filtered&&<Button variant="ghost" onClick={resetFilters}>{ux("reset")}</Button>}
           {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!rows.length ? (
             <PanelEmptyState
-              icon={ReceiptText}
+              icon={FileSignature}
               title={ux(filtered?"noMatches":"empty")}
               description={ux(filtered?"noMatchesHint":"emptyHint")}
             />
           ) : (
             rows.map((q) => (
-              <ProRecordCard key={q.key} icon={ReceiptText}
+              <ProRecordCard key={q.key} icon={FileSignature}
                 title={q.title || q.client} subtitle={q.client || undefined}
                 meta={status(q.status)} amount={money(q.total)}
                 onOpen={() => openDetail(q.id,q.legacy)}

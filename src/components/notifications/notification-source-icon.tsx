@@ -1,6 +1,6 @@
 "use client";
 
-import { Tag, UserRoundCheck, UserRoundX, Handshake, Headset, MessageSquareText, ReceiptText, ShieldCheck, Star, Briefcase } from "lucide-react";
+import { Tag, UserRoundCheck, UserRoundX, Handshake, Headset, MessageSquareText, FileSignature, ShieldCheck, Star, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { IconCircle, IMPROVED_ICON_STROKE, type VisualIconSize } from "@/lib/visuals/icon-badge";
 
@@ -33,7 +33,7 @@ export function NotificationSourceIcon({ type, className }: { type: string; clas
       return <ShieldCheck className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
     case "suggestion_approved":
     case "suggestion_rejected":
-      return <ReceiptText className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
+      return <FileSignature className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
     case "completa_perfil":
       return <UserRoundCheck className={className} strokeWidth={IMPROVED_ICON_STROKE} />;
     case "agrega_precio":
