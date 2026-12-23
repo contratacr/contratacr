@@ -3631,3 +3631,4 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Cotizaciones usa el mismo ícono en Herramientas, en su lista, en avisos y en Crear; las listas del panel (solicitudes, empleos, promociones) usan el círculo mejorado.
 - [ ] Ventanas en computadora: la X va plana, igual que los tres puntos; al pasar el mouse sale el círculo gris.
 - [ ] El PDF de una cotización y el del currículum llevan el enlace del sitio donde se está (test.contratacr.com o contratacr.com), nunca una dirección «workers.dev».
+- [ ] Computadora: «Explorar» ya no repite «Categorías» (tiene su propio menú al lado). En el teléfono sigue de primera.

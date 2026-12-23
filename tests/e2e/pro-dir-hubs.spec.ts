@@ -75,6 +75,8 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);
+  // Owner 2026-12-22: Categorías is only in its own menu, not repeated in Explorar.
+  await expect(header.getByRole("link", { name: /^Categorías$/ })).toHaveCount(0);
   await expect(header.getByRole("link", { name: /Negocios y lugares/ })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
@@ -146,7 +148,7 @@ test("footer: cookie and privacy settings is a discreet link in the legal row", 
   await expectNoHorizontalOverflow(page);
 });
 
-test("mobile drawer: same entries as the computer Explorar menu, in the same order, with no directory entries", async ({ page }, testInfo) => {
+test("mobile drawer: Categorías and then the entries of the computer Explorar menu, in the same order, with no directory entries", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "Mobile navigation only");
   await gotoOK(page, "/");
   await waitForInteractivePage(page);
