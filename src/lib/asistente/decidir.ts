@@ -49,6 +49,9 @@ const CON_DETALLE=60;
 /** «Postularme», «apply to this job»: only on the page of a job; elsewhere it is a question about jobs. */
 const POSTULAR=/\b(postular\w*|aplicar|apply|application)\b/;
 
+/** «Le cobro 45 mil», «me interesa»: on the page of a request, an answer for that client. */
+const PROPONER=/\b((enviar|envio|mandar|mando|hacer|hago|send|make|submit) .{0,12}(propuesta|proposal|oferta|offer)|cotizar\w*|cotizo|responder\w*|respondo|me interesa|puedo hacerlo|yo lo hago|le cobro|cobraria|i can do (it|this)|im interested|i am interested|i would charge|reply to (it|this|the client))\b/;
+
 export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
@@ -57,6 +60,7 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
  // On a profile, «pedir cotización» is for that professional.
  if(o.slug&&/\b(cotiz\w*|presupuest\w*|quote)\b/.test(t)&&!/\b(hacer|haga|hagame|make)\b/.test(t))return {idioma,via:'flujo',flujo:'pedir_cotizacion'};
  if(/\/empleos\/[a-z0-9-]*[0-9a-f]{8}/.test(o.path??'')&&POSTULAR.test(t))return {idioma,via:'flujo',flujo:'postularme'};
+ if(/\/solicitudes\/[a-z0-9-]*[0-9a-f]{8}$/.test(o.path??'')&&PROPONER.test(t))return {idioma,via:'flujo',flujo:'enviar_propuesta'};
  const flujo=flujoDe(text);if(flujo)return {idioma,via:'flujo',flujo:flujo.id};
  const pantalla=pantallaDe(text),suyo=flujoDePantalla(pantalla);
  if(suyo)return {idioma,via:'flujo',flujo:suyo.id};
@@ -68,9 +72,10 @@ export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;
  if(RESENA.test(t))return o.user?{idioma,via:'modelo',grupo:'crear'}:{idioma,via:'guiada'};
  if(PROPIO.test(t)){
   // A professional who already wrote the new text gets the card to confirm; a short request, the editor of that part.
-  if(o.user?.isProfessional&&text.length>=CON_DETALLE)return {idioma,via:'modelo',grupo:'crear'};
   const tema=TEMA_DE_PERFIL.find(([,r])=>r.test(t))?.[0];
-  if(tema&&!o.user?.isProfessional&&['horario','zonas','descripcion','nombre_negocio'].includes(tema))return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'perfil',servicio:'',lugar:''},confianza:'alta',plan:null};
+  if(tema==='horario'||tema==='zonas')return {idioma,via:'flujo',flujo:tema==='horario'?'cambiar_horario':'cambiar_zonas'};
+  if(o.user?.isProfessional&&text.length>=CON_DETALLE)return {idioma,via:'modelo',grupo:'crear'};
+  if(tema&&!o.user?.isProfessional&&['descripcion','nombre_negocio'].includes(tema))return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'perfil',servicio:'',lugar:''},confianza:'alta',plan:null};
   return tema&&o.user?.isProfessional?{idioma,via:'herramienta',tool:'configurar_perfil',input:{tema,contenido:''},confianza:'alta',plan:null}:{idioma,via:'guiada'};
  }
  if(PRODUCTO.some(r=>r.test(t))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};

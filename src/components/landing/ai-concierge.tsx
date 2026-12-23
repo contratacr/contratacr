@@ -330,6 +330,13 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
 }
 
 /** The flow open in this chat: the last question or summary still waiting. A finished or cancelled one closes it. */
+/** The bookmarks on screen and Mis favoritos read again what the assistant saved. */
+async function avisarFavoritos(userId: string) {
+  const [{ syncSavedPros }, { announceListsChanged }] = await Promise.all([import("@/components/professionals/save-button"), import("@/components/saved/lists-client")]);
+  await syncSavedPros(userId, true).catch(() => []);
+  window.dispatchEvent(new Event("savedItemsChanged"));
+  announceListsChanged();
+}
 export function flujoAbierto(messages: ChatMessage[]): EstadoDeFlujo | null {
   const m = messages[mensajeDelFlujo(messages)];
   return m?.flujo?.estado ?? m?.card?.flujo ?? null;
@@ -497,6 +504,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         setMessages((current) => [...current, { ...errorMessage(result?.error), action: salida }]);
         return;
       }
+      if (card.tool === "favorito" && user) void avisarFavoritos(user.id);
       setMessages((current) => [
         ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
         { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida, archivo: result.archivo, ...(result.flujo ? { flujo: { estado: result.flujo } } : {}) },

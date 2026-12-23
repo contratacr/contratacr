@@ -183,7 +183,7 @@ export async function POST(req:Request){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
    const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
-   const empiezaOtro=nuevo&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
+   const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
    const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
    if(t.via==='flujo')return Response.json({replies:[t.result],group:'crear'},{headers});

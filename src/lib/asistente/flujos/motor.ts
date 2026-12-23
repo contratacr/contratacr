@@ -316,7 +316,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  const v=(zona&&!zona.cantonId?leerOpcion(texto,cantonesDe(zona.provinciaId)):null)??(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,opciones));
  const con={...datos};
  // Several answers in one message: «Escazú, para hoy, 50 mil».
- if(c.tipo!=='texto'||texto.length>80){if(/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
+ if(c.conOtros||c.tipo!=='texto'||texto.length>80){if(c.conOtros||/[,;\n]|\s(y|and)\s/.test(texto)||texto.length>40)await tomarHechos(campos,con,texto,ctx,c.clave);}
  if(v===null){
   await tomarDelModelo([c],con,texto,ctx,texto.length>12?o.extraer:undefined);
   if(con[c.clave]!==undefined)return avanzar({datos:con});
