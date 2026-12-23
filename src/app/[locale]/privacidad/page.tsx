@@ -11,11 +11,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** es la marca comercial bajo la cual opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
-      },
-      {
-        "k": "p",
-        "text": "**Cambio de responsable de los datos:** antes de esta versión, el responsable era Isaac Alberto Sanchez Monge, persona física. A partir de la publicación de esta versión, la responsable es la sociedad indicada arriba. Las cuentas y los datos personales pasan a la sociedad para los mismos fines descritos en esta Política; el cambio no autoriza por sí solo usos nuevos. Conserva todos sus derechos, incluidas las solicitudes que ya haya presentado. Puede hacer consultas, oponerse a este cambio o pedir la eliminación de sus datos escribiendo a **soporte@contratacr.com**."
+        "text": "La Plataforma la opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, conocida comercialmente como **ContrataCR**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
       },
       {
         "k": "p",
@@ -69,7 +65,8 @@ const ES_SECTIONS: LegalSection[] = [
           "Importación opcional de currículum: el archivo PDF o DOCX se lee localmente en su dispositivo para sugerir información, sin enviarlo a una inteligencia artificial. Si activa \"Mostrar mi CV en el perfil\", el documento se sube a almacenamiento privado y se permite abrirlo o descargarlo desde su perfil público. Puede ocultarlo, reemplazarlo o retirarlo; esto no elimina las copias que otras personas hayan descargado. Solo se guardan y publican los estudios, experiencia y habilidades que usted revise, confirme y guarde en el perfil. Puede editarlos o quitarlos desde Formación.",
           "Solicitudes, reseñas, casos de éxito y demás actividad relacionada con su perfil.",
           "Si reclama la página de un negocio: los datos y las pruebas que aporte, como la cédula jurídica (que cotejamos con Hacienda), un código enviado al correo del negocio o documentos. Los documentos son privados y los revisa una persona de nuestro equipo.",
-          "Si su negocio aparece en el directorio sin que usted lo haya registrado: nombre, categoría, ubicación, teléfono, horario, sitio web, redes y fotos que el negocio o una fuente pública ya habían publicado, como OpenStreetMap, su sitio web o sus perfiles públicos en Google Maps, Facebook o Instagram. Puede reclamar la página, corregirla o pedir que la retiremos."
+          "Si su negocio aparece en el directorio sin que usted lo haya registrado: nombre, categoría, ubicación, teléfono, horario, sitio web, redes y fotos que el negocio o una fuente pública ya habían publicado, como OpenStreetMap, su sitio web o sus perfiles públicos en Google Maps, Facebook o Instagram. Puede reclamar la página, corregirla o pedir que la retiremos.",
+          "Si usted publicó su teléfono para ofrecer sus servicios, por ejemplo en una publicación o un comentario público: podemos guardar ese número, el servicio que ofrece y dónde lo publicó, para invitarle una vez a la Plataforma. Si no desea que le escribamos, responda al mensaje o escriba a **soporte@contratacr.com**: no le escribiremos más y borraremos el número."
         ]
       },
       {
@@ -92,7 +89,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Tratamos las consultas que envía al asistente para responderle. La conversación se guarda solo en su navegador mientras la pestaña esté abierta y se borra al cerrar la sesión; no la guardamos en su cuenta. Si usa la IA para su currículum, su carta o una cotización, tratamos el texto que escribe y los datos de su experiencia, estudios y habilidades que hagan falta para el borrador, sin sus campos de nombre ni de contacto, y el anuncio de empleo que pegue. El resultado se guarda solo si usted lo guarda. No incluya contraseñas, números completos de identificación, información financiera ni otros datos sensibles que no sean necesarios."
+        "text": "Tratamos las consultas que envía al asistente para responderle. La conversación se guarda solo en su navegador mientras la pestaña esté abierta y se borra al cerrar la sesión; no la guardamos en su cuenta. Si usa la IA para su currículum, su carta o una cotización, tratamos el texto que escribe y los datos de su experiencia, estudios y habilidades que hagan falta para el borrador, sin sus campos de nombre ni de contacto, y el anuncio de empleo que pegue. El resultado se guarda solo si usted lo guarda. No incluya números de identificación, contraseñas, datos de tarjetas, datos de salud ni otros datos sensibles."
       },
       {
         "k": "sub",
@@ -214,7 +211,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "En la web, el aviso tiene un botón \"Continuar\" y una X para cerrarlo. Pulsar \"Continuar\" o pasar a otra página del sitio equivale a aceptar las estadísticas de uso y la medición publicitaria. Cerrar el aviso con la X, en la web o en la app, equivale a dejar solo las cookies necesarias: se guarda la negativa de ambos fines. Una negativa que usted haya guardado antes no se cambia por navegar ni por pulsar \"Continuar\". En la app móvil el aviso solo acepta si usted pulsa \"Continuar\". Puede cambiar o retirar su elección desde \"Configurar cookies y privacidad\" en el pie del sitio o en esta política, donde puede elegir cada fin por separado o dejar solo las necesarias. La elección se guarda en este navegador o app durante un máximo de 180 días. Retirar publicidad detiene nuevos envíos y solicita cancelar conversiones pendientes. Sin conexión se reintenta al reconectar. No se pueden recuperar envíos ya en curso ni borrar automáticamente datos recibidos por Meta. Estos permisos son independientes de términos, correos promocionales, IA y permisos del sistema operativo."
+        "text": "En la web, el aviso tiene un botón \"Continuar\" y una X para cerrarlo. Pulsar \"Continuar\" o pasar a otra página del sitio equivale a aceptar las estadísticas de uso y la medición publicitaria. Cerrar el aviso con la X, en la web o en la app, equivale a dejar solo las cookies necesarias: se guarda la negativa de ambos fines. Una negativa que usted haya guardado antes no se cambia por navegar ni por pulsar \"Continuar\". En la app móvil el aviso solo acepta si usted pulsa \"Continuar\". Puede cambiar o retirar su elección desde \"Configurar cookies y privacidad\" en el pie del sitio o en esta política, donde puede elegir cada fin por separado o dejar solo las necesarias. La elección se guarda en este navegador o app durante un máximo de 180 días. Retirar publicidad detiene nuevos envíos y solicita cancelar conversiones pendientes. Sin conexión se reintenta al reconectar. No se pueden recuperar envíos ya en curso ni borrar automáticamente datos recibidos por Meta. Estos permisos son independientes de términos, correos promocionales y permisos del sistema operativo."
       },
       {
         "k": "p",
@@ -238,9 +235,9 @@ const ES_SECTIONS: LegalSection[] = [
         "k": "ul",
         "items": [
           "Los datos de cuenta y perfil se conservan mientras la cuenta permanezca activa.",
-          "Solicitudes, mensajes, archivos, reseñas y reportes se conservan mientras sean necesarios para prestar el servicio, mantener la seguridad, resolver disputas o cumplir obligaciones.",
+          "Solicitudes, postulaciones, mensajes, archivos, reseñas y reportes no tienen un plazo de borrado automático: se conservan mientras sean necesarios para prestar el servicio, mantener la seguridad, resolver disputas o cumplir obligaciones.",
           "Los tokens push se desactivan cuando dejan de ser válidos y se eliminan cuando ya no son necesarios.",
-          "Los registros técnicos y analíticos se conservan durante períodos razonables para seguridad, diagnóstico y medición, y pueden anonimizarse.",
+          "Los registros técnicos y analíticos se conservan mientras sean necesarios para seguridad, diagnóstico, medición o reclamos. No todos tienen un plazo de borrado automático; puede pedir la eliminación de los que estén asociados a usted.",
           "Las copias de respaldo pueden tardar un período adicional razonable en desaparecer."
         ]
       },
@@ -251,6 +248,18 @@ const ES_SECTIONS: LegalSection[] = [
       {
         "k": "p",
         "text": "**Documentos de verificación:** son privados y su finalidad es la revisión y, cuando sea necesario, atender un reclamo o investigar fraude. La conservación no es indefinida ni se justifica solo porque la cuenta siga activa. Puede pedir su supresión; evaluaremos si existe una necesidad u obligación concreta de conservarlos y le explicaremos la decisión. No deben reutilizarse para publicidad ni enviarse al asistente de IA."
+      },
+      {
+        "k": "p",
+        "text": "**Postulaciones a empleos:** al retirar una postulación borramos el currículum y la carta que envió con ella; las respuestas y la nota se conservan. Al eliminar su cuenta se borran sus postulaciones y los archivos que subió. Si quien publicó elimina el empleo, el archivo que usted subió puede quedar en almacenamiento privado hasta que elimine su cuenta o nos pida borrarlo."
+      },
+      {
+        "k": "p",
+        "text": "**Reclamos de páginas de negocios:** los documentos y el registro del reclamo se conservan en privado mientras sean necesarios para revisar el reclamo, demostrar quién administra la página o atender una disputa. No se borran automáticamente, tampoco al eliminar su cuenta. Puede pedir que los borremos escribiendo a **soporte@contratacr.com**."
+      },
+      {
+        "k": "p",
+        "text": "**Reseñas, preguntas y respuestas en páginas de negocios del directorio:** pueden seguir publicadas con el nombre que mostraban después de eliminar su cuenta. Puede pedir que las retiremos escribiendo a **soporte@contratacr.com**."
       },
       {
         "k": "p",
@@ -312,7 +321,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "El asistente prioriza respuestas preparadas y el catálogo. Cuando no alcanzan, Cloudflare Workers AI procesa el texto que usted escribió (y, si responde a una pregunta del asistente, lo último que dijo en esa conversación) para entender qué necesita. El asistente no recibe documentos, conversaciones privadas ni datos de otras personas. Nada se guarda ni se publica sin que usted lo confirme. No guardamos el texto de sus mensajes en los registros del asistente. No usamos OpenAI como proveedor de este asistente."
+        "text": "El asistente prioriza respuestas preparadas y el catálogo. Cuando no alcanzan, Cloudflare Workers AI procesa el texto tal como usted lo escribió (y, si hace falta, lo último que dijo en esa conversación) para entender qué necesita. No se aplica un filtro que quite datos personales, por eso le pedimos no incluirlos. Cuando su pregunta se resuelve con la ayuda guiada sobre ContrataCR, a la IA solo pueden enviarse temas generales de ayuda, no lo que usted escribió. No enviamos al asistente sus documentos ni sus conversaciones privadas. Nada se guarda ni se publica sin que usted lo confirme. No guardamos el texto de sus mensajes en los registros del asistente. No usamos OpenAI como proveedor de este asistente."
       }
     ]
   },
@@ -340,7 +349,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Las nuevas finalidades que requieran consentimiento no se habilitan únicamente por publicar una política o por el uso continuado. Si en el futuro cambia de nuevo el responsable, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
+        "text": "Las nuevas finalidades que requieran consentimiento no se habilitan únicamente por publicar una política o por el uso continuado. Si en el futuro cambia el responsable, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
       }
     ]
   }
@@ -353,11 +362,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** is the trade name under which **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA** operates, a Costa Rican limited liability company, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
-      },
-      {
-        "k": "p",
-        "text": "**Change of data controller:** before this version, the controller was Isaac Alberto Sanchez Monge, an individual. From the publication of this version, the controller is the company named above. Accounts and personal data pass to the company for the same purposes described in this Policy; the change does not by itself authorize new uses. You keep all your rights, including any requests you have already made. You can ask questions, object to this change or request deletion of your data by writing to **soporte@contratacr.com**."
+        "text": "The Platform is operated by **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, a Costa Rican limited liability company commercially known as **ContrataCR**, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
       },
       {
         "k": "p",
@@ -397,7 +402,8 @@ const EN_SECTIONS: LegalSection[] = [
           "Optional CV import: the PDF or DOCX is read locally on your device to suggest information, without sending it to an AI provider. If you enable \"Show my CV on my profile\", the document is uploaded to private storage and visitors can open or download it from your public profile. You can hide, replace or remove it; this does not delete copies that others have downloaded. Only education, work experience and skills that you review, confirm and save are stored and published on your profile. You can edit or remove them in Education.",
           "Content you include in descriptions, notes, reports, and conversations.",
           "If you claim a business page: the details and proof you provide, such as the corporate ID (which we compare with Hacienda), a code sent to the business email or documents. The documents are private and reviewed by a person on our team.",
-          "If your business appears in the directory without you having registered it: name, category, location, phone, opening hours, website, social profiles and photos already published by the business or a public source, such as OpenStreetMap, its website or its public profiles on Google Maps, Facebook or Instagram. You can claim the page, correct it or ask us to remove it."
+          "If your business appears in the directory without you having registered it: name, category, location, phone, opening hours, website, social profiles and photos already published by the business or a public source, such as OpenStreetMap, its website or its public profiles on Google Maps, Facebook or Instagram. You can claim the page, correct it or ask us to remove it.",
+          "If you published your phone number to offer your services, for example in a public post or comment: we may keep that number, the service you offer and where you published it, to invite you once to the Platform. If you do not want us to write to you, reply to the message or write to **soporte@contratacr.com**: we will not write again and will delete the number."
         ]
       },
       {
@@ -411,7 +417,7 @@ const EN_SECTIONS: LegalSection[] = [
           "Each message's status (sent, delivered, or seen), whether it was edited or deleted, and your read-receipt preference, which you can turn off in Privacy.",
           "Images and PDF documents attached to messages or support requests.",
           "Voice notes you record and send in a chat. They are stored privately: only the two people in that conversation can listen to them, they have no public link, and the audio is erased when you delete the note for everyone. Dictation uses your browser or phone speech recognition, which may process the audio on your provider's servers (for example, Google or Apple); ContrataCR only receives the text you choose to send.",
-          "AI assistant prompts, to answer you. The conversation is kept only in your browser while the tab is open and is erased when you sign out; we do not save it in your account. If you use AI for your resume, cover letter or a quote, we process the text you write and the details of your experience, education and skills needed for the draft, without your name or contact fields, and the job ad you paste. The result is saved only if you save it. Do not submit unnecessary sensitive information."
+          "AI assistant prompts, to answer you. The conversation is kept only in your browser while the tab is open and is erased when you sign out; we do not save it in your account. If you use AI for your resume, cover letter or a quote, we process the text you write and the details of your experience, education and skills needed for the draft, without your name or contact fields, and the job ad you paste. The result is saved only if you save it. Do not include ID numbers, passwords, card details, health data or other sensitive data."
         ]
       },
       {
@@ -511,7 +517,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "On the web, the notice has a \"Continue\" button and an X to close it. Pressing \"Continue\" or moving to another page of the site counts as accepting usage statistics and advertising measurement. Closing the notice with the X, on the web or in the app, keeps only the necessary cookies: a refusal of both purposes is saved. A refusal you saved earlier is not changed by browsing or pressing \"Continue\". In the mobile app the notice only accepts if you press \"Continue\". You can change or withdraw your choice from \"Cookies and privacy settings\" in the site footer or this policy, where you can choose each purpose separately or keep only the necessary ones. Choices last up to 180 days in this browser or app. Withdrawing advertising stops new deliveries and requests cancellation of pending conversions. Offline requests retry on reconnection. In-flight deliveries cannot be recalled and data received by Meta is not automatically erased. These permissions are separate from terms, marketing emails, AI and operating-system permissions."
+        "text": "On the web, the notice has a \"Continue\" button and an X to close it. Pressing \"Continue\" or moving to another page of the site counts as accepting usage statistics and advertising measurement. Closing the notice with the X, on the web or in the app, keeps only the necessary cookies: a refusal of both purposes is saved. A refusal you saved earlier is not changed by browsing or pressing \"Continue\". In the mobile app the notice only accepts if you press \"Continue\". You can change or withdraw your choice from \"Cookies and privacy settings\" in the site footer or this policy, where you can choose each purpose separately or keep only the necessary ones. Choices last up to 180 days in this browser or app. Withdrawing advertising stops new deliveries and requests cancellation of pending conversions. Offline requests retry on reconnection. In-flight deliveries cannot be recalled and data received by Meta is not automatically erased. These permissions are separate from terms, marketing emails and operating-system permissions."
       },
       {
         "k": "p",
@@ -533,7 +539,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Account and profile data is retained while the account is active. Requests, messages, files, reviews, reports, and technical records are kept for the time reasonably needed to provide the service, maintain security, resolve disputes, or comply with legal duties. Backups may take additional reasonable time to expire."
+        "text": "Account and profile data is retained while the account is active. Requests, applications, messages, files, reviews and reports have no automatic deletion period: they are kept while needed to provide the service, maintain security, resolve disputes, or comply with legal duties. Technical and analytics records are kept while needed for security, diagnosis, measurement or claims. Not all of them have an automatic deletion period; you may request deletion of those associated with you. Backups may take additional reasonable time to expire."
       },
       {
         "k": "p",
@@ -542,6 +548,18 @@ const EN_SECTIONS: LegalSection[] = [
       {
         "k": "p",
         "text": "**Verification documents:** these are private and used for review and, when necessary, a complaint or fraud investigation. Retention is not indefinite or justified solely because an account remains active. You may request erasure; any specific need or duty to retain them will be assessed and explained. They must not be reused for advertising or sent to the AI assistant."
+      },
+      {
+        "k": "p",
+        "text": "**Job applications:** when you withdraw an application, we delete the resume and cover letter you sent with it; the answers and note are kept. When you delete your account, your applications and the files you uploaded are deleted. If whoever posted the job deletes it, the file you uploaded may remain in private storage until you delete your account or ask us to delete it."
+      },
+      {
+        "k": "p",
+        "text": "**Business page claims:** the documents and the claim record are kept private while needed to review the claim, show who manages the page or handle a dispute. They are not deleted automatically, not even when you delete your account. You can ask us to delete them by writing to **soporte@contratacr.com**."
+      },
+      {
+        "k": "p",
+        "text": "**Reviews, questions and answers on directory business pages:** they may remain published with the name they showed after you delete your account. You can ask us to remove them by writing to **soporte@contratacr.com**."
       },
       {
         "k": "p",
@@ -591,7 +609,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "The assistant prioritizes prepared answers and the catalogue. When those are not enough, Cloudflare Workers AI processes the text you wrote (and, when you answer one of its questions, what you last said in that conversation) to understand what you need. The assistant does not receive documents, private conversations or other people's data. Nothing is saved or published until you confirm it. The assistant logs do not store the text of your messages. This assistant does not use OpenAI."
+        "text": "The assistant prioritizes prepared answers and the catalogue. When those are not enough, Cloudflare Workers AI processes the text as you wrote it (and, when needed, what you last said in that conversation) to understand what you need. No filter removes personal data, so we ask you not to include it. When your question is solved by the guided help about ContrataCR, only general help topics may be sent to the AI, not what you wrote. We do not send your documents or private conversations to the assistant. Nothing is saved or published until you confirm it. The assistant logs do not store the text of your messages. This assistant does not use OpenAI."
       }
     ]
   },
@@ -619,7 +637,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "New purposes requiring consent are not authorized merely by publishing a policy or continued use. If the controller changes again in the future, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
+        "text": "New purposes requiring consent are not authorized merely by publishing a policy or continued use. If the controller changes in the future, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
       }
     ]
   }

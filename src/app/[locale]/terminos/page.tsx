@@ -41,11 +41,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** es la marca comercial bajo la cual opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
-      },
-      {
-        "k": "p",
-        "text": "**Cambio de operador:** antes de esta versión, ContrataCR era operada por Isaac Alberto Sanchez Monge, persona física. A partir de la publicación de esta versión, la operadora es la sociedad indicada arriba. Las cuentas, las publicaciones y los datos asociados pasan a la sociedad para seguir prestando el mismo servicio; no necesita crear otra cuenta. El cambio no elimina sus derechos ni las responsabilidades anteriores. Si no está de acuerdo, puede oponerse escribiendo a **soporte@contratacr.com** o eliminar su cuenta. El tratamiento de sus datos se explica en la Política de Privacidad."
+        "text": "La Plataforma la opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, conocida comercialmente como **ContrataCR**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
       }
     ]
   },
@@ -205,7 +201,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Antes de enviar consultas a proveedores externos de IA se solicita permiso específico. Cloudflare Workers AI procesa la consulta; no se utiliza OpenAI. Se comparte el texto y el contexto de conversación necesario, con medidas para reducir datos identificativos; esa depuración no garantiza anonimato. Puede no utilizar el asistente y seguir buscando servicios normalmente."
+        "text": "Cuando usted usa una función de IA, el texto que escribe se envía tal como lo escribió a nuestro proveedor de IA, Cloudflare Workers AI, si hace falta para responderle; no se utiliza OpenAI. Solo ocurre cuando usted la usa. No incluya números de identificación, contraseñas, datos de tarjetas ni datos de salud, suyos o de otras personas. Puede no utilizar estas funciones y seguir buscando servicios normalmente."
       },
       {
         "k": "p",
@@ -298,7 +294,7 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "ContrataCR publica un directorio de lugares y negocios: restaurantes, cafés, farmacias, supermercados, pulperías, ferreterías, gasolineras, parqueos, lavacar, hospedaje, atracciones, establecimientos de salud, veterinarias, talleres, belleza, gimnasios, tours y museos, bancos, tiendas, centros comerciales, mercados y carnicerías, trámites y oficinas públicas, educación, transporte y otros. Estas reglas se aplican a esas secciones, a la ficha de cada lugar y a la comparación de precios."
+        "text": "ContrataCR publica un directorio de lugares y negocios: restaurantes, cafés, farmacias, supermercados, pulperías, ferreterías, gasolineras, parqueos, lavacar, hospedaje, atracciones, ópticas, veterinarias, talleres, belleza, gimnasios, tours y museos, bancos, tiendas, centros comerciales, mercados y carnicerías, trámites y oficinas públicas, educación, transporte y otros. Estas reglas se aplican a esas secciones y a la ficha de cada lugar."
       },
       {
         "k": "ul",
@@ -311,13 +307,13 @@ const ES_SECTIONS: LegalSection[] = [
           "**Precios:** cada precio indica su origen (precio oficial, informado por el negocio o reportado por personas usuarias), su fecha y, cuando corresponde, su vigencia. Un precio viejo se marca como desactualizado y nunca cuenta como vigente. Los precios pueden cambiar: confírmelos con el comercio antes de comprar.",
           "**Combustibles:** el precio lo fija la ARESEP y es igual en todas las estaciones del país, por eso las gasolineras no se filtran ni se ordenan por precio.",
           "**Precio típico de restaurantes y cafés:** es la mediana de los platos del menú publicado por el negocio, con IVA y servicio incluidos. Los lugares sin menú publicado solo se ocultan si usted usa un filtro de precio. El menú y sus precios los informa cada negocio.",
-          "**Precio de un producto:** en farmacias, supermercados, pulperías, ferreterías y tiendas de mascotas se usa el precio vigente del producto que usted escribe. En la comparación de precios se muestran primero los precios vigentes y luego el menor precio por kilo, litro o unidad; los empates se ordenan por el nombre del comercio. Los comercios sin ese precio aparecen al final.",
+          "**Precio de un producto:** en farmacias, supermercados, pulperías, ferreterías y tiendas de mascotas cuando la sección ofrece ese filtro, se usa el precio vigente del producto que usted escribe. Los comercios sin ese precio aparecen al final.",
           "**Medicamentos con receta:** ContrataCR no publica ni guarda precios de medicamentos que requieren receta médica; solo se muestran precios de productos de venta libre. Cada farmacia indica si ContrataCR verificó su permiso de funcionamiento.",
-          "**Salud y veterinarias:** solo listamos establecimientos, no profesionales como personas. Cada ficha indica \"Habilitación sin verificar por ContrataCR\" hasta que verifiquemos su permiso. ContrataCR no da consejo médico ni veterinario, no recomienda tratamientos y no muestra precios de consultas. En una emergencia llame al 9-1-1.",
+          "**Ópticas y veterinarias:** solo listamos establecimientos, no profesionales como personas. Cada ficha indica \"Habilitación sin verificar por ContrataCR\" hasta que verifiquemos su permiso. ContrataCR no da consejo médico ni veterinario, no recomienda tratamientos y no muestra precios de consultas. En una emergencia llame al 9-1-1.",
           "**Bancos y cajeros:** mostramos ubicación y horario. ContrataCR no compara tasas, comisiones ni productos financieros y no publica precios.",
           "**Hospedaje y tours:** ContrataCR no indica si un negocio cuenta con declaratoria turística del ICT ni muestra categorías oficiales de estrellas. Confírmelo directamente con el negocio.",
           "**Pedidos y reservas:** el botón \"Pedir\" lleva al canal propio del negocio (WhatsApp, su sitio o su teléfono). ContrataCR no toma pedidos, no hace entregas ni cobra pagos.",
-          "**Reseñas:** se publican tanto reseñas positivas como negativas de experiencias reales, siempre que cumplan las reglas de la sección 11. En salud, veterinarias y bancos solo pueden referirse a la atención y el servicio.",
+          "**Reseñas:** se publican tanto reseñas positivas como negativas de experiencias reales, siempre que cumplan las reglas de la sección 11. En ópticas, veterinarias y bancos solo pueden referirse a la atención y el servicio.",
           "**Errores:** use \"Reportar un problema\" en la ficha. Revisamos los reportes y corregimos o retiramos la información cuando corresponde."
         ]
       }
@@ -402,11 +398,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** is the trade name under which **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA** operates, a Costa Rican limited liability company, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
-      },
-      {
-        "k": "p",
-        "text": "**Change of operator:** before this version, ContrataCR was operated by Isaac Alberto Sanchez Monge, an individual. From the publication of this version, the operator is the company named above. Accounts, posts and associated data pass to the company so it can continue to provide the same service; you do not need to create another account. The change does not remove your rights or prior responsibilities. If you do not agree, you can object by writing to **soporte@contratacr.com** or delete your account. The Privacy Policy explains how your data is processed."
+        "text": "The Platform is operated by **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, a Costa Rican limited liability company commercially known as **ContrataCR**, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
       }
     ]
   },
@@ -548,7 +540,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Specific permission is requested before sending prompts to external AI providers. Cloudflare Workers AI processes prompts; OpenAI is not used. Text and necessary conversation context are shared with measures to reduce identifying data; this filtering does not guarantee anonymity. You may decline the assistant and continue searching normally."
+        "text": "When you use an AI feature, the text you write is sent as you wrote it to our AI provider, Cloudflare Workers AI, if it is needed to answer you; OpenAI is not used. This happens only when you use it. Do not include ID numbers, passwords, card details or health data, yours or anyone else's. You may choose not to use these features and continue searching normally."
       },
       {
         "k": "p",
@@ -633,7 +625,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "ContrataCR publishes a directory of places and businesses: restaurants, cafés, pharmacies, supermarkets, corner stores, hardware stores, fuel stations, parking, car washes, lodging, attractions, health facilities, vets, car services, beauty, gyms, tours and museums, banks, stores, shopping centers, markets and butchers, public offices, education, transport and others. These rules apply to those sections, to each place page and to the price comparison."
+        "text": "ContrataCR publishes a directory of places and businesses: restaurants, cafés, pharmacies, supermarkets, corner stores, hardware stores, fuel stations, parking, car washes, lodging, attractions, opticians, vets, car services, beauty, gyms, tours and museums, banks, stores, shopping centers, markets and butchers, public offices, education, transport and others. These rules apply to those sections and to each place page."
       },
       {
         "k": "ul",
@@ -646,13 +638,13 @@ const EN_SECTIONS: LegalSection[] = [
           "**Prices:** every price states its origin (official price, reported by the business or reported by users), its date and, where applicable, its validity. An old price is marked as out of date and never counts as current. Prices may change: please confirm them with the store before buying.",
           "**Fuel:** ARESEP sets the price and it is the same at every station in the country, so fuel stations are not filtered or sorted by price.",
           "**Typical price at restaurants and cafés:** the median dish of the menu published by the business, with VAT and service included. Places without a published menu are only hidden when you use a price filter. Each business reports its own menu and prices.",
-          "**Price of a product:** at pharmacies, supermarkets, corner stores, hardware stores and pet shops, the current price of the product you type is used. In the price comparison, current prices come first, then the lowest price per kilo, liter or unit; ties are ordered by store name. Stores without that price are listed last.",
+          "**Price of a product:** at pharmacies, supermarkets, corner stores, hardware stores and pet shops, when the section offers that filter, the current price of the product you type is used. Stores without that price are listed last.",
           "**Prescription medicines:** ContrataCR neither publishes nor stores prices of prescription medicines; only over-the-counter prices are shown. Each pharmacy states whether ContrataCR verified its operating licence.",
-          "**Health and vets:** we only list facilities, never practitioners as individuals. Each listing says \"Permit not verified by ContrataCR\" until we verify its permit. ContrataCR gives no medical or veterinary advice, recommends no treatments and shows no consultation prices. In an emergency, call 9-1-1.",
+          "**Opticians and vets:** we only list facilities, never practitioners as individuals. Each listing says \"Permit not verified by ContrataCR\" until we verify its permit. ContrataCR gives no medical or veterinary advice, recommends no treatments and shows no consultation prices. In an emergency, call 9-1-1.",
           "**Banks and ATMs:** we show location and hours. ContrataCR does not compare rates, fees or financial products and publishes no prices.",
           "**Lodging and tours:** ContrataCR does not state whether a business holds an ICT tourism declaration and shows no official star ratings. Please confirm directly with the business.",
           "**Orders and reservations:** the \"Order\" button leads to the business's own channel (WhatsApp, its website or its phone). ContrataCR takes no orders, makes no deliveries and handles no payments.",
-          "**Reviews:** both positive and negative reviews of real experiences are published, as long as they follow the rules in section 11. For health, vets and banks they may only be about attention and service.",
+          "**Reviews:** both positive and negative reviews of real experiences are published, as long as they follow the rules in section 11. For opticians, vets and banks they may only be about attention and service.",
           "**Errors:** use \"Report a problem\" on the listing. We review reports and correct or remove information when appropriate."
         ]
       }

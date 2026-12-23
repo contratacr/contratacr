@@ -2207,7 +2207,6 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 - [ ] Ficha de un producto: tiene el botón «Agregar a mi lista». Debajo del mejor precio dice «Usted ahorra ₡X (Y %) comprando en A en lugar de B (₡Z)». Cada tienda que no es la más barata muestra «+₡X más».
 - [ ] Mi lista (/precios?lista=…): «Le conviene comprar en <tienda>» con el total y «Ahorra ₡X frente a <la más cara>». Si comprar cada producto donde está más barato sale menos, dice cuánto y en cuántas tiendas.
 - [ ] «Total por tienda» ordena de la más barata a la más cara con «+₡X». Solo compara tiendas que tienen todos los productos de la lista. Las que no los tienen todos salen aparte, en gris, con «Le faltan N: …». Si ninguna tienda tiene todo, arriba sale el total comprando cada producto donde está más barato.
-- [ ] Cómo ordenamos (/como-ordenamos, Precios): nueva línea sobre el orden de Comparar precios.
 - [ ] En Mi lista, «−» y «+» cambian la cantidad y el subtotal, el bote de basura quita el producto y «Vaciar la lista» deja la pantalla vacía con «Buscar productos». En teléfono la barra dice «← Mi lista».
 - [ ] Carga: con la red lenta se ve primero la barra y después un esqueleto con la misma forma de la pantalla (inicio, resultados, producto o lista). Luego entra el contenido sin saltos. Si la carga es rápida, el esqueleto no se ve.
 - [ ] No hay desplazamiento de lado en 375 px ni en PC. Combustibles (ARESEP) sigue apareciendo: en PC a la derecha de los productos y en teléfono debajo.
@@ -3728,4 +3727,7 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
 - /terminos y /privacidad: fecha "22 de diciembre de 2026" en los dos. Leer en español e inglés lo nuevo sobre teléfono de las solicitudes, postulaciones, reseñas con código, reclamo de páginas, IA del currículum, la carta y las cotizaciones, y origen de los datos del directorio. No debe aparecer ninguna pantalla nueva para volver a aceptar los términos.
-- /terminos (1.1) y /privacidad (1): la operadora y responsable es la sociedad, con su cédula jurídica, y hay un párrafo sobre el cambio de operador. En español e inglés. Pendiente de revisión legal antes de publicar.
+- /terminos (1.1) y /privacidad (1): la operadora y responsable es la sociedad, con su cédula jurídica, "conocida comercialmente como ContrataCR". No sale el nombre ni la cédula de ninguna persona, ni un párrafo de cambio de operador. En español e inglés, con fecha 22 de diciembre de 2026. No aparece ninguna aceptación, aviso ni correo nuevo (LEGAL_VERSION no cambia).
+- /terminos (9) y /privacidad (2.5 y 10): el texto que se escribe en una función de IA se envía al proveedor tal como se escribió, solo al usarla; piden no incluir identificaciones, contraseñas, tarjetas ni datos de salud.
+- /privacidad (2 y 7): teléfonos publicados para ofrecer servicios (una invitación y cómo pedir que se borren); qué pasa con postulaciones, documentos de reclamos y reseñas del directorio al eliminar la cuenta.
+- /terminos (13.1), /como-ordenamos y /pautas-de-resenas: sin comparación de precios ni plan Pro; de salud solo se mencionan ópticas y veterinarias.

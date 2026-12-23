@@ -20,13 +20,13 @@ const BLOCKS:Block[]=[
  {id:'contenido',title:['Qué debe tener una reseña','What a review must contain'],body:[
   ['Su experiencia real: la atención, el servicio, el lugar, los tiempos y los precios que pagó. Una calificación de media estrella a 5 estrellas y un comentario de hasta 300 caracteres.','Your real experience: the attention, the service, the place, the waiting times and the prices you paid. A rating from half a star to 5 stars and a comment of up to 300 characters.'],
   ['No se permiten enlaces, usuarios de redes sociales, datos personales de otras personas, insultos, amenazas ni publicidad.','Links, social media handles, other people\'s personal data, insults, threats and advertising are not allowed.'],
-  ['En salud, veterinarias y bancos la reseña solo trata sobre la atención y el servicio, no sobre diagnósticos, tratamientos, tasas ni productos financieros.','In health, vets and banks the review is only about attention and service, not about diagnoses, treatments, rates or financial products.'],
+  ['En ópticas, veterinarias y bancos la reseña solo trata sobre la atención y el servicio, no sobre diagnósticos, tratamientos, tasas ni productos financieros.','At opticians, vets and banks the review is only about attention and service, not about diagnoses, treatments, rates or financial products.'],
  ]},
  {id:'negocio',title:['Qué puede hacer el negocio','What the business can do'],body:[
   ['Responder en público una vez a cada reseña y corregir su respuesta; cada versión queda guardada.','Reply in public once to each review and correct the reply; every version is kept.'],
   ['Escribir en privado a quien reseñó con cuenta, una sola vez hasta que la persona responda. No puede pedir que cambie o borre su reseña, ni ofrecer nada a cambio.','Write privately to an account reviewer, only once until the person answers. It cannot ask them to change or delete the review, nor offer anything in exchange.'],
   ['No puede borrar ni ocultar reseñas. Si una incumple estas reglas, puede reportarla.','It cannot delete or hide reviews. If one breaks these rules, it can report it.'],
-  ['Pagar, reclamar la ficha o usar ContrataCR Pro no cambia las reseñas ni el orden de los resultados.','Paying, claiming the page or using ContrataCR Pro does not change the reviews or the order of results.'],
+  ['Pagar o reclamar la ficha no cambia las reseñas ni el orden de los resultados.','Paying or claiming the page does not change the reviews or the order of results.'],
  ]},
  {id:'reportar',title:['Reportes y revisión','Reports and review'],body:[
   ['Cualquier persona puede reportar una reseña con "Reportar reseña". La reseña sigue visible mientras el equipo de ContrataCR la revisa.','Anyone can report a review with "Report review". The review stays visible while the ContrataCR team reviews it.'],
