@@ -3615,3 +3615,4 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Secciones: «Tipo» ofrece solo los tipos con negocios (el más común primero); «Precio: menor a mayor» solo si algún negocio tiene precio; «Abierto ahora» y «Abierto 24/7» solo si hay alguno. Lo elegido siempre se ve, para poder quitarlo.
 - [ ] Empleos: Modalidad, Tipo de empleo y Experiencia solo con opciones que tienen vacantes.
 - [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.
+- [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.

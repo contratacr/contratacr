@@ -3056,6 +3056,13 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   .ccr-toque-tarjeta:active { transition-duration: 150ms, 120ms; }
   .ccr-toque-tarjeta:active:not(:has(button:active, [role="button"]:active, [data-result-square-photo]:active, [role="dialog"])) { scale: 0.985; }
 }
+/* La manita en todo lo que se puede tocar (dueño 2026-12-22): Tailwind 4 deja la flecha en los botones. En la capa base, para que
+   una clase propia (cursor-not-allowed, cursor-grab...) siga mandando. */
+@layer base {
+  button:not(:disabled):not([aria-disabled="true"]), [role="button"]:not([aria-disabled="true"]), [role="tab"], [role="option"], [role="menuitem"],
+  summary, select:not(:disabled), label:has(input[type="checkbox"], input[type="radio"], input[type="file"]) { cursor: pointer; }
+}
+
 /* Al pasar el ratón (dueño 2026-12-22): borde celeste y un fondo apenas teñido. Sin sombra: `content-visibility` de
    .ccr-search-card-slot recorta lo que sale de la tarjeta y la sombra quedaba cortada, como un cuadro gris en las esquinas.
    Sin levantar: un `translate` descolocaría la hoja «Guardar en una lista» (position: fixed, vive dentro). */
