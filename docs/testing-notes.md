@@ -3688,3 +3688,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
+- /terminos y /privacidad: fecha "22 de diciembre de 2026" en los dos. Leer en español e inglés lo nuevo sobre teléfono de las solicitudes, postulaciones, reseñas con código, reclamo de páginas, IA del currículum, la carta y las cotizaciones, y origen de los datos del directorio. No debe aparecer ninguna pantalla nueva para volver a aceptar los términos.

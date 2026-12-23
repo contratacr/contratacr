@@ -13,7 +13,13 @@ for (const locale of ["es","en"]) test(`legal documents: ${locale} identifies th
  await expect(page.locator("main")).toContainText("Barrio Mercedes, Atenas, Alajuela");
  await expect(page.locator("main")).toContainText("Hacienda");
  await expect(page.locator("main")).not.toContainText(/padrón electoral|electoral roll|foto de un trabajo suyo/);
+ // A request phone goes only to the chosen professional; the assistant does not use OpenAI.
+ await expect(page.locator("main")).toContainText(locale==="es"?"solo lo recibe el Profesional cuya propuesta usted elija":"only the Professional whose proposal you choose receives it");
+ await expect(page.locator("main")).toContainText(locale==="es"?"no se utiliza OpenAI":"OpenAI is not used");
  await gotoOK(page,`${prefix}/privacidad`);
+ await expect(page.locator("main")).toContainText(locale==="es"?"Si se postula a un empleo":"If you apply for a job");
+ await expect(page.locator("main")).toContainText(locale==="es"?"Si reclama la página de un negocio":"If you claim a business page");
+ await expect(page.locator("main")).toContainText("BigDataCloud");
  await expect(page.locator("main")).toContainText("Zoho Mail");
  await expect(page.locator("main")).toContainText(locale==="es"?"cinco días hábiles":"five business days");
  await expect(page.locator("main")).toContainText("PRODHAB");
