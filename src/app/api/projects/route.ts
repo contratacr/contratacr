@@ -21,7 +21,7 @@ import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { hasDurablePushOutbox, sendNotificationPush, sendNotificationPushRows } from "@/lib/push/notify";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
-import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
+import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
@@ -531,6 +531,15 @@ async function crearSolicitudDirecta(
       body: texto,
       card: { type: "quote_request", projectId, categoryId, answers: guidedAnswers, photos, zone: zona || null, extra: description || null },
     });
+    after(() => avisarPorCorreoSinApp({
+      destinatarios: [proRow.profile_id], eventId: projectId,
+      asunto: `Le piden una cotización de ${label}${zona ? ` en ${zona}` : ""}`,
+      titular: `Un cliente le pidió una cotización de ${label}${zona ? ` en ${zona}` : ""}.`,
+      parrafos: [...filas.map((f) => `${f.label} ${f.value}`), ...(description ? [description] : []), "Ábrala para responderle con su precio y cuándo puede empezar."],
+      boton: { texto: "Ver la solicitud", ruta: `/mensajes?conversation=${encodeURIComponent(conversation.id)}` },
+      porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
+      campana: "aviso-cotizacion",
+    }));
   }
   return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
 }

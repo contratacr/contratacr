@@ -14,9 +14,9 @@ test.afterEach(()=>hideSeededPlaces());
 async function suppressed(db:ReturnType<typeof dirDb>,userId:string,type:string){
  const n=(await db.from('notifications').select('id,data').eq('user_id',userId).eq('type',type)).data??[];
  expect(n.length,`${type} for ${userId}`).toBe(1);
- expect((n[0]!.data as {push_suppressed?:boolean}).push_suppressed).toBe(true);
+ expect((n[0]!.data as {push_suppressed?:boolean}).push_suppressed).toBeUndefined();
  const o=(await db.from('notification_push_outbox').select('status').eq('notification_id',n[0]!.id)).data??[];
- expect(o.map(r=>r.status)).toEqual(['suppressed']);
+ expect(o.map(r=>r.status)).toEqual(['pending']);
  return n[0]!.data as {link:string};
 }
 

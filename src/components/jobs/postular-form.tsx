@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
@@ -157,6 +158,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       const data = await response.json().catch(() => ({})) as { error?: string; field?: string };
       if (!response.ok && response.status !== 409) { setError({ texto: data.error || (en ? "We could not send your application. Try again." : "No pudimos enviar su postulación. Inténtelo nuevamente."), campo: data.field }); setEnviando(false); return; }
       // Enviada (o ya existía): la misma página muestra el estado.
+      avisarMomentoDeNotificacion("mensaje");
       alEnviar();
     } catch {
       setError({ texto: en ? "No connection. Try again." : "Sin conexión. Inténtelo nuevamente." });

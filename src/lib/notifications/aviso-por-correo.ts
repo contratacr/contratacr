@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
 import { enlaceDeBaja, normalizarCorreo } from "@/lib/email/baja";
@@ -40,7 +41,7 @@ export type AvisoPorCorreo = {
   /** «Te llega porque ofreces Electricidad en ContrataCR.» */
   porQue: string;
   /** Etiqueta para Brevo (aperturas y clics por tipo de aviso). */
-  campana: "aviso-proyecto" | "aviso-empleo";
+  campana: "aviso-proyecto" | "aviso-empleo" | "aviso-cotizacion" | "aviso-propuesta" | "aviso-elegido" | "aviso-postulacion";
 };
 
 function primerNombre(nombre: string | null | undefined) {
@@ -58,6 +59,20 @@ function cuerpoDeAviso(aviso: AvisoPorCorreo, nombre: string, baja: string) {
     <p style="margin:26px 0 0;border-top:1px solid #eef1f5;padding-top:14px;font-size:12px;line-height:1.6;color:#8b97a6">
       ${escapeHtml(aviso.porQue)} <a href="${escapeHtml(baja)}" style="color:#8b97a6">Dejar de recibir estos correos</a>.
     </p>`;
+}
+
+/**
+ * El mismo aviso, solo a quien NO puede recibirlo en el teléfono: sin la app, con las notificaciones apagadas o sin
+ * abrirla hace un mes. Para lo que alguien está esperando (una cotización, una propuesta, una postulación).
+ */
+export async function avisarPorCorreoSinApp(aviso: AvisoPorCorreo): Promise<number> {
+  try {
+    const conApp = await usersWithFreshPush(createAdminClient(), aviso.destinatarios);
+    return await avisarPorCorreo({ ...aviso, destinatarios: aviso.destinatarios.filter((id) => !conApp.has(id)) });
+  } catch (err) {
+    console.error("[aviso-por-correo]", err);
+    return 0;
+  }
 }
 
 /** Manda el aviso por correo. Devuelve cuántos salieron. Nunca lanza. */

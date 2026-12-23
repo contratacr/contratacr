@@ -1,5 +1,6 @@
 "use client";
 
+import { AvisosApagados } from "@/components/push/avisos-apagados";
 import { withBar } from "@/components/layout/tap-feedback";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { suscribirseAAvisos } from "@/lib/notifications-live";
@@ -591,6 +592,8 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
           )}
         </div>
       </div>
+
+      {scope === "all" && <AvisosApagados className="mb-3 max-sm:mx-3 max-sm:mt-3" />}
 
       {confirmDelete && (
         <AlCuerpo><div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4">

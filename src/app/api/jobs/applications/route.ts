@@ -8,6 +8,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
+import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -22,7 +23,8 @@ export const dynamic = "force-dynamic";
  * POST (multipart): crea la postulación con el CV elegido (uno de ContrataCR o
  * un PDF/DOCX), la carta opcional, las respuestas y la nota. Una por empleo y
  * persona. Llega al panel del empleador y como tarjeta en Mensajes; los avisos
- * (campana y push) los escribe la base (migración 660). Ni correo ni SMS.
+ * (campana y push) los escribe la base (migración 660). Al empleador que no
+ * puede recibirlos en el teléfono le llega un correo.
  *
  * PATCH {id, status}: el empleador cambia el estado; el postulante solo puede
  * retirarse («withdrawn»), y al retirarse se borran su CV y su carta de la
@@ -208,6 +210,16 @@ export async function POST(req: Request) {
   if (conversationId) await db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId);
   await db.from("job_application_drafts").delete().eq("user_id", user.id).eq("job_id", jobId);
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
+  const tituloEmpleo = String(job.title ?? "su empleo");
+  despuesDeResponder(avisarPorCorreoSinApp({
+    destinatarios: [duenoProfileId], eventId: applicationId,
+    asunto: `Nueva postulación a "${tituloEmpleo}"`,
+    titular: `Una persona se postuló a "${tituloEmpleo}".`,
+    parrafos: ["Ábrala para ver su currículum y sus respuestas."],
+    boton: { texto: "Ver la postulación", ruta: `${empleador?.profile_id ? "/dashboard/profesional?mode=offer&tab=jobs&job=" : "/empleos/mis-empleos?job="}${jobId}&postulante=${applicationId}` },
+    porQue: "Le llega porque publicó un empleo en ContrataCR.",
+    campana: "aviso-postulacion",
+  }), "jobs-application:correo");
   return json({ ok: true, applicationId, conversationId });
 }
 

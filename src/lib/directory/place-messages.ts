@@ -3,7 +3,7 @@ import {validateDirectMessage} from '@/lib/moderation/messages';
 
 // Yelp parity Y20/Y21/Y33 (migration 581): conversations between people and claimed businesses, quote requests to
 // several businesses chosen by the person, and the private message of a business to the author of a review.
-// In-app only: the SQL writes the notices with push_suppressed=true; nothing is sent by e-mail, SMS or push.
+// The SQL writes the notices (app and phone since migration 798); nothing is sent by e-mail or SMS.
 const uuid=z.string().uuid();
 const body=z.string().trim().min(1).max(2000);
 export const placeMessageSendSchema=z.object({actionId:uuid,kind:z.enum(['message','quote']),subject:z.string().trim().min(1).max(120).optional(),

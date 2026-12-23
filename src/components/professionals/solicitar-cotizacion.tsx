@@ -1,5 +1,6 @@
 "use client";
 
+import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -247,6 +248,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         });
         const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; id?: string; error?: string };
         if (!res.ok) { setError(data.error || t.error); return; }
+        avisarMomentoDeNotificacion("mensaje");
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
         olvidar();
         soltar(() => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`)));

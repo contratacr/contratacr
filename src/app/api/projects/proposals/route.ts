@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -6,6 +6,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { hasDurablePushOutbox, sendNotificationPushRows } from "@/lib/push/notify";
+import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { getWhatsAppLink } from "@/lib/utils";
 import { nombreDeSaludo } from "@/lib/nombres";
@@ -22,7 +23,8 @@ import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX, proposalPriceLab
  *        aviso y puede ver el WhatsApp del cliente, y a los demás se les avisa con cortesía que se cerró.
  *
  * Todo se escribe con el cliente de servicio después de comprobar quién es quién: las políticas que dejaban escribir
- * propuestas desde el navegador se quitaron en 650. Los avisos son solo del app (notificaciones y push), nunca correo.
+ * propuestas desde el navegador se quitaron en 650. Los avisos van al app y al teléfono; a quien no
+ * puede recibirlos ahí le llega un correo (propuesta nueva, elegido).
  */
 
 type Row = Record<string, unknown>;
@@ -138,6 +140,15 @@ export async function POST(req: NextRequest) {
       data: { link: rutaProyecto({ id: projectId, title }), project_id: projectId, project_title: title, proposal_id: proposalId, professional_name: proName },
     }]);
   }
+  if (!previous) after(() => avisarPorCorreoSinApp({
+    destinatarios: [project.clientId], eventId: proposalId,
+    asunto: `${proName} le envió una propuesta`,
+    titular: `${proName} le envió una propuesta para "${title}".`,
+    parrafos: [resumen, message],
+    boton: { texto: "Ver la propuesta", ruta: rutaProyecto({ id: projectId, title }) },
+    porQue: "Le llega porque pidió una cotización en ContrataCR.",
+    campana: "aviso-propuesta",
+  }));
   return NextResponse.json({ ok: true, proposalId, updated: Boolean(previous) });
 }
 
@@ -204,6 +215,15 @@ export async function PATCH(req: NextRequest) {
     });
   }
   await notify(rows);
+  if (chosen?.profile_id) after(() => avisarPorCorreoSinApp({
+    destinatarios: [String(chosen.profile_id)], eventId: proposal.id,
+    asunto: `Le eligieron para "${title}"`,
+    titular: `El cliente le eligió para "${title}".`,
+    parrafos: ["En la solicitud ya puede ver su WhatsApp, o escríbale por Mensajes para coordinar."],
+    boton: { texto: "Ver la solicitud", ruta: link },
+    porQue: "Le llega porque envió una propuesta en ContrataCR.",
+    campana: "aviso-elegido",
+  }));
 
   await auditUserAction(admin, req, {
     actorUserId: user.id, actorRole: "client", action: "project.choose_proposal", entityTable: "projects", entityId: project.id, entityOwnerUserId: user.id,
