@@ -1,0 +1,22 @@
+// Only to create the tables of the directory copy (docs/infra/directorio-d1.md), never to deploy a Worker:
+//   npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc
+// PLACEHOLDER ids: replace each with the id that `wrangler d1 create` prints. Test and production never share a database.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "directorio-d1-migrations",
+  "compatibility_date": "2026-07-29",
+  "d1_databases": [
+    {
+      "binding": "DIRECTORIO_D1_TEST",
+      "database_name": "contratacr-directorio-test",
+      "database_id": "00000000-0000-0000-0000-000000000001",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "DIRECTORIO_D1_PRODUCTION",
+      "database_name": "contratacr-directorio",
+      "database_id": "00000000-0000-0000-0000-000000000002",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
