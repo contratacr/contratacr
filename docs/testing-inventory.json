@@ -98556,19 +98556,23 @@
           "title": "\"cursor pagination covers ties, deletions, new posts and filtering beyond one hundred\""
         },
         {
-          "line": 37,
+          "line": 38,
           "title": "`${section}: next twenty ${slow?\"wait behind full-row skeletons\":\"arrive without a loading flash\"}`"
         },
         {
-          "line": 52,
+          "line": 53,
           "title": "`${section}: changing filters discards a late previous response`"
         },
         {
-          "line": 60,
+          "line": 62,
+          "title": "`${section}: coming back to a filtered list never shows the rows without the filter`"
+        },
+        {
+          "line": 72,
           "title": "`${section}: a failed page keeps existing results and retry continues once`"
         },
         {
-          "line": 65,
+          "line": 77,
           "title": "\"a filter change keeps the rows until the new ones replace them: never blank, never a skeleton\""
         }
       ]

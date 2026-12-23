@@ -3820,3 +3820,7 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] Teléfono: abrir directamente la dirección de una sección (`/dashboard/profesional?tab=appointments`, `soporte`, `sent_projects`, `jobs`): un solo esqueleto con la forma de esa sección, sin cambiar de forma antes de los datos. "Ofrecer mis servicios" y las páginas de registro ya no enseñan una rueda en la pantalla vacía y otra en la tarjeta: se ve la forma de la tarjeta y luego los campos. Prueba: `panel-una-sola-carga.spec.ts`.
 - [ ] Mi panel > Currículum (y Carta) sin documentos: del esqueleto se pasa directo a "¿Cómo quiere empezar?"; ya no aparece un instante la lista "Mis currículums" que cambiaba sola. Con documentos sale la lista de una vez. Prueba: `panel-una-sola-carga.spec.ts`.
 
+## Volver a una lista filtrada (2026-12-23)
+- [ ] Teléfono: en Empleos, Solicitudes y Promociones ponga un filtro, abra un resultado y toque "←": la lista sale de una vez filtrada, a la misma altura, sin mostrar antes la lista completa.
+- [ ] Lo mismo después de bajar más de 20 resultados.
+- [ ] En el asistente, los nombres de profesionales salen igual que en la búsqueda ("DCM Cascante", no "DCM CASCANTE").

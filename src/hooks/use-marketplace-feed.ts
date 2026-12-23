@@ -5,9 +5,20 @@ import { feedKey, type FeedFilters, type FeedPage, type FeedSection } from "@/li
 
 function contactSnapshots(page:FeedPage<unknown>|undefined):Record<string,InitialAvailability>{const snapshot=page?.contactAvailability;return snapshot?Object.fromEntries(Object.keys(snapshot.values).map(id=>[id,snapshot])):{};}
 type State<T>={contacts?:Record<string,InitialAvailability>;key:string;page:FeedPage<T>|undefined;loading:boolean;feedback:boolean;error:boolean;replacing:boolean};
+/** The last answers of this visit. Coming back to a filtered list («←» from a job) the router gives the page as it was BEFORE the
+ *  filter: the unfiltered rows showed for a second and then changed (2026-12-23). With the answer kept, the list opens as it was left.
+ *  Only while it is newer than the page the server sent, and for five minutes. Empty on a full load, so the first paint is the server's. */
+const ANSWERS=new Map<string,{page:FeedPage<unknown>;contacts?:Record<string,InitialAvailability>;at:number}>();
+const answerKey=(section:string,locale:string,key:string)=>`${section}|${locale}|${key}`;
+function keepAnswer(id:string,page:FeedPage<unknown>,contacts:Record<string,InitialAvailability>|undefined){ANSWERS.delete(id);ANSWERS.set(id,{page,contacts,at:Date.now()});if(ANSWERS.size>8)ANSWERS.delete(ANSWERS.keys().next().value!);}
+const newerThan=(page:FeedPage<unknown>|undefined,initial:FeedPage<unknown>)=>!!page&&Date.parse(page.asOf)>=Date.parse(initial.asOf)&&(page.selected?.id??"")===(initial.selected?.id??"");
+function keptAnswer(id:string,initial:FeedPage<unknown>|undefined){const kept=typeof window==="undefined"||!initial?undefined:ANSWERS.get(id);return kept&&Date.now()-kept.at<300_000&&newerThan(kept.page,initial!)?kept:undefined;}
 export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,initial:FeedPage<T>|undefined,filters:FeedFilters,locale:string){
   const key=feedKey(filters);const initialKey=initial?feedKey(initial.filters):"";
-  const [state,setState]=useState<State<T>>(()=>({contacts:contactSnapshots(initial),key:initialKey,page:initial,loading:false,feedback:false,error:false,replacing:false}));
+  const [state,setState]=useState<State<T>>(()=>{
+    const kept=initial&&key!==initialKey?keptAnswer(answerKey(section,locale,key),initial):undefined;
+    return {contacts:kept?kept.contacts:contactSnapshots(initial),key:kept?key:initialKey,page:kept?kept.page as FeedPage<T>:initial,loading:false,feedback:false,error:false,replacing:false};
+  });
   const stateRef=useRef(state);
   const sentinel=useRef<HTMLDivElement|null>(null);
   const generation=useRef(0);const busy=useRef(false);const controller=useRef<AbortController|null>(null);
@@ -40,7 +51,9 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
       const existing=replacing?[]:previous.page?.items??[];const seen=new Set(existing.map(i=>i.id));
       const fresh=next.items.filter(i=>!seen.has(i.id));
       const page={...next,items:[...existing,...fresh],nextCursor:!replacing&&fresh.length===0?null:next.nextCursor};
-      setState({contacts:{...(!replacing?previous.contacts:{}),...contactSnapshots(next)},key:requestKey,page,loading:false,feedback:false,error:false,replacing:false});
+      const contacts={...(!replacing?previous.contacts:{}),...contactSnapshots(next)};
+      keepAnswer(answerKey(section,locale,requestKey),page,contacts);
+      setState({contacts,key:requestKey,page,loading:false,feedback:false,error:false,replacing:false});
     }catch(error){
       if(!abort.signal.aborted&&mounted.current&&generation.current===token&&currentKey.current===requestKey){console.error("[marketplace] load failed",error);setState(s=>({...s,page:replacing?undefined:s.page,loading:false,feedback:false,error:true,replacing}));}
     }finally{if(generation.current===token){busy.current=false;if(feedbackTimer.current)clearTimeout(feedbackTimer.current);}}
@@ -58,6 +71,8 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
     // (an extra render of the whole list); it now leaves the state alone when it already holds the server page.
     const s0=stateRef.current;
     if(key===initialKey&&s0.key===key&&s0.page===initial&&!s0.loading&&!s0.error&&!s0.replacing)return;
+    // Opened with the kept answer of this same filter: nothing to ask again.
+    if(key!==initialKey&&s0.key===key&&!s0.loading&&!s0.error&&!s0.replacing&&newerThan(s0.page,initial))return;
     // The rows on screen stay, dimmed, until the answer replaces them (owner 2026-12-22): never rows, blank, skeleton, rows.
     queueMicrotask(()=>{if(mounted.current&&generation.current===epoch)setState(s=>key===initialKey?{contacts:contactSnapshots(initial),key,page:initial,loading:false,feedback:false,error:false,replacing:false}:{...s,key,loading:true,feedback:false,error:false,replacing:true});});
     if(key===initialKey)return;
