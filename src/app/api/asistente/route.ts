@@ -31,8 +31,8 @@ import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
 const headers={'Cache-Control':'no-store, private'};
 /** An answer to a flow is one more request and rarely uses the model: its own, wider limit (many phones share one address). */
-const FLUJO_POR_MINUTO=60;
-const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
+const FLUJO_POR_MINUTO=120;
+const PROPONER_POR_MINUTO=40,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
 /** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
 const TOPE_DIARIO_DEFECTO=2000;
 /** Presupuesto de tokens por petición: salida máxima del modelo (la entrada se limita en presupuestoDeTexto; los tiempos y
@@ -76,12 +76,15 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
 
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
 const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
-const TABLERO_POR_MINUTO=8;
-/** Searches read profiles and the copy of the directory: their own limit, the one the directory questions already had. */
-const BUSQUEDA_POR_MINUTO=10,BUSQUEDA_POR_DIA=200;
+const TABLERO_POR_MINUTO=30;
+/** Searches read profiles and the copy of the directory: their own limit. Wide: a phone
+ *  network or a home shares one address, and with 10 a minute a person was stopped at the second message (2026-12-23). */
+const BUSQUEDA_POR_MINUTO=60,BUSQUEDA_POR_DIA=3000;
+/** Several limits read at the same time: the answer waits for one trip to the database, not for each. */
+const primero=async(...limites:(Promise<Response|null>|null)[])=>(await Promise.all(limites)).find(Boolean)??null;
 async function limiteDeTableros(req:Request,tools:string[]){
  if(tools.includes('buscar_opciones')){
-  const limited=await enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000)??await enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000);
+  const limited=await primero(enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000),enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000));
   if(limited)return limited;
  }
  return tools.some(name=>TABLEROS.has(name))?enforceRateLimit(req,'asistente-tablero',TABLERO_POR_MINUTO,60000):null;
@@ -175,8 +178,8 @@ export async function POST(req:Request){
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   const enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
-  const limited=await (enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000))
-   ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
+  const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
+   user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
   let otra:ToolResult|null=null;

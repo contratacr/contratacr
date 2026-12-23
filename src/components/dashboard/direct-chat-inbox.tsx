@@ -45,7 +45,8 @@ import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { useSiteFeatures } from "@/components/site-features";
-import { DictadoChat, NotaDeVozComposer, ReproductorDeVoz, useGrabacionDisponible } from "@/components/dashboard/chat-voz";
+import { copiarTexto } from "@/lib/copiar-texto";
+import { NotaDeVozComposer, ReproductorDeVoz, useGrabacionDisponible } from "@/components/dashboard/chat-voz";
 import { vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { vistaPreviaDeMensaje } from "@/lib/direct-chat/vista-previa";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
@@ -477,19 +478,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   }
 
   async function copiarMensaje(texto: string) {
-    try {
-      await navigator.clipboard.writeText(texto);
-    } catch {
-      // Sin permiso de portapapeles: se copia con el camino viejo.
-      const area = document.createElement("textarea");
-      area.value = texto;
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      try { document.execCommand("copy"); } catch { /* nada más que hacer */ }
-      area.remove();
-    }
+    await copiarTexto(texto);
     setMenuMensaje(null);
     setCopiado(true);
     window.setTimeout(() => setCopiado(false), 1600);
@@ -2004,7 +1993,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   onPointerCancel={() => { if (pulsacionLarga.current) window.clearTimeout(pulsacionLarga.current); }}
                   className={cn(
                   "min-w-[86px] rounded-[18px] px-3.5 py-2.5 text-[14px] leading-relaxed shadow-[0_4px_12px_-8px_rgba(15,23,42,0.55)]",
-                  nativeApp ? "select-none [-webkit-touch-callout:none]" : "select-text",
+                  nativeApp ? "select-none [-webkit-touch-callout:none]" : "select-text [@media(pointer:coarse)]:select-none [@media(pointer:coarse)]:[-webkit-touch-callout:none]",
                   menuMensaje?.id === message.id && "ring-2 ring-[#009FD9]/35",
                   message.deleted_at
                     ? cn("max-w-[86%] border border-dashed border-[#d6e1ea] bg-white text-[#6b7a90] shadow-none sm:max-w-[78%]", mine ? "rounded-br-md" : "rounded-bl-md")
@@ -2265,14 +2254,6 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
-            {/* Dictado: el texto entra a la caja; solo sale si la persona toca la flecha. */}
-            <DictadoChat lang={locale} disabled={sending}
-              onText={(texto, enviar) => {
-                // La flecha de la barra envía por el mismo camino que «Enviar» (también al editar un mensaje).
-                flushSync(() => setDraft((d) => `${d}${d && !/\s$/.test(d) ? " " : ""}${texto}`.slice(0, 2000)));
-                if (enviar) { textareaRef.current?.form?.requestSubmit(); return; }
-                requestAnimationFrame(() => { if (textareaRef.current) resizeMessageTextarea(textareaRef.current); }); }}
-              onDenied={() => setError(tVoz("dictationDenied"))} />
             </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
               <NotaDeVozComposer key={activeId ?? "sin-chat"} disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />

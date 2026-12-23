@@ -1,5 +1,7 @@
 "use client";
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
+import { AccionesDeRespuesta, BurbujaConCopia } from "@/components/asistente/acciones-de-mensaje";
+import { pideCercania, preguntaPorZona, ubicarme } from "@/lib/asistente/cerca-de-mi";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 
@@ -10,6 +12,7 @@ import {
   Menu,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   BadgeCheck,
   CheckCheck,
   ClipboardList,
@@ -17,7 +20,6 @@ import {
   MapPin,
   Minus,
   SquarePen,
-  SendHorizontal,
   Sparkles,
   Star,
   X } from "lucide-react";
@@ -153,6 +155,12 @@ const COPY = {
     reset: "Nuevo chat",
     resetHint: "Limpia esta conversacion y empiece de cero.",
     placeholder: "Escriba qué necesita",
+    usarUbicacion: "Usar mi ubicación",
+    sinUbicacion: {
+      permiso: "No tengo permiso para ver su ubicación. Puede activarlo en los ajustes del teléfono o elegir la provincia:",
+      fuera: "Su ubicación está fuera de Costa Rica. Elija la provincia:",
+      "sin-senal": "No pude encontrar su ubicación. Elija la provincia:",
+    },
     emptyTitle: "¿En qué le ayudo?",
     emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares por categoría, solicitudes, empleos, promociones y su cuenta.",
   },
@@ -174,6 +182,12 @@ const COPY = {
     reset: "New chat",
     resetHint: "Clear this conversation and start fresh.",
     placeholder: "Tell us what you need",
+    usarUbicacion: "Use my location",
+    sinUbicacion: {
+      permiso: "I don't have permission to see your location. You can turn it on in your phone settings or choose the province:",
+      fuera: "Your location is outside Costa Rica. Choose the province:",
+      "sin-senal": "I could not find your location. Choose the province:",
+    },
     emptyTitle: "How can I help?",
     emptySubtitle: "I guide you through ContrataCR with data from the app: services and places by category, requests, jobs, promotions and your account.",
   },
@@ -271,18 +285,19 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   busy?: boolean; onAsk?: (text: string) => void; onConfirm?: (index: number) => void; onCancel?: (index: number) => void; onEdit?: (index: number) => void;
   onFotos?: (campo: string, urls: string[]) => void; /** The question waiting for its answer: only there the answers of a flow can be tapped. */ vigente?: boolean;
 }) {
+  const textoDelMensaje = message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body;
   return (
             <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
               {message.role === "assistant" && <div className="mb-5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm sm:mb-0 sm:mt-1 sm:h-11 sm:w-11"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>}
               <div className={cn("min-w-0 max-w-[82%] space-y-2.5", message.role === "user" && "flex flex-col items-end")}>
-                {message.body && <div className={cn(
+                {message.body && <BurbujaConCopia texto={textoDelMensaje} lang={lang} className={cn(
                   "whitespace-pre-line break-words rounded-[22px] px-4 py-3.5 text-[15px] leading-relaxed shadow-[0_8px_24px_-18px_rgba(15,45,80,0.55)]",
                   message.role === "user"
                     ? "rounded-br-md bg-[linear-gradient(135deg,#176eea_0%,#0789f4_100%)] font-medium text-white"
                     : "rounded-bl-md border border-[#dbe7f0] bg-white text-[#173052]",
                 )}>
-                  {message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}
-                </div>}
+                  {textoDelMensaje}
+                </BurbujaConCopia>}
 
                 {message.card && (
                   <ConfirmCardView card={message.card} state={message.cardState ?? "pending"} lang={lang}
@@ -326,6 +341,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                 <span className={cn("flex items-center gap-1 text-[11px] font-medium text-[#7b8da7]", message.role === "user" && "pr-1")}>
                   {messageTime(message.createdAt)}
                   {message.role === "user" && <CheckCheck className="h-4 w-4 text-[#087df0]" />}
+                  {message.role === "assistant" && message.body && <span className="ml-2.5"><AccionesDeRespuesta texto={textoDelMensaje} lang={lang} /></span>}
                 </span>
               </div>
             </div>
@@ -393,17 +409,32 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   const now = () => new Date().toISOString();
   const errorMessage = (text?: unknown): ChatMessage => ({ role: "assistant", body: typeof text === "string" && text.trim() ? text : copy.error, createdAt: now() });
 
+  /** A question about the zone also offers the phone's position (not right after it could not be read). */
+  const conUbicacion = (chips: (string | Chip)[], ofrecer: boolean) => ofrecer && preguntaPorZona(chips) ? [copy.usarUbicacion, ...chips] : chips;
   /** `fotos`: photos already uploaded for a flow. `retomar`: back from signing in, the flow goes on from where it was. */
   async function ask(prefilled: string, extra: { fotos?: { campo: string; valor: string[] }; retomar?: ChatMessage[] } = {}) {
-    const text = prefilled.trim();
+    let text = prefilled.trim();
     // `loading` arrives with the next render; two taps in the same instant do not send twice.
     if ((!text && !extra.retomar) || loading || enviando.current) return;
     enviando.current = true;
     const previous = extra.retomar ?? messages;
     const abierto = flujoAbierto(previous);
-    if (extra.retomar) setMessages(previous);
-    else setMessages([...previous, { role: "user", body: text, createdAt: now(), ...(abierto && !abierto.hecho ? { deFlujo: true } : {}) }]);
+    const usaUbicacion = text === copy.usarUbicacion;
+    const mostrar = () => setMessages([...previous, { role: "user", body: text, createdAt: now(), ...(abierto && !abierto.hecho ? { deFlujo: true } : {}) }]);
+    if (extra.retomar) setMessages(previous); else mostrar();
     setLoading(true);
+    // «Cerca de mí»: the phone asks for permission and the canton goes in the message, in sight. Without it, the assistant asks for the zone.
+    if (!extra.retomar && !extra.fotos && (!abierto || abierto.hecho) && (usaUbicacion || pideCercania(text))) {
+      const donde = await ubicarme();
+      if ("lugar" in donde) { text = usaUbicacion ? donde.lugar : `${text.replace(/[.\s]+$/, "")}, ${lang === "en" ? "in" : "en"} ${donde.lugar}`; mostrar(); }
+      else if (usaUbicacion) {
+        const zona = [...previous].reverse().find((message) => preguntaPorZona(message.chips))?.chips?.filter((chip) => chip !== copy.usarUbicacion) ?? [];
+        setMessages((current) => [...current, { role: "assistant", kind: "question", body: copy.sinUbicacion[donde.falla], chips: zona, createdAt: now() }]);
+        enviando.current = false;
+        setLoading(false);
+        return;
+      }
+    }
     try {
       const latestResults = [...previous].reverse().find((message) => message.professionals?.length)?.professionals ?? [];
       const response = await fetch("/api/asistente", {
@@ -440,7 +471,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
         }
         if (reply.kind === "question") {
-          return { ...base, body: String(reply.text ?? ""), chips: Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
+          return { ...base, body: String(reply.text ?? ""), chips: conUbicacion(Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], !reply.flujo && !pideCercania(text)), ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
         }
         const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
         const selectedIndex = Number(reply.selectedResultIndex);
@@ -839,7 +870,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
           : ventanaDePc
           // En la esquina del robot. Debajo de la cabecera (64 px, z-50) y de los menús; sobre las barras pegadas (z-40).
           ? "fixed bottom-6 right-6 z-[45] h-[min(620px,calc(100dvh-6.5rem))] w-[384px]"
-          : "fixed inset-x-0 top-0 z-[100] flex h-[var(--app-visual-viewport-height)] items-end justify-end overflow-hidden bg-[#071426]/45 sm:pointer-events-none sm:inset-0 sm:h-auto sm:bg-transparent sm:p-0",
+          : "fixed inset-x-0 top-0 z-[100] flex h-[var(--app-visual-viewport-height)] items-end justify-end overflow-hidden bg-white sm:pointer-events-none sm:inset-0 sm:h-auto sm:bg-transparent sm:p-0",
       )}
     >
       <div
@@ -852,7 +883,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             ? "h-full rounded-[28px] shadow-[0_18px_54px_-34px_rgba(4,37,77,0.6)] lg:rounded-2xl"
             : ventanaDePc
             ? "h-full rounded-3xl border-[#d7e1ea] shadow-[0_24px_60px_-24px_rgba(22,37,67,0.45)]"
-            : "max-h-full h-[min(820px,calc(var(--app-visual-viewport-height)_-_0.5rem))] rounded-t-[34px] sm:pointer-events-auto sm:fixed sm:bottom-6 sm:right-6 sm:h-[min(780px,calc(100dvh-3rem))] sm:w-[min(520px,calc(100vw-3rem))] sm:rounded-[34px]",
+            // En el teléfono, pantalla completa como una conversación de Mensajes (dueño 2026-12-23).
+            : "h-full border-0 shadow-none sm:border sm:shadow-[0_35px_100px_-25px_rgba(4,37,77,0.75)] sm:pointer-events-auto sm:fixed sm:bottom-6 sm:right-6 sm:h-[min(780px,calc(100dvh-3rem))] sm:w-[min(520px,calc(100vw-3rem))] sm:rounded-[34px]",
         )}
       >
         {/* En la app (barraDeIndice) la cabecera es la MISMA de toda pantalla
@@ -973,7 +1005,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               aria-label={copy.send}
               className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition after:absolute after:-inset-1 after:content-[''] enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]"
             >
-              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
             </button>
           </form>
         </footer>
