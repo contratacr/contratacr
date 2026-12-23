@@ -2143,7 +2143,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 <nav className={cn("relative z-[70] hidden shrink-0 lg:flex items-center gap-1", effectiveMarketplaceDesktop && "gap-0.5")}>
                 {/* Categorías ▾ (owner 2026-12-11): one mega-menu with every group of the tree and its categories. */}
                   <div ref={servicesMenuRef}>
-                    <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu(v ? "categorias" : null)} label={t("categories")} />
+                    <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu((now) => (v ? "categorias" : now === "categorias" ? null : now))} label={t("categories")} />
                   </div>
 
                   <div ref={exploreMenuRef} className="relative" onPointerEnter={(e) => enterMenu("explorar", e)} onPointerLeave={(e) => leaveMenu("explorar", e)}>
@@ -2463,7 +2463,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   {/* Con sesión y por debajo de 1280 px el botón de la app es solo
                       un teléfono sin texto, y Mensajes, la campana y la cuenta
                       dejaban el buscador en «¿Qué solicitud bus». Cede él. */}
-                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu conSesion={!!user} open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
+                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu conSesion={!!user} open={openMenu === "app"} onOpenChange={open => setOpenMenu((now) => (open ? "app" : now === "app" ? null : now))} /></div>}
                   {authLoading && !user ? (
                     <div className="flex w-[144px] items-center justify-end gap-2" aria-hidden="true">
                       <div className="h-10 w-24 animate-pulse rounded-xl bg-[#eef2f6]" />
