@@ -23,6 +23,7 @@ test("heavy robots: a few pages a minute, never filters", async () => {
   assert.equal(await visit(META, "/negocios/soda", { limit: async () => ({ success: true }) }), "pasa");
   assert.equal(await visit(META, "/negocios/soda", full), 429);
   assert.equal(await visit(META, "/restaurantes?radiusKm=3"), 429);
+  assert.equal(await visit(META, "/negocios/soda?utm_source=facebook&fbclid=abc", { limit: async () => ({ success: true }) }), "pasa");
   assert.equal(await visit("Mozilla/5.0 (compatible; PerplexityBot/1.0)", "/negocios/soda", full), 429);
 });
 test("robots can always read their rules and the site map", async () => {

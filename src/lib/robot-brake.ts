@@ -15,6 +15,9 @@ const SLOW = /PerplexityBot|meta-externalads|meta-webindexer|meta-externalagent|
 /** What a robot may always read: its rules, the site map and files that never reach the database. */
 const FREE = /^\/(?:robots\.txt|sitemap|_next\/|_pro\/|api\/fotos-lugar\/|favicon|icons?\/|images\/|brand\/)/;
 
+/** Marks that ads and shared links add: the page is the same one, so its check by Meta must pass. */
+const CAMPAIGN = /^(?:utm_\w+|fbclid|gclid|igshid|mibextid)$/;
+
 function refuse(status: 403 | 429, seconds: number): Response {
   return new Response(null, { status, headers: { "Cache-Control": "no-store", "Retry-After": String(seconds) } });
 }
@@ -28,7 +31,7 @@ export async function brakeRobot(request: Request, limiter?: RateLimiter): Promi
   const name = SLOW.exec(agent)?.[0].toLowerCase();
   if (!name) return null;
   // Filters, sorts and prefetches: the same places again, each one a full search in the database.
-  if (url.search) return refuse(429, 3600);
+  if ([...url.searchParams.keys()].some((name) => !CAMPAIGN.test(name))) return refuse(429, 3600);
   if (!limiter) return null;
   const { success } = await limiter.limit({ key: name });
   return success ? null : refuse(429, 120);
