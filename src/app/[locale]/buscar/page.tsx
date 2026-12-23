@@ -1134,17 +1134,18 @@ async function Resultados({ searchParams }: SearchPageProps) {
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={!streaming && allResults.length === 0 && !d.businessMix && !d.hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
-            filters={<Suspense fallback={null}><SearchFilters initialValues={filterInitialValues} /></Suspense>}
+            // No <Suspense> around the filters: with one they left the first paint and the column popped in after the cards.
+            filters={<SearchFilters initialValues={filterInitialValues} />}
             sidebar={placeSection
-              ? <Suspense fallback={null}><ResultChips sidebar section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} /></Suspense>
-              : <Suspense fallback={null}><SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
+              ? <ResultChips sidebar section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} />}
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeSection
-              ? <Suspense fallback={null}><ResultChips section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} /></Suspense>
-              : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
+              ? <ResultChips section={placeSection} total={d.placeResults ? d.sectionTotal : undefined} />
+              : <SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} />}
             // No title row on phones (owner 2026-12-11): the count row already says what and where in one line.
-            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
+            drawerFilters={<SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeSection && workHours.useful ? <WorkHoursChips panel /> : undefined} />}
           >
 
             {column}

@@ -57,9 +57,13 @@ export function ProfessionalCardSkeleton() {
           <Skeleton immediate className="h-5 w-1/2 rounded" />
           <Skeleton immediate className="h-4 w-2/5 rounded" />
           <Skeleton immediate className="h-4 w-1/3 rounded" />
-          <div className="mt-auto flex justify-end gap-2">
-            <Skeleton immediate className="h-11 w-36 rounded-full" />
-            <Skeleton immediate className="h-11 w-36 rounded-full" />
+          <Skeleton immediate className="h-3 w-full rounded" />
+          <Skeleton immediate className="h-3 w-4/5 rounded" />
+          <Skeleton immediate className="h-6 w-1/2 rounded-full" />
+          {/* As on the card: side by side at 1024-1279 px, one under the other from 1280 px (the map takes the room). */}
+          <div className="ml-auto mt-auto grid w-full max-w-[403px] grid-cols-2 gap-2 xl:max-w-none xl:grid-cols-1">
+            <Skeleton immediate className="h-11 w-full rounded-full" />
+            <Skeleton immediate className="h-11 w-full rounded-full" />
           </div>
         </div>
       </div>

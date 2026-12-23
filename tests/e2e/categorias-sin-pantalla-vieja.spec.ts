@@ -81,8 +81,8 @@ for (const native of [false, true]) {
     await expect(grupos.first()).toBeVisible();
     await page.evaluate(() => { window.scrollTo({ top: 600, behavior: 'instant' }); document.querySelector('main')?.scrollTo({ top: 600, behavior: 'instant' }); });
     await expect.poll(() => altura(page)).toBeGreaterThan(100);
-    // «Reparaciones y otros servicios» (con el directorio apagado, el último grupo): uno con servicios.
-    const locales = grupos.filter({ hasText: /Reparaciones y otros servicios/ });
+    // «Reparaciones» (con el directorio apagado, el último grupo): uno con servicios.
+    const locales = grupos.filter({ hasText: /^\s*Reparaciones/ });
     await ((await locales.count()) ? locales.first() : grupos.last()).click();
     const filas = page.locator('[data-group-service-rows] a[href^="/profesionales/"]');
     await expect(filas.first()).toBeVisible();
