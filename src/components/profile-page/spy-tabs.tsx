@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {cn} from '@/lib/utils';
 import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
-import {usePegadoAlRas} from '@/lib/ui/pegado-al-ras';
+import {contenedorQueSeDesplaza,usePegadoAlRas} from '@/lib/ui/pegado-al-ras';
 import './movimiento-perfil.css';
 
 /**
@@ -17,10 +17,16 @@ export type SpyTab={id:string;label:string;phoneOnly?:boolean};
 const OFFSET=64+48+8;
 /** Where a section counts as reached: under the app bar and this bar. The bar wraps (movimiento fase 2: tabs never scroll
  *  sideways), so its real height is read; without the bar measured, the classic 48 px. */
-function offsetOf(nav:HTMLElement|null){if(!nav)return OFFSET;const top=parseFloat(getComputedStyle(nav).top);
+/** Where the bar sticks, from the top of the screen. In the app `main` scrolls, not the window: the bar sticks to its edge. */
+function topeDe(nav:HTMLElement){
+ const caja=contenedorQueSeDesplaza(nav),top=parseFloat(getComputedStyle(nav).top);
+ if(!caja)return Number.isFinite(top)?top:64;
+ return caja.getBoundingClientRect().top+(parseFloat(getComputedStyle(caja).paddingTop)||0)+(Number.isFinite(top)?top:0);
+}
+function offsetOf(nav:HTMLElement|null){if(!nav)return OFFSET;
  // The name strip (C25) hangs under the bar while shown: a section reached must clear it too.
  const strip=nav.hasAttribute('data-spy-compacta')?nav.querySelector<HTMLElement>('[data-spy-nombre]')?.offsetHeight??0:0;
- return (Number.isFinite(top)?top:64)+nav.offsetHeight+strip+8;}
+ return topeDe(nav)+nav.offsetHeight+strip+8;}
 /**
  * `nombre` (movimiento 2026-12-16, C25, professional profile only): once the profile's name has scrolled under the bar,
  * the header «compacts into» it: a white strip with the name hangs from the bar's bottom edge (absolute, so the bar
@@ -45,12 +51,15 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
    for(const tab of tabs){const el=document.getElementById(tab.id);if(!el||el.offsetParent===null)continue;
     if(el.getBoundingClientRect().top-offset<=1)current=tab.id;}
    // At the very bottom the last section may be too short to reach the bar: it counts as reached.
-   if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});if(last)current=last.id;}
+   const caja=contenedorQueSeDesplaza(nav.current);
+   if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});if(last)current=last.id;}
    setActive(prev=>prev===current?prev:current);
   };
   const onScroll=()=>{if(!raf)raf=requestAnimationFrame(read);};
-  window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('resize',onScroll);
-  return()=>{window.removeEventListener('scroll',onScroll);window.removeEventListener('resize',onScroll);if(raf)cancelAnimationFrame(raf);};
+  // `capture`: a scroll inside `main` (the app) does not bubble to the window; without it the tab stayed on the first one
+  // (owner 2026-12-23).
+  window.addEventListener('scroll',onScroll,{passive:true,capture:true});window.addEventListener('resize',onScroll);
+  return()=>{window.removeEventListener('scroll',onScroll,{capture:true});window.removeEventListener('resize',onScroll);if(raf)cancelAnimationFrame(raf);};
  },[tabs]);
  // Links to an anchor of this page («Ver horario», «Ver las N fotos», «Más info») REPLACE the history entry instead of
  // pushing one: pushed #anchors kept the browser back (and the iOS swipe) on the same page (owner 2026-11-27).
@@ -70,9 +79,9 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
   const el=nav.current;if(!el)return;
   const root=document.documentElement;
   let raf=0;
-  const check=()=>{raf=0;const box=el.getBoundingClientRect(),top=box.top,stick=parseFloat(getComputedStyle(el).top)||0;
+  const check=()=>{raf=0;const box=el.getBoundingClientRect(),top=box.top,stick=topeDe(el),caja=contenedorQueSeDesplaza(el);
    const pegada=Math.abs(top-stick)<1.5;
-   if(pegada&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');
+   if(pegada&&(caja?caja.scrollTop:window.scrollY)>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');
    // C25: the visible copy of the name (phone or computer header) has gone under the bar. Only once the bar is stuck
    // and the h1 has scrolled past its top edge (owner 2026-12-21): with the page at the top the name is still on
    // screen above the bar, and the strip hung over the first section's title.
@@ -83,8 +92,8 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
   const publish=()=>{const stick=parseFloat(getComputedStyle(el).top);root.style.setProperty('--ccr-tope-titulos',`${(Number.isFinite(stick)?stick:64)+el.offsetHeight}px`);};
   const ro=typeof ResizeObserver==='undefined'?null:new ResizeObserver(publish);ro?.observe(el);
   const on=()=>{if(!raf)raf=requestAnimationFrame(check);};
-  check();publish();window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);
-  return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);ro?.disconnect();root.removeAttribute('data-ccr-tabs-pegadas');root.style.removeProperty('--ccr-tope-titulos');};
+  check();publish();window.addEventListener('scroll',on,{passive:true,capture:true});window.addEventListener('resize',on);
+  return()=>{window.removeEventListener('scroll',on,{capture:true});window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);ro?.disconnect();root.removeAttribute('data-ccr-tabs-pegadas');root.style.removeProperty('--ccr-tope-titulos');};
  },[nombre,nombreDe]);
  // Keep the active tab in view inside the horizontal rail.
  useEffect(()=>{
@@ -96,7 +105,8 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  const go=(id:string)=>{
   const el=document.getElementById(id);if(!el)return;
   setActive(id);lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
-  window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-offsetOf(nav.current)+8,behavior:'smooth'});
+  const caja=contenedorQueSeDesplaza(nav.current),mover=el.getBoundingClientRect().top-offsetOf(nav.current)+8;
+  (caja??window).scrollTo({top:mover+(caja?caja.scrollTop:window.scrollY),behavior:'smooth'});
  };
  if(tabs.length<2)return null;
  // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline

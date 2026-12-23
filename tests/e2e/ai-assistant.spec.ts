@@ -702,7 +702,7 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     await expect(robot).toBeFocused();
     await robot.press("Enter");
     await expect(dialog).toContainText("Respuesta de prueba.");
-    await dialog.getByRole("button", { name: "Minimizar asistente" }).click();
+    await dialog.getByRole("button", { name: isPanel ? "Minimizar asistente" : "Cerrar asistente" }).click();
     await expect(dialog).toHaveCount(0);
     // Reloading does not reopen it, and sign-in and long forms do not carry the robot.
     await page.reload();

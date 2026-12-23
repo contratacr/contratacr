@@ -31,7 +31,7 @@ const T = {
   es: {
     titulo: "Asistente",
     historial: "Historial de conversaciones",
-    nueva: "Nueva conversación",
+    nueva: "Nuevo chat",
     cerrar: "Cerrar",
     placeholder: "Escriba qué necesita",
     voz: "Dictar con el micrófono",
@@ -45,7 +45,7 @@ const T = {
   en: {
     titulo: "Assistant",
     historial: "Conversation history",
-    nueva: "New conversation",
+    nueva: "New chat",
     cerrar: "Close",
     placeholder: "Tell us what you need",
     voz: "Dictate with the microphone",
@@ -191,8 +191,8 @@ function AssistantScreenContent() {
           className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><Menu className="h-6 w-6" /></button>
         <h1 className="text-[18px] font-extrabold">{t.titulo}</h1>
         <div className="flex items-center">
-          <button type="button" onClick={nuevaConversacion} aria-label={t.nueva} data-assistant-new
-            className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><SquarePen className="h-[22px] w-[22px]" /></button>
+          {!vacio && <button type="button" onClick={nuevaConversacion} aria-label={t.nueva} data-assistant-new
+            className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><SquarePen className="h-[22px] w-[22px]" /></button>}
           <button type="button" onClick={cerrar} aria-label={t.cerrar} data-assistant-close
             className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><X className="h-6 w-6" /></button>
         </div>
@@ -238,11 +238,12 @@ function AssistantScreenContent() {
       </div>
 
       <form onSubmit={alEnviar} className="shrink-0 border-t border-[#e8eef3] bg-white px-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-3 lg:pb-3" data-assistant-form>
-        <div className="flex items-end gap-1 rounded-[26px] border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
+        <div className="relative flex items-end gap-1 rounded-[26px] border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
           <CajaDeTexto caja={inputRef} value={borrador} onChange={setBorrador} placeholder={t.placeholder}
             className="min-h-12 bg-transparent py-3 text-[16px] font-medium leading-6 outline-none placeholder:text-[#7b8da7]" />
           {/* Dictado del navegador: el texto cae en la caja y la persona lo revisa y envía (nunca se envía solo). */}
-          <VoiceButton className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]" lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
+          <VoiceButton className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]" lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} barClassName="-inset-0.5 rounded-[26px]"
+            onSend={(texto) => { const todo = `${borrador} ${texto}`.trim().slice(0, MENSAJE_MAX); if (loading) setBorrador(todo); else enviar(todo); }} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
             className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}

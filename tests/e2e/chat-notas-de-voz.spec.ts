@@ -74,7 +74,7 @@ test("cliente.manual envía una nota de voz y profesional.manual la reproduce", 
     await mic.click();
     await expect(cliente.locator("[data-chat-grabando] [role=timer]")).toBeVisible({ timeout: 20_000 });
     await cliente.waitForTimeout(2500);
-    await cliente.locator("[data-chat-detener]").click();
+    await cliente.locator("[data-voz-detener]").click();
     const vista = cliente.locator("[data-chat-vista-previa]");
     await expect(vista).toBeVisible();
     await expect(vista.locator("[data-voice-play]")).toHaveAttribute("aria-label", "Reproducir nota de voz");

@@ -2559,7 +2559,7 @@ export default function DashboardPage() {
                             profileId={user.id}
                             initial={proForEditor ?? pro}
                             onSaved={() => handleSaved("section")}
-                            onChangeCover={directoryOn ? () => requestUnsavedAction(() => pushPantallaDelPanel(`${window.location.pathname}?tab=photos`)) : undefined}
+                            onCoverSaved={directoryOn ? () => handleSaved("internal") : undefined}
                             collapseOnSave={!hasActiveCompletionFlow()}
                             focusField={profileFocus?.field ?? null}
                             focusKey={profileFocus?.key}

@@ -1,4 +1,5 @@
 "use client";
+import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
@@ -2213,7 +2214,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 </span>
               </div>
             )}
-            <div className="flex items-center gap-2">
+            <div className="relative flex items-center gap-2">
             {!vozActiva && <>
             <input
               ref={fileInputRef}
@@ -2263,9 +2264,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
-            {/* Dictado: el texto entra a la caja y nunca sale solo. */}
+            {/* Dictado: el texto entra a la caja; solo sale si la persona toca la flecha. */}
             <DictadoChat lang={locale} disabled={sending}
-              onText={(texto) => { setDraft((d) => `${d}${d && !/\s$/.test(d) ? " " : ""}${texto}`.slice(0, 2000)); requestAnimationFrame(() => { if (textareaRef.current) resizeMessageTextarea(textareaRef.current); }); }}
+              onText={(texto, enviar) => {
+                // La flecha de la barra envía por el mismo camino que «Enviar» (también al editar un mensaje).
+                flushSync(() => setDraft((d) => `${d}${d && !/\s$/.test(d) ? " " : ""}${texto}`.slice(0, 2000)));
+                if (enviar) { textareaRef.current?.form?.requestSubmit(); return; }
+                requestAnimationFrame(() => { if (textareaRef.current) resizeMessageTextarea(textareaRef.current); }); }}
               onDenied={() => setError(tVoz("dictationDenied"))} />
             </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (

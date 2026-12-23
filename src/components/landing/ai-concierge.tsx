@@ -19,7 +19,8 @@ import {
   SquarePen,
   SendHorizontal,
   Sparkles,
-  Star } from "lucide-react";
+  Star,
+  X } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import Image from "next/image";
 import { useLocale } from "next-intl";
@@ -40,7 +41,6 @@ import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFluj
 import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
-import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const subscribeHydration = () => () => {};
 
@@ -136,6 +136,7 @@ const COPY = {
   es: {
     closedLabel: "Abrir asistente de ContrataCR",
     minimize: "Minimizar asistente",
+    close: "Cerrar asistente",
     title: "Asistente ContrataCR",
     shortTitle: "Asistente",
     send: "Enviar mensaje",
@@ -156,6 +157,7 @@ const COPY = {
   en: {
     closedLabel: "Open ContrataCR assistant",
     minimize: "Minimize assistant",
+    close: "Close assistant",
     title: "ContrataCR Assistant",
     shortTitle: "Assistant",
     send: "Send message",
@@ -734,12 +736,18 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
     return () => cancelAnimationFrame(frame);
   }, [messages, loading, open]);
 
-  function submitDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || loading) return;
+  function enviarTexto(texto: string) {
+    const text = texto.trim();
+    if (!text) return;
+    // Dictado mientras el asistente todavía contesta: queda en la caja, no se pierde.
+    if (loading) { setDraft(text); return; }
     setDraft("");
     void ask(text);
+  }
+
+  function submitDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    enviarTexto(draft);
   }
 
   function navigate(href: string) {
@@ -893,6 +901,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             <h2 className={CABECERA_TITULO}>{barraDeIndice ? copy.shortTitle : copy.title}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Solo con conversación: con el chat vacío no hacía nada (dueño 2026-12-23). */}
+            {(messages.length > 0 || loading) && (
             <button
               type="button"
               onClick={resetConversation}
@@ -904,13 +914,13 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             >
               <SquarePen className="h-[22px] w-[22px]" />
             </button>
+            )}
             {ventanaDePc && (
               <button type="button" onClick={cerrarDesdeLaVentana} aria-label={copy.minimize} className={cn(CABECERA_BOTON, "rounded-full")}><Minus className="h-[22px] w-[22px]" /></button>
             )}
+            {/* En el teléfono se cierra, no se minimiza (dueño 2026-12-23): una X igual a los demás botones de la cabecera. */}
             {!embedded && !nativeAssistantShell && !ventanaDePc && (
-              <AppTooltip label={copy.minimize}>
-                <button type="button" onClick={cerrarDesdeLaVentana} className="relative grid h-9 w-9 place-items-center rounded-full border border-[#bcd8f1] bg-white text-[#102f5b] shadow-sm transition hover:bg-[#eef7ff] sm:h-11 sm:w-11" aria-label={copy.minimize}><Minus className="h-5 w-5 sm:h-6 sm:w-6" /></button>
-              </AppTooltip>
+              <button type="button" onClick={cerrarDesdeLaVentana} aria-label={copy.close} className={cn(CABECERA_BOTON, "rounded-full")}><X className="h-[22px] w-[22px]" /></button>
             )}
           </div>
         </header>
@@ -949,10 +959,11 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
         </div>
 
         <footer className={cn("ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3", ventanaDePc && "sm:px-4")}>
-          <form onSubmit={submitDraft} className="flex items-center gap-2">
+          <form onSubmit={submitDraft} className="relative flex items-center gap-2">
             <CajaDeTexto caja={inputRef} value={draft} onChange={setDraft} placeholder={copy.placeholder}
               className="min-h-12 rounded-2xl border-2 border-[#0585a0] bg-white px-4 py-[11px] text-[15px] font-medium leading-[22px] text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" />
-            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
+            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, MENSAJE_MAX))}
+              onSend={(texto) => enviarTexto(`${draft} ${texto}`.slice(0, MENSAJE_MAX))} />
             <button
               type="submit"
               disabled={loading || !draft.trim()}
