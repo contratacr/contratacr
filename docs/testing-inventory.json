@@ -4407,7 +4407,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 645,
+          "line": 653,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4415,7 +4415,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 650,
+          "line": 658,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6395,7 +6395,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 734,
+          "line": 742,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6403,7 +6403,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 736,
+          "line": 744,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -97575,39 +97575,39 @@
           "title": "`legal documents: ${locale} identifies the actual operator and explains the current verification`"
         },
         {
-          "line": 30,
+          "line": 35,
           "title": "\"privacy provides a permanent way to change optional choices\""
         },
         {
-          "line": 45,
+          "line": 50,
           "title": "\"native local answers require no external AI permission\""
         },
         {
-          "line": 51,
+          "line": 56,
           "title": "`${native ? \"native\" : \"web\"}: login never adds a second terms screen; explicit receipts remain isolated and idempotent`"
         },
         {
-          "line": 52,
+          "line": 57,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 78,
+          "line": 83,
           "title": "\"native assistant sends a prompt without an extra permission step\""
         },
         {
-          "line": 99,
+          "line": 104,
           "title": "`login keeps the existing legal disclosure before continuing (${locale})`"
         },
         {
-          "line": 107,
+          "line": 112,
           "title": "`${native ? \"native\" : \"web\"}: optional consent notice never implies acceptance of terms on entry`"
         },
         {
-          "line": 126,
+          "line": 131,
           "title": "\"advertising withdrawal rejects cross-origin and invalid choices\""
         },
         {
-          "line": 149,
+          "line": 154,
           "title": "\"offline guest advertising withdrawal retries on reconnect without a popup\""
         }
       ]

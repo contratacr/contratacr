@@ -41,7 +41,11 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** es la marca comercial bajo la cual opera **Isaac Alberto Sanchez Monge**, persona física, cédula **208060421**, con domicilio de contacto en **Barrio Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Mientras no se comunique un cambio efectivo de operador, esta persona es responsable de la Plataforma y del tratamiento de datos personales."
+        "text": "**ContrataCR** es la marca comercial bajo la cual opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
+      },
+      {
+        "k": "p",
+        "text": "**Cambio de operador:** antes de esta versión, ContrataCR era operada por Isaac Alberto Sanchez Monge, persona física. A partir de la publicación de esta versión, la operadora es la sociedad indicada arriba. Las cuentas, las publicaciones y los datos asociados pasan a la sociedad para seguir prestando el mismo servicio; no necesita crear otra cuenta. El cambio no elimina sus derechos ni las responsabilidades anteriores. Si no está de acuerdo, puede oponerse escribiendo a **soporte@contratacr.com** o eliminar su cuenta. El tratamiento de sus datos se explica en la Política de Privacidad."
       }
     ]
   },
@@ -398,7 +402,11 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** is the trade name operated by **Isaac Alberto Sanchez Monge**, an individual, Costa Rican identification number **208060421**, with contact address at **Barrio Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. Until an effective change of operator is communicated, this individual is responsible for the Platform and personal data processing."
+        "text": "**ContrataCR** is the trade name under which **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA** operates, a Costa Rican limited liability company, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
+      },
+      {
+        "k": "p",
+        "text": "**Change of operator:** before this version, ContrataCR was operated by Isaac Alberto Sanchez Monge, an individual. From the publication of this version, the operator is the company named above. Accounts, posts and associated data pass to the company so it can continue to provide the same service; you do not need to create another account. The change does not remove your rights or prior responsibilities. If you do not agree, you can object by writing to **soporte@contratacr.com** or delete your account. The Privacy Policy explains how your data is processed."
       }
     ]
   },

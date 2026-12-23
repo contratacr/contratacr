@@ -11,7 +11,11 @@ const ES_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** es la marca comercial bajo la cual opera **Isaac Alberto Sanchez Monge**, persona física, cédula **208060421**, con domicilio de contacto en **Barrio Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Mientras no se comunique un cambio efectivo de operador, esta persona es responsable de la Plataforma y del tratamiento de datos personales."
+        "text": "**ContrataCR** es la marca comercial bajo la cual opera **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA**, cédula jurídica **3-102-371809**, inscrita en el Registro Nacional de Costa Rica el 16 de diciembre de 2026, con domicilio en **Mercedes, Atenas, Alajuela, Costa Rica**. Contacto: **soporte@contratacr.com**. Esta sociedad es responsable de la Plataforma y del tratamiento de datos personales."
+      },
+      {
+        "k": "p",
+        "text": "**Cambio de responsable de los datos:** antes de esta versión, el responsable era Isaac Alberto Sanchez Monge, persona física. A partir de la publicación de esta versión, la responsable es la sociedad indicada arriba. Las cuentas y los datos personales pasan a la sociedad para los mismos fines descritos en esta Política; el cambio no autoriza por sí solo usos nuevos. Conserva todos sus derechos, incluidas las solicitudes que ya haya presentado. Puede hacer consultas, oponerse a este cambio o pedir la eliminación de sus datos escribiendo a **soporte@contratacr.com**."
       },
       {
         "k": "p",
@@ -336,7 +340,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "Las nuevas finalidades que requieran consentimiento no se habilitan únicamente por publicar una política o por el uso continuado. Cuando cambie el responsable por constitución de una sociedad, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
+        "text": "Las nuevas finalidades que requieran consentimiento no se habilitan únicamente por publicar una política o por el uso continuado. Si en el futuro cambia de nuevo el responsable, informaremos su identidad, contacto y efectos del cambio; gestionaremos las autorizaciones y obligaciones que correspondan, sin eliminar derechos ni responsabilidades anteriores."
       }
     ]
   }
@@ -349,7 +353,11 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "**ContrataCR** is the trade name operated by **Isaac Alberto Sanchez Monge**, an individual, Costa Rican identification number **208060421**, with contact address at **Barrio Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. Until an effective change of operator is communicated, this individual is responsible for the Platform and personal data processing."
+        "text": "**ContrataCR** is the trade name under which **3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA** operates, a Costa Rican limited liability company, corporate identification number **3-102-371809**, registered in the National Registry of Costa Rica on December 16, 2026, domiciled in **Mercedes, Atenas, Alajuela, Costa Rica**. Contact: **soporte@contratacr.com**. This company is responsible for the Platform and for personal data processing."
+      },
+      {
+        "k": "p",
+        "text": "**Change of data controller:** before this version, the controller was Isaac Alberto Sanchez Monge, an individual. From the publication of this version, the controller is the company named above. Accounts and personal data pass to the company for the same purposes described in this Policy; the change does not by itself authorize new uses. You keep all your rights, including any requests you have already made. You can ask questions, object to this change or request deletion of your data by writing to **soporte@contratacr.com**."
       },
       {
         "k": "p",
@@ -611,7 +619,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "New purposes requiring consent are not authorized merely by publishing a policy or continued use. If incorporation changes the controller, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
+        "text": "New purposes requiring consent are not authorized merely by publishing a policy or continued use. If the controller changes again in the future, we will disclose its identity, contact details and effects, and handle applicable permissions and duties without erasing prior rights or responsibilities."
       }
     ]
   }

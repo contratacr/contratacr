@@ -3689,3 +3689,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
 - /terminos y /privacidad: fecha "22 de diciembre de 2026" en los dos. Leer en español e inglés lo nuevo sobre teléfono de las solicitudes, postulaciones, reseñas con código, reclamo de páginas, IA del currículum, la carta y las cotizaciones, y origen de los datos del directorio. No debe aparecer ninguna pantalla nueva para volver a aceptar los términos.
+- /terminos (1.1) y /privacidad (1): la operadora y responsable es la sociedad, con su cédula jurídica, y hay un párrafo sobre el cambio de operador. En español e inglés. Pendiente de revisión legal antes de publicar.

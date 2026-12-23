@@ -9,8 +9,10 @@ import { LEGAL_VERSION } from "../../src/lib/privacy/legal-version";
 for (const locale of ["es","en"]) test(`legal documents: ${locale} identifies the actual operator and explains the current verification`,async({page})=>{
  const prefix=locale==="en"?"/en":"";
  await gotoOK(page,`${prefix}/terminos`);
- await expect(page.locator("main")).toContainText("Isaac Alberto Sanchez Monge");
- await expect(page.locator("main")).toContainText("Barrio Mercedes, Atenas, Alajuela");
+ await expect(page.locator("main")).toContainText("3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA");
+ await expect(page.locator("main")).toContainText("Mercedes, Atenas, Alajuela, Costa Rica");
+ await expect(page.locator("main")).toContainText(locale==="es"?"Cambio de operador":"Change of operator");
+ await expect(page.locator("main")).not.toContainText("208060421");
  await expect(page.locator("main")).toContainText("Hacienda");
  await expect(page.locator("main")).not.toContainText(/padrón electoral|electoral roll|foto de un trabajo suyo/);
  // A request phone goes only to the chosen professional; the assistant does not use OpenAI.
@@ -20,6 +22,9 @@ for (const locale of ["es","en"]) test(`legal documents: ${locale} identifies th
  await expect(page.locator("main")).toContainText(locale==="es"?"Si se postula a un empleo":"If you apply for a job");
  await expect(page.locator("main")).toContainText(locale==="es"?"Si reclama la página de un negocio":"If you claim a business page");
  await expect(page.locator("main")).toContainText("BigDataCloud");
+ await expect(page.locator("main")).toContainText("3-102-371809 SOCIEDAD DE RESPONSABILIDAD LIMITADA");
+ await expect(page.locator("main")).toContainText(locale==="es"?"Cambio de responsable de los datos":"Change of data controller");
+ await expect(page.locator("main")).not.toContainText("208060421");
  await expect(page.locator("main")).toContainText("Zoho Mail");
  await expect(page.locator("main")).toContainText(locale==="es"?"cinco días hábiles":"five business days");
  await expect(page.locator("main")).toContainText("PRODHAB");
