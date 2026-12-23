@@ -1,0 +1,87 @@
+import {idiomaDelMensaje} from '@/lib/asistente/idioma';
+import {temaFijo,type TemaFijo} from '@/lib/asistente/limites';
+import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
+import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
+import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
+import {lugarEnFrase,nucleo,planBusqueda,planConAnterior,type Lugar,type PlanBusqueda} from '@/lib/asistente/tools/buscar/entender';
+import type {AssistantUser} from '@/lib/asistente/types';
+
+/**
+ * What the public assistant does with a message, without a model (0 neurons). Pure: the route runs it and
+ * scripts/asistente/evaluar.mjs scores it against the question set (scripts/asistente/preguntas/). The model is only asked
+ * for what is left as «modelo» or as a search with low confidence.
+ */
+export type Decision={idioma:'es'|'en'}&(
+ |{via:'fija';tema:TemaFijo}
+ |{via:'guiada'}
+ |{via:'herramienta';tool:string;input:Record<string,string>;confianza:'alta'|'baja';plan:PlanBusqueda|null}
+ |{via:'pregunta';lugar:Lugar|null;/** The need is known and only its zone is missing («plomero cerca de mí»). */que?:string}
+ |{via:'modelo';grupo:'crear'|'buscar'});
+
+const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+/** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
+const PRODUCTO=[
+ /^(hola|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|gracias|muchas gracias|thanks|thank you|ayuda|help|menu|que puede hacer|what can you do)( \w+){0,2}$/,
+ /\b(contratacr|contrata cr|esta (app|aplicacion|pagina|plataforma)|this (app|site|platform))\b/,
+ /\b(contrasena|password|mi cuenta|my account|cerrar sesion|iniciar sesion|log ?in|sign in|sin cuenta|without an account)\b/,
+ /\b(comision|commission|suscripcion|subscription|verificarme|verificacion|get verified|verification)\b/,
+ /\b(notificacion(es)?|notifications?)\b/,/\b(soporte|support|servicio al cliente|customer service)\b(?! tecnico)/,
+ /\b(como|how) (se |do i |can i |to |puedo )?(dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
+ /\b(me estafaron|estafa|scam|reportar|report a)\b/,
+];
+const SOPORTE_TECNICO=/\bsoporte (tecnico|de (computadoras|sistemas))\b/;
+/** Creating an account or getting in: the sign-up help already has every step. */
+const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer) (una |mi )?cuenta|(create|open|make) (an |my )?account|sign ?up|how do i register)\b/;
+/** One's own profile or account («cambiar mi foto», «change my opening hours»), which is never a search. */
+const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b/;
+const TEMA_DE_PERFIL:[string,RegExp][]=[['horario',/\b(horarios?|hours)\b/],['zonas',/\b(zonas?|areas?)\b/],['verificar_cedula',/\b(verific\w*|verify)\b/],['fotos',/\b(fotos|photos|pictures)\b/],['descripcion',/\b(descripcion|description)\b/],['nombre_negocio',/\b(nombre|name)\b.{0,12}\b(negocio|empresa|business|company)\b/]];
+const RESENA=/\b(escribir|redactar|hacer|write|draft) (una |a )?(resena|review)\b/;
+/** «Busco», «dónde hay», «I need»: a need was stated, even if its category is not known. */
+const BUSCA=/\b(busco|buscamos|buscando|ocupo|ocupamos|necesito|necesitamos|quien|donde|hay|quiero un|quiero una|recomiend\w+|looking for|i need|we need|find|where|who|is there|any)\b/;
+
+const CERCA=/\b(cerca de (mi|aqui|donde estoy|mi casa)|cercan[oa]s?|por aqui|near me|near here|nearby|close to me|around here)\b/;
+/** Where the detail of a request is worth a filled card: a signed-in person who already told what the job is. */
+const CON_DETALLE=60;
+
+export function decidir(text:string,o:{pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null}):Decision{
+ const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
+ const tema=temaFijo(text);if(tema)return {idioma,via:'fija',tema};
+ if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
+ const pantalla=pantallaDe(text);
+ // A long message with the facts of the CV, the letter or the vacancy: the drafting tools work with them (and ask to confirm).
+ if(pantalla&&!(o.user&&text.length>140&&['cv','carta','empleo'].includes(pantalla)))
+  return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla,servicio:'',lugar:''},confianza:'alta',plan:null};
+ if(pantalla)return {idioma,via:'modelo',grupo:'crear'};
+ if(REGISTRO.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
+ if(RESENA.test(t))return o.user?{idioma,via:'modelo',grupo:'crear'}:{idioma,via:'guiada'};
+ if(PROPIO.test(t)){
+  // A professional who already wrote the new text gets the card to confirm; a short request, the editor of that part.
+  if(o.user?.isProfessional&&text.length>=CON_DETALLE)return {idioma,via:'modelo',grupo:'crear'};
+  const tema=TEMA_DE_PERFIL.find(([,r])=>r.test(t))?.[0];
+  if(tema&&!o.user?.isProfessional&&['horario','zonas','descripcion','nombre_negocio'].includes(tema))return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'perfil',servicio:'',lugar:''},confianza:'alta',plan:null};
+  return tema&&o.user?.isProfessional?{idioma,via:'herramienta',tool:'configurar_perfil',input:{tema,contenido:''},confianza:'alta',plan:null}:{idioma,via:'guiada'};
+ }
+ if(PRODUCTO.some(r=>r.test(t))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
+
+ if(classifyIntent(text,{user:null})==='crear'){
+  if(!CLIENTE_PIDE.test(t))return {idioma,via:'modelo',grupo:'crear'};
+  const solo=planBusqueda(text,idioma,{soloServicio:true});
+  // «Quiero una cotización» after «plomero en Heredia»: the request opens with that service and zone.
+  const antes=!solo.categoria&&o.anterior&&!temaFijo(o.anterior)?planBusqueda(o.anterior,idioma,{soloServicio:true}):null;
+  const plan=antes?{...antes,lugar:solo.lugar??antes.lugar}:solo;
+  if(o.user&&text.length>=CON_DETALLE)return {idioma,via:'modelo',grupo:'crear'};
+  return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'solicitud',servicio:plan.categoria?.label??'',lugar:plan.lugar?.etiqueta??''},confianza:'alta',plan};
+ }
+
+ const plan=planBusqueda(text,idioma);
+ if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
+ if(plan.confianza==='alta')return {idioma,via:'herramienta',tool:plan.tool,input:plan.input,confianza:'alta',plan};
+ // A short answer («Heredia», «para hoy») goes with what the person asked before.
+ if(o.anterior&&text.length<60&&!temaFijo(o.anterior)){
+  const junto=planConAnterior(text,o.anterior,idioma);
+  if(junto.aporta&&junto.plan.confianza==='alta')return {idioma,via:'herramienta',tool:junto.plan.tool,input:junto.plan.input,confianza:'alta',plan:junto.plan};
+ }
+ const lugar=lugarEnFrase(text),resto=nucleo(lugar?` ${t} `.replace(` ${lugar.frase} `,' '):t);
+ if(!resto||!(BUSCA.test(t)||lugar))return {idioma,via:'pregunta',lugar:lugar?.lugar??null};
+ return {idioma,via:'herramienta',tool:'buscar_opciones',input:{...plan.input,que:resto},confianza:'baja',plan};
+}

@@ -22,6 +22,7 @@ export default defineTool({
  status:'live',
  backedBy:"src/lib/marketplace/feed-server.ts (marketplacePage 'proyectos')",
  async propose(input,ctx){
+  const en=ctx.locale==='en',t=(es:string,english:string)=>en?english:es;
   const lugar=input.lugar?lugarDe(input.lugar):null;
   const generico=GENERICO.test(input.servicio.trim());
   const categoria=generico?null:categoriaDe(input.servicio,ctx.locale);
@@ -31,10 +32,10 @@ export default defineTool({
   const items:Item[]=r.items.slice(0,5).map(p=>({title:p.title,
    subtitle:[p.category_name,p.location_label,cuandoSePublico(p.created_at,ctx.locale==='en')].filter(Boolean).join(' · '),
    href:`${prefijo(ctx.locale)}/solicitudes/${p.id}`}));
-  const que=categoria?`solicitudes de ${categoria.label.toLocaleLowerCase('es-CR')}`:q?`solicitudes de «${q}»`:'solicitudes';
+  const que=categoria?t(`solicitudes de ${categoria.label.toLocaleLowerCase('es-CR')}`,`requests for ${categoria.label.toLowerCase()}`):q?t(`solicitudes de "${q}"`,`requests for "${q}"`):t('solicitudes','requests');
   const filtros=r.items.length?r.filtros:{categoria:categoria?.id,q:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/solicitudes${qs(filtros as Record<string,string|undefined>)}`;
-  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todas las solicitudes',
-   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Complete su perfil con sus servicios y zonas: así le llegan las solicitudes nuevas.`,href:`${prefijo(ctx.locale)}/solicitudes`,ctaLabel:'Ver todas las solicitudes'}});
+  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,locale:ctx.locale,ctaLabel:t('Ver todas las solicitudes','See all requests'),
+   vacio:{text:`${t('Por ahora no hay','For now there are no')} ${que} ${dondeTxt(lugar,en)}${lugar?t(' ni en el resto del país',' or in the rest of the country'):''}. ${t('Complete su perfil con sus servicios y zonas: así le llegan las solicitudes nuevas.','Complete your profile with your services and areas so new requests reach you.')}`,href:`${prefijo(ctx.locale)}/solicitudes`,ctaLabel:t('Ver todas las solicitudes','See all requests')}});
  },
 });

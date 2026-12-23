@@ -2,13 +2,10 @@
 // Registro compartido y enrutamiento del asistente único (docs/asistente/plan.md). Puro: sin red ni modelo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registerHooks} from 'node:module';
+import {cargar} from './_carga.mjs';
 
 const src=new URL('../../src/',import.meta.url).href;
-registerHooks({resolve(spec,ctx,next){
- if(spec.startsWith('@/'))return next(src+spec.slice(2)+(/\.[a-z]+$/i.test(spec)?'':'.ts'),ctx);
- return next(spec,ctx);
-}});
+cargar(new URL('../../',import.meta.url));
 const {ALL_TOOLS,allows,toolsFor,parseCalls,proposeCall,applyConfirmed,workersAiTools,getTool}=await import(src+'lib/asistente/registry.ts');
 const {classifyIntent,chooseModel,routeAndExtract,calendario,fechaDelTexto,MODELO_RAPIDO,MODELO_ACCION}=await import(src+'lib/asistente/router.ts');
 

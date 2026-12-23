@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
-import {prefijo} from '@/lib/asistente/tools/crear/_comun';
+import {l,prefijo} from '@/lib/asistente/tools/crear/_comun';
 
 /**
  * Ayuda para entrar a ContrataCR. No guarda nada. Sigue el registro único (docs/features/registro-unico.md, 2026-12-16):
@@ -27,23 +27,23 @@ export default defineTool({
   const p=prefijo(ctx);
   const conSesion=!!ctx.user;
   if(i.tema==='iniciar_sesion'){
-   if(conSesion)return {kind:'answer',text:'Ya tiene la sesión abierta.',href:`${p}/dashboard/profesional`,ctaLabel:'Ir a Mi panel'};
-   return {kind:'answer',text:'Puede entrar con su correo y contraseña, o con Google o Apple si se registró así.',href:`${p}/login`,ctaLabel:'Iniciar sesión'};
+   if(conSesion)return {kind:'answer',text:l(ctx,'Ya tiene la sesión abierta.','You are already signed in.'),href:`${p}/dashboard/profesional`,ctaLabel:l(ctx,'Ir a Mi panel','Go to My panel')};
+   return {kind:'answer',text:l(ctx,'Puede entrar con su correo y contraseña, o con Google o Apple si se registró así.','You can sign in with your email and password, or with Google or Apple if you registered that way.'),href:`${p}/login`,ctaLabel:l(ctx,'Iniciar sesión','Sign in')};
   }
-  if(i.tema==='recuperar_contrasena')return {kind:'answer',text:'Escriba el correo de su cuenta y le enviaremos un enlace para crear una contraseña nueva. Si no lo ve, revise la carpeta de correo no deseado.',href:`${p}/olvide-contrasena`,ctaLabel:'Recuperar contraseña'};
+  if(i.tema==='recuperar_contrasena')return {kind:'answer',text:l(ctx,'Escriba el correo de su cuenta y le enviaremos un enlace para crear una contraseña nueva. Si no lo ve, revise la carpeta de correo no deseado.','Enter the email of your account and we will send you a link to create a new password. If you do not see it, check your spam folder.'),href:`${p}/olvide-contrasena`,ctaLabel:l(ctx,'Recuperar contraseña','Reset password')};
   if(i.tema==='registrarse_profesional'){
-   if(ctx.user?.isProfessional)return {kind:'answer',text:'Su cuenta ya ofrece servicios. Desde Mi panel puede completar su perfil y agregar servicios.',href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:'Ir a Mi panel'};
-   if(conSesion)return {kind:'answer',text:'Con su misma cuenta puede ofrecer servicios: en Mi panel cambie a «Ofrecer servicios» y complete su perfil profesional.',href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:'Ofrecer mis servicios'};
+   if(ctx.user?.isProfessional)return {kind:'answer',text:l(ctx,'Su cuenta ya ofrece servicios. Desde Mi panel puede completar su perfil y agregar servicios.','Your account already offers services. From My panel you can complete your profile and add services.'),href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:l(ctx,'Ir a Mi panel','Go to My panel')};
+   if(conSesion)return {kind:'answer',text:l(ctx,'Con su misma cuenta puede ofrecer servicios: en Mi panel cambie a "Ofrecer servicios" y complete su perfil profesional.','You can offer services with this same account: in My panel switch to "Offer services" and complete your profile.'),href:`${p}/dashboard/profesional?mode=offer`,ctaLabel:l(ctx,'Ofrecer mis servicios','Offer my services')};
    const negocio=i.negocio
-    ?` En «Nombre comercial o de su negocio» escriba «${i.negocio}»: si ya aparece en el directorio, lo elige y al terminar puede reclamarlo.`
-    :' Si tiene un negocio, escriba su nombre comercial en el campo «Nombre comercial o de su negocio (opcional)»: si ya aparece en el directorio, puede reclamarlo al terminar.';
-   return {kind:'answer',text:`Elija «Ofrezco servicios» y complete el formulario. Es gratis y toma menos de 2 minutos.${negocio}`,href:`${p}/registro/profesional${i.negocio?'?negocio=1':''}`,ctaLabel:'Ofrezco servicios'};
+    ?l(ctx,` En "Nombre comercial o de su negocio" escriba "${i.negocio}": si ya aparece en el directorio, lo elige y al terminar puede reclamarlo.`,` In the business name field type "${i.negocio}": if it is already listed, pick it and you can claim it at the end.`)
+    :l(ctx,' Si tiene un negocio, escriba su nombre comercial en el campo "Nombre comercial o de su negocio (opcional)": si ya aparece en el directorio, puede reclamarlo al terminar.',' If you have a business, type its name in the optional business name field: if it is already listed, you can claim it at the end.');
+   return {kind:'answer',text:l(ctx,`Elija "Ofrezco servicios" y complete el formulario. Es gratis y toma menos de 2 minutos.${negocio}`,`Choose "I offer services" and fill in the form. It is free and takes less than 2 minutes.${negocio}`),href:`${p}/registro/profesional${i.negocio?'?negocio=1':''}`,ctaLabel:l(ctx,'Ofrezco servicios','I offer services')};
   }
   if(i.tema==='registrarse_cliente'){
-   if(conSesion)return {kind:'answer',text:'Ya tiene una cuenta: con ella puede buscar profesionales y publicar solicitudes.',href:`${p}/dashboard/profesional?mode=use`,ctaLabel:'Ir a Mi panel'};
-   return {kind:'answer',text:'Elija «Busco servicios» para crear su cuenta y contratar: puede buscar profesionales, pedir cotizaciones y publicar solicitudes. Es gratis.',href:`${p}/registro/cliente`,ctaLabel:'Busco servicios'};
+   if(conSesion)return {kind:'answer',text:l(ctx,'Ya tiene una cuenta: con ella puede buscar profesionales y publicar solicitudes.','You already have an account: you can use it to search and to post requests.'),href:`${p}/dashboard/profesional?mode=use`,ctaLabel:l(ctx,'Ir a Mi panel','Go to My panel')};
+   return {kind:'answer',text:l(ctx,'Elija "Busco servicios" para crear su cuenta y contratar: puede buscar profesionales, pedir cotizaciones y publicar solicitudes. Es gratis.','Choose "I need services" to create your account: you can search, ask for quotes and post requests. It is free.'),href:`${p}/registro/cliente`,ctaLabel:l(ctx,'Busco servicios','I need services')};
   }
-  if(conSesion)return {kind:'answer',text:'Ya tiene una cuenta. Con ella puede contratar y también ofrecer servicios: en Mi panel cambie entre «Usar servicios» y «Ofrecer servicios».',href:`${p}/dashboard/profesional`,ctaLabel:'Ir a Mi panel'};
-  return {kind:'answer',text:'Hay una sola cuenta con dos formas de empezar: «Busco servicios» si quiere contratar, u «Ofrezco servicios» si trabaja por su cuenta o tiene un negocio. Las dos son gratis.',href:`${p}/registro`,ctaLabel:'Crear cuenta'};
+  if(conSesion)return {kind:'answer',text:l(ctx,'Ya tiene una cuenta. Con ella puede contratar y también ofrecer servicios: en Mi panel cambie entre "Usar servicios" y "Ofrecer servicios".','You already have an account. You can hire and also offer services with it: in My panel switch between "Use services" and "Offer services".'),href:`${p}/dashboard/profesional`,ctaLabel:l(ctx,'Ir a Mi panel','Go to My panel')};
+  return {kind:'answer',text:l(ctx,'Hay una sola cuenta con dos formas de empezar: "Busco servicios" si quiere contratar, u "Ofrezco servicios" si trabaja por su cuenta o tiene un negocio. Las dos son gratis.','There is one account with two ways to start: "I need services" if you want to hire, or "I offer services" if you work for yourself or have a business. Both are free.'),href:`${p}/registro`,ctaLabel:l(ctx,'Crear cuenta','Create account')};
  },
 });

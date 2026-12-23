@@ -1,16 +1,13 @@
 // Casos compartidos de las herramientas buscar_* (sin red). Cada test carga el planificador y revisa los suyos.
-import {registerHooks} from 'node:module';
+import {cargar} from './_carga.mjs';
+cargar(new URL('../../',import.meta.url));
 const src=new URL('../../src/',import.meta.url).href;
-registerHooks({resolve(spec,ctx,next){
- if(spec.startsWith('@/'))return next(src+spec.slice(2)+(/\.[a-z]+$/i.test(spec)?'':'.ts'),ctx);
- return next(spec,ctx);
-}});
 export const E=await import(src+'lib/asistente/tools/buscar/entender.ts');
 export const R=await import(src+'lib/asistente/router.ts');
 export const REG=await import(src+'lib/asistente/registry.ts');
 /** [frase, herramienta, categoría esperada (null = ninguna), id del lugar esperado (cantón o provincia; null = ninguno)] */
 export const CASOS={
- buscar_profesionales:[
+ buscar_opciones:[
   ['Ocupo un fontanero en Herdia para hoy','plomeria','he'],
   ['diay mae, alguien que me arregle los aires en Liberia','aire_acondicionado','gu-li'],
   ['busco mecánico de carros por San Carlos','mecanica','al-sc'],
@@ -18,8 +15,6 @@ export const CASOS={
   ['quien limpie la casa en Escazu un toque','limpieza','sj-es'],
   ['ocupo alguien que me chapee el zacate en grecia','jardineria','al-gr'],
   ['se me metieron cucarachas, ocupo fumigar en chepe','fumigacion','sj'],
- ],
- buscar_negocios:[
   ['farmacia abierta ahora en Heredia',null,'he','farmacias'],
   ['una soda barata en San Ramón',null,'al-sa','restaurantes'],
   ['supermercados en Nicoya',null,'gu-ni','supermercados'],
@@ -54,6 +49,6 @@ export function revisar(tool,[frase,cat,lugar,seccion]){
  if(p.tool!==tool)fallos.push(`herramienta ${p.tool}`);
  if(cat!==undefined&&cat!==null&&p.categoria?.id!==cat)fallos.push(`categoría ${p.categoria?.id}`);
  if(lugarId!==lugar)fallos.push(`lugar ${lugarId}`);
- if(seccion&&p.input.seccion!==seccion)fallos.push(`sección ${p.input.seccion}`);
+ if(seccion&&p.objetivo?.pagina?.section!==seccion)fallos.push(`sección ${p.objetivo?.pagina?.section}`);
  return {p,fallos};
 }

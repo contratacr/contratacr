@@ -37,7 +37,7 @@ export type CardField={label:string;value:string};
 export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string};
 
 export type ToolResult=
- |{kind:'answer';text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[]}
+ |{kind:'answer';text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:{label:string;text:string}[]}
  |{kind:'confirm';card:ConfirmCard}
  |{kind:'question';text:string}
  /** Un borrador para copiar (WhatsApp, reseña, CV) que no se guarda en ningún lado. */

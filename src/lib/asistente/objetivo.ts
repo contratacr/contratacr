@@ -1,0 +1,272 @@
+import {getAllCategories,getCategoryLabel,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
+import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
+import {CATEGORY_TREE} from '@/lib/directory/category-tree';
+import {TREE_SECTIONS,headingRows,placeRowHref,placeRowLabel,treeServicePlace,type Bilingual} from '@/lib/directory/group-tree';
+import {PLACE_SUBCATEGORIES} from '@/lib/directory/place-subcategories';
+import {LEGACY_BUSINESS_CATEGORIES,businessIdsForView,businessLinksForCategory} from '@/lib/directory/service-business-sections';
+import {canonicalServiceId} from '@/lib/data/service-id-aliases';
+
+/**
+ * What the person needs → ONE category (docs/asistente/plan.md, «Una sola búsqueda»). People only know categories: whether the
+ * ones listed there are professionals or businesses is ours to know, so an objective carries both sides (`servicio` for the
+ * profiles, `vistas` for the places) and one name. The words come from the data the site already keeps (catalogue names and
+ * keywords, the category tree, the section vocabulary); only Costa Rican sayings that are in none of them are listed here.
+ * Pure: no server, network or model.
+ */
+export type Vista={section:string;filtro:Record<string,string>;/** Only places whose own text names this service (a hardware store for plumbing). */texto?:string};
+export type Objetivo={servicio:string|null;vistas:Vista[];etiqueta:Bilingual;/** Page with all of them. */pagina:{section:string;query:string}|null};
+
+const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+/** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». */
+const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{2}[^e])[oa]$/,'');
+/** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
+const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
+const clave=(t:string)=>fold(conUnas(t)).replace(/\bstores?\b/g,'shop').replace(/\bcall centers?\b/g,'callcenter').split(' ').filter(Boolean).map(raiz).join(' ');
+
+/** Sayings that no list of the site has. A service id, or `section?filter` of the category tree. */
+const DICHOS:Record<string,string[]>={
+ aire_acondicionado:['aire','aires','a c','minisplit','split','ac repair','air conditioner','air conditioning','clima'],
+ plomeria:['fontanero','fontaneria','fuga','fuga de agua','tuberia','tubo roto','grifo','faucet','leaking faucet','caneria','desatorar','destaquear','inodoro','lavatorio','plumber','leaking pipe','clogged drain','toilet'],
+ electricidad:['electricista','corto circuito','cortocircuito','breaker','tomacorriente','enchufe','sin luz','electrician','power outlet','wiring'],
+ mecanica:['mecanico','arreglar el carro','cambio de aceite','cambiar el aceite','aceite del carro','frenos','oil change','mecanico de motos','taller de motos','mechanic','car repair','fix my car','motorcycle repair'],
+ cambio_llantas:['llanta','pinchazo','ponchado','flat tire','tires'],
+ hojalateria:['enderezado','enderezar','chapista','pintura de carro','choque','body shop'],
+ grua:['remolque','tow truck','towing'],
+ gypsum:['cielo raso','cielorraso','durock','tablayeso','drywall'],
+ limpieza:['muchacha','empleada domestica','domestica','limpiar la casa','limpiar mi casa','limpie la casa','aseo','house cleaning','cleaning lady','clean my house','housekeeper','maid','cleaner'],
+ jardineria:['zacate','chapear','chapee','chapea','chapia','chapie','jardin','cortar el zacate','gardener','gardening','lawn','mow'],
+ legal:['abogado','divorcio','pension alimentaria','lawyer','attorney'],
+ notaria:['escritura','traspaso','notary'],
+ medicina_domicilio:['doctor','medico','medico a domicilio','physician'],
+ odontologia:['dentista','muela','calza','dentist'],
+ psicologia:['psicologo','ansiedad','psychologist','therapist'],
+ carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','carpenter'],
+ pintura:['pintor','pintar','house painter','painter','paint my house'],
+ cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
+ reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
+ reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
+ reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','iphone','phone repair','phone screen'],
+ transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
+ mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
+ fletes:['flete','acarreo','camion'],
+ fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites'],
+ techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
+ herreria:['porton','verja','reja','herrero'],
+ soldadura:['soldador','soldar','welder'],
+ cuidado_infantil:['ninera','cuidar nino','cuidar a mis hijos','cuido de nino','babysitter','nanny'],
+ cuidado_adultos:['cuidadora','adulto mayor','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
+ idiomas:['ingles','clases de ingles','profe de ingles','spanish classes','spanish lessons','english classes'],
+ tutorias:['tutor','profe','clases particulares','repaso'],
+ matematicas:['mate','matematica','fisica','quimica','math','math tutor'],
+ cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','dog walker','walk my dog','pet sitter'],
+ peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
+ unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
+ maestro_obras:['maestro de obra'],
+ construccion:['albanil','construir','tapia','chorrear','chorrea','contrapiso','builder','contractor'],
+ remodelacion:['remodelar','remodel','renovation'],
+ limpieza_piscinas:['piscina','picina','pool cleaning','pool'],
+ contabilidad:['contador','declaracion','hacienda','planilla','accountant','bookkeeper'],
+ fotografia:['fotografo','photographer'],
+ fotografia_eventos:['fotografo de boda','fotografo para boda','fotografo para quinceano','fotografo para quince ano','wedding photographer'],
+ videografia:['camarografo','video de boda','videographer','cameraman'],
+ panaderias:['queque','queque de cumpleano','pastel','repostera','reposteria','birthday cake','wedding cake','cake'],
+ camaras_seguridad:['camara','camara de seguridad','security camera'],
+ redes_internet:['internet','wifi','router'],
+ desarrollo_web:['pagina web','sitio web','pagina de internet','website'],
+ masajes:['masaje','masajista','massage'],
+ calentadores:['calentador','tanque de agua caliente','water heater'],
+ bombas_agua:['bomba de agua','bomba','hidroneumatico','water pump'],
+ cercas_electricas:['cerca electrica'],
+ tapiceria:['tapicero','tapizar','sillon'],
+ costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo'],
+ catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
+ dj_sonido:['dj','discomovil','sonido para fiesta'],
+ organizacion_eventos:['organizar una fiesta','organizar una boda','wedding planner','event planner'],
+ alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','inflable','party rental'],
+ animacion_infantil:['payaso','pintacarita','clown'],
+ poda_arboles:['cortar un arbol','podar','tree trimming','tree removal'],
+ peluqueria:['corte de pelo','cortar el pelo','haircut','hairdresser','hair salon'],
+ optometria:['examen de la vista','eye doctor','eye exam'],
+ musica:['clases de guitarra','clases de piano','clases de canto','guitar lessons','piano lessons'],
+ sistemas_contra_incendio:['extintor','fire extinguisher','sistema contra incendio'],
+ traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
+ lavado_muebles:['lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
+ fisioterapia:['fisio','physical therapist','physiotherapist'],
+ zapateria:['arreglar zapatos','arreglar unos zapatos','zapatero','shoe repair'],
+ diseno:['disenador de interiores','interior designer','interior design'],
+ bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
+ nutricion:['nutricionista','dietitian'],
+ '@restaurantes':['comer','almorzar','cenar','donde como','casado','buffet','where to eat','eat','dinner','lunch','breakfast'],
+ '@restaurantes?cuisine=japonesa':['sushi','ramen'],
+ '@restaurantes?cuisine=pizza':['pizza','pizzeria'],
+ '@restaurantes?cuisine=mariscos':['marisqueria','ceviche','seafood'],
+ '@restaurantes?cuisine=china':['comida china','chino','arroz cantones','chinese food'],
+ '@restaurantes?cuisine=mexicana':['taco','burrito','mexican food'],
+ '@restaurantes?cuisine=vegetariana':['comida vegetariana','vegano','vegetariano','vegan','vegetarian','vegetarian restaurant'],
+ '@restaurantes?cuisine=hamburguesas':['hamburguesa','burger'],
+ '@restaurantes?cuisine=pollo':['pollo frito','pollo a la lena','fried chicken'],
+ '@restaurantes?cuisine=carnes':['parrillada','steakhouse','barbecue'],
+ '@restaurantes?soda=1':['soda'],
+ '@cafes?kind=bar,pub':['bar','cantina','tomar algo','birra','cerveza','cocktail','nightlife'],
+ '@cafes?kind=cafe,coffee_shop':['cafecito','coffee','coffee shop'],
+ '@cafes?kind=bakery,pastry,ice_cream':['panaderia','pan','bakery'],
+ '@cafes?kind=ice_cream':['helado','ice cream'],
+ '@tiendas?kind=florist':['flores','ramo de flores','flowers','florist'],
+ '@tiendas?kind=copyshop':['copias','sacar copias','fotocopias','imprimir','print documents','photocopies','copies'],
+ '@mercados-y-carnicerias?kind=natural':['tienda organica','productos organicos','organic food','organic food store','health food store'],
+ '@veterinarias?kind=pet_shop':['tienda de mascotas','pet store'],
+ '@ferreterias':['cemento','cement','materiales de construccion','building materials'],
+ '@pulperias':['pulpe','abastecedor'],
+ '@supermercados':['super','grocery store','groceries'],
+ '@gasolineras':['bomba de gasolina','echar gasolina','gas station'],
+ '@bancos':['cajero','atm','bank'],
+ '@talleres?kind=motorcycle_repair':['taller de moto'],
+ '@tiendas?kind=shoes':['tienda de zapato','comprar zapato','shoe store'],
+ '@tiendas?kind=second_hand':['ropa americana','thrift store'],
+ '@transporte?kind=car_rental':['rent a car','car rental','alquiler de carro','alquilar un carro'],
+};
+
+/** Things a need is about, not the need itself («polarizar los vidrios del carro»): they only count when nothing else does. */
+const OBJETOS:Record<string,string[]>={mecanica:['carro','moto','car','motorcycle'],organizacion_eventos:['fiesta','boda','quinceano','party','wedding'],psicologia:['terapia','therapy'],fotografia:['foto','photos'],jardineria:['jardin','garden']};
+
+type Destino={servicio?:string;fila?:Vista&{es:string;en:string}};
+type Entrada={clave:string;/** As written, to compare misspellings. */texto:string;palabras:number;prioridad:number;destino:Destino};
+const SECCIONES=new Set(TREE_SECTIONS);
+const FILAS=CATEGORY_TREE.flatMap(h=>headingRows(h)).flatMap(row=>{
+ const href=placeRowHref(row,TREE_SECTIONS);if(!href||!row.section)return [];
+ const [,query='']=href.split('?');
+ return [{row,label:placeRowLabel(row),vista:{section:row.section,filtro:Object.fromEntries(new URLSearchParams(query))} as Vista,href}];
+});
+const filaDe=(ref:string)=>FILAS.find(f=>f.href===`/${ref}`);
+const comoDestino=(ref:string):Destino|null=>{
+ if(!ref.startsWith('@'))return {servicio:ref};
+ const f=filaDe(ref.slice(1));return f?{fila:{...f.vista,...f.label}}:null;
+};
+/** Words of a name that say nothing alone: «Tiendas de zapatos» is not «tienda». */
+const partesDeNombre=(label:string)=>[label,...label.split(/\s*,\s*|\s+(?:y|e|and|o)\s+/)].filter(p=>fold(p).length>2);
+/** Section words that inside a sentence nearly always say something else. */
+const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
+
+let indice:{de:object;entradas:Map<string,Entrada>;cosas:Set<string>;max:number}|null=null;
+function terminos(){
+ const catalogo=getAllCategories();
+ if(indice&&indice.de===catalogo[0]&&indice.entradas.size)return indice;
+ const entradas=new Map<string,Entrada>();
+ const pon=(texto:string,prioridad:number,destino:Destino|null)=>{
+  if(!destino)return;
+  const c=clave(texto);if(c.length<2||(prioridad<3&&MUY_SUELTAS.has(c)))return;
+  const previa=entradas.get(c);if(previa&&previa.prioridad>=prioridad)return;
+  entradas.set(c,{clave:c,texto:fold(texto),palabras:c.split(' ').length,prioridad,destino});
+ };
+ const ids=new Set(catalogo.map(c=>c.id));
+ for(const [ref,frases] of Object.entries(DICHOS))if(ref.startsWith('@')||ids.has(ref))for(const f of frases)pon(f,4,comoDestino(ref));
+ for(const [id,cosas] of Object.entries(OBJETOS))if(ids.has(id))for(const c of cosas){const k=clave(c);entradas.set(k,{clave:k,texto:fold(c),palabras:1,prioridad:9,destino:{servicio:id}});}
+ const cosas=new Set(Object.values(OBJETOS).flat().map(clave));
+ for(const c of catalogo){
+  const negocio=LEGACY_BUSINESS_CATEGORIES[canonicalServiceId(c.id)];
+  // A category that IS a kind of place («Farmacias») opens that place view, with its profiles inside.
+  const f=negocio?FILAS.find(x=>x.row.legacy?.includes(canonicalServiceId(c.id)))??filaDe(negocio.section):undefined;
+  const d:Destino=f?{fila:{...f.vista,...f.label}}:{servicio:c.id};
+  for(const n of [c.label,getCategoryLabel(c.id,'en')]){pon(n,3,d);if(!f)for(const p of partesDeNombre(n))pon(p,2,d);}
+  for(const k of c.keywords??[])pon(k,1,d);
+ }
+ for(const f of FILAS){
+  // The row of a whole section is its best name; two rows may share a word («Masajes»): the service keeps it (priority 3).
+  const d:Destino={fila:{...f.vista,...f.label}};
+  for(const n of [f.label.es,f.label.en]){pon(n,2.5,d);for(const p of partesDeNombre(n))pon(p,2,d);}
+  for(const a of PLACE_SUBCATEGORIES.find(s=>s.key===f.row.link)?.aliases??[])pon(a,2,d);
+ }
+ for(const [section,palabras] of Object.entries(VERTICAL_VOCABULARY) as [DirectoryVertical,readonly string[]][]){
+  if(!SECCIONES.has(section))continue;
+  const f=filaDe(section);if(f)for(const w of palabras)pon(w,1.5,{fila:{...f.vista,...f.label}});
+ }
+ indice={de:catalogo[0]!,entradas,cosas,max:6};
+ return indice;
+}
+
+/** `a` is a narrower view of the whole section `b`. */
+const masEstrecha=(a:Entrada,b:Entrada)=>!!a.destino.fila&&a.destino.fila.section===b.destino.fila?.section&&Object.keys(a.destino.fila.filtro).length>0&&!Object.keys(b.destino.fila.filtro).length;
+/** Longest known phrase of the text; the same length is decided by how sure its source is, then by which comes first. A whole
+ *  section gives way to a narrower view of it in the same text: «dónde como sushi» is sushi, not any restaurant. */
+function frase(text:string,conObjetos=false):Entrada|null{
+ const {entradas,cosas,max}=terminos(),w=clave(text).split(' ');
+ let mejor:Entrada|null=null;
+ for(let n=Math.min(max,w.length);n>=1;n--){
+  let deEste:Entrada|null=null;
+  for(let i=0;i+n<=w.length;i++){
+   const k=w.slice(i,i+n).join(' '),e=!conObjetos&&cosas.has(k)?undefined:entradas.get(k);
+   if(!e||(mejor&&!masEstrecha(e,mejor)))continue;
+   if(!deEste||masEstrecha(e,deEste)||(e.prioridad>deEste.prioridad&&!masEstrecha(deEste,e)))deEste=e;
+  }
+  if(deEste){mejor=deEste;const f=mejor.destino.fila;if(!f||Object.keys(f.filtro).length)return mejor;}
+ }
+ return mejor;
+}
+
+function distancia(a:string,b:string,max:number){
+ if(Math.abs(a.length-b.length)>max)return max+1;
+ let fila=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const nueva=[i];for(let j=1;j<=b.length;j++)nueva[j]=Math.min(fila[j]!+1,nueva[j-1]!+1,fila[j-1]!+(a[i-1]===b[j-1]?0:1));fila=nueva;}
+ return fila[b.length]!;
+}
+/** The verb or adjective of a known trade: «polarizar» → «polarizado», «cuidando» → «cuidado». Seven letters in common. */
+function mismaFamilia(text:string):Entrada|null{
+ let mejor:Entrada|null=null,comun=6;
+ for(const w of fold(text).split(' '))if(w.length>=8)for(const e of terminos().entradas.values()){
+  if(e.palabras!==1)continue;
+  let n=0;while(n<w.length&&n<e.clave.length&&w[n]===e.clave[n])n++;
+  if(n>comun&&n>=e.clave.length-3){comun=n;mejor=e;}
+ }
+ return mejor;
+}
+/** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
+function conError(text:string):Entrada|null{
+ let mejor:{e:Entrada;d:number}|null=null;
+ for(const palabra of fold(text).split(' ')){
+  if(palabra.length<6)continue;
+  const max=palabra.length>=9?2:1;
+  for(const e of terminos().entradas.values()){
+   if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
+   const d=distancia(palabra,e.texto,max);if(d<=max&&(!mejor||d<mejor.d||(d===mejor.d&&e.prioridad>mejor.e.prioridad)))mejor={e,d};
+  }
+ }
+ return mejor?.e??null;
+}
+
+function deServicio(id:string):Objetivo{
+ const lugar=treeServicePlace(id),fila=lugar&&lugar.category.services?.includes(id)?FILAS.find(f=>f.row===lugar.category):undefined;
+ const nombre={es:getCategoryLabel(id,'es'),en:getCategoryLabel(id,'en')};
+ const grupo=getAllCategories().find(c=>c.id===id)?.groupId;
+ const vistas:Vista[]=[
+  ...(fila?[fila.vista]:[]),
+  // Without a row of its own, a linked section only counts with the places whose text names the service: a workshop is not a
+  // tow truck, and a clinic is not a dentist.
+  ...businessLinksForCategory(id,grupo).filter(l=>l.section!==fila?.row.section).map(l=>({section:l.section,filtro:{},texto:nombre.es})),
+ ].slice(0,2);
+ return {servicio:id,vistas,etiqueta:nombre,pagina:null};
+}
+/** «Mexicana» reads well under «Restaurantes», not alone in a sentence: «comida mexicana». */
+const COCINAS=new Set(['mexicana','china','italiana','japonesa','asiatica','vegetariana','peruana','internacional','fusion']);
+function nombreDeFila(f:NonNullable<Destino['fila']>):{es:string;en:string}{
+ if(!COCINAS.has(f.filtro.cuisine??''))return {es:f.es,en:f.en};
+ return {es:`Comida ${f.es.toLowerCase()}`,en:/ and /.test(f.en)?f.en.replace(' and ',' food and '):`${f.en} food`};
+}
+function deFila(f:NonNullable<Destino['fila']>):Objetivo{
+ const query=Object.entries(f.filtro).map(([k,v])=>`${k}=${v}`).join('&');
+ const ids=businessIdsForView(f.section,f.filtro),fila=FILAS.find(x=>x.href===`/${f.section}${query?`?${query}`:''}`);
+ return {servicio:fila?.row.services?.[0]??ids[0]??null,vistas:[{section:f.section,filtro:f.filtro}],etiqueta:nombreDeFila(f),pagina:{section:f.section,query}};
+}
+
+/** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
+export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
+ if(fold(text).length<2)return null;
+ // Selling one's own things is not a category here («vender mi carro» is not a mechanic).
+ if(/\b(vender|vendo|sell|selling) (mi|mis|my|un|una)\b/.test(fold(text)))return null;
+ const e=frase(text)??mismaFamilia(text)??conError(text)??frase(text,true);
+ if(e)return e.destino.fila?deFila(e.destino.fila):deServicio(e.destino.servicio!);
+ // Whole sentences the search box already understands («la ducha no calienta»).
+ const hit=fold(text).includes(' ')?resolveStrongCategoryIntent(text,locale):null;
+ return hit?deServicio(hit.id):null;
+}
+/** How an objective is written down for the tool call and the question set: «plomeria» or «@restaurantes». */
+export const refDe=(o:Objetivo)=>o.pagina?`@${o.pagina.section}${o.pagina.query?`?${o.pagina.query}`:''}`:o.servicio!;

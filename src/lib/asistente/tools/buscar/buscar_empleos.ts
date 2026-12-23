@@ -26,6 +26,7 @@ export default defineTool({
  status:'live',
  backedBy:"src/lib/marketplace/feed-server.ts (marketplacePage 'empleos')",
  async propose(input,ctx){
+  const en=ctx.locale==='en',t=(es:string,english:string)=>en?english:es;
   const lugar=input.lugar?lugarDe(input.lugar):null;
   const generico=GENERICO.test(input.puesto.trim());
   const categoria=generico?null:categoriaDe(input.puesto,ctx.locale);
@@ -34,12 +35,12 @@ export default defineTool({
   const r=await buscarEnTablero<JobPost>('empleos',{categoria:categoria?.id,q,extra,lugar,viewerId:ctx.user?.id,locale:ctx.locale});
   const {WORKPLACE_TYPES,EMPLOYMENT_TYPES,formatJobSalary}=await import('@/lib/jobs');
   const items:Item[]=r.items.slice(0,5).map(j=>({title:j.title,
-   subtitle:[j.employer_name,j.workplace_type==='remote'?'Remoto':j.location_label||'Costa Rica',j.workplace_type!=='remote'?WORKPLACE_TYPES[j.workplace_type]:'',EMPLOYMENT_TYPES[j.employment_type],formatJobSalary(j,ctx.locale)||''].filter(Boolean).join(' · '),
+   subtitle:[j.employer_name,j.workplace_type==='remote'?t('Remoto','Remote'):j.location_label||'Costa Rica',j.workplace_type!=='remote'?t(WORKPLACE_TYPES[j.workplace_type],{onsite:'On site',hybrid:'Hybrid',remote:'Remote'}[j.workplace_type]):'',t(EMPLOYMENT_TYPES[j.employment_type],{full_time:'Full time',part_time:'Part time',contract:'Contract',temporary:'Temporary',internship:'Internship'}[j.employment_type]),formatJobSalary(j,ctx.locale)||''].filter(Boolean).join(' · '),
    href:`${prefijo(ctx.locale)}/empleos/${j.id}`}));
-  const que=generico?'empleos':`empleos de «${q}»`;
+  const que=generico?t('empleos','jobs'):t(`empleos de "${q}"`,`jobs for "${q}"`);
   const filtros=r.items.length?r.filtros:{...extra,q:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/empleos${qs(filtros as Record<string,string|undefined>)}`;
-  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todos los empleos',
-   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Revise el tablero completo: se publican empleos nuevos todos los días.`,href:`${prefijo(ctx.locale)}/empleos`,ctaLabel:'Ver todos los empleos'}});
+  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,locale:ctx.locale,ctaLabel:t('Ver todos los empleos','See all jobs'),
+   vacio:{text:`${t('Por ahora no hay','For now there are no')} ${que} ${dondeTxt(lugar,en)}${lugar?t(' ni en el resto del país',' or in the rest of the country'):''}. ${t('Vea todos los empleos: se publican nuevos con frecuencia.','See all jobs: new ones are posted often.')}`,href:`${prefijo(ctx.locale)}/empleos`,ctaLabel:t('Ver todos los empleos','See all jobs')}});
  },
 });

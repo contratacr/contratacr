@@ -2,8 +2,7 @@ import type {ApplyResult,AssistantTool,AssistantUser,ConfirmCard,ToolAuth,ToolCo
 // Una línea por herramienta, en orden alfabético dentro de cada grupo. Cada herramienta vive en su propio archivo:
 // quien implementa una solo edita ese archivo (y su test), así varios pueden trabajar en paralelo sin conflictos.
 import buscar_empleos from '@/lib/asistente/tools/buscar/buscar_empleos';
-import buscar_negocios from '@/lib/asistente/tools/buscar/buscar_negocios';
-import buscar_profesionales from '@/lib/asistente/tools/buscar/buscar_profesionales';
+import buscar_opciones from '@/lib/asistente/tools/buscar/buscar_opciones';
 import buscar_promociones from '@/lib/asistente/tools/buscar/buscar_promociones';
 import buscar_solicitudes from '@/lib/asistente/tools/buscar/buscar_solicitudes';
 import agregar_servicio from '@/lib/asistente/tools/crear/agregar_servicio';
@@ -14,6 +13,7 @@ import publicar_empleo from '@/lib/asistente/tools/crear/publicar_empleo';
 import redactar_carta from '@/lib/asistente/tools/crear/redactar_carta';
 import redactar_cv from '@/lib/asistente/tools/crear/redactar_cv';
 import redactar_resena from '@/lib/asistente/tools/crear/redactar_resena';
+import abrir_herramienta from '@/lib/asistente/tools/general/abrir_herramienta';
 import preguntar from '@/lib/asistente/tools/general/preguntar';
 import actualizar_trabajo from '@/lib/asistente/tools/negocio/actualizar_trabajo';
 import anotar_en_proyecto from '@/lib/asistente/tools/negocio/anotar_en_proyecto';
@@ -31,9 +31,9 @@ import redactar_whatsapp from '@/lib/asistente/tools/negocio/redactar_whatsapp';
  * con write=true solo guarda por applyConfirmed(), que la ruta llama cuando la persona tocó «Confirmar».
  */
 export const ALL_TOOLS:readonly AssistantTool[]=[
- buscar_empleos,buscar_negocios,buscar_profesionales,buscar_promociones,buscar_solicitudes,
+ buscar_empleos,buscar_opciones,buscar_promociones,buscar_solicitudes,
  agregar_servicio,ayuda_registro,configurar_perfil,crear_solicitud,publicar_empleo,redactar_carta,redactar_cv,redactar_resena,
- preguntar,
+ abrir_herramienta,preguntar,
  actualizar_trabajo,anotar_en_proyecto,crear_cita,crear_cliente,crear_cotizacion,crear_factura,crear_proyecto,crear_tarea,redactar_whatsapp,
 ] as unknown as readonly AssistantTool[];
 
@@ -83,19 +83,19 @@ export function parseCalls(result:unknown,offered:readonly AssistantTool[]):Vali
  return out;
 }
 
-const NO_DISPONIBLE:ToolResult={kind:'answer',text:'Esa función del asistente no está disponible para su cuenta.'};
+const dicho=(ctx:ToolContext,es:string,en:string)=>({es,en})[ctx.locale];
 /** Ejecuta la parte «proponer». Por contrato propose() nunca guarda: las de escritura devuelven una tarjeta «Confirmar». */
 export async function proposeCall(call:ValidCall,ctx:ToolContext):Promise<ToolResult>{
  const tool=getTool(call.tool.name);
- if(!tool||tool.status!=='live'||!allows(tool.auth,ctx.user))return NO_DISPONIBLE;
- const parsed=tool.input.safeParse(call.input);if(!parsed.success)return {kind:'question',text:'Me faltan datos. ¿Puede decirlo de otra forma?'};
+ if(!tool||tool.status!=='live'||!allows(tool.auth,ctx.user))return {kind:'answer',text:dicho(ctx,'Esa función del asistente no está disponible para su cuenta.','That assistant feature is not available for your account.')};
+ const parsed=tool.input.safeParse(call.input);if(!parsed.success)return {kind:'question',text:dicho(ctx,'Me faltan datos. ¿Puede decirlo de otra forma?','I am missing some details. Can you say it another way?')};
  return tool.propose(parsed.data as Record<string,unknown>,ctx);
 }
 /** Única puerta de escritura: la ruta la llama SOLO después de «Confirmar». Revalida entrada y permiso. */
 export async function applyConfirmed(card:Pick<ConfirmCard,'tool'|'input'>,ctx:ToolContext):Promise<ApplyResult>{
  const tool=getTool(card.tool);
- if(!tool||tool.status!=='live'||!tool.write||!tool.apply)return {ok:false,error:'Esta acción no se puede confirmar.'};
- if(!allows(tool.auth,ctx.user))return {ok:false,error:'No tiene acceso a esta acción.'};
- const parsed=tool.input.safeParse(card.input);if(!parsed.success)return {ok:false,error:'Revise los datos antes de confirmar.'};
+ if(!tool||tool.status!=='live'||!tool.write||!tool.apply)return {ok:false,error:dicho(ctx,'Esta acción no se puede confirmar.','This action cannot be confirmed.')};
+ if(!allows(tool.auth,ctx.user))return {ok:false,error:dicho(ctx,'No tiene acceso a esta acción.','You do not have access to this action.')};
+ const parsed=tool.input.safeParse(card.input);if(!parsed.success)return {ok:false,error:dicho(ctx,'Revise los datos antes de confirmar.','Check the details before confirming.')};
  return tool.apply(parsed.data as Record<string,unknown>,ctx);
 }

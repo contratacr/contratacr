@@ -11,7 +11,9 @@ import {proBannedFlag} from '@/lib/pro/access';
 import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/registry';
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
-import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
+import {decidir} from '@/lib/asistente/decidir';
+import {respuestaFija} from '@/lib/asistente/limites';
+import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
@@ -65,7 +67,13 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
 const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
 const TABLERO_POR_MINUTO=8;
+/** Searches read profiles and the copy of the directory: their own limit, the one the directory questions already had. */
+const BUSQUEDA_POR_MINUTO=10,BUSQUEDA_POR_DIA=200;
 async function limiteDeTableros(req:Request,tools:string[]){
+ if(tools.includes('buscar_opciones')){
+  const limited=await enforceRateLimit(req,'ai-assistant-directory',BUSQUEDA_POR_MINUTO,60000)??await enforceRateLimit(req,'ai-assistant-directory-day',BUSQUEDA_POR_DIA,86400000);
+  if(limited)return limited;
+ }
  return tools.some(name=>TABLEROS.has(name))?enforceRateLimit(req,'asistente-tablero',TABLERO_POR_MINUTO,60000):null;
 }
 
@@ -101,7 +109,10 @@ export async function POST(req:Request){
  const platform=raw.platform==='native'?'native':'web';
  // En producción (sin directorio) el asistente sigue siendo solo de la app, igual que /api/ai-assistant.
  if(!DIR_ENABLED&&platform!=='native')return falla(404,'No disponible');
- const locale:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
+ const pagina:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
+ // The answer goes in the language of the message; a card is confirmed in the language of the page.
+ const previo=limpiarHistorial(raw.history).filter(item=>item.role==='user').at(-1)?.content??null;
+ const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(String(raw.text??'').slice(0,1200),pagina,previo);
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
   // Dos asistentes con el mismo motor: el público («publico») y el de Mi negocio («negocio», el botón de Mi negocio). Solo
@@ -144,7 +155,27 @@ export async function POST(req:Request){
    return Response.json({replies:[{kind:'answer',text:copia('cotizarPerfil'),href:`${prefijoDeIdioma(locale)}/profesionales/${apertura.slug}?cotizar=1`,ctaLabel:copia('cotizarPerfilCta')}],group:'crear'},{headers});
   }
 
-  const group=classifyIntent(text,ctx);
+  // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
+  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo}):null;
+  const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});
+  if(decision?.via==='fija'){
+   console.log('[asistente] propose',JSON.stringify({path:'fija',tema:decision.tema,surface:apertura.surface}));
+   return Response.json({replies:[respuestaFija(decision.tema,locale)],group:'general'},{headers});
+  }
+  if(decision?.via==='pregunta'){
+   const texto=decision.que?copia('enQueZona',{que:decision.que}):decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
+   return Response.json({replies:[pregunta(texto)],group:'buscar'},{headers});
+  }
+  if(decision?.via==='herramienta'&&decision.confianza==='alta'){
+   const tool=getTool(decision.tool);
+   if(tool&&tool.status==='live'){
+    const tablero=await limiteDeTableros(req,[decision.tool]);if(tablero)return tablero;
+    const result=await proposeCall({tool,input:decision.input},ctx);
+    console.log('[asistente] propose',JSON.stringify({path:'plan',tool:decision.tool,kind:result.kind,surface:apertura.surface}));
+    return Response.json({replies:[result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
+   }
+  }
+  const group=decision?.via==='modelo'?decision.grupo:decision?'buscar':classifyIntent(text,ctx);
   // Mi negocio: la misma autorización de IA de Integraciones que pedía /api/pro/assistant antes de mandar texto al modelo.
   if(group==='negocio'&&user?.isAdminPro){
    const sinPermiso=await permisoDeIaPro(user.id,locale);
@@ -155,38 +186,18 @@ export async function POST(req:Request){
   const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
   const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content,serviceId:item.serviceId??null}))};
 
-  // «¿Cómo cancelo una solicitud?»: pregunta del producto con respuesta propia; no es una búsqueda ni una solicitud nueva.
-  if(contexto==='publico'&&pideCerrarSolicitud(text)){
-   const respuesta=await guiada(req,legacyBody,locale);
-   if(respuesta)return Response.json({replies:respuesta.replies,group:'buscar'},{headers});
-  }
-
-  // Buscar: primero el plan determinístico de las herramientas (entender.ts, 0 neuronas). Si su confianza es baja, una
-  // respuesta corta («Heredia») se prueba junto con lo último que pidió la persona.
-  let sinAporte=false;
-  if(group==='buscar'){
-   const {planBusqueda,planConAnterior}=await import('@/lib/asistente/tools/buscar/entender');
-   let plan=planBusqueda(text,locale);
-   const anterior=history.filter(item=>item.role==='user').at(-1)?.content;
-   if(plan.confianza==='baja'&&anterior&&text.length<60){
-    const junto=planConAnterior(text,anterior,locale);
-    if(junto.plan.confianza==='alta'){if(junto.aporta)plan=junto.plan;else sinAporte=true;}
-   }
-   const tool=getTool(plan.tool);
-   if(plan.confianza==='alta'&&tool&&tool.status==='live'){
-    const tablero=await limiteDeTableros(req,[plan.tool]);if(tablero)return tablero;
-    const result=await proposeCall({tool,input:plan.input},ctx);
-    console.log('[asistente] propose',JSON.stringify({group,path:'plan',tool:plan.tool,kind:result.kind,surface:apertura.surface}));
-    return Response.json({replies:[result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result],group},{headers});
-   }
-  }
-
-  // Lo que el plan no entendió (preguntas del producto, «¿en qué zona?», soporte) y todo grupo sin herramientas vivas:
-  // la respuesta guiada, sin modelo.
+  // Questions about ContrataCR and every group without live tools: the guided answer, without a model.
   let fallback:Awaited<ReturnType<typeof guiada>>=null;
-  if(deterministicFirst||!herramientas.length){
+  // A need whose category the rules did not know («busco …»): the model may name it; without the model, the same search with
+  // the person's words. The guided answers no longer search on their own.
+  const busquedaLibre=decision?.via==='herramienta'?decision.input:null;
+  const buscarLibre=async()=>{
+   const tool=getTool('buscar_opciones')!,limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
+   return Response.json({replies:[await proposeCall({tool,input:busquedaLibre!},ctx)],group:'buscar'},{headers});
+  };
+  if(!busquedaLibre&&(decision?.via==='guiada'||deterministicFirst||!herramientas.length)){
    fallback=await guiada(req,legacyBody,locale);
-   if(fallback&&(fallback.understood||!herramientas.length)){
+   if(fallback&&(decision?.via==='guiada'||fallback.understood||!herramientas.length)){
     console.log('[asistente] propose',JSON.stringify({group,path:'guiada',replies:fallback.replies.length,surface:apertura.surface}));
     return Response.json({replies:fallback.replies,group},{headers});
    }
@@ -194,18 +205,20 @@ export async function POST(req:Request){
 
   const binding=await workersAi();
   if(!binding||await topeDiarioAlcanzado()){
+   if(busquedaLibre)return buscarLibre();
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
    return falla(503,copia('noDisponible'),'unavailable');
   }
   // Presupuesto por petición: el texto ya viene recortado; aquí se fija el tope de salida pase lo que pase.
   const run:AiRunner=(model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_SALIDA)});
   // Un texto que no aporta nada va solo: con lo anterior al lado, el modelo repetía la búsqueda ya respondida.
-  const modelText=history.length&&text.length<60&&!sinAporte
+  const modelText=history.length&&text.length<60
    ?`${text}\n\n(Lo anterior que dijo la persona: ${history.filter(item=>item.role==='user').slice(-2).map(item=>item.content).join(' / ')})`
    :text;
   const outcome=await routeAndExtract(modelText,ctx,run,{group,env:modelEnv,tools:[...herramientas,...toolsFor(ctx,[group]).filter(tool=>tool.group==='general')]});
   console.log('[asistente] propose',JSON.stringify({group,path:'modelo',ok:outcome.ok,model:outcome.model,ms:outcome.durationMs,...(outcome.ok?{calls:outcome.calls.map(call=>call.tool.name),tokensIn:outcome.usage.inputTokens,tokensOut:outcome.usage.outputTokens,neurons:outcome.usage.neurons}:{reason:outcome.reason}),surface:apertura.surface}));
   if(!outcome.ok||!outcome.calls.length){
+   if(busquedaLibre)return buscarLibre();
    fallback??=await guiada(req,legacyBody,locale);
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
    return Response.json({replies:[{kind:'question',text:copia('noEntendi')}]},{headers});
