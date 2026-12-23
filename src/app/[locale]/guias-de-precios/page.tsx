@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 function summary(guide: PriceGuide, locale: string) {
   const c = copyFor(locale), en = locale === "en", job = guide.jobs[0];
-  return job.level === "range" ? `${c.typical}: ${money(job.typical, job.currency)} ${unitLabel(job.unit, en)} (${job[en ? "en" : "es"]})` : c.reference;
+  return job.level === "range" ? `${job[en ? "en" : "es"]}. ${c.typical}: ${money(job.typical, job.currency)} ${unitLabel(job.unit, en)}` : c.reference;
 }
 
 export default async function PriceGuidesPage({ params }: { params: Promise<{ locale: string }> }) {

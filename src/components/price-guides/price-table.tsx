@@ -21,11 +21,11 @@ function amount(s: PriceSource, currency: PriceJob["currency"], en: boolean) {
 
 function Sources({ job, en, open }: { job: PriceJob; en: boolean; open?: boolean }) {
   const list = (
-    <ul className="space-y-2.5 pt-1" data-price-sources>
+    <ul className="space-y-3.5 pt-1" data-price-sources>
       {job.sources.map((s, n) => (
         <li key={`${s.url}-${n}`} className="text-[14px] leading-5 text-[#52627a]">
           <span className="font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>{" · "}
-          <a href={s.url} target="_blank" rel="noopener nofollow" className="inline-block py-1 font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
+          <a href={s.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
           {" · "}{TAX[s.tax][i(en)]}{" · "}
           {s.published ? `${en ? "published" : "publicado"} ${dateLabel(s.published, en)}` : `${en ? "no publication date, read" : "sin fecha de publicación, leído"} ${dateLabel(s.readOn, en)}`}
         </li>
