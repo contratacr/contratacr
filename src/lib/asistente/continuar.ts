@@ -106,7 +106,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // Nothing was found before: the same empty answer again says nothing.
    if(!m.items.length&&!m.vistos.length)return [{kind:'answer',text:copia('nadaNuevo'),followUps:m.tool==='buscar_empleos'?[CV]:[]}];
    const {abierto_ahora:_,...sinHora}=m.input;void _;
-   return [await buscar(m.tool,{...(m.tool==='buscar_opciones'?sinHora:m.input),excluir:m.vistos.join('\n')})];
+   const mas=await buscar(m.tool,{...(m.tool==='buscar_opciones'?sinHora:m.input),excluir:m.vistos.join('\n')});
+   // No more jobs: the next useful thing is to be ready for the ones there are.
+   return [m.tool==='buscar_empleos'&&mas.kind==='answer'&&!mas.items?.length?{...mas,followUps:[CV]}:mas];
   }
   case 'fuera':return m?.items.length?[{kind:'question',text:copia(m.items.length===1?'soloUno':'soloHay',{n:String(m.items.length)}),chips:nombres(m)}]:null;
   case 'no_contesta':case 'como_pido':{

@@ -335,7 +335,7 @@ async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolC
   v.push(...nueva.map(x=>nombreDeFila(c,x,ahora,ctx)).filter(Boolean));
   const quedan=((ahora[c.clave] as Fila[]|undefined)??[]).map(x=>JSON.stringify(x));
   if(!nueva.length)fuera.push(...((antes[c.clave] as Fila[]|undefined)??[]).filter(x=>!quedan.includes(JSON.stringify(x))).map(x=>nombreDeFila(c,x,antes,ctx)).filter(Boolean));
- }else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)):'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
+ }else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?`${di(ctx,c.etiqueta)}: ${enFrase(mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))}`:'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
  if(!v.length&&fuera.length)return `${di(ctx,{es:'Quité',en:'Removed'})}: ${fuera.join(', ')}.`;
  return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
 }
