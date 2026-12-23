@@ -25,7 +25,9 @@ export default function OlvideContrasenaPage() {
   const t = useTranslations("forgotPassword");
   const tc = useTranslations("common");
   const schema = z.object({
-    email: z.string().email(locale === "en" ? "Invalid email" : "Email inválido"),
+    email: z.string().trim()
+      .min(1, locale === "en" ? "Enter your email" : "Ingrese su correo")
+      .email(locale === "en" ? "Invalid email" : "Correo inválido"),
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

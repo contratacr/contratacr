@@ -1,7 +1,7 @@
 "use client";
 
 import { withBar } from "@/components/layout/tap-feedback";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, FileText } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -11,6 +11,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { RequestPhotosField } from "@/components/projects/guided-request-fields";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
+import { crearControlDePasos, type ControlDePasos } from "@/lib/pasos-historial";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
@@ -83,6 +85,15 @@ const EXTRA_MAX = 300;
  *  el evento PEDIR_COTIZACION si ya está en él. Solo lo abre la primera copia del botón (la página puede tener dos). */
 let pedidoTomado = false;
 
+/**
+ * Lo contestado a cada profesional, solo en la memoria de esta página: «atrás» desde el primer paso, un clic fuera, Escape
+ * o la equis cierran la ventana y al volver a abrirla sigue donde iba. Se olvida al enviar, con «Cancelar» y al recargar.
+ */
+type EnCurso = { categoryId: string; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
+const enCurso = new Map<string, EnCurso>();
+/** La entrada del historial que queda debajo del primer paso: al llegar a ella la ventana se cierra. */
+const CERRADO = -1;
+
 export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
@@ -146,7 +157,7 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   );
 }
 
-function Formulario({ onClose, professionalId, professionalName, saludo, categoryId: categoriaInicial, categoryName: nombreInicial, services = [] }: {
+function Formulario({ onClose: cerrar, professionalId, professionalName, saludo, categoryId: categoriaDelPerfil, categoryName: nombreInicial, services: serviciosDelPerfil = [] }: {
   onClose: () => void;
   professionalId: string;
   professionalName: string;
@@ -161,24 +172,103 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const { user } = useAuth();
   // 2026-12-10 (owner: «ordenarse mejor»): one question per screen (Thumbtack/Houzz), options as full-width rows,
   // «Paso N de M» and a progress bar; the service first when the profile has several, the details last.
+  // Un perfil puede traer el mismo servicio con su id viejo y el vigente («Cámaras de seguridad» dos veces): queda uno.
+  const services = useMemo(() => {
+    const vistos = new Set<string>(), nombres = new Set<string>();
+    return serviciosDelPerfil.map((s) => ({ ...s, id: canonicalServiceId(s.id) })).filter((s) => {
+      if (vistos.has(s.id) || nombres.has(s.label)) return false;
+      vistos.add(s.id); nombres.add(s.label);
+      return true;
+    });
+  }, [serviciosDelPerfil]);
+  const categoriaInicial = canonicalServiceId(categoriaDelPerfil);
   const elegirServicio = services.length > 1;
-  const [categoryId, setCategoryId] = useState(categoriaInicial);
+  const [previo] = useState(() => {
+    const guardado = enCurso.get(professionalId);
+    return guardado && (guardado.categoryId === categoriaInicial || services.some((s) => s.id === guardado.categoryId)) ? guardado : null;
+  });
+  const [categoryId, setCategoryId] = useState(previo?.categoryId ?? categoriaInicial);
   const categoryName = services.find((x) => x.id === categoryId)?.label ?? nombreInicial;
   const preguntas = guidedSetFor(categoryId).questions;
   const total = (elegirServicio ? 1 : 0) + preguntas.length + 1;
-  const [paso, setPaso] = useState(0);
-  const [respuestas, setRespuestas] = useState<GuidedAnswers>({});
-  const [fotos, setFotos] = useState<string[]>([]);
-  const [extra, setExtra] = useState("");
+  const [paso, setPaso] = useState(() => Math.min(previo?.paso ?? 0, total - 1));
+  const [respuestas, setRespuestas] = useState<GuidedAnswers>(previo?.respuestas ?? {});
+  const [fotos, setFotos] = useState<string[]>(previo?.fotos ?? []);
+  const [extra, setExtra] = useState(previo?.extra ?? "");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const esServicio = elegirServicio && paso === 0;
   const pregunta = esServicio ? null : preguntas[paso - (elegirServicio ? 1 : 0)] ?? null;
   const esFinal = paso === total - 1;
   const respondido = esServicio ? !!categoryId : pregunta ? !!respuestas[pregunta.id] : true;
-  const avanzar = () => { setError(null); setPaso((p) => Math.min(p + 1, total - 1)); };
-  // Tapping an option is the answer: a short pause to see it marked, then the next screen.
-  const elegir = (aplicar: () => void) => { aplicar(); setTimeout(avanzar, 180); };
+
+  // «Atrás» paso a paso, como en «Publicar solicitud» (pasos-historial.ts). Aquí la ventana se abre sobre el perfil o la
+  // lista, así que el primer paso también es una entrada: «atrás» desde él cierra la ventana y no sale de la página.
+  const control = useRef<ControlDePasos | null>(null);
+  const recogiendo = useRef(false);
+  const alCerrar = useRef(cerrar);
+  useEffect(() => { alCerrar.current = cerrar; });
+  useEffect(() => {
+    let c: ControlDePasos | null = null;
+    const abrir = window.setTimeout(() => {
+      c = crearControlDePasos(window.history, Math.random().toString(36).slice(2), CERRADO, () => window.location.href);
+      for (let n = 0; n <= paso; n += 1) c.ir(n);
+      control.current = c;
+    }, 0);
+    const alRecorrer = () => {
+      if (!c || recogiendo.current) return;
+      const n = c.alRecorrerHistorial();
+      setError(null);
+      if (n === null || n === CERRADO) alCerrar.current(); else setPaso(n);
+    };
+    window.addEventListener("popstate", alRecorrer);
+    return () => { window.clearTimeout(abrir); window.removeEventListener("popstate", alRecorrer); control.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
+  }, []);
+  /** Recoge las entradas de los pasos con un solo salto y luego ejecuta `despues`. */
+  const recoger = useCallback((despues: () => void) => {
+    const c = control.current;
+    if (recogiendo.current) return;
+    if (!c || c.indice === 0) { despues(); return; }
+    recogiendo.current = true;
+    let hecho = false;
+    const fin = () => { if (hecho) return; hecho = true; window.removeEventListener("popstate", fin); recogiendo.current = false; despues(); };
+    window.addEventListener("popstate", fin);
+    window.setTimeout(fin, 400);
+    c.colapsar();
+  }, []);
+  const onClose = useCallback(() => recoger(cerrar), [recoger, cerrar]);
+  const enviado = useRef(false);
+  const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); };
+  useEffect(() => {
+    if (enviado.current) return;
+    if (paso > 0 || Object.keys(respuestas).length > 0 || extra.trim() || fotos.length > 0) enCurso.set(professionalId, { categoryId, paso, respuestas, fotos, extra });
+  }, [professionalId, categoryId, paso, respuestas, fotos, extra]);
+
+  const avanzar = () => {
+    if (recogiendo.current) return;
+    const destino = Math.min(paso + 1, total - 1);
+    setError(null);
+    control.current?.ir(destino);
+    setPaso(destino);
+  };
+  const atras = () => {
+    setError(null);
+    if (control.current?.atras(paso - 1) === "historial") return; // el paso cambia en popstate
+    setPaso(paso - 1);
+  };
+  // Tapping an option is the answer: a short pause to see it marked, then the next screen. Only from the step that was
+  // tapped: a quick second tap (or «atrás» in between) must not skip a question.
+  const [tocado, setTocado] = useState<number | null>(null);
+  const elegir = (aplicar: () => void) => { aplicar(); setTocado(paso); };
+  useEffect(() => {
+    if (tocado === null) return;
+    const pausa = window.setTimeout(() => { setTocado(null); if (tocado === paso) avanzar(); }, 180);
+    return () => window.clearTimeout(pausa);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `avanzar` is the one of the render that marked the answer
+  }, [tocado, paso]);
+  // En el teléfono la flecha de la cabecera (y el «atrás» de Android, que la toca) sube un paso; en computadora sigue la equis.
+  const [enTelefono] = useState(() => window.matchMedia("(max-width: 639px)").matches);
 
   /** ¿Este profesional recibe en el app? Solo con sesión; sin ella, WhatsApp (como el botón de contacto). */
   async function usaChat(): Promise<boolean> {
@@ -205,7 +295,8 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; id?: string; error?: string };
         if (!res.ok) { setError(data.error || t.error); return; }
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
-        router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`));
+        olvidar();
+        recoger(() => router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`)));
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.
@@ -220,6 +311,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       trackInteraction({ type: "whatsapp_click", professionalId, source: "profile", locale, categoryId, metadata: { intent: "quote_request" } });
       window.open(data.href, "_blank", "noopener,noreferrer");
       window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"));
+      olvidar();
       onClose();
     } catch {
       setError(t.error);
@@ -248,6 +340,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       manageFocus
       open
       onClose={onClose}
+      onBack={enTelefono && paso > 0 ? atras : undefined}
       title={t.titulo}
       subtitle={t.subtitulo(professionalName)}
       size="lg"
@@ -255,10 +348,10 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={() => { setError(null); setPaso((p) => p - 1); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-cotizacion-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 flex-1 sm:flex-none sm:px-6">{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 max-sm:px-2 sm:flex-none sm:px-6" data-cotizacion-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className="h-12 flex-1 sm:flex-none sm:px-6">{t.cancelar}</Button>}
           {esFinal
-            ? <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" loading={enviando} disabled={enviando} onClick={() => void enviar()} data-cotizacion-enviar>{enviando ? t.enviando : t.enviar}</Button>
+            ? <Button type="button" size="lg" className="h-12 flex-1 max-sm:px-2 sm:flex-none sm:px-8" loading={enviando} disabled={enviando} onClick={() => void enviar()} data-cotizacion-enviar>{enviando ? t.enviando : t.enviar}</Button>
             : <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" disabled={!respondido} onClick={avanzar} data-cotizacion-siguiente>{t.siguiente}</Button>}
         </div>
       )}

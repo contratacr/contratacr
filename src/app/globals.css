@@ -2793,6 +2793,11 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
  }
 }
 
+/* A filters sheet is a task of its own: below 1024 px the notice covered its last rows and «Ver N resultados». It steps
+   aside while the sheet is open and is back, still undecided, when it closes. */
+@media (max-width: 1023px) {
+ html body:has([data-chip-sheet], [data-dir-filters-drawer="open"]) .ccr-aviso-cookies { visibility: hidden; }
+}
 
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
    drops its own bottom line and scroll shadow while the bar is stuck. */

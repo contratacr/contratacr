@@ -16,7 +16,8 @@ export type VehiclesHomeProps={
  selected?:{type?:string;make?:string;province?:string};
  filters?:ReactNode;results?:ReactNode;
  /** Pro inventory or V6 private-seller flow. */
- sellHref:string;
+ /** Absent while the Pro inventory is not open to everyone: its address answers 404, so no button leads there. */
+ sellHref?:string;
 };
 export function VehiclesHome({locale,makes,selected={},filters,results,sellHref}:VehiclesHomeProps){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,base=en?'/en/vehiculos':'/vehiculos';
@@ -24,7 +25,7 @@ export function VehiclesHome({locale,makes,selected={},filters,results,sellHref}
  return <main id="contenido" data-vehicles-home className="mx-auto max-w-6xl space-y-8 px-4 py-6 text-[#162543] sm:py-10">
   <HomeHero title={t('Vehículos en Costa Rica','Vehicles in Costa Rica')}
    lead={t('Carros, motos y más de agencias y particulares. Compare por precio, año y zona, y contacte directamente al vendedor.','Cars, motorcycles and more from dealers and private sellers. Compare by price, year and area, and contact the seller directly.')}
-   actions={<HomeLink href={sellHref}>{t('Publicar un vehículo','List a vehicle')}</HomeLink>}/>
+   actions={sellHref&&<HomeLink href={sellHref}>{t('Publicar un vehículo','List a vehicle')}</HomeLink>}/>
   <ChipGroup id="vehicles-types" title={t('Tipo','Type')} chips={VEHICLE_TYPES.map(v=>({key:v,label:VEHICLE_TYPE_LABELS[v][en?'en':'es'],href:keep({type:selected.type===v?undefined:v}),current:selected.type===v}))}/>
   {/* Desktop (≥1024 px): compact sticky filter sidebar on the left, results on the right (2026-11-18 live demo). */}
   <div data-search-layout className="space-y-8 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">

@@ -63,6 +63,7 @@ import { irAlInicio } from "@/lib/ir-al-inicio";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { rowIconTono } from "@/lib/visuals/row-icon";
 import { markNewAccount } from "@/lib/auth/new-account";
+import { borrarBorradorDeRegistro, guardarBorradorDeRegistro, leerBorradorDeRegistro, registroRecargado } from "@/lib/auth/registro-borrador";
 import { canOffer } from "@/lib/auth/capabilities";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/business-name-search";
@@ -458,7 +459,7 @@ export default function RegisterProfessionalPage() {
   const { step1Schema, step2Schema, step3Schema } = useMemo(() => ({
     step1Schema: z
       .object({
-        fullName: z.string().min(3, t("valNameRequired")).max(NAME_MAX_LENGTH, t("valNameRequired")),
+        fullName: z.string().min(1, t("valNameRequired")).min(3, t("valNameShort")).max(NAME_MAX_LENGTH, t("valNameRequired")),
         cedula: z.string(),
         email: z.string().min(1, t("valEmailRequired")).email(t("valEmailInvalid")),
         password: z
@@ -468,7 +469,7 @@ export default function RegisterProfessionalPage() {
           .regex(/[a-z]/, tRp("ruleLower"))
           .regex(/[0-9]/, tRp("ruleNumber"))
           .regex(/[!@#$%^&*]/, tRp("ruleSpecial")),
-        confirmPassword: z.string(),
+        confirmPassword: z.string().min(1, t("valConfirmRequired")),
       })
       // Vuelve el «Confirmar contraseña» (5-oct-2026, lo pidió Isaac): se había
       // quitado el 6-sep por el ojo de mostrarla, pero un error de tipeo en la
@@ -575,6 +576,7 @@ export default function RegisterProfessionalPage() {
   // «¿Es su negocio? Reclámelo» (owner 2026-12-16): a directory place picked in the business-name field. After the
   // account exists the form goes to that place's existing claim page; the claim's own verification decides.
   const [claimPlace, setClaimPlace] = useState<NegocioEncontrado | null>(null);
+  const [borradorListo, setBorradorListo] = useState(false);
   // ?negocio=1 (old /registro/empresa links and the «Agregar mi negocio» card): the business-name field gets the focus.
   const businessInputRef = useRef<HTMLInputElement | null>(null);
   const [focusBusiness, setFocusBusiness] = useState(false);
@@ -590,6 +592,9 @@ export default function RegisterProfessionalPage() {
   const form1 = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
     mode: "onBlur",
+    // El foco lo lleva scrollToFirstError al primero de la PANTALLA: el nombre y la identificación no están registrados y
+    // react-hook-form saltaba al correo.
+    shouldFocusError: false,
     defaultValues: { fullName: "", cedula: "", email: "", password: "", confirmPassword: "" },
   });
   const form2 = useForm<Step2Data>({
@@ -643,6 +648,16 @@ export default function RegisterProfessionalPage() {
     }, 50);
   }
 
+  /** Con otro campo en rojo, el esquema no llega a revisar la identificación ni la confirmación: se marcan aquí. */
+  function onStep1Invalid() {
+    const { cedula, password, confirmPassword } = form1.getValues();
+    if (!noCrId && !identityMismatch && !validateCedulaFormat(cedula ?? "")) {
+      form1.setError("cedula", { message: t(cedula ? "errIdFormat" : "errIdRequired") });
+    }
+    if (confirmPassword && password !== confirmPassword) form1.setError("confirmPassword", { message: tRp("passwordsDontMatch") });
+    scrollToFirstError();
+  }
+
   const watchedPassword = form1.watch("password") ?? "";
   const watchedEmail = form1.watch("email") ?? "";
   const watchedCedula = form1.watch("cedula") ?? "";
@@ -655,7 +670,9 @@ export default function RegisterProfessionalPage() {
 
   useEffect(() => {
     if (!authLoading) {
-      setStep((prev) => (prev === -1 ? 0 : prev));
+      // Recargó a medio trámite: la pantalla de carga espera a que el borrador diga el paso (abajo), sin pasar por el primero.
+      const porRestaurar = !!currentUser && !borradorListo && registroRecargado() && !!leerBorradorDeRegistro(currentUser.id)?.paso;
+      if (!porRestaurar) setStep((prev) => (prev === -1 ? 0 : prev));
       // Pre-fill photo preview + legal name from OAuth provider if available
       if (currentUser) {
         if (!photoPreview) {
@@ -696,6 +713,44 @@ export default function RegisterProfessionalPage() {
   // nadie podía revisar su cédula ni su nombre. Lo ya llenado sigue ahí; lo que
   // no se hereda es el punto de entrada.
 
+  // Salvo al RECARGAR esta misma pantalla: ahí se sigue en el paso donde iba (registro-borrador.ts), y solo si la cuenta ya
+  // dio su identidad.
+  useEffect(() => {
+    if (authLoading || !currentUser || accountCedula === null || borradorListo) return;
+    const b = leerBorradorDeRegistro(currentUser.id);
+    setBorradorListo(true);
+    if (!b) { setStep((prev) => (prev === -1 ? 0 : prev)); return; }
+    const meta = currentUser.user_metadata ?? {};
+    const conIdentidad = !!accountCedula || !!meta.cedula || b.sinCedula || b.noEsMiInformacion || meta.professional_no_cr_id === true || meta.professional_identity_mismatch === true;
+    const paso = registroRecargado() && conIdentidad ? b.paso : 0;
+    if (b.sinCedula) setNoCrId(true);
+    if (b.noEsMiInformacion) setIdentityMismatch(true);
+    if (b.negocio) { setBusinessName(b.negocio); setPublicBusinessNameOnly(b.soloNegocio); }
+    if (b.lugar) setClaimPlace(b.lugar);
+    if (b.categoria) form2.setValue("category", b.categoria);
+    if (b.whatsapp) { form2.setValue("whatsapp", b.whatsapp); setWhatsappValue(b.whatsapp); }
+    setExtraCategories(b.otras);
+    setAceptaLlamadas(b.aceptaLlamadas);
+    setWorkplaces(b.zonas);
+    setVideoCoverageCountry(b.video);
+    if (b.tarifa) form3.setValue("hourlyRate", b.tarifa);
+    if (b.unidadTocada && b.unidad) { form3.setValue("rateUnit", b.unidad as Step3Data["rateUnit"]); setUnidadTocada(true); }
+    if (paso === 2) setStep2Data({ category: b.categoria, whatsapp: b.whatsapp, address: "" });
+    setStep((prev) => (prev <= 0 ? paso : prev));
+  }, [authLoading, currentUser, accountCedula, borradorListo, form2, form3]);
+
+  const tarifaEscrita = form3.watch("hourlyRate") ?? "";
+  const unidadEscrita = form3.watch("rateUnit") ?? "";
+  useEffect(() => {
+    if (!currentUser || !borradorListo || step < 0 || redirecting) return;
+    guardarBorradorDeRegistro(currentUser.id, {
+      paso: step, sinCedula: noCrId, noEsMiInformacion: identityMismatch,
+      negocio: businessName, soloNegocio: publicBusinessNameOnly, lugar: claimPlace,
+      categoria: watchedPrimaryCategory ?? "", otras: extraCategories, whatsapp: whatsappValue, aceptaLlamadas,
+      zonas: workplaces, video: videoCoverageCountry, tarifa: tarifaEscrita, unidad: unidadEscrita, unidadTocada,
+    });
+  }, [currentUser, borradorListo, step, redirecting, noCrId, identityMismatch, businessName, publicBusinessNameOnly, claimPlace, watchedPrimaryCategory, extraCategories, whatsappValue, aceptaLlamadas, workplaces, videoCoverageCountry, tarifaEscrita, unidadEscrita, unidadTocada]);
+
   const [noProfile, setNoProfile] = useState(false);
   // Registro guard — a user who is ALREADY a professional must never land on the
   // registration/convert flow; bounce them to their professional panel. A client
@@ -724,6 +779,7 @@ export default function RegisterProfessionalPage() {
         if (offers) data = { id: "" };
       }
       if (!cancelled && data) {
+        borrarBorradorDeRegistro(currentUser.id);
         setRedirecting(true);
         writeStoredMode("offer");
         // Navegación COMPLETA, no del enrutador: el destino (/cotizar,
@@ -790,11 +846,13 @@ export default function RegisterProfessionalPage() {
     // Cédula format required UNLESS the pro has no CR identification OR flagged the
     // padrón match as "not mine" (both → manual review; the cédula isn't stored).
     if (!noCrId && !identityMismatch && !validateCedulaFormat(data.cedula ?? "")) {
-      form1.setError("cedula", { message: t("errIdFormat") });
+      form1.setError("cedula", { message: t(data.cedula ? "errIdFormat" : "errIdRequired") });
+      scrollToFirstError();
       return;
     }
     if (!noCrId && !identityMismatch && cedulaCheck.taken) {
       form1.setError("cedula", { message: t("errIdTaken") });
+      scrollToFirstError();
       return;
     }
     // Manual-review cases still need a typed name.
@@ -883,16 +941,13 @@ export default function RegisterProfessionalPage() {
       setStep(1);
       return;
     }
-    if (!noCrId && !identityMismatch && !validateCedulaFormat(oauthCedula)) {
-      setOauthCedulaError(t("errIdRequired"));
-      return;
-    }
-    if (!noCrId && !identityMismatch && oauthCedulaCheck.taken) {
-      setOauthCedulaError(t("errIdTaken"));
-      return;
-    }
-    if (oauthFullName.trim().length < 3) {
-      setOauthNameError(t("errNameRequired"));
+    const conCedula = !noCrId && !identityMismatch;
+    const errorDeCedula = conCedula && !validateCedulaFormat(oauthCedula) ? t("errIdRequired") : conCedula && oauthCedulaCheck.taken ? t("errIdTaken") : null;
+    const errorDeNombre = oauthFullName.trim().length < 3 ? t("errNameRequired") : null;
+    if (errorDeCedula || errorDeNombre) {
+      setOauthCedulaError(errorDeCedula);
+      setOauthNameError(errorDeNombre);
+      scrollToFirstError();
       return;
     }
     setOauthNameError(null);
@@ -1096,6 +1151,7 @@ export default function RegisterProfessionalPage() {
       } catch { /* best-effort */ }
       // Show the full-screen loader BEFORE navigating so the photo step never
       // flashes back. Hard navigation so the refreshed session (new role) is read.
+      borrarBorradorDeRegistro(userId);
       setRedirecting(true);
       writeStoredMode("offer");
       trackMetaEvent("CompleteRegistration", {
@@ -1273,7 +1329,7 @@ export default function RegisterProfessionalPage() {
                 this same form with the account already created — the identity and
                 service steps still follow, without email/password. */}
             <SocialSignupButtons />
-            <form noValidate onSubmit={form1.handleSubmit(onStep1, scrollToFirstError)} className="flex flex-col gap-4">
+            <form noValidate onSubmit={form1.handleSubmit(onStep1, onStep1Invalid)} className="flex flex-col gap-4">
               {!noCrId ? (
                 <>
                   {/* Identity: cédula → padrón lookup → confirm official name. */}

@@ -353,7 +353,9 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
           // cuerpo de la ventana ya trae su propio relleno.
           enVentana ? BARRA_ACCION_VENTANA : BARRA_ACCION_FIJA,
             "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:sticky sm:bottom-0 sm:-mx-4 sm:mt-5 sm:flex sm:justify-end sm:gap-3 sm:px-6",
-          enVentana ? "sm:-mx-6 sm:rounded-b-2xl" : "sm:mx-0 sm:rounded-b-2xl sm:border-x",
+          // En la página no hay ventana que cerrar: en computadora el botón va suelto,
+          // alineado con la tarjeta, sin una segunda caja debajo.
+          enVentana ? "sm:-mx-6 sm:rounded-b-2xl" : "sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pb-10 sm:pt-0 sm:shadow-none",
         )}>
         {/* En computadora, la salida acompaña a la acción: un solo botón a la
             derecha dejaba dos tercios del pie vacíos. En el teléfono basta la

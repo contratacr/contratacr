@@ -181,11 +181,19 @@ export function BasicProfileSection({
 
   useEffect(() => { loadProfile(); }, [loadProfile]);
 
+  const savedCedula = profileData?.cedula ? String(profileData.cedula) : "";
+  const cedulaVerified = profileData?.client_identity_status === "verified" || (!!savedCedula && detectIdType(savedCedula) === "cedula" && !profileData?.client_identity_status);
+
   const saveProfile = useCallback(async () => {
     if (!user) return;
     const seq = ++saveProfileSeq.current;
     const isCurrentSave = () => mountedRef.current && seq === saveProfileSeq.current;
     const currentForm = profileFormRef.current;
+    // El nombre es obligatorio: sin él no se guarda nada y lo escrito sigue pendiente (`false` también detiene la salida).
+    if (!cedulaVerified && !currentForm.full_name.trim()) {
+      void showMessage({ title: locale === "en" ? "Name is required" : "El nombre es obligatorio", description: locale === "en" ? "Write your full name to save the changes." : "Escriba su nombre completo para guardar los cambios.", tone: "danger" });
+      return false;
+    }
     if (mountedRef.current) {
       setProfileDirty(false);
       setActiveDirtySection(null);
@@ -254,7 +262,7 @@ export function BasicProfileSection({
         if (isCurrentSave()) setProfileSaved(false);
       }, 3000);
     }
-  }, [errorTitle, locale, pendingAvatarFile, profileAvatar, profileData?.avatar_url, profileData?.client_identity_status, showMessage, t, user]);
+  }, [cedulaVerified, errorTitle, locale, pendingAvatarFile, profileAvatar, profileData?.avatar_url, profileData?.client_identity_status, showMessage, t, user]);
   useEffect(() => {
     profileFormRef.current = profileForm;
   }, [profileForm]);
@@ -289,9 +297,6 @@ export function BasicProfileSection({
     (user?.user_metadata?.full_name as string) ||
     user?.email?.split("@")[0] ||
     t("clientFallback");
-
-  const savedCedula = profileData?.cedula ? String(profileData.cedula) : "";
-  const cedulaVerified = profileData?.client_identity_status === "verified" || (!!savedCedula && detectIdType(savedCedula) === "cedula" && !profileData?.client_identity_status);
 
   const inputClass =
     "w-full h-10 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";

@@ -22,7 +22,7 @@ export default async function MyReservationsRoute({params}:{params:Promise<{loca
  const user=await safeGetUser(await createClient());
  if(user)redirect(`${prefix}/dashboard/profesional?tab=mis_reservas`,RedirectType.replace);
  return <DirectoryShell section={{title:t('Mis reservas','My reservations')}}><SectionHeaderTitle title={t('Mis reservas','My reservations')} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-my-reservations className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
-  <header className="space-y-2"><h1 className="text-3xl font-extrabold">{t('Mis reservas','My reservations')}</h1>
+  <header className="space-y-2"><h1 className="text-3xl font-extrabold max-lg:sr-only">{t('Mis reservas','My reservations')}</h1>
    <p className="text-slate-700">{t('Reservas de mesa y listas de espera que pidió con su cuenta. Abra una para ver su estado o cancelarla.','Table reservations and waitlist entries you made with your account. Open one to see its status or cancel it.')}</p></header>
   <div data-my-reservations-guest className="space-y-3 rounded-2xl border border-[#d7e1ea] p-5">
    <p>{t('Si reservó sin cuenta, use el enlace privado que le mostramos al reservar y que le enviamos en el aviso.','If you booked without an account, use the private link we showed you when booking and sent you in the notice.')}</p>
