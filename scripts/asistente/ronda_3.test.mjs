@@ -57,3 +57,7 @@ test('jobs: who the person is and when they can work is not the name of the job'
  assert.match(d('trabajo de cajera para fines de semana').input.puesto,/^cajera$/);
  assert.notEqual(d('necesito un trabajo de pintura para mi casa').input?.puesto,'empleo');
 });
+test('without a price for a product, the answer does not talk about a job that was never described',async()=>{
+ const {respuestaFija}=await c('lib/asistente/limites.ts');
+ for(const l of ['es','en']){const r=respuestaFija('precio_de_algo',l);assert.match(r.text,l==='es'?/^No tengo un precio publicado/:/^I do not have a published price/);assert.doesNotMatch(r.text,/₡|\$|\d/);assert.equal(r.followUps.length,1);}
+});

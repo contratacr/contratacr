@@ -226,7 +226,7 @@ export async function POST(req:Request){
     return Response.json({replies:[{kind:'answer',text:precios.answer,href:precios.href,ctaLabel:precios.ctaLabel}],group:'buscar'},{headers});
    }
    console.log('[asistente] propose',JSON.stringify({path:'fija',tema:decision.tema,surface:apertura.surface}));
-   return Response.json({replies:[respuestaFija(decision.tema,locale)],group:'general'},{headers});
+   return Response.json({replies:[respuestaFija(decision.producto?'precio_de_algo':decision.tema,locale)],group:'general'},{headers});
   }
   if(decision?.via==='pregunta'){
    // Not understood in the middle of a flow: only its question comes back, without «what do you need?».
