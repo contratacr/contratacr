@@ -3611,7 +3611,32 @@
     "pendingTitle": "Cotización sin terminar",
     "pendingNoClient": "Todavía sin cliente",
     "pendingDiscard": "Descartar",
-    "pendingContinue": "Continuar"
+    "pendingContinue": "Continuar",
+    "aiCta": "Hacerla con IA",
+    "aiCtaHint": "Cuente el trabajo y le llenamos la cotización. Usted la revisa antes de crearla.",
+    "aiIntro": "Escriba qué va a hacer, los precios y para quién es. Los precios los pone usted: si falta alguno, se lo indicamos.",
+    "aiIntroVoice": "Escriba o dicte qué va a hacer, los precios y para quién es. Los precios los pone usted: si falta alguno, se lo indicamos.",
+    "aiFieldLabel": "Cuente el trabajo",
+    "aiPlaceholder": "Ej.: Cambiar 3 tomas y revisar el tablero en Escazú, mano de obra 45 mil, materiales 20 mil, para María",
+    "aiDictate": "Dictar",
+    "aiFill": "Llenar la cotización",
+    "aiWorking": "Llenando la cotización…",
+    "aiDoneTitle": "Listo, revise la cotización",
+    "aiDoneBody": "Puede cambiar todo aquí abajo. No se crea hasta que usted lo decida.",
+    "aiMissingPrices": "{count, plural, one {Falta el precio de # línea} other {Falta el precio de # líneas}}. Está señalado abajo.",
+    "aiUnplaced": "No supimos dónde poner {amounts}. Agréguelo si hace falta.",
+    "aiDollars": "La cotización es en colones. Escriba usted los precios que dijo en dólares.",
+    "aiEditText": "Cambiar el texto",
+    "aiUndo": "Deshacer",
+    "aiPriceMissing": "Falta el precio",
+    "aiError": {
+      "sesion": "Su sesión se cerró. Inicie sesión de nuevo.",
+      "limite": "Llegó al límite de hoy ({limit}). Mañana se renueva; mientras, llene la cotización aquí abajo.",
+      "no_disponible": "La IA no está disponible en este momento. Puede llenar la cotización aquí abajo.",
+      "respuesta": "No logramos armarla con ese texto. Agregue qué trabajo es y los precios, o llénela aquí abajo.",
+      "invalido": "Escriba un poco más: qué trabajo es y cuánto cuesta.",
+      "red": "Sin conexión. Pruebe de nuevo."
+    }
   },
   "menuFicha": {
     "more": "Más opciones",

@@ -91,6 +91,16 @@ async function conCorreccion<T>(ai: WorkersAi, p: { system: string; user: string
   return { valido, uso: total, intentos: usos.length };
 }
 
+/**
+ * El mismo camino (modelo, corrección, tiempo máximo) para otra herramienta del
+ * panel: hoy, la cotización con IA (api/quotes/ai). null = el modelo no está.
+ */
+export async function pedirJsonIa<T>(p: { system: string; user: string }, maxTokens: number, validar: (j: unknown) => T | null) {
+  const ai = await binding();
+  return ai ? conCorreccion(ai, p, maxTokens, validar) : null;
+}
+export const hayIa = async () => (await binding()) !== null;
+
 export async function manejarIaCv(req: Request, accion: AccionIa): Promise<Response> {
   const user = await safeGetUser(await createClient());
   if (!user) return fallo(401, "sesion");

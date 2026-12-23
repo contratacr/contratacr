@@ -23,6 +23,8 @@ import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
 import { cleanId, isValidId } from "@/lib/cedula";
+import { CotizarConIa } from "@/components/quotes/cotizar-con-ia";
+import type { CotizacionIa } from "@/lib/quote-ai";
 import { Totales } from "@/components/quotes/quote-detail-modal";
 import { quoteTotals, QUOTE_MAX_ITEMS, type Quote, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
 import { formatColones } from "@/lib/pricing";
@@ -49,7 +51,9 @@ export type BorradorDeCotizacion = {
   taxMode: QuoteTaxMode; notes: string; validDays: number;
 };
 
-export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false, guardarLocal }: {
+export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false, guardarLocal, iaAbierta = false }: {
+  /** Se llegó por "Hacerla con IA": la caja de la IA ya viene abierta. */
+  iaAbierta?: boolean;
   onProCreate?:(input:DirectProjectQuoteInput)=>Promise<Quote|null>;
   proCreationPending?:boolean;
   sourceRequestId?:string;
@@ -141,6 +145,29 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     return()=>window.clearTimeout(t);
   },[guardarLocal,open,createdQuote,datosLocales,datosAlAbrir]);
 
+
+  // Con IA: llena lo vacío y las líneas; lo que la persona ya escribió no se pisa.
+  const [conIaOcupada, setConIaOcupada] = useState(false);
+  const antesDeIa = useRef<{ clientName: string; clientPhone: string; title: string; notes: string; taxMode: QuoteTaxMode; validDays: number; rows: Row[] } | null>(null);
+  const [llenadaConIa, setLlenadaConIa] = useState(false);
+  function llenarConIa(c: CotizacionIa) {
+    // Un segundo intento parte de lo que había antes del primero, para no repetir líneas.
+    const base = antesDeIa.current ?? { clientName, clientPhone, title, notes, taxMode, validDays, rows };
+    antesDeIa.current = base;
+    const previas = base.rows.filter((r) => r.description.trim() || r.unit_price.trim());
+    setClientName(base.clientName.trim() ? base.clientName : c.clientName);
+    setClientPhone(base.clientPhone.trim() ? base.clientPhone : c.clientPhone && `506${c.clientPhone}`);
+    setTitle(base.title.trim() ? base.title : c.title);
+    setNotes(base.notes.trim() ? base.notes : c.notes);
+    setTaxMode(c.taxMode ?? base.taxMode); setValidDays(c.validDays ?? base.validDays);
+    setRows([...previas, ...c.rows.map((r) => ({ ...nuevaFila(), ...r }))].slice(0, QUOTE_MAX_ITEMS));
+    setLlenadaConIa(true); setError(null);
+  }
+  function deshacerIa() {
+    const b = antesDeIa.current; if (!b) return;
+    setClientName(b.clientName); setClientPhone(b.clientPhone); setTitle(b.title); setNotes(b.notes); setTaxMode(b.taxMode); setValidDays(b.validDays); setRows(b.rows);
+    antesDeIa.current = null; setLlenadaConIa(false);
+  }
 
   function chooseCustomer(c:Client|undefined){setProClientId(c?.id||'');setArchivedCustomer(!!c?.archived);setKnownIdentification(c?.identification||'');setCedula(c?.identification||'');setClientName(c?.name.slice(0,80)||'');setClientEmail(c?.email||'');setClientPhone(c?.phone||'');}
   function chooseProduct(p:Product|undefined){if(p){setCatalogPriceNotice(!Number.isInteger(p.price*(taxMode==='incluido'?1.13:1)));setRows(previous=>{const row={...nuevaFila(),description:p.name.slice(0,140),quantity:'1',unit_price:String(Math.round(p.price*(taxMode==='incluido'?1.13:1)))};return previous.length===1&&!previous[0].description&&!previous[0].unit_price?[row]:[...previous,row];});}}
@@ -263,7 +290,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           <Button type="button" variant="outline" size="lg" onClick={closeEditor} disabled={requestBlocked} className="hidden sm:inline-flex sm:px-6">
             {t("cancel")}
           </Button>
-          <Button type="button" size="lg" className="w-full sm:w-auto sm:px-8" onClick={() => void enviar()} disabled={sending || !listo} loading={sending}>
+          <Button type="button" size="lg" className="w-full sm:w-auto sm:px-8" onClick={() => void enviar()} disabled={sending || conIaOcupada || !listo} loading={sending}>
             {sending ? (suelta ? t("creating") : t("sending")) : (sourceRequestId&&requestPending||proCreationPending) ? qc("checkSavedResult") : (suelta ? t("create") : t("send"))}
           </Button>
         </>
@@ -272,6 +299,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       {(sourceRequestId&&requestPending||proCreationPending)&&!sending&&<p role="status" className="text-sm text-[#52627a]">{qc("checkPreviousAttempt")}</p>}
       {archivedCustomer&&<p role="alert" className="text-sm text-red-700">{t("proArchivedCustomer")}</p>}
       <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className="flex min-w-0 flex-col gap-3.5 sm:gap-4">
+        {!proForm && suelta && !sinSesion && <CotizarConIa abiertaAlInicio={iaAbierta} alLlenar={llenarConIa} alDeshacer={deshacerIa} onOcupada={setConIaOcupada} />}
         {/* 1 · Para quién. Desde una cita o un proyecto el cliente ya se sabe:
             se muestra en vez de preguntarse, y la caja no cambia de sitio. */}
         {(!suelta||sourceManualLeadId) && clienteConocido && (
@@ -362,9 +390,10 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-[11px] font-bold text-[#68778d]">{t("itemPrice")}</span>
-                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" className={campo} />
+                        <input inputMode="numeric" value={r.unit_price} onChange={(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\d]/g, "") })} placeholder="0" aria-invalid={llenadaConIa && !!r.description.trim() && !r.unit_price.trim() || undefined} className={llenadaConIa && r.description.trim() && !r.unit_price.trim() ? `${campo} border-[#f0b429] bg-[#fffbeb]` : campo} />
                       </label>
                     </div>
+                    {llenadaConIa && r.description.trim() && !r.unit_price.trim() && <p className="mt-1.5 text-right text-[12px] font-semibold text-[#93370d]">{t("aiPriceMissing")}</p>}
                     <p className="mt-2 flex items-baseline justify-between text-[13px]">
                       <span className="text-[#68778d]">{t("itemLineTotal")}</span>
                       <span className="font-extrabold text-[#162543]">{formatColones(totalLinea)}</span>

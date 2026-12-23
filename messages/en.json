@@ -3611,7 +3611,32 @@
     "pendingTitle": "Unfinished quote",
     "pendingNoClient": "No client yet",
     "pendingDiscard": "Discard",
-    "pendingContinue": "Continue"
+    "pendingContinue": "Continue",
+    "aiCta": "Make it with AI",
+    "aiCtaHint": "Describe the job and we fill in the quote. You review it before creating it.",
+    "aiIntro": "Write what you'll do, the prices and who it's for. You set the prices: if one is missing, we point it out.",
+    "aiIntroVoice": "Write or dictate what you'll do, the prices and who it's for. You set the prices: if one is missing, we point it out.",
+    "aiFieldLabel": "Describe the job",
+    "aiPlaceholder": "E.g.: Replace 3 outlets and check the panel in Escazú, labor 45,000, materials 20,000, for María",
+    "aiDictate": "Dictate",
+    "aiFill": "Fill in the quote",
+    "aiWorking": "Filling in the quote…",
+    "aiDoneTitle": "Done, review the quote",
+    "aiDoneBody": "You can change everything below. It isn't created until you decide.",
+    "aiMissingPrices": "{count, plural, one {# line has no price} other {# lines have no price}}. It's marked below.",
+    "aiUnplaced": "We couldn't tell where {amounts} goes. Add it if needed.",
+    "aiDollars": "Quotes are in colones. Enter the prices you gave in dollars yourself.",
+    "aiEditText": "Change the text",
+    "aiUndo": "Undo",
+    "aiPriceMissing": "Price missing",
+    "aiError": {
+      "sesion": "Your session ended. Sign in again.",
+      "limite": "You reached today's limit ({limit}). It resets tomorrow; meanwhile, fill in the quote below.",
+      "no_disponible": "AI isn't available right now. You can fill in the quote below.",
+      "respuesta": "We couldn't build it from that text. Add what the job is and the prices, or fill it in below.",
+      "invalido": "Write a bit more: what the job is and how much it costs.",
+      "red": "No connection. Try again."
+    }
   },
   "menuFicha": {
     "more": "More options",

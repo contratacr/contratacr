@@ -7,7 +7,7 @@ import { leerBorrador } from "@/lib/borrador-sin-sesion";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Plus, FileSignature } from "lucide-react";
+import { ChevronRight, Plus, FileSignature, Sparkles } from "lucide-react";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
 import { formatColones } from "@/lib/pricing";
@@ -71,6 +71,9 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   const [editor, setEditor] = useState(() => searchParams.get("nueva") === "1" && searchParams.get("borrador") !== "1");
   // Opened by a link (a request, «Crear»): closing the editor returns to that screen, not to this list.
   const abiertoPorEnlace = useRef(editor || searchParams.get("nueva") === "1");
+  // `&ia=1` (el asistente, "Hacerla con IA"): el editor abre con la caja de la IA lista.
+  const [conIa, setConIa] = useState(() => searchParams.get("ia") === "1");
+  const abrirEditor = (ia: boolean) => { setConIa(ia); setEditor(true); };
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -146,7 +149,10 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           fila que en el resto del panel. */}
       <SectionHeadline subtitulo={tSub("quotes")}>
         {puedeCrear && (quotes?.length ?? 0) > 0 && (
-          <Button type="button" onClick={() => setEditor(true)} className="w-full sm:w-auto max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{t("new")}</Button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => abrirEditor(true)} className="w-full sm:order-first sm:w-auto max-sm:order-last" data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
+            <Button type="button" onClick={() => abrirEditor(false)} className="w-full sm:w-auto max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{t("new")}</Button>
+          </div>
         )}
       </SectionHeadline>
 
@@ -158,7 +164,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           </span>
           <span className="flex gap-2">
             <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{t("pendingDiscard")}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); abrirEditor(false); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}
@@ -177,7 +183,10 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           title={t("emptyTitle")}
           description={t("emptyBody")}
           action={puedeCrear ? (
-            <Button type="button" size="crear" onClick={() => setEditor(true)}>{t("emptyCta")}</Button>
+            <div className="flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+              <Button type="button" size="crear" onClick={() => abrirEditor(false)}>{t("emptyCta")}</Button>
+              <Button type="button" size="crear" variant="outline" onClick={() => abrirEditor(true)} data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
+            </div>
           ) : undefined}
         />
       ) : (
@@ -210,12 +219,12 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal open iaAbierta={conIa} inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (
         <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
-          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }}
+          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); abrirEditor(false); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}
     </div>
