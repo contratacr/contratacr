@@ -46,19 +46,19 @@ const DICHOS:Record<string,string[]>={
  reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
  reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
- transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
+ transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
  mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
  fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
  herreria:['porton','verja','reja','herrero'],
  soldadura:['soldador','soldar','welder'],
- cuidado_infantil:['ninera','cuidar nino','cuidar a mis hijos','cuido de nino','babysitter','nanny'],
+ cuidado_infantil:['ninera','cuidar nino','cuidar a mis hijos','cuidar a mi hijo','cuidar bebe','cuidar al bebe','cuida al bebe','cuide al bebe','cuidar a mi bebe','cuide a mi bebe','cuida a mi bebe','cuide a mis hijos','cuide a mi hijo','watch my kids','watch my baby','cuido de nino','babysitter','nanny'],
  cuidado_adultos:['cuidadora','adulto mayor','cuidar a mi mama','cuidar a mi papa','cuidar a mi abuela','cuidar a mi abuelo','cuidar a mi abuelita','cuidar a mi abuelito','cuidar a un adulto','caregiver','elder care'],
  idiomas:['ingles','clases de ingles','profe de ingles','spanish classes','spanish lessons','english classes'],
  tutorias:['tutor','profe','clases particulares','repaso'],
  matematicas:['mate','matematica','fisica','quimica','math','math tutor'],
- cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','dog walker','walk my dog','pet sitter'],
+ cuido_mascotas:['paseador','pasear al perro','pasear a mi perro','cuidar al perro','cuidar a mi perro','cuide a mi perro','cuida a mi perro','cuide al perro','cuidar a mi gato','cuide a mi gato','dog walker','walk my dog','pet sitter'],
  peluqueria_canina:['banar al perro','banar a mi perro','grooming','peluqueria para perro','dog groomer','pet grooming'],
  unhas:['uñas acrilicas','manicure','pedicure','acrilica','nail salon','nail','uñas'],
  maestro_obras:['maestro de obra'],
@@ -92,7 +92,7 @@ const DICHOS:Record<string,string[]>={
  traduccion:['traductor','translator','traducir','translate documents','translate a document','translation'],
  lavado_muebles:['lave muebles','lave los muebles','lave sillones','lave el sillon','lavar sillones','lavar los sillones','lavar el sillon','lavar muebles','sofa cleaning'],
  fisioterapia:['fisio','physical therapist','physiotherapist'],
- zapateria:['arreglar zapatos','arreglar unos zapatos','zapatero','shoe repair'],
+ zapateria:['arreglar zapatos','arregle zapatos','repare zapatos','reparar zapatos','reparen zapatos','fix my shoes','arreglar unos zapatos','zapatero','shoe repair'],
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
@@ -221,11 +221,13 @@ function mismaFamilia(text:string):Entrada|null{
  }
  return mejor;
 }
+/** Well-written words that are one letter away from another trade: «printing» is not «painting». */
+const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints)$/;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
 function conError(text:string):Entrada|null{
  let mejor:{e:Entrada;d:number}|null=null;
  for(const palabra of fold(text).split(' ')){
-  if(palabra.length<6)continue;
+  if(palabra.length<6||BIEN_ESCRITAS.test(palabra))continue;
   const max=palabra.length>=9?2:1;
   for(const e of terminos().entradas.values()){
    if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;

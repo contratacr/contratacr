@@ -6,8 +6,8 @@ import { areaView } from "@/lib/maps/cr-area-centers";
 const plano = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const CERCA = /\b(cerca de (mi|aqui|donde estoy|mi casa|mi ubicacion)|por aqui|near me|near here|close to me|around here)\b/;
 export const pideCercania = (texto: string) => CERCA.test(plano(texto));
-/** The question asks for the place: its answers are the provinces. */
-export const preguntaPorZona = (chips: readonly unknown[] | undefined) => !!chips && ["Alajuela", "Heredia", "Limón"].every((p) => chips.includes(p));
+/** The question asks for the place: its answers are the provinces, as text or as the buttons of a guided conversation. */
+export const preguntaPorZona = (chips: readonly unknown[] | undefined) => !!chips && ["Alajuela", "Heredia", "Limón"].every((p) => chips.some((c) => (typeof c === "string" ? c : (c as { label?: unknown } | null)?.label) === p));
 
 /** The canton of a point: the nearest centre, measured against the size of each canton whose box holds the point. */
 export function cantonDelPunto(lat: number, lng: number): string | null {

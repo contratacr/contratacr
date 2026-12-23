@@ -13,6 +13,7 @@ import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/as
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
 import {respuestaFija} from '@/lib/asistente/limites';
+import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
 import {fold} from '@/lib/asistente/flujos/leer';
@@ -219,8 +220,13 @@ export async function POST(req:Request){
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});
   if(decision?.via==='fija'){
+   const precios=decision.producto?await directoryAssistantAnswer(text,locale,req).catch(()=>null):null;
+   if(precios?.citations.length){
+    console.log('[asistente] propose',JSON.stringify({path:'directorio',tool:precios.tool,surface:apertura.surface}));
+    return Response.json({replies:[{kind:'answer',text:precios.answer,href:precios.href,ctaLabel:precios.ctaLabel}],group:'buscar'},{headers});
+   }
    console.log('[asistente] propose',JSON.stringify({path:'fija',tema:decision.tema,surface:apertura.surface}));
-   return Response.json({replies:[respuestaFija(decision.tema,locale)],group:'general'},{headers});
+   return Response.json({replies:[respuestaFija(decision.producto?'precio_de_algo':decision.tema,locale)],group:'general'},{headers});
   }
   if(decision?.via==='pregunta'){
    // Not understood in the middle of a flow: only its question comes back, without «what do you need?».

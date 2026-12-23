@@ -370,7 +370,9 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   const venueName = workplaceAddr && !sinCalle ? businessName.trim() : "";
   const locationControl = locTabs.length > 0 ? (
     <div
-      className="relative z-30 w-full min-w-0"
+      // On a card nothing here is a control: the tap goes through to the card's own link (this line was a dead strip in
+      // the middle of it). Only a real link or button inside (the price) keeps its tap.
+      className={`relative z-30 w-full min-w-0 ${onVerZonas ? "" : "pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto"}`}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="relative">

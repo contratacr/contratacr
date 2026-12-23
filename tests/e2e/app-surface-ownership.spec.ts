@@ -30,6 +30,7 @@ function appRoute(file: string, terminal: "page.tsx" | "route.ts") {
 // corre en cada push). La prueba de más abajo compara las dos y falla si se
 // separan: antes se editaba una sola y la otra se enteraba semanas después.
 const pageRules: OwnershipRule[] = [
+  { match: /^\/\[locale\]\/seguimiento\/\[token\]$/, owner: "pro-client-history.spec.ts" },
   { match: /^\/\[locale\]\/continuar-perfil$/, owner: "profile-reminder.spec.ts" },
   // Multivertical directory (local Pro, M1): staff queue of the directory inside the admin area.
   { match: /^\/\[locale\]\/admin\/directorio$/, owner: "pro-dir-admin.spec.ts" },
@@ -105,6 +106,9 @@ const pageRules: OwnershipRule[] = [
 ];
 
 const handlerRules: OwnershipRule[] = [
+  { match: /^\/api\/internal\/pro\/appointment-reminders-tick$/, owner: "pro-digest-scheduler.spec.ts" },
+  { match: /^\/api\/pro\/(?:field-flow|work-tracking)$/, owner: "pro-client-history.spec.ts" },
+  { match: /^\/api\/direct-chat\/voz(?:\/|$)/, owner: "chat-notas-de-voz.spec.ts" },
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
@@ -431,6 +435,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/internal\/meta(?:\/|$)/, owner: "meta-growth-runtime.spec.ts" },
   { match: /^\/api\/internal\/email(?:\/|$)/, owner: "email-delivery.spec.ts" },
   { match: /^\/api\/internal\/campaigns(?:\/|$)/, owner: "lifecycle-email-policy.spec.ts" },
+  { match: /^\/api\/internal\/place-photo-put$/, owner: "place-photo-put.spec.ts" },
   { match: /^\/api\/trabajos\/reportar(?:\/|$)/, owner: "resumen-semanal.spec.ts" },
   { match: /^\/api\/block(?:\/|$)/, owner: "bloqueo-de-usuarios.spec.ts" },
   { match: /^\/api\/webhooks(?:\/|$)/, owner: "product-contract.spec.ts" },

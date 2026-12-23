@@ -3,7 +3,7 @@
 // Costa Rica time, one store at a time, polite pace, stop a store at the first block or CAPTCHA (never bypass it),
 // never log in and never use guest/session tokens.
 
-export const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ContrataCR-precios/1.0 (+https://contratacr.com)';
+export const USER_AGENT = 'Mozilla/5.0 (compatible; price-reader/1.0)';
 export const DEFAULT_GAP_MS = 3500;
 
 /** Hour (0–23) and minute in Costa Rica (UTC-6, no DST). */

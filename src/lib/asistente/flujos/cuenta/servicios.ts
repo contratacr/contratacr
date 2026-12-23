@@ -55,7 +55,7 @@ export const agregar_servicio=definirFlujo({
  titulo:{es:'Servicio para su perfil',en:'Service for your profile'},
  description:'Agregar un servicio al perfil profesional de la persona, con su precio y su experiencia.',
  auth:'professional',
- empieza:new RegExp(PIDE+'(?:agreg\\w*|anad\\w*|sum\\w*|inclu\\w*|add|include)\\b(?:'+LO+'(?:servicios?|services?)\\b|.{2,60} (?:a|en|to) (?:mis|my) (?:servicios|services)\\b)'),
+ empieza:new RegExp('^(?:ahora )?(?:tambien|i also|i now also|now i also) (?:hago|ofrezco|do|offer) .{3,60}|^ahora tambien (?:hago|ofrezco) .{3,60}|'+PIDE+'(?:agreg\\w*|anad\\w*|sum\\w*|inclu\\w*|add|include)\\b(?:'+LO+'(?:servicios?|services?)\\b|.{2,60} (?:a|en|to) (?:mis|my) (?:servicios|services)\\b)'),
  campos:[
   {clave:'servicio',tipo:'categoria',etiqueta:{es:'Servicio',en:'Service'},pregunta:{es:'¿Qué servicio quiere agregar? Por ejemplo "electricidad" o "clases de inglés".',en:'Which service do you want to add? For example "electrical work" or "English classes".'}},
   precio,unidad(false),

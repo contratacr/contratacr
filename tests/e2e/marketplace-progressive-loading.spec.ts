@@ -25,7 +25,8 @@ async function mount(page:import("playwright/test").Page,section:FeedSection,isM
   const initial=paginateFeed(catalogue(section),section,{},asOf);
   const bundle=await build({stdin:{contents:`import React,{useState} from 'react'; import {createRoot} from 'react-dom/client'; import {useMarketplaceFeed} from './src/hooks/use-marketplace-feed'; import {MarketplaceFeedFeedback} from './src/components/marketplace/feed-loading';
     const initial=${JSON.stringify(initial)};
-    function App(){const [filters,setFilters]=useState({});window.changeFeed=q=>setFilters({q});const feed=useMarketplaceFeed('${section}',initial,filters,'es');return <><output data-total>{feed.total}</output><div id="list" className="ccr-lista-tablero" style={${isMobile?"{}":"{height:450,overflowY:'auto'}"}}>{(feed.items??[]).map(i=><article key={i.id} data-feed-row={i.id}>{i.title}</article>)}<MarketplaceFeedFeedback feed={feed}/></div></>};createRoot(document.getElementById('root')).render(<App/>);`,resolveDir:process.cwd(),loader:"tsx"},bundle:true,write:false,format:"iife",platform:"browser",jsx:"automatic",plugins:[{name:"feed-harness",setup(b){
+    function App(){const [filters,setFilters]=useState({}),[open,setOpen]=useState(true);window.changeFeed=q=>setFilters({q});window.openFeed=setOpen;return open?<Board filters={filters}/>:null;}
+    function Board({filters}){const feed=useMarketplaceFeed('${section}',initial,filters,'es');return <><output data-total>{feed.total}</output><div id="list" className="ccr-lista-tablero" style={${isMobile?"{}":"{height:450,overflowY:'auto'}"}}>{(feed.items??[]).map(i=><article key={i.id} data-feed-row={i.id}>{i.title}</article>)}<MarketplaceFeedFeedback feed={feed}/></div></>};createRoot(document.getElementById('root')).render(<App/>);`,resolveDir:process.cwd(),loader:"tsx"},bundle:true,write:false,format:"iife",platform:"browser",jsx:"automatic",plugins:[{name:"feed-harness",setup(b){
     b.onResolve({filter:/^(next-intl|@\/hooks\/use-profesional-con-app)$/},a=>({path:a.path,namespace:"feed-harness"}));
     b.onLoad({filter:/.*/,namespace:"feed-harness"},a=>({contents:a.path==="next-intl"?`export const useLocale=()=> 'es';export const useTranslations=()=>key=>key;`:`export const useProfesionalConApp=()=>false;export const ContactAvailabilityProvider=({children})=>children;export const ResolvedContactAvailabilityProvider=({children})=>children;export const ContactSkeletonProvider=({children})=>children;`,resolveDir:process.cwd()}));
   }}]});
@@ -56,6 +57,17 @@ for(const section of ["proyectos","promociones","empleos"] as const){
       await page.evaluate(()=>(window as unknown as {changeFeed:(q:string)=>void}).changeFeed('Latehit'));await expect(page.locator('[data-feed-row]')).toHaveCount(5);await expect(page.locator('[data-total]')).toHaveText('5');release();
       await expect(page.locator('[data-feed-row]')).toHaveCount(5);await expect(page.locator('[data-marketplace-skeleton]')).toHaveCount(0);expect(await page.locator('[data-feed-row]').allTextContents()).toEqual(expect.arrayContaining(['Latehit 120']));
     }finally{release();await page.unrouteAll({behavior:'wait'});}
+  });
+  // 2026-12-23: from a filtered list, open a post and come back. The rows without the filter showed for a second.
+  test(`${section}: coming back to a filtered list never shows the rows without the filter`,async({page,isMobile})=>{
+    let requests=0;
+    await page.route("**/api/marketplace/results?*",async route=>{requests++;const p=new URL(route.request().url()).searchParams;await route.fulfill({json:paginateFeed(catalogue(section),section,{q:p.get('q')??''},asOf)});});
+    await mount(page,section,isMobile);const call=(name:"changeFeed"|"openFeed",value:string|boolean)=>page.evaluate(([n,v])=>(window as unknown as Record<string,(v:unknown)=>void>)[n as string](v),[name,value]);
+    await call("changeFeed","Latehit");await expect(page.locator('[data-feed-row]')).toHaveCount(5);expect(requests).toBe(1);
+    await call("openFeed",false);await expect(page.locator('[data-feed-row]')).toHaveCount(0);
+    await page.evaluate(()=>{const seen:number[]=[];(window as unknown as {seen:number[]}).seen=seen;new MutationObserver(()=>seen.push(document.querySelectorAll('[data-feed-row]').length)).observe(document.body,{childList:true,subtree:true});});
+    await call("openFeed",true);await expect(page.locator('[data-feed-row]')).toHaveCount(5);await page.waitForTimeout(500);
+    expect(await page.evaluate(()=>[...new Set((window as unknown as {seen:number[]}).seen)])).toEqual([5]);expect(requests).toBe(1);
   });
   test(`${section}: a failed page keeps existing results and retry continues once`,async({page,isMobile})=>{
     let requests=0;await page.route("**/api/marketplace/results?*",async route=>{requests++;if(requests===1)return route.fulfill({status:503,json:{error:'temporary'}});const p=new URL(route.request().url()).searchParams;return route.fulfill({json:paginateFeed(catalogue(section),section,{},asOf,p.get('cursor'))});});

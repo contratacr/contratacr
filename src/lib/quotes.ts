@@ -54,14 +54,14 @@ export function numeroCotizacion(quote: Pick<Quote, "quote_number">): string {
 
 /**
  * El nombre del archivo que le llega al cliente: "Cotizacion-SG-Solutions-0007.pdf".
- * Se reconoce en la lista de descargas sin abrirlo, que es de lo que se trata.
+ * En inglés, "Quote-SG-Solutions-0007.pdf". Se reconoce en la lista de descargas sin abrirlo, que es de lo que se trata.
  */
-export function nombreArchivoCotizacion(quote: Pick<Quote, "quote_number" | "public_code">, proName: string): string {
+export function nombreArchivoCotizacion(quote: Pick<Quote, "quote_number" | "public_code">, proName: string, en = false): string {
   const marca = (proName || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   const numero = quote.quote_number ? numeroCotizacion(quote) : quote.public_code.slice(0, 6);
-  return ["Cotizacion", marca, numero].filter(Boolean).join("-");
+  return [en ? "Quote" : "Cotizacion", marca, numero].filter(Boolean).join("-");
 }
 
 /**

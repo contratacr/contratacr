@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { PriceTable, ReferencePrices, dateLabel } from "@/components/price-guides/price-table";
+import { GuideProfessionals, guideProfessionals } from "@/components/price-guides/guide-professionals";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
-import { getCategoryLabel } from "@/lib/data/categories";
+import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
+import { getCategoryGroupId, getCategoryLabel } from "@/lib/data/categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
 import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, hasRange, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
+import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 
 type Params = { params: Promise<{ locale: string; servicio: string }> };
@@ -27,7 +31,7 @@ const COPY = {
       "No usamos precios de otros países ni publicaciones de más de tres años. Si una página no indica su fecha, lo decimos junto al precio.",
       "Son una guía, no una cotización. Confirme el monto y lo que incluye antes de contratar.",
     ],
-    professionals: "Ver profesionales de", request: "Publicar una solicitud", more: "Otras guías de precios",
+    professionals: "Ver profesionales de", request: "Publicar una solicitud", more: "Guías relacionadas", all: "Ver todas las guías", questions: "Preguntas frecuentes", pros: "Profesionales y negocios de",
     description: "Precios publicados en Costa Rica, con la fuente y la fecha de cada uno.",
   },
   en: {
@@ -42,29 +46,32 @@ const COPY = {
       "We use no prices from other countries and nothing published more than three years ago. If a page has no date, we say so next to the price.",
       "This is a guide, not a quote. Confirm the amount and what it includes before you hire.",
     ],
-    professionals: "See professionals:", request: "Post a request", more: "Other price guides",
+    professionals: "See professionals:", request: "Post a request", more: "Related guides", all: "See all the guides", questions: "Common questions", pros: "Professionals and businesses:",
     description: "Prices published in Costa Rica, with the source and date of each one.",
   },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
-const PRIMARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full bg-[#0083b0] px-6 py-2 text-center text-[15px] font-bold leading-5 text-white hover:bg-[#00749d]";
-const SECONDARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full border border-[#0083b0] bg-white px-6 py-2 text-center text-[15px] font-bold leading-5 text-[#00749d] hover:bg-[#EBF5FB]";
+const PRIMARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full bg-[#009FD9] px-6 py-2 text-center text-[15px] font-bold leading-5 text-white hover:bg-[#0089bb]";
+const SECONDARY = "ccr-toque inline-flex min-h-12 items-center justify-center rounded-full border border-[#e5e7eb] bg-white px-6 py-2 text-center text-[15px] font-bold leading-5 text-[#162543] hover:bg-[#f3f4f6]";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { locale, servicio } = await params;
+  const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
   if (!guide) return {};
   return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale).description}` });
 }
 
 export default async function PriceGuidePage({ params }: Params) {
-  const { locale, servicio } = await params;
+  const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
   if (!guide) notFound();
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
   const ranges = guide.jobs.filter((j) => j.level === "range"), references = guide.jobs.filter((j) => j.level === "reference");
   const factors = guideFactors(guide.service, locale);
-  const others = PRICE_GUIDES.filter((g) => g.service !== guide.service);
+  const group = getCategoryGroupId(guide.service);
+  const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
+  const questions = guideQuestions(guide, en);
+  const pros = await guideProfessionals(guide.service);
   const actions = (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
       {acceptsRequests(guide.service) && <Link href={`/publicar-solicitud?categoria=${encodeURIComponent(guide.service)}`} prefetch={false} data-price-guide-request className={PRIMARY}>{c.request}</Link>}
@@ -75,6 +82,7 @@ export default async function PriceGuidePage({ params }: Params) {
     <DirectoryShell footer="full" section={{ title: c.index }}>
       <SectionHeaderTitle title={c.index} fallbackHref="/guias-de-precios" tambienEnLaWeb />
       <DatosEstructurados datos={guideBreadcrumbs(locale, [{ name: c.index, path: "/guias-de-precios" }, { name, path: priceGuidePath(guide.service) }])} />
+      <DatosEstructurados datos={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: questions.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }} />
       <main id="contenido" data-price-guide-page={guide.service} className="mx-auto max-w-3xl space-y-9 px-4 pb-12 pt-5 text-[#162543] sm:pt-10">
         <header>
           <nav aria-label={en ? "Breadcrumbs" : "Migas de pan"} className="mb-3 hidden text-[14px] text-[#52627a] lg:block">
@@ -104,7 +112,7 @@ export default async function PriceGuidePage({ params }: Params) {
             <ul className="space-y-3">
               {guide.official.map((o) => (
                 <li key={o.es} className="text-[15px] leading-6">
-                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC")}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>, {c.validFrom} {dateLabel(o.validFrom, en)}.
+                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>, {c.validFrom} {dateLabel(o.validFrom, en)}.
                 </li>
               ))}
             </ul>
@@ -116,17 +124,28 @@ export default async function PriceGuidePage({ params }: Params) {
             <ul className="list-disc space-y-1.5 pl-5 text-[16px] leading-7 text-[#334155]">{factors.map((f) => <li key={f}>{f}</li>)}</ul>
           </section>
         )}
+        <GuideProfessionals title={`${c.pros} ${name}`} list={pros} service={guide.service} />
+        <section aria-labelledby="guia-preguntas" data-price-questions>
+          <h2 id="guia-preguntas" className="mb-1 text-xl font-extrabold">{c.questions}</h2>
+          <div className="divide-y divide-[#e5e9ee]">
+            {questions.map(({ q, a }) => (
+              <details key={q} className="group">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-[16px] font-semibold leading-6 [&::-webkit-details-marker]:hidden"><span className="min-w-0 break-words">{q}</span><ChevronDown className="h-5 w-5 shrink-0 text-[#52627a] group-open:rotate-180" aria-hidden /></summary>
+                <p className="pb-4 text-[16px] leading-7 text-[#334155]">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
         <section aria-labelledby="guia-metodo" data-price-method>
           <h2 id="guia-metodo" className="mb-2 text-xl font-extrabold">{c.how}</h2>
           <div className="space-y-3 text-[16px] leading-7 text-[#334155]">{c.howBody.map((p) => <p key={p}>{p}</p>)}</div>
         </section>
         {actions}
-        {others.length > 0 && (
-          <section aria-labelledby="guia-otras">
-            <h2 id="guia-otras" className="mb-2 text-xl font-extrabold">{c.more}</h2>
+          <section aria-label={c.more} data-price-guides-related>
+            {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}
             <ul className="grid gap-x-6 sm:grid-cols-2">{others.map((g) => <li key={g.service}><Link href={priceGuidePath(g.service)} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{getCategoryLabel(g.service, locale)}</Link></li>)}</ul>
+            <Link href="/guias-de-precios" prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{c.all}</Link>
           </section>
-        )}
       </main>
     </DirectoryShell>
   );

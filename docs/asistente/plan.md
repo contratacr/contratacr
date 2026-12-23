@@ -32,8 +32,10 @@ src/lib/asistente/
                   redactar_cv, redactar_carta, redactar_resena
   tools/negocio/  crear_cliente, crear_cotizacion, crear_cita, crear_factura, actualizar_trabajo,
                   crear_proyecto, anotar_en_proyecto, crear_tarea, redactar_whatsapp
-  tools/general/  preguntar
-scripts/asistente/registry.test.mjs   (node --test, sin red)
+  tools/general/  preguntar, abrir_herramienta, ver_precios (guía de precios), ver_ficha (el negocio o profesional abierto)
+  flujos/         motor.ts, guiados.ts (conversaciones preparadas que terminan en un resultado), documentos/, cuenta/
+scripts/asistente/*.test.mjs   (node --test, sin red)
+scripts/asistente/charlar.mjs  (conversaciones de charlas/ contra un sitio; rondas y tiempos en rondas.md)
 ```
 
 ### Interfaz de una herramienta (`types.ts`)

@@ -72,6 +72,11 @@ export function buildGuides({ jobs, observations, official = [], today }) {
   return { rejected, data: { updated: valid.map((o) => o.readOn).sort().at(-1) ?? today, guides } };
 }
 
+/** What screens that only link to a guide need: { service: [jobs with a range] }. A job with fewer than 5 sources is not in it. */
+export function lightList({ guides }) {
+  return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
+}
+
 /** The few figures the assistant says (src/lib/price-guides/summary.json): at most three ranges, or one official rate. The sources stay in the guide. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
   const ranges = g.jobs.filter((j) => j.level === 'range').slice(0, 3).map(({ es, en, unit, currency, low, high }) => ({ es, en, unit, currency, low, high }));

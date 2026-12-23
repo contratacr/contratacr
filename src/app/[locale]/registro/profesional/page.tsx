@@ -507,8 +507,17 @@ export default function RegisterProfessionalPage() {
       : authMetadata?.providers?.find((provider) => provider !== "email") ?? null;
   const connectedProviderLabel = connectedProvider ? providerLabel(connectedProvider) : null;
 
+  // Signed out (owner 2026-11-27): the account step is a step of «Crear cuenta»: phones get «← Cuenta profesional»
+  // (back to the account-type choice, through the history or its address) and the code step «← Verificar correo».
+  const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
+  // Came from «Reclamar negocio» (owner test 2026-12-21): signed out, the claim sign-up is the short account form
+  // (/registro/cliente, no personal ID, ends complete and returns to the claim); the business is verified IN the claim.
+  // Signed in with this form half done, its first back arrow returns to that claim instead of the home page.
+  const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
+
   // step: -1=loading, 0=identity/account, 1=service+location, 2=profile+photo
-  const [step, setStep] = useState(-1);
+  // -1 = who is signed in is still being looked up. The server already knows there is nobody: the first step comes in the first HTML.
+  const [step, setStep] = useState(() => (authLoading || currentUser || claimSlug ? -1 : 0));
   const [whatsappValue, setWhatsappValue] = useState("");
   const [aceptaLlamadas, setAceptaLlamadas] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -533,15 +542,8 @@ export default function RegisterProfessionalPage() {
   // A local place with its pin placed but not yet saved with «Guardar lugar».
   const [localDraftPending, setLocalDraftPending] = useState(false);
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
-  // Signed out (owner 2026-11-27): the account step is a step of «Crear cuenta»: phones get «← Cuenta profesional»
-  // (back to the account-type choice, through the history or its address) and the code step «← Verificar correo».
-  const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
   // One registration (owner 2026-12-16): the chooser has no second question any more, so Back goes to /registro itself.
   const choiceHref = `/registro${redirectDelFlujo ? `?redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
-  // Came from «Reclamar negocio» (owner test 2026-12-21): signed out, the claim sign-up is the short account form
-  // (/registro/cliente, no personal ID, ends complete and returns to the claim); the business is verified IN the claim.
-  // Signed in with this form half done, its first back arrow returns to that claim instead of the home page.
-  const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
   const claimHref = claimSlug ? `/negocios/${claimSlug}/reclamar` : null;
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { TypicalPriceNote } from "@/components/price-guides/price-guide-link";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -577,7 +578,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                       <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
                     </p>
                   )}
-                  {destinatarios > 0 && <p className="-mt-1 mb-3 text-[13px] font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
+                  {/* Its line is always there: the count arrives after each choice and pushed the options under the finger. */}
+                  {!(linkedSection && !form.categoryId) && <p data-destinatarios className="-mt-2 mb-2 min-h-5 text-[13px] font-semibold leading-5 text-[#0f7a4a]">{destinatarios > 0 ? t("destinatarios", { n: destinatarios }) : null}</p>}
                   {/* 2026-12-10 (owner): an ordered screen instead of the field that opened a sheet of pills. Same
                       selection and validation: picking still goes through update("categoryId"); «Siguiente» moves on (owner 2026-12-22). */}
                   <ServicioPicker
@@ -603,6 +605,8 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   />
                 </div>
               )}
+
+              {pasoActual === 1 && <TypicalPriceNote service={form.categoryId} locale={locale} />}
 
               {esDonde && (
                 <div>
@@ -709,7 +713,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                     fuente="descripcion"
                     onUsar={(id) => update("categoryId", id)}
                   />
-                  {destinatarios > 0 && <p className="mt-1 text-xs font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
+                  {form.categoryId && <p className="mt-1 min-h-4 text-xs font-semibold text-[#0f7a4a]">{destinatarios > 0 ? t("destinatarios", { n: destinatarios }) : null}</p>}
                 </div>
 
                 <div ref={descriptionFieldRef}>
@@ -789,7 +793,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
           {/* La MISMA franja que el resto del app: la medida vive en
               BARRA_ACCION_BASE, no escrita otra vez aquí. Esta pantalla es la
               referencia, así que si cambia, cambian todas juntas. */}
-          <div className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
+          <div data-publicar-pie className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
             {!published && conPreguntas && (
               pasoActual > 0
                 ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>

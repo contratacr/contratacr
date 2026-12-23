@@ -15,6 +15,14 @@ import { sinTildes } from "@/lib/texto-fuente";
 const PEDIDO = /\b(?:cotizaci[oó]n(?:es)?|cotizar(?:le)?|cotice(?:le)?|presupuesto|proforma|quote|estimate)\b/i;
 const DE_QUIEN = "[Cc]otizaci[oó]n a|[Pp]roforma a|para|pa|for|cliente|client|a nombre de|[Cc]otizar(?:le)?\\s+al?";
 const ORDEN = new RegExp(String.raw`^.*?${PEDIDO.source}\s*(?:de|por|of|que diga|with|con)?\s*[:,.]?\s*`, "i");
+/** «Marta Solano, marta@…», «cotización para Marta Solano», where the work is asked: that is the client, not a line. */
+const NOMBRE_PROPIO = /^\p{Lu}[\p{L}'.-]+(?: (?:(?:de|del|la|los|y|and|&) )*\p{Lu}[\p{L}'.-]+){0,4}$/u;
+function soloCliente(t: string): string {
+  const contacto = correoEn(t) || telefonoEn(t), para = /^\s*(?:(?:una? |a )?(?:cotizaci[oó]n|proforma|quote|estimate)\s+)?(?:es\s+)?(?:para|for|cliente:?|client:?)\s+/i;
+  if ((!contacto && !para.test(t)) || montosDe(soloTrabajo(t)).length) return "";
+  const nombre = una(t.replace(para, "").replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|tel|correo|email|phone)\b\s*:?/gi, " ").replace(/[,;|]+/g, " "), 120);
+  return NOMBRE_PROPIO.test(nombre) ? armarCliente(nombre, telefonoEn(t), correoEn(t)) : "";
+}
 const aFila = (l: LineaC): Fila => ({ descripcion: l.descripcion, cantidad: String(l.cantidad), ...(l.precio === null ? {} : { precio: String(l.precio) }) });
 
 /** Las filas guardadas; una contestada en una sola frase («mano de obra 40 mil») se lee aquí. */
@@ -83,6 +91,7 @@ const lineas: Campo = {
     pregunta: dicho("¿Qué trabajo va a cotizar y cuánto cobra? Puede decirme todo junto, por ejemplo: 3 tomas a 15 mil cada una y mano de obra 40 mil.", "What work are you quoting and how much do you charge? You can tell me everything at once, for example: 3 outlets at 15,000 each and labor 40,000."),
     validar: (v) => (lineasDichas(txt(v)).lineas.some((l) => !/^(Otro trabajo|Trabajo)$/.test(l.descripcion)) ? null : dicho("Dígame también qué trabajo es, por ejemplo: revisar el tablero, 25 mil.", "Tell me what the work is too, for example: check the panel, 25,000.")),
   }],
+  desvio: (t) => { const cliente = soloCliente(t); return cliente ? { datos: { cliente } } : null; },
   leer: async (t, ctx) => { if (/\?\s*$/.test(t)) return null; const l = await leerLineas(t, "", ctx); return l.length ? l.map(aFila) : null; },
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
@@ -170,7 +179,7 @@ export default definirFlujo({
   pantalla: "cotizacion",
   confirmar: dicho("Crear cotización", "Create quote"),
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
-  empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b/,
+  empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto(?! (?:familiar|mensual|personal|semanal|del hogar|de (?:la|mi) casa|de gastos))|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b|^(?:cotizacion|proforma|quote|estimate) .*(?:\d mil|\b\d{4,}|\bcolones|\bcada un[oa]|\beach)\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
   campos: (d) => [campoDocumento, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },

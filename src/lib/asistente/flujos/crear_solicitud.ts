@@ -29,7 +29,9 @@ export function detalleDicho(texto:string):string|null{
  // The date and the place are answers of their own: here they would contradict them once one is changed.
  const sin=[lugar?.canton,lugar?.provincia].filter((x):x is string=>!!x).reduce((t,n)=>t.replace(new RegExp(`,?\\s+(?:en|in|de)\\s+(?:el\\s+|la\\s+)?${[...n].map(c=>({á:'[aá]',é:'[eé]',í:'[ií]',ó:'[oó]',ú:'[uú]',ñ:'[nñ]'} as Record<string,string>)[c.toLowerCase()]??c).join('')}(?![\\p{L}])`,'giu'),''),texto)
   .replace(/,?\s+(?:para |for )?(?:hoy(?: mismo)?|esta semana|lo antes posible|today|this week|as soon as possible)(?![\p{L}])/giu,'');
- const resto=sin.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
+ // The greeting and the order itself are not part of the job.
+ const cuerpo=sin.trim().replace(/^(?:(?:hola|buenas(?: tardes| noches)?|buenos d[ií]as|hello|hi|hey|vea|mire|es que)(?![\p{L}])[,.!\s]*)+/iu,'').replace(/[,.;\s]*(?:y )?(?:quiero|necesito|ocupo|i want to|i need to)\s+(?:publicar|hacer|crear|post|make|create)\s+(?:una|a)\s+(?:solicitud|request)[.!\s]*$/iu,'');
+ const resto=cuerpo.trim().replace(/^.{0,40}?(?:solicitud|request|cotizaci[oó]n|quote)(?![a-z])\s*(?:for me(?![a-z])|para m[ií](?![\p{L}]))?[?!.:,\s]*(?:(?:de|para|a|for|to)(?![a-z])|[:,.])?\s*/iu,'').trim();
  return resto.length>=20&&resto.length<=DETALLE_MAX?resto.charAt(0).toUpperCase()+resto.slice(1):null;
 }
 export const campoDetalle:Campo={

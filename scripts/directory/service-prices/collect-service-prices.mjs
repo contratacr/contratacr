@@ -4,7 +4,7 @@
 //   perfiles→ precios publicados en perfiles de ContrataCR, agregados (kind market, mínimo 5 profesionales)
 // Por defecto es DRY-RUN: no toca la base, escribe un JSON en ~/contratacr-archivo/guias-precios/.
 // Reglas: solo 08:00–17:00 hora de Costa Rica, una petición a la vez, se detiene ante cualquier bloqueo (nunca lo
-// rodea), sin sesión ni cookies, agente propio ContrataCR-precios.
+// rodea), sin sesión ni cookies, nombre de lector genérico.
 // Uso: node scripts/directory/service-prices/collect-service-prices.mjs [--sources mtss,perfiles] [--out <dir>]
 //        [--fixtures]  (sin red: usa scripts/directory/fixtures/service-prices/; sirve fuera de horario y en pruebas)
 //        [--write]     (inserta en public.service_price_observations con SUPABASE_SERVICE_ROLE_KEY; solo test,
