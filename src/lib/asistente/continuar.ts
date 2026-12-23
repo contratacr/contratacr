@@ -148,10 +148,12 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
     // «Closer to Manuel Antonio» with a list of Quepos, its canton: there is nothing closer to search.
     if(accion.lugar&&fold(lugar)===fold(m.input.lugar??'')&&m.items.length)return mismo();
     return fold(lugar)===fold(m.input.lugar??'')?continuar({a:'dato'},m,text,e):[await buscar(m.tool,input)];}
-   const o=objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es'),input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
+   const o=objetivoDe(accion.servicio,ctx.locale)??objetivoDe(accion.servicio,'es')??(certezaDe(text,ctx.locale)?objetivoDe(text,ctx.locale):null),input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
    if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
    const plan=planBusqueda(text,ctx.locale),dos=accion.tambien?objetivoDe(accion.tambien,ctx.locale)??objetivoDe(accion.tambien,'es'):null;
    const r=await buscar('buscar_opciones',{...input,...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
+   // The same people again under another name of the service: nothing new was asked.
+   if(m?.items.length&&r.items?.length&&fold(m.input.lugar??'')===fold(lugar)&&r.items.every(x=>m.vistos.includes(x.href)))return continuar({a:'dato'},m,text,e);
    return [conSegunda(r,dos&&dos.etiqueta.es!==o?.etiqueta.es?{que:dos.etiqueta[ctx.locale],servicio:dos.servicio}:null,lugar,e)];
   }
   case 'dato':{

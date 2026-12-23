@@ -86,6 +86,7 @@ const DICHOS:Record<string,string[]>={
  costura_y_arreglos_de_ropa:['costurera','modista','arreglar ropa','ruedo','hem','hemming','tailor','clothes alterations'],
  vidrieria:['vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
+ decoracion:['decorador','decoradora','decoracion de fiesta','party decorator'],
  dj_sonido:['dj','musica','musica en vivo','musica para fiesta','musico','musicos','live music','discomovil','sonido para fiesta'],
  organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','organizar una fiesta','organizar una boda','wedding planner','event planner'],
  alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','inflable','party rental'],

@@ -122,7 +122,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=9&&!otra&&!orden&&MEJOR.test(t))return {a:'mejor'};
  if(enFicha&&!nombrado||otra||palabras>12)return null;
  // «Anyone who speaks English?»: about all of them, and the list cannot be filtered by that.
- if(palabras<=10&&m.items.length>1&&!nombrado&&/^(?:(?:y|and|hay|is there|tiene|alguna de ellas|do you have) )*(?:any(?:one|body)?|some(?:one|body)|algun[oa]?|alguien)\b(?: \w+){0,2} (?:who|that|with|que|con)\b/.test(t)&&!temaDeFicha(text)&&(/^(?:\w+ ){1,4}(?:who|that|que) /.test(t)||!otraNecesidad(text,m)))return {a:'dato'};
+ if(palabras<=10&&m.items.length>1&&!nombrado&&/^(?:(?:y|and|hay|is there|tiene|alguna de ellas|do you have) )*(?:any(?:one|body)?|some(?:one|body)|algun[oa]?|alguien(?= que (?:hable|sea|tenga|acepte)))\b(?: \w+){0,2} (?:who|that|with|que|con)\b/.test(t)&&!temaDeFicha(text)&&(/^(?:\w+ ){1,4}(?:who|that|que) /.test(t)||!otraNecesidad(text,m)))return {a:'dato'};
  if(palabras<=9&&!enFicha&&NO_CONTESTA.test(t))return {a:'no_contesta'};
  if(palabras<=10&&!nombrado&&!m.foco&&COMO_PIDO.test(t))return {a:'como_pido'};
  if(orden&&!n&&palabras<=7&&(ORDEN.find(([r])=>r.test(t))?.[1]??0)>m.items.length)return {a:'fuera'};
