@@ -1517,7 +1517,7 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 /* El robot suelto y flotando, como antes (dueño 2026-12-22): 96 px en computadora; en el teléfono, 46 px dentro de su disco. */
 @keyframes ccr-robot-flota { 0%, 100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-7px) rotate(-2.5deg); } 70% { transform: translateY(-3px) rotate(2.5deg); } }
 @keyframes ccr-robot-saluda { 0%, 100% { transform: translateY(1px) rotate(0deg); } 30% { transform: translateY(-1px) rotate(-4deg); } 70% { transform: translateY(0) rotate(4deg); } }
-.ccr-robot { animation: ccr-robot-saluda 4.2s ease-in-out infinite; }
+.ccr-robot { filter: drop-shadow(0 6px 8px rgba(22, 37, 67, 0.28)); animation: ccr-robot-saluda 4.2s ease-in-out infinite; }
 @media (min-width: 1024px) { .ccr-robot { filter: drop-shadow(0 10px 12px rgba(22, 37, 67, 0.22)); animation-name: ccr-robot-flota; } }
 @media (prefers-reduced-motion: reduce) { .ccr-robot { animation: none; } }
 /* La ventana del asistente en computadora sale de la esquina del robot. */

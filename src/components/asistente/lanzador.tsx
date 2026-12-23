@@ -108,9 +108,8 @@ function Lanzador() {
           onFocus={() => { setApartado(false); void cargarVentana().catch(() => {}); }}
           onClick={() => window.dispatchEvent(new Event("contratacr:open-ai"))}
           className={cn(
-            "group fixed right-4 z-[35] grid h-[54px] w-[54px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
-            // Teléfono: disco blanco, que contraste sobre fotos y texto. Computadora: el robot suelto.
-            "max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:shadow-[0_6px_20px_-8px_rgba(22,37,67,0.35)]",
+            // El robot va suelto, sin disco ni letrero.
+            "fixed right-4 z-[35] grid h-[60px] w-[60px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] focus-visible:ring-offset-2 lg:right-6 lg:h-24 lg:w-24 print:hidden",
             !vaAqui && "max-lg:hidden",
             abierta && "invisible",
           )}
@@ -118,8 +117,7 @@ function Lanzador() {
           {pedida && !Ventana
             ? <Loader2 aria-hidden className="h-5 w-5 animate-spin text-[#009FD9] lg:h-8 lg:w-8 motion-reduce:animate-none" />
             // eslint-disable-next-line @next/next/no-img-element -- 6 KB; va en el HTML para que no aparezca después
-            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[46px] w-[46px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
-          <span aria-hidden className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-3 py-1.5 text-[13px] font-bold leading-5 text-[#162543] opacity-0 shadow-[0_4px_14px_-8px_rgba(22,37,67,0.35)] transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:block">{t("assistant")}</span>
+            : <img src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="ccr-robot h-[60px] w-[60px] select-none object-contain lg:h-24 lg:w-24" draggable={false} />}
         </button>
       )}
       {Ventana && <Ventana abrirAlMontar={pedida} />}

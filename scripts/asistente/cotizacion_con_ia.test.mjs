@@ -56,3 +56,14 @@ test('teléfono, IVA, validez e inglés',()=>{
  r=validarCotizacion({cliente:'John',lineas:[l('Replace 3 outlets','3','15 thousand')]},'Replace 3 outlets at 15 thousand each for John, plus tax');
  assert.deepEqual(r.rows,[fila('Replace outlets','3','15000')]);assert.equal(r.taxMode,'mas_iva');
 });
+
+test('en inglés, la cantidad en palabras multiplica igual que en cifras',()=>{
+ const m='Quote for John Smith: paint two bedrooms, 60 thousand colones each, and supply the paint.';
+ let r=validarCotizacion({cliente:'John Smith',lineas:[l('Paint two bedrooms','2','60 thousand'),l('Supply the paint')]},m);
+ assert.deepEqual(r.rows,[fila('Paint bedrooms','2','60000'),fila('Supply the paint','1','')]);
+ // Aunque el modelo diga 1, manda lo que dijo la persona.
+ r=validarCotizacion({cliente:'John Smith',lineas:[l('Paint two bedrooms','1','60 thousand')]},m);
+ assert.deepEqual(r.rows,[fila('Paint bedrooms','2','60000')]);
+ assert.equal(validarCotizacion({lineas:[l('Revisar la instalación')]},'Revisar la instalación. Vale 15 días.').validDays,15);
+ assert.equal(validarCotizacion({lineas:[l('Paint a room','1','sixty thousand')]},'Paint a room, sixty thousand colones').rows[0].unit_price,'60000');
+});
