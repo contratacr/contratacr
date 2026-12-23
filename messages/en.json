@@ -3867,6 +3867,11 @@
     "addDocuments": "Attach documents",
     "cancel": "Cancel"
   },
+  "saludoNavideno": {
+    "titulo": "Merry Christmas!",
+    "texto": "Thank you for being part of ContrataCR. We wish you and your loved ones happy holidays.",
+    "cerrar": "Close"
+  },
   "sessionRecovery": {
     "offlineStrip": "No connection. Retrying…",
     "maintenanceTitle": "We are improving ContrataCR",

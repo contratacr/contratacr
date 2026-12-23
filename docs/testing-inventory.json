@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1627,
-    "controls": 7147,
+    "files": 1628,
+    "controls": 7148,
     "pages": 163,
     "handlers": 486,
-    "components": 893,
+    "components": 894,
     "hooks": 36,
-    "specs": 757
+    "specs": 758
   },
   "dashboardTabs": [
     "pro_tools",
@@ -39366,6 +39366,37 @@
       ],
       "methods": [],
       "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/public-smoke.spec.ts",
+        "tests/e2e/navbar-brand-consistency.spec.ts",
+        "tests/e2e/portada-y-menu.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/landing/saludo-navideno.tsx",
+      "kind": "Componente",
+      "group": "Marca, portada y footer",
+      "route": null,
+      "exports": [
+        "SaludoNavideno"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 42,
+          "tag": "button",
+          "label": "{t(\"cerrar\")}",
+          "handler": "{() => setListo(false)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/public-smoke.spec.ts",
@@ -107169,6 +107200,19 @@
         {
           "line": 175,
           "title": "\"only native runtimes can produce first app uses\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/saludo-navideno.spec.ts",
+      "cases": [
+        {
+          "line": 14,
+          "title": "\"sale el 24, se cierra y no vuelve\""
+        },
+        {
+          "line": 26,
+          "title": "`no sale fuera de esos días (${fecha})`"
         }
       ]
     },

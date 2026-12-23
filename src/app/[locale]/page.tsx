@@ -16,6 +16,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
 import "@/components/landing/portada-movimiento.css";
 import { NieveNavidena } from "@/components/landing/nieve-navidena";
+import { SaludoNavideno } from "@/components/landing/saludo-navideno";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
@@ -115,6 +116,7 @@ export default async function HomePage({
     <div className="min-h-screen flex flex-col bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATOS_ESTRUCTURADOS(locale) }} />
       <NieveNavidena />
+      <SaludoNavideno />
       <LandingNavbar />
       {/* Computers: room for the fixed navbar (the groups live in its «Categorías ▾» menu since 2026-12-11). */}
       <div className="hidden h-16 lg:block" aria-hidden />
