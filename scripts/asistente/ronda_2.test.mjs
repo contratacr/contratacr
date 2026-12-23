@@ -41,3 +41,14 @@ test('résumé: "I am a preschool teacher" is the position; a past job is not',a
  assert.equal(s.flujo.estado.datos.puesto,undefined);
 });
 test('the words "my services" are not a gas station',()=>{assert.equal(d('add solar panels to my services',[],'en').flujo,'agregar_servicio');});
+test('areas: "ya no en Atenas, ahora solo en Orotina y San Mateo" leaves only the new ones',async()=>{
+ const f=getFlujo('cambiar_zonas'),campos=typeof f.campos==='function'?await f.campos({},ctx('es')):f.campos,t='ya no trabajo en Atenas, ahora solo en Orotina y San Mateo';
+ const de=k=>campos.find(x=>x.clave===k);
+ assert.equal(await de('modo').extraer(t,ctx('es'),{}),'cambiar');assert.deepEqual(await de('zonas').extraer(t,ctx('es'),{}),['canton:al-oc','canton:al-sm']);
+ assert.equal(await de('modo').extraer('quitar Atenas de mis zonas',ctx('es'),{}),'quitar');
+});
+test("résumé: \"that's all\" is the end of the jobs, not another job",async()=>{
+ const f=getFlujo('hacer_cv');let r=await iniciar(f,'create my resume, I am a preschool teacher',ctx('en'));
+ for(const t of ['I worked at Little Stars School from 2016 to 2021','assistant teacher','planned activities and talked with parents',"that's all"])r=(await turno(f,r.flujo.estado,t,ctx('en'))).result;
+ assert.equal(r.flujo.estado.datos.trabajos.length,1);assert.equal(r.flujo.estado.campo,'estudios');
+});

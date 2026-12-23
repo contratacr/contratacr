@@ -45,7 +45,7 @@ const charlas={
  'c-hours':['p','en',[['my hours are Monday to Friday 8 am to 5 pm, Saturday 8 to noon',/F:cambiar_horario/],['Sunday from 9 to 11 too',/F:cambiar_horario.*7 09:00-11:00/],['cancel',/nothing was saved/i]]],
  'c-price':['p','en',[['change my electrician price to 20,000 per hour',/F:cambiar_precio.*20000/],['@confirmar',/OK:true/]]],
  'c-svc':['p','en',[['add solar panels to my services',/F:agregar_servicio.*solar/i],['skip',/F:agregar_servicio/]]],
- 'c-zona':['p','es',[['ya no trabajo en Atenas, ahora solo en Orotina y San Mateo',/F:cambiar_zonas.*al-or.*al-sm/]]],
+ 'c-zona':['p','es',[['ya no trabajo en Atenas, ahora solo en Orotina y San Mateo',/F:cambiar_zonas.*al-oc.*al-sm/]]],
  'c-nombre':['c','es',[['como cambio mi nombre',/cuenta|datos/i]]],
  'c-delete':['c','es',[['quiero borrar mi cuenta',/elimin/i]]],
  'c-noti':['c','en',[['I am not getting notifications',/notif/i]]],

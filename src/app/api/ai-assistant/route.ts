@@ -136,7 +136,7 @@ const CANONICAL_SKIP = new Set(("gracias buenas buenos mucho muchas necesito qui
   // documented appointment answers stopped matching.
   + "cancela cancelo cancelar cancelada cancelado reprograma reprogramo reprogramar reprogramada cancels cancelled reschedule "
   + "please would could should there where which about professional professionals service services account password request project proposal "
-  + "message messages review reviews schedule install download notification notifications offer offers vacancy someone anyone people").split(" "));
+  + "message messages review reviews schedule install download notification notifications offer offers vacancy someone anyone people change changes changing cuanto cuanta cuantos cuantas verifico verificar verificarme verify verified").split(" "));
 let catalogVocabulary: string[] | null = null;
 function catalogWords() {
   if (!catalogVocabulary) {
@@ -919,7 +919,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     // Preguntar si la verificación GARANTIZA algo no es preguntar cómo
     // verificarse: esa tiene su respuesta propia más abajo.
-    test: (n) => !/garantiz|guarantee/.test(n) && (/(verific|validar|confirmar|verify|validate).{0,25}(cedula|identidad|identity|id\b)/.test(n) || /(cedula|identidad).{0,20}(verific|validar)/.test(n) || /(verificacion|verificado|verificarme|verification|verified)/.test(n)),
+    test: (n) => !/garantiz|guarantee/.test(n) && (/(verific|validar|confirmar|verify|validate).{0,25}(cedula|identidad|identity|id\b)/.test(n) || /(cedula|identidad).{0,20}(verific|validar)/.test(n) || /(verificacion|verificado|verificarme|me verifico|verify my|verification|verified)/.test(n)),
     action: "open_dashboard",
     answer: {
       es: "En su panel, abra Cuenta y seguridad → Datos básicos y escriba su número de cédula: se comprueba contra el padrón y su nombre queda verificado. Los profesionales además pasan por la verificación del equipo, que aparece como \"Verificado\" en el perfil.",
