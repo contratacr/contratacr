@@ -333,6 +333,8 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const otro=objetivoDe(texto,ctx.locale)?.servicio;
   if(otro&&otro!==datos[oficio.clave]&&!await problemaDe(oficio,otro,datos,ctx))return avanzar({datos:{...datos,[oficio.clave]:otro}},await anotado(campos,datos,{...datos,[oficio.clave]:otro},ctx));
  }
+ // «Quite el transporte» while something else is asked.
+ if(f.corregir&&c&&c.tipo!=='grupo'&&/^(?:por favor |please )?(?:quite|quitar|elimine|borre|remove|delete) \S/.test(t)){const nuevos=await f.corregir(texto,datos,ctx);if(nuevos)return avanzar({datos:nuevos});}
  // «No, el precio es 30 mil»: a correction names the answer it changes.
  if(CORRIGE.test(t)&&t.split(' ').length>2){
   const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually|wait|espere|oops)[, ]+)+/i,'');

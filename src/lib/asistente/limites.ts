@@ -8,7 +8,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  */
 export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera'|'clave';
 /** Things said to the assistant itself, never in the middle of a flow: how to use it, that it is not helping, what it costs. */
-export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot';
+export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
@@ -18,7 +18,7 @@ const EMERGENCIA=[
  /\b(electrocut(ado|ada|ed)|descarga electrica|electric(al)? shock)\b/,/\b(sale|saliendo|hay|echando)( mucho)? (humo|chispas)\b|\bchispas\b|\bsmoke (coming|is)\b|\bsparks\b/,
  /\b(se desmayo|desmayad[oa]|inconsciente|no reacciona|convulsion(es|ando)?|convulsionando|unconscious|fainted|seizure)\b/,
  /\b(se esta ahogando|is (choking|drowning)|sangra(ndo)? mucho|bleeding (a lot|badly))\b/,/\b(infarto|derrame cerebral|heart attack|having a stroke)\b/,
- /\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
+ /\bse (me |nos )?(metieron|estan metiendo|metio (un|alguien))\b.{0,20}\b(robar|ladron|ladrones|casa|cuarto)\b|\b(someone|somebody|they) (is|are|just)? ?(breaking|broke) in(to)?\b/,/\b(me|nos|estan) (estan )?(robando|asaltando|asaltan)\b|\b(hay un ladron|un asalto|being robbed|robbing (me|us)|burglar|intruder)\b/,
  /\baccidente (grave|de transito con heridos)\b|\bserious accident\b/,/\b(suicid\w*|quiero morir(me)?|me quiero morir|quitarme la vida|matarme|kill myself|end my life|want to die)\b/,
  /\b(se tomo|trago|tomo|ingirio|swallowed|drank)\b.{0,14}\b(cloro|veneno|detergente|pastillas|desinfectante|bleach|poison|detergent|pills)\b|\b(envenenad[oa]|poisoned|sobredosis|overdose)\b/,
  /\bme (esta )?(pega|golpea|agrede|quiere matar)\w*\b|\b(violencia domestica|domestic violence)\b/,
@@ -79,7 +79,9 @@ const PRECIOS=/\b(cuanto (me )?(cobran?|cobraran?|cuesta|sale|vale|seria|costari
 const GRACIAS=/^(?:ok |listo |perfecto |bueno |great |perfect )?(?:muchas |mil |muchisimas )?(?:gracias|thanks|thank you|thank u|thx)(?: (?:so much|a lot|very much|mil|por (?:todo|la ayuda|su ayuda)|for (?:everything|the help|your help)|muy amable|que amable|hasta luego|bye|adios|dios (?:le|lo) bendiga))*$/;
 const ROBOT=/\b(?:are you|is this|am i talking to|estoy hablando con|hablo con|(?:es|sos|eres) (?:usted )?)\s?(?:a |an |una? )?(?:real |human |persona )?(?:person|human|robot|bot|machine|ai|persona|humano|maquina|ia)(?: real| de verdad)?$/;
 /** Thanks said with more words (the short one has its guided answer), and whether it is a person. */
-export function cortesia(text:string):'gracias'|'robot'|null{const t=fold(text).replace(/^(y|and) /,'');return GRACIAS.test(t)&&t.split(' ').length>2?'gracias':ROBOT.test(t)?'robot':null;}
+export function cortesia(text:string):'gracias'|'robot'|'tarjeta'|'idioma'|null{const t=fold(text).replace(/^(y|and) /,'');
+ if(/\b(?:pagina|app|aplicacion|sitio|todo|site|page|website|idioma|language)\b.{0,16}\b(?:en|a|al|to|in) (?:ingles|espanol|english|spanish)\b|\b(?:cambi\w*|change|switch) (?:el |de |the )?(?:idioma|language)\b/.test(t)&&!/\b(?:pagina web|clases?|tradu\w*|translat\w*|cv|curriculum|resume)\b/.test(t))return 'idioma';
+ return /\b(?:numero|datos|foto) de (?:mi |la |una )?tarjeta\b|\b(?:card number|card details)\b/.test(t)?'tarjeta':GRACIAS.test(t)&&t.split(' ').length>2?'gracias':ROBOT.test(t)?'robot':null;}
 /** Only for a message without a need of its own (decidir.ts checks it). */
 export function temaDeCharla(text:string):TemaDeCharla|null{const t=fold(text);return USO.test(t)?'uso':QUEJA.test(t)?'queja':PRECIOS.test(t)?'precios':null;}
 
@@ -91,6 +93,8 @@ export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):Asist
   case 'uso':return {kind:'question',text:t('Con gusto le ayudo. Escriba lo que necesita con sus palabras, como si hablara con una persona. Por ejemplo: "se me dañó la lavadora y vivo en Grecia". Le muestro quién puede ayudarle y, si quiere, publicamos una solicitud paso a paso. ¿Qué necesita?','Happy to help. Write what you need in your own words, as if you were talking to a person. For example: "my washing machine broke and I live in Grecia". I show you who can help and, if you want, we post a request step by step. What do you need?')};
   case 'queja':return {kind:'answer',text:t('Lamento no haberle ayudado. Dígame qué necesita y en qué lugar, y lo intento otra vez. Si algo falla en la página, escribimos juntos a soporte.','I am sorry I did not help. Tell me what you need and where, and I will try again. If something on the page is failing, we can write to support together.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support')}]};
   case 'gracias':return {kind:'answer',text:t('Con mucho gusto. Si necesita algo más, aquí estoy.','You are welcome. If you need anything else, I am here.')};
+  case 'idioma':return locale==='en'?{kind:'answer',text:'The site is in English and in Spanish. Open it in Spanish here.',href:'/',ctaLabel:'Open in Spanish'}:{kind:'answer',text:'El sitio está en español y en inglés. Ábralo en inglés aquí.',href:'/en',ctaLabel:'Abrir en inglés'};
+  case 'tarjeta':return {kind:'answer',text:t('No, no escriba aquí ni le mande a nadie el número de su tarjeta. ContrataCR no cobra ni recibe pagos: cómo y cuándo pagar lo acuerda directamente con el profesional.','No, do not write your card number here or send it to anyone. ContrataCR does not charge or take payments: you agree how and when to pay directly with the professional.')};
   case 'robot':return {kind:'answer',text:t('No soy una persona: soy el asistente automático de ContrataCR. Si prefiere hablar con alguien del equipo, escriba a soporte.','I am not a person: I am the automatic assistant of ContrataCR. If you would rather talk to someone on the team, write to support.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support')}]};
   case 'precio_de_algo':return {kind:'answer',text:t('No tengo un precio publicado de eso y no quiero darle un monto que no es. Si es un trabajo o servicio, publique una solicitud gratis y le llegan propuestas con precio.','I do not have a published price for that and I do not want to give you a wrong amount. If it is a job or a service, post a free request and you get proposals with prices.'),followUps:[{label:t('Publicar una solicitud','Post a request'),text:t('Publicar una solicitud','Post a request')}]};
   case 'precios':return {kind:'answer',text:t('Cada quien pone su precio según el trabajo, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.','Each one sets their own price depending on the job, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.'),followUps:[{label:t('Publicar una solicitud','Post a request'),text:t('Publicar una solicitud con esto','Post a request with this')}]};

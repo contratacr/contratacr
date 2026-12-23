@@ -161,6 +161,7 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] "Abierto ahora" solo muestra lugares que dicen "Abierto ahora"; si no hay, lo dice y muestra los demás con su estado.
 - [ ] En Tiendas, "Encontrar una tienda" ofrece tiendas; en Tours y otras, "Encontrar un lugar" ofrece lugares. Ninguna ofrece Plomería.
 - [ ] Pedir cotización de "Redes e internet" (asistente y formulario) pregunta por la señal, el WiFi o el cableado, no por qué equipo.
+- [ ] "¿Cómo pongo la página en inglés?" da un botón que abre el sitio en inglés; en inglés, "switch the site to Spanish" lo abre en español.
 - [ ] Un salario en dólares sale en dólares en el resumen y en el empleo publicado.
 - Automático: pro-dir-assistant-flows.spec.ts ("prepared conversations") y scripts/asistente/*.test.mjs. Rondas y tiempos: docs/asistente/rondas.md.
 
