@@ -294,6 +294,11 @@
       "title": "No results found",
       "desc": "There are no results in this area yet. Try another area or post a request.",
       "descSinSolicitud": "There are no results in this area yet. Try another area.",
+      "descFiltros": "There are no results with the filters you chose. Clear them to see more options.",
+      "descTexto": "We found nothing for \"{q}\". Check the spelling, try another word or post a request.",
+      "descTextoSinSolicitud": "We found nothing for \"{q}\". Check the spelling or try another word.",
+      "descPais": "There are no results for this search yet. Try another service or post a request.",
+      "descPaisSinSolicitud": "There are no results for this search yet. Try another word.",
       "publishCta": "Post a request"
     },
     "pagination": {
@@ -338,7 +343,7 @@
       "anyPrice": "Any price",
       "priceUnit": "Billing unit",
       "geoUnsupported": "Your browser doesn't allow location. Use the province or cantón search.",
-      "geoFailed": "We couldn't get your location. You can search by province and cantón."
+      "geoFailed": "We couldn't get your location. Allow location access and try again, or search by province and cantón."
     },
     "sort": {
       "rating": "Best rated",

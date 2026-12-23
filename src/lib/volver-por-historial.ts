@@ -23,7 +23,8 @@ function claveDeRuta(url: string = typeof window === "undefined" ? "" : window.l
   }
 }
 
-type Posicion = { s: string; y: number };
+/** `a`/`d`: the first result card on screen and its distance to the top of the scroller (see tarjetaVisible). */
+type Posicion = { s: string; y: number; a?: string; d?: number };
 
 function leer(): Record<string, Posicion> {
   try { return JSON.parse(sessionStorage.getItem(CLAVE_POSICIONES) || "{}"); } catch { return {}; }
@@ -39,6 +40,36 @@ function elementoDe(s: string): Element | null {
   return document.querySelector(s);
 }
 
+// RESULT LISTS: the height alone is not enough to come back. On computers the cards that have not been drawn yet hold a
+// provisional height (content-visibility, globals.css), so the same height showed cards two or three places further
+// down. The card that was at the top of the screen is noted too, and the list comes back to THAT card.
+const TARJETAS = ".ccr-search-card-slot";
+const claveDeTarjeta = (el: HTMLElement): string => el.id || el.dataset.resultId || el.querySelector("a[href]")?.getAttribute("href") || "";
+const bordeDe = (s: string, el: Element | null): number => (s === "ventana" ? 0 : el?.getBoundingClientRect().top ?? 0);
+
+function tarjetaVisible(s: string, el: Element | null): { a: string; d: number } | null {
+  const borde = bordeDe(s, el);
+  for (const tarjeta of (el ?? document).querySelectorAll<HTMLElement>(TARJETAS)) {
+    const caja = tarjeta.getBoundingClientRect();
+    // 100 px: a card that only shows its last strip (under the site's header on computers) is not the one being read.
+    if (caja.height === 0 || caja.bottom - borde <= 100) continue;
+    const a = claveDeTarjeta(tarjeta);
+    return a ? { a, d: Math.round(caja.top - borde) } : null;
+  }
+  return null;
+}
+
+/** How far the noted card is from where it was; null when it is not in the list (yet). */
+function desvioDeTarjeta(p: Posicion, el: Element | null): number | null {
+  if (!p.a || p.d === undefined) return null;
+  for (const tarjeta of (el ?? document).querySelectorAll<HTMLElement>(TARJETAS)) {
+    if (claveDeTarjeta(tarjeta) !== p.a) continue;
+    const caja = tarjeta.getBoundingClientRect();
+    if (caja.height > 0) return caja.top - bordeDe(p.s, el) - p.d;
+  }
+  return null;
+}
+
 export function anotarPosicion(objetivo: EventTarget | null): void {
   try {
     let s: string | null = null;
@@ -48,7 +79,7 @@ export function anotarPosicion(objetivo: EventTarget | null): void {
     const el = elementoDe(s);
     const y = s === "ventana" ? window.scrollY : (el?.scrollTop ?? 0);
     const todas = leer();
-    todas[claveDeRuta()] = { s, y: Math.round(y) };
+    todas[claveDeRuta()] = { s, y: Math.round(y), ...tarjetaVisible(s, el) };
     sessionStorage.setItem(CLAVE_POSICIONES, JSON.stringify(todas));
   } catch { /* sin almacenamiento: se vuelve arriba, como antes */ }
 }
@@ -60,15 +91,30 @@ export function posicionAnotada(): Posicion | null {
 
 /** Lleva el desplazador anotado a su altura; devuelve si ya llegó. */
 export function reponer(p: Posicion): boolean {
+  const zona = elementoDe(p.s);
+  const desvio = zona && desvioDeTarjeta(p, zona);
+  if (zona && typeof desvio === "number") {
+    if (Math.abs(desvio) > 1) zona.scrollTo({ top: zona.scrollTop + desvio, left: 0, behavior: "instant" as ScrollBehavior });
+    return Math.abs(desvioDeTarjeta(p, zona) ?? 0) <= 2;
+  }
   if (p.s === "ventana") {
     const max = (document.scrollingElement ?? document.documentElement).scrollHeight - window.innerHeight;
     window.scrollTo({ top: Math.min(p.y, max), left: 0, behavior: "instant" as ScrollBehavior });
-    return Math.abs(window.scrollY - p.y) <= 2;
+    return !p.a && Math.abs(window.scrollY - p.y) <= 2;
   }
   const el = elementoDe(p.s) as HTMLElement | null;
   if (!el) return false;
   el.scrollTop = Math.min(p.y, el.scrollHeight - el.clientHeight);
-  return Math.abs(el.scrollTop - p.y) <= 2;
+  return !p.a && Math.abs(el.scrollTop - p.y) <= 2;
+}
+
+// The last step through the history inside this document: the address it led to and when.
+let ultimoRegreso = { ruta: "", en: -Infinity };
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { ultimoRegreso = { ruta: claveDeRuta(), en: performance.now() }; });
+
+/** Whether the screen being drawn is a return through the history (back or forward), not a new visit. */
+export function regresoPorHistorial(): boolean {
+  return typeof window !== "undefined" && ultimoRegreso.ruta === claveDeRuta() && performance.now() - ultimoRegreso.en < 4000;
 }
 
 /** La pantalla de la que se vino (dentro de la app), o null. */

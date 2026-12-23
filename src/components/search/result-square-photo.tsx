@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
+import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
 
 /** The media slot of a computer result card: the same place and size on EVERY card, with a photo, a logo or initials (owner 2026-12-22). */
 export const RESULT_MEDIA_SLOT = "lg:h-[168px] lg:w-[168px] xl:h-[208px] xl:w-[208px]";
@@ -41,10 +43,11 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   const arrow = "ccr-boton-tactil absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
   return (
     <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
-      <a ref={box} href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+      {/* An in-app navigation, like the name: a full page load forgot the place in the list on the way back. */}
+      <Link ref={box} href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
         {/* The first photo paints with the page; the next ones (arrows) fade in over the tinted box. */}
         <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />
-      </a>
+      </Link>
       {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
       {n > 1 && (
         <>
@@ -75,12 +78,12 @@ export function ResultThumbRow({ photos, total, href, moreLabel, className = "" 
   return (
     <div data-result-thumb-row={list.length} className={`relative z-10 flex gap-1.5 ${className}`}>
       {list.map((src, k) => (
-        <a key={`${k}-${src}`} href={href} tabIndex={-1} aria-hidden="true" className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#EBF5FB]">
+        <Link key={`${k}-${src}`} href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#EBF5FB]">
           <SafeImg src={src} alt="" width={64} height={64} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           {more && k === list.length - 1 && (
             <span data-result-thumb-row-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/65 px-1 text-center text-[11px] font-bold leading-tight text-white">{moreLabel}</span>
           )}
-        </a>
+        </Link>
       ))}
     </div>
   );

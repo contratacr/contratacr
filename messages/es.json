@@ -294,6 +294,11 @@
       "title": "No encontramos resultados",
       "desc": "Aún no hay resultados en esta zona. Pruebe otra zona o publique una solicitud.",
       "descSinSolicitud": "Aún no hay resultados en esta zona. Pruebe otra zona.",
+      "descFiltros": "No hay resultados con los filtros elegidos. Quítelos para ver más opciones.",
+      "descTexto": "No encontramos \"{q}\". Revise cómo está escrito, pruebe con otra palabra o publique una solicitud.",
+      "descTextoSinSolicitud": "No encontramos \"{q}\". Revise cómo está escrito o pruebe con otra palabra.",
+      "descPais": "Aún no hay resultados para esta búsqueda. Pruebe con otro servicio o publique una solicitud.",
+      "descPaisSinSolicitud": "Aún no hay resultados para esta búsqueda. Pruebe con otra palabra.",
       "publishCta": "Publicar solicitud"
     },
     "pagination": {
@@ -338,7 +343,7 @@
       "anyPrice": "Cualquier precio",
       "priceUnit": "Unidad de cobro",
       "geoUnsupported": "Su navegador no permite ubicación. Use la búsqueda por provincia o cantón.",
-      "geoFailed": "No pudimos obtener su ubicación. Puede buscar por provincia y cantón."
+      "geoFailed": "No pudimos obtener su ubicación. Permita el acceso a la ubicación e intente de nuevo, o busque por provincia y cantón."
     },
     "sort": {
       "rating": "Mejor calificados",

@@ -1011,6 +1011,23 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     }
   }
 
+  // «Más cercanos» needs the location: it is marked once there is one (requestMyLocation), never while asking or denied.
+  function chooseSort(value: string) {
+    if (value === "cercania" && !geoActive) { requestMyLocation(); return; }
+    setGeoError(null);
+    setSortBy(value);
+    applyFilters({ sortBy: value });
+  }
+
+  // The panel's own «Limpiar filtros»: what was searched (text, service, place) stays, like the page's clear link.
+  function clearPanel() {
+    const next = new URLSearchParams(params.toString());
+    for (const key of ["sortBy", "modalidad", "aseguradora", "idioma", "atiende", "n", "s", "e", "w", "page"]) next.delete(key);
+    setGeoError(null);
+    setSortBy("rating"); setModalities([]); setInsurers([]); setLanguages([]);
+    router.replace(withPendingResults(rutaDeBusqueda(next)));
+  }
+
   function clearAll() {
     setQuery(""); setCategory(""); setProvince(""); setCanton(""); setLocationQuery(""); setSortBy("rating"); setModalities([]); setInsurers([]); setLanguages([]);
     setAddressSuggestions([]);
@@ -1037,7 +1054,10 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     (showVideoFilter && modalities.length ? 1 : 0) +
     (showInsurerFilter && insurers.length ? 1 : 0) +
     (languages.length > 0 ? 1 : 0) +
-    (workNow && params.get("atiende") ? 1 : 0);
+    ((workNow || (sidebar && panelExtras)) && params.get("atiende") ? 1 : 0) +
+    (sidebar && areaActive ? 1 : 0);
+  // The order is not a filter (it is not counted), but it can be put back too.
+  const sortChanged = sortBy !== "rating" && sortBy !== "cercania";
 
   // -- MOBILE chips variant --------------------------------------------------
   // A single horizontally-scrollable row of pill controls (NO vertical sidebar, NO
@@ -1113,9 +1133,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           options={sortOptions}
           onClose={() => setOpenChip(null)}
           onSelect={(value) => {
-            setSortBy(value);
-            if (value === "cercania" && !geoActive) requestMyLocation();
-            else applyFilters({ sortBy: value });
+            chooseSort(value);
             setOpenChip(null);
           }}
         />
@@ -1142,11 +1160,6 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // dropdowns and the service/place fields stay only in the non-panel sidebar (the search bar above already has both).
   const fieldLabel = cn("mb-1.5 block text-[12px] font-bold text-[#52627a]", closable && "max-lg:mb-3 max-lg:text-[22px] max-lg:font-extrabold max-lg:leading-tight max-lg:text-[#162543]");
   const desktopOnly = closable ? "hidden" : "";
-  function chooseSort(value: string) {
-    setSortBy(value);
-    if (value === "cercania" && !geoActive) requestMyLocation();
-    else applyFilters({ sortBy: value });
-  }
   function chooseModality(value: string) {
     const next = isSearchModality(value) ? [value] : [];
     setModalities(next);
@@ -1219,6 +1232,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           which read as a different size next to the px-4 dropdowns). */}
       <div className={cn("flex flex-col gap-3", closable && (sidebar ? "gap-0" : "gap-0 px-5 pb-4"))}>
         {closable && phoneRows("sort", t("filters.sortBy"), [sortBy], selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) })), chooseSort)}
+        {closable && geoError && <p role="alert" data-sort-location-error className="-mt-2 pb-3 text-[13px] font-semibold leading-snug text-[#b45309]">{geoError}</p>}
         {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "block")}>{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
             Mezclado entre Precio e Idioma parecía uno más —y el contador de
@@ -1480,7 +1494,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     return (
       <FiltersSidebar
         title={t("filters.title")}
-        clear={activeCount > 0 ? <button type="button" onClick={clearAll} data-filters-clear className="text-[13px] font-bold text-[#007fae] hover:underline">{t("filters.clearAll")} ({activeCount})</button> : undefined}
+        clear={panelCount > 0 || sortChanged ? <button type="button" onClick={clearPanel} data-filters-clear className="text-[13px] font-bold text-[#007fae] hover:underline">{t("filters.clearAll")}{panelCount > 0 ? ` (${panelCount})` : ""}</button> : undefined}
       >
         {panelBody}
       </FiltersSidebar>
