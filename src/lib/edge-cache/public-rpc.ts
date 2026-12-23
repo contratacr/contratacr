@@ -5,7 +5,7 @@ import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {despuesDeResponder} from '@/lib/after-response';
 import {readCopy} from '@/lib/directory/read-directory';
 import {cacheArgs,readWithShared} from '@/lib/directory/shared-kinds';
-import {peekThroughCache,readThroughCache,type CachedRpc,type LastGoodStore,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
+import {peekThroughCache,readChangedOnly,readThroughCache,type CachedRpc,type LastGoodStore,type PublicRpcOptions,type RpcError,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
 
 // Supabase IO budget (2026-11-29, docs/infra/supabase-io-budget.md): the public directory readers (dir_search,
 // dir_facets, dir_section_filter_stats) are identical for every viewer and expensive (a section search reads every
@@ -39,9 +39,22 @@ async function lastGood():Promise<LastGoodStore|null>{
 }
 
 const SECTION_READERS=new Set(['dir_search','dir_facets','dir_section_filter_stats']);
+// The brand with all its branches (~220 bytes each) is asked for on every visit of its page: the database sends it whole only when
+// it changed (migration 796). While that function is not in the database, the whole brand as before.
+let brandWholeUntil=0;
+async function readBrand(args:Record<string,unknown>):Promise<{data:unknown;error:RpcError}>{
+ const ask=async(name:string,a:Record<string,unknown>)=>{const r=await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,a);return {data:(r.data??null) as unknown,error:(r.error??null) as RpcError};};
+ if(Date.now()>=brandWholeUntil){
+  const r=await readChangedOnly(known=>ask('dir_brand_public_if_changed',{...args,p_known:known}),'dir_brand_public',args,'brand');
+  if(r.error?.code!=='PGRST202')return r;
+  brandWholeUntil=Date.now()+300_000;
+ }
+ return ask('dir_brand_public',args);
+}
 const source:RpcSource={
  lastGood,
  async call(name,args){
+  if(name==='dir_brand_public')return readBrand(args);
   // The copy in Cloudflare D1 first (docs/infra/directorio-d1.md; off by default): null = not there, ask the database.
   const copy=await readCopy(name,args);if(copy)return copy;
   return readWithShared(async(n,a)=>{
