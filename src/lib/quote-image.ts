@@ -207,7 +207,8 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
     ctx.textAlign = "left"; ctx.fillText(etq, M, yy);
     ctx.textAlign = "right"; ctx.fillText(val, W - M, yy); ctx.textAlign = "left";
   };
-  fila(textos.subtotal, formatColones(montos.base), y + 48);
+  // Sin IVA el subtotal es el mismo total, y las dos filas quedaban una encima de la otra.
+  if (conIva) fila(textos.subtotal, formatColones(montos.base), y + 48);
   if (conIva) fila(textos.iva, formatColones(montos.iva), y + 88);
   fila(textos.total, formatColones(montos.total), y + altoCuadro - 24 - altoNotaTotal, true);
   if (textos.totalNota) {
