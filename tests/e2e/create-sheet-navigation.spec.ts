@@ -29,6 +29,12 @@ async function enableNative(page: Page, context: BrowserContext) {
   });
 }
 
+/** The create sheet opens from the start of the assistant, the robot in the middle of the bar. */
+async function openCreate(page: Page) {
+  await page.locator("[data-barra-asistente]").click();
+  await page.locator("[data-asistente-crear]").click();
+}
+
 for (const target of ["/promociones/publicar", "/empleos/publicar", "/dashboard/profesional?tab=photos&nuevo=1"]) {
   test(`Create keeps the current screen covered until ${target} arrives`, async ({ page, context }) => {
     test.skip(!canRunSeededRegression(), "Requires isolated regression accounts.");
@@ -39,7 +45,7 @@ for (const target of ["/promociones/publicar", "/empleos/publicar", "/dashboard/
     await page.route("**/api/contact/follow-up", (route) => route.fulfill({ json: { followUp: null, pendingCount: 0 } }));
     await gotoOK(page, target.startsWith("/dashboard") ? "/dashboard/profesional?tab=cuenta" : "/profesionales");
     await waitForInteractivePage(page);
-    await page.locator("nav.ccr-native-bottom-nav").getByRole("button", { name: "Crear", exact: true }).click();
+    await openCreate(page);
     const sheet = page.getByTestId("native-create-sheet");
     const link = sheet.locator(`a[href="${target}"]`);
     await expect(link).toBeVisible();
@@ -66,7 +72,7 @@ for (const target of ["/promociones/publicar", "/empleos/publicar", "/dashboard/
       await expect(page).toHaveURL(/tab=photos/);
       await page.getByRole("dialog").getByRole("button", { name: "Cancelar", exact: true }).first().click();
       // The persistent navigation must reopen a fresh sheet after a query-only navigation.
-      await page.locator("nav.ccr-native-bottom-nav").getByRole("button", { name: "Crear", exact: true }).click();
+      await openCreate(page);
       await expect(page.getByTestId("native-create-sheet")).toBeVisible();
       await page.getByTestId("native-create-sheet").locator(`a[href="${target}"]`).click();
       await expect(page.getByTestId("native-create-sheet")).toHaveCount(0);
@@ -82,7 +88,7 @@ test("Project opens its own form and Back returns to the original section", asyn
   await page.route("**/api/contact/follow-up", (route) => route.fulfill({ json: { followUp: null, pendingCount: 0 } }));
   await gotoOK(page, "/dashboard/profesional?tab=cuenta");
   await waitForInteractivePage(page);
-  await page.locator("nav.ccr-native-bottom-nav").getByRole("button", { name: "Crear", exact: true }).click();
+  await openCreate(page);
   await page.getByTestId("native-create-sheet").locator('a[href^="/publicar-solicitud"]').click();
   await expect(page).toHaveURL(/\/publicar-solicitud\?returnTo=/);
   const form = page.getByRole("dialog");

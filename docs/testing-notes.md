@@ -3727,3 +3727,4 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
 - /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
 - /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.
+- Asistente en el teléfono: en la app, el robot va al centro de la barra de abajo (sobresale) y su inicio trae «Publicar o crear» con lo que abría el «+»; en la web, el robot va en la cabecera junto al menú y también en el menú. Ya no flota sobre las tarjetas. En computadora sigue suelto en la esquina.

@@ -1,4 +1,5 @@
 "use client";
+import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { ProjectQuoteAction } from "./project-quote-action";
@@ -727,6 +728,7 @@ export function ProjectsBoard({
           </div>
         ) : (
         <div className={CABECERA_FILA}>
+          <BotonDelAsistente className="order-last" />
           <button data-ccr-menu-burger=""
             type="button"
             onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
