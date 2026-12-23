@@ -31,8 +31,8 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       eq() { return builder; },
       async maybeSingle() {
         if (columns.startsWith('is_banned,')) return { data: { ...metadata, is_banned: banned } };
-        if (columns === 'contact_email') {
-          assert.ok(signedIn, 'Anonymous readers must never query protected email');
+        if (columns === 'contact_email, whatsapp, call_phone') {
+          assert.ok(signedIn, 'Anonymous readers must never query protected contact data');
           return { data: { contact_email: 'contact@example.com' } };
         }
         if (columns.includes('profiles(full_name')) return { data: row };
@@ -56,6 +56,9 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
     require(name) {
       if (name === '@/lib/cache/professional-revision') return { professionalRevision: async () => revision };
       if (name === 'react') return { cache: fn => fn };
+      // The copy in Cloudflare is off here: these budgets are the ones of the database path.
+      if (name === '@/lib/work-hours') return { parseWorkHours: () => null };
+      if (name === '@/lib/professionals/d1') return { profileCopy: async () => null, searchCopy: async () => null };
       if (name === 'next/cache') return { unstable_cache: memo };
       // cleanCache (edge-cache/clean-cache.ts) is unstable_cache that refuses values computed during a Supabase failure of
       // the request; outside a request there is no store, so it is exactly the memo.
@@ -111,7 +114,7 @@ test('a warm anonymous profile needs only the live reads (suspension, CV file, c
 test('signed-in viewers retain contact email outside the public cache', async () => {
   const s = setup({ signedIn: true }); const result = await s.api.getProfessionalBySlug('example');
   assert.equal(result.contactEmail, 'contact@example.com');
-  assert.equal(s.queries.filter(q => q.columns === 'contact_email').length, 1);
+  assert.equal(s.queries.filter(q => /contact_email/.test(q.columns)).length, 1);
 });
 test('a suspended profile stays hidden even when the public profile is cached', async () => {
   const s = setup({ banned: true }); assert.equal(await s.api.getProfessionalBySlug('example'), null);
