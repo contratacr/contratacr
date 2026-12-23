@@ -421,12 +421,14 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   /** A question about the zone also offers the phone's position (not right after it could not be read). */
   const conUbicacion = (chips: (string | Chip)[], ofrecer: boolean) => ofrecer && preguntaPorZona(chips) ? [copy.usarUbicacion, ...chips] : chips;
   /** `fotos`: photos already uploaded for a flow. `retomar`: back from signing in, the flow goes on from where it was. */
-  async function ask(prefilled: string, extra: { fotos?: { campo: string; valor: string[] }; retomar?: ChatMessage[] } = {}) {
+  async function ask(prefilled: string, extra: { fotos?: { campo: string; valor: string[] }; retomar?: ChatMessage[]; nueva?: boolean } = {}) {
     let text = prefilled.trim();
     // `loading` arrives with the next render; two taps in the same instant do not send twice.
     if ((!text && !extra.retomar) || loading || enviando.current) return;
     enviando.current = true;
-    const previous = extra.retomar ?? messages;
+    // `nueva`: starts apart from what was being talked about (a tool opened the assistant to make a document).
+    if (extra.nueva) resetConversation();
+    const previous = extra.retomar ?? (extra.nueva ? [] : messages);
     const abierto = flujoAbierto(previous);
     const usaUbicacion = text === copy.usarUbicacion;
     const mostrar = () => setMessages([...previous, { role: "user", body: text, createdAt: now(), ...(abierto && !abierto.hecho ? { deFlujo: true } : {}) }]);

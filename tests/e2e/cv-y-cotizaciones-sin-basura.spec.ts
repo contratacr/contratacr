@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "playwright/test";
 import { apiJson, gotoOK, loginAs } from "./helpers";
 import { canRunSeededRegression, E2E_USERS, regressionAdminClient } from "./seed";
+import { llenarPorMiCuenta } from "./cv-por-mi-cuenta";
 
 /**
  * (1-dic-2026) Lo que se arregló tras revisar Currículum, Carta y Cotizaciones:
@@ -15,7 +16,7 @@ import { canRunSeededRegression, E2E_USERS, regressionAdminClient } from "./seed
  */
 
 const PRO = E2E_USERS.professional;
-const CV_DOCS = /\/rest\/v1\/cv_documents/;
+const CV_DOCS = /\/rest\/v1\/cv_documents|\/api\/cv\/documento/;
 
 /** Sin documentos en este dispositivo, borrados en el documento nuevo antes de que corra la app. */
 async function sinDocumentosLocales(page: Page) {
@@ -50,10 +51,10 @@ test.describe("@seeded currículum sin documentos basura", () => {
     await sinDocumentosLocales(page);
     await gotoOK(page, "/dashboard/profesional?tab=cv");
     await expect(page.getByTestId("cv-builder").or(page.getByTestId("cv-documentos")).or(page.getByTestId("cv-empezar"))).toBeVisible({ timeout: 20_000 });
-    // Empezar desde el perfil y no tocar nada tampoco guarda.
+    // Abrir las preguntas y no contestar tampoco guarda.
     if (await page.getByTestId("cv-empezar").isVisible()) {
-      await page.getByTestId("cv-empezar-perfil").click();
-      await expect(page.getByTestId("cv-builder")).toBeVisible();
+      await page.getByTestId("cv-empezar-preguntas").click();
+      await expect(page.getByTestId("cv-asistente")).toBeVisible();
     }
     // La subida va 1,2 s después del último cambio: se espera de sobra.
     await page.waitForTimeout(4_000);
@@ -78,9 +79,8 @@ test.describe("@seeded currículum sin documentos basura", () => {
     if (await editor.isVisible()) { await volver.click(); await expect(lista.or(empezar)).toBeVisible(); }
     // «Nuevo» lleva a «¿Cómo quiere empezar?» (14-dic-2026); sin documentos ya está ahí.
     if (await lista.isVisible()) await page.getByTestId("cv-nuevo").click();
-    await page.getByTestId("cv-empezar-perfil").click();
-    await expect(editor).toBeVisible();
-    await volver.click();
+    await page.getByTestId("cv-empezar-preguntas").click();
+    await page.getByTestId("cv-asistente").getByRole("button", { name: "Atrás", exact: true }).click();
     await expect(lista.or(empezar)).toBeVisible();
     await page.waitForTimeout(4_000);
     expect(subidas, "abrir y cerrar sin escribir no sube documentos").toEqual([]);
@@ -92,8 +92,7 @@ test.describe("@seeded currículum sin documentos basura", () => {
     await gotoOK(page, "/dashboard/profesional?tab=cv");
     await expect(page.getByTestId("cv-empezar").or(page.getByTestId("cv-documentos"))).toBeVisible({ timeout: 20_000 });
     if (await page.getByTestId("cv-documentos").isVisible()) await page.getByTestId("cv-nuevo").click();
-    await page.getByTestId("cv-empezar-perfil").click();
-    await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
+    await llenarPorMiCuenta(page);
     // Tocarlo sí lo guarda en la cuenta.
     const subida = page.waitForResponse((r) => CV_DOCS.test(r.url()) && r.request().method() === "POST", { timeout: 15_000 });
     await page.getByLabel("Título profesional").fill("Prueba de la lista");

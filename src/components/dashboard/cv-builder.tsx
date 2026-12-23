@@ -8,6 +8,7 @@ import { AlertCircle, ArrowDown, ArrowUp, Bold, Check, CheckCircle2, ChevronLeft
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
+import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { PanelListSkeleton, Skeleton } from "@/components/ui/content-loading";
@@ -560,6 +561,7 @@ type Auto = Record<string, string> | undefined;
 // deshaga lo escrito.
 const esIntacto = (d: Documento, auto: Auto) => !d.nube && auto?.[d.id] === JSON.stringify(d.borrador);
 /** Volver a la lista: lo que se abrió y no se tocó no queda como documento. */
+const accionDePerfil = "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb] disabled:opacity-60";
 const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto; empezando?: boolean }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined, empezando: false });
 function pedidoDeAbrir(): string | null {
   try { const id = window.sessionStorage.getItem(CV_ABRIR); if (id) window.sessionStorage.removeItem(CV_ABRIR); return id; } catch { return null; }
@@ -610,8 +612,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   const [renombrar, setRenombrar] = useState<{ id: string; nombre: string } | null>(null);
-  // `&ia=1` (el asistente flotante): directo a "Hacerlo con IA".
-  const [conIa, setConIa] = useState(pidioIa);
+  const [enPreguntas, setEnPreguntas] = useState(false);
+  const atrasEnPreguntas = useRef<(() => void) | null>(null);
   useEffect(() => { try { window.sessionStorage.removeItem(VACANTE); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => {
     const t = window.setTimeout(() => guardarDocumentos(uid, estado.docs.filter((d) => !esIntacto(d, estado.auto))), 400);
@@ -758,13 +760,18 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   }, []);
   const esperandoNube = !!abierto && esIntacto(abierto, estado.auto) && estado.oferta?.id !== abierto.id && nube === "cargando" && !sinEspera;
   // «¿Cómo quiere empezar?» con documentos ya hechos cuenta como abierto: el «←» del teléfono vuelve a la lista.
-  const hayAbierto = (!!abierto && !esperandoNube) || (!!estado.empezando && propios.length > 0);
+  // Las preguntas también, aunque no haya documentos: el «←» retrocede una pregunta.
+  const hayAbierto = (!!abierto && !esperandoNube) || (!!estado.empezando && propios.length > 0) || enPreguntas;
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
     avisarEditor.current?.(hayAbierto);
     if (!hayAbierto) return;
-    const cerrar = () => setEstado(aLaLista);
+    // preventDefault: se retrocedió una pregunta y la sección sigue abierta (el panel deja lista la próxima vuelta).
+    const cerrar = (e: Event) => {
+      if (atrasEnPreguntas.current) { e.preventDefault(); atrasEnPreguntas.current(); return; }
+      setEstado(aLaLista);
+    };
     window.addEventListener(CERRAR_EDITOR_CV, cerrar);
     return () => window.removeEventListener(CERRAR_EDITOR_CV, cerrar);
   }, [hayAbierto]);
@@ -776,7 +783,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     try { await bajarPdf(d.borrador, d.tipo); } catch (error) { if (!esCancelacion(error)) setErrorPdf(true); } finally { setBajando(null); }
   };
   const lleno = propios.length >= MAX_DOCUMENTOS;
-  const crear = () => { setConIa(false); setEstado((s) => ({ ...aLaLista(s), empezando: true })); };
+  const crear = () => { setEstado((s) => ({ ...aLaLista(s), empezando: true })); };
   // Lo elegido en «¿Cómo quiere empezar?» se vuelve documento recién ahora, ya con contenido.
   const alCrear = (inicio: Inicio, como: ComoAbrir) => setEstado((s) => {
     const doc: Documento = { id: nuevoId(), tipo, actualizado: Date.now(), borrador: { cv: inicio.cv, carta: inicio.carta } };
@@ -861,8 +868,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
 
   if (estado.empezando || (propios.length === 0 && (nube !== "cargando" || sinEspera))) {
     const cvReciente = estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
-    return <>{avisoPostulacion}<EmpezarDocumento tipo={tipo} conIa={conIa} base={desdeElPerfil(idiomaApp)} cvReciente={cvReciente} en={en} alCrear={alCrear}
-      alCancelar={propios.length > 0 ? () => setEstado((s) => ({ ...s, empezando: false })) : undefined} /></>;
+    return <>{avisoPostulacion}<EmpezarDocumento tipo={tipo} base={desdeElPerfil(idiomaApp)} cvReciente={cvReciente} en={en} alCrear={alCrear} atrasRef={atrasEnPreguntas} alCambiarPaso={setEnPreguntas} /></>;
   }
 
   // Not known yet whether the account has documents: only the section's skeleton. The title «Mis currículums» was drawn first
@@ -873,42 +879,18 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" data-testid="cv-documentos">
       {avisoPostulacion}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}</h2>
-          <p className="text-[13px] leading-5 text-[#667085]">{en ? "One per job type, if you like." : "Puede tener uno para cada tipo de puesto."}</p>
-          <EstadoGuardado estado={nube} en={en} enLista className="mt-1" />
-        </div>
-        <button type="button" disabled={lleno} onClick={crear} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-nuevo">
-          <Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo currículum") : (en ? "New letter" : "Nueva carta")}
-        </button>
-      </div>
+      {/* La misma fila de acciones que Solicitudes, Empleos, Promociones y Cotizaciones: a todo el ancho en el teléfono,
+          a la derecha en computadora (2026-12-23). El título ya lo dice la cabecera. */}
+      <SectionHeadline subtitulo={tipo === "cv" ? (en ? "One per job type, if you like." : "Puede tener uno para cada tipo de puesto.") : (en ? "One for each job you apply to." : "Una para cada puesto al que se postula.")}>
+        <Button type="button" disabled={lleno} onClick={crear} className="min-h-11 w-full sm:w-auto max-sm:[&>svg]:hidden" data-testid="cv-nuevo"><Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo currículum") : (en ? "New letter" : "Nueva carta")}</Button>
+      </SectionHeadline>
+      <EstadoGuardado estado={nube} en={en} enLista />
       {errorPdf && <p role="alert" className="rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] text-[#912018]">{en ? "The PDF couldn't be created. Try again." : "No se pudo crear el PDF. Pruebe de nuevo."}</p>}
       {lleno && <p className="text-[13px] text-[#667085]">{en ? `You can keep up to ${MAX_DOCUMENTOS}. Delete one to create another.` : `Puede guardar hasta ${MAX_DOCUMENTOS}. Elimine uno para crear otro.`}</p>}
-      {tipo === "cv" && publico !== undefined && enlaceCvPublico && conectada && (
-        <div className="grid gap-2 rounded-2xl border border-[#d7e1ea] bg-[#f7fafc] p-3 sm:p-4" data-testid="cv-publico">
-          <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[#007fae]"><Globe className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[14px] font-black text-[#162543]">{en ? "Resume on your profile" : "Currículum de su perfil"}</p>
-              <p className="text-[13px] leading-5 text-[#667085]">
-                {publico
-                  ? (en ? `"${tituloDe(estado.docs.find((d) => d.id === publico) ?? propios[0], en)}" opens at your link, without your email, phone or signature.` : `"${tituloDe(estado.docs.find((d) => d.id === publico) ?? propios[0], en)}" se abre en su enlace, sin su correo, teléfono ni firma.`)
-                  : (en ? 'Pick one with "···" > "Show on my profile". Until then, your link shows the resume built from your profile.' : 'Elija uno en "···" > "Mostrar en mi perfil". Mientras tanto, su enlace muestra el que se arma con su perfil.')}
-              </p>
-              <p className="mt-1 break-all text-[13px] font-semibold text-[#007fae]">{enlaceCvPublico.replace(/^https?:\/\//, "")}</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 pl-[52px]">
-            <button type="button" onClick={() => void copiarEnlace()} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb]"><Copy className="h-4 w-4" />{en ? "Copy link" : "Copiar enlace"}</button>
-            {publico && <button type="button" disabled={cambiandoPublico} onClick={() => void hacerPublico(null)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-[#475467] hover:bg-white disabled:opacity-60"><EyeOff className="h-4 w-4" />{en ? "Stop showing" : "Dejar de mostrar"}</button>}
-          </div>
-          {avisoPublico && <p role="status" className="pl-[52px] text-[13px] font-semibold text-[#344054]">{avisoPublico}</p>}
-        </div>
-      )}
+      {avisoPublico && <p role="status" className="break-words text-[13px] font-semibold text-[#344054]">{avisoPublico}</p>}
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {propios.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white p-3 sm:p-4" data-testid="cv-documento">
+            <li key={d.id} className={cn("flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-3 sm:p-4", publico === d.id ? "border-[#009FD9]" : "border-[#e5e7eb]")} data-testid="cv-documento" data-en-perfil={publico === d.id || undefined}>
               <span className={ROW_ICON}>{tipo === "cv" ? <FileText className="h-5 w-5" /> : <Mail className="h-5 w-5" />}</span>
               <button type="button" onClick={() => setEstado((s) => ({ ...s, abierto: d.id, oferta: undefined }))} className="min-h-11 min-w-0 flex-1 text-left">
                 <span className={"block break-words text-[15px] font-black text-[#162543]"}>{tituloDe(d, en)}</span>
@@ -929,6 +911,19 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                   ...(tipo === "cv" ? [{ id: "nombre", icono: <Pencil className="h-[18px] w-[18px]" />, texto: en ? "Rename" : "Cambiar nombre", onSelect: () => { setBorrar(null); setRenombrar({ id: d.id, nombre: tituloDe(d, en) }); } }] : []),
                   { id: "eliminar", icono: <Trash2 className="h-[18px] w-[18px]" />, texto: en ? "Delete" : "Eliminar", onSelect: () => { setRenombrar(null); setBorrar(d.id); }, peligro: true },
                 ]} />}
+              {/* Cuál sale en el perfil se ve en el propio currículum (2026-12-23): insignia y enlace en el elegido,
+                  un botón en cada uno mientras no haya elegido. Antes era una tarjeta aparte que mandaba al «···». */}
+              {tipo === "cv" && publico !== undefined && enlaceCvPublico && conectada && d.nube && renombrar?.id !== d.id && borrar !== d.id && (publico === d.id ? (
+                <div className="flex basis-full flex-wrap items-center gap-2 border-t border-[#eef2f6] pt-3" data-testid="cv-publico">
+                  <p className="basis-full text-[13px] leading-5 text-[#667085]">{en ? "People see it without your email, phone or signature." : "Se ve sin su correo, teléfono ni firma."}</p>
+                  <a href={enlaceCvPublico} target="_blank" rel="noopener noreferrer" className={accionDePerfil}><Eye className="h-4 w-4" aria-hidden />{en ? "View" : "Ver"}</a>
+                  <button type="button" onClick={() => void copiarEnlace()} className={accionDePerfil}><Copy className="h-4 w-4" aria-hidden />{en ? "Copy link" : "Copiar enlace"}</button>
+                </div>
+              ) : !publico && (
+                <div className="flex basis-full border-t border-[#eef2f6] pt-3">
+                  <button type="button" disabled={cambiandoPublico} onClick={() => void hacerPublico(d.id)} className={accionDePerfil} data-testid="cv-mostrar-en-perfil"><Globe className="h-4 w-4" aria-hidden />{en ? "Show on my profile" : "Mostrar en mi perfil"}</button>
+                </div>
+              ))}
               {renombrar?.id === d.id && (
                 <form className="flex basis-full flex-wrap items-center gap-2" data-testid="cv-renombrar" onSubmit={(e) => {
                   e.preventDefault();

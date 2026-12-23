@@ -1785,7 +1785,12 @@ export default function DashboardPage() {
       if ((window as unknown as { __ccrRetirandoCentinela?: boolean }).__ccrRetirandoCentinela) return;
       // A profile step opened from the list of pending steps: the gesture goes to that list, like the arrow.
       if (activeTab === "profile" && stepBackRef.current?.()) return;
-      window.dispatchEvent(new Event(cierre));
+      // Only one question back (résumé): the section is still open, so the next gesture needs its entry too.
+      const sigueAbierto = !window.dispatchEvent(new Event(cierre, { cancelable: true }));
+      if (sigueAbierto && !window.history.state?.ccrPasoInterno) {
+        window.history.pushState({ ...(window.history.state ?? {}), ccrPasoInterno: token }, "", window.location.href);
+        propio = true;
+      }
     }
     window.addEventListener("popstate", alVolver);
     return () => {

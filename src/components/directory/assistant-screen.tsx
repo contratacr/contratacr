@@ -102,7 +102,7 @@ function AssistantScreenContent() {
         url.searchParams.delete("desde");
         window.history.replaceState(null, "", url.pathname + url.search);
       } catch { /* sin historial del navegador */ }
-      void ask(q.slice(0, MENSAJE_MAX));
+      void ask(q.slice(0, MENSAJE_MAX), { nueva: desde === "curriculum" || desde === "carta" });
     }
     // En computadora se escribe de una vez; en el teléfono enfocar la caja subiría el teclado.
     if (window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus({ preventScroll: true });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "playwright/test";
 import { loginAs, isMobileProject } from "./helpers";
+import { llenarPorMiCuenta } from "./cv-por-mi-cuenta";
 
 /**
  * EL EDITOR DE CURRÍCULUM EN EL TELÉFONO (18-nov-2026).
@@ -35,9 +36,9 @@ async function sinDocumentosEnElDispositivo(page: Page) {
 async function abrirEditorNuevo(page: Page) {
   await sinDocumentosEnElDispositivo(page);
   await page.goto("/dashboard/profesional?tab=cv");
-  // Sin documentos sale «¿Cómo quiere empezar?» (14-dic-2026); desde el perfil se abre el editor.
+  // Sin documentos sale la elección de cómo hacerlo; por su cuenta, las preguntas terminan en el editor (23-dic-2026).
   await expect(page.getByTestId("cv-empezar")).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId("cv-empezar-perfil").click();
+  await llenarPorMiCuenta(page);
   await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
 }
 

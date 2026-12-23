@@ -149,9 +149,9 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           fila que en el resto del panel. */}
       <SectionHeadline subtitulo={tSub("quotes")}>
         {puedeCrear && (quotes?.length ?? 0) > 0 && (
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Button type="button" variant="outline" onClick={() => abrirEditor(true)} className="w-full sm:order-first sm:w-auto max-sm:order-last" data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
-            <Button type="button" onClick={() => abrirEditor(false)} className="w-full sm:w-auto max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{t("new")}</Button>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <Button type="button" variant="outline" onClick={() => abrirEditor(true)} className="h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight sm:w-auto sm:px-5" data-testid="cotizacion-con-ia"><Sparkles className="h-4 w-4 text-[#009FD9]" />{t("aiCta")}</Button>
+            <Button type="button" onClick={() => abrirEditor(false)} className="h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight sm:w-auto sm:px-5 max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{t("new")}</Button>
           </div>
         )}
       </SectionHeadline>
