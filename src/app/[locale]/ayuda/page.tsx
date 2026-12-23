@@ -9,43 +9,47 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { AppDownloadSection } from "@/components/landing/app-download";
 import { Link } from "@/i18n/navigation";
 import {
-  FileText,
-  BriefcaseBusiness,
+  Briefcase,
   ChevronDown,
+  ClipboardList,
   Headset,
   MessageCircle,
   FileSignature,
+  FileUser,
   Check,
   Search,
+  Settings,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Star,
   Store,
-  Tags,
   UserCheck,
 } from "lucide-react";
+import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { rowIcon } from "@/lib/visuals/row-icon";
 
-// `cat` es el índice del texto (cat0Title…), fijo aunque se esconda un tema.
+// `cat` is the index of the text (cat0Title…); it stays the same when a topic is hidden.
+// Icons are the ones each section has in the menu and in Mi panel.
 const TOPICS = [
-  { icon: UserCheck, faq: 1, cat: 0 },
   { icon: Search, faq: 3, cat: 1 },
+  { icon: ClipboardList, faq: 6, cat: 3 },
+  { icon: FileSignature, faq: 12, cat: 8 },
+  { icon: Star, faq: 5, cat: 4 },
+  { icon: Briefcase, faq: 9, cat: 6 },
+  { icon: FileUser, faq: 19, cat: 12 },
+  { icon: OfferTagPercentIcon, faq: 10, cat: 7 },
+  { icon: UserCheck, faq: 1, cat: 0 },
   { icon: Store, faq: 17, cat: 11 },
   { icon: Check, faq: 2, cat: 2 }, // inside the circle this reads as the verified seal
-  { icon: FileText, faq: 6, cat: 3 },
-  { icon: Star, faq: 5, cat: 4 },
-  { icon: Smartphone, faq: 8, cat: 5 },
-  { icon: BriefcaseBusiness, faq: 9, cat: 6 },
-  { icon: Tags, faq: 10, cat: 7 },
-  // Cotizaciones y Mensajes existen en el panel desde hace tiempo y el centro
-  // de ayuda no los mencionaba en ninguna parte.
-  { icon: FileSignature, faq: 12, cat: 8 },
   { icon: MessageCircle, faq: 13, cat: 9 },
-  // Consejos contra estafas: aquí y no dentro del chat, para no estorbar.
+  { icon: Sparkles, faq: 20, cat: 13 },
   { icon: ShieldCheck, faq: 16, cat: 10 },
+  { icon: Settings, faq: 14, cat: 14 },
+  { icon: Smartphone, faq: 8, cat: 5 },
 ].filter((topic) => EMPLEOS_VISIBLE || topic.cat !== 6);
-// La pregunta 9 es sobre postularse a un empleo.
-const FAQS = [3, 0, 1, 17, 2, 15, 16, 18, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].filter((faq) => EMPLEOS_VISIBLE || faq !== 9);
+// Question 9 is about applying for a job.
+const FAQS = [0, 3, 4, 6, 12, 5, 15, 16, 9, 19, 10, 21, 1, 17, 2, 22, 18, 13, 20, 11, 8, 7, 14].filter((faq) => EMPLEOS_VISIBLE || faq !== 9);
 
 export default function AyudaPage() {
   const tSeccion = useTranslations("sectionTitles");
@@ -98,11 +102,11 @@ export default function AyudaPage() {
             <aside>
               <h2 className="text-sm font-extrabold text-[#162543]">{t("topicsTitle")}</h2>
               <p className="mt-1 text-sm leading-6 text-[#6b7280]">{t("topicsSubtitle")}</p>
-              <nav className="mt-5 space-y-2" aria-label={t("topicsTitle")}>
+              <nav className="mt-5 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-1" aria-label={t("topicsTitle")}>
                 {TOPICS.map(({ icon: Icon, faq, cat }) => (
-                  <button key={cat} type="button" onClick={() => selectTopic(faq)} className={`${faq === 8 ? "ccr-solo-web " : ""}flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors ${openFaq === faq ? "border-[#9bd8ef] bg-[#eaf7fd] text-[#0089bb]" : "border-[#e5e7eb] bg-white text-[#162543] hover:border-[#b8dcea]"}`}>
+                  <button key={cat} type="button" onClick={() => selectTopic(faq)} className={`${faq === 8 ? "ccr-solo-web " : ""}flex w-full items-center gap-3 rounded-lg border px-3 py-3 text-left lg:px-4 transition-colors ${openFaq === faq ? "border-[#9bd8ef] bg-[#eaf7fd] text-[#0089bb]" : "border-[#e5e7eb] bg-white text-[#162543] hover:border-[#b8dcea]"}`}>
                     <span className={rowIcon(openFaq === faq ? "active" : "brand", "sm")}><Icon /></span>
-                    <span className="text-sm font-bold">{t(`cat${cat}Title`)}</span>
+                    <span className="min-w-0 flex-1 text-sm font-bold leading-5">{t(`cat${cat}Title`)}</span>
                   </button>
                 ))}
               </nav>
@@ -115,16 +119,15 @@ export default function AyudaPage() {
               </div>
               {FAQS.map((index) => (
                 <div key={index} id={`faq-${index}`} className={`${index === 8 ? "ccr-solo-web " : ""}scroll-mt-28 border-b border-[#eef2f6] last:border-0`}>
-                  <button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)} aria-expanded={openFaq === index} className="flex w-full items-center justify-between gap-4 py-5 text-left">
+                  <button type="button" onClick={() => setOpenFaq(openFaq === index ? null : index)} aria-expanded={openFaq === index} aria-controls={`faq-answer-${index}`} className="flex w-full items-center justify-between gap-4 py-5 text-left">
                     <span className="text-sm font-bold leading-6 text-[#162543]">{t(`faq${index}Q`)}</span>
                     <ChevronDown className={`h-5 w-5 shrink-0 text-[#68778d] transition-transform ${openFaq === index ? "rotate-180 text-[#009fd9]" : ""}`} />
                   </button>
-                  {openFaq === index && (
-                    <p id={`faq-answer-${index}`} className="pb-5 text-sm leading-6 text-[#6b7280]">
-                      {t(`faq${index}A`)}
-                      {index === 8 && <>{" "}<button type="button" onClick={openInstallGuide} className="font-bold text-[#0089bb] hover:underline">{t("faq8Link")}</button></>}
-                    </p>
-                  )}
+                  {/* Always in the HTML, so the browser and search engines can find every answer. */}
+                  <p id={`faq-answer-${index}`} hidden={openFaq !== index} className="pb-5 text-sm leading-6 text-[#4b5563]">
+                    {t(`faq${index}A`)}
+                    {index === 8 && <>{" "}<button type="button" onClick={openInstallGuide} className="font-bold text-[#0089bb] hover:underline">{t("faq8Link")}</button></>}
+                  </p>
                 </div>
               ))}
             </div>
