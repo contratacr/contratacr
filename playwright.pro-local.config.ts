@@ -1,3 +1,4 @@
+import "./tests/soporte/server-only.cjs";
 import base from './playwright.config';
 import {defineConfig} from 'playwright/test';
 import {randomUUID} from 'node:crypto';
