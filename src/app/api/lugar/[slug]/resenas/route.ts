@@ -6,6 +6,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
+import {renewDirectoryPage} from '@/lib/directory/d1';
 import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
@@ -65,6 +66,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
   const result=await db.rpc('dir_review_submit',{p_actor:user.id,p_input:parsed.data});
   if(result.error)return dirDbError(result.error);
+  await renewDirectoryPage(slug);
   await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
   return dirOk(result.data);
  }
@@ -78,6 +80,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!guest.success)return dirFail(400,guest.error.issues[0]?.path[0]==='authorName'?'name_required':'invalid');
  const result=await db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data});
  if(result.error)return dirDbError(result.error);
+ await renewDirectoryPage(slug);
  await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
  return dirOk(result.data);
 }

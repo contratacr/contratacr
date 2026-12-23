@@ -1,19 +1,22 @@
 import {D1_SCHEMA,encodePlace,type SourcePlace} from './encode';
+import {storePages,type SourcePage} from './pages-store';
 import type {D1Database,D1Statement} from './read';
 
 // Keeps the copy of the public directory in Cloudflare D1 up to date (docs/infra/directorio-d1.md). Runs in the every-minute
 // cron of the main Worker, after the outage watch (never with the database down), one small read at a time:
 //  1. the changes the database noted since the last run (migration 782), removals first;
 //  2. while a comparison is on (the first load, once a day, or after a gap): one page of slugs, and only the places that are
-//     missing or were edited. At its end, whatever the database did not list is removed.
+//     missing or were edited. At its end, whatever the database did not list is removed;
+//  3. the cards' extras and pages (migration 783) of the places that lack them, some hundreds each minute. A failure here
+//     only pauses this part.
 // Any error stops the run and waits five minutes. The copy says until when it is up to date; the pages stop using it when that
 // is old (read.ts).
 
 export type DirectorySyncEnv={DIRECTORY_D1_SYNC?:string;DIRECTORIO_D1?:D1Database;NEXT_PUBLIC_SUPABASE_URL?:string;SUPABASE_SERVICE_ROLE_KEY?:string};
 export type SourceRpc=(name:string,args:Record<string,unknown>)=>Promise<unknown>;
-export type SyncReport={ran:boolean;changes:number;written:number;removed:number;compared:number;complete:boolean;reason?:string};
+export type SyncReport={ran:boolean;changes:number;written:number;removed:number;compared:number;complete:boolean;pages:number;reason?:string;pagesReason?:string};
 
-const EXPORT=100,CHANGES=500,SLUGS=1000;
+const EXPORT=100,PAGES=50,PAGES_A_RUN=500,CHANGES=500,SLUGS=1000;
 const RUN_MS=35_000,LEASE_MS=120_000,PAUSE_MS=300_000,DAY_MS=86_400_000,SOURCE_TIMEOUT_MS=15_000;
 /** A comparison that would remove more than this is not believed: the pages go back to the database until someone looks. */
 const suspicious=(gone:number,total:number)=>gone>Math.max(100,total*0.2);
@@ -66,7 +69,7 @@ export async function storePlaces(db:D1Database,places:readonly SourcePlace[],ru
 const hourCR=(now:number)=>new Date(now-6*3_600_000).getUTCHours();
 
 export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:string,clock:()=>number=Date.now):Promise<SyncReport>{
- const report:SyncReport={ran:false,changes:0,written:0,removed:0,compared:0,complete:false};
+ const report:SyncReport={ran:false,changes:0,written:0,removed:0,compared:0,complete:false,pages:0};
  const begun=clock(),st=new Map((await db.prepare('select k,v from state').all<{k:string;v:string}>()).results.map(r=>[r.k,r.v]));
  const n=(k:string)=>Number(st.get(k)??0);
  const set=(values:Record<string,string|number>)=>{for(const [k,v] of Object.entries(values))st.set(k,String(v));
@@ -101,6 +104,8 @@ export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:strin
    if(!Array.isArray(r?.rows))throw new Error('dir_sync_changes answer');
    // The database was not noting changes: compare everything, from a minute later (a change being saved right now is not noted).
    if(r.gap)await db.batch(set({complete:0,walk_on:1,walk_run:n('walk_run')+1,walk_cursor:'',walk_started_at:askedAt,walk_from:askedAt+50_000}));
+   // What only changed a photo or a text in the meantime is not seen by the comparison: every page is copied again.
+   if(r.gap&&st.get('pages')==='1')await db.batch([db.prepare('delete from page'),db.prepare('insert or ignore into page_todo(slug) select slug from place')]);
    if(!r.rows.length){done=[];caughtUp=true;await db.batch(set({fresh_at:askedAt}));break;}
    const gone=[...new Set(r.rows.filter(x=>x[2]).map(x=>x[1]))],edited=[...new Set(r.rows.filter(x=>!x[2]).map(x=>x[1]))];
    if(gone.length){await db.batch(removalStatements(db,gone,null));report.removed+=gone.length;}
@@ -135,6 +140,22 @@ export async function syncDirectoryCopy(db:D1Database,rpc:SourceRpc,source:strin
       await db.batch([...set({complete:1,walk_on:0,walk_cursor:'',walk_done_at:clock()}),db.prepare('delete from gone where at<?1').bind(clock()-DAY_MS)]);
      }
     }
+   }
+  }
+  // 3. pages
+  if(caughtUp&&st.get('pages')==='1'&&n('pages_pause_until')<=clock()){
+   try{
+    while(!late()&&report.pages<PAGES_A_RUN){
+     const todo=(await db.prepare('select slug from page_todo limit ?1').bind(PAGES).all<{slug:string}>()).results.map(x=>x.slug);
+     if(!todo.length)break;
+     const startedAt=clock(),r=await rpc('dir_sync_pages',{p_slugs:todo}) as {places:SourcePage[]};
+     if(!Array.isArray(r?.places))throw new Error('dir_sync_pages answer');
+     await storePages(db,todo,r.places,startedAt);report.pages+=todo.length;
+    }
+   }catch(e){
+    report.pagesReason=e instanceof Error?e.message.slice(0,120):'failed';
+    console.error('[directorio-d1] pages stopped',report.pagesReason);
+    await db.batch(set({pages_pause_until:clock()+PAUSE_MS}));
    }
   }
  }catch(e){

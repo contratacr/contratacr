@@ -1,5 +1,5 @@
 -- Synthetic places for the D1 equality test (docs/infra/directorio-d1.md). Only in a throwaway database named d1_bench.
-do $$ begin if current_database()<>'d1_bench' then raise exception 'Only in d1_bench';end if;end $$;
+do $$ begin if current_database() not like 'd1\_bench%' then raise exception 'Only in d1_bench';end if;end $$;
 set session_replication_role=replica;-- no foreign keys to people, no triggers
 select setseed(0.42);
 create temp table sec(v text,n int,kinds text[]);
@@ -65,6 +65,23 @@ insert into pro_menu_settings(place_id,prices_include_iva,updated_at) select id,
 insert into pro_menu_sections(id,place_id,name_es,sort) select md5('ms'||place_id)::uuid,place_id,'Platos',1 from pro_menu_settings;
 insert into pro_menu_items(id,place_id,section_id,name_es,price_minor,sort,status,updated_at) select md5('mi'||place_id||k)::uuid,place_id,md5('ms'||place_id)::uuid,'Plato '||k,(1500+(('x'||substr(md5(place_id::text||k),1,5))::bit(20)::int%9000))*100,k,'published',timestamptz '2026-12-11 10:00+00'+k*interval '1 second'
  from pro_menu_settings,generate_series(1,4) k where substr(md5(place_id::text),5,1)<'d';
+-- 783: what the cards and pages show. Photos of every origin (menu last, never two at one moment), logos, reviews, events, texts, answers, brands.
+alter table dir_place_media drop constraint dir_place_media_upload_shape;-- files and credits are not copied
+insert into dir_place_media(id,place_id,kind,url,source_id,status,origin,sha256,width,height,sort,category,created_at,alt_es)
+ select md5('n'||id||k)::uuid,id,case when k=0 then 'logo' else 'photo' end,'https://ejemplo.test/propia/'||slug||'/'||k,'osm',case when (h+k)%9=0 then 'pending' when (h+k)%10=0 then 'hidden' else 'active' end,
+  (array['owner','collected','commons','user'])[case when h%40=0 then 4 else 1+(h+k)%3 end],encode(sha256((id::text||k)::bytea),'hex'),800,600,(k*7)%3,(array[null,'menu','food','interior'])[1+(h+k)%4],timestamptz '2026-12-01 00:00+00'+k*interval '1 minute',case when k=2 then 'Fachada' end
+ from(select id,slug,('x'||substr(md5(id::text),8,6))::bit(24)::int h from dir_places) p cross join generate_series(0,15) k where h%4=0 and k<=h%16;
+insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment,moderation_status,moderation_reason,created_at)
+ select md5('r'||id||k)::uuid,id,md5('a'||id||k)::uuid,'Persona '||k,1+k%5,'Muy buena atención '||k,case when k=2 then 'hidden' else 'published' end,case when k=2 then 'Motivo interno' end,timestamptz '2026-12-02 00:00+00'+k*interval '1 hour'
+ from dir_places,generate_series(1,3) k where substr(md5(id::text),9,1)='a' and (k>1 or substr(md5(id::text),10,1)<'8');
+insert into dir_events(id,place_id,title,starts_at,ends_at,description,status,moderation_status,moderation_reason,created_by)
+ select md5('e'||id||k)::uuid,id,'Evento '||k,clock_timestamp()+(k*30-40)*interval '1 day',case when k=1 then clock_timestamp()+interval '1 day' end,'Descripción',case when k=3 then 'cancelled' else 'published' end,case when k=4 then 'hidden' else 'published' end,case when k=4 then 'Motivo interno' end,md5('u')::uuid
+ from dir_places,generate_series(1,5) k where substr(md5(id::text),11,2) in('c1','c2') and k<>1;
+insert into dir_place_about(place_id,about,updated_by) select id,'Somos '||name||E'\nBienvenidos',md5('u')::uuid from dir_places where substr(md5(id::text),12,1)='3';
+insert into dir_place_attribute_answers(place_id,key,user_id,answer) select id,k,md5('w'||n)::uuid,case when n=4 and substr(md5(id::text),14,1)<'8' then 'no' else 'yes' end from dir_places,unnest(array['parking','sinpe']) k,generate_series(1,4) n where substr(md5(id::text),13,1)='5';
+insert into dir_brands(id,slug,name,status) select md5('b'||n)::uuid,'marca-'||n,'Marca '||n,case when n=3 then 'hidden' else 'active' end from generate_series(1,5) n;
+insert into dir_place_brands(place_id,brand_id,source,action_id) select id,md5('b'||(1+h%5))::uuid,'staff',md5('ba'||id)::uuid from(select id,('x'||substr(md5(id::text),15,6))::bit(24)::int h from dir_places) p where h%30=0;
+insert into dir_field_provenance(place_id,field,source_id,action_id) select id,f,case when h%2=0 then 'osm' when f='hours' then 'google-maps' else 'store_web' end,md5('v'||id||f)::uuid from(select id,('x'||substr(md5(id::text),16,6))::bit(24)::int h from dir_places) p,unnest(array['name','hours']) f where h%3>0;
 set session_replication_role=origin;
 analyze;
 -- The clock of the readers comes from one row, so both sides can be asked about the same moment.

@@ -110,7 +110,7 @@ export function copyUsable(s:State,o:{now:number;source:string;maxAgeMs:number})
 }
 const STATE_SQL="select k,v from state where k in('schema','complete','source','fresh_at')";
 
-async function run(db:D1Database,o:ReadOptions,now:number,queries:{sql:string;params:unknown[]}[]):Promise<Record<string,unknown>[][]|null>{
+export async function run(db:D1Database,o:ReadOptions,now:number,queries:{sql:string;params:unknown[]}[]):Promise<Record<string,unknown>[][]|null>{
  // One round trip and one moment for the state and the data.
  const r=await db.batch([db.prepare(STATE_SQL),...queries.map(q=>db.prepare(q.sql).bind(...q.params))]);
  o.onRead?.(r.slice(1).reduce((n,x)=>n+(x.meta?.rows_read??0),0),queries.map(q=>q.sql));

@@ -38,9 +38,24 @@ await run("update dir_verticals set requires_license=true where id='parking'");a
 assert.equal(await db.prepare("select count(*) n from place where v='parking'").first('n'),Number((await pg.text("select count(*) from dir_places where vertical_id='parking' and status='published' and verification_level='license_verified'"))[0]));
 await run("update dir_verticals set requires_license=false where id='parking'");await tick();ok('a section that starts to need a licence');
 
+// ---- cards and pages (migration 783): any change takes the old one away at once, and the same run writes the new one
+const page=async slug=>{const r=await db.prepare('select c,p from page where slug=?1').bind(slug).first();return r&&{c:JSON.parse(r.c),p:JSON.parse(r.p)};};
+for(let i=0;i<120&&await db.prepare('select count(*) n from page_todo').first('n');i++)await tick();
+assert.equal(await db.prepare('select count(*) n from page').first('n'),await db.prepare('select count(*) n from place').first('n'));assert.equal(await page(s[1]),null);ok('every place has its page; a removed one has none');
+const id=x=>`(select id from dir_places where slug=${lit(x)})`;
+await run(`insert into dir_place_about(place_id,about,updated_by) values(${id(s[10])},'Texto nuevo',${lit(actor)}::uuid) on conflict(place_id) do update set about=excluded.about`);await tick();assert.equal((await page(s[10])).p.about,'Texto nuevo');ok('the text of the business');
+await run(`insert into dir_events(id,place_id,title,starts_at,created_by) values(gen_random_uuid(),${id(s[10])},'Feria de prueba',now()+interval '5 days',${lit(actor)}::uuid)`);await tick();assert.ok((await page(s[10])).p.events.some(e=>e.title==='Feria de prueba'));
+await run(`alter table dir_events disable trigger dir_events_guard;update dir_events set moderation_status='hidden',moderation_reason='Motivo interno' where place_id=${id(s[10])}`);await tick();assert.ok(!(await page(s[10])).p.events.length);ok('an event appears, and leaves when it is hidden');
+await run(`set session_replication_role=replica;delete from dir_reviews where place_id=${id(s[11])};set session_replication_role=origin;insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment) values(gen_random_uuid(),${id(s[11])},gen_random_uuid(),'Persona',5,'Excelente servicio')`);
+await tick();{const x=await page(s[11]);assert.equal(x.p.live.reviews,true);assert.equal(x.c.snippet,'Excelente servicio');}ok('a review: the page asks the database for it');
+{const read=(await rpc('dir_sync_pages',{p_slugs:[s[11]]})).places,readAt=now;now+=50;await db.batch(code.renewStatements(db,s[11],now));assert.equal(await page(s[11]),null);
+ await code.storePages(db,[s[11]],read,readAt);assert.equal(await page(s[11]),null);assert.ok(await row(s[11]));now+=50;await tick();assert.ok(await page(s[11]));ok('after a visitor writes, an older read is not kept');}
+{const r=await (async()=>{await db.prepare('insert or ignore into page_todo values(?1)').bind(s[11]).run();return tick(async(n,a)=>{if(n==='dir_sync_pages')throw new Error('dir_sync_pages 404');return rpc(n,a);});})();
+ assert.match(r.pagesReason,/404/);assert.equal(r.reason,undefined);assert.equal(r.complete,true);assert.ok(await search());now+=300_000;await tick();ok('a failure of the pages does not stop the lists');}
+
 // ---- the application hides a place while the cron holds an older read of it
 {const [place]=(await rpc('dir_sync_places',{p_slugs:[s[6]]})).places,readAt=now;now+=50;
- await db.batch(code.removalStatements(db,[s[6]],now));assert.equal(await row(s[6]),null);
+ await db.batch(code.removalStatements(db,[s[6]],now));assert.equal(await row(s[6]),null);assert.equal(await page(s[6]),null);
  await code.storePlaces(db,[place],1,readAt);assert.equal(await row(s[6]),null);
  assert.equal(await db.prepare('select count(*) n from open_at where slug=?1').bind(s[6]).first('n'),0);
  await code.storePlaces(db,[place],1,now+10);assert.ok(await row(s[6]));ok('an older read cannot bring a hidden place back');}
