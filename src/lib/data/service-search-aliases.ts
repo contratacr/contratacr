@@ -126,7 +126,7 @@ const BASE_SEARCH_ALIASES: Record<string, string[]> = {
 
   // Rechazadas por duplicidad: el vocabulario queda en su servicio real.
   cerrajeria: ["me quede fuera de mi casa sin llaves", "perdi las llaves de mi casa", "la llave se quebro en la cerradura", "i am locked out of my house", "cerrajeria a domicilio", "cerrajeria de vehiculos", "apertura de vehiculo por llaves adentro", "apertura de carros"],
-  construccion: ["construccion llave en mano"],
+  construccion: ["construccion llave en mano", "albañileria", "albañiles"],
   electricidad: ["no tengo luz en mi casa", "no tengo luz en casa", "no hay luz en mi casa", "se va la luz en una parte de la casa", "se bajan los breakers", "el enchufe no funciona", "el tomacorriente no funciona", "the power is out in my house", "my wall socket is not working", "tecnico electricista", "electricidad residencial", "electricidad comercial", "instalador electrico"],
   reparacion_electrodomesticos: ["la lavadora no centrifuga", "la lavadora no enciende", "la refrigeradora no enfria", "la refri no enfria", "el microondas no calienta", "my washing machine is not spinning", "my refrigerator is not cooling", "tecnico linea blanca", "reparacion de linea blanca", "reparacion de cocinas", "instalacion de electrodomesticos", "instalador de electrodomesticos", "instalar lavadora", "instalar secadora", "instalar lavaplatos", "instalar horno", "instalacion de lavadoras", "appliance installation", "install a washing machine"],
   transporte_privado: ["transporte de personas modalidad taxi", "taxi privado"],
@@ -179,7 +179,7 @@ const CR_SEARCH_PHRASES: Record<string, string[]> = {
   cerrajeria: ["llavin", "cambiar llavin", "llaves dentro del carro", "deje las llaves dentro", "abrir puerta", "cerragero", "me quede afuera", "copia de llaves"],
   aire_acondicionado: ["mini split", "minisplit", "instalar mini split"],
   fumigacion: ["fumigador", "fumigar", "comejen", "comejenes", "ratas", "chinches"],
-  techos: ["techero", "cambiar zinc"],
+  techos: ["techero", "techador", "techadores", "cambiar zinc"],
   remodelacion: ["remodelar", "remodelar cocina", "remodelar bano", "ampliar la casa"],
   pisos: ["enchapar", "enchape", "porcelanato"],
   ebanisteria: ["mueble a la medida", "mueble de cocina", "muebles de cocina"],

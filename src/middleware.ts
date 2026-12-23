@@ -11,6 +11,7 @@ import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/regist
 import { createServerClient } from "@supabase/ssr";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
+import { servicioDeUnaPalabra } from "@/lib/data/service-from-word";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { ALL_CATEGORIES } from "@/lib/data/categories";
 import { RAIZ_DE_BUSQUEDA, SIN_SERVICIO, esProvinciaDeRuta, filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
@@ -470,6 +471,15 @@ export async function middleware(request: NextRequest) {
       if (vivo !== id) {
         const destino = request.nextUrl.clone();
         destino.pathname = pathname.replace(/\/profesionales\/[^/?#]+/, `/profesionales/${categorySlug(vivo)}`);
+        return NextResponse.redirect(destino, 308);
+      }
+      // The trade instead of the service (/profesionales/electricista/alajuela, 2026-12-23): it said «no hay
+      // profesionales» while the search box takes the same word to Electricidad. Same address with the real service.
+      // Only when it is not a service itself and what follows, if anything, is a province: a profile is never touched.
+      const oficioDicho = (!segundo || esProvinciaDeRuta(segundo)) && !CATALOGO_DEL_CODIGO.has(id) ? servicioDeUnaPalabra(id) : null;
+      if (oficioDicho && !(await esServicioPublicado(id)) && (await esServicioPublicado(oficioDicho))) {
+        const destino = request.nextUrl.clone();
+        destino.pathname = pathname.replace(/\/profesionales\/[^/?#]+/, `/profesionales/${categorySlug(oficioDicho)}`);
         return NextResponse.redirect(destino, 308);
       }
     }

@@ -3945,3 +3945,6 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 ## Ventanas y pantallas vacías (2026-12-23)
 - [ ] App y web en el teléfono: con cualquier ventana abierta (filtros, guardar en una lista, dejar reseña, publicar solicitud, compartir, eliminar notificaciones, fotos) el encabezado y el menú de abajo quedan oscurecidos o tapados; solo resalta la ventana. Prueba: `tests/direct-chat/ventanas-en-el-cuerpo.test.mjs`.
 - [ ] Notificaciones, empleos, promociones y solicitudes sin nada que mostrar: el dibujo y el texto salen al centro de la pantalla.
+
+## Direcciones con el oficio (2026-12-23)
+- [ ] `/profesionales/electricista/alajuela/poas` lleva a `/profesionales/electricidad/alajuela/poas`; igual con albañilería, costurera, plomero, en computadora, teléfono y `/en`. Un perfil abre igual que antes. Prueba: `tests/direct-chat/oficio-en-la-direccion.test.mjs`.
