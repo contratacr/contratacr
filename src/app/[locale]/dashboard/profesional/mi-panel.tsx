@@ -22,7 +22,7 @@ import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
-import { documentoRecienAbierto, irAlInicio, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
@@ -919,16 +919,6 @@ export default function DashboardPage() {
     }
   }, [activeTab]);
 
-  // Every panel section opens from its top: switching tabs used to inherit the
-  // previous section's scroll position (window on the web, <main> in the app).
-  const previousDashboardTabRef = useRef<Tab | null>(null);
-  useEffect(() => {
-    const previous = previousDashboardTabRef.current;
-    previousDashboardTabRef.current = activeTab;
-    if (previous === null || previous === activeTab) return;
-    irAlInicio();
-  }, [activeTab]);
-
   useEffect(() => {
     const mediaQuery = window.matchMedia("(max-width: 1023px)");
     const updateDefaultPanelTarget = () => {
@@ -1324,7 +1314,17 @@ export default function DashboardPage() {
   // Una sola forma de estrenar arriba en toda la app: `irAlInicio()`. Aquí
   // había una copia propia que solo repetía el `scrollTo` en dos cuadros, y eso
   // no bastaba contra la inercia de WebKit ni contra el candado del cuerpo.
-  const scrollDashboardToPageTop = irAlInicio;
+  // Computadora (dueño 2026-12-22, «el panel brinca»): el menú lateral no se mueve al cambiar de sección. Si la página no pasó de
+  // donde el menú se pega (6.5rem), se queda igual; si pasó, sube justo hasta ahí y la sección abre desde su comienzo.
+  const seccionArribaEnComputadora = useCallback(() => {
+    const seccion = contentRef.current;
+    if (!seccion || !window.matchMedia("(min-width: 1024px)").matches) return false;
+    anotarCambioEnElDocumento();
+    const tope = Math.max(0, seccion.getBoundingClientRect().top + window.scrollY - 6.5 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    if (window.scrollY > tope + 1) window.scrollTo({ top: tope, behavior: "instant" });
+    return true;
+  }, []);
+  const scrollDashboardToPageTop = useCallback(() => { if (!seccionArribaEnComputadora()) irAlInicio(); }, [seccionArribaEnComputadora]);
 
   // CADA SECCIÓN ABRE ARRIBA DEL TODO. El botón del menú ya lo hacía, pero
   // llegar por un enlace (un aviso, la barra de abajo, atrás/adelante) no, y la
@@ -1339,8 +1339,8 @@ export default function DashboardPage() {
     const primera = primeraSeccion.current;
     primeraSeccion.current = false;
     if (primera && documentoRecienAbierto()) return;
-    iniciarSeccionArriba();
-  }, [activeTab, mode]);
+    if (!seccionArribaEnComputadora()) iniciarSeccionArriba();
+  }, [activeTab, mode, seccionArribaEnComputadora]);
 
   useEffect(() => {
     // El contenido llega después de la primera pintura: si la página crece, el
@@ -2465,7 +2465,7 @@ export default function DashboardPage() {
                 {activeTab !== "home" ? desktopPanelNav() : null}
                 {/* Main content, min-w-0 so a long unbroken string inside a card can't
                     grow this flex column past the available width and break the page. */}
-                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:scroll-mt-0 lg:flex-col">
+                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:min-h-[calc(100vh-6.5rem)] lg:scroll-mt-0 lg:flex-col">
                   <SaveStatusProvider>
                     <Card className={cn(
                       activeTab === "home" && "rounded-none border-0 bg-transparent shadow-none lg:hidden",

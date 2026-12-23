@@ -3616,3 +3616,4 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Empleos: Modalidad, Tipo de empleo y Experiencia solo con opciones que tienen vacantes.
 - [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.
 - [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.
+- [ ] Mi panel en computadora: baje un poco y toque varias opciones del menú de la izquierda (una larga y una corta): el menú no se mueve y la sección abre desde su comienzo.
