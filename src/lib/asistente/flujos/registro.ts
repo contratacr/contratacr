@@ -5,9 +5,13 @@ import crear_solicitud from '@/lib/asistente/flujos/crear_solicitud';
 import hacer_cotizacion from '@/lib/asistente/flujos/documentos/cotizacion';
 import hacer_cv from '@/lib/asistente/flujos/documentos/cv';
 import hacer_carta from '@/lib/asistente/flujos/documentos/carta';
+import pedir_cotizacion from '@/lib/asistente/flujos/pedir_cotizacion';
+import postularme from '@/lib/asistente/flujos/postularme';
+import publicar_empleo from '@/lib/asistente/flujos/publicar_empleo';
+import publicar_promocion from '@/lib/asistente/flujos/publicar_promocion';
 
 /** Every guided flow, one line each. The first whose `empieza` matches the message starts. */
-export const FLUJOS:readonly Flujo[]=[hacer_cotizacion,hacer_cv,hacer_carta,crear_solicitud];
+export const FLUJOS:readonly Flujo[]=[crear_solicitud,pedir_cotizacion,publicar_empleo,publicar_promocion,postularme,hacer_cotizacion,hacer_cv,hacer_carta];
 
 export {herramientaDeFlujo};
 export const getFlujo=(id:string)=>FLUJOS.find(f=>f.id===id)??null;

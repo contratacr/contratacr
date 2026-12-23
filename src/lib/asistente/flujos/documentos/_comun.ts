@@ -17,18 +17,18 @@ export const CORREO = /[^\s@,;<>()|]+@[^\s@,;<>()|]+\.[a-z]{2,}/i;
 
 /**
  * El id del documento, desde antes de guardarlo: confirmar dos veces no hace dos,
- * y cambiar algo después de entregarlo actualiza el mismo. No se pregunta ni se
- * muestra; de quién es lo comprueba el servidor al guardar.
+ * y cambiar algo después de entregarlo actualiza el mismo. Sin etiqueta: no se
+ * pregunta ni se muestra; de quién es lo comprueba el servidor al guardar.
  */
 export const campoDocumento: Campo = {
   clave: "documento", tipo: "texto", obligatorio: false, conSesion: true, extraer: false, max: 36,
-  etiqueta: dicho("Documento", "Document"), pregunta: dicho("", ""),
+  etiqueta: dicho("", ""), pregunta: dicho("", ""),
   deLaCuenta: async () => crypto.randomUUID(),
   validar: (v) => (UUID.test(txt(v)) ? null : dicho("Documento no válido.", "Invalid document.")),
   mostrar: () => "",
 };
 /** Con qué se escribió el texto generado: si no cambió, no se escribe otra vez. */
-export const campoBase: Campo = { clave: "base", tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("Base", "Base"), pregunta: dicho("", ""), mostrar: () => "" };
+export const campoBase: Campo = { clave: "base", tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
 
 /** Un nombre propio después de «para», «cliente» o «a nombre de». */
 const NOMBRE = String.raw`((?:(?:[Dd]on|[Dd]oña|[Ss]r|[Ss]ra|[Ii]ng|[Ll]ic|[Mm]r|[Mm]rs|[Mm]s)\.?\s+)?\p{Lu}[\p{L}'’&-]*(?:\s+(?:(?:de|del|la|las|los|y|&)\s+)*\p{Lu}[\p{L}'’&-]*){0,5})`;

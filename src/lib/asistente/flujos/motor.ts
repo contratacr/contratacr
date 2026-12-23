@@ -68,7 +68,7 @@ async function limpiar(f:Flujo,e:EstadoDeFlujo,ctx:ToolContext):Promise<{campos:
   for(const c of campos){
    const v=e.datos[c.clave];
    if(v!==undefined&&aplica(c,datos,ctx)&&(c.tipo==='grupo'?formaValida(c,v,ctx,[]):!await problemaDe(c,v,datos,ctx)||(c.tipo==='zona'&&!!partesDeZona(v))))datos[c.clave]=v;
-   else if(v===undefined&&c.deLaCuenta&&ctx.user&&e.campo!==c.clave&&!e.omitidos.includes(c.clave)&&aplica(c,datos,ctx)){
+   else if(v===undefined&&c.deLaCuenta&&(ctx.user||c.deLaPagina)&&e.campo!==c.clave&&!e.omitidos.includes(c.clave)&&aplica(c,datos,ctx)){
     const suyo=await c.deLaCuenta(ctx,datos).catch(()=>null);
     if(suyo&&!await problemaDe(c,suyo,datos,ctx))datos[c.clave]=suyo;
    }
@@ -83,7 +83,7 @@ async function limpiar(f:Flujo,e:EstadoDeFlujo,ctx:ToolContext):Promise<{campos:
 /** The next thing missing: field, and what is wrong with what there is. */
 async function falta(campos:readonly Campo[],datos:Datos,e:EstadoDeFlujo,ctx:ToolContext):Promise<Campo|null>{
  for(const c of campos){
-  if(c.generado||!aplica(c,datos,ctx)||(c.conSesion&&!ctx.user))continue;
+  if(c.generado||c.callado&&datos[c.clave]===undefined||!aplica(c,datos,ctx)||(c.conSesion&&!ctx.user))continue;
   const v=datos[c.clave];
   if(v===undefined){if(c.obligatorio!==false||!e.omitidos.includes(c.clave))return c;continue;}
   if(await problemaDe(c,v,datos,ctx))return c;
@@ -123,14 +123,14 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
 
 /** The summary card. Nothing is saved: applyConfirmed() is the only door. */
 async function resumen(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlujo,ctx:ToolContext):Promise<ToolResult>{
- const fields:CardField[]=[];
+ const fields:CardField[]=[...(await f.encabezado?.(datos,ctx)??[])];
  for(const c of campos)if(datos[c.clave]!==undefined&&aplica(c,datos,ctx)){
   const value=c.mostrar?c.mostrar(datos[c.clave]!,ctx,datos):mostrarValor(c,datos[c.clave]!,ctx,await opcionesDe(c,datos,ctx));
   if(value)fields.push({label:di(ctx,c.etiqueta),value});
  }
  fields.push(...(await f.review?.(datos,ctx)??[]));
  const estado:EstadoDeFlujo={id:f.id,datos,campo:null,omitidos:e.omitidos,clave:e.clave??crypto.randomUUID(),preparado:e.preparado};
- return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,f.confirmar),flujo:estado,...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
+ return {kind:'confirm',card:{tool:f.id,title:di(ctx,f.titulo),fields,input:{datos,omitidos:e.omitidos,clave:estado.clave},confirmLabel:di(ctx,typeof f.confirmar==='function'?f.confirmar(datos,ctx):f.confirmar),flujo:estado,...(!allowsAuth(f.auth,ctx.user)&&!ctx.user?{pideSesion:true}:{})}};
 }
 
 /** The next question or the summary, from a state. */
@@ -193,9 +193,9 @@ export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Dat
 
 async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlujo,resto:string,ctx:ToolContext):Promise<ToolResult|null>{
  const r=fold(resto).replace(/^(el|la|los|las|mi|the|my) /,'');
- const llenos=campos.filter(c=>datos[c.clave]!==undefined&&aplica(c,datos,ctx));
+ const llenos=campos.filter(c=>di(ctx,c.etiqueta)&&datos[c.clave]!==undefined&&aplica(c,datos,ctx));
  if(!r)return {kind:'question',text:di(ctx,{es:'¿Qué quiere cambiar?',en:'What do you want to change?'}),
-  chips:[...llenos,...campos.filter(c=>e.omitidos.includes(c.clave))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null}}};
+  chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null}}};
  const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;

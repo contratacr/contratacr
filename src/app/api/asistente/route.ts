@@ -197,18 +197,12 @@ export async function POST(req:Request){
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
-  // Abierto en el perfil de un profesional: «pedir cotización» abre el formulario de ESE perfil (su servicio y él como
-  // destinatario; la solicitud directa necesita las preguntas guiadas del servicio, que viven en ese formulario).
-  if(apertura.slug&&/\b(cotiz|presupuest|quote)/i.test(text)){
-   return Response.json({replies:[{kind:'answer',text:copia('cotizarPerfil'),href:`${prefijoDeIdioma(locale)}/profesionales/${apertura.slug}?cotizar=1`,ctaLabel:copia('cotizarPerfilCta')}],group:'crear'},{headers});
-  }
-
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo}):null;
+  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,slug:apertura.slug,path:apertura.path}):null;
   if(decision?.via==='flujo'&&!otra){
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:decision.datos,extraer:extraerConModelo(modeloDeFlujo,ctx.today,modelEnv)});
+   const result=await iniciar(flujo,String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo,ctx.today,modelEnv)});
    return Response.json({replies:[result],group:'crear'},{headers});
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});
