@@ -3820,6 +3820,13 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] "Crear cuenta" (`/registro`, cuenta de cliente y profesional), sin sesión: la pantalla sale completa de una vez, también con mala señal; ya no aparece primero un círculo girando. Con sesión iniciada sigue llevando a Mi panel. Prueba: `tests/e2e/registro-primera-pintura.spec.ts`.
 - [ ] Guías de precios: "Publicar una solicitud" y "Ver profesionales" llevan los mismos colores de los demás botones.
 
+
+- [ ] Teléfono, hoja de Filtros abierta (Profesionales, negocios, Empleos, Promociones, Solicitudes): el "atrás" del teléfono o del navegador cierra la hoja y deja puesto lo que se eligió; un segundo "atrás" sale de la sección. Antes el primero ya salía. Prueba: `tests/e2e/filtros-cierran-con-atras.spec.ts`.
+- [ ] Primera visita en teléfono, con el aviso de cookies a la vista: abrir Filtros en Profesionales o una ventana (por ejemplo, Solicitar cotización) deja libres sus botones; en "Publicar solicitud", "Nueva cotización" y el Asistente el aviso queda encima de los botones o del cuadro de texto, sin taparlos.
+- [ ] "Publicar solicitud", paso 1: al elegir y cambiar de servicio la lista no se mueve cuando llega "N profesionales recibirán su solicitud". Prueba: `tests/e2e/publicar-solicitud-sin-saltos.spec.ts`.
+- [ ] Profesionales: tocar cualquier parte de la tarjeta (también la línea de la ubicación) abre el perfil; solo sus botones hacen otra cosa. Prueba: `tests/e2e/tarjeta-entera-abre-perfil.spec.ts`.
+- [ ] Computadora: pasar el mouse de "Categorías" a "Explorar" y a "Sobre ContrataCR" (y de vuelta) abre siempre el menú donde quedó el mouse. Prueba: `tests/e2e/menus-al-pasar-el-mouse.spec.ts`.
+
 - [ ] Mi panel, teléfono y app: bajar hasta el final de la lista, entrar a "Soporte" (o "Estadísticas") y volver con la flecha y con el "atrás" del teléfono: la lista queda a la misma altura, no arriba. Cada sección se sigue abriendo desde su comienzo. Prueba: `panel-vuelve-a-la-misma-altura.spec.ts`.
 - [ ] Mi panel > Soporte, Servicios y Mis citas: un solo esqueleto y luego los datos; la lista ya no brinca hacia arriba al terminar. Lo que casi nadie tiene (decisiones de moderación, cotizaciones por elegir, servicios aprobados) ya no dibuja un esqueleto que después desaparece. Prueba: `panel-una-sola-carga.spec.ts`.
 - [ ] Teléfono, web: la cabecera de `/mensajes` dice "Mensajes" ("Messages" en inglés), no el nombre del sitio. Misma prueba.
@@ -3836,3 +3843,6 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 - [ ] Primera visita en teléfono, con el aviso de cookies a la vista: abrir Filtros en Profesionales o una ventana (por ejemplo, Solicitar cotización) deja libres sus botones; en "Publicar solicitud", "Nueva cotización" y el Asistente el aviso queda encima de los botones o del cuadro de texto, sin taparlos.
 - [ ] "Publicar solicitud", paso 1: al elegir y cambiar de servicio la lista no se mueve cuando llega "N profesionales recibirán su solicitud". Prueba: `tests/e2e/publicar-solicitud-sin-saltos.spec.ts`.
 - [ ] Profesionales: tocar cualquier parte de la tarjeta (también la línea de la ubicación) abre el perfil; solo sus botones hacen otra cosa. Prueba: `tests/e2e/tarjeta-entera-abre-perfil.spec.ts`.
+
+- [ ] Teléfono, hoja de Filtros abierta (Restaurantes con "Pizza", y también Empleos, Promociones y Solicitudes): al tocar "Limpiar" los grupos que vuelven salen debajo de los que ya se ven, sin empujarlos; al cerrar y abrir la hoja vuelven a su orden de siempre. Prueba: `tests/e2e/grupos-de-filtros-quietos.spec.ts`.
+- [ ] Teléfono: un negocio abierto desde el asistente dice "Volver al asistente", también al recargar; el mismo negocio abierto después desde una búsqueda dice "Volver a resultados". Prueba: `tests/e2e/negocio-volver-al-asistente.spec.ts`.

@@ -7,6 +7,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
 import {CAPA_HOJA} from '@/lib/capas';
+import {useGruposQuietos} from '@/hooks/use-grupos-quietos';
 import {ChipSheet,FiltersButton,FiltersSidebar,OptionContent,PriceCellContent,SheetFooter,SheetGroup,priceCell,priceRow,sheetOption} from './result-chips';
 
 /**
@@ -156,6 +157,7 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=fa
   window.addEventListener(OPEN_DIR_FILTERS,show);
   return ()=>window.removeEventListener(OPEN_DIR_FILTERS,show);
  },[bar]);
+ const shownGroups=useGruposQuietos(panel.groups,g=>g.key,open);
  const [failed,setFailed]=useState<string|null>(null);
  const current=useSearchParams().toString();
  const {query,ask}=usePendingQuery(current);
@@ -176,7 +178,7 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=fa
  const clearAll=clear?()=>{setMarks({});ask(null);go(clear.href);}:undefined;
  // onClick: links to this same page are replaced in place (the sheet / sidebar stays mounted).
  const groups=<div onClick={onClick} data-filter-groups>
-  {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
+  {shownGroups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
    {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
    {g.key==='price-level'&&g.menu?<div className={priceRow(g.menu.options.length-1)}>
     {g.menu.options.filter(o=>o.value!=='price-level-all').map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={Number(o.value.slice('price-level-'.length))} hint={o.hint}/></a>)}
