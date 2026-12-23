@@ -27,3 +27,9 @@ test('documents, hiring and questions about the whole list have their own action
  assert.deepEqual(validar({accion:'buscar_empleo',servicio:'chofer',zona:'Limón'},pedido('ando buscando brete de chofer')),{a:'empleo',puesto:'chofer',lugar:''});
  assert.deepEqual(accionPorReglas('y el telefono?',lista),{a:'detalle',n:0,tema:'telefono'});
 });
+
+test('a letter for a pasted ad that asks for a résumé is a letter',async()=>{
+ const {flujoDe}=await c('lib/asistente/flujos/registro.ts');
+ assert.equal(flujoDe('ocupo una carta para aplicar a este puesto: se busca cajera, enviar hoja de vida')?.id,'hacer_carta');
+ assert.equal(flujoDe('hacer mi curriculum')?.id,'hacer_cv');
+});

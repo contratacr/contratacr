@@ -157,6 +157,18 @@ const cliente: Campo = {
   validar: (v) => (/\p{L}{2}/u.test(txt(v).split("|")[0]) ? null : dicho("¿Cómo se llama el cliente?", "What's the client's name?")),
   mostrar: (_v, _ctx, d) => { const c = clienteDe(d), e = extrasEn(d); return [c.nombre, telefonoBonito(e.telefono), e.correo].filter(Boolean).join("\n"); },
 };
+/**
+ * A change that was not applied stays here until the person says it another way or leaves it: the quote cannot be confirmed with
+ * an old amount behind a «no me quedó claro».
+ */
+const campoSinAplicar: Campo = { clave: "sin_aplicar", tipo: "texto", generado: true, extraer: false, max: 240, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
+const pendiente: Campo = {
+  clave: "pendiente", tipo: "opcion", extraer: false, etiqueta: dicho("Cambio sin aplicar", "Change not applied"),
+  aplica: (d) => !!d.sin_aplicar,
+  pregunta: (d) => dicho(`No apliqué este cambio: "${txt(d.sin_aplicar)}". ${filas(d).length ? `Por ahora va así: ${enUnaLinea(d)}. ` : ""}Dígamelo con el nombre del trabajo y el monto, o déjelo como está.`, `I did not apply this change: "${txt(d.sin_aplicar)}". ${filas(d).length ? `For now it is: ${enUnaLinea(d)}. ` : ""}Tell me the name of the work and the amount, or leave it as it is.`),
+  opciones: [{ id: "igual", es: "Dejarlo como está", en: "Leave it as it is", alias: ["dejelo asi", "dejelo como esta", "igual", "asi esta bien", "no importa", "olvidelo", "no", "ninguno", "leave it", "forget it", "it is fine", "as it is"] }],
+  mostrar: () => "",
+};
 const campoRebajaDe: Campo = { clave: "rebaja_de", tipo: "texto", generado: true, extraer: false, max: 12, etiqueta: dicho("", ""), pregunta: dicho("", ""), validar: (v) => (/^\d{1,9}(?:\.\d+)?%?(?:#\d{1,2})?(?:en)?$/.test(txt(v)) ? null : dicho("Descuento no válido.", "Invalid discount.")), mostrar: () => "" };
 const rebaja: Campo = {
   clave: "rebaja", tipo: "opcion", extraer: false, etiqueta: dicho("Descuento", "Discount"),
@@ -241,28 +253,37 @@ function loQueCambio(antes: Datos, ahora: Datos): Texto2 | undefined {
   const es = partes(false), en = partes(true);
   return es.length ? dicho(`Anotado: ${es.join("; ")}.`, `Noted: ${en.join("; ")}.`) : undefined;
 }
+const EN_COLONES = dicho("La cotización sale en colones. Dígame el monto en colones.", "The quote is in colones. Tell me the amount in colones.");
 async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos: Datos; pregunta: string; clave?: string }, ctx: ToolContext): Promise<Lectura | null> {
   const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
   const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
-  const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos = { ...x, dichos: conDichos(d, x, texto) }; return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
-  if (enDolares(texto)) return null;
+  const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
+  // Not applied, and it is settled before anything else.
+  const sinAplicar = (x: Datos, aviso?: Texto2): Lectura => { const { pendiente: _, ...resto } = x; void _; return { avanza: true, datos: { ...resto, sin_aplicar: una(texto, 200), dichos: recordar(txt(x.dichos), `"${una(texto, 240)}" (no se aplicó)`) }, aviso: aviso ?? dicho("", "") }; };
+  if (enDolares(texto)) {
+    if (hay.length) return sinAplicar(d, EN_COLONES);
+    // The work stays, without the amount.
+    const sin = una(texto.replace(/(?:us\$|\$)\s*\d[\d.,]*|\d[\d.,]*\s*(?:mil\s*)?(?:d[oó]lares|dollars|usd|\$|bucks)/gi, " "), 400), x = /\p{L}{3}/u.test(sin) && !enDolares(sin) ? await leerCambio(sin, { datos: d, pregunta, clave }, ctx) : null;
+    return x && filas(x.datos).length ? { ...x, aviso: EN_COLONES } : { datos: d, aviso: EN_COLONES };
+  }
   // «Marta Leiva 8811 2233»: the client, with nothing about the work.
   const contacto = telefonoEn(texto) || correoEn(texto), deQuien = contacto ? una(sinPunto(texto.replace(CORREO, " ").replace(TELEFONO, " ").replace(/^\s*(?:es\s+)?(?:para|for|cliente:?|client:?)\s+/i, "").replace(/\b(?:whats?app|tel[eé]fono|tel|correo|email|phone|su|el|n[uú]mero|es|is|the|number|del cliente)\b\s*:?/gi, " ").replace(/[,;|]+/g, " ")), 80) : "";
   if (contacto && !/\d/.test(deQuien) && deQuien.split(" ").length <= 4 && (deQuien || quien.nombre) && (!deQuien || NOMBRE_PROPIO.test(deQuien) || clave === "cliente")) return queda({ ...d, cliente: armarCliente(mayuscula(deQuien) || quien.nombre, telefonoEn(texto) || quien.telefono, correoEn(texto) || quien.correo) });
   const r = await leerCotizacion(texto, { lineas: hay, cliente: quien.nombre, iva: (txt(d.iva) || "") as QuoteTaxMode | "", dias: e.dias, nota: e.notas }, txt(d.dichos), pregunta, clave?.startsWith("precio_") ? "precio" : clave ?? "", ctx);
-  const nadaClaro = (): Lectura => ({ datos: d, aviso: dicho(`No me quedó claro ese cambio, y no cambié nada. Tengo: ${enUnaLinea(d)}. Dígalo con el nombre del trabajo, por ejemplo: "${hay[0].descripcion.toLowerCase()} a 30 mil".`, `That change was not clear to me, so I changed nothing. I have: ${enUnaLinea(d)}. Say it with the name of the work, for example: "${hay[0].descripcion.toLowerCase()} at 30,000".`) });
+  const nadaClaro = (): Lectura => sinAplicar(d);
   if (!r) {
     // Without the model, the rules change a line that is there; what they do not understand is not added as another one.
     if (!hay.length) return null;
-    const siempre = await sobreLasLineas(texto, d, ctx, clave ?? "", true); if (siempre) return siempre;
+    const siempre = await sobreLasLineas(texto, d, ctx, clave ?? "", true); if (siempre) return siempre.aviso && siempre.datos === d && /\d/.test(texto) ? sinAplicar(d, siempre.aviso) : siempre;
     const nuevos = await corregirCotizacion(texto, d, { ...ctx, ia: undefined }); if (nuevos) return { avanza: verLineas(nuevos) === verLineas(d), ...queda(nuevos) };
     const t = plano(texto), otra = clave === "lineas" && montosDe(soloTrabajo(texto)).length > 0 && lineaNombrada(texto, hay) < 0 && !QUITA.test(t) && !/^(?:actually|en realidad|perdon|sorry|son|eran|a|en|por) /.test(t);
     return otra || clave === "extras" || clave?.startsWith("precio_") || clave === "cliente" && !/\d/.test(t) ? null : nadaClaro();
   }
-  if (r.via === "otra_cosa") return { datos: d, otra: true };
+  if (r.via === "otra_cosa") return hay.length && montosDe(texto).length ? sinAplicar(d) : { datos: d, otra: true };
+  if ((r.via === "listo" || r.via === "no_sabe") && !hay.length) return { datos: d, aviso: dicho("", "") };
   if (r.via === "listo") return !clave || clave === "extras" || clave === "lineas" ? { datos: d, listo: true } : { datos: d, aviso: asiVa() };
   if (r.via === "no_sabe") return clave === "extras" ? { datos: d, noSabe: true } : clave === "iva" ? { datos: d, aviso: iva.ayuda } : clave?.startsWith("precio_") ? null : { datos: d, aviso: asiVa() };
-  if (r.via === "por_todo") return { datos: d, aviso: porTodo(enUnaLinea(d)) };
+  if (r.via === "por_todo") return sinAplicar(d, porTodo(enUnaLinea(d)));
   if (r.via === "no_claro") {
     if (!hay.length) return null;
     const modo = ivaDicho(texto); if (modo && !/\d/.test(texto)) return queda({ ...d, iva: modo });
@@ -277,28 +298,32 @@ async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos:
   if (r.rebaja) {
     const de = "porcentaje" in r.rebaja ? `${r.rebaja.porcentaje}%` : String(r.rebaja.monto), base = nuevo.rebaja ? conLineas(nuevo, lineasDe(nuevo)) : nuevo;
     // With a price still missing it is asked once they are all there.
-    if (!lineasDe(base).some((l) => l.precio === null) && !rebajadas(lineasDe(base), de)) return queda(base, SIN_DESCUENTO);
+    if (!lineasDe(base).some((l) => l.precio === null) && !rebajadas(lineasDe(base), de)) return sinAplicar(base, SIN_DESCUENTO);
     const cual = de.includes("%") ? -1 : lineaNombrada(texto, lineasDe(base));
     const con = { ...base, rebaja_de: `${de}${cual >= 0 ? `#${cual}` : ""}${ctx.locale === "es" ? "" : "en"}` };
     return { avanza: true, datos: queda(con).datos, aviso: loQueCambio(d, con) };
   }
-  if (DESCUENTO.test(texto) && iguales) return { ...queda(nuevo, SIN_DESCUENTO) };
+  if (DESCUENTO.test(texto) && iguales) return sinAplicar(nuevo, SIN_DESCUENTO);
   if (clave === "iva" && iguales && verLineas(nuevo) === verLineas(d) && !r.iva && !r.cliente && !r.nota && !r.dias) return queda(nuevo, iva.noEntendi);
+  // It says an amount and nothing changed: not in silence.
+  if (iguales && hay.length && clave !== "extras" && montosDe(soloTrabajo(texto)).length && !r.cliente && !r.iva && !r.nota && !r.dias) return sinAplicar(nuevo);
   return { avanza: !!(r.cliente || r.iva || r.nota || r.dias), ...queda(nuevo) };
 }
 /** The reader takes every message; a tapped option, a plain price or a plain name does not need it. */
 const paraElLector = (texto: string, clave: string, d: Datos): boolean => {
   const t = plano(texto);
+  if (clave === "pendiente" && !/\d/.test(t) && t.split(" ").length <= 5 && /^(?:dej\w*|igual|asi|no|olvid\w*|ningun\w*|leave|forget|it|as)\b/.test(t)) return false;
   if (/\?\s*$/.test(texto) && !/\d/.test(t)) return false;
   // What starts the quote: only if it already says some work.
   if (!clave && !filas(d).length) return /[a-z]{3}/.test(plano(texto.replace(ORDEN, "")).replace(/\b(?:un|una|mi|a|my|el|la|para|pa|for|nuev[oa]|new|cliente|clienta|client|customer|trabajo|job|por favor|please|gracias|quote|estimate|cotizacion|proforma|hacer|quiero|ocupo|necesito|make|need|want)\b/g, " "));
+  // «Make it 200» where a price is asked: that is the price.
   if (clave.startsWith("precio_")) {
     const l = filas(d).find((x) => claveDePrecio(x) === clave);
     if (l?.duda && /^(?:por |en |for |la |el )?(?:cada\b.*|tod[oa]s?\b.*|total|unidad|junt[oa]s|each.*|all.*|together|in total)$/.test(t) && !/\d{2}/.test(t.replace(/\(.*?\)|\bl[oa]s \d+/g, ""))) return false;
     if (!l?.duda && /^\D{0,14}\d[\d.,]*\s*(?:mil|thousand|colones|k)?(?: (?:cada un[oa]|each|en total|colones))?$/.test(t)) return false;
   }
   if (clave === "iva" && t.split(" ").length <= 4 && (!!ivaDicho(texto) || (iva.opciones as readonly { es: string; en: string; alias?: string[] }[]).some((o) => [o.es, o.en, ...(o.alias ?? [])].map(plano).includes(t)))) return false;
-  if (clave === "rebaja" && t.split(" ").length <= 5 && !/\d/.test(t)) return false;
+  if (clave === "rebaja" && /^(?:si|no|yes|dele|ok|claro|correcto|sure|hagalo|rebaj\w*|sin descuento|dejel\w*)\b/.test(t) && t.split(" ").length <= 5 && !/\d/.test(t)) return false;
   if (clave === "cliente" && !/[\d,;:]/.test(t) && t.split(" ").length <= 5 && (NOMBRE_PROPIO.test(texto.trim().replace(/^(?:a|para|for|es para|don|doña|dona)\s+/i, "")) || /^(?:(?:a|para|es para) )?(?:don|dona) [a-z]+(?: [a-z]+)?$/.test(t)) && !/\b(?:quit\w*|borr\w*|elimin\w*|saqu\w*|agreg\w*|anad\w*|pong\w*|cambi\w*|son|eran?|solo|mejor|no|tambien|ademas|iva|tax|remove|delete|add|change|only|not|also|make|instead|y|and)\b/.test(t)) return false;
   return true;
 };
@@ -333,7 +358,7 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   }
   if (montos.length > 1) return null;
   const n = cantidadDicha(texto);
-  if (n) { const i = lineaDeQuien(texto, hay); return i >= 0 ? conLineas(d, hay.map((l, k) => (k === i ? conOtraCantidad(l, n) : l))) : null; }
+  if (n) { const i = lineaDeQuien(texto, hay); return i >= 0 && hay[i].precio === null && !/\b(?:son|eran|serian|seran|are|were)\b/.test(t) ? null : i >= 0 ? conLineas(d, hay.map((l, k) => (k === i ? conOtraCantidad(l, n) : l))) : null; }
   const modo = ivaDicho(texto);
   if (modo) return { ...d, iva: modo };
   if (nota || contacto || /\d{1,2}\s*(d[ií]as|days)\b/i.test(texto)) {
@@ -353,7 +378,7 @@ export default definirFlujo({
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
   empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto(?! (?:familiar|mensual|personal|semanal|del hogar|de (?:la|mi) casa|de gastos))|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b|^(?:cotizacion|proforma|quote|estimate) .*(?:\d mil|\b\d{4,}|\bcolones|\bcada un[oa]|\beach)\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
-  campos: (d) => [campoDocumento, campoDichos, campoRebajaDe, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), rebaja, cliente, iva, extras],
+  campos: (d) => [campoDocumento, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), rebaja, cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
@@ -369,6 +394,7 @@ export default definirFlujo({
   },
   async execute(d, ctx) {
     const en = ctx.locale === "en", hay = lineasDe(d), c = clienteDe(d), e = extrasEn(d);
+    if (d.sin_aplicar && d.pendiente !== "igual") return { ok: false, error: di(ctx, "Queda un cambio sin aplicar.", "A change is still not applied."), campos: ["pendiente"] };
     if (!hay.length || hay.some((l) => l.precio === null)) return { ok: false, error: en ? "A price is missing." : "Falta un precio.", campos: ["lineas"] };
     const r = await servidorDeDocumentos.guardarCotizacion({
       documentId: txt(d.documento), clientName: c.nombre, clientPhone: e.telefono, clientEmail: e.correo, title: "", taxMode: txt(d.iva), validDays: e.dias, notes: e.notas,

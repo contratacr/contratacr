@@ -151,6 +151,12 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'detalle':{
    if(!m?.items.length)return null;
    if(!accion.n&&accion.tema==='telefono'&&/\b(?:llame\w*|llamar\w*|escriba\w*|contacte\w*|avise\w*|call|message|text)\b.*\b(?:por mi|usted|for me)\b|^(?:\w+ ){0,2}(?:llamel[oae]s?|escribal[ea]s?|contactel[oa]s?)\b/.test(fold(text)))return [{kind:'question',text:copia('noLlamo'),chips:nombres(m)}];
+   // «¿A cuál llamo?», «y el teléfono?»: the ones that are published, instead of asking which one.
+   if(!accion.n&&accion.tema==='telefono'){
+    const vistas=await Promise.all(m.items.slice(0,3).map(async x=>{const f=fichaDeEnlace(x.href),r=f?await e.usar('ver_ficha',{...f,tema:'telefono'}):null,tel=r?.kind==='answer'?/\+?\d[\d -]{6,}\d/.exec(r.text)?.[0]:null;return {x,tel};}));
+    const con=vistas.filter(v=>v.tel);
+    return [{kind:'question',text:con.length?`${copia('telefonosPublicados')}\n${con.map(v=>`• ${v.x.title}: ${v.tel}`).join('\n')}`:copia('sinTelefonos'),chips:nombres(m)}];
+   }
    if(!accion.n)return [{kind:'question',text:copia(accion.tema==='otro'?'preguntaleACual':'deCual'),chips:nombres(m)}];
    const x=m.items[accion.n-1]!,f=fichaDeEnlace(x.href);
    if(!f)return [{kind:'answer',text:`${x.title}${x.subtitle?`\n${x.subtitle}`:''}`,href:x.href,ctaLabel:copia('verPagina'),foco:x.href}];

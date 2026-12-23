@@ -20,7 +20,12 @@ const NO_ES_TRABAJO = /\b(garant[ií]a|plazo|adelanto|warranty|deposit)\b/i;
 const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
 
 export function ivaDicho(texto: string): QuoteTaxMode | null {
-  const t = plano(texto);
+  const t = plano(texto).replace(/['’]/g, "");
+  // First what is denied: «no le cobro el IVA» has none, «no incluye el IVA» has it on top.
+  if (/\b(?:no (?:lo |los )?inclu\w*|not includ\w*|sin incluir|excluding) (?:el |los |the )?(?:iva|impuestos?|tax(?:es)?|vat)\b|\b(?:iva|impuestos?|tax(?:es)?|vat) (?:is |are |va |esta |estan )?(?:no|not) (?:esta |estan |va )?inclu\w*/.test(t)) return "mas_iva";
+  if (/\b(?:no|dont|do not|never|nunca) (?:(?:le|les|se|lo|voy a|estoy|am|going to) )*(?:cobr|llev|tien|pong|agreg|sum|anad|charg|add)\w* (?:el |los |ningun |the |any )?(?:iva|impuestos?|tax(?:es)?|vat)\b|\b(?:iva|tax|vat) no$/.test(t)) return "exento";
+  if (/\bya (?:trae\w*|llev\w*|tien\w*|van? con) (?:el )?(?:iva|impuestos?)\b/.test(t)) return "incluido";
+  if (/\b(?:iva|impuestos?|tax(?:es)?|vat) (?:(?:va|es|se|lo|is|por|goes) )*(?:aparte|extra|suma\w*|cobr\w*|on top)\b/.test(t)) return "mas_iva";
   if (/\b(exent\w*|sin iva|sin impuestos?|no (llevan?|cobro|tienen?) (iva|impuestos?)|no tax|without tax|tax exempt|no vat)\b/.test(t)) return "exento";
   if (/\b(?:pong|agreg|sum|anad|cobr|inclu|add|charge)\w*\b[^,;]{0,12}\b13\b[^,;]{0,8}\b(?:iva|impuestos?|tax|vat)\b/.test(t)) return "mas_iva";
   if (/((\b(mas|plus) |\+ ?)(el )?(iva|impuestos?|tax|vat)\b|\biva aparte\b|\bsin incluir (el )?iva\b|\btax extra\b|\b(sum|agreg|pong|cobr|add)\w* (el |the |on )?(iva|tax|vat)\b)/.test(t)) return "mas_iva";

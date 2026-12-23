@@ -32,4 +32,8 @@ export function esTrabajoPorHacer(texto:string):boolean{
  const t=fold(texto),que=TRABAJO_DE.exec(t)?.[1]?.trim();if(!que||DE_PLANILLA.test(t)||DE_OFICIO.test(que))return false;
  const o=objetivoDe(que.replace(/ (?:en|in|para|for) .*$/,''),'es');return !!o?.servicio&&acceptsRequests(o.servicio)&&certezaDe(que.replace(/ (?:en|in|para|for) .*$/,''))==='segura';
 }
-export function flujoDe(texto:string):Flujo|null{const t=fold(texto),f=FLUJOS.find(x=>x.empieza.test(t))??null;return f===publicar_empleo&&esTrabajoPorHacer(texto)?crear_solicitud:f;}
+export function flujoDe(texto:string):Flujo|null{const t=fold(texto),primero=FLUJOS.find(x=>x.empieza.test(t))??null;
+ // «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for.
+ const carta=t.search(/\b(?:carta|cover letter)\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
+ const f=primero===hacer_cv&&carta>=0&&carta<cv&&hacer_carta.empieza.test(t)?hacer_carta:primero===hacer_carta&&cv>=0&&cv<carta&&hacer_cv.empieza.test(t)?hacer_cv:primero;
+ return f===publicar_empleo&&esTrabajoPorHacer(texto)?crear_solicitud:f;}

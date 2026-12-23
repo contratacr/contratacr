@@ -91,6 +91,8 @@ function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string
       const s = cadena(x[k], max);
       if (s === "-") return previo[k] ?? (NO_RECUERDA.test(plano(texto)) ? "-" : "");
       if (!s) return previo[k] ?? "";
+      // A phone number is not a workplace.
+      if (k === "lugar" && !/\p{L}{2}/u.test(s)) return previo[k] ?? "";
       if (k === "lugar" && COSTUMBRE.test(s)) return !/\b(?:cuenta|independiente|camaronea\w*|freelance|self|my own|own business|propi[oa])\b/.test(plano(fuente)) ? previo[k] ?? "" : en ? "Self-employed" : "Por cuenta propia";
       if (previo[k] && plano(previo[k]) === plano(s)) return previo[k];
       const y = k === "fechas" ? fechasDichas(s, fuente) : enSusPalabras(s, fuente, parte) ? arregla(s) : "";

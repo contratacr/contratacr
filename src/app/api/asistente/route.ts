@@ -116,6 +116,8 @@ const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
  if(!binding||await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)||await topeDiarioAlcanzado())return null;
  return (model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)});
 };
+/** Quotes in the chat: off unless ASISTENTE_COTIZACIONES=on. Off, the assistant sends to the tool that makes them. */
+const cotizacionesEnChat=()=>process.env.ASISTENTE_COTIZACIONES?.trim()==='on';
 /** A chat with a guided flow open sends its state; photos already uploaded arrive as `respuesta`. */
 function flujoDeLaPeticion(raw:Record<string,unknown>){
  const estado=esquemaDeEstado.safeParse(raw.flujo);if(!estado.success)return null;
@@ -174,6 +176,8 @@ export async function POST(req:Request){
    // Each confirmed summary has its key: a double tap or a repeated request finds it used.
    unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 
+  const aCotizaciones=():AsistenteReply=>({kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')});
+
   if(raw.action==='confirm'){
    if(!mismoOrigen(req))return falla(403,'Origen no autorizado.');
    // Los mismos límites que proponer: por minuto (cuenta o IP) y por día por cuenta. Confirmar no llama al modelo
@@ -188,6 +192,7 @@ export async function POST(req:Request){
     const sinPermiso=await permisoDeIaPro(user.id,locale);
     if(sinPermiso)return Response.json({ok:false,error:sinPermiso.kind==='answer'?sinPermiso.text:'',href:sinPermiso.kind==='answer'?sinPermiso.href:null,ctaLabel:sinPermiso.kind==='answer'?sinPermiso.ctaLabel:null},{status:403,headers});
    }
+   if(card.tool==='hacer_cotizacion'&&!cotizacionesEnChat())return Response.json({ok:false,error:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')},{status:400,headers});
    const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
    console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user,contexto}));
    return Response.json(result,{status:result.ok?200:400,headers});
@@ -213,6 +218,8 @@ export async function POST(req:Request){
    console.log('[asistente] categoria',JSON.stringify({n:r?.categorias.length??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
    return r?.categorias??null;
   };
+  // A quote left open in the chat from before: it ends, and the next message is a normal one.
+  if(enFlujo?.flujo.id==='hacer_cotizacion'&&!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear',finDeFlujo:true},{headers});
   if(enFlujo){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
@@ -220,6 +227,7 @@ export async function POST(req:Request){
    const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
    // «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: the person's own quote, not a request for one.
    if(enFlujo.flujo.id==='crear_solicitud'&&esCotizacionPropia(dicho)){
+    if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear',finDeFlujo:true},{headers});
     const suya=getFlujo('hacer_cotizacion')!;
     return Response.json({replies:[enIdioma(await iniciar(suya,`Cotización ${dicho}`,ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
    }
@@ -310,6 +318,11 @@ export async function POST(req:Request){
   if(decision?.via==='flujo'&&!otra){
    // «Hágame la carta entonces», after looking for a job: for that position.
    if(['hacer_carta','hacer_cv'].includes(decision.flujo)&&memoria?.tool==='buscar_empleos'&&memoria.input.puesto&&!decision.datos?.puesto)decision={...decision,datos:{...decision.datos,puesto:memoria.input.puesto.charAt(0).toUpperCase()+memoria.input.puesto.slice(1)}};
+   if(decision.flujo==='hacer_cotizacion'){
+    if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear'},{headers});
+    // The work told just before asking for the quote is part of it.
+    if(previo&&/\d/.test(previo)&&!history.some(h=>h.role==='assistant'&&/₡/.test(h.content)))decision={...decision,texto:`${text}. ${previo}`};
+   }
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
    const result=await iniciar(flujo,(decision.texto??String(raw.text??'').trim()).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});

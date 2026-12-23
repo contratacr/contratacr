@@ -3983,6 +3983,8 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, currículum y carta: varios datos en un mensaje, "1 año y medio" se conserva igual, corregir a medio camino, no repite una pregunta ya contestada con otra cosa y "enséñeme cómo va" muestra el resumen.
 - [ ] Asistente, primera frase sin nombrar el oficio ("mi perro no quiere comer"): busca una categoría que sirve de verdad o dice que no la tiene. "Me falta gente en la pizzería" abre la vacante y "tengo que pasarle un precio a una señora" abre la cotización.
 - [ ] Asistente, preguntas sobre todos los de la lista ("¿aceptan tarjeta?"): dice que los perfiles no lo indican, sin anotarlo como detalle.
+- [ ] Cotizaciones en el chat: apagadas salvo `ASISTENTE_COTIZACIONES=on`. Apagadas, "Hacer una cotización" responde una frase con el botón "Ir a Cotizaciones" (es y en), también si quedó una abierta en el chat. Encendidas, un cambio que no se aplicó se pregunta de inmediato y no se puede confirmar hasta resolverlo o tocar "Dejarlo como está". Pruebas: `scripts/asistente/cotizaciones_apagadas.test.mjs`.
+- [ ] Si se acaba el tope diario del modelo a mitad de un currículum, lo dicho sigue anotado y se termina con preguntas de una en una.
 - [ ] Currículum y Carta: solo la primera vez de la sesión se ve la carga; al volver a entrar la lista sale de una vez y no cambia de alto.
 - [ ] Abrir una página justo cuando se publica una versión: si falta un archivo, la página se vuelve a cargar sola una vez (antes el ingreso quedaba bloqueado).
 - [ ] Cotizaciones: si la base falla un instante, el aviso pide intentar de nuevo; ya no dice que solo los profesionales envían cotizaciones.
