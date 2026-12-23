@@ -1,5 +1,5 @@
 import { expect, test } from "playwright/test";
-import { expectHealthyPage, expectPageShell, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
+import { directoryEnabled, directoryPhoneSearchEntry, expectHealthyPage, expectPageShell, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
 
 const routes = [
   "/",
@@ -324,17 +324,19 @@ test.describe("@smoke public routes", () => {
   // producción corre esta prueba: si vuelve a pasar, avisa esa misma mañana.
   test("cada servicio de la portada abre su búsqueda, nunca «Perfil no encontrado»", async ({ page }) => {
     await gotoOK(page, "/");
-    const enlaces = await page.locator('a[href^="/profesionales/"]').evaluateAll((ns) =>
-      Array.from(new Set(ns.map((n) => (n as HTMLAnchorElement).getAttribute("href") ?? "")))
-        .filter((h) => /^\/profesionales\/[a-z0-9-]+$/.test(h) && !/-[a-z0-9]{8}$/.test(h)));
-    expect(enlaces.length, "la portada trae enlaces de servicios").toBeGreaterThan(0);
+    // Con el directorio la portada mezcla servicios y negocios, ordenados por resultados: una base con pocos
+    // profesionales no trae ningún servicio. Se siguen TODAS las fichas y, siempre, dos servicios fijos.
+    const fichas = page.locator(".ccr-home-services-section a[href]");
+    await expect(page.locator("[data-home-services-skeleton]")).toHaveCount(0);
+    await expect(fichas.first()).toBeAttached();
+    const enlaces = await fichas.evaluateAll((ns) => ns.map((n) => n.getAttribute("href") ?? ""));
     const rotos: string[] = [];
     // Lo que SE VE (el HTML trae todos los textos de traducción, también
     // «Perfil no encontrado», aunque no se muestre).
-    for (const ruta of enlaces.slice(0, 30)) {
-      await page.goto(ruta, { waitUntil: "domcontentloaded" });
+    for (const ruta of Array.from(new Set(["/profesionales/electricidad", "/profesionales/plomeria", ...enlaces])).slice(0, 32)) {
+      const respuesta = await page.goto(ruta, { waitUntil: "domcontentloaded" });
       const titulo = (await page.locator("h1").first().textContent({ timeout: 15_000 }).catch(() => "")) ?? "";
-      if (/Perfil no encontrado|Profile not found/i.test(titulo)) rotos.push(ruta);
+      if ((respuesta?.status() ?? 0) >= 400 || /no encontrad[oa]|not found/i.test(titulo)) rotos.push(ruta);
     }
     expect(rotos, "servicios que abren «Perfil no encontrado»").toEqual([]);
   });
@@ -387,7 +389,8 @@ test.describe("@smoke public routes", () => {
     test.skip(!testInfo.project.name.includes("mobile"), "El panel a pantalla completa es del teléfono.");
     await gotoOK(page, "/profesionales?regression=1");
     await waitForInteractivePage(page);
-    await page.getByRole("button", { name: "¿Qué necesita hoy?" }).click();
+    // Con el directorio, la entrada es el botón de la cabecera que dice el servicio y el lugar.
+    await (await directoryEnabled(page.request) ? directoryPhoneSearchEntry(page) : page.getByRole("button", { name: "¿Qué necesita hoy?" })).click();
     await expect(page.getByRole("combobox", { name: "Servicio" })).toBeVisible();
     const panel = page.locator("#native-location-suggestions");
     await expect(panel).toBeVisible();

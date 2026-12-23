@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { answerGuidedQuestions } from "./guided-request";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "playwright/test";
 import { gotoOK, waitForInteractivePage } from "./helpers";
@@ -67,6 +66,18 @@ async function aceptarTerminos(main: ReturnType<Page["locator"]>) {
   }).toPass({ timeout: 15_000 });
 }
 
+const TELEFONO_ESCRITO = "87776655";
+/** Lo que la persona dejó contestado en la solicitud antes de entrar, fila por fila. */
+let respondido: Record<string, string> = {};
+const filasDelResumen = (page: Page) => page.locator("[data-guided-summary] [data-resumen-fila], [data-pasos-resumen] [data-resumen-fila]").evaluateAll((filas) =>
+  Object.fromEntries(filas.map((fila) => [fila.getAttribute("data-resumen-fila")!, fila.querySelector("dd")!.textContent!.trim()])));
+
+/** «Siguiente» en Empleo y Promoción, y espera el paso que toca. */
+async function avanzar(page: Page, destino: number) {
+  await page.locator("[data-pasos-siguiente]").click();
+  await expect(page.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", String(destino));
+}
+
 const MARCA = () => `Borrador ${Date.now().toString(36)}`;
 
 /** Llena el formulario sin sesión y toca publicar; devuelve el texto que lo identifica. */
@@ -76,9 +87,27 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await gotoOK(page, "/publicar-solicitud?categoria=electricidad");
     await waitForInteractivePage(page);
     await page.locator("#publish-project-title").waitFor();
-    await answerGuidedQuestions(page);
-    await escribirFirme(page.locator("textarea").first(), `${marca}: instalar tres tomacorrientes en la cocina.`);
-    await page.locator('input[type="tel"]').first().fill("88887777");
+    // Por pasos (dic-2026): servicio, sus preguntas, ¿Dónde?, detalles y revisión. Se elige la ÚLTIMA opción de cada
+    // pregunta para que nada de lo que vuelve pueda ser un valor por omisión.
+    const formulario = page.locator("[data-publicar-paso]"), siguiente = page.locator("[data-publicar-siguiente]"), resumen = page.locator("[data-guided-summary]");
+    for (let n = 1; n < 15 && !(await resumen.count()); n++) {
+      await expect(formulario).toHaveAttribute("data-publicar-paso", String(n));
+      if (await page.locator("[data-guided-question]").count()) await formulario.getByRole("radio").last().click();
+      else if (await page.locator("#publicar-algo-mas").count()) await escribirFirme(page.locator("#publicar-algo-mas"), `${marca}: instalar tres tomacorrientes en la cocina.`);
+      else if (n > 1) {
+        await formulario.getByRole("button", { name: "Provincia", exact: true }).click();
+        await page.getByRole("option", { name: "Heredia", exact: true }).click();
+        await formulario.getByRole("button", { name: "Cantón", exact: true }).click();
+        await page.getByRole("option", { name: "Barva", exact: true }).click();
+      }
+      await siguiente.click();
+    }
+    await page.locator('input[type="tel"]').first().fill(TELEFONO_ESCRITO);
+    respondido = await filasDelResumen(page);
+    expect(respondido.servicio).toContain("Electricidad");
+    expect(respondido.donde).toContain("Barva, Heredia");
+    expect(respondido.detalles).toContain(marca);
+    expect(Object.keys(respondido).length, "con las preguntas del servicio").toBeGreaterThan(3);
     await page.getByRole("button", { name: /^Publicar solicitud$/ }).last().click();
   } else if (tipo === "empleo") {
     await gotoOK(page, "/empleos/publicar");
@@ -92,9 +121,15 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     }).toPass({ timeout: 30_000 });
     await buscador.fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web$/ }).first().click();
-    await page.getByRole("button", { name: /^Presencial$/ }).first().click();
-    await page.getByRole("option", { name: /^Remoto$/ }).first().click();
-    await page.locator('textarea[name="description"]').fill("Empleo escrito sin sesión por la regresión para probar que el borrador sobrevive al registro.");
+    // Por pasos (dic-2026): se marca la última opción de los que preguntan, para que nada sea un valor por omisión.
+    await avanzar(page, 2); await page.locator("[data-form-paso]").getByRole("radio").last().click();
+    await avanzar(page, 3); await page.locator("[data-form-paso]").getByRole("radio").last().click();
+    await avanzar(page, 4); await page.getByRole("radio", { name: /^Remoto$/ }).click();
+    await avanzar(page, 5); await page.locator('input[name="salary_min"]').fill("456000");
+    await avanzar(page, 6); await page.locator('textarea[name="description"]').fill("Empleo escrito sin sesión por la regresión para probar que el borrador sobrevive al registro.");
+    await avanzar(page, 7); await avanzar(page, 8);
+    respondido = await filasDelResumen(page);
+    expect(Object.values(respondido).join(" | ")).toMatch(/456/);
     await page.getByRole("button", { name: /^Publicar empleo$/ }).click();
   } else if (tipo === "promocion") {
     await gotoOK(page, "/promociones/publicar");
@@ -102,16 +137,21 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await escribirFirme(page.locator('input[name="title"]'), marca);
     const buscadorPromo = page.getByPlaceholder(/Ejemplo: Redes e internet/);
     await expect(async () => {
-      await page.getByText("Seleccione un servicio", { exact: true }).first().click();
+      await page.locator("#offer-service").click();
       await expect(buscadorPromo).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
     await buscadorPromo.fill("Desarrollo");
     await page.locator("#offer-service-options").getByRole("option").first().click();
-    await page.locator('input[type="tel"]').first().fill("88887777");
+    await avanzar(page, 2); await page.locator("[data-form-paso]").getByRole("radio").last().click();
+    await avanzar(page, 3); await page.locator('input[name="price_now"]').fill("45000");
+    await avanzar(page, 4); await avanzar(page, 5);
     await page.locator('textarea[name="description"]').fill("Promoción escrita sin sesión por la regresión, con foto y precio.");
     await page.locator('input[type="file"]').setInputFiles({ name: "borrador.png", mimeType: "image/png", buffer: ONE_PIXEL_PNG });
     await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 15_000 });
-    await page.locator('input[name="price_now"]').fill("45000");
+    await avanzar(page, 6); await avanzar(page, 7);
+    await page.locator('input[type="tel"]:visible').first().fill("88887777");
+    respondido = await filasDelResumen(page);
+    expect(Object.values(respondido).join(" | ")).toMatch(/45[.\s]?000/);
     await page.getByRole("button", { name: /^Publicar promoción$/ }).click();
   } else {
     await gotoOK(page, "/cotizar");
@@ -134,6 +174,14 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
 
 /** Al volver con sesión, el formulario está lleno con lo escrito. */
 async function esperarLleno(page: Page, tipo: Tipo, marca: string) {
+  if (tipo === "proyecto") {
+    // Vuelve abierta en la revisión, con cada respuesta igual y el teléfono que escribió (no el de la cuenta).
+    await expect(page.locator("[data-guided-summary]")).toBeVisible({ timeout: 45_000 });
+    await expect.poll(() => filasDelResumen(page), { timeout: 15_000 }).toEqual(respondido);
+    expect(respondido.detalles).toContain(marca);
+    await expect.poll(async () => (await page.locator('input[type="tel"]:visible').first().inputValue()).replace(/\D/g, "")).toContain(TELEFONO_ESCRITO);
+    return;
+  }
   // Mientras navega, la lectura puede caer en medio de un cambio de página.
   const conValor = async () => {
     try {
@@ -145,22 +193,24 @@ async function esperarLleno(page: Page, tipo: Tipo, marca: string) {
     }
   };
   await expect.poll(conValor, { timeout: 45_000, message: `el ${tipo} vuelve lleno` }).toContain(marca);
-  if (tipo === "promocion") await expect(page.locator('img[src^="blob:"]').first()).toBeVisible({ timeout: 15_000 });
+  // Empleo y promoción: cada fila de la revisión, igual que antes de entrar.
+  if (tipo === "empleo" || tipo === "promocion") await expect.poll(() => filasDelResumen(page), { timeout: 15_000 }).toMatchObject(respondido);
+  // La foto vuelve con el borrador; en la revisión se ve como fila («1 foto») y la miniatura está en su paso.
+  if (tipo === "promocion") {
+    expect(respondido.fotos).toMatch(/1/);
+    await expect(page.locator('img[src^="blob:"]').first()).toBeAttached({ timeout: 15_000 });
+  }
 }
 
 /** Publica y comprueba que quedó guardado de verdad. */
-/** ¿Este entorno puede subir fotos? La regresión local de CI no tiene servidor de imágenes (503). */
-async function puedeSubirFotos(page: Page): Promise<boolean> {
-  const estado = await page.evaluate(async () => {
-    try { return (await fetch("/api/upload/photo", { method: "POST", body: new FormData() })).status; } catch { return 0; }
-  });
-  return estado !== 503 && estado !== 0;
-}
-
 async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRevision?: boolean } = {}) {
-  // La promoción lleva foto: sin servidor de imágenes no hay cómo publicarla.
-  // Lo que esta prueba cuida —que vuelva llena, con su foto— ya se comprobó.
-  if (tipo === "promocion" && (process.env.LOCAL_REGRESSION_SEED === "1" || !(await puedeSubirFotos(page)))) return;
+  // La promoción lleva foto y solo acepta direcciones https. Ni el almacén local (http) ni CI (sin servidor de
+  // imágenes) dan una: se responde la subida aquí, con una dirección que nunca sale del navegador.
+  const foto = `https://res.cloudinary.com/prueba-local/image/upload/${marca.replace(/\W/g, "-")}.png`;
+  if (tipo === "promocion") {
+    await page.route("https://res.cloudinary.com/**", (ruta) => ruta.fulfill({ contentType: "image/png", body: ONE_PIXEL_PNG }));
+    await page.route("**/api/upload/photo", (ruta) => ruta.fulfill({ json: { url: foto, publicId: "prueba-local" } }));
+  }
   if (tipo === "proyecto") {
     const identification = page.locator("#cedula-del-proyecto");
     // Identification is requested after login, never stored in the guest draft.
@@ -173,6 +223,7 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
     const tel = page.locator('input[type="tel"]:visible').first();
     if ((await tel.count()) && !(await tel.inputValue())) await tel.fill("88886666");
   }
+  const guardado = await page.evaluate(() => window.localStorage.getItem("ccr:borrador:proyecto"));
   const api = { proyecto: "/api/projects", empleo: "/api/jobs/posts", promocion: "/api/offers", cotizacion: "/api/quotes" }[tipo];
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === api && r.request().method() === "POST", { timeout: 60_000 });
   const boton = { proyecto: /^Publicar solicitud$/, empleo: /^Publicar empleo$/, promocion: /^Publicar promoción$/, cotizacion: /^Crear cotización$/ }[tipo];
@@ -184,7 +235,26 @@ async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRev
   // El borrador se borra al publicar: no vuelve a aparecer.
   const quedo = await page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo);
   expect(quedo).toBeNull();
-  void marca;
+  if (tipo === "promocion") {
+    const { data } = await regressionAdminClient().from("professional_offers").select("title, price_now, image_urls, status").ilike("title", `${marca}%`).single().throwOnError();
+    expect(data).toMatchObject({ price_now: 45000, image_urls: [foto], status: "published" });
+  }
+  if (tipo === "empleo") {
+    const { data } = await regressionAdminClient().from("job_posts").select("title, salary_min, workplace_type").ilike("title", `${marca}%`).single().throwOnError();
+    expect(data).toMatchObject({ salary_min: 456000, workplace_type: "remote" });
+  }
+  if (tipo === "proyecto") {
+    // Lo publicado es lo que contestó, no solo «respondió 200».
+    const { data } = await regressionAdminClient().from("projects").select("category_id, description, guided_answers, contact_mode, provincia_id, canton_id").ilike("description", `${marca}%`).single().throwOnError();
+    const fila = data as { category_id: string; description: string; guided_answers: Record<string, string>; contact_mode: string; provincia_id: string; canton_id: string };
+    expect(fila.category_id).toBe("electricidad");
+    expect(fila.contact_mode).toBe("proposals");
+    expect(Object.keys(fila.guided_answers).sort()).toEqual(Object.keys(respondido).filter((id) => !["servicio", "donde", "detalles"].includes(id)).sort());
+    const antes = (JSON.parse(guardado!) as { datos: { respuestas: Record<string, string>; form: { provinciaId: string; cantonId: string } } }).datos;
+    expect(fila.guided_answers).toEqual(antes.respuestas);
+    expect([fila.provincia_id, fila.canton_id]).toEqual([antes.form.provinciaId, antes.form.cantonId]);
+    expect(fila.provincia_id).toBe("he");
+  }
 }
 
 /** Intercepta el alta (sin correo) y deja el código para la pantalla de verificación. */
@@ -372,6 +442,21 @@ for (const tipo of ["proyecto", "empleo", "promocion", "cotizacion"] as Tipo[]) 
 }
 
 
+
+// Lo mismo en una computadora: el resto de este archivo usa siempre la pantalla de un teléfono.
+test("proyecto en computadora: sin sesión → entrar → vuelve con todas las respuestas y se publica", async ({ browser, baseURL }) => {
+  test.slow();
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+  const page = await context.newPage();
+  try {
+    const cuenta = await createDisposableAccount({ prefix: "borrador-pc" });
+    creadas.push(cuenta);
+    const marca = await llenarSinSesion(page, "proyecto");
+    await entrar(page, cuenta.email, cuenta.password);
+    await esperarLleno(page, "proyecto", marca);
+    await publicar(page, "proyecto", marca);
+  } finally { await context.close(); }
+});
 
 // EL REGISTRO DE PROFESIONAL, PASO A PASO (lista de Isaac del 5-oct-2026).
 // Cada comprobación es algo que estuvo roto o que se pidió a mano: si alguna

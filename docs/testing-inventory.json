@@ -95998,23 +95998,27 @@
       "file": "tests/e2e/borrador-sin-sesion.spec.ts",
       "cases": [
         {
-          "line": 23,
+          "line": 22,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 328,
+          "line": 398,
           "title": "`${tipo}: sin sesión → entrar con una cuenta existente → vuelve lleno y se publica`"
         },
         {
-          "line": 338,
+          "line": 408,
           "title": "`${tipo}: sin sesión → crear cuenta de cliente → vuelve lleno y se publica`"
         },
         {
-          "line": 365,
+          "line": 435,
           "title": "`${tipo}: sin sesión → crear cuenta de profesional → vuelve lleno y se publica`"
         },
         {
-          "line": 379,
+          "line": 447,
+          "title": "\"proyecto en computadora: sin sesión → entrar → vuelve con todas las respuestas y se publica\""
+        },
+        {
+          "line": 464,
           "title": "\"registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba y avisos de bienvenida\""
         }
       ]
@@ -98318,15 +98322,19 @@
           "title": "`guide media preserves step across app switches (reduced motion: ${reduced})`"
         },
         {
-          "line": 184,
+          "line": 168,
+          "title": "await directoryEnabled(page.request)"
+        },
+        {
+          "line": 187,
           "title": "\"la cinta de marcas sigue avanzando con una sesión anónima\""
         },
         {
-          "line": 188,
+          "line": 191,
           "title": "\"la cinta de marcas sigue avanzando con una sesión iniciada\""
         },
         {
-          "line": 189,
+          "line": 192,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -106433,15 +106441,15 @@
           "title": "\"cada servicio de la portada abre su búsqueda, nunca «Perfil no encontrado»\""
         },
         {
-          "line": 342,
+          "line": 344,
           "title": "\"una dirección que no existe responde 404, no 200\""
         },
         {
-          "line": 386,
+          "line": 388,
           "title": "\"el panel de servicio ofrece oficios aunque no haya búsquedas recientes\""
         },
         {
-          "line": 387,
+          "line": 389,
           "title": "!testInfo.project.name.includes(\"mobile\")"
         }
       ]

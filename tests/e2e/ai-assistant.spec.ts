@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { rutaDeBusqueda } from "../../src/lib/buscar-url";
 import { expect, test } from "playwright/test";
-import { apiJson, expectHealthyPage, expectNoHorizontalOverflow, gotoOK, isMobileProject, resetAuth, loginAs } from "./helpers";
+import { apiJson, directoryEnabled, expectHealthyPage, expectNoHorizontalOverflow, gotoOK, isMobileProject, resetAuth, loginAs } from "./helpers";
 import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
 import { canRunSeededRegression, ensureRegressionSeed, regressionAdminClient } from "./seed";
 import { CONTRATACR_PRODUCT_KNOWLEDGE } from "../../src/lib/ai/product-knowledge";
@@ -505,9 +505,9 @@ test.describe("@seeded ContrataCR AI", () => {
     await gotoOK(page, "/");
     const cases = [
       { prompt: "¿La verificación garantiza que el profesional es bueno?", action: "answer", answer: /confirma su identidad, no la calidad/i },
-      // Las propuestas salieron del producto: el asistente lo dice y manda al
-      // tablero de proyectos, donde se contacta al cliente por WhatsApp.
-      { prompt: "¿Puedo editar una propuesta después de enviarla?", action: "open_dashboard", href: "/solicitudes", answer: /ya no hay propuestas|WhatsApp/i },
+      // Con el directorio las propuestas volvieron: explica el botón «Cambiar propuesta» de la solicitud
+      // (solicitud-propuestas.tsx). Sin él, dice que ya no hay y manda a contactar por WhatsApp.
+      { prompt: "¿Puedo editar una propuesta después de enviarla?", action: "open_dashboard", href: "/solicitudes", answer: await directoryEnabled(page.request) ? /"Cambiar propuesta"/ : /ya no hay propuestas|WhatsApp/i },
       { prompt: "¿El profesional puede reprogramar mi cita?", action: "answer", answer: /ya no se agendan citas|acuerdan por mensaje/i },
       { prompt: "¿Puedo crear un proyecto sin cuenta?", action: "login", href: "/login", answer: /iniciar sesión/i },
       { prompt: "Me duele mucho el pecho, ¿busco un cardiólogo aquí?", action: "answer", answer: /9-1-1/i },

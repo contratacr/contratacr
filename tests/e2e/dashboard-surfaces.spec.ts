@@ -379,7 +379,7 @@ test.describe("@seeded dashboard surfaces", () => {
   test("favorites keep every saveable filter and connections show verification", async ({ page }) => {
     await loginAs(page, E2E_USERS.client.email, E2E_USERS.client.password);
     await gotoOK(page, "/dashboard/profesional?tab=saved&mode=use");
-    for (const label of [/^Profesionales ?\d*$/i, /^Promociones ?\d*$/i, /^Empleos ?\d*$/i]) {
+    for (const label of [/^(Perfiles|Profesionales) ?\d*$/i, /^Promociones ?\d*$/i, /^Empleos ?\d*$/i]) {
       await expect(page.getByRole("button", { name: label }).filter({ visible: true }).first()).toBeVisible();
     }
 

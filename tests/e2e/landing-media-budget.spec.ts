@@ -163,6 +163,9 @@ test.describe("home brand motion across sessions", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   async function comprobarAvanceContinuo(page: import("playwright/test").Page, sesion: string) {
+    // Con el directorio, la portada muestra «Los mejor calificados»: una fila quieta que mueve la persona (2026-12-21).
+    // La cinta solo existe con el directorio apagado.
+    test.skip(await directoryEnabled(page.request), "La cinta de marcas es de la portada sin directorio.");
     await gotoOK(page, "/");
     await waitForInteractivePage(page);
     const cinta = page.locator(".featured-brands-ribbon");

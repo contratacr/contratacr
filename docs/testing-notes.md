@@ -3805,6 +3805,8 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] «Guardar en» de un negocio: la hoja abre con sus filas dibujadas mientras llegan las listas, no «Cargando…». Spec `pro-dir-lists`.
 - [ ] Al entrar con una cuenta que ya existe: `/onboarding` muestra el esqueleto del panel (antes, la página en blanco) y `/completar-perfil` el del formulario (antes, una rueda). Spec `panel-una-sola-carga`.
 - [ ] Publicar solicitud en el teléfono: la flecha de arriba retrocede un paso y el lector de pantalla la anuncia como «Atrás»; en el primer paso cierra y se anuncia «Cerrar». En computadora siempre es «Cerrar». Spec `create-sheet-navigation`.
+- Borradores sin sesión por pasos (solo pruebas): solicitud, empleo, promoción y cotización se llenan sin entrar, se inicia sesión y se compara la revisión fila por fila y lo guardado en la base; la promoción ahora sí se publica en la prueba (antes se saltaba). La solicitud, también a 1440 px. `borrador-sin-sesion.spec.ts`.
+- Portada con directorio: se siguen todas las fichas y dos servicios fijos, ninguna abre «no encontrado» (`public-smoke.spec.ts`); la cinta de marcas solo se prueba con el directorio apagado.
 
 ## Base de datos más liviana (2026-12-23)
 Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
