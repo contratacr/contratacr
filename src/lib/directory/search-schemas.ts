@@ -110,7 +110,7 @@ export function decodeCursor(value:string):SearchCursor|null{
  if(!/^[A-Za-z0-9_-]{8,600}$/.test(value))return null;
  try{const parsed=cursorSchema.safeParse(JSON.parse(atob(value.replace(/-/g,'+').replace(/_/g,'/'))));return parsed.success?parsed.data:null;}catch{return null;}
 }
-const cursorSchema=z.object({sort:z.enum(SEARCH_SORTS),s:z.array(z.number().finite()).min(1).max(8),k:z.string().regex(/^(p:[a-z0-9-]{3,80}|l:[2-9a-hjkmnp-z]{6})$/)}).strict();
+const cursorSchema=z.object({sort:z.enum(SEARCH_SORTS),/* 12: «relevance» since migration 779 */s:z.array(z.number().finite()).min(1).max(12),k:z.string().regex(/^(p:[a-z0-9-]{3,80}|l:[2-9a-hjkmnp-z]{6})$/)}).strict();
 
 const common={
  vertical:z.enum(SEARCH_VERTICALS).optional(),

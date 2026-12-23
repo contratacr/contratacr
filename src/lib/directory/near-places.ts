@@ -43,10 +43,17 @@ export function nearPlaces(verticalId:string,at:{lat:number;lng:number},except:s
   const db=createAdminClient({directory:true});
   let rows:Row[]=[];
   for(const d of BOXES){
-   const r=await db.from('dir_places').select(COLUMNS).eq('vertical_id',verticalId).eq('status','published')
+   // Only where they are first: the whole row of 150 places to show ten was a good part of the data the database sends (2026-12-22).
+   const spots=await db.from('dir_places').select('slug,lat,lng').eq('vertical_id',verticalId).eq('status','published')
     .gte('lat',at.lat-d).lte('lat',at.lat+d).gte('lng',at.lng-d).lte('lng',at.lng+d).limit(BOX_ROWS);
+   if(spots.error)throw new Error('near-places: '+spots.error.message);
+   const near=(spots.data??[]).filter(x=>x.slug!==except).map(x=>({slug:x.slug as string,km:kmBetween(at.lat,at.lng,Number(x.lat),Number(x.lng))}))
+    .sort((a,b)=>a.km-b.km||a.slug.localeCompare(b.slug)).slice(0,limit*2).map(x=>x.slug);
+   if(near.length<limit&&d!==BOXES[BOXES.length-1])continue;
+   if(!near.length)break;
+   const r=await db.from('dir_places').select(COLUMNS).eq('status','published').in('slug',near);
    if(r.error)throw new Error('near-places: '+r.error.message);
-   rows=(r.data as unknown as Row[]).filter(x=>x.slug!==except&&publicRow(x));
+   rows=(r.data as unknown as Row[]).filter(publicRow);
    if(rows.length>=limit)break;
   }
   return rows.map(r=>toItem(r,Math.round(kmBetween(at.lat,at.lng,Number(r.lat),Number(r.lng))*1000)/1000))

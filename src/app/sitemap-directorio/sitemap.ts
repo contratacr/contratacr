@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicValue } from "@/lib/edge-cache/public-rpc";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { DIR_INDEX_IMPORTED } from "@/lib/directory/feature-flags";
@@ -25,7 +26,8 @@ async function fichas(vertical: string, soloConHorario: boolean): Promise<Fila[]
   for (let desde = 0; desde < 100_000; desde += 1000) {
     let q = db.from("dir_places").select(soloConHorario ? "slug, updated_at, dir_place_hours!inner(place_id)" : "slug, updated_at")
       .eq("status", "published").eq("vertical_id", vertical);
-    q = soloConHorario ? q : q.or(DIR_INDEX_IMPORTED
+    // One hour row is enough to know there are hours; all seven of each place were sent.
+    q = soloConHorario ? q.limit(1, { referencedTable: "dir_place_hours" }) : q.or(DIR_INDEX_IMPORTED
       ? "verification_level.not.in.(imported,unverified),claim_status.eq.claimed,phone.not.is.null,website.not.is.null"
       : "verification_level.not.in.(imported,unverified),claim_status.eq.claimed");
     const { data, error } = await q.order("slug").range(desde, desde + 999);
@@ -42,7 +44,10 @@ export default async function sitemap(props: { id: Promise<string> }): Promise<M
   const seccion = sitemapSections().find((s) => s.section === id);
   if (!seccion) return [];
   try {
-    const [principales, conHorario] = await Promise.all([fichas(seccion.id, false), DIR_INDEX_IMPORTED ? fichas(seccion.id, true) : Promise.resolve([])]);
+    // Kept for a day: every search engine asks for these lists, and each one read the whole section twice (2026-12-22).
+    const [principales, conHorario] = await publicValue(`sitemap-dir-v1:${seccion.id}:${DIR_INDEX_IMPORTED}`,
+      async () => [await fichas(seccion.id, false), DIR_INDEX_IMPORTED ? await fichas(seccion.id, true) : []],
+      { freshSeconds: 86_400, maxStaleSeconds: 86_400, lastGoodSeconds: 259_200 });
     const unicas = new Map<string, Fila>();
     for (const f of [...principales, ...conHorario]) unicas.set(f.slug, f);
     const out: MetadataRoute.Sitemap = [];
