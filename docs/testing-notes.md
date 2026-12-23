@@ -3554,3 +3554,9 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Registro profesional: encienda "Atiendo a domicilio" sin zona y recargue: sigue encendido.
 - [ ] Negocio: suba una foto y quítela: el aviso "Se publicó 1 foto" desaparece.
 - [ ] Centro de tareas (Pro) y Soporte del panel en teléfono: los textos de los botones y del campo se leen completos.
+
+### Portada: fotos con movimiento (2026-12-22)
+- [ ] Cada foto dura lo mismo (4 s), también con el mouse quieto sobre el buscador.
+- [ ] La foto crece despacio mientras se ve; al cambiar no da saltos. Con «reducir movimiento» se queda quieta.
+- [ ] Al bajar la página la foto sube un poco más rápido que su marco y nunca se ve un borde vacío.
+- [ ] Construcción, en computadora: se ven el casco, las manos y las herramientas.

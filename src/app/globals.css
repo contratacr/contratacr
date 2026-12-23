@@ -2780,7 +2780,10 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 /* Phone home hero slides (directory on): story-like progress, slow zoom, text rising in. */
 /* Clock of the hero slides (home-hero-slides.tsx HeroSlideTimer): transform only, its end moves to the next slide. */
 @keyframes ccr-hero-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes ccr-hero-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+/* Photo on screen in the home hero: grows while it is shown and keeps its size while it fades out. */
+@keyframes ccr-hero-zoom { from { transform: scale(1); } to { transform: scale(1.12); } }
+.ccr-hero-viva { animation: ccr-hero-zoom 8s linear both; }
+@media (prefers-reduced-motion: reduce) { .ccr-hero-viva { animation: none; } }
 @keyframes ccr-hero-text { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* Rotating search words, ticker style: in from below, out through the top. */
 @keyframes ccr-word-in { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }

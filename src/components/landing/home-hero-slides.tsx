@@ -14,6 +14,8 @@ export type HeroSlide = { key: string; title: string; href: string; icon?: React
 // Owner 2026-12-21 (prod review: «pasan muy lento»): 4 s per slide, same fixed clock, still waiting for the next photo's decode.
 export const HERO_SLIDE_MS = 4000;
 export const HERO_FADE_MS = 700;
+// Owner 2026-12-22 (like Thumbtack): the photo on screen grows slowly (ccr-hero-viva in globals.css) and, as the page scrolls,
+// moves up a little faster than its box. The layer is taller than the box by what it can move, so no edge ever shows.
 // Two cuts of every photo: portrait 9:10 for phones (< 640 px), the whole landscape photo for tablets and computers, placed
 // by object-position (HERO_SLIDE_FOCUS) so each box only trims what it must. The phone source comes first, so a computer never
 // downloads a portrait cut and a phone never a landscape one.
@@ -55,7 +57,8 @@ function SlidePhoto({ photo, first, className, style, onReady, onFaded }: { phot
 /**
  * Rotation state of the home hero slides (directory on, owner 2026-12-09). A fixed clock (one timeout per slide, its time
  * left kept across pauses) drives the change; these pause it:
- * - pointer over the hero, focus inside it (the search and its lists), the hero off-screen or the tab hidden pause it;
+ * - focus inside the search (and its lists), the hero off-screen or the tab hidden pause it. The pointer does NOT (owner
+ *   2026-12-22: «unas duran más que otras»: the mouse resting on the search box stopped the clock);
  * - prefers-reduced-motion: no automatic change at all (the first slide stays; the bars are hidden);
  * - a horizontal swipe on the photo (not on the search) goes to the next or previous slide.
  * The automatic change waits for the next photo to be loaded, so a slide never fades into an empty box.
@@ -69,7 +72,6 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   const [fading, setFading] = useState(false);
   const [auto, setAuto] = useState(false);
   const [reduced, setReduced] = useState(false);
-  const [hover, setHover] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
   const [offscreen, setOffscreen] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -89,7 +91,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   const onReady = useCallback((i: number) => setReady((s) => (s.has(i) ? s : new Set([...s, i]))), []);
   const onFaded = useCallback(() => setFading(false), []);
 
-  const paused = hover || focusInside || offscreen || hidden;
+  const paused = focusInside || offscreen || hidden;
   // The clock: one timeout per slide, measured from when the slide is on screen (and running). When it ends the next photo
   // must already be decoded; if it is not (slow network), the change waits for it and the next slide gets its full time.
   const due = useRef(false);
@@ -119,12 +121,8 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
     if (!el) return () => { reduce.removeEventListener("change", sync); document.removeEventListener("visibilitychange", vis); };
     const io = new IntersectionObserver(([e]) => setOffscreen(!e?.isIntersecting), { threshold: 0.25 });
     io.observe(el);
-    // Only the panel (search) pauses on hover: the photo covers the whole width, so a pointer resting anywhere on it would
-    // stop the rotation on computers. Focus pauses only inside the search form.
-    const inPanel = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("[data-hero-panel]");
+    // Focus pauses only inside the search form.
     const inForm = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("form") && el.contains(t as Node);
-    const over = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(inPanel(e.target)); };
-    const leave = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(false); };
     const focusIn = (e: FocusEvent) => setFocusInside(inForm(e.target));
     const focusOut = (e: FocusEvent) => setFocusInside(inForm(e.relatedTarget));
     let start: { x: number; y: number } | null = null;
@@ -139,8 +137,6 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
       start = null;
       if (Math.abs(dx) > 50 && Math.abs(dx) > dy * 1.5) { due.current = false; left.current = HERO_SLIDE_MS; switched.current = true; setCurrent((c) => { const i = (c + (dx < 0 ? 1 : count - 1)) % count; setPrevious(c); setFading(true); setChanged(true); return i; }); }
     };
-    el.addEventListener("pointerover", over);
-    el.addEventListener("pointerleave", leave);
     el.addEventListener("focusin", focusIn);
     el.addEventListener("focusout", focusOut);
     el.addEventListener("touchstart", touchStart, { passive: true });
@@ -149,8 +145,6 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
       reduce.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", vis);
       io.disconnect();
-      el.removeEventListener("pointerover", over);
-      el.removeEventListener("pointerleave", leave);
       el.removeEventListener("focusin", focusIn);
       el.removeEventListener("focusout", focusOut);
       el.removeEventListener("touchstart", touchStart);
@@ -172,7 +166,24 @@ type Rotation = ReturnType<typeof useHeroSlides>;
  * layer on the photo; the word in the search changes with each photo (RodilloDeEjemplos, controlled).
  */
 export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSlide[]; rotation: Rotation }) {
-  const { current, previous, ready, fading, auto, next, onReady, onFaded } = rotation;
+  const { current, previous, ready, fading, auto, paused, reduced, next, onReady, onFaded } = rotation;
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = layer.current, box = el?.parentElement;
+    if (!el || !box || reduced) return;
+    let frame = 0;
+    const move = () => {
+      frame = 0;
+      const height = box.offsetHeight, spare = el.offsetHeight - height;
+      const gone = Math.min(1, Math.max(0, window.scrollY / Math.max(1, height)));
+      el.style.transform = gone ? `translate3d(0,${(-gone * spare).toFixed(1)}px,0)` : "";
+    };
+    const onScroll = () => { frame ||= window.requestAnimationFrame(move); };
+    move();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); el.style.transform = ""; };
+  }, [reduced]);
   const first = slides[0]?.key;
   if (first) {
     preload(`/hero/slides/${heroSlideStem(first)}-p-960.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "p", "avif"), imageSizes: SIZES, media: PHONE });
@@ -185,15 +196,18 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
     <div data-home-hero-slides
       style={blur ? ({ "--hero-blur-p": `url("${blur.p}")`, "--hero-blur-l": `url("${blur.l}")` } as CSSProperties) : undefined}
       className="absolute inset-0 isolate z-0 overflow-hidden bg-[#162543] bg-cover bg-center [background-image:var(--hero-blur-p)] sm:[background-image:var(--hero-blur-l)]">
+      <div ref={layer} data-hero-layer className="absolute inset-x-0 top-0 h-[110%] sm:h-[118%]">
       {slides.map((s, i) => {
         const mounted = i === 0 || i === current || i === previous || ready.has(i) || (auto && i === next && ready.has(current));
         return mounted ? (
           <SlidePhoto key={s.key} photo={s.key} first={i === 0} onReady={() => onReady(i)} onFaded={onFaded}
-            style={{ "--foco-pc": HERO_SLIDE_FOCUS[s.key] ?? "50% 50%", transitionDuration: `${HERO_FADE_MS}ms` } as CSSProperties}
+            style={{ "--foco-pc": HERO_SLIDE_FOCUS[s.key] ?? "50% 50%", transitionDuration: `${HERO_FADE_MS}ms`, animationPlayState: paused ? "paused" : undefined } as CSSProperties}
             className={cn("ccr-hero-foto-capa absolute inset-0 h-full w-full object-cover object-center sm:[object-position:var(--foco-pc)]",
+              (i === current || i === previous) && "ccr-hero-viva",
               i === current ? cn("z-10 opacity-100 transition-opacity ease-[cubic-bezier(.23,1,.32,1)]", fading && "will-change-[opacity]") : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
         ) : null;
       })}
+      </div>
     </div>
   );
 }
