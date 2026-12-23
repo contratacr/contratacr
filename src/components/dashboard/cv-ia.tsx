@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, HelpCircle, Loader2, RotateCcw, Sparkles, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { empresaDeLaVacante, palabrasClave, type Carta, type CvDocumento } from "@/lib/cv/documento";
-import { aplicarSugerencias, LIMITE_DIARIO, MAX_OFERTA, type AccionIa, type CartaIa, type Sugerencia } from "@/lib/cv/ia";
+import { aplicarSugerencias, LIMITE_DIARIO, MAX_OFERTA, MIN_OFERTA, type AccionIa, type CartaIa, type Sugerencia } from "@/lib/cv/ia";
 
 /**
  * LA IA EN EL EDITOR (20-nov-2026). Tres usos, los tres con la misma regla:
@@ -47,7 +47,7 @@ export function mensajeDeFallo(f: Fallo, accion: AccionIa, en: boolean): string 
     case "sesion": return en ? "Your session ended. Sign in again." : "Su sesión se cerró. Inicie sesión de nuevo.";
     case "invalido": return accion === "mejorar"
       ? (en ? "Write a bit more first: AI improves what you wrote." : "Escriba un poco más primero: la IA mejora lo que ya escribió.")
-      : (en ? "Paste the whole job post (at least a few lines)." : "Pegue el anuncio completo (al menos unas líneas).");
+      : (en ? "Paste the job post." : "Pegue el anuncio.");
     default: return en ? "No connection. Try again." : "Sin conexión. Pruebe de nuevo.";
   }
 }
@@ -169,12 +169,12 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
             aria-label={en ? "Job post" : "Anuncio de la oferta"} placeholder={en ? "Paste the full job post here: position, requirements and company." : "Pegue aquí el anuncio completo: puesto, requisitos y empresa."} className={campo} />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-[#98a2b3]">{oferta.length}/{MAX_OFERTA}</span>
-            <button type="button" disabled={cargando || oferta.trim().length < 80} onClick={() => void adaptar()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
+            <button type="button" disabled={cargando || oferta.trim().length < MIN_OFERTA} onClick={() => void adaptar()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
               {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {cargando ? (en ? "Reading the post and your resume…" : "Leyendo la oferta y su CV…") : (en ? "Tailor my resume" : "Adaptar mi CV")}
             </button>
           </div>
-          {oferta.trim().length > 0 && oferta.trim().length < 80 && <p className="text-[12px] text-[#667085]">{en ? "Paste the whole post, not just the title." : "Pegue el anuncio completo, no solo el título."}</p>}
+          {oferta.trim().length > 0 && oferta.trim().length < MIN_OFERTA && <p className="text-[12px] text-[#667085]">{en ? "Paste the whole post, not just the title." : "Pegue el anuncio completo, no solo el título."}</p>}
           {fallo && <Aviso texto={mensajeDeFallo(fallo, "adaptar", en)} />}
         </>
       )}
@@ -342,7 +342,7 @@ export function CartaConIa({ cv, carta, en, alEscribir, ofertaInicial }: { cv: C
         {anterior && !cargando && (
           <button type="button" onClick={() => { alEscribir(anterior); setAnterior(null); }} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}><Undo2 className="h-4 w-4" />{en ? "Undo" : "Deshacer"}</button>
         )}
-        <button type="button" disabled={cargando || oferta.trim().length < 80} onClick={() => void escribir()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-ia-escribir-carta">
+        <button type="button" disabled={cargando || oferta.trim().length < MIN_OFERTA} onClick={() => void escribir()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-ia-escribir-carta">
           {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {cargando ? (en ? "Writing…" : "Escribiendo…") : anterior ? (en ? "Write again" : "Escribir de nuevo") : (en ? "Write my letter" : "Escribir mi carta")}
         </button>

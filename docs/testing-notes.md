@@ -3617,3 +3617,9 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.
 - [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.
 - [ ] Mi panel en computadora: baje un poco y toque varias opciones del menú de la izquierda (una larga y una corta): el menú no se mueve y la sección abre desde su comienzo.
+
+### Portada del perfil con las fotos pasando (2026-12-22)
+- [ ] Perfil profesional y ficha de negocio con varias fotos: pasan solas (4 s cada una), crecen despacio y se mueven al bajar la página. Con una sola foto, queda fija. Con «reducir movimiento», no pasan.
+- [ ] Al tocar la portada se abre grande la foto que se estaba viendo.
+- [ ] Mi panel, Casos de éxito: ya no sale «Portada del perfil».
+- [ ] Carta y «Adaptar mi CV»: al pegar un anuncio corto (20 letras o más) el botón se activa y la IA responde.

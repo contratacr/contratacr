@@ -26,7 +26,7 @@ import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, iniciarS
 import { enlacePerfil } from "@/lib/profile-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 
-import { useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef, useLayoutEffect, useSyncExternalStore, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -2509,6 +2509,8 @@ export default function DashboardPage() {
                             registrado. Antes se llevaba la pantalla entera. */}
                         {pro && mode === "offer" && activeTab === "services" && <ServiceRequestInvitations onComplete={openRequestedService} />}
                         <SectionBoundary titulo={t("sectionErrorTitle")} cuerpo={t("sectionErrorBody")} reintentar={t("sectionErrorRetry")}>
+                        {/* A section whose code is still arriving waits HERE: without this, the first «Mi negocio» hid the whole panel for a frame. */}
+                        <Suspense fallback={<SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
                         )}
@@ -2777,6 +2779,7 @@ export default function DashboardPage() {
                             <CloseAccountSection />
                           </div>
                         )}
+                        </Suspense>
                       </SectionBoundary>
                       </CardContent>
                     </Card>

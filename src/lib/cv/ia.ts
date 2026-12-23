@@ -42,6 +42,8 @@ export type CvParaIa = {
 };
 
 export const MAX_OFERTA = 6000;
+/** Owner 2026-12-22: a short pasted post is enough; 80 left the button off after pasting. The screen and the server share it. */
+export const MIN_OFERTA = 20;
 const MAX_LOGRO = 300;
 const MAX_LOGROS = 6;
 

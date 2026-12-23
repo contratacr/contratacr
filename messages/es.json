@@ -1739,12 +1739,7 @@
     "optional": "opcional",
     "caseTitleRequired": "Escriba qué hizo en este caso de éxito.",
     "errorTitle": "No se pudo completar la acción",
-    "saveCasesError": "No pudimos guardar sus casos de éxito. Intente de nuevo.",
-    "coverTitle": "Portada del perfil",
-    "coverHint": "Toque la foto que quiere arriba en su perfil en el teléfono.",
-    "coverCurrent": "Portada actual",
-    "coverUsePhoto": "Usar la foto {n} como portada",
-    "coverBadge": "Portada"
+    "saveCasesError": "No pudimos guardar sus casos de éxito. Intente de nuevo."
   },
   "unsavedGuard": {
     "title": "Tiene cambios sin guardar",

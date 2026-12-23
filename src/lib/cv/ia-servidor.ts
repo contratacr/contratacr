@@ -5,7 +5,7 @@ import { enforceRateLimitKey } from "@/lib/rate-limit";
 import { proBoundedJson } from "@/lib/pro/route-common";
 import type { CvDocumento } from "./documento";
 import {
-  LIMITE_DIARIO, MAX_OFERTA, MODELO_IA_CV, cvParaIa, leerJson, promptAdaptar, promptCarta, promptMejorar,
+  LIMITE_DIARIO, MAX_OFERTA, MIN_OFERTA, MODELO_IA_CV, cvParaIa, leerJson, promptAdaptar, promptCarta, promptMejorar,
   validarAdaptacion, validarCarta, validarMejora, type AccionIa,
 } from "./ia";
 
@@ -46,7 +46,7 @@ const CvEntrada = z.object({
   certificaciones: z.array(z.string().max(200)).max(20),
   idiomas: z.array(z.string().max(80)).max(10),
 }).passthrough();
-const Oferta = z.string().trim().min(80).max(MAX_OFERTA);
+const Oferta = z.string().trim().min(MIN_OFERTA).max(MAX_OFERTA);
 const CUERPOS = {
   adaptar: z.object({ cv: CvEntrada, oferta: Oferta }),
   mejorar: z.object({ texto: z.string().trim().min(15).max(3000), tipo: z.enum(["resumen", "logros"]), idioma: z.enum(["es", "en"]), contexto: z.string().max(400).default("") }),

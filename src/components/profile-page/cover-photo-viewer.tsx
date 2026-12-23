@@ -10,7 +10,7 @@ export function CoverPhotoViewer({photos,alt,en}:{photos:string[];alt:string;en:
  if(!n)return null;
  const step=(by:number)=>setOpen(i=>((i??0)+by+n)%n);
  return <>
-  <button type="button" onClick={()=>setOpen(0)} data-cover-photos
+  <button type="button" onClick={e=>setOpen(Math.min(n-1,Number(e.currentTarget.parentElement?.dataset.coverIndex??0)||0))} data-cover-photos
    aria-label={n===1?(en?'See the photo':'Ver la foto'):(en?`See all ${n} photos`:`Ver las ${n} fotos`)}
    className="absolute inset-0 z-10 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"/>
   {n>1&&<span aria-hidden="true" data-cover-count className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-[13px] font-bold text-white">

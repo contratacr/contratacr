@@ -1739,12 +1739,7 @@
     "optional": "optional",
     "caseTitleRequired": "Write what you did in this success story.",
     "errorTitle": "Something went wrong",
-    "saveCasesError": "We couldn't save your success stories. Try again.",
-    "coverTitle": "Profile cover",
-    "coverHint": "Tap the photo you want at the top of your profile on phones.",
-    "coverCurrent": "Current cover",
-    "coverUsePhoto": "Use photo {n} as cover",
-    "coverBadge": "Cover"
+    "saveCasesError": "We couldn't save your success stories. Try again."
   },
   "unsavedGuard": {
     "title": "You have unsaved changes",

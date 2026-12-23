@@ -2,13 +2,14 @@ import type {ReactNode} from 'react';
 import {preload} from 'react-dom';
 import {Star} from 'lucide-react';
 import {CoverPhotoViewer} from './cover-photo-viewer';
+import {CoverPhotos} from './cover-photos';
 import {InlineIdentityName} from '@/components/ui/inline-identity-name';
 import {FotoDeAvatar} from '@/components/ui/foto-de-avatar';
 
 /**
  * Phone cover of a profile page (place /negocios/<slug> and professional /profesionales/<slug>, directory on;
  * 2026-12-09, Yelp pattern): a full-width photo under the app bar with a dark gradient, the name and the rating.
- * Tapping the photo opens it large. Nothing else floats over the photo: Guardar and Compartir live only in the app bar's «…»
+ * Its photos pass by themselves (CoverPhotos). Tapping the photo opens it large. Nothing else floats over the photo: Guardar and Compartir live only in the app bar's «…»
  * (owner 2026-12-10). The app bar keeps back and «…»; once the cover scrolls away it shows the name (CoverTitleSwap).
  * Only with a REAL photo of the place or the professional's work (owner rule: no stock, street view or placeholder);
  * without one the page keeps its identity card as before.
@@ -48,10 +49,10 @@ export function CoverHero({src,srcSet,sizes='100vw',alt,name,badge,rating,meta,p
 }){
  preload(src,{as:'image',fetchPriority:'high',media:'(max-width: 1023px)',...(srcSet?{imageSrcSet:srcSet,imageSizes:sizes}:{})});
  return <div data-cover-hero className="relative -mx-4 -mt-4 mb-0 h-[360px] overflow-hidden bg-[#162543] sm:-mx-6 lg:hidden">
-  <picture>
+  <CoverPhotos photos={photos} media="(max-width: 1023px)"><picture>
    <source media="(min-width: 1024px)" srcSet={BLANK}/>
    <img src={src} srcSet={srcSet} sizes={srcSet?sizes:undefined} alt={alt} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
-  </picture>
+  </picture></CoverPhotos>
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2 px-4 pb-4 text-white sm:px-6">
    {avatar&&<div className="pb-1">{avatar}</div>}
@@ -79,10 +80,10 @@ export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en,av
  rating:{average:number;label:string}|null;meta?:ReactNode;photos:string[];en:boolean;
 }){
  return <div data-desktop-cover className="relative mb-6 hidden h-[340px] overflow-hidden rounded-2xl bg-[#162543] lg:block xl:h-[400px]">
-  <picture>
+  <CoverPhotos photos={photos} media="(min-width: 1024px)"><picture>
    <source media="(max-width: 1023px)" srcSet={BLANK}/>
    <img src={src} srcSet={srcSet} sizes={srcSet?'(min-width: 1280px) 1216px, 100vw':undefined} alt={alt} loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
-  </picture>
+  </picture></CoverPhotos>
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2.5 px-8 pb-7 text-white">
    {avatar&&<div className="pb-1">{avatar}</div>}

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, Loader2, PenLine, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cartaInicial, type Carta, type CvDocumento } from "@/lib/cv/documento";
-import { MAX_OFERTA, type CartaIa } from "@/lib/cv/ia";
+import { MAX_OFERTA, MIN_OFERTA, type CartaIa } from "@/lib/cv/ia";
 import { mensajeDeFallo, pedir, type Fallo } from "./cv-ia";
 
 /**
@@ -62,7 +62,7 @@ export function AsistenteCarta({ cv, inicial, en, alTerminar, alSalir }: {
     alTerminar({ ...carta, ...r.datos.carta }, true);
   };
 
-  const anuncioCorto = anuncio.trim().length < 80;
+  const anuncioCorto = anuncio.trim().length < MIN_OFERTA;
   return (
     <div className="mx-auto grid w-full max-w-xl gap-5" data-testid="carta-asistente" data-paso={paso}>
       <div className="grid gap-2">
@@ -109,7 +109,7 @@ export function AsistenteCarta({ cv, inicial, en, alTerminar, alSalir }: {
               {escribiendo ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
               {escribiendo ? (en ? "Writing your letter…" : "Escribiendo su carta…") : (en ? "Write my letter with AI" : "Escribir mi carta con IA")}
             </button>
-            {anuncioCorto && !escribiendo && <p className="text-center text-[13px] text-[#667085]">{en ? "Paste the whole post (a few lines) to use AI." : "Pegue el anuncio completo (unas líneas) para usar la IA."}</p>}
+            {anuncioCorto && !escribiendo && <p className="text-center text-[13px] text-[#667085]">{en ? "Paste the post to use AI." : "Pegue el anuncio para usar la IA."}</p>}
             <div className="flex justify-between gap-2">
               <button type="button" disabled={escribiendo} onClick={() => setPaso("puesto")} className={cn(pastilla, "text-[#475467] hover:bg-[#f2f4f7]")}><ArrowLeft className="h-4 w-4" aria-hidden />{en ? "Back" : "Atrás"}</button>
               <button type="button" disabled={escribiendo} onClick={() => alTerminar(base(), false)} className={cn(pastilla, "text-[#007fae] hover:bg-[#eef6fb]")} data-testid="carta-asistente-a-mano"><PenLine className="h-4 w-4" aria-hidden />{en ? "I'll write it myself" : "Escribirla yo"}</button>
