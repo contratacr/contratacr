@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getProfessionalBySlug } from "@/lib/queries/professionals";
+import { copiedProfile, getProfessionalBySlug } from "@/lib/queries/professionals";
+import { publicacionesVigentes } from "@/lib/queries/publicaciones-del-profesional";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { redactContact } from "@/lib/contact/redact";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
@@ -27,5 +28,9 @@ export async function GET(
   }
   // Phone numbers and email travel only to signed-in viewers.
   const viewer = await createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
-  return NextResponse.json(redactContact(pro, !!viewer), { headers: { "Cache-Control": "no-store" } });
+  // The profile page asks for the offers and jobs too (?publicaciones=1): a visitor without an account gets them from the copy,
+  // when it is on, instead of asking the database from the browser. Somebody signed in still sees their own at once.
+  const copy = !viewer && req.nextUrl.searchParams.get("publicaciones") === "1" ? await copiedProfile(slug) : null;
+  const publicaciones = copy ? { publicaciones: publicacionesVigentes(copy.ofertas, copy.empleos) } : {};
+  return NextResponse.json({ ...redactContact(pro, !!viewer), ...publicaciones }, { headers: { "Cache-Control": "no-store" } });
 }

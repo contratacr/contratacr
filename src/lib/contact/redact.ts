@@ -8,6 +8,9 @@ type ContactFields = {
   callPhone?: string | null;
   contactEmail?: string | null;
   allowPhoneCall?: boolean | null;
+  /** Already known without the number (the copy of the public profiles holds no numbers). */
+  hasWhatsapp?: boolean;
+  hasCallPhone?: boolean;
 };
 
 export type ContactFlags = {
@@ -20,8 +23,8 @@ function contactFlags(pro: ContactFields): ContactFlags {
   const whatsapp = (pro.whatsapp ?? "").replace(/\D/g, "");
   const callPhone = (pro.callPhone ?? "").replace(/\D/g, "");
   return {
-    hasWhatsapp: whatsapp.length > 0,
-    hasCallPhone: !!pro.allowPhoneCall && (callPhone.length > 0 || whatsapp.length > 0),
+    hasWhatsapp: whatsapp.length > 0 || !!pro.hasWhatsapp,
+    hasCallPhone: !!pro.allowPhoneCall && (callPhone.length > 0 || whatsapp.length > 0 || !!pro.hasCallPhone),
     hasContactEmail: !!(pro.contactEmail ?? "").trim(),
   };
 }

@@ -2,6 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
+import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
 type StorageObject = { bucket_id: string; object_name: string };
@@ -97,6 +98,7 @@ export async function processAccountDeletion(requestId: string) {
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
+    await invalidateProfessionalCache().catch(() => undefined);
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties);
     return { status: "completed" as const };
   } catch (error) {
