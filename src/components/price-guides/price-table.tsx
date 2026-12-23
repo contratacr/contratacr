@@ -1,21 +1,17 @@
-import { money, type PriceJob, type PriceSource, type PriceUnit } from "@/lib/price-guides/guides";
+import { unitLabel } from "@/lib/price-guides/format";
+import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guides";
 
-const UNIT: Record<PriceUnit, readonly [string, string]> = {
-  trabajo: ["por trabajo", "per job"], visita: ["por visita", "per visit"], hora: ["por hora", "per hour"], m2: ["por m²", "per m²"],
-  mes: ["por mes", "per month"], sesion: ["por sesión", "per session"], equipo: ["por equipo", "per unit"], unidad: ["por unidad", "each"], tramite: ["por trámite", "per procedure"],
-};
 const TAX: Record<PriceSource["tax"], readonly [string, string]> = {
   incluido: ["IVA incluido", "VAT included"], mas_iva: ["más IVA", "plus VAT"], no_indica: ["no indica si incluye IVA", "does not say if VAT is included"], exento: ["sin IVA", "no VAT"],
 };
 const i = (en: boolean) => (en ? 1 : 0);
 
-export function unitLabel(unit: PriceUnit, en: boolean) { return UNIT[unit][i(en)]; }
 export function dateLabel(date: string, en: boolean) {
   const full = date.length > 7;
   return new Date(`${full ? date : `${date}-01`}T12:00:00Z`).toLocaleDateString(en ? "en-US" : "es-CR", { ...(full ? { day: "numeric" } : {}), month: "long", year: "numeric", timeZone: "UTC" });
 }
 function amount(s: PriceSource, currency: PriceJob["currency"], en: boolean) {
-  const value = s.high ? `${money(s.low, currency)} ${en ? "to" : "a"} ${money(s.high, currency)}` : money(s.low, currency);
+  const value = s.high ? `${money(s.low, currency, en)} ${en ? "to" : "a"} ${money(s.high, currency, en)}` : money(s.low, currency, en);
   return s.from ? `${en ? "from" : "desde"} ${value}` : value;
 }
 
@@ -51,14 +47,14 @@ export function PriceTable({ jobs, en, caption }: { jobs: PriceJob[]; en: boolea
         <tr className="border-b border-[#d7e1ea] text-[13px] font-semibold text-[#52627a]">{head.map((h, n) => <th key={h} scope="col" className={n ? "px-3 py-2 text-right" : "py-2 pr-3"}>{h}</th>)}</tr>
       </thead>
       {jobs.map((job) => job.level === "range" && (
-        <tbody key={job.id} data-price-job={job.id} className="block border-b border-[#e5e9ee] py-4 sm:table-row-group sm:py-0">
+        <tbody key={job.id} id={job.id} data-price-job={job.id} className="block scroll-mt-20 border-b border-[#e5e9ee] py-4 sm:table-row-group sm:py-0">
           <tr className="grid grid-cols-3 gap-y-2 sm:table-row">
             <th scope="row" className="col-span-3 text-left text-[17px] font-bold leading-6 text-[#162543] sm:pr-3 sm:pt-4">
               {job[en ? "en" : "es"]} <span className="block text-[14px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span>
             </th>
             {([["low", job.low], ["typical", job.typical], ["high", job.high]] as const).map(([key, value], n) => (
               <td key={key} className={`align-top tabular-nums sm:px-3 sm:pt-4 sm:text-right ${key === "typical" ? "text-[17px] font-extrabold text-[#162543]" : "text-[15px] font-semibold text-[#334155]"}`}>
-                <span className="block text-[13px] font-medium text-[#52627a] sm:hidden">{head[n + 1]}</span>{money(value, job.currency)}
+                <span className="block text-[13px] font-medium text-[#52627a] sm:hidden">{head[n + 1]}</span>{money(value, job.currency, en)}
               </td>
             ))}
           </tr>
@@ -74,7 +70,7 @@ export function ReferencePrices({ jobs, en }: { jobs: PriceJob[]; en: boolean })
   return (
     <ul className="divide-y divide-[#e5e9ee]">
       {jobs.map((job) => (
-        <li key={job.id} data-price-reference={job.id} className="py-4 first:pt-1">
+        <li key={job.id} id={job.id} data-price-reference={job.id} className="scroll-mt-20 py-4 first:pt-1">
           <h3 className="text-[17px] font-bold leading-6 text-[#162543]">{job[en ? "en" : "es"]}</h3>
           <p className="mb-1 text-[14px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</p>
           <Sources job={job} en={en} open />

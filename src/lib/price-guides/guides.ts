@@ -1,10 +1,11 @@
 import raw from "./data.json";
+import type { PriceUnit } from "./format";
+export { money } from "./format";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
 
 // Price guides of services (/guias-de-precios). data.json is written by
 // scripts/directory/service-prices/build-price-guides.mjs (the rule is in guide-rules.mjs); it is never edited by hand.
 export type PriceSource = { name: string; url: string; type: "negocio" | "anuncio" | "guia" | "prensa"; low: number; high?: number; from?: boolean; tax: "incluido" | "mas_iva" | "no_indica" | "exento"; zone: string; published: string | null; readOn: string };
-export type PriceUnit = "trabajo" | "visita" | "hora" | "m2" | "mes" | "sesion" | "equipo" | "unidad" | "tramite";
 type JobBase = { id: string; es: string; en: string; unit: PriceUnit; currency: "CRC" | "USD"; count: number; sources: PriceSource[] };
 export type PriceJob = JobBase & ({ level: "range"; low: number; typical: number; high: number } | { level: "reference" });
 export type OfficialPrice = { es: string; en: string; low: number; unitEs: string; unitEn: string; sourceEs: string; sourceEn: string; url: string; validFrom: string };
@@ -26,5 +27,3 @@ export function priceGuidePath(service: string): string {
 export function hasRange(guide: PriceGuide): boolean {
   return guide.jobs.some((j) => j.level === "range");
 }
-
-export { money } from "./money";
