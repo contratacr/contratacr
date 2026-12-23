@@ -102,7 +102,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const priceOn=!!(values.priceMin||values.priceMax)||values.sort==='price_asc'||values.sort==='price_desc';
  const withPrices=!found||(found.withPrice??(found.price?.max!=null?1:0))>0||priceOn;
  // Same sort rule as the filters form: price sorts only where a price exists; distance only with the visitor's position.
- const priceSorts=withPrices&&(priceMode==='menu'||(priceMode==='product'&&!!values.product));
+ const priceSorts=withPrices&&(!found||priceOn||(found.withPrice??2)>1)&&(priceMode==='menu'||(priceMode==='product'&&!!values.product));
  // Like the professionals search in production (owner 2026-11-26): Mejor calificados by default, Más cercanos (asks for the
  // position), and the price sorts where prices exist. The chip shows the current order. Sections where some or all places
  // take no reviews (trámites, centros comerciales, educación, transporte) never sort by rating: Más relevantes by default.
