@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 
-// La página es de cliente, así que sus metadatos viven aquí: sin ellos Google
-// mostraba el título genérico del sitio para todas estas pantallas.
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
@@ -13,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return metadatosDePantalla({
     locale,
     ruta: "/mejorar-mi-perfil",
-    titulo: en ? 'How to attract more clients | ContrataCR' : 'Cómo atraer más clientes | ContrataCR',
-    descripcion: en ? 'A practical guide for professionals in Costa Rica: complete your profile, earn reviews and rank first in searches.' : 'Guía práctica para profesionales en Costa Rica: cómo completar su perfil, conseguir reseñas y aparecer de primero en las búsquedas.',
+    titulo: en ? 'Tips for your profile | ContrataCR' : 'Consejos para su perfil | ContrataCR',
+    descripcion: en ? 'How to complete your ContrataCR profile: photos, services, areas, identity verification, success stories and reviews.' : 'Cómo completar su perfil en ContrataCR: fotos, servicios, zonas, verificación de identidad, casos de éxito y reseñas.',
   });
 }

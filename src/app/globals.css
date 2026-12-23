@@ -2565,9 +2565,9 @@ html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-
   .ccr-menu-completo[data-menu-cortina] * { animation: none !important; opacity: 1 !important; }
 }
 
-/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, sin íconos, alineado con el texto de las filas. */
-.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; padding-left: 3.25rem; }
-.ccr-menu-sub-fila { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f3f6; padding: 13px 0; font-size: 16px; font-weight: 600; color: #3c4a5c; transition: color .2s; }
+/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, con el icono mejorado de 36 px de cada opción. */
+.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; padding-left: 1.25rem; }
+.ccr-menu-sub-fila { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-bottom: 1px solid #f0f3f6; min-height: 54px; padding: 8px 0; font-size: 16px; font-weight: 600; color: #3c4a5c; transition: color .2s; }
 @media (hover: hover) and (pointer: fine) { .ccr-menu-sub-fila:hover { color: #009FD9; } }
 .ccr-menu-completo .ccr-menu-fila[aria-expanded="true"] { border-bottom-color: transparent; }
 

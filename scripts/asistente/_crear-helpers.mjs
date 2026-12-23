@@ -35,15 +35,18 @@ export function dbFalsa({userId,email='persona@example.com',tablas={},rpc={},err
  const db={
   writes,
   auth:{async getUser(){return {data:{user:userId?{id:userId,email}:null}};}},
-  async rpc(nombre){return {data:rpc[nombre]??null,error:null};},
+  async rpc(nombre){return {data:nombre==='get_my_profile'&&tablas.profiles?{id:userId,...tablas.profiles}:rpc[nombre]??null,error:null};},
   from(tabla){
    let op='select',payload=null;const filtros=[];
    const q={
-    select(){return q;},
+    // As in the database (migration 047): the private columns are not readable with a session.
+    select(cols=''){if(tabla==='profiles'&&/phone|cedula|email|client_identity/.test(cols)||tabla==='professionals'&&/whatsapp|call_phone/.test(cols))throw Error(`permission denied for table ${tabla}`);return q;},
     eq(col,val){filtros.push([col,val]);if(op!=='select')return fin();return q;},
     update(p){op='update';payload=p;return q;},
     insert(p){op='insert';payload=p;return fin();},
     async maybeSingle(){return {data:tablas[tabla]??null,error:null};},
+    order(){return q;},gte(){return q;},lte(){return q;},in(){return q;},
+    limit(){return Promise.resolve({data:[tablas[tabla]??[]].flat(),error:null});},
    };
    function fin(){writes.push({tabla,op,payload,filtros});return Promise.resolve({data:null,error});}
    return q;
@@ -53,10 +56,12 @@ export function dbFalsa({userId,email='persona@example.com',tablas={},rpc={},err
 }
 
 /** Reemplaza el servidor de las herramientas por dobles y devuelve lo que se llamó. */
-export function conServidor({db=null,ruta=null}={}){
+export function conServidor({db=null,ruta=null,enLaApp=true}={}){
  const llamadas={rutas:[],refrescos:0};
  servidor.db=async()=>db;
  servidor.ruta=async(_cargar,path,body,ctx)=>{llamadas.rutas.push({path,body});return ruta?ruta(path,body,ctx):{ok:false,status:500,data:{}};};
+ servidor.formulario=async(_cargar,path,campos,ctx)=>{llamadas.rutas.push({path,body:campos});return ruta?ruta(path,campos,ctx):{ok:false,status:500,data:{}};};
+ servidor.recibeEnLaApp=async()=>enLaApp;
  servidor.refrescarPerfiles=async()=>{llamadas.refrescos++;};
  return llamadas;
 }

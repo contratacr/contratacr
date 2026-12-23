@@ -11,16 +11,25 @@ import { Link } from "@/i18n/navigation";
 import {
   ArrowRight,
   Check,
-  BriefcaseBusiness,
-  FileText,
-  Search,
-  Star,
-  Tags,
+  Briefcase,
   ClipboardList,
+  FileSignature,
+  FileUser,
+  LayoutGrid,
+  Mail,
+  Star,
+  Store,
 } from "lucide-react";
+import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { rutaImagenSocial } from "@/lib/seo/imagen-social";
 
 type IconComponent = (props: { className?: string }) => ReactNode;
+
+const TOOLS = [
+  { icon: FileSignature, key: "toolQuote", href: "/cotizar" },
+  { icon: FileUser, key: "toolResume", href: "/dashboard/profesional?tab=cv" },
+  { icon: Mail, key: "toolLetter", href: "/dashboard/profesional?tab=carta" },
+] as const;
 
 const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com").replace(/\/$/, "");
 
@@ -120,9 +129,9 @@ export default async function ComoFuncionaPage() {
 
         <section className="px-4 py-10 sm:py-12">
           <div className="mx-auto max-w-4xl">
-            <Journey icon={Search} label={t("clientPathBadge")} title={t("clientPathTitle")} description={t("clientPathDesc")} steps={steps("client")} href="/servicios" cta={t("clientPathCta")} />
-            <Journey icon={FileText} label={t("publishPathBadge")} title={t("publishPathTitle")} description={t("publishPathDesc")} steps={steps("publish")} href="/publicar-solicitud" cta={t("publishPathCta")} />
-            <Journey icon={BriefcaseBusiness} label={t("prosEyebrow")} title={t("proFlowTitle")} description={t("proFlowDesc")} steps={steps("pro")} href="/registro/profesional" cta={t("prosCta")} />
+            <Journey icon={LayoutGrid} label={t("clientPathBadge")} title={t("clientPathTitle")} description={t("clientPathDesc")} steps={steps("client")} href="/servicios" cta={t("clientPathCta")} />
+            <Journey icon={ClipboardList} label={t("publishPathBadge")} title={t("publishPathTitle")} description={t("publishPathDesc")} steps={steps("publish")} href="/publicar-solicitud" cta={t("publishPathCta")} />
+            <Journey icon={Store} label={t("prosEyebrow")} title={t("proFlowTitle")} description={t("proFlowDesc")} steps={steps("pro")} href="/registro/profesional" cta={t("prosCta")} />
           </div>
         </section>
 
@@ -137,7 +146,7 @@ export default async function ComoFuncionaPage() {
               {EMPLEOS_VISIBLE && (
               <Link href="/empleos" className="group flex min-h-40 flex-col justify-between rounded-lg border border-[#e5e7eb] bg-white p-5 transition-colors hover:border-[#9bd8ef]">
                 <div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ccr-caja-icono"><BriefcaseBusiness className="h-5 w-5" /></span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ccr-caja-icono"><Briefcase className="h-5 w-5" /></span>
                   <h3 className="mt-4 text-lg font-bold text-[#162543]">{t("marketplaceJobsTitle")}</h3>
                   <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("marketplaceJobsBody")}</p>
                 </div>
@@ -158,7 +167,7 @@ export default async function ComoFuncionaPage() {
               </Link>
               <Link href="/promociones" className="group flex min-h-40 flex-col justify-between rounded-lg border border-[#e5e7eb] bg-white p-5 transition-colors hover:border-[#9bd8ef]">
                 <div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ccr-caja-icono"><Tags className="h-5 w-5" /></span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full ccr-caja-icono"><OfferTagPercentIcon className="h-5 w-5" /></span>
                   <h3 className="mt-4 text-lg font-bold text-[#162543]">{t("marketplaceOffersTitle")}</h3>
                   <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("marketplaceOffersBody")}</p>
                 </div>
@@ -166,6 +175,25 @@ export default async function ComoFuncionaPage() {
                   {t("marketplaceOffersCta")}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Same names, icons and destinations as «Herramientas» in the menu. */}
+        <section className="border-b border-[#e5e7eb] px-4 py-12" data-como-funciona-tools>
+          <div className="mx-auto max-w-4xl">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase text-[#009fd9]">{t("toolsEyebrow")}</p>
+              <h2 className="mt-2 text-2xl font-extrabold text-[#162543]">{t("toolsTitle")}</h2>
+              <p className="mt-2 text-sm leading-6 text-[#6b7280]">{t("toolsSubtitle")}</p>
+            </div>
+            <div className="mt-7 grid gap-3 sm:grid-cols-3">
+              {TOOLS.map(({ icon: Icon, key, href }) => (
+                <Link key={key} href={href} prefetch={false} className="flex min-h-16 items-center gap-3 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3 text-sm font-bold text-[#162543] transition-colors hover:border-[#9bd8ef] hover:text-[#0089bb]">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ccr-caja-icono"><Icon className="h-5 w-5" /></span>
+                  <span className="min-w-0 flex-1">{t(key)}</span>
+                </Link>
+              ))}
             </div>
           </div>
         </section>

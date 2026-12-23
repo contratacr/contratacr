@@ -1,5 +1,5 @@
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
-import { IdCard, ScanFace, RefreshCw, Search } from "lucide-react";
+import { FileSearch, IdCard, Search, UserCheck } from "lucide-react";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Navbar } from "@/components/layout/navbar";
@@ -21,8 +21,8 @@ export default async function IdentityVerificationPage() {
   const en = (await getLocale()) === "en";
   const STEPS = [
     { icon: IdCard, title: t("step1Title"), body: t("step1Body") },
-    { icon: ScanFace, title: t("step2Title"), body: t("step2Body") },
-    { icon: RefreshCw, title: t("step3Title"), body: t("step3Body") },
+    { icon: FileSearch, title: t("step2Title"), body: t("step2Body") },
+    { icon: UserCheck, title: t("step3Title"), body: t("step3Body") },
   ];
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -75,7 +75,7 @@ export default async function IdentityVerificationPage() {
           {/* CTAs */}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href="/profesionales"
+              href="/servicios"
               className="inline-flex items-center gap-2 rounded-xl bg-[#009FD9] px-5 py-3 text-sm font-bold text-white hover:bg-[#0089bb]"
             >
               <Search className="h-4 w-4" /> {t("ctaVerified")}

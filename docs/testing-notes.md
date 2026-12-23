@@ -3689,6 +3689,16 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Lista de currículums: "Cambiar nombre" en los tres puntos; la copia dice "(copia)".
 - [ ] Sin IA o con el límite del día usado, se dice claro, lo escrito no se pierde y se puede seguir a mano. Todo igual en inglés ("Make it with AI").
 
+### El asistente hace la cotización, el currículum y la carta en la conversación (2026-12-22)
+- [ ] "Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA": sale el resumen con el total y, al tocar "Crear cotización", el PDF con "Descargar PDF" ahí mismo. No lleva a la sección.
+- [ ] Un trabajo sin precio: lo pregunta. "45" pregunta si son 45 mil; un monto en dólares pide el monto en colones.
+- [ ] Después de entregado, "la mano de obra a 50 mil" muestra otro resumen y actualiza la misma cotización (mismo número). Si el cliente ya la respondió, avisa que se haga una nueva.
+- [ ] Currículum: un trabajo a la vez, "¿Tuvo otro trabajo?", estudios, habilidades, idiomas y diseño. Solo dice lo que la persona contó. "Agregue licencia B1" lo hace de nuevo sobre el mismo.
+- [ ] Carta: con currículum guardado casi no pregunta; se puede pegar el anuncio. Nunca sale con [corchetes].
+- [ ] Sin cuenta: pregunta todo, "Iniciar sesión y seguir" al final, y vuelve al resumen con el nombre de la cuenta. Una cuenta sin perfil profesional no puede cotizar: el asistente le ofrece crearlo.
+- [ ] El PDF solo lo abre su cuenta: con otra cuenta o sin sesión, el enlace del documento no abre nada.
+- [ ] Un documento cambiado en Mi panel no se reemplaza desde el asistente. Todo igual en inglés.
+
 ## Menú, formularios por pasos y Solicitudes (2026-12-22, noche)
 - Teléfono: bajar en una página, volver a subir un poco y abrir el menú ☰: entra corrido, sin que el encabezado salte. Cerrar: la página sigue donde estaba.
 - Computadora: «Explorar» y «Sobre ContrataCR» aparecen en su lugar, sin crecer.
@@ -3697,3 +3707,23 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
 - Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.
 - Portada, «Los mejor calificados» y las demás filas con flechas: tocar la flecha 5 veces rápido avanza 5 tarjetas (o llega al final), sin trabarse.
+
+### El asistente publica y pide cotizaciones en la conversación (2026-12-22)
+- [ ] "Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy": solo pregunta por fotos y muestra el resumen. "Publicar" la publica una vez aunque se toque dos.
+- [ ] En el resumen, "Cambiar algo" pregunta qué; al cambiar la fecha o el lugar, la descripción no dice lo contrario.
+- [ ] Sin cuenta: contesta todo, "Iniciar sesión y seguir" y vuelve al mismo punto.
+- [ ] Cuenta sin identidad verificada: "Terminar la solicitud" abre el formulario lleno, con las fotos; solo falta la cédula.
+- [ ] En el perfil de un profesional, "Quiero una cotización...": con cuenta y si él usa el app, llega a Mensajes; si no, "Abrir WhatsApp" con el mensaje listo en otra pestaña.
+- [ ] "Publicar un empleo de...": un profesional lo publica; un cliente lo envía a revisión. "Publicar una promoción...": pide precio y foto.
+- [ ] En un empleo, "quiero postularme": hace las preguntas de ese empleo y usa el currículum guardado.
+- [ ] Una respuesta larga (una descripción de empleo) cabe completa: la caja de texto crece.
+- [ ] Currículum: "Cambiar experiencia" pregunta cuál trabajo y qué cambia; los demás quedan. Mientras escribe dice "Redactando su currículum...".
+- [ ] Sin conexión al confirmar: al tocar otra vez sale el resultado, sin duplicar. Todo igual en inglés.
+
+## Páginas de "Sobre ContrataCR", ayuda y submenús (2026-12-22, noche)
+- Teléfono, menú ☰: "Herramientas" y "Ayuda y soporte" abren sus opciones con el mismo icono en círculo de las filas de arriba, un poco más pequeño. Cotizaciones, currículum y carta llevan el mismo icono en el menú, en "Explorar" y en Mi panel.
+- El enlace "Consejos para su perfil" (antes "Consejos para profesionales" en el menú y "Mejorar mi perfil" en el pie) abre /mejorar-mi-perfil con ese mismo título.
+- /como-funciona: buscar, publicar una solicitud y ofrecer servicios en tres pasos cada uno; después Empleos, Solicitudes, Promociones y las tres herramientas. Abrir cada botón, en español e inglés.
+- /ayuda: 15 temas (dos columnas en el teléfono). Tocar un tema abre y centra su respuesta; una sola respuesta abierta a la vez. Revisar que lo que dice cada respuesta coincida con la pantalla que explica (reseña con código, propuestas, postularse, eliminar cuenta).
+- /mejorar-mi-perfil: cuatro tarjetas (Solicitudes, Cotizaciones, Promociones, Empleos) y sus enlaces.
+- /verificacion-de-identidad: tres pasos y el aviso; "Buscar" abre las categorías.

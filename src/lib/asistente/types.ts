@@ -30,21 +30,57 @@ export type ToolContext={
  today:{date:string;weekday:string};
  /** Petición original (rate limits, cookies) cuando la herramienta corre en una ruta. */
  req?:Request;
+ /** One model call with the flow's own instructions, under the daily limit; null = no model, limit reached or an answer that
+  *  `validar` refuses. The flow must work without it. */
+ ia?:<T>(prompt:{system:string;user:string},maxTokens:number,validar:(json:unknown)=>T|null)=>Promise<T|null>;
+ /** true only the first time a key is used by this account (24 h): a repeated «Confirmar» does not save twice. */
+ unaVez?:(clave:string)=>Promise<'nueva'|'repetida'|'sin_respuesta'>;
 };
+
+/** Where a guided flow is (src/lib/asistente/flujos). It travels with the conversation, in the browser: the server keeps nothing
+ *  and validates everything again on each turn. */
+export type EstadoDeFlujo={
+ id:string;
+ datos:Record<string,string|string[]|Record<string,string>[]>;
+ /** The field being asked; null = the summary is on screen. */
+ campo:string|null;
+ /** Optional fields the person skipped. */
+ omitidos:string[];
+ /** The row being filled when `campo` is a group. */
+ fila?:Record<string,string>|null;
+ /** The assistant asked «¿Agregar otra?». */
+ otra?:boolean;
+ /** `fila` corrects this row of the group instead of adding one. */
+ indice?:number;
+ /** «Cambiar experiencia»: which row, and what of it, is being asked. */
+ cual?:boolean;
+ /** One per summary: the server does each one only once (a double tap, a repeated request). */
+ clave?:string;
+ /** Already done: the data stay so that «cambie el precio» changes that same record. */
+ hecho?:boolean;
+ /** What preparar() was run with, and the fields it wrote. */
+ preparado?:{huella:string;claves:string[]};
+};
+/** What a question of a flow needs on screen besides its text. */
+export type PedidoDeFlujo={estado:EstadoDeFlujo;subida?:{campo:string;tipo:'solicitud'|'promocion';max:number};/** What the assistant does with the answer, said only while it is really taking long. */trabajando?:string};
+/** A file made by an action: a url, or a generator that runs in the browser (src/components/asistente/archivos.ts). */
+export type ArchivoDeRespuesta={name:string;mime:string;url?:string;generar?:{tipo:string;datos:unknown}};
+/** A tappable answer: what the button says and the message it sends. */
+export type Chip={label:string;text:string};
 
 export type CardField={label:string;value:string};
 /** Tarjeta «Confirmar»: lo que la persona revisa. `input` vuelve tal cual a apply() y se valida de nuevo. */
-export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string};
+export type ConfirmCard={tool:string;title:string;fields:CardField[];input:Record<string,unknown>;confirmLabel?:string;/** Nothing is missing but the session: the button signs the person in and the draft waits. */pideSesion?:boolean;flujo?:EstadoDeFlujo;trabajando?:string};
 
 export type ToolResult=
  |{kind:'answer';text:string;href?:string|null;ctaLabel?:string|null;items?:{title:string;subtitle?:string;href:string}[];/** 3 at most: what the button says and the whole message it sends. */followUps?:{label:string;text:string}[]}
  |{kind:'confirm';card:ConfirmCard}
- |{kind:'question';text:string}
+ |{kind:'question';text:string;chips?:(string|Chip)[];flujo?:PedidoDeFlujo}
  /** Un borrador para copiar (WhatsApp, reseña, CV) que no se guarda en ningún lado. */
  |{kind:'draft';title:string;text:string;copyLabel?:string;href?:string|null};
 
 /** Un error puede traer una salida («Abrir el formulario») para terminar a mano lo que no se pudo guardar. */
-export type ApplyResult={ok:true;text:string;href?:string|null;ctaLabel?:string|null}|{ok:false;error:string;href?:string|null;ctaLabel?:string|null};
+export type ApplyResult={ok:true;text:string;href?:string|null;ctaLabel?:string|null;archivo?:ArchivoDeRespuesta;/** A flow that can be changed after it is done. */flujo?:EstadoDeFlujo}|{ok:false;error:string;href?:string|null;ctaLabel?:string|null;/** What to ask next so it can be done. */siguiente?:ToolResult;/** New key for trying the same summary again. */clave?:string;/** What the normal form needs to open already filled (src/lib/borrador-sin-sesion.ts). */borrador?:{tipo:'proyecto'|'empleo'|'promocion'|'cotizacion';datos:unknown}};
 
 export interface AssistantTool<I extends Record<string,unknown>=Record<string,unknown>>{
  /** snake_case en español, único: es el nombre que ve el modelo. */
@@ -56,6 +92,8 @@ export interface AssistantTool<I extends Record<string,unknown>=Record<string,un
  /** Validación del lado del servidor de lo que mandó el modelo (y de lo que vuelve en la tarjeta). */
  input:z.ZodType<I>;
  auth:ToolAuth;
+ /** Stricter permission to apply than to propose: a guided flow collects first and asks for the session at the end. */
+ authParaAplicar?:ToolAuth;
  /** true = guarda algo: propose() devuelve kind:'confirm' y apply() es obligatorio. */
  write:boolean;
  status:ToolStatus;

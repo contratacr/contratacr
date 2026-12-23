@@ -1,0 +1,130 @@
+import { CORREO, mayuscula, plano, sinPunto } from "./_comun";
+import type { ToolContext } from "@/lib/asistente/types";
+import { montosEn, numeroCR, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
+import { DOLARES, MIN_DETALLE, TELEFONO, paraElMotor, promptCotizacion, validarCotizacion } from "@/lib/quote-ai";
+import type { QuoteTaxMode } from "@/lib/quotes";
+
+/**
+ * LEER EL TRABAJO DE UNA COTIZACIÓN: líneas, precios, IVA, contacto y vigencia.
+ * Los montos y las cantidades los lee el motor de siempre, nunca el modelo: una
+ * línea sin precio queda sin precio (null) y se pregunta. Puro.
+ */
+export type LineaC = { descripcion: string; cantidad: number; precio: number | null };
+export const PRECIO_MAX = 222_222_222;
+
+const IVA_RE = /(?:\b(?:m[aá]s|con|sin|incluye[n]?|lleva[n]?|plus|with|without|no)|\+)\s*(?:el\s+|incluir\s+(?:el\s+)?)?(?:iva|impuestos?|tax(?:es)?|vat)\b(?:\s+(?:incluid[oa]s?|aparte|included))?|\b(?:iva|impuestos?|tax(?:es)?|vat)\s+(?:incluid[oa]s?|aparte|included|extra)\b|\bexent[oa]s?(?:\s+de\s+iva)?\b|\btax[ -]exempt\b/gi;
+export const DIAS_RE = /\b(?:v[aá]lid[ao]?|vigencia|vigente|valga|vale|vence|valid)\b[^,.;\d]{0,25}(\d{1,2})\s*(?:d[ií]as|days)\b/i;
+const CADA_RE = /\b(?:cada\s+un[oa]|cada|c\/u|por\s+unidad|la\s+unidad|unitario|each|apiece|per unit)\b/i;
+const HAY_TRABAJO = /\p{L}{3,}/u;
+const NO_ES_TRABAJO = /\b(garant[ií]a|plazo|adelanto|warranty|deposit)\b/i;
+const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
+
+export function ivaDicho(texto: string): QuoteTaxMode | null {
+  const t = plano(texto);
+  if (/\b(exent\w*|sin iva|sin impuestos?|no (llevan?|cobro|tienen?) (iva|impuestos?)|no tax|without tax|tax exempt|no vat)\b/.test(t)) return "exento";
+  if (/((\b(mas|plus) |\+ ?)(el )?(iva|impuestos?|tax|vat)\b|\biva aparte\b|\bsin incluir (el )?iva\b|\btax extra\b|\b(sume|agregue|add) (el )?(iva|tax)\b)/.test(t)) return "mas_iva";
+  if (/\b(iva|impuestos?|tax|vat) (ya )?(esta )?(incluid[oa]s?|included)\b|\b(con|incluyen?|with|include) (el )?(iva|tax|vat)\b/.test(t)) return "incluido";
+  return null;
+}
+export const telefonoEn = (texto: string) => { const m = TELEFONO.exec(texto); return m ? m[1] + m[2] : ""; };
+export const correoEn = (texto: string) => CORREO.exec(texto)?.[0].toLowerCase() ?? "";
+export const enDolares = (t: string) => t.search(DOLARES) >= 0;
+
+/** Lo que es del cliente, del IVA o de la vigencia no es parte del trabajo. */
+export function soloTrabajo(texto: string, cliente = ""): string {
+  let t = ` ${texto} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ");
+  if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
+  // «15 thousand each and labor 40,000»: la «and» que sigue a un monto separa líneas.
+  t = t.replace(/(\d|\bmil|\bthousand|\beach|\bcolones)\s+and\s+/gi, "$1 y ").replace(/\s+(?:at|for|is|es)\s+(?=[₡\d])/gi, " a ");
+  // «200 metros de zacate a 1500 el metro», «tarjetas 100 unidades a 150»: el precio es de cada uno.
+  t = t.replace(/(\d|\bmil)\s+(?:colones\s+)?(?:el|la|por|per|an?)\s+(?:metro(?:\s+(?:cuadrado|lineal))?|m2|m²|kilo|hora|d[ií]a|pieza|litro|saco|meter|hour|day|piece)\b/gi, "$1 cada uno")
+    .replace(/(\p{L}{3,})\s+(\d+)\s+(?:unidades|units)\b/giu, "$2 $1").replace(/\ba\s+(\d{3})(?=\s+(?:cada|c\/u|each))/gi, "a ₡$1");
+  return sinPunto(paraElMotor(t.replace(/\s+([,.;])/g, "$1").replace(/([,;])\s*(?=[,;])/g, "")).replace(/^\s*(?:de|por|for|of)\s+/i, ""));
+}
+export const montosDe = (texto: string) => montosEn(paraElMotor(texto)).map((m) => m.value);
+
+function sinMontos(texto: string): LineaC[] {
+  return texto.split(/[;\n,]+/).map((x) => mayuscula(sinPunto(x.replace(/^\s*(?:y|and)\s+/i, "")))).filter((x) => HAY_TRABAJO.test(x) && !NO_ES_TRABAJO.test(x))
+    .map((x) => ({ descripcion: x.slice(0, 140), cantidad: 1, precio: null }));
+}
+/** Las líneas de un texto, sin modelo. `claro` = se entendió todo. */
+export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; claro: boolean } {
+  const base = soloTrabajo(texto, cliente);
+  if (!base) return { lineas: [], claro: true };
+  const montos = montosEn(base);
+  if (!montos.length) { const l = sinMontos(base); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
+  const motor = parseRenglones(base);
+  const cola = base.slice(montos.at(-1)!.end).replace(CADA_RE, " ");
+  // «135 mil por los 3 cuartos»: la cola ya es la descripción de esa línea.
+  const sueltas = /^\s*(?:[,;\n]|(?:y|and)\s)/i.test(cola) ? sinMontos(cola) : [];
+  const lineas = [...motor.map((m) => ({ descripcion: m.description.slice(0, 140), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas];
+  return { lineas, claro: lineas.every((l) => l.descripcion.length <= 60 && !/[,;]/.test(l.descripcion) && !SIN_NOMBRE.test(l.descripcion)) };
+}
+export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolContext, "ia">): Promise<LineaC[]> {
+  const solo = lineasDichas(texto, cliente);
+  if (!solo.claro && ctx.ia && texto.trim().length >= MIN_DETALLE) {
+    const r = await ctx.ia(promptCotizacion(texto), 1200, (j) => validarCotizacion(j, texto)).catch(() => null);
+    // Un monto que el modelo dejó por fuera es peor que una descripción larga: ahí manda el motor.
+    if (r && !r.sinUbicar.length) return r.rows.map((x) => ({ descripcion: x.description.slice(0, 140), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) }));
+  }
+  return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
+}
+
+const EN_INGLES: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+/**
+ * La respuesta a «¿Cuánto cobra por…?», como texto corto que se guarda con la línea:
+ * «15000», «3x15000» (tres, a ese precio cada una), «=45000» (por todas), «quitar» o «!motivo».
+ */
+export function precioDicho(texto: string, l: LineaC): string {
+  const t = plano(texto);
+  if (/^(quite|quitar|quitela|elimine|borre|remove|delete)\b/.test(t)) return "quitar";
+  if (enDolares(texto)) return "!dolares";
+  const montos = montosDe(texto);
+  if (montos.length > 1) return "!varios";
+  const precio = /\b(gratis|sin costo|cortesia|free|no charge)\b/.test(t) || t === "0" ? 0 : montos[0] ?? parseMonto(paraElMotor(texto));
+  if (precio === null) return "!falta";
+  if (precio > 0 && precio < 100) return `!corto${precio}`;
+  if (precio > PRECIO_MAX) return "!alto";
+  if (l.cantidad !== 1) return /\b(en total|total|todo|todas?|todos)\b/.test(t) && !CADA_RE.test(texto) ? `=${precio}` : String(precio);
+  // «Cambiar 3 tomas», «15 mil cada una»: son tres.
+  const n = CADA_RE.test(texto) ? CUANTOS.exec(l.descripcion) : null, cantidad = n ? numeroCR(n[1]) ?? EN_INGLES[n[1].toLowerCase()] ?? 1 : 1;
+  return cantidad > 1 ? `${cantidad}x${precio}` : String(precio);
+}
+const CUANTOS = /(?:^|\s)(\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|two|three|four|five|six|seven|eight|nine|ten)\s+(?=\p{L}{3})/iu;
+export const PRECIO_VALIDO = /^(?:quitar|=?\d{1,9}|\d{1,4}x\d{1,9})$/;
+export function conPrecio(l: LineaC, dicho: string): LineaC | null {
+  if (dicho === "quitar") return null;
+  if (!PRECIO_VALIDO.test(dicho)) return l;
+  if (dicho.startsWith("=")) return { descripcion: `${l.cantidad} ${l.descripcion.charAt(0).toLowerCase()}${l.descripcion.slice(1)}`.slice(0, 140), cantidad: 1, precio: Number(dicho.slice(1)) };
+  const [a, b] = dicho.split("x");
+  return b === undefined ? { ...l, precio: Number(a) } : { descripcion: mayuscula(sinPunto(l.descripcion.replace(CUANTOS, " ").replace(/\s+/g, " "))), cantidad: Number(a), precio: Number(b) };
+}
+
+/** «la segunda», «línea 2» o las palabras de la línea; -1 si no es clara. */
+export function lineaNombrada(texto: string, lineas: LineaC[]): number {
+  const t = plano(texto);
+  const orden = [/\b(primera|first|(linea|line) 1)\b/, /\b(segunda|second|(linea|line) 2)\b/, /\b(tercera|third|(linea|line) 3)\b/, /\b(cuarta|fourth|(linea|line) 4)\b/].findIndex((r) => r.test(t));
+  if (orden >= 0) return orden < lineas.length ? orden : -1;
+  if (/\b(ultima|last)\b/.test(t)) return lineas.length - 1;
+  const claves = (x: string) => new Set((plano(x).match(/[a-z]{4,}/g) ?? []).map((w) => w.slice(0, 5)));
+  const dichas = claves(texto), puntos = lineas.map((l) => [...claves(l.descripcion)].filter((w) => dichas.has(w)).length), max = Math.max(0, ...puntos);
+  return max > 0 && puntos.filter((p) => p === max).length === 1 ? puntos.indexOf(max) : -1;
+}
+/** «4 tomas a 18 mil cada una» → 4. */
+export const cantidadDicha = (texto: string): number | null => {
+  const n = CADA_RE.test(texto) ? /(?:^|\s)(\d{1,3})\s+(?!mil\b)\p{L}{3}/u.exec(texto)?.[1] : /\b(?:son|cantidad(?: es| a)?|there are|quantity(?: is| to)?|make it)\s+(\d{1,4})\b(?!\s*(?:mil|d[ií]as|days))/i.exec(texto)?.[1];
+  return n && Number(n) > 0 ? Number(n) : null;
+};
+
+export type Extras = { telefono: string; correo: string; dias: number; notas: string };
+export const SIN_EXTRAS: Extras = { telefono: "", correo: "", dias: 15, notas: "" };
+const DIAS_SOLO = /^\D{0,14}(\d{1,2})\s*(?:d[ií]as|days)\W*$/i;
+/** Contacto, vigencia y nota de un mensaje, encima de lo que ya había. */
+export function extrasDe(texto: string, d: Extras = SIN_EXTRAS): Extras {
+  const telefono = telefonoEn(texto), correo = correoEn(texto), dias = Number(DIAS_RE.exec(texto)?.[1] ?? DIAS_SOLO.exec(texto)?.[1] ?? 0);
+  const resto = sinPunto(texto.replace(CORREO, " ").replace(TELEFONO, " ").replace(DIAS_RE, " ").replace(DIAS_SOLO, " ")
+    .replace(/\b(?:(?:su|el|la|his|her|their|the)\s+)?(?:whats?app|tel[eé]fono|n[uú]mero|celular|correo|email|phone(?: number)?|number)\b(?:\s+(?:del cliente|es|is))*\s*:?/gi, " ")
+    .replace(/^\s*(?:y\s+|and\s+)?(?:que\s+)?(?:una\s+|a\s+)?(?:nota|note)\b\s*(?:que\s+diga|that\s+says)?\s*:?\s*/i, "").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1").replace(/([,;.])\s*(?=[,;.])/g, "").replace(/^\s*[,;.]?\s*(?:y|que|and)\s+/i, "").replace(/\s+(?:y|que|and)\s*$/i, ""));
+  const nota = /\p{L}{4}/u.test(resto) ? `${mayuscula(resto)}.` : "";
+  return { telefono: telefono || d.telefono, correo: correo || d.correo, dias: dias >= 1 && dias <= 90 ? dias : d.dias, notas: [d.notas, nota].filter(Boolean).join("\n").slice(0, 1000) };
+}

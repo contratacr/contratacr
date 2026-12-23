@@ -8,7 +8,7 @@ import type {ToolResult} from '@/lib/asistente/types';
 export type ProfesionalEnRespuesta={id:string;name:string;avatarUrl:string|null;service:string;location:string;verified:boolean;rating:number|null;reviewCount:number;price:string|null;profileHref:string;requestHref:string;actionHref:string;actionLabel:string;hours?:string|null;hoursConfirmed?:boolean};
 export type AsistenteReply=
  |(Extract<ToolResult,{kind:'answer'}>&{professionals?:ProfesionalEnRespuesta[];suggestedService?:string|null;serviceId?:string|null;action?:string|null;selectedResultIndex?:number|null})
- |(Extract<ToolResult,{kind:'question'}>&{chips?:string[]})
+ |Extract<ToolResult,{kind:'question'}>
  |Extract<ToolResult,{kind:'confirm'}>
  |Extract<ToolResult,{kind:'draft'}>;
 

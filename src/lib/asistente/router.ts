@@ -1,5 +1,8 @@
 import type {AssistantTool,ToolContext,ToolGroup} from '@/lib/asistente/types';
+import {addDays,fechaDelTexto} from '@/lib/asistente/fechas';
 import {parseCalls,toolsFor,workersAiTools,type ValidCall} from '@/lib/asistente/registry';
+
+export {fechaDelTexto};
 
 /**
  * Enrutamiento del asistente único (docs/asistente/plan.md):
@@ -52,25 +55,9 @@ export function classifyIntent(text:string,ctx:Pick<ToolContext,'user'>):ToolGro
 }
 
 const WEEKDAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const addDays=(date:string,days:number)=>new Date(Date.parse(date+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
 /** «hoy, martes 2026-12-15; mañana, …» 14 días: los modelos abiertos no calculan fechas. */
 export function calendario(today:string){
  return Array.from({length:15},(_,i)=>{const d=addDays(today,i);return `${i===0?'hoy, ':i===1?'mañana, ':i===2?'pasado mañana, ':''}${WEEKDAYS[new Date(d+'T00:00:00Z').getUTCDay()]} ${d}`;}).join('; ');
-}
-const MESES=/\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|setiembre|septiembre|octubre|noviembre|diciembre)\b|\b\d{1,2}\/\d{1,2}\b/;
-/** Fecha dicha con palabras («mañana», «el jueves», «pasado mañana», «hoy») calculada aquí, no por el modelo
- *  (en la evaluación GLM equivocó 2 de 3 días de la semana). null si no hay o si dijo una fecha con número. */
-export function fechaDelTexto(text:string,today:string):string|null{
- const t=fold(text);if(MESES.test(t))return null;
- // Con dos o más fechas en la frase («el jueves… y el viernes») no se adivina cuál va con cada llamada.
- const dichas=(t.match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|pasado manana)\b/g)??[]).length+(/(?<!\b(?:la|en la|por la|de la|esta|cada|pasado)\s)\bmanana\b/.test(t)?1:0);
- if(dichas>1&&!/\bhoy\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t))return null;
- if(/\bpasado manana\b/.test(t))return addDays(today,2);
- const w=/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(t);
- if(w){const target=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'].indexOf(w[1]!),current=new Date(today+'T00:00:00Z').getUTCDay();let diff=(target-current+7)%7;if(diff===0&&!/\bhoy\b/.test(t))diff=7;return addDays(today,diff);}
- if(/(?<!\b(?:la|en la|por la|de la|esta|cada|pasado)\s)\bmanana\b/.test(t))return addDays(today,1);
- if(/\bhoy\b/.test(t))return today;
- return null;
 }
 /** Corrige el campo «fecha» de las llamadas cuando el texto trae una fecha con palabras. */
 export function corregirFechas(calls:ValidCall[],text:string,today:string):ValidCall[]{

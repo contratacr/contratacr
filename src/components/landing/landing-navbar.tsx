@@ -23,7 +23,7 @@ import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
-  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileUser } from "lucide-react";
+  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileSignature, FileUser } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { readRecentVisits, clearRecentVisits, leerBusquedasRecientesConFecha, guardarBusquedaReciente, olvidarBusquedaReciente, olvidarBusquedasRecientes, removeRecentVisit, type BusquedaReciente, type RecentVisit } from "@/lib/recent-visits";
 import { useLocale, useTranslations } from "next-intl";
@@ -554,11 +554,20 @@ function ResourceIcon({ name, className = "h-5 w-5 shrink-0" }: { name: string; 
   if (name === "helpCenter") return <HelpCircle className={className} />;
   if (name === "proTips") return <Lightbulb className={className} />;
   if (name === "contact") return <Mail className={className} />;
+  // The three tools: the icons they have in Mi panel.
+  if (name === "quotes") return <FileSignature className={className} />;
+  if (name === "createResume") return <FileUser className={className} />;
+  if (name === "createCoverLetter") return <Mail className={className} />;
   if (name === "terms") return <FileText className={className} />;
   if (name === "privacy") return <Shield className={className} />;
   // Pro had the same headset as «Escribir a soporte»: two rows, one icon (parity audit 2026-12-11).
   if (name === "pro") return <Briefcase className={className} />;
   return <Headset className={className} />;
+}
+
+/** Leading icon of an option inside «Herramientas» / «Ayuda y soporte» in the phone menu: the row icon, one size smaller. */
+function SubIcon({ name }: { name: string }) {
+  return <span className={ROW_ICON_SM} aria-hidden="true"><ResourceIcon name={name} className="shrink-0" /></span>;
 }
 
 // Lo que la dirección de /buscar dice sobre la búsqueda en curso, en un solo
@@ -2185,7 +2194,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           {/* Cotizaciones es del profesional: quien no ha iniciado sesión va al
                               login y vuelve aquí; quien no es profesional, a ofrecer servicios. */}
                           <Link href={isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional"} prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><FileText /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><FileSignature /></span>
                             {t("quotes")}
                           </Link>
                           <Link href="/dashboard/profesional?tab=cv" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
@@ -3083,7 +3092,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         { href: "/dashboard/profesional?tab=carta", k: "createCoverLetter" as const },
                       ].map((o) => (
                         <Link key={o.href} href={o.href} prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila">
-                          {t(o.k)}
+                          <SubIcon name={o.k} />
+                          <span className="min-w-0 flex-1 break-words">{t(o.k)}</span>
                         </Link>
                       ))}
                     </div>
@@ -3132,32 +3142,35 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     {/* La misma flecha «›» de las demás filas; abierta, apunta hacia abajo. */}
                     <ChevronRight className={cn("ccr-menu-flecha-ayuda ml-auto h-[22px] w-[22px] shrink-0 transition-transform duration-300", mobileHelpOpen && "rotate-90")} strokeWidth={2.2} />
                   </button>
-                  {/* El submenú, al estilo de las filas de arriba: sin íconos, alineado
-                      con «Ayuda y soporte», un punto más chico y en gris oscuro, con
-                      línea fina entre opciones. */}
+                  {/* El submenú, al estilo de las filas de arriba: con el mismo icono mejorado,
+                      un punto más chico (2026-12-22), y línea fina entre opciones. */}
                   {mobileHelpOpen && (
                     <div className="ccr-menu-sub">
                       {[
-                        { href: "/como-funciona", k: "helpHowItWorks" as const },
-                        { href: "/ayuda", k: "helpFaq" as const },
+                        { href: "/como-funciona", k: "helpHowItWorks" as const, icon: "howItWorks" },
+                        { href: "/ayuda", k: "helpFaq" as const, icon: "helpCenter" },
                         // Para quien tiene o puede tener perfil: no para un cliente con sesión.
-                        ...(!user || isPro ? [{ href: "/mejorar-mi-perfil", k: "helpProTips" as const }] : []),
+                        ...(!user || isPro ? [{ href: "/mejorar-mi-perfil", k: "helpProTips" as const, icon: "proTips" }] : []),
                       ].map((o) => (
                         <Link key={o.href} href={o.href} prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila">
-                          {t(o.k)}
+                          <SubIcon name={o.icon} />
+                          <span className="min-w-0 flex-1 break-words">{t(o.k)}</span>
                         </Link>
                       ))}
                       <SupportLink onNavigate={cerrarCajon} className="ccr-menu-sub-fila">
-                        {t("helpContact")}
+                        <SubIcon name="support" />
+                        <span className="min-w-0 flex-1 break-words">{t("helpContact")}</span>
                       </SupportLink>
                       {/* Lo legal vive aquí, como en Uber o Airbnb (Ayuda/Legal),
                           no suelto al pie del cajón (9-oct-2026). En la web
                           también está en el pie de la portada. */}
                       <Link href="/terminos" prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila">
-                        {locale === "en" ? "Terms of use" : "Términos de uso"}
+                        <SubIcon name="terms" />
+                        <span className="min-w-0 flex-1 break-words">{locale === "en" ? "Terms of use" : "Términos de uso"}</span>
                       </Link>
                       <Link href="/privacidad" prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila">
-                        {locale === "en" ? "Privacy policy" : "Política de privacidad"}
+                        <SubIcon name="privacy" />
+                        <span className="min-w-0 flex-1 break-words">{locale === "en" ? "Privacy policy" : "Política de privacidad"}</span>
                       </Link>
                     </div>
                   )}

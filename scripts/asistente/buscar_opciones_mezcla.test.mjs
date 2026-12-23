@@ -62,9 +62,10 @@ test('follow-ups: 3 at most, tied to the answer, and each whole message is under
    const d=decidir(f.text,{pagina:locale,user:null,anterior:null});
    assert.equal(d.idioma,locale,f.text);
    if(d.via==='pregunta'){assert.ok(d.que,f.text);continue;}
+   if(d.via==='flujo'){assert.equal(d.flujo,'crear_solicitud');assert.equal(d.datos.servicio,'unhas',f.text);if(zona)assert.equal(d.datos.zona,'provincia:he',f.text);continue;}
    assert.equal(d.plan.objetivo.servicio,'unhas',f.text);
    if(zona)assert.match(d.input.lugar,/Heredia/,f.text);
-   assert.ok(d.input.pantalla==='solicitud'||d.input.abierto_ahora,f.text);
+   assert.ok(d.input.abierto_ahora,f.text);
   }
  }
  pon(()=>[],()=>[]);assert.equal((await pedir('uñas','Heredia')).followUps,undefined);

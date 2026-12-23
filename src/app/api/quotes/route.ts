@@ -35,6 +35,8 @@ function codigoPublico() {
   return out;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function tableMissing(message?: string | null) {
   return /relation .*quotes.* does not exist|Could not find the table|schema cache/i.test(message ?? "");
 }
@@ -44,13 +46,13 @@ async function whoAmI() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const admin = createAdminClient();
-  const { data: pro } = await admin.from("professionals").select("id, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
+  const { data: pro } = await admin.from("professionals").select("id, slug, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
   const proName = (pro?.profiles as { full_name?: string | null } | null)?.full_name ?? null;
   // La foto o logo del profesional va en el PDF de la cotización (14-dic-2026).
   const proPhoto = (pro?.profiles as { avatar_url?: string | null } | null)?.avatar_url ?? null;
   const proFullName = (pro?.business_name as string | null)?.trim() || formatFullPersonName(proName) || null;
   const proDisplayName = getProfessionalDisplayName(proName ?? "", pro?.business_name ?? undefined).primaryDesktop;
-  return { user, admin, proId: pro?.id ?? null, proName, proDisplayName, proFullName, proPhoto };
+  return { user, admin, proId: pro?.id ?? null, proSlug: (pro?.slug as string | null) ?? null, proName, proDisplayName, proFullName, proPhoto };
 }
 
 export async function GET(req: NextRequest) {
@@ -66,6 +68,12 @@ export async function GET(req: NextRequest) {
   // las recibidas como cliente necesitan buscar el nombre, en UNA consulta.
   let q = me.admin.from("quotes").select(SELECT).is("deleted_at", null).order("created_at", { ascending: false }).limit(100);
   if (projectId) q = q.eq("project_id", projectId);
+  // Una sola, para armar su PDF en la conversación con el asistente. Vale el mismo filtro de lo propio.
+  const soloId = url.searchParams.get("id");
+  if (soloId !== null) {
+    if (!UUID.test(soloId)) return NextResponse.json({ quotes: [] });
+    q = q.eq("id", soloId);
+  }
   // Solo lo propio: lo que envié como profesional o lo que me enviaron como cliente.
   q = me.proId ? q.or(`client_id.eq.${me.user.id},professional_id.eq.${me.proId}`) : q.eq("client_id", me.user.id);
   const { data, error } = await q;
@@ -100,6 +108,7 @@ export async function GET(req: NextRequest) {
     professional_name: row.professional_id === me.proId
       ? me.proDisplayName
       : nombres.get(row.professional_id as string) ?? null,
+    ...(soloId !== null && row.professional_id === me.proId ? { professional_slug: me.proSlug } : {}),
   }));
   return NextResponse.json({ quotes });
 }
@@ -170,6 +179,30 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({quote:{...requestQuoteDto(saved.data.quote,saved.data.sourceRequestId),professional_name:me.proDisplayName,professional_full_name:me.proFullName}},{headers:{'Cache-Control':'no-store, private'}});
   }
 
+  // `documentId`: el asistente fija el id antes de guardar. Confirmar dos veces no hace dos cotizaciones, y cambiar
+  // algo después de entregarla actualiza la misma. Solo la propia, suelta y que nadie ha respondido.
+  const documentId = typeof body.documentId === "string" ? body.documentId : null;
+  if (documentId !== null) {
+    if (!UUID.test(documentId) || projectId) return NextResponse.json({ error: mensajeDeError(req, { es: "Revise los datos de la cotización.", en: "Check the quote details." }) }, { status: 400 });
+    const previa = await me.admin.from("quotes").select(`${SELECT}, deleted_at`).eq("id", documentId).maybeSingle();
+    if (previa.error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 503 });
+    if (previa.data) {
+      const p = previa.data as unknown as Record<string, unknown>;
+      const cerrada = () => NextResponse.json({ error: mensajeDeError(req, { es: "Esta cotización ya no se puede cambiar. Haga una nueva.", en: "This quote can no longer be changed. Make a new one." }) }, { status: 409 });
+      if (p.professional_id !== me.proId || p.status !== "sent" || p.project_id || p.client_id || p.deleted_at) return cerrada();
+      if (PRO_ENABLED) {
+        const ligada = await isRequestQuote(me.admin, documentId);
+        if (ligada.data || (ligada.error && !["42P01", "PGRST205"].includes(ligada.error.code))) return cerrada();
+      }
+      const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...quoteTotals(items, taxMode), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
+      const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
+      if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });
+      if (!nueva) return cerrada();
+      await auditUserAction(me.admin, req, { actorUserId: me.user.id, actorRole: "professional", action: "quote.update", entityTable: "quotes", entityId: documentId, entityOwnerUserId: me.user.id, afterData: cambio });
+      return NextResponse.json({ quote: { ...nueva, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
+    }
+  }
+
   // El consecutivo del profesional: 1, 2, 3… Si dos cotizaciones salen al mismo
   // tiempo, la segunda choca con el índice único y se reintenta con el siguiente.
   const admin = me.admin; const proId = me.proId;
@@ -181,6 +214,7 @@ export async function POST(req: NextRequest) {
   const validUntil = quoteValidUntil(validDays);
   const totals = quoteTotals(items, taxMode);
   const insert = {
+    ...(documentId ? { id: documentId } : {}),
     professional_id: me.proId, client_id: clientId, client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, public_code: codigoPublico(),
     project_id: projectId,
     title: title ?? (contextTitle || null), items, tax_mode: taxMode, ...totals, notes, valid_until: validUntil, status: "sent",
@@ -190,6 +224,11 @@ export async function POST(req: NextRequest) {
   for (let intento = 0; intento < 3 && !data; intento++) {
     const numero = await siguienteNumero();
     const res = await me.admin.from("quotes").insert({ ...insert, quote_number: numero }).select(SELECT).single();
+    // Dos toques a la vez con el mismo id: la segunda encuentra la que ya se guardó.
+    if (res.error && documentId && /quotes_pkey/i.test(res.error.message)) {
+      const ya = await me.admin.from("quotes").select(SELECT).eq("id", documentId).eq("professional_id", proId).is("deleted_at", null).maybeSingle();
+      if (ya.data) return NextResponse.json({ quote: { ...ya.data, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
+    }
     if (res.error && /idx_quotes_number_per_pro|duplicate key/i.test(res.error.message)) continue;
     data = res.data as Record<string, unknown> | null; error = res.error;
   }

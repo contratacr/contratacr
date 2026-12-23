@@ -1,4 +1,6 @@
 "use client";
+import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
+import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
@@ -35,7 +37,9 @@ import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { VoiceButton } from "@/components/directory/voice-button";
 import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado, type Seguimiento } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
-import type { ConfirmCard } from "@/lib/asistente/types";
+import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFlujo } from "@/lib/asistente/types";
+import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
+import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
@@ -74,7 +78,13 @@ export type ChatMessage = {
   /** Asistente único (/api/asistente): qué tipo de respuesta es y sus piezas. */
   kind?: "answer" | "question" | "confirm" | "draft";
   items?: ItemDeResultado[];
-  chips?: string[];
+  chips?: (string | Chip)[];
+  /** Guided flow: the question on screen, or where it ended. */
+  flujo?: PedidoDeFlujo;
+  finDeFlujo?: boolean;
+  /** An answer of a flow (a phone, an address): it is not sent again as history. */
+  deFlujo?: boolean;
+  archivo?: ArchivoDeRespuesta;
   followUps?: Seguimiento[];
   card?: ConfirmCard;
   cardState?: EstadoTarjeta;
@@ -190,6 +200,7 @@ function messageTime(createdAt?: string) {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
+const BOTON_DE_ACCION = "inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#009FD9] bg-[#eef9fd] px-4 py-2.5 text-center text-sm font-extrabold text-[#008dbf] transition hover:bg-[#dff5fc] active:scale-[0.99]";
 function actionIcon(kind?: string | null) {
   if (kind === "publish_request") return <ClipboardList className="h-4 w-4" />;
   return <ArrowRight className="h-4 w-4" />;
@@ -251,10 +262,11 @@ function ProfessionalResult({ result, copy, onNavigate, nativeApp, lang }: {
   );
 }
 
-export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, suggestingIndex, onNavigate, onSuggest, busy, onAsk, onConfirm, onCancel, onEdit }: {
+export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, suggestingIndex, onNavigate, onSuggest, busy, onAsk, onConfirm, onCancel, onEdit, onFotos, vigente = true }: {
   message: ChatMessage; index: number; copy: typeof COPY.es | typeof COPY.en; lang: "es" | "en"; nativeApp: boolean;
   suggestingIndex: number | null; onNavigate: (href: string) => void; onSuggest: (index: number, name: string) => void;
   busy?: boolean; onAsk?: (text: string) => void; onConfirm?: (index: number) => void; onCancel?: (index: number) => void; onEdit?: (index: number) => void;
+  onFotos?: (campo: string, urls: string[]) => void; /** The question waiting for its answer: only there the answers of a flow can be tapped. */ vigente?: boolean;
 }) {
   return (
             <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
@@ -276,7 +288,9 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                 {message.draft && <DraftBlock draft={message.draft} lang={lang} onNavigate={onNavigate} />}
                 {!!message.items?.length && <ResultItems items={message.items} onNavigate={onNavigate} />}
                 {!!message.followUps?.length && onAsk && <QuestionChips chips={message.followUps} disabled={busy} onPick={onAsk} />}
-                {!!message.chips?.length && onAsk && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
+                {message.archivo && <ArchivoCard archivo={message.archivo} lang={lang} />}
+                {vigente && message.flujo?.subida && onFotos && <SubirFotos pedido={message.flujo.subida} lang={lang} disabled={busy} onListo={onFotos} />}
+                {!!message.chips?.length && onAsk && (vigente || !message.flujo) && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
 
                 {/* A card made for the conversation: the essentials and two actions that
                     leave the assistant (profile, availability or message). The full
@@ -285,8 +299,12 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                   <ProfessionalResult key={result.id} result={result} copy={copy} onNavigate={onNavigate} nativeApp={nativeApp} lang={lang} />
                 ))}
 
-                {message.action && (
-                  <button type="button" onClick={() => onNavigate(message.action!.href)} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#009FD9] bg-[#eef9fd] px-4 py-2.5 text-center text-sm font-extrabold text-[#008dbf] transition hover:bg-[#dff5fc] active:scale-[0.99]">
+                {message.action && (/^https:\/\//.test(message.action.href)
+                  // Outside the app (WhatsApp): its own tab, like the button of the profile; the conversation stays here.
+                  ? <a href={message.action.href} target="_blank" rel="noopener noreferrer" onClick={() => window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"))} className={BOTON_DE_ACCION}>
+                    {straightDoubleQuotes(message.action.label)}{actionIcon(message.action.kind)}
+                  </a>
+                  : <button type="button" onClick={() => onNavigate(message.action!.href)} className={BOTON_DE_ACCION}>
                     {straightDoubleQuotes(message.action.label)}{actionIcon(message.action.kind)}
                   </button>
                 )}
@@ -311,6 +329,25 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   );
 }
 
+/** The flow open in this chat: the last question or summary still waiting. A finished or cancelled one closes it. */
+export function flujoAbierto(messages: ChatMessage[]): EstadoDeFlujo | null {
+  const m = messages[mensajeDelFlujo(messages)];
+  return m?.flujo?.estado ?? m?.card?.flujo ?? null;
+}
+/** Its message, or -1. After an error (no connection, too many messages) the same question can still be answered. */
+export function mensajeDelFlujo(messages: ChatMessage[]): number {
+  const i = messages.findLastIndex((m) => m.finDeFlujo || m.flujo || m.card?.flujo), m = messages[i];
+  return !m || m.finDeFlujo || (!m.flujo && m.cardState !== "pending") ? -1 : i;
+}
+
+/** While the open flow works on the last answer: what it is doing (the server says it with each question). null = no flow. */
+function esperaDe(messages: ChatMessage[]): string | null {
+  const abierto = flujoAbierto(messages);
+  if (!abierto || abierto.hecho) return null;
+  const m = messages.findLast((x) => x.flujo || x.card?.flujo);
+  return m?.flujo?.trabajando ?? m?.card?.trabajando ?? null;
+}
+
 /** Núcleo de la conversación (mensajes, envío, tarjetas, sugerir servicio): lo comparten la ventana flotante y la pantalla /asistente.
  *  Habla con el asistente único (/api/asistente) y le dice desde dónde se abrió. */
 export function useAssistantChat(opciones: { desde?: string | null; contexto?: ContextoAsistente } = {}) {
@@ -321,6 +358,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   const lang = language(locale);
   const copy = COPY[lang];
   const [loading, setLoading] = useState(false);
+  const enviando = useRef(false), confirmando = useRef(false);
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
   const contexto: ContextoAsistente = opciones.contexto === "negocio" ? "negocio" : "publico";
   const clave = claveDeConversacion(user?.id, lang, contexto);
@@ -345,11 +383,16 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   const now = () => new Date().toISOString();
   const errorMessage = (text?: unknown): ChatMessage => ({ role: "assistant", body: typeof text === "string" && text.trim() ? text : copy.error, createdAt: now() });
 
-  async function ask(prefilled: string) {
+  /** `fotos`: photos already uploaded for a flow. `retomar`: back from signing in, the flow goes on from where it was. */
+  async function ask(prefilled: string, extra: { fotos?: { campo: string; valor: string[] }; retomar?: ChatMessage[] } = {}) {
     const text = prefilled.trim();
-    if (!text || loading) return;
-    const previous = messages;
-    setMessages([...previous, { role: "user", body: text, createdAt: now() }]);
+    // `loading` arrives with the next render; two taps in the same instant do not send twice.
+    if ((!text && !extra.retomar) || loading || enviando.current) return;
+    enviando.current = true;
+    const previous = extra.retomar ?? messages;
+    const abierto = flujoAbierto(previous);
+    if (extra.retomar) setMessages(previous);
+    else setMessages([...previous, { role: "user", body: text, createdAt: now(), ...(abierto && !abierto.hecho ? { deFlujo: true } : {}) }]);
     setLoading(true);
     try {
       const latestResults = [...previous].reverse().find((message) => message.professionals?.length)?.professionals ?? [];
@@ -358,11 +401,13 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "propose",
-          text,
+          text: extra.fotos ? "" : text,
+          ...(abierto ? { flujo: abierto } : {}),
+          ...(extra.fotos ? { respuesta: extra.fotos } : {}),
           locale,
           platform: nativeApp ? "native" : "web",
           context: { surface, contexto, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
-          history: previous.slice(-8).map((message) => ({
+          history: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-8).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
             serviceId: message.serviceId ?? null,
@@ -385,7 +430,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
         }
         if (reply.kind === "question") {
-          return { ...base, body: String(reply.text ?? ""), chips: Array.isArray(reply.chips) ? reply.chips as string[] : [] };
+          return { ...base, body: String(reply.text ?? ""), chips: Array.isArray(reply.chips) ? reply.chips as (string | Chip)[] : [], ...(reply.flujo ? { flujo: reply.flujo as PedidoDeFlujo } : {}) };
         }
         const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
         const selectedIndex = Number(reply.selectedResultIndex);
@@ -401,10 +446,16 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           serviceId: typeof reply.serviceId === "string" ? reply.serviceId : null,
         };
       });
-      setMessages((current) => [...current, ...nuevos]);
+      if (payload?.finDeFlujo && nuevos.length) nuevos[nuevos.length - 1]!.finDeFlujo = true;
+      const cambiaResumen = nuevos.some((message) => message.flujo || message.card?.flujo) || payload?.finDeFlujo;
+      setMessages((current) => [
+        ...(cambiaResumen ? current.map((message) => message.card?.flujo && message.cardState === "pending" ? { ...message, cardState: payload?.finDeFlujo ? "cancelled" as const : "replaced" as const } : message) : current),
+        ...nuevos,
+      ]);
     } catch {
       setMessages((current) => [...current, errorMessage()]);
     } finally {
+      enviando.current = false;
       setLoading(false);
     }
   }
@@ -415,7 +466,14 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
   /** «Confirmar»: lo ÚNICO que guarda. La ruta revisa otra vez el permiso y los datos. */
   async function confirmCard(index: number) {
     const card = messages[index]?.card;
-    if (!card || messages[index]?.cardState !== "pending") return;
+    if (!card || messages[index]?.cardState !== "pending" || confirmando.current) return;
+    if (card.pideSesion && !user) {
+      // Everything is answered: the conversation waits in this browser and continues in the same point after signing in.
+      await guardarBorrador("asistente", { messages: messages.slice(-MAX_STORED_MESSAGES) });
+      window.location.assign(rutaParaEntrar(prefijoDeIdioma(lang), "/asistente"));
+      return;
+    }
+    confirmando.current = true;
     setCardState(index, "saving");
     try {
       const response = await fetch("/api/asistente", {
@@ -423,21 +481,31 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "confirm", card: { tool: card.tool, input: card.input }, contexto, locale, platform: nativeApp ? "native" : "web" }),
       });
-      const result = await response.json().catch(() => null) as { ok?: boolean; text?: string; href?: string | null; ctaLabel?: string | null; error?: string } | null;
+      const result = await response.json().catch(() => null) as { ok?: boolean; text?: string; href?: string | null; ctaLabel?: string | null; error?: string; archivo?: ArchivoDeRespuesta; flujo?: EstadoDeFlujo; clave?: string; siguiente?: Record<string, unknown>; borrador?: { tipo: "proyecto" | "empleo" | "promocion" | "cotizacion"; datos: unknown } } | null;
       const salida = result?.href ? { href: result.href, label: result.ctaLabel || (lang === "en" ? "Open" : "Abrir"), kind: null } : null;
       if (!response.ok || !result?.ok) {
-        setCardState(index, "pending");
+        if (result?.borrador) await guardarBorrador(result.borrador.tipo, result.borrador.datos);
+        const siguiente = result?.siguiente as { kind?: string; text?: string; chips?: (string | Chip)[]; flujo?: PedidoDeFlujo; card?: ConfirmCard } | undefined;
+        const deNuevo: ChatMessage | null = siguiente?.kind === "question" ? { role: "assistant", body: String(siguiente.text ?? ""), createdAt: now(), kind: "question", chips: siguiente.chips ?? [], flujo: siguiente.flujo }
+          : siguiente?.kind === "confirm" && siguiente.card ? { role: "assistant", body: "", createdAt: now(), kind: "confirm", card: siguiente.card, cardState: "pending" } : null;
+        setMessages((current) => [
+          ...current.map((message, i) => i !== index ? message : { ...message, cardState: deNuevo ? "replaced" as const : "pending" as const, ...(result?.clave && message.card ? { card: { ...message.card, input: { ...message.card.input, clave: result.clave } } } : {}) }),
+          ...(deNuevo ? [{ ...errorMessage(result?.error), action: salida }, deNuevo] : []),
+        ]);
+        if (deNuevo) return;
         // El error puede traer su salida («Abrir el formulario») para terminarlo a mano.
         setMessages((current) => [...current, { ...errorMessage(result?.error), action: salida }]);
         return;
       }
       setMessages((current) => [
         ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
-        { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida },
+        { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida, archivo: result.archivo, ...(result.flujo ? { flujo: { estado: result.flujo } } : {}) },
       ]);
     } catch {
       setCardState(index, "pending");
       setMessages((current) => [...current, errorMessage()]);
+    } finally {
+      confirmando.current = false;
     }
   }
 
@@ -449,9 +517,21 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
     ]);
   }
 
+  /** Back from signing in with a flow half done: the same conversation, in the account, from the same point. */
+  async function retomarFlujo() {
+    const guardado = await leerBorrador<{ messages: ChatMessage[] }>("asistente");
+    borrarBorrador("asistente");
+    const previos = guardado?.datos?.messages;
+    if (Array.isArray(previos) && flujoAbierto(previos)) await ask("", { retomar: previos });
+  }
+
+  const enviarFotos = (campo: string, valor: string[]) => ask(lang === "en" ? `${valor.length} ${valor.length === 1 ? "photo" : "photos"} added` : `${valor.length} ${valor.length === 1 ? "foto agregada" : "fotos agregadas"}`, { fotos: { campo, valor } });
+
   /** «Editar»: devuelve lo que la persona escribió para que lo corrija; la tarjeta queda cancelada (no se guarda nada). */
   function editCard(index: number): string {
     if (messages[index]?.cardState !== "pending") return "";
+    // In a flow, «Cambiar algo» asks which answer; the summary stays until there is a new one.
+    if (messages[index]?.card?.flujo) { void ask(lang === "en" ? "Change something" : "Cambiar algo"); return ""; }
     const original = [...messages.slice(0, index)].reverse().find((message) => message.role === "user")?.body ?? "";
     setCardState(index, "cancelled");
     return original;
@@ -481,7 +561,8 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
 
   // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
   const starters = startersDe(surface, lang, contexto, { pathname, profesional: canOffer(user) });
-  return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters, surface };
+  const espera = esperaDe(messages);
+  return { loading, espera, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters, surface };
 }
 
 /** La ventana del asistente. En el armazón la monta `components/asistente/lanzador.tsx`, que la baja solo cuando hace falta;
@@ -507,9 +588,9 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
   const [sessionHydrated, setSessionHydrated] = useState(false);
   const [compactViewport, setCompactViewport] = useState(false);
   const hidratado = useSyncExternalStore(subscribeHydration, () => true, () => false);
-  const { loading, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = useAssistantChat();
+  const { loading, espera, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, starters } = useAssistantChat();
   const [draft, setDraft] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sessionHydratedRef = useRef(false);
@@ -830,8 +911,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
         <div ref={scrollRef} data-ai-concierge-messages className={cn("min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6", ventanaDePc && "sm:px-4")}>
           {messages.map((message, index) => (
             <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
-              busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard}
-              onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, 240)); inputRef.current?.focus(); } }} />
+              busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && index === mensajeDelFlujo(messages)}
+              onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
           ))}
 
           {/* Guided index, shown only while the thread is empty: each row states what
@@ -854,7 +935,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
             <div className="flex gap-3">
               <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>
               <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693] shadow-sm">
-                <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" />{copy.thinking}
+                <Loader2 className="h-4 w-4 animate-spin text-[#0b7fe8]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
               </div>
             </div>
           )}
@@ -862,14 +943,9 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
 
         <footer className={cn("ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3", ventanaDePc && "sm:px-4")}>
           <form onSubmit={submitDraft} className="flex items-center gap-2">
-            <input
-              ref={inputRef}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value.slice(0, 240))}
-              placeholder={copy.placeholder}
-              className="min-h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
-            />
-            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, 240))} />
+            <CajaDeTexto caja={inputRef} value={draft} onChange={setDraft} placeholder={copy.placeholder}
+              className="min-h-12 rounded-2xl border-2 border-[#0585a0] bg-white px-4 py-[11px] text-[15px] font-medium leading-[22px] text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" />
+            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
             <button
               type="submit"
               disabled={loading || !draft.trim()}

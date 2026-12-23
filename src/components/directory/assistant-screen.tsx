@@ -1,5 +1,7 @@
 "use client";
 
+import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
+import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { withBar } from "@/components/layout/tap-feedback";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
@@ -8,6 +10,7 @@ import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
 import { ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
+import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { escribirHistorial, leerHistorial as leerConversaciones, type ConversacionGuardada } from "@/lib/directory/assistant-history";
@@ -16,8 +19,7 @@ import {
   AssistantMessageBubble,
   localizedDestination,
   useAssistantChat,
-  type ChatMessage,
-} from "@/components/landing/ai-concierge";
+  type ChatMessage, mensajeDelFlujo } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
 import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
@@ -73,8 +75,9 @@ function AssistantScreenContent() {
   const nativeApp = useNativeApp();
   const [desde] = useState(() => params.get("desde"));
   const chat = useAssistantChat({ desde });
-  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = chat;
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { loading, espera, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, enviarFotos, retomarFlujo, starters } = chat;
+  const { user } = useAuth();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
   const [panel, setPanel] = useState(false);
@@ -99,13 +102,25 @@ function AssistantScreenContent() {
         url.searchParams.delete("desde");
         window.history.replaceState(null, "", url.pathname + url.search);
       } catch { /* sin historial del navegador */ }
-      void ask(q.slice(0, 240));
+      void ask(q.slice(0, MENSAJE_MAX));
     }
     // En computadora se escribe de una vez; en el teléfono enfocar la caja subiría el teclado.
     if (window.matchMedia("(min-width: 1024px)").matches) inputRef.current?.focus({ preventScroll: true });
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back from signing in (?borrador=1): the guided flow continues where it was, now in the account.
+  const retomado = useRef(false);
+  const cuenta = user?.id;
+  useEffect(() => {
+    if (!cuenta || retomado.current || params.get("borrador") !== "1") return;
+    retomado.current = true;
+    try { window.history.replaceState(null, "", window.location.pathname); } catch { /* the address keeps the mark */ }
+    void retomarFlujo();
+    // Once, when the session is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cuenta]);
 
   // Guarda la conversación en el historial local cada vez que cambia.
   useEffect(() => {
@@ -201,8 +216,8 @@ function AssistantScreenContent() {
             {messages.map((m, i) => (
               <AssistantMessageBubble key={`${m.role}-${i}`} message={m} index={i} copy={copy} lang={lang} nativeApp={nativeApp}
                 suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService}
-                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard}
-                onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, 240)); inputRef.current?.focus(); } }} />
+                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard} onFotos={(campo, urls) => void enviarFotos(campo, urls)} vigente={!loading && i === mensajeDelFlujo(messages)}
+                onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, MENSAJE_MAX)); inputRef.current?.focus(); } }} />
             ))}
             {mostrarCotizar && (
               <div className="ml-11 max-w-[82%]">
@@ -215,7 +230,7 @@ function AssistantScreenContent() {
             )}
             {loading && (
               <div className="inline-flex items-center gap-2 rounded-[22px] rounded-bl-md border border-[#dbe7f0] bg-white px-4 py-3 text-sm font-semibold text-[#607693]">
-                <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" />{copy.thinking}
+                <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" /><TextoDeEspera texto={copy.thinking} flujo={espera} lang={lang} />
               </div>
             )}
           </div>
@@ -223,13 +238,13 @@ function AssistantScreenContent() {
       </div>
 
       <form onSubmit={alEnviar} className="shrink-0 border-t border-[#e8eef3] bg-white px-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-3 lg:pb-3" data-assistant-form>
-        <div className="flex items-center gap-1 rounded-full border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
-          <input ref={inputRef} value={borrador} onChange={(e) => setBorrador(e.target.value.slice(0, 240))} placeholder={t.placeholder} aria-label={t.placeholder}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#7b8da7]" />
+        <div className="flex items-end gap-1 rounded-[26px] border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
+          <CajaDeTexto caja={inputRef} value={borrador} onChange={setBorrador} placeholder={t.placeholder}
+            className="min-h-12 bg-transparent py-3 text-[16px] font-medium leading-6 outline-none placeholder:text-[#7b8da7]" />
           {/* Dictado del navegador: el texto cae en la caja y la persona lo revisa y envía (nunca se envía solo). */}
-          <VoiceButton lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, 240))} />
+          <VoiceButton className="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]" lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, MENSAJE_MAX))} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
-            className="grid h-10 w-10 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
+            className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
           </button>
         </div>

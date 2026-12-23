@@ -1,5 +1,5 @@
 "use client";
-import { ChevronRight, FileSignature, FileText, Mail, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileSignature, FileUser, Mail, type LucideIcon } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IconoMejorado } from "@/components/ui/icono-mejorado";
 
@@ -7,7 +7,7 @@ type Destino = "quotes" | "cv" | "carta";
 
 // Same icon and tone as each tool in Herramientas (lib/pro/tools-catalog.ts freeTools, lib/iconos-tonos.ts): this list is
 // what an account without Pro sees (PRO_UI off, e.g. test since Pro is admin-only), and it had lost the improved icons.
-const ICONOS: Record<Destino, { icon: LucideIcon; clave: string }> = { quotes: { icon: FileSignature, clave: "quotes-free" }, cv: { icon: FileText, clave: "cv" }, carta: { icon: Mail, clave: "letter" } };
+const ICONOS: Record<Destino, { icon: LucideIcon; clave: string }> = { quotes: { icon: FileSignature, clave: "quotes-free" }, cv: { icon: FileUser, clave: "cv" }, carta: { icon: Mail, clave: "letter" } };
 
 const HERRAMIENTAS: { id: Destino; titulo: { es: string; en: string }; texto: { es: string; en: string }; soloProfesional?: boolean }[] = [
   { id: "quotes", soloProfesional: true, titulo: { es: "Cotizaciones", en: "Quotes" }, texto: { es: "Arme un presupuesto y envíelo a su cliente.", en: "Build a quote and send it to your client." } },
