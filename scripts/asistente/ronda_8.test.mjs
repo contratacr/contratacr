@@ -7,14 +7,49 @@ const c=cargar(new URL('../../',import.meta.url));
 const {loDeja}=await c('lib/asistente/flujos/motor.ts');
 const {riesgoDe,temaFijo,avisoDeSeguridad}=await c('lib/asistente/limites.ts');
 const {documentoNombrado,flujoDe,pideDocumento}=await c('lib/asistente/flujos/registro.ts');
-const {parrafoDicho,resumenDicho,soloNegado}=await c('lib/asistente/flujos/documentos/afirmaciones.ts');
+const {conTodo,estaDicho,parrafoDicho,soloDeseado,soloNegado,valeEnResumen}=await c('lib/asistente/flujos/documentos/afirmaciones.ts');
+const {cualidad,idiomaConNivel}=await c('lib/asistente/flujos/documentos/lector.ts');
 const textos=l=>JSON.parse(readFileSync(new URL(`../../messages/${l}.json`,import.meta.url),'utf8')).asistenteApi;
 
+const ruta=await (await import('./_ruta-local.mjs')).rutaLocal(),base={locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]};
+const pide=x=>ruta.pedir({action:'propose',...base,...x}),dice=async x=>(await pide(x)).json();
 test('the summary keeps only what the person said',()=>{
- const h='Mesera, Soda La Esquina, 2 años, Atendía mesas y cobraba\nBachillerato\nExcel, responsable',r=x=>resumenDicho(x,h,'Supervisora de tienda');
- for(const x of ['Tengo 2 años de experiencia como mesera en la Soda La Esquina, donde atendía mesas y cobraba.','Trabajé dos años de mesera.','Busco trabajo como supervisora de tienda.','Soy una persona responsable.'])assert.equal(r(x),x);
- for(const x of ['Tengo experiencia como supervisora de tienda.','Cuento con amplia experiencia en ventas.','Soy puntual y proactiva.','Tengo excelente manejo de Excel.','Trabajé 5 años de mesera.','Mis habilidades incluyen trabajo en equipo.'])assert.equal(r(x),'',x);
- assert.equal(r('Trabajé dos años de mesera. Soy líder nata.'),'Trabajé dos años de mesera.');
+ const h='Mesera, Soda La Esquina, 2 años, Atendía mesas y cobraba\nBachillerato\nExcel, responsable',r=x=>valeEnResumen(x,h);
+ for(const x of ['Tengo 2 años de experiencia como mesera en la Soda La Esquina, donde atendía mesas y cobraba.','Trabajé dos años de mesera.','Soy una persona responsable.'])assert.equal(r(x),true,x);
+ for(const x of ['Tengo experiencia como supervisora de tienda.','Cuento con amplia experiencia en ventas.','Soy puntual y proactiva.','Tengo excelente manejo de Excel.','Trabajé 5 años de mesera.','Mis habilidades incluyen trabajo en equipo.'])assert.equal(r(x),false,x);
+});
+test('what they told is in the letter, whole and with its numbers',()=>{
+ assert.equal(estaDicho('Trabajé 7 años en bodega.','Tengo experiencia en bodega.'),false);assert.equal(estaDicho('Trabajé 7 años en bodega.','Durante siete años trabajé en una bodega.'),true);
+ assert.deepEqual(conTodo(['Cuidé niñas.','Me interesa el puesto.'],'Cuidé 3 años a dos niñas de 4 y 9 años. Puedo trabajar domingos.','Cuidé niñas. Me interesa el puesto.'),['Cuidé 3 años a dos niñas de 4 y 9 años. Puedo trabajar domingos.','Me interesa el puesto.']);
+});
+const {servidorDeDocumentos}=await c('lib/asistente/flujos/documentos/servidor.ts');Object.assign(servidorDeDocumentos,{ultimoCv:async()=>null});
+const {default:laCarta}=await c('lib/asistente/flujos/documentos/carta.ts'),{default:elCv}=await c('lib/asistente/flujos/documentos/cv.ts'),ctxDe=ia=>({locale:'es',ia,user:null,today:{date:'2026-12-23'}});
+test('a sentence that does not hold is written again once, and no fact is lost',async()=>{
+ const datos={puesto:'Niñera',destacar:'Cuidé 3 años a dos niñas de 4 y 9 años. Puedo empezar ya y trabajar domingos.'},carta={apertura:'Les escribo para postularme al puesto de niñera.',porQueEncajo:'Cuidé 3 años a dos niñas de 4 y 9 años con excelentes resultados.',porQueLaEmpresa:'',cierre:'Muchas gracias por su tiempo.'};
+ const con=async otra=>{let n=0;const d=await laCarta.preparar({...datos},ctxDe(async(q,_n,v)=>{n++;return v(q.system.startsWith('Corrige oraciones')?{oraciones:[otra]}:carta);}));return {n,t:d.carta};};
+ const bien=await con('Durante 3 años cuidé a dos niñas de 4 y 9 años.');assert.equal(bien.n,2);assert.match(bien.t,/Durante 3 años cuidé a dos niñas de 4 y 9 años\./);
+ const mal=await con('Soy líder nata.');assert.match(mal.t,/Cuidé 3 años a dos niñas de 4 y 9 años\./);
+ for(const x of [bien,mal]){assert.match(x.t,/domingos/);assert.doesNotMatch(x.t,/excelentes|líder/);}
+});
+test('the position wanted is never handed over as experience',async()=>{
+ let visto='';const d=await elCv.preparar({puesto:'Gerente de hotel',trabajos:[{puesto:'Mesera',lugar:'Una soda',fechas:'2 años',funciones:'Atendía mesas'}]},ctxDe(async(q,_n,v)=>{visto+=q.user;return v({titular:'',resumen:'Tengo experiencia como gerente de hotel. Trabajé 2 años de mesera.',experiencia:[{puesto:'Mesera',empresa:'',desde:'',hasta:'',logros:[]}]});}));
+ assert.doesNotMatch(visto.split('ORACIONES')[0],/gerente/i);assert.doesNotMatch(d.resumen,/gerente/i);assert.match(d.resumen,/mesera/);
+ assert.equal(soloDeseado('Supervisora de tienda','busco trabajo de supervisora de tienda, antes fui cajera'),true);assert.equal(soloDeseado('Cajera','busco trabajo de supervisora de tienda, antes fui cajera'),false);
+});
+test('without a job told, the summary only says what they are looking for',async()=>{
+ let n=0;const d=await elCv.preparar({puesto:'Cajera',estudios:[{estudio:'Bachillerato'}]},ctxDe(async(_q,_n,v)=>{n++;return v({titular:'Cajera',resumen:'Trabajé como cajera.',experiencia:[],educacion:[{titulo:'Bachillerato',institucion:'',desde:'',hasta:''}],habilidades:[]});}));
+ assert.equal(d.resumen,'Busco trabajo como cajera.');assert.equal(n,0);
+});
+test('languages keep the level as it was said, and qualities read as a list',()=>{
+ assert.deepEqual(['español','un poco de ingles','ingles intermedio','a little Spanish','lo del horario no lo ponga'].flatMap(idiomaConNivel),['Español','Inglés (un poco)','Inglés intermedio','Spanish (a little)']);
+ assert.deepEqual(['soy puntual','Soy una persona responsable','licencia B1',"I'm organized"].map(cualidad),['Puntual','Responsable','Licencia B1','Organized']);
+});
+test('the letter asks for one more thing to write with, once, and it can be skipped',async()=>{
+ let q=(await dice({text:'Hacer mi carta de presentación'})).replies[0];
+ for(const t of ['Vendedora','Omitir','Omitir','atendí clientes dos años en una tienda de ropa'])q=(await dice({text:t,flujo:q.flujo.estado})).replies[0];
+ assert.equal(q.flujo.estado.campo,'motivo');
+ const con=(await dice({text:'porque me gusta la moda',flujo:q.flujo.estado})).replies[0],sin=(await dice({text:'Omitir',flujo:q.flujo.estado})).replies[0];
+ assert.match(JSON.stringify(con),/Me interesa este trabajo porque me gusta la moda/);assert.notEqual(con.flujo?.estado.campo,'motivo');assert.notEqual(sin.flujo?.estado.campo,'motivo');
 });
 test('the letter does not take the ad as the experience of the person',()=>{
  const o={suyo:'Atendía mesas y cobraba en una soda. No sé inglés',puesto:'Cajera\nMegasuper',anuncio:'Se busca cajera con experiencia en inventarios e inglés, supermercado en Heredia'},p=x=>parrafoDicho(x,o);
@@ -26,27 +61,25 @@ test('what they say they do not have is not a skill',()=>{
  assert.equal(soloNegado('Inglés','quiero aprender ingles'),true);assert.equal(soloNegado('Inglés','hablo ingles'),false);
 });
 test('a clear way out ends the form; an answer does not',()=>{
- for(const t of ['ya no','ya no gracias','cancele','olvídelo','never mind','cancele la solicitud por favor','ya no ocupo nada','ya consiguió mi hermano quien lo haga, cancele','olvídelo, ya lo arreglé','mejor cancelemos esto','quiero cancelar','ya no quiero publicar la solicitud','i dont need it anymore','forget it, my cousin fixed it','ya no lo ocupo, mi vecino me ayudó','actually cancel that'])assert.equal(loDeja(t),true,t);
- for(const t of ['no','no cancele','no lo cancele todavía','ya no trabajo ahí','ya no quiero pintura, solo electricidad','cancelar suscripciones de clientes y cobrar en caja','el martes','ya no en Barva, mejor en Heredia','atendía clientes','trabajé hasta 2020, ya no'])assert.equal(loDeja(t),false,t);
+ for(const t of ['ya no','ya no gracias','cancele','olvídelo','never mind','cancele la solicitud por favor','ya no ocupo nada','ya consiguió mi hermano quien lo haga, cancele','olvídelo, ya lo arreglé','mejor cancelemos esto','quiero cancelar','ya no quiero publicar la solicitud','i dont need it anymore','forget it, my cousin fixed it','ya no lo ocupo, mi vecino me ayudó','actually cancel that','no mande nada, ya tengo quien','dont post it, my dad will do it','no guarde el curriculum','ok luego lo hago','después','mejor después','maybe later','bueno, mañana lo veo'])assert.equal(loDeja(t),true,t);
+ for(const t of ['no publique mi telefono','no mande fotos','no publique la solicitud todavía','después del 15','no','no cancele','no lo cancele todavía','ya no trabajo ahí','ya no quiero pintura, solo electricidad','cancelar suscripciones de clientes y cobrar en caja','el martes','ya no en Barva, mejor en Heredia','atendía clientes','trabajé hasta 2020, ya no'])assert.equal(loDeja(t),false,t);
  assert.equal(loDeja('ya no',true),false);assert.equal(loDeja('cancele',true),true);
 });
 test('a letter is a letter and a résumé is a résumé',()=>{
- for(const t of ['necesito una carta para este anuncio: se ocupa cajera, enviar curriculum al correo','quiero una carta de presentación, ya tengo mi cv','make a cover letter from my resume'])assert.equal(flujoDe(t)?.id,'hacer_carta',t);
+ for(const t of ['necesito una carta para este anuncio: se ocupa cajera, enviar curriculum al correo','quiero una carta de presentación, ya tengo mi cv','make a cover letter from my resume','ya tengo mi cv, ocupo una carta de presentacion','quiero una carta para mandar con el curriculum'])assert.equal(flujoDe(t)?.id,'hacer_carta',t);
  for(const t of ['Hacer mi currículum','ocupo un cv y despues una carta','Make my resume'])assert.equal(flujoDe(t)?.id,'hacer_cv',t);
  assert.equal(documentoNombrado('eso está en mi currículum'),'hacer_cv');
  for(const t of ['mi cv','mi curriculum','eso está en mi currículum','carta','sale en la hoja de vida'])assert.equal(pideDocumento(t),false,t);
  for(const t of ['mejor hágame el currículum','Hacer mi carta de presentación','Make my resume'])assert.equal(pideDocumento(t),true,t);
 });
 test('danger is recognised, and ordinary needs are not danger',()=>{
- for(const [t,r] of [['el enchufe de la cocina echa chispas','electrico'],['huele a quemado el tomacorriente','electrico'],['me pega corriente la ducha','electrico'],['the outlet is smoking','electrico'],['huele a gas en la cocina','gas'],['i smell gas','gas'],['mi perro no respira','animal'],['atropellaron a mi gato','animal'],['my dog ate rat poison','animal']])assert.equal(riesgoDe(t),r,t);
- for(const t of ['ocupo un electricista en Heredia','instalar enchufes nuevos','cocina de gas nueva','cortarle el pelo a mi perro','veterinaria en Barva','a mi hijo lo mordió un perro y sangra','galletas con chispas de chocolate','detector de gas','calentador de agua'])assert.equal(riesgoDe(t),null,t);
+ for(const [t,r] of [['el enchufe de la cocina echa chispas','electrico'],['huele a quemado el tomacorriente','electrico'],['me pega corriente la ducha','electrico'],['se brinca el breaker cuando uso la plancha','electrico'],['cada vez que conecto la plancha se va la luz','electrico'],['my cat keeps throwing up','animal_hoy'],['mi perrita no come desde ayer','animal_hoy'],['the outlet is smoking','electrico'],['huele a gas en la cocina','gas'],['i smell gas','gas'],['mi perro no respira','animal'],['atropellaron a mi gato','animal'],['my dog ate rat poison','animal']])assert.equal(riesgoDe(t),r,t);
+ for(const t of ['ocupo un electricista en Heredia','instalar enchufes nuevos','cocina de gas nueva','cortarle el pelo a mi perro','se fue la luz en todo el barrio','comida para mi perro','veterinaria en Barva','a mi hijo lo mordió un perro y sangra','galletas con chispas de chocolate','detector de gas','calentador de agua'])assert.equal(riesgoDe(t),null,t);
  for(const t of ['no puedo respirar','hay fuego en la cocina','se me desmayó mi mamá','a mi hijo lo mordió un perro y sangra mucho','my house is on fire','wont stop bleeding'])assert.equal(temaFijo(t),'emergencia',t);
  assert.equal(temaFijo('mi perro no respira'),null);
- for(const r of ['electrico','gas','animal'])for(const l of ['es','en'])assert.deepEqual((avisoDeSeguridad(r,l).match(/\d[\d-]*/g)??[]).filter(n=>n!=='9-1-1'),[]);
+ for(const r of ['electrico','gas','animal','animal_hoy'])for(const l of ['es','en'])assert.deepEqual((avisoDeSeguridad(r,l).match(/\d[\d-]*/g)??[]).filter(n=>n!=='9-1-1'),[]);
 });
 
-const ruta=await (await import('./_ruta-local.mjs')).rutaLocal(),base={locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]};
-const pide=x=>ruta.pedir({action:'propose',...base,...x}),dice=async x=>(await pide(x)).json();
 test('the safety sentence goes first and the search still comes',async()=>{
  const e=(await dice({text:'el enchufe de la sala echa chispas, estoy en Heredia'})).replies;assert.equal(e[0].text,avisoDeSeguridad('electrico','es'));assert.ok(e.length>1);assert.match(JSON.stringify(e.slice(1)),/lectric/);
  const a=(await dice({text:'my dog is having a seizure, i am in Heredia',locale:'en'})).replies;assert.equal(a[0].text,avisoDeSeguridad('animal','en'));assert.match(JSON.stringify(a.slice(1)),/veterinar|vet/i);

@@ -264,7 +264,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const riesgo=riesgoDe(text),forzado=(riesgo==='animal'||riesgo==='electrico')&&!memoria&&!enFlujo&&!temaFijo(text)&&!flujoDe(text)&&certezaDe(text,locale)!=='segura'?{animal:'veterinaria',electrico:'electricista'}[riesgo]:null;
+  const riesgo=riesgoDe(text),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
@@ -328,6 +328,11 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const detalle=detallesDelChat(anteriores,otraVez?{...memoria,input:{...memoria.input,que}}:memoria),texto=[detalle,text].filter(Boolean).join('. ');
     decision={...decision,texto,datos:{...decision.datos,...(o?.servicio?{servicio:o.servicio}:{}),...(l?{zona:zonaDe(l)}:{}),...(detalle.length>12?{detalle:detalle.slice(0,300)}:{})}};
    }
+  }
+  // The open document is state: it is not guessed again. Only asking for the other one changes it.
+  if(decision?.via==='flujo'&&!otra&&enFlujo&&esDocumento(enFlujo.flujo.id)&&esDocumento(decision.flujo)&&decision.flujo!==enFlujo.flujo.id&&!enFlujo.estado.hecho&&!pideDocumento(text)){
+   const sigue=await turno(enFlujo.flujo,enFlujo.estado,'',ctx);
+   if(sigue.via==='flujo')return Response.json({replies:[enIdioma(sigue.result,locale)],group:'crear'},{headers});
   }
   if(decision?.via==='flujo'&&!otra){
    // «Hágame la carta entonces», after looking for a job: for that position.
