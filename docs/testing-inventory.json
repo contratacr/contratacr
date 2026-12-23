@@ -95624,23 +95624,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 463,
+          "line": 466,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 470,
+          "line": 473,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 477,
+          "line": 480,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 497,
+          "line": 500,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 510,
+          "line": 513,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]
@@ -100834,63 +100834,63 @@
       "file": "tests/e2e/pro-dir-assistant-flows.spec.ts",
       "cases": [
         {
-          "line": 57,
+          "line": 61,
           "title": "'post a request: facts taken from the message, photo, change, summary, confirm'"
         },
         {
-          "line": 74,
+          "line": 78,
           "title": "'without an account, in English: the summary, sign in at the end and the same point afterwards'"
         },
         {
-          "line": 89,
+          "line": 93,
           "title": "`quote from a professional, from their profile and without an account [${L}]`"
         },
         {
-          "line": 98,
+          "line": 102,
           "title": "`job and promotion of a professional [${L}]`"
         },
         {
-          "line": 118,
+          "line": 122,
           "title": "`résumé and quote as PDF: one row changed, a lost answer, waiting text [${en?'en':'es'}]`"
         },
         {
-          "line": 150,
+          "line": 154,
           "title": "'no verified ID: the form opens filled with the photo; and applying to a job with its questions'"
         },
         {
-          "line": 174,
+          "line": 178,
           "title": "`price, a new service, hours, areas and a support case [${en?'en':'es'}]`"
         },
         {
-          "line": 203,
+          "line": 207,
           "title": "'proposal for a request, and favorites from the page that is open'"
         },
         {
-          "line": 217,
+          "line": 221,
           "title": "'quote from a profile delivered in Messages'"
         },
         {
-          "line": 228,
+          "line": 232,
           "title": "`cover letter in the conversation [${en?'en':'es'}]`"
         },
         {
-          "line": 240,
+          "line": 244,
           "title": "'a need, its details, and «Publicar una solicitud con esto» opens it filled'"
         },
         {
-          "line": 249,
+          "line": 253,
           "title": "'favorites: a job, a promotion, a request and a business, like their own button'"
         },
         {
-          "line": 268,
+          "line": 272,
           "title": "'Mi perfil saves the areas with the same library as the assistant'"
         },
         {
-          "line": 280,
+          "line": 284,
           "title": "`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`"
         },
         {
-          "line": 297,
+          "line": 304,
           "title": "'prepared conversations: the examples belong to the section, and a profile answers about itself'"
         }
       ]
@@ -101063,55 +101063,55 @@
       "file": "tests/e2e/pro-dir-hubs.spec.ts",
       "cases": [
         {
-          "line": 14,
+          "line": 18,
           "title": "`/lugares no longer exists: the old address goes to Servicios [${language}]`"
         },
         {
-          "line": 20,
+          "line": 24,
           "title": "`/negocios-y-profesionales no longer exists: old links go to the professional registration [${language}]`"
         },
         {
-          "line": 27,
-          "title": "\"phone /servicios: rows like production; the 21 headings, businesses inside them, one tap to their results (owner 2026-12-22)\""
+          "line": 31,
+          "title": "\"phone /servicios: rows like production; every heading with categories, businesses inside them, one tap to their results (owner 2026-12-22)\""
         },
         {
-          "line": 28,
+          "line": 32,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 46,
+          "line": 52,
           "title": "\"desktop navbar: Categorías opens the service categories; the directory sections are categories inside it\""
         },
         {
-          "line": 47,
+          "line": 53,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 84,
+          "line": 92,
           "title": "\"Categorías ▾ mega-menu (desktop): every group of the tree, categories with icons, hover intent, keyboard, no row under the header\""
         },
         {
-          "line": 85,
+          "line": 93,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 123,
+          "line": 131,
           "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
         },
         {
-          "line": 124,
+          "line": 132,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 139,
+          "line": 147,
           "title": "\"footer: cookie and privacy settings is a discreet link in the legal row\""
         },
         {
-          "line": 151,
+          "line": 159,
           "title": "\"mobile drawer: Categorías and then the entries of the computer Explorar menu, in the same order, with no directory entries\""
         },
         {
-          "line": 152,
+          "line": 160,
           "title": "!isMobileProject(testInfo)"
         }
       ]
