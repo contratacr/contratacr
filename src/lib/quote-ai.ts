@@ -55,15 +55,15 @@ Devuelve SOLO este JSON: {"cliente":"","titulo":"el trabajo en pocas palabras","
   };
 }
 
-const TELEFONO = /(?<![\d₡.,])(?:\+?506[\s-]?)?([245678]\d{3})[\s-]?(\d{4})(?![\d.,]*\d)(?!\s*(?:colones|mil\b))/;
-const DOLARES = /(?:US\s*)?\$\s*\d[\d.,]*(?:\s*(?:mil|k)\b)?|\b\d[\d.,]*(?:\s*mil)?\s*(?:d[oó]lares|dollars|usd)\b/gi;
+export const TELEFONO = /(?<![\d₡.,])(?:\+?506[\s-]?)?([245678]\d{3})[\s-]?(\d{4})(?![\d.,]*\d)(?!\s*(?:colones|mil\b))/;
+export const DOLARES = /(?:US\s*)?\$\s*\d[\d.,]*(?:\s*(?:mil|k)\b)?|\b\d[\d.,]*(?:\s*mil)?\s*(?:d[oó]lares|dollars|usd)\b/gi;
 
 const EN_INGLES: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 /** Un número suelto, en cifras o en palabras, en español o en inglés. */
 const numeroDe = (w: string) => EN_INGLES[w.toLowerCase()] ?? numeroCR(w);
 
 /** El mensaje como lo entiende el motor: sin teléfonos ni dólares, y con «thousand» y «each» en español. */
-function paraElMotor(detalle: string): string {
+export function paraElMotor(detalle: string): string {
   return detalle.replace(TELEFONO, " ").replace(DOLARES, " ")
     .replace(/\b[a-z]+\b/gi, (w) => (Object.hasOwn(EN_INGLES, w.toLowerCase()) ? String(EN_INGLES[w.toLowerCase()]) : w))
     .replace(/\bthousand\b/gi, "mil").replace(/\bmillion\b/gi, "millones")
