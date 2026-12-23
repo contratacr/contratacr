@@ -3682,3 +3682,11 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Sin cuenta: pregunta todo, "Iniciar sesión y seguir" al final, y vuelve al resumen con el nombre de la cuenta. Una cuenta sin perfil profesional no puede cotizar: el asistente le ofrece crearlo.
 - [ ] El PDF solo lo abre su cuenta: con otra cuenta o sin sesión, el enlace del documento no abre nada.
 - [ ] Un documento cambiado en Mi panel no se reemplaza desde el asistente. Todo igual en inglés.
+
+## Menú, formularios por pasos y Solicitudes (2026-12-22, noche)
+- Teléfono: bajar en una página, volver a subir un poco y abrir el menú ☰: entra corrido, sin que el encabezado salte. Cerrar: la página sigue donde estaba.
+- Computadora: «Explorar» y «Sobre ContrataCR» aparecen en su lugar, sin crecer.
+- Publicar solicitud, empleo y promoción: tocar una opción solo la marca; se avanza con «Siguiente». «Atrás» conserva lo elegido.
+- Solicitudes y Empleos en el teléfono: las tarjetas van juntas, sin espacio vacío debajo del texto.
+- Currículum y Carta: al entrar no dice «Guardado en su cuenta». Después de editar dice «Guardando…» y «Guardado». Sin conexión sale el aviso.
+- Asistente: robot suelto en el teléfono (sin círculo) y sin letrero en la computadora.

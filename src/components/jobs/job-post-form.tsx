@@ -570,13 +570,10 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
     irA(paso + 1);
   }
 
-  // Tocar una opción es responder: una pausa corta para verla marcada y la pantalla siguiente. Solo desde el paso que
-  // se tocó: un segundo toque rápido no se salta una pregunta.
-  function elegir(aplicar: () => void, avanzar: boolean) {
-    const desde = paso;
+  // Tocar una opción solo la marca; se avanza con «Siguiente» (2026-12-22).
+  function elegir(aplicar: () => void) {
     aplicar();
     setConCambios(true);
-    if (avanzar) window.setTimeout(() => setPaso((p) => (p === desde ? desde + 1 : p)), 180);
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -781,8 +778,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 dataAttr="data-opcion-empleo"
                 selected={employmentType}
                 options={(Object.keys(EMPLOYMENT_TYPES) as EmploymentType[]).map((value) => ({ id: value, label: employmentTypeLabel(value, locale) }))}
-                // Contrato, temporal y práctica piden la duración aquí mismo: esos no avanzan solos.
-                onSelect={(id) => elegir(() => setEmploymentType(id), !(id === "contract" || id === "temporary" || id === "internship"))}
+                onSelect={(id) => elegir(() => setEmploymentType(id))}
               />
             ) : (
               <SelectMenu label={<RequiredLabel>{copy.employmentType}</RequiredLabel>} value={employmentType} onChange={setEmploymentType} options={(Object.keys(EMPLOYMENT_TYPES) as EmploymentType[]).map((value) => ({ value, label: employmentTypeLabel(value, locale) }))} />
@@ -795,8 +791,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 dataAttr="data-opcion-modalidad"
                 selected={workplaceType}
                 options={(Object.keys(WORKPLACE_TYPES) as WorkplaceType[]).map((value) => ({ id: value, label: workplaceTypeLabel(value, locale) }))}
-                // Remoto no pide lugar: avanza solo. Presencial e híbrido piden provincia y cantón debajo.
-                onSelect={(id) => elegir(() => setWorkplaceType(id), id === "remote")}
+                // Presencial e híbrido piden provincia y cantón debajo.
+                onSelect={(id) => elegir(() => setWorkplaceType(id))}
               />
             ) : (
               <SelectMenu label={<RequiredLabel>{copy.workplaceType}</RequiredLabel>} value={workplaceType} onChange={setWorkplaceType} options={(Object.keys(WORKPLACE_TYPES) as WorkplaceType[]).map((value) => ({ value, label: workplaceTypeLabel(value, locale) }))} />
@@ -855,7 +851,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
                 dataAttr="data-opcion-experiencia"
                 selected={experienceLevel}
                 options={(Object.keys(EXPERIENCE_LEVELS) as ExperienceLevel[]).map((value) => ({ id: value, label: experienceLevelLabel(value, locale) }))}
-                onSelect={(id) => elegir(() => setExperienceLevel(id), true)}
+                onSelect={(id) => elegir(() => setExperienceLevel(id))}
               />
             ) : (
               <SelectMenu label={<RequiredLabel>{copy.experience}</RequiredLabel>} value={experienceLevel} onChange={setExperienceLevel} options={(Object.keys(EXPERIENCE_LEVELS) as ExperienceLevel[]).map((value) => ({ value, label: experienceLevelLabel(value, locale) }))} />

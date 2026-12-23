@@ -321,16 +321,6 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
     else if (primeraSinContestar !== null) irA(primeraSinContestar);
     else irA(total - 1);
   };
-  // El avance de un toque ocurre un momento después, con la respuesta ya puesta: usa el `avanzar` de ese momento.
-  const avanzarAhora = useRef({ avanzar, pasoActual });
-  useEffect(() => { avanzarAhora.current = { avanzar, pasoActual }; });
-  // Tapping an option is the answer: a short pause to see it marked, then the next screen.
-  // Only from the step that was tapped: a quick second tap must not skip a question.
-  const elegirYAvanzar = (aplicar: () => void) => {
-    const desde = pasoActual;
-    aplicar();
-    window.setTimeout(() => { if (avanzarAhora.current.pasoActual === desde) avanzarAhora.current.avanzar(); }, 180);
-  };
 
   // C14: adelante entra desde la derecha, atrás desde la izquierda. Al abrir no se mueve nada.
   useLayoutEffect(() => {
@@ -587,11 +577,10 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                   )}
                   {destinatarios > 0 && <p className="-mt-1 mb-3 text-[13px] font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
                   {/* 2026-12-10 (owner): an ordered screen instead of the field that opened a sheet of pills. Same
-                      selection and validation: picking still goes through update("categoryId") + elegirYAvanzar. */}
+                      selection and validation: picking still goes through update("categoryId"); «Siguiente» moves on (owner 2026-12-22). */}
                   <ServicioPicker
                     value={form.categoryId}
-                    onPick={(id) => elegirYAvanzar(() => update("categoryId", id))}
-                    onAdvance={avanzar}
+                    onPick={(id) => update("categoryId", id)}
                     error={errorField === "category" ? error ?? undefined : undefined}
                   />
                 </div>
@@ -604,11 +593,11 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
                     options={pregunta.options.map((o) => ({ id: o.id, label: o[idiomaDeRespuestas] }))}
                     selected={respuestas[pregunta.id]}
                     labelledBy={`guided-${pregunta.id}`}
-                    onSelect={(id) => elegirYAvanzar(() => {
+                    onSelect={(id) => {
                       setRespuestas((r) => ({ ...r, [pregunta.id]: id }));
                       setFaltan((f) => f.filter((q) => q !== pregunta.id));
                       setError(null);
-                    })}
+                    }}
                   />
                 </div>
               )}

@@ -367,7 +367,7 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, alLadoDesde = 1024, onE
       // and when, then the answers where Empleos puts the workplace. On computers, where and service share a line and
       // the date goes right, in grey, like the salary line of a job.
       className={cn(
-        "relative min-h-[7.25rem] overflow-hidden border-b border-[#e5e7eb] bg-white px-3 py-3 transition sm:max-lg:last:border-b-0 hover:bg-[#f8fafc] sm:px-4 lg:min-h-0",
+        "relative overflow-hidden border-b border-[#e5e7eb] bg-white px-3 py-3 transition sm:max-lg:last:border-b-0 hover:bg-[#f8fafc] sm:px-4 lg:min-h-0",
         elegida && "lg:bg-[#eef9fd] lg:shadow-[inset_4px_0_0_#162543]",
       )}
     >
