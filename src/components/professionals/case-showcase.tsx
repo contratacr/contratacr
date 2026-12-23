@@ -250,7 +250,8 @@ export function CaseShowcase({
               the photo count, the photos full width and swipeable (native scroll-snap), their thumbnails, then the text.
               The whole page scrolls; no dark blurred backdrop, no fake sheet handle. */}
           <div className="fixed inset-0 z-[300] flex flex-col bg-white sm:hidden" role="dialog" aria-modal="true" aria-label={c.title || profLabel(c.profession)} data-state="open" data-case-detail-phone>
-            <div className="flex h-14 shrink-0 items-center gap-2 border-b border-[#eef2f6] px-2 pt-[env(safe-area-inset-top)] [box-sizing:content-box]">
+            {/* Grows by the clock area. Not a fixed height with box-sizing: globals.css sets border-box on everything and wins. */}
+            <div className="flex min-h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-[#eef2f6] px-2 pt-[env(safe-area-inset-top)]" data-case-detail-bar>
               <button type="button" onClick={close} aria-label={tg("close")} className="grid h-11 w-11 place-items-center rounded-full text-[#162543] hover:bg-[#f1f4f8]"><X className="h-6 w-6" /></button>
               <p className="min-w-0 flex-1 text-[16px] font-extrabold text-[#162543] [overflow-wrap:anywhere]">{profLabel(c.profession)}</p>
               {photos.length > 1 && <span className="mr-2 shrink-0 text-[13px] font-bold text-[#68778d]" aria-live="polite">{pi + 1} / {photos.length}</span>}
@@ -280,7 +281,7 @@ export function CaseShowcase({
                 </div>
               )}
               {photos.length > 1 && (
-                <Carril className="ccr-carril flex gap-2 overflow-x-auto px-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <Carril className="ccr-carril flex gap-2 overflow-x-auto px-4 pb-1.5 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                   {photos.map((p, idx) => (
                     <button key={idx} type="button" onClick={() => irAFoto(idx)} aria-label={tg("workAlt", { n: idx + 1 })} aria-current={idx === pi}
                       className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-lg ring-offset-2 transition", idx === pi ? "ring-2 ring-[#009FD9]" : "opacity-60")}>

@@ -85693,7 +85693,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 254,
+          "line": 255,
           "tag": "button",
           "label": "{tg(\"close\")}",
           "handler": "{close}",
@@ -85701,7 +85701,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 275,
+          "line": 276,
           "tag": "button",
           "label": "{tg(\"workAlt\", { n: ((pi + paso + photos.length) % photos.length) + 1 })}",
           "handler": "{() => irAFoto((pi + paso + photos.length) % photos.length)}",
@@ -85709,7 +85709,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 285,
+          "line": 286,
           "tag": "button",
           "label": "{tg(\"workAlt\", { n: idx + 1 })}",
           "handler": "{() => irAFoto(idx)}",
@@ -85717,7 +85717,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 305,
+          "line": 306,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{close}",
@@ -85725,7 +85725,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 306,
+          "line": 307,
           "tag": "div",
           "label": "{c.title || profLabel(c.profession)}",
           "handler": "{(e) => e.stopPropagation()}",
@@ -85733,7 +85733,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 313,
+          "line": 314,
           "tag": "button",
           "label": "{tg(\"close\")}",
           "handler": "{close}",
@@ -85741,7 +85741,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 330,
+          "line": 331,
           "tag": "button",
           "label": "{tg(\"prev\")}",
           "handler": "{prev}",
@@ -85749,7 +85749,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 333,
+          "line": 334,
           "tag": "button",
           "label": "{tg(\"next\")}",
           "handler": "{next}",
@@ -85757,7 +85757,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 365,
+          "line": 366,
           "tag": "button",
           "label": "{tg(\"workAlt\", { n: idx + 1 })}",
           "handler": "{() => setPi(idx)}",

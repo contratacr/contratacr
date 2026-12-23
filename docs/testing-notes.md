@@ -140,6 +140,10 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Ficha de una cadena (por ejemplo, una farmacia con varias sucursales): la marca y la lista de sucursales salen igual; un cambio en ellas puede tardar hasta 30 minutos en verse.
 - [ ] Los robots que recorren el sitio (Perplexity, los de anuncios e índice de Meta, GPTBot…) reciben como mucho 20 páginas por minuto cada uno y ningún filtro (429); las herramientas de SEO (Ahrefs, Semrush…) reciben 403. Personas, Google, Bing y las vistas previas de Facebook y WhatsApp no cambian.
 
+## Fotos en grande de un caso de éxito (2026-12-23)
+
+- [ ] App de iPhone, perfil de un profesional → caso de éxito con varias fotos: la X, el servicio y "3 / 5" se ven completos debajo de la hora; el borde azul de la miniatura elegida no sale cortado. En el navegador y en Android la barra queda igual que antes.
+
 ## Micrófono en la app de tienda (2026-12-23)
 
 - [ ] App 1.0.14 o más nueva (iPhone y Android): el micrófono aparece en el asistente y en Mensajes; al primer uso el teléfono pide permiso; dos audios seguidos funcionan; si se niega el permiso, se explica cómo darlo.
