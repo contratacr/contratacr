@@ -81,6 +81,9 @@ jobs:
       DIRECTORY_D1_DATABASE_NAME: ${{ vars.DIRECTORY_D1_DATABASE_NAME }}
       DIRECTORY_D1_SYNC: ${{ vars.DIRECTORY_D1_SYNC }}
       DIRECTORY_D1_READ: ${{ vars.DIRECTORY_D1_READ }}
+      # Public professional profiles, in the same database (docs/infra/profesionales-d1.md): their own switches.
+      PROFESSIONALS_D1_SYNC: ${{ vars.PROFESSIONALS_D1_SYNC }}
+      PROFESSIONALS_D1_READ: ${{ vars.PROFESSIONALS_D1_READ }}
       # The assistant's directory answers have their own switch per GitHub Environment (they read the D1 copy, never a new
       # search in the database); without it they follow the listings.
       ASSISTANT_TOOLS_VAR: ${{ vars.DIR_ASSISTANT_TOOLS_ENABLED }}

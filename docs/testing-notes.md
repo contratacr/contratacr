@@ -27,6 +27,7 @@ Micrófono, limpiar filtros, perfiles y portada (2026-12-23):
 - [ ] Resultados en el teléfono: solo «N resultados». En computadora sigue la frase completa.
 - [ ] «Limpiar» y quitar un filtro: cambian solo los resultados; la hoja abierta queda a la misma altura y no sale la pantalla de carga.
 - [ ] Ficha en la app: el menú marca la sección que se está viendo; sin franja blanca vacía sobre los botones de abajo.
+- [ ] Perfiles y búsqueda de profesionales desde la copia de Cloudflare (solo con `PROFESSIONALS_D1_READ=1`, 2026-12-23): se ven igual que siempre, con el mismo orden y filtros. Un cambio en el perfil puede tardar un minuto en verse; al suspender un perfil desde el panel sale de la búsqueda y su página da 404 al instante. Sin cuenta, la fila de WhatsApp no sale en la ficha; con cuenta sí.
 - [ ] Mi perfil › «Cambiar portada»: abre ahí mismo sus fotos y «Subir una foto»; un toque la deja de portada, sin perder casos de éxito.
 - [ ] Ícono en la pantalla de inicio del iPhone: el logo de carga no salta de lugar ni cambia de gorro (revisar en iPhone real).
 

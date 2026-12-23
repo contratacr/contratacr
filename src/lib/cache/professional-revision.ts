@@ -28,6 +28,9 @@ export const professionalRevision = cache(async (): Promise<string | null> => {
   } catch { return null; } // Bypass stale data when the revision cannot be read.
 });
 export async function invalidateProfessionalCache() {
+  // The copy of the profiles first (off by default, docs/infra/profesionales-d1.md): the lists made after the new revision
+  // already read it. Never throws.
+  if (process.env.PROFESSIONALS_D1_SYNC === "1") await (await import("@/lib/professionals/d1")).refreshProfessionalsCopy();
   const r2 = await bucket();
   if (r2) await withPromiseTimeout(r2.put(key(), crypto.randomUUID()), 3000);
   else revalidateTag("public-professionals", { expire: 0 });

@@ -23,6 +23,11 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { compareByRating } from "@/lib/search/ranking";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { readsAsOwnName } from "@/lib/search/service-from-text";
+import { profileCopy, searchCopy } from "@/lib/professionals/d1";
+import { parseWorkHours } from "@/lib/work-hours";
+import type { CopySearch } from "@/lib/professionals/d1/read";
+import type { ProfessionalOffer } from "@/lib/offers";
+import type { JobPost } from "@/lib/jobs";
 
 // Build the real travel-coverage summary for "me desplazo" pros (item 16):
 // whole country, specific provinces, and/or specific cantones (display names).
@@ -372,7 +377,7 @@ async function searchProfessionalsOrThrow(
   // recién publicada— se salta el guardado.
   const revision = options.fresh ? null : await professionalRevision();
   const buscar = (f: SearchFilters) => options.fresh
-    ? searchProfessionalsUncached(f)
+    ? searchProfessionalsUncached(f, true)
     // The last good list of this same search (at most six hours old) stands in for a slow or failing database.
     : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => leerBusqueda(f, revision), { renewSeconds: 300, maxAgeSeconds: 21_600 });
   const results = await buscar(normalized);
@@ -427,8 +432,10 @@ const searchProfessionalsCached = cleanCache(
   { revalidate: SEARCH_CACHE_SECONDS, tags: ["public-professionals"] },
 );
 
+/** `live`: always the database (a profile published a moment ago); otherwise the copy in Cloudflare first, when it is on. */
 async function searchProfessionalsUncached(
-  filters: SearchFilters
+  filters: SearchFilters,
+  live = false,
 ): Promise<ProfessionalCardData[]> {
   const selectedInsurerIds = filters.insurerIds ?? [];
   const selectedLanguageIds = filters.languageIds ?? [];
@@ -444,8 +451,8 @@ async function searchProfessionalsUncached(
       // column hasn't been migrated yet (migration 029) - search never breaks.
       // modern = use is_banned + location-aware search arrays (migrations 029/030).
       // legacy = fall back to the old single provincia_id/canton_id columns.
-      const build = (modern: boolean) => {
-        let query = supabase
+      const build = (modern: boolean, source = supabase) => {
+        let query = source
           .from("professionals")
           .select(
             `id, profile_id, slug, hourly_rate, is_verified, is_featured, is_available,
@@ -616,7 +623,10 @@ async function searchProfessionalsUncached(
         return query.limit(500);
       };
 
-      let { data, error } = await build(true);
+      // The copy (docs/infra/profesionales-d1.md) takes the same filters and order; null = off or not answered there.
+      const copied = live ? null : await searchCopy((q) => build(true, q as unknown as typeof supabase) as unknown as CopySearch);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let { data, error }: { data: any[] | null; error: { message: string } | null } = copied ? { data: copied, error: null } : await build(true);
       if (error && /is_banned|oculto_del_buscador|search_provincias|search_cantones|coverage_|no_cr_id|certifications|call_phone|public_business_name_only|column/i.test(error.message)) {
         ({ data, error } = await build(false)); // pre-migration fallback
       }
@@ -676,6 +686,8 @@ async function searchProfessionalsUncached(
         allowPhoneCall: row.allow_phone_call ?? false,
         profileId: row.profile_id ?? undefined,
         callPhone: row.call_phone ?? undefined,
+        // The copy holds no numbers, only whether there is one.
+        ...(copied ? { hasWhatsapp: row.hasWhatsapp === true, hasCallPhone: row.hasCallPhone === true } : {}),
         services: rowActiveServices,
           });
         });
@@ -735,7 +747,10 @@ async function searchProfessionalsUncached(
       // exact workplace pins inside a short radius count first. For video-compatible
       // services, keep nationwide videoconsulta pros as remote results after that.
       if (mapped.length > 0) {
-        try {
+        if (copied) {
+          const counts = new Map(copied.map((row) => [row.id, Number(row.followers ?? 0)]));
+          mapped = mapped.map((p) => ({ ...p, followerCount: counts.get(p.id) ?? 0 }));
+        } else try {
           const { data: follows } = await supabase
             .from("professional_follows")
             .select("professional_id")
@@ -827,6 +842,12 @@ const PERFIL_CACHE_SECONDS = 300;
 export const getProfessionalBySlug = cache(getProfessionalBySlugEnVivo);
 
 async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDetail | null> {
+  // The copy is at most a minute old and only has profiles that are public: nothing else to check.
+  const copied = await copiedProfile(slug);
+  if (copied) {
+    const own = await contactForSession(copied.ficha.id);
+    return own ? { ...copied.ficha, whatsapp: own.whatsapp ?? "", callPhone: own.call_phone ?? undefined, ...(own.contact_email ? { contactEmail: own.contact_email } : {}) } : copied.ficha;
+  }
   const pro = await cachedProfessional(slug);
   if (!pro) return null;
 
@@ -858,24 +879,7 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
   // La ficha guardada en caché es la que ve cualquiera. El correo de contacto
   // solo está permitido para quien inició sesión, así que se pide aparte: si no
   // hay sesión la consulta no devuelve nada y la ficha se queda como está.
-  const correo = (async () => {
-    try {
-      const { createClient } = await import("@/lib/supabase/server");
-      const supabase = await createClient();
-      // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the column.
-      const { data: session } = await supabase.auth.getSession();
-      if (!session.session || !(await safeGetUser(supabase))) return null;
-      const { data } = await createAdminClient()
-        .from("professionals")
-        .select("contact_email")
-        .eq("id", pro.id)
-        .maybeSingle();
-      return (data as { contact_email?: string | null } | null)?.contact_email ?? null;
-    } catch {
-      /* sin sesión o sin permiso: la ficha pública ya está completa */
-      return null;
-    }
-  })();
+  const correo = contactForSession(pro.id).then((row) => row?.contact_email ?? null);
   const archivoCv = (async () => {
     try {
       const { createPublicClient } = await import("@/lib/supabase/server");
@@ -897,6 +901,141 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
   return { ...pro, ...formacion, hasCvFile, ...(contactEmail ? { contactEmail } : {}) };
 }
 
+type ContactRow = { contact_email?: string | null; whatsapp?: string | null; call_phone?: string | null };
+/** Contact data of a profile for a signed-in viewer; null for everybody else (no read at all without a session). */
+async function contactForSession(professionalId: string): Promise<ContactRow | null> {
+  try {
+    const { createClient } = await import("@/lib/supabase/server");
+    const supabase = await createClient();
+    // getSession skips the check for anonymous visitors; the identity is confirmed before the server reads the columns.
+    const { data: session } = await supabase.auth.getSession();
+    if (!session.session || !(await safeGetUser(supabase))) return null;
+    const { data } = await createAdminClient()
+      .from("professionals")
+      .select("contact_email, whatsapp, call_phone")
+      .eq("id", professionalId)
+      .maybeSingle();
+    return data as ContactRow | null;
+  } catch {
+    /* sin sesión o sin permiso: la ficha pública ya está completa */
+    return null;
+  }
+}
+
+type CopiedReview = { id: string; rating: number; comment: string; created_at: string; job_title: string | null; source: Review["source"]; name: string | null; avatar: string | null };
+/** The public page of a professional from the copy in Cloudflare (docs/infra/profesionales-d1.md): the profile and what the page
+ * asks for next to it. null = off, or not there: every caller reads the database as before. Once per request. */
+export const copiedProfile = cache((slug: string) => readCopiedProfile(slug).catch((error) => {
+  console.warn("[profesionales-d1] profile not used", error instanceof Error ? error.message : "failed");
+  return null;
+}));
+
+async function readCopiedProfile(slug: string) {
+  const row = await profileCopy(normalizedSlugOf(slug));
+  if (!row) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const card = row.card as any, rest = row.rest as any, hours = parseWorkHours(row.hours);
+  const ficha: ProfessionalDetail = {
+    ...profileFromRows(card, {
+      whatsapp: "",
+      portfolioItems: rest.portfolio_items?.length ? rest.portfolio_items : (card.portfolio_urls ?? []).map((url: string) => ({ url })),
+      allowPhoneCall: !!card.allow_phone_call,
+      coverage: buildCoverage(card),
+      certifications: Array.isArray(rest.certifications) ? rest.certifications : [],
+      cvProfile: normalizeCv(rest.cv_profile),
+      socialLinks: rest.social_links && typeof rest.social_links === "object" ? rest.social_links : undefined,
+      reviews: (rest.reviews as CopiedReview[]).map((r) => ({
+        id: r.id, jobTitle: r.job_title, source: r.source, clientName: repairVisibleText(r.name ?? "Cliente"), clientAvatarUrl: r.avatar as string | undefined,
+        rating: r.rating, comment: repairVisibleText(r.comment), createdAt: r.created_at,
+      })),
+      reviewsRead: true,
+      followerCount: Number(card.followers ?? 0),
+    }),
+    hasCvFile: rest.cvFile === true,
+    hasWhatsapp: card.hasWhatsapp === true,
+    hasCallPhone: card.hasCallPhone === true,
+  };
+  return {
+    ficha,
+    /** 8 digits, only when the professional accepts calls: what the page prints for everybody. */
+    telefono: (rest.phone as string | null) ?? null,
+    /** The old profile of a business that now has its own page. */
+    moved: rest.moved === true,
+    /** As profileWorkHours (work-hours-server.ts). */
+    horario: hours ? { hours, renderedAt: Date.now() } : null,
+    ofertas: rest.offers as ProfessionalOffer[],
+    empleos: rest.jobs as JobPost[],
+  };
+}
+
+function normalizedSlugOf(slug: string): string {
+  let text = slug;
+  try { text = decodeURIComponent(slug); } catch { /* not an encoded address */ }
+  return text.trim().toLowerCase();
+}
+
+type ProfileParts = Pick<ProfessionalDetail, "whatsapp" | "callPhone" | "portfolioItems" | "certifications" | "cvProfile" | "socialLinks" | "reviews"> & {
+  allowPhoneCall: boolean; coverage: ReturnType<typeof buildCoverage>; followerCount: number;
+  /** The published reviews were read: they are the count and the average. */
+  reviewsRead: boolean;
+};
+
+/** The public profile from the row of `professionals` and what is read next to it; the same for the database and for the copy. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function profileFromRows(proRow: any, parts: ProfileParts): ProfessionalDetail {
+  const rawServices = proRow.services as ProService[] | undefined;
+  const visibleServices = activeServices(rawServices);
+  const legacyProfessions = (proRow.professions as string[]) ?? (proRow.category_id ? [proRow.category_id] : []);
+  const publicProfessions = publicProfessionsFromServices(rawServices, legacyProfessions);
+  return withAdvertisingDemoStats({
+    id: proRow.id,
+    slug: proRow.slug,
+    fullName: repairVisibleText(proRow.profiles?.full_name ?? "Profesional"),
+    avatarUrl: proRow.profiles?.avatar_url ? cldThumb(proRow.profiles.avatar_url, 160) : undefined,
+    // category_id is a plain text column - no join needed
+    categoryId: publicProfessions[0] ?? proRow.category_id ?? "",
+    categoryIcon: "",
+    professions: publicProfessions,
+    // Price derived from Servicios (single source), legacy fields as fallback.
+    pricing: deriveDisplayPricing(visibleServices, proRow.pricing as ProfessionalCardData["pricing"], proRow.hourly_rate),
+    bio: proRow.bio,
+    whatsapp: parts.whatsapp,
+    provinceName: proRow.provincias?.name ?? "",
+    cantonName: proRow.cantones?.name ?? "",
+    // The summary never disagrees with the list (owner 2026-12-11: «1 reseña» over «Aún no hay reseñas»): when the
+    // published reviews were read, they are the count and the average; the stored columns are only a fallback.
+    ratingAvg: parts.reviewsRead ? (parts.reviews.length ? Math.round(parts.reviews.reduce((n, r) => n + Number(r.rating || 0), 0) / parts.reviews.length * 10) / 10 : 0) : Number(proRow.rating_avg ?? 0),
+    reviewCount: parts.reviewsRead ? parts.reviews.length : proRow.review_count ?? 0,
+    followerCount: parts.followerCount,
+    yearsExperience: proRow.years_experience,
+    hourlyRate: proRow.hourly_rate,
+    isVerified: proRow.is_verified ?? false,
+    isFeatured: proRow.is_featured ?? false,
+    isAvailable: proRow.is_available ?? true,
+    lat: proRow.lat ?? null,
+    lng: proRow.lng ?? null,
+    serviceType: proRow.service_type ?? null,
+    videoconsulta: !!proRow.videoconsulta,
+    portfolioUrls: proRow.portfolio_urls ?? [],
+    portfolioItems: parts.portfolioItems,
+    allowPhoneCall: parts.allowPhoneCall,
+    coverage: parts.coverage,
+    reviews: parts.reviews,
+    services: visibleServices,
+    languages: Array.isArray(proRow.languages) && proRow.languages.length > 0 ? proRow.languages as string[] : ["es"],
+    businessName: repairVisibleText((proRow.business_name as string) ?? undefined),
+    publicBusinessNameOnly: !!proRow.business_name && proRow.public_business_name_only === true,
+    workplaces: (proRow.workplaces as ProfessionalCardData["workplaces"]) ?? [],
+    verificationStatus: (proRow.verification_status as ProfessionalCardData["verificationStatus"]) ?? "pending",
+    insuranceNetworks: (proRow.insurance_networks as string[]) ?? [],
+    certifications: parts.certifications,
+    cvProfile: parts.cvProfile,
+    profileId: proRow.profile_id ?? undefined,
+    callPhone: parts.callPhone,
+    socialLinks: parts.socialLinks,
+  });
+}
+
 async function getProfessionalBySlugUncached(
   slug: string
 ): Promise<ProfessionalDetail | null> {
@@ -907,13 +1046,7 @@ async function getProfessionalBySlugUncached(
       // contacto, que solo ve quien tiene sesión, se consulta fuera de la caché.
       const { createPublicClient } = await import("@/lib/supabase/server");
       const supabase = await createPublicClient();
-      const normalizedSlug = (() => {
-        try {
-          return decodeURIComponent(slug);
-        } catch {
-          return slug;
-        }
-      })().trim().toLowerCase();
+      const normalizedSlug = normalizedSlugOf(slug);
 
       // Use LEFT joins (not !inner) so missing categories/provincias/cantones
       // rows don't silently drop the professional from results.
@@ -1089,10 +1222,6 @@ async function getProfessionalBySlugUncached(
         comment: repairVisibleText(r.comment),
         createdAt: r.created_at,
       }));
-      const rawServices = proRow.services as ProService[] | undefined;
-      const visibleServices = activeServices(rawServices);
-      const legacyProfessions = (proRow.professions as string[]) ?? (proRow.category_id ? [proRow.category_id] : []);
-      const publicProfessions = publicProfessionsFromServices(rawServices, legacyProfessions);
       let followerCount = 0;
       try {
         const { count } = await supabase
@@ -1102,53 +1231,8 @@ async function getProfessionalBySlugUncached(
         followerCount = count ?? 0;
       } catch { /* table not migrated yet */ }
 
-      return withAdvertisingDemoStats({
-        id: proRow.id,
-        slug: proRow.slug,
-        fullName: repairVisibleText((proRow.profiles as any)?.full_name ?? "Profesional"),
-        avatarUrl: (proRow.profiles as any)?.avatar_url ? cldThumb((proRow.profiles as any).avatar_url, 160) : undefined,
-        // category_id is a plain text column - no join needed
-        categoryId: publicProfessions[0] ?? proRow.category_id ?? "",
-        categoryIcon: "",
-        professions: publicProfessions,
-        // Price derived from Servicios (single source), legacy fields as fallback.
-        pricing: deriveDisplayPricing(visibleServices, proRow.pricing as ProfessionalCardData["pricing"], proRow.hourly_rate),
-        bio: proRow.bio,
-        whatsapp: contactRow?.whatsapp ?? "",
-        provinceName: (proRow.provincias as any)?.name ?? "",
-        cantonName: (proRow.cantones as any)?.name ?? "",
-        // The summary never disagrees with the list (owner 2026-12-11: «1 reseña» over «Aún no hay reseñas»): when the
-        // published reviews were read, they are the count and the average; the stored columns are only a fallback.
-        ratingAvg: visibleReviewIds ? (reviews.length ? Math.round(reviews.reduce((n, r) => n + Number(r.rating || 0), 0) / reviews.length * 10) / 10 : 0) : Number(proRow.rating_avg ?? 0),
-        reviewCount: visibleReviewIds ? reviews.length : proRow.review_count ?? 0,
-        followerCount,
-        yearsExperience: proRow.years_experience,
-        hourlyRate: proRow.hourly_rate,
-        isVerified: proRow.is_verified ?? false,
-        isFeatured: proRow.is_featured ?? false,
-        isAvailable: proRow.is_available ?? true,
-        lat: proRow.lat ?? null,
-        lng: proRow.lng ?? null,
-        serviceType: proRow.service_type ?? null,
-        videoconsulta: !!proRow.videoconsulta,
-        portfolioUrls: proRow.portfolio_urls ?? [],
-        portfolioItems,
-        allowPhoneCall,
-        coverage,
-        reviews,
-        services: visibleServices,
-        languages: Array.isArray(proRow.languages) && proRow.languages.length > 0 ? proRow.languages as string[] : ["es"],
-        businessName: repairVisibleText((proRow.business_name as string) ?? undefined),
-        publicBusinessNameOnly: !!proRow.business_name && proRow.public_business_name_only === true,
-        workplaces: (proRow.workplaces as ProfessionalCardData["workplaces"]) ?? [],
-        verificationStatus: (proRow.verification_status as ProfessionalCardData["verificationStatus"]) ?? "pending",
-        insuranceNetworks: (proRow.insurance_networks as string[]) ?? [],
-        certifications: certifications as Certification[],
-        cvProfile,
-        profileId: proRow.profile_id ?? undefined,
-        callPhone,
-        socialLinks,
-      });
+      return profileFromRows(proRow, { whatsapp: contactRow?.whatsapp ?? "", callPhone, portfolioItems, allowPhoneCall, coverage, certifications: certifications as Certification[],
+        cvProfile, socialLinks, reviews, reviewsRead: !!visibleReviewIds, followerCount });
       /* eslint-enable @typescript-eslint/no-explicit-any */
     } catch (err) {
       console.error("[getProfessionalBySlug] Supabase error:", err);
@@ -1163,7 +1247,7 @@ async function getProfessionalBySlugUncached(
 
 /** La ficha en caché, sin las comprobaciones en vivo: solo para saber su id
  *  y adelantar otras consultas en paralelo (ver la página del perfil). */
-export const fichaEnCache = cache((slug: string) => cachedProfessional(slug));
+export const fichaEnCache = cache(async (slug: string) => (await copiedProfile(slug))?.ficha ?? cachedProfessional(slug));
 
 const getProfessionalBySlugCached = cleanCache(
   (slug: string, revision: string) => { void revision; return getProfessionalBySlugUncached(slug); },

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 
 // Current disabled state (best-effort; column from migration 034).
 export async function GET() {
@@ -53,5 +54,7 @@ export async function POST(req: Request) {
   }
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  // Out of the public search (or back in it) now, not in five minutes.
+  await invalidateProfessionalCache().catch(() => undefined);
   return NextResponse.json({ ok: true, disabled: action === "disable" });
 }

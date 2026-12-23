@@ -12,7 +12,7 @@ const MAX_AGE_MS=30*60_000,READ_TIMEOUT_MS=2_500,REST_MS=30_000;
 // The pages rest apart: a copy without their tables (or a failure in them) never takes the lists away.
 const restUntil={lists:0,pages:0};
 
-async function database():Promise<D1Database|null>{
+export async function directoryDatabase():Promise<D1Database|null>{
  try{
   const {getCloudflareContext}=await import('@opennextjs/cloudflare');
   return (getCloudflareContext().env as {DIRECTORIO_D1?:D1Database}).DIRECTORIO_D1??null;
@@ -36,7 +36,7 @@ export async function readDirectoryCopy(name:string,args:Record<string,unknown>)
  if(process.env.DIRECTORY_D1_READ!=='1')return null;
  const group=Object.hasOwn(READERS,name)?'lists':Object.hasOwn(PAGE_READERS,name)?'pages':null;
  if(!group||Date.now()<restUntil[group])return null;
- const db=await database();if(!db)return null;
+ const db=await directoryDatabase();if(!db)return null;
  try{
   const data=await withPromiseTimeout((group==='lists'?READERS:PAGE_READERS)[name]!(db,args,{source:sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),maxAgeMs:MAX_AGE_MS}),READ_TIMEOUT_MS,'directory copy: read timeout');
   return data==null?null:{data,error:null};
@@ -53,7 +53,7 @@ export async function readDirectoryCopy(name:string,args:Record<string,unknown>)
 export async function hideFromDirectoryCopy(result:unknown):Promise<void>{
  const r=result as {slug?:unknown;placeStatus?:unknown;status?:unknown}|null,status=r?.placeStatus??r?.status;
  if(typeof r?.slug!=='string'||!['draft','hidden','closed_permanently','removed'].includes(String(status)))return;
- const db=await database();if(!db)return;
+ const db=await directoryDatabase();if(!db)return;
  for(let attempt=0;attempt<2;attempt++){
   try{await withPromiseTimeout(db.batch(removalStatements(db,[r.slug],Date.now())),READ_TIMEOUT_MS,'directory copy: removal timeout');return;}
   catch(e){if(attempt)console.error('[directorio-d1] removal left to the next run',e instanceof Error?e.message.slice(0,160):'failed');}
@@ -64,7 +64,7 @@ export async function hideFromDirectoryCopy(result:unknown):Promise<void>{
  * Never throws; if it fails, the next run copies the change anyway. */
 export async function renewDirectoryPage(slug:string):Promise<void>{
  if(process.env.DIRECTORY_D1_READ!=='1')return;
- const db=await database();if(!db)return;
+ const db=await directoryDatabase();if(!db)return;
  try{await withPromiseTimeout(db.batch(renewStatements(db,slug,Date.now())),READ_TIMEOUT_MS,'directory copy: renewal timeout');}
  catch(e){console.warn('[directorio-d1] page left to the next run',e instanceof Error?e.message.slice(0,160):'failed');}
 }

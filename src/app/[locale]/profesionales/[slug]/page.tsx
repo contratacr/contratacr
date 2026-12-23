@@ -1,10 +1,10 @@
 import { ServerContactAvailability } from "@/components/professionals/server-contact-availability";
-import { getProfessionalBySlug, fichaEnCache, searchProfessionals } from "@/lib/queries/professionals";
+import { getProfessionalBySlug, copiedProfile, fichaEnCache, searchProfessionals } from "@/lib/queries/professionals";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import type { SimilarPro } from "@/components/professionals/profile-similar";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
-import { publicacionesDelProfesional } from "@/lib/queries/publicaciones-del-profesional";
+import { publicacionesDelProfesional, publicacionesVigentes } from "@/lib/queries/publicaciones-del-profesional";
 import ProfileClient from "./profile-client";
 import { profileWorkHours } from "@/lib/work-hours-server";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
@@ -45,12 +45,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // de un «Perfil no encontrado» con 200 (falso 404). /esta-pagina-no-existe cae aquí por el enlace corto /<nombre>.
   if (base === null) notFound();
   const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
+  // With the copy on (docs/infra/profesionales-d1.md) all of this came with the profile; otherwise, the reads of always.
+  const copia = await copiedProfile(slug);
   const [movedTo, ficha, publicaciones, horarios] = await Promise.all([
-    negocio ? movedLegacyProfile(slug) : Promise.resolve(null),
+    negocio && copia?.moved !== false ? movedLegacyProfile(slug) : Promise.resolve(null),
     getProfessionalBySlug(slug).catch(() => undefined),
-    base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
+    copia ? publicacionesVigentes(copia.ofertas, copia.empleos) : base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
-    base ? profileWorkHours(base.id) : Promise.resolve(null),
+    copia ? copia.horario : base ? profileWorkHours(base.id) : Promise.resolve(null),
   ]);
   if (movedTo) permanentRedirect(`${prefijoDeIdioma(locale)}/negocios/${movedTo}`);
   if (ficha === undefined) return <ProfileClient />;
@@ -59,7 +61,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;
   // Printed number, like Yelp (owner 2026-12-10): only with the directory on and only if the professional accepts calls.
-  const telefono = ficha && sitemapSections().length > 0 ? await telefonoVisible(ficha.id) : null;
+  const telefono = ficha && sitemapSections().length > 0 ? copia ? copia.telefono : await telefonoVisible(ficha.id) : null;
   return (
     <>
       {ficha && <DatosEstructurados datos={fichaComoNegocioLocal(ficha, locale)} />}

@@ -19,7 +19,6 @@ const COLUMNAS_EMPLEOS = "id, employer_id, service_category_id, duration_label, 
 
 export async function publicacionesDelProfesional(professionalId: string): Promise<{ ofertas: ProfessionalOffer[]; empleos: JobPost[] }> {
   const supabase = await createClient();
-  const hoy = new Date().toISOString().slice(0, 10);
   const [ofertas, empleos] = await Promise.all([
     supabase.from("professional_offers").select(COLUMNAS_OFERTAS)
       .eq("professional_id", professionalId).eq("status", "published")
@@ -28,8 +27,14 @@ export async function publicacionesDelProfesional(professionalId: string): Promi
       .eq("employer_id", professionalId).eq("status", "published")
       .order("created_at", { ascending: false }).limit(8),
   ]);
+  return publicacionesVigentes((ofertas.data ?? []) as unknown as ProfessionalOffer[], (empleos.data ?? []) as unknown as JobPost[]);
+}
+
+/** Without those whose date already passed. */
+export function publicacionesVigentes(ofertas: ProfessionalOffer[], empleos: JobPost[]) {
+  const hoy = new Date().toISOString().slice(0, 10);
   return {
-    ofertas: ((ofertas.data ?? []) as unknown as ProfessionalOffer[]).filter((o) => !o.valid_until || o.valid_until >= hoy),
-    empleos: ((empleos.data ?? []) as unknown as JobPost[]).filter((e) => !e.application_deadline || e.application_deadline >= hoy),
+    ofertas: ofertas.filter((o) => !o.valid_until || o.valid_until >= hoy),
+    empleos: empleos.filter((e) => !e.application_deadline || e.application_deadline >= hoy),
   };
 }

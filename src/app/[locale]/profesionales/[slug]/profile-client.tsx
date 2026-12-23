@@ -569,11 +569,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       setLoadFailed(false);
       setSlug(routeSlug);
       let pro: ProfessionalDetail | null;
+      let copied: { ofertas: ProfessionalOffer[]; empleos: JobPost[] } | undefined;
       try {
-        const res = await fetch(`/api/professionals/${routeSlug}`);
+        const res = await fetch(`/api/professionals/${routeSlug}?publicaciones=1`);
         if (res.status === 404) { setProNotFound(true); setLoading(false); return; }
         if (!res.ok) throw new Error(`profile-${res.status}`);
-        pro = await res.json();
+        const { publicaciones, ...ficha } = await res.json() as ProfessionalDetail & { publicaciones?: { ofertas: ProfessionalOffer[]; empleos: JobPost[] } };
+        pro = ficha;
+        copied = publicaciones;
       } catch {
         // Not «not found»: a profile already on screen stays; without one, the screen says it could not load.
         setLoadFailed(true); setLoading(false); return;
@@ -582,14 +585,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       const supabase = createClient();
       const today = new Date().toISOString().slice(0, 10);
       const [offersResult, jobsResult, authResult] = await Promise.all([
-        supabase
+        copied ? { data: copied.ofertas } : supabase
           .from("professional_offers")
           .select("id, professional_id, service_category_id, title, description, offer_type, service_label, image_urls, price_now, price_before, currency, price_unit, location_label, valid_until, quantity_available, status, created_at")
           .eq("professional_id", pro.id)
           .eq("status", "published")
           .order("created_at", { ascending: false })
           .limit(8),
-        supabase
+        copied ? { data: copied.empleos } : supabase
           .from("job_posts")
           .select("id, employer_id, service_category_id, duration_label, experience_level, title, description, responsibilities, requirements, benefits, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, status, created_at")
           .eq("employer_id", pro.id)
