@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, History, Info, Loader2, Lock, MessageSquareText, RefreshCw, UserCheck, UserSearch } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { Stars } from "@/components/directory/biz-ui";
 import { cn } from "@/lib/utils";
 import {
   HISTORY_ACTION_LABEL,
@@ -245,7 +246,8 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
             {r.review ? (
               <>
                 <p className="mt-1 text-sm text-[#162543]">
-                  <span role="img" aria-label={`${r.review.rating} de 5 estrellas`} className="text-[#b45309]">{"★".repeat(Math.round(r.review.rating))}{"☆".repeat(Math.max(0, 5 - Math.round(r.review.rating)))}</span>
+                  <Stars value={r.review.rating} size="sm" label={`${r.review.rating} de 5 estrellas`} />
+                  <span aria-hidden className="ml-1.5 font-semibold tabular-nums">{r.review.rating}</span>
                   {r.review.hidden && <span className="ml-2 text-xs font-semibold text-[#475569]">Oculta</span>}
                 </p>
                 <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#162543]">{r.review.comment?.trim() || "Sin comentario escrito."}</p>

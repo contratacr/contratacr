@@ -39,8 +39,11 @@ const RESUMEN_SESION_KEY = "ccr:push-summary-session:v1";
 // que ve al abrir y trae una acción, así que dura más.
 const TOAST_VIVO_MS = 8_000;
 const RESUMEN_ENTRADA_MS = 12_000;
-// En el teléfono la tarjeta ocupa todo el ancho, encima de los primeros botones
-// de la pantalla: dura menos y se quita apenas la persona toca o desliza fuera.
+// En el teléfono va ABAJO, sobre la barra de la app o la franja de acciones: arriba
+// tapaba el título de la sección («Datos básicos», «Cotizaciones recibidas»). En
+// computadora sigue arriba a la derecha.
+const LUGAR_DEL_AVISO = "fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+var(--ccr-aviso-franja,0px)+var(--ccr-aviso-barra-app,0px)+var(--ccr-aviso-barra-lugar,0px)+0.75rem)] z-[180] sm:bottom-auto sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]";
+// Ocupa todo el ancho: dura menos y se quita apenas la persona toca o desliza fuera.
 const EN_TELEFONO = "(max-width: 639px)";
 const AVISO_EN_TELEFONO_MS = 5_000;
 const duracionDelAviso = (ms: number) => (window.matchMedia(EN_TELEFONO).matches ? Math.min(ms, AVISO_EN_TELEFONO_MS) : ms);
@@ -379,7 +382,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
       : `Mientras no estaba en la app ${unreadCount === 1 ? "llegó 1 notificación" : `llegaron ${unreadCount} notificaciones`}.`;
     const targetHref = notificationsCenterHref(locale);
     return (
-      <div data-notification-toast className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
+      <div data-notification-toast className={LUGAR_DEL_AVISO}>
         <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
           <button type="button" onClick={() => {
             cerrarResumen();
@@ -443,7 +446,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
   }
 
   return (
-    <div data-notification-toast className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
+    <div data-notification-toast className={LUGAR_DEL_AVISO}>
       <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
         <button type="button" onClick={openToast} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
           <NotificationBadge type={latest.type} />

@@ -52,7 +52,7 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
-import type { SolicitudVista } from "@/lib/projects/solicitud-view";
+import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
   es: {
@@ -175,9 +175,10 @@ const COPY = {
 
 /** Escribirle al cliente. El número no está en la página: se pide al tocar, y
  *  la ruta exige cuenta profesional (ver /api/contact/project-lead). */
-// tienePropia: el profesional ya envió su propuesta a esta solicitud; el botón de la ficha dice «Cambiar propuesta»
+// solicitud: lo que ve el profesional en la ficha. Si ya envió su propuesta el botón dice «Cambiar propuesta»; elegida, no
+// elegida o cerrada la solicitud ya no hay formulario al que bajar, y el botón sobra.
 // (2026-12-01, revisión visual: seguía diciendo «Enviar propuesta» encima de «Su propuesta»).
-function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proyecto: ProyectoPublico; className?: string; tienePropia?: boolean }) {
+function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyecto: ProyectoPublico; className?: string; solicitud?: SolicitudVista | null }) {
   const locale = marketplaceLocale(useLocale());
   const copy = COPY[locale];
   const [cargando, setCargando] = useState(false);
@@ -246,6 +247,7 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
   // SOLICITUD CON PROPUESTAS (migración 650): no se pide el WhatsApp del cliente, se le manda una propuesta. En la
   // ficha el botón baja al formulario; en la lista abre la ficha con el formulario a la vista.
   if (proyecto.contact_mode === "proposals") {
+    if (solicitud && !recibePropuesta(solicitud)) return null;
     return (
       <button
         type="button"
@@ -253,7 +255,7 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta({ enviar: true })) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{tienePropia ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
+        <span className="break-words">{solicitud?.own ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
       </button>
     );
   }
@@ -997,7 +999,7 @@ export function ProjectsBoard({
                           </Link>
                         ) : (
                           <>
-                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                             <SaveItemButton grande className="w-auto px-6" itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                           </>
                         )}
@@ -1037,7 +1039,7 @@ export function ProjectsBoard({
                       {/* En la franja de abajo va lo que se hace con esta
                           ficha: escribirle a quien la publicó o, si es suya,
                           administrarla. */}
-                      <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
+                      {(misProyectos.includes(ficha.id) || ficha.contact_mode !== "proposals" || solicitud?.projectId !== ficha.id || recibePropuesta(solicitud)) && <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
                         {misProyectos.includes(ficha.id) ? (
                           <Link
                             href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
@@ -1046,9 +1048,9 @@ export function ProjectsBoard({
                             {copy.administrar}
                           </Link>
                         ) : (
-                          <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                          <BotonEscribir proyecto={ficha} solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                         )}
-                      </AccionesAlPie>
+                      </AccionesAlPie>}
                     </article>
                   </div>
                 </section>
@@ -1087,7 +1089,7 @@ export function ProjectsBoard({
                       </div>
                     ) : (
                       <>
-                        <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                        <BotonEscribir proyecto={ficha} solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                         <SaveItemButton grande itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                       </>
                     )}

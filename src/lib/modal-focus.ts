@@ -33,6 +33,10 @@ function settleOnTrigger(trigger:HTMLElement){
  timer=window.setTimeout(stop,2000);
 }
 
+/** A SelectMenu open inside a window (its list lives in <body>): Escape closes that list, never the window behind it, where
+ * what the person had written was lost. */
+export const listaAbierta=(root:ParentNode)=>!!root.querySelector('button[aria-haspopup="listbox"][aria-expanded="true"]');
+
 /** Opt-in keyboard ownership for Pro dialogs; conventional dialogs keep their behavior. */
 export function manageModalFocus(dialog:HTMLElement,onClose:()=>void){
  const doc=dialog.ownerDocument,trigger=openingTrigger(doc);
@@ -56,6 +60,7 @@ export function manageModalFocus(dialog:HTMLElement,onClose:()=>void){
   if(top()!==dialog)return;
   // Its own portal menu manages Escape, Tab and arrows before the dialog.
   if(ownedMenus().length)return;
+  if(event.key==='Escape'&&listaAbierta(dialog))return;
   if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();onClose();return;}
   if(event.key!=='Tab')return;
   const nodes=candidates(),active=doc.activeElement,index=nodes.indexOf(active as HTMLElement);

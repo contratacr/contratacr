@@ -5,6 +5,7 @@ import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
+import { abiertoAlVolver, useAbiertoAlVolver } from "@/hooks/use-abierto-al-volver";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
@@ -217,8 +218,9 @@ export function OffersBoard({
   const [ahora, setAhora] = useState(0);
   useEffect(() => { queueMicrotask(() => setAhora(Date.now())); }, []);
   const [selectedId, setSelectedId] = useState(
-    () => searchParams.get("offer") ?? initialOffers[0]?.id ?? "",
+    () => abiertoAlVolver() ?? searchParams.get("offer") ?? initialOffers[0]?.id ?? "",
   );
+  const esperado = useAbiertoAlVolver(selectedId, setSelectedId);
   const deferredQuery = useDeferredValue(query);
   const feed=useMarketplaceFeed("promociones",initialFeed,{q:deferredQuery,location:locationFilter,tipo,published,categoria,descuento,orden:orden==="recent"?"":orden},locale);
   const offers=useMemo(()=>feed.enabled?feed.items??[]:initialOffers,[feed.enabled,feed.items,initialOffers]);
@@ -332,10 +334,11 @@ export function OffersBoard({
   useEffect(() => {
     if (
       filtered.length > 0 &&
-      !filtered.some((offer) => offer.id === selectedId) && feed.selected?.id!==selectedId
+      !filtered.some((offer) => offer.id === selectedId) && feed.selected?.id!==selectedId &&
+      !(esperado === selectedId && feed.hasMore)
     )
       queueMicrotask(() => setSelectedId(filtered[0].id));
-  }, [filtered, selectedId,feed.selected?.id]);
+  }, [esperado, filtered, selectedId,feed.selected?.id,feed.hasMore]);
 
   const locationSuggestions = useMemo(
     () => feed.enabled?feed.locations:[...new Set(offers.map((offer) => offer.location_label?.trim()).filter((v): v is string => Boolean(v)))],

@@ -8,6 +8,9 @@ import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { originalDeMiniatura } from "@/lib/r2-image-url";
 import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
 
+// A logo or a share banner (1200×630 is 1.9), not a photo: a camera gives 16:9 (1.78) at most.
+const esBanner = (img: HTMLImageElement) => img.naturalWidth > img.naturalHeight * 1.85;
+
 /**
  * Computer result card (owner 2026-12-12, Yelp model): ONE square, rounded photo at the left of the card, with «‹ ›»
  * arrows to pass the photos when there are several. Only real photos reach it (the cards render nothing without them).
@@ -30,11 +33,11 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   const list = photos.filter((p) => p && !failed.includes(p));
   const [index, setI] = useState(0);
   const i = Math.min(index, Math.max(0, list.length - 1));
-  // A banner-shaped logo («MiPedido», 800×261) lost its ends in the square: anything wider than twice its height is shown whole.
+  // A banner-shaped logo («MiPedido», 800×261) lost its ends in the square: banner shapes are shown whole.
   const [wide, setWide] = useState<string | null>(null);
   const box = useRef<HTMLAnchorElement | null>(null);
   const shown = list[i];
-  const measure = (img: HTMLImageElement | null | undefined) => { if (img && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown); };
+  const measure = (img: HTMLImageElement | null | undefined) => { if (img && img.naturalHeight > 0 && esBanner(img)) setWide(shown); };
   const drop = useCallback((img: HTMLImageElement) => {
     // The small copy failed: ProgressiveImage asks for the original first.
     if (!shown || originalDeMiniatura(img.currentSrc || img.src)) return;
@@ -44,7 +47,7 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   useEffect(() => {
     const img = box.current?.querySelector("img");
     if (img?.complete && img.currentSrc && img.naturalWidth === 0) drop(img);
-    if (img?.complete && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown);
+    if (img?.complete && img.naturalHeight > 0 && esBanner(img)) setWide(shown);
   }, [shown, drop]);
   if (!list.length && !fallback) return null;
   const n = list.length;

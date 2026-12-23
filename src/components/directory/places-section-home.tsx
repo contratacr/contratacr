@@ -293,7 +293,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   {/* No «Ver también profesionales de este rubro» link (owner 2026-11-27). */}
   <main id="contenido" className="flex-1 bg-white">
    <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8 lg:pb-0 lg:pt-0">
-    <SearchResultsLayout movimiento="seccion" locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
+    <SearchResultsLayout movimiento="seccion" hojaAbiertaAlInicio={data.openList} locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
      limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={entries.length===0}
      // Phones: only «Filtros» (owner 2026-12-11: no filters outside Filtros, so no «Abierto ahora» chip over the map).
      sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}

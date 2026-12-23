@@ -23,6 +23,8 @@ const OWN=/^https:\/\/[a-z0-9.-]+(?::\d+)?\/api\/fotos-lugar\/([0-9a-f-]{36})$/;
 /** Id of an uploaded photo from its stored URL (null for imported/seed URLs). */
 export const placePhotoId=(url:string)=>OWN.exec(url)?.[1]??null;
 /** Same-origin src for a stored URL at a size; seed URLs pass through. */
+/** Window event: a photo was just removed on this screen, so «Se publicó 1 foto» is no longer true. */
+export const PHOTO_REMOVED='ccr:lugar-foto-quitada';
 export const placePhotoSrc=(url:string,size:320|800|1600=800)=>{const id=placePhotoId(url);return id?`/api/fotos-lugar/${id}?s=${size}`:url;};
 
 /** 547 (2026-11-27, Google Maps / Yelp model): what an uploaded photo shows. Stored per photo; the Fotos tab filters by

@@ -14,7 +14,7 @@ const CLAVE_POSICIONES = "ccr:posiciones";
 const CLAVE_ANTERIOR = "ccr:ruta-anterior";
 const CLAVE_ACTUAL = "ccr:ruta-actual";
 
-function claveDeRuta(url: string = typeof window === "undefined" ? "" : window.location.pathname + window.location.search): string {
+export function claveDeRuta(url: string = typeof window === "undefined" ? "" : window.location.pathname + window.location.search): string {
   try {
     const u = new URL(url, "https://x");
     return (u.pathname.replace(/\/$/, "") || "/") + u.search;
@@ -23,8 +23,9 @@ function claveDeRuta(url: string = typeof window === "undefined" ? "" : window.l
   }
 }
 
-/** `a`/`d`: the first result card on screen and its distance to the top of the scroller (see tarjetaVisible). */
-type Posicion = { s: string; y: number; a?: string; d?: number };
+/** `a`/`d`: the first result card on screen and its distance to the top of the scroller (see tarjetaVisible). `o`: the ad open
+ *  in the right panel of a board (Empleos, Promociones on computers). */
+type Posicion = { s: string; y: number; a?: string; d?: number; o?: string };
 
 function leer(): Record<string, Posicion> {
   try { return JSON.parse(sessionStorage.getItem(CLAVE_POSICIONES) || "{}"); } catch { return {}; }
@@ -79,7 +80,8 @@ export function anotarPosicion(objetivo: EventTarget | null): void {
     const el = elementoDe(s);
     const y = s === "ventana" ? window.scrollY : (el?.scrollTop ?? 0);
     const todas = leer();
-    todas[claveDeRuta()] = { s, y: Math.round(y), ...tarjetaVisible(s, el) };
+    const ruta = claveDeRuta(), abierto = todas[ruta]?.o;
+    todas[ruta] = { s, y: Math.round(y), ...tarjetaVisible(s, el), ...(abierto ? { o: abierto } : {}) };
     sessionStorage.setItem(CLAVE_POSICIONES, JSON.stringify(todas));
   } catch { /* sin almacenamiento: se vuelve arriba, como antes */ }
 }
@@ -87,6 +89,20 @@ export function anotarPosicion(objetivo: EventTarget | null): void {
 export function posicionAnotada(): Posicion | null {
   const p = leer()[claveDeRuta()];
   return p && p.y > 0 ? p : null;
+}
+
+/** The ad open beside the list of a board, noted with the place of that list. */
+export function anotarAbierto(id: string): void {
+  if (!id) return;
+  try {
+    const todas = leer(), ruta = claveDeRuta();
+    if (todas[ruta]?.o === id) return;
+    todas[ruta] = { ...(todas[ruta] ?? { s: "ventana", y: 0 }), o: id };
+    sessionStorage.setItem(CLAVE_POSICIONES, JSON.stringify(todas));
+  } catch { /* no storage: the first ad opens, as before */ }
+}
+export function abiertoAnotado(): string | null {
+  return leer()[claveDeRuta()]?.o ?? null;
 }
 
 /** Lleva el desplazador anotado a su altura; devuelve si ya llegó. */
@@ -115,6 +131,14 @@ if (typeof window !== "undefined") window.addEventListener("popstate", () => { u
 /** Whether the screen being drawn is a return through the history (back or forward), not a new visit. */
 export function regresoPorHistorial(): boolean {
   return typeof window !== "undefined" && ultimoRegreso.ruta === claveDeRuta() && performance.now() - ultimoRegreso.en < 4000;
+}
+
+/** Whether the browser loaded this document again to come back to it (Back from a page opened with a plain link). Hydration
+ *  cannot use it while rendering: the server does not know. Apply what it says in an effect. */
+export function documentoPorHistorial(): boolean {
+  if (typeof window === "undefined") return false;
+  const entrada = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  return entrada?.type === "back_forward" && entrada.name.split("#")[0] === window.location.href.split("#")[0];
 }
 
 /** La pantalla de la que se vino (dentro de la app), o null. */
@@ -167,6 +191,8 @@ export function renombrarPantallaActual(anterior: string): void {
     const pila = leerPila();
     if (pila[pila.length - 1] === antes) { pila[pila.length - 1] = ahora; sessionStorage.setItem(CLAVE_PILA, JSON.stringify(pila)); }
     if (sessionStorage.getItem(CLAVE_ACTUAL) === antes) sessionStorage.setItem(CLAVE_ACTUAL, ahora);
+    const abierto = leer()[antes]?.o;
+    if (abierto && antes !== ahora) anotarAbierto(abierto);
   } catch { /* sin almacenamiento */ }
 }
 

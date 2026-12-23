@@ -11,7 +11,7 @@ const control='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] 
 const size=(bytes:number)=>bytes>=1048576?(bytes/1048576).toFixed(1)+' MB':Math.max(1,Math.round(bytes/1024))+' KB';
 export function TaskDetailButton({onOpen,title}:{onOpen:()=>void;title:string}){
  const en=useLocale()==='en';
- return <Button type="button" variant="secondary" data-task-detail-open aria-label={(en?'Comments and files: ':'Comentarios y archivos: ')+title} onClick={onOpen}>{en?'Comments and files':'Comentarios y archivos'}</Button>;
+ return <Button type="button" variant="secondary" data-task-detail-open className="h-auto max-w-full whitespace-normal py-2 text-center" aria-label={(en?'Comments and files: ':'Comentarios y archivos: ')+title} onClick={onOpen}>{en?'Comments and files':'Comentarios y archivos'}</Button>;
 }
 export function TaskDetailPanel({accountId,workId,taskId,title,onClose,embedded=false}:{accountId:string;workId:string;taskId:string;title:string;onClose:()=>void;embedded?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;

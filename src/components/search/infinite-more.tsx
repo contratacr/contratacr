@@ -1,6 +1,13 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { claveDeRuta, regresoPorHistorial } from "@/lib/volver-por-historial";
+
+// COMING BACK INSIDE THE APP: the batches already loaded are still there, so the list has its height at once and
+// RouteScrollReset puts it back without grey rows. In memory only, the last few lists of this document.
+type Loaded = { desde: string; chunks: ReactNode[]; next: string | null; rank: number; shown: number; points: unknown[] };
+const cargadas = new Map<string, Loaded>();
+const MAX_LISTAS = 4;
 
 /** Grey placeholder rows shown while the next page loads: the shape of a place result (circle, name, address, button). */
 export function ResultSkeleton({ rows = 3 }: { rows?: number }) {
@@ -36,14 +43,34 @@ export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }
   load: (next: string, startRank: number) => Promise<{ items: ReactNode; next: string | null; count: number; points?: unknown[]; failed?: boolean }>;
   label: string;
 }) {
-  const [chunks, setChunks] = useState<ReactNode[]>([]);
-  const [next, setNext] = useState(initialNext);
-  const [rank, setRank] = useState(startRank);
+  // The same first page (its cursor and size), or the kept batches would not follow it.
+  const desde = `${initialNext ?? ""}|${startRank}|${ready.length}`;
+  const [vuelta] = useState(() => {
+    const kept = regresoPorHistorial() ? cargadas.get(claveDeRuta()) : undefined;
+    return kept?.desde === desde ? kept : undefined;
+  });
+  const [chunks, setChunks] = useState<ReactNode[]>(vuelta?.chunks ?? []);
+  const [next, setNext] = useState(vuelta ? vuelta.next : initialNext);
+  const [rank, setRank] = useState(vuelta?.rank ?? startRank);
+  const points = useRef<unknown[]>(vuelta?.points ?? []);
   const [loading, setLoading] = useState(false);
-  const [shown, setShown] = useState(0);
+  const [shown, setShown] = useState(vuelta?.shown ?? 0);
   // A batch that fails is asked again by itself (2 s, 5 s) and then with a button: it used to look like the end of the list.
   const [failures, setFailures] = useState(0);
   const t = useTranslations("search.pagination");
+  useEffect(() => {
+    if (!chunks.length && !shown) return;
+    const ruta = claveDeRuta();
+    cargadas.delete(ruta);
+    cargadas.set(ruta, { desde, chunks, next, rank, shown, points: points.current });
+    if (cargadas.size > MAX_LISTAS) cargadas.delete(cargadas.keys().next().value!);
+  }, [desde, chunks, next, rank, shown]);
+  // Their pins, once the map of this screen is listening.
+  useEffect(() => {
+    if (!vuelta?.points.length) return;
+    const id = window.setTimeout(() => window.dispatchEvent(new CustomEvent("ccr:places-map-add", { detail: { points: vuelta.points } })), 0);
+    return () => window.clearTimeout(id);
+  }, [vuelta]);
   const waiting = shown < ready.length;
   const sentinel = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -61,6 +88,7 @@ export function InfiniteMore({ initialNext, startRank, load, label, ready = [] }
         setChunks((c) => [...c, r.items]);
         setRank((x) => x + r.count);
         setNext(r.next);
+        if (r.points?.length) points.current = [...points.current, ...r.points];
         if (r.points?.length) window.dispatchEvent(new CustomEvent("ccr:places-map-add", { detail: { points: r.points } }));
       }).catch(() => setFailures((n) => n + 1)).finally(() => setLoading(false));
     }, { root: scrollable, rootMargin: "600px 0px" });

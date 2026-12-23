@@ -2,7 +2,11 @@ import {Link} from '@/i18n/navigation';
 import { LoadFailed } from '@/components/error/load-failed';
 import {Fragment,type ReactNode} from 'react';
 import {directorySectionHref,directorySectionLabel,type DirectoryLocation} from '@/lib/search/directory-search';
-import {loadDirectorySearch} from '@/lib/directory/search-server';
+import {loadDirectorySearch,sectionValues} from '@/lib/directory/search-server';
+import {fullListHref} from '@/lib/directory/full-list-link';
+import {loadSectionAccounts} from '@/lib/directory/section-accounts';
+import {accountValues} from '@/lib/directory/section-page-data';
+import {withoutDuplicatePros} from '@/lib/directory/section-merge';
 import {placeCardExtras,type CardExtra} from '@/lib/directory/card-extras';
 import type {PlaceSearchItem,SearchVertical} from '@/lib/directory/search-schemas';
 import {matchedBusinessSections} from '@/components/search/businesses-block';
@@ -17,8 +21,9 @@ import {AddListingCard} from '@/components/search/add-listing-card';
  */
 // kind/cuisine (taxonomy 2026-12-09): a service category that is one subcategory of the section (hotel, pizzería) lists only it.
 export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string};
-export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;failed:boolean};
+export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;/** What the page behind `sectionHref` counts (its places and its accounts); null: not known, the link says no number. */fullTotal:number|null;failed:boolean};
 const LIMIT=40;
+const ACCOUNTS_PATIENCE_MS=1500;
 const ADD_CARD_AFTER=5;
 
 export function placeIntent(q:string|undefined,sections:readonly string[],locale:string){return matchedBusinessSections(q,sections,locale)[0]??null;}
@@ -27,8 +32,7 @@ export function placeIntent(q:string|undefined,sections:readonly string[],locale
 export async function loadPlaceResults(q:string|undefined,section:string,locale:string,location:DirectoryLocation,f:PlaceFilters):Promise<PlaceResults|null>{
  const match={section,label:directorySectionLabel(section,locale)};
  const text=(q??'').trim();
- const sectionHref=directorySectionHref(match.section,text,location);
- const params=Object.fromEntries(new URLSearchParams(sectionHref.split('?')[1]??'')) as Record<string,string>;
+ const params=Object.fromEntries(new URLSearchParams(directorySectionHref(match.section,text,location).split('?')[1]??'')) as Record<string,string>;
  params.limit=String(LIMIT);
  if(f.abierto)params.openNow='1';
  if(f.kind)params.kind=f.kind;
@@ -36,15 +40,25 @@ export async function loadPlaceResults(q:string|undefined,section:string,locale:
  const hasPoint=!!params.lat&&!!params.lng;
  if(f.orden==='rating')params.sort='best_rated';
  else if(f.orden==='distance'&&hasPoint)params.sort='distance';
+ const sectionHref=fullListHref(match.section,text,location,{openNow:params.openNow,kind:f.kind,cuisine:f.cuisine,sort:params.sort==='distance'?'distance':undefined,priceLevel:f.nivel?.length?f.nivel.join(','):undefined});
  const page=await loadDirectorySearch(match.section as SearchVertical,params).catch(()=>null);
- if(!page||!page.ok)return {section:match.section,label:match.label,sectionHref,items:[],extras:{},total:0,failed:true};
+ if(!page||!page.ok)return {section:match.section,label:match.label,sectionHref,items:[],extras:{},total:0,fullTotal:null,failed:true};
  let items=page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place');
  if(f.nivel?.length)items=items.filter(i=>f.nivel!.includes(Number(i.attributes.priceLevel)));
  if(f.llevar)items=items.filter(i=>i.attributes.takeaway===true);
  if(f.orden==='reviews')items=[...items].sort((a,b)=>b.rating.count-a.rating.count);
- const extras=await placeCardExtras(items.map(i=>i.slug));
  const total=typeof page.facets?.total==='number'?page.facets.total:items.length;
- return {section:match.section,label:match.label,sectionHref,items,extras,total,failed:false};
+ const places=items;
+ // Price level and takeout only narrow the loaded cards here: their number is not the one of the full list.
+ const counted=async():Promise<number|null>=>{
+  if(total<=places.length||f.nivel?.length||f.llevar)return null;
+  const target=Object.fromEntries(new URLSearchParams(sectionHref.split('?')[1]??''));
+  const accounts=await Promise.race([loadSectionAccounts(match.section,accountValues(match.section as SearchVertical,sectionValues(match.section as SearchVertical,target))).catch(()=>null),
+   new Promise<null>(r=>setTimeout(()=>r(null),ACCOUNTS_PATIENCE_MS))]);
+  return accounts&&total+withoutDuplicatePros(accounts,places).length;
+ };
+ const [extras,fullTotal]=await Promise.all([placeCardExtras(items.map(i=>i.slug)),counted()]);
+ return {section:match.section,label:match.label,sectionHref,items,extras,total,fullTotal,failed:false};
 }
 
 /**
@@ -75,6 +89,6 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
    {/* «¿Ofrece este servicio?» after the 5th result (or the last one of a shorter list), in its own band; numbering is unaffected. */}
    {i===Math.min(ADD_CARD_AFTER,rows.length)-1&&<div className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></div>}
   </Fragment>)}</div>
-  {results.total>items.length&&<p className="pt-4 text-center"><Link href={results.sectionHref} className="text-[14px] font-extrabold text-[#007fae]">{t(`Ver los ${results.total.toLocaleString('es-CR')} resultados`,`See all ${results.total.toLocaleString('en-US')} results`)}</Link></p>}
+  {results.total>items.length&&<p className="pt-4 text-center"><Link href={results.sectionHref} className="text-[14px] font-extrabold text-[#007fae]">{results.fullTotal==null?t('Ver todos los resultados','See all results'):t(`Ver los ${results.fullTotal.toLocaleString('es-CR')} resultados`,`See all ${results.fullTotal.toLocaleString('en-US')} results`)}</Link></p>}
  </section>;
 }
