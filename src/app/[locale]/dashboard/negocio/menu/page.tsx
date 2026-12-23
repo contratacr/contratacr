@@ -23,7 +23,7 @@ export default async function BusinessMenuRoute({params,searchParams}:{params:Pr
  const read=await db.rpc('pro_menu_read',{p_actor:user.id,p_member:null,p_place:place.id});
  if(read.error||!read.data)return box(<p role="alert">{t('No se pudo cargar el menú. Recargue la página.','Could not load the menu. Please reload the page.')}</p>);
  return box(<>
-  {places.length>1&&<nav aria-label={t('Restaurantes','Restaurants')}><ul className="flex flex-wrap gap-2">{places.map(p=><li key={p.id}><a aria-current={p.id===place.id?'page':undefined} className="inline-flex min-h-11 items-center rounded-full border px-4" href={`${prefix}/dashboard/negocio/menu?lugar=${p.slug}`}>{p.name}</a></li>)}</ul></nav>}
+  {places.length>1&&<nav aria-label={t('Restaurantes','Restaurants')}><ul className="flex flex-wrap gap-2">{places.map(p=><li key={p.id}><a aria-current={p.id===place.id?'page':undefined} className="inline-flex min-h-11 items-center rounded-full border border-[#d8e5ee] px-4" href={`${prefix}/dashboard/negocio/menu?lugar=${p.slug}`}>{p.name}</a></li>)}</ul></nav>}
   <MenuEditor initial={read.data as EditorMenu} locale={locale} endpoint="/api/negocio/menu" expectedActor={user.id} canPublish photoImport={false}/>
  </>);
 }

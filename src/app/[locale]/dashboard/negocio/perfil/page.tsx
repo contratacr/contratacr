@@ -4,6 +4,7 @@ import {BusinessNav} from '@/components/directory/business-nav';
 import {BusinessProfileEditor} from '@/components/directory/business-profile-editor';
 import {BusinessAboutEditor} from '@/components/directory/business-about-editor';
 import {BusinessAttributesEditor} from '@/components/directory/business-attributes-editor';
+import {BusinessUnsavedGuard} from '@/components/directory/business-unsaved';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 
 // Launch without Pro (2026-11-18): contact data and opening hours of a claimed place (owner/managers, free).
@@ -22,7 +23,7 @@ export default async function BusinessProfileRoute({params,searchParams}:{params
   {place?.status==='draft'&&<p data-business-profile-pending className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{en?'This business is pending verification: only you can see it until it is published. Verify the phone from "My business".':'Este negocio está pendiente de verificación: solo usted lo ve hasta que se publique. Verifique el teléfono desde "Mi negocio".'}</p>}
   {place?<><BusinessProfileEditor key={place.id} locale={locale} expectedActor={user.id} places={places.map(p=>({id:p.id,slug:p.slug,name:p.name}))} placeId={place.id}/>
    <BusinessAboutEditor key={'about-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/>
-   <BusinessAttributesEditor key={'attrs-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/></>
+   <BusinessAttributesEditor key={'attrs-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/><BusinessUnsavedGuard/></>
    :<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego podrá editar su contacto y horario aquí.',en:'First claim your business. Then you can edit its contact details and hours here.'}}/></div>}
  </main>;
 }
