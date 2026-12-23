@@ -12,13 +12,20 @@ import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/regis
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
-import {respuestaFija} from '@/lib/asistente/limites';
+import {cortesia,respuestaFija} from '@/lib/asistente/limites';
+import {objetivoDe} from '@/lib/asistente/objetivo';
+import {lugarDe} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo} from '@/lib/asistente/flujos/registro';
-import {fold} from '@/lib/asistente/flujos/leer';
-import {esquemaDeEstado,iniciar,turno} from '@/lib/asistente/flujos/motor';
+import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
+import {esquemaDeEstado,iniciar,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
+import {accionPorReglas,esCotizacionPropia,interpretar,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
+import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
+import {fichaAbierta} from '@/lib/asistente/pagina';
+import {temaFijo} from '@/lib/asistente/limites';
 import type {AssistantUser,ToolContext,ToolResult} from '@/lib/asistente/types';
 import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 
@@ -78,6 +85,10 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
 const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
 const TABLERO_POR_MINUTO=30;
+/** «Publicar una solicitud con esto»: about the last list. */
+const CON_ESTO=/\b(?:con esto|con eso|with this|with that)\b/i;
+/** With a request already open, its button under the answer would start another one. */
+const sinSolicitud=(r:AsistenteReply):AsistenteReply=>r.kind==='answer'&&r.followUps?{...r,followUps:r.followUps.filter(f=>!/solicitud|request/i.test(f.text))}:r;
 /** Searches read profiles and the copy of the directory: their own limit. Wide: a phone
  *  network or a home shares one address, and with 10 a minute a person was stopped at the second message (2026-12-23). */
 const BUSQUEDA_POR_MINUTO=60,BUSQUEDA_POR_DIA=3000;
@@ -143,7 +154,7 @@ export async function POST(req:Request){
  const pagina:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
  const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
- const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(String(raw.text??'').slice(0,1200),pagina,previo);
+ const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(String(raw.text??'').slice(0,1200),pagina,anteriores);
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
   // Dos asistentes con el mismo motor: el público («publico») y el de Mi negocio («negocio», el botón de Mi negocio). Solo
@@ -183,19 +194,31 @@ export async function POST(req:Request){
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
-  let otra:ToolResult|null=null;
+  let otra:ToolResult|null=null,yaLeida:Accion|null=null;
+  // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
+  const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
+  const leer=async(pedido:Omit<Pedido,'text'|'turnos'|'memoria'>&{text?:string})=>{
+   const run=await modeloDeFlujo(req)(),r=run?await interpretar({turnos:history,memoria,text,...pedido},run,modelEnv):null;
+   console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
+   return r?.accion??null;
+  };
   if(enFlujo){
    // The lines of the message count here (a list, the rows of a quote).
    const dicho=String(raw.text??'').trim().slice(0,FLUJO_TEXTO_MAX);
    const nuevo=dicho.length<=90&&!enFlujo.estado.otra?flujoDe(dicho):null;
    const empiezaOtro=nuevo&&nuevo.interrumpe!==false&&nuevo!==enFlujo.flujo&&nuevo.empieza.exec(fold(dicho).replace(/^(ahora )?(quiero|necesito|deseo|i want to|i need to|now) /,''))?.index===0;
-   const t=empiezaOtro?{via:'libre' as const}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   // «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: the person's own quote, not a request for one.
+   if(enFlujo.flujo.id==='crear_solicitud'&&esCotizacionPropia(dicho)){
+    const suya=getFlujo('hacer_cotizacion')!;
+    return Response.json({replies:[await iniciar(suya,`Cotización ${dicho}`,ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)})],group:'crear'},{headers});
+   }
+   const t:Turno=empiezaOtro?{via:'libre'}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,interpretar:(texto,flujo)=>leer({text:texto,flujo}),extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
    // A prepared search ends with its answer (guiados.ts).
    if(t.via==='flujo')return Response.json({replies:[t.result],group:'crear',...(enFlujo.flujo.resultado&&t.result.kind==='answer'?{finDeFlujo:true}:{})},{headers});
    if(t.via==='cancelado')return Response.json({replies:[t.result],group:'crear',finDeFlujo:true},{headers});
    // A question in the middle: it is answered below and the flow's question comes back after it.
-   if(t.via==='duda')otra=t.pregunta;
+   if(t.via==='duda'){otra=t.pregunta;yaLeida=t.accion??null;}
   }
   // It was not an answer: a normal message, with its limit.
   const deMas=enFlujo?await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000):null;
@@ -204,14 +227,37 @@ export async function POST(req:Request){
   if(!otra||!respuesta.ok)return respuesta;
   const cuerpo=await respuesta.json() as {replies?:AsistenteReply[]};
   // The summary stays where it is: it is not repeated below each answer.
-  const vuelve:AsistenteReply=otra.kind==='confirm'?{kind:'answer',text:copia('resumenPendiente')}:otra as AsistenteReply;
-  return Response.json({...cuerpo,replies:[...(cuerpo.replies??[]).slice(0,2).filter(r=>r.kind!=='confirm'),vuelve]},{headers});
+  const vuelve:AsistenteReply=otra.kind==='confirm'&&enFlujo?.estado.campo===null?{kind:'answer',text:copia('resumenPendiente')}:otra as AsistenteReply;
+  return Response.json({...cuerpo,replies:[...(cuerpo.replies??[]).slice(0,2).filter(r=>r.kind!=='confirm').map(sinSolicitud),vuelve]},{headers});
 
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
-  const decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
+  let decision=contexto==='publico'?decidir(text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
+  if(decision&&!temaFijo(text)&&!cortesia(text)){
+   let accion:Accion|null=sobreSuNegocio(text,history)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   if(!accion&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
+   // Read already inside the flow: not twice.
+   if(!accion&&necesitaLeerse(text,decision,memoria))accion=yaLeida??await leer({flujo:null})??deReserva(text,decision,memoria);
+   if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
+   if(accion){
+    const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
+     if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};
+     return proposeCall({tool:getTool(name)!,input},ctx);}};
+    const replies=await continuar(accion,memoria,text,e);
+    console.log('[asistente] propose',JSON.stringify({path:'hilo',accion:accion.a,ok:!!replies,surface:apertura.surface}));
+    if(replies)return Response.json({replies:replies.map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r),group:'buscar'},{headers});
+   }
+   // The zone already said goes on, unless the message names another.
+   if(memoria?.input.lugar&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:memoria.input.lugar}};
+   // «Publicar una solicitud con esto» is about the service and the zone of the list.
+   if(memoria?.tool==='buscar_opciones'&&decision.via==='flujo'&&decision.flujo==='crear_solicitud'&&(CON_ESTO.test(text)||!decision.datos?.servicio)){
+    const o=objetivoDe(memoria.input.que??'',locale),l=memoria.input.lugar?lugarDe(memoria.input.lugar):null;
+    const detalle=detallesDelChat(anteriores,memoria),texto=[detalle,text].filter(Boolean).join('. ');
+    decision={...decision,texto,datos:{...decision.datos,...(o?.servicio?{servicio:o.servicio}:{}),...(l?{zona:zonaDe(l)}:{}),...(detalle.length>12?{detalle:detalle.slice(0,300)}:{})}};
+   }
+  }
   if(decision?.via==='flujo'&&!otra){
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
@@ -232,13 +278,17 @@ export async function POST(req:Request){
    // Not understood in the middle of a flow: only its question comes back, without «what do you need?».
    if(otra)return Response.json({replies:[],group:'buscar'},{headers});
    const texto=decision.que?copia('enQueZona',{que:decision.que}):decision.lugar?copia('queBuscaEn',{lugar:decision.lugar.etiqueta}):copia('queBusca');
-   return Response.json({replies:[pregunta(texto)],group:'buscar'},{headers});
+   // Asked already and still not clear: another question, with something to tap.
+   const repetida=history.some(h=>h.role==='assistant'&&h.content===texto);
+   return Response.json({replies:[repetida?{kind:'question',text:copia('queBuscaOtra'),chips:chipsParaPregunta(copia('queBusca'),locale)}:pregunta(texto)],group:'buscar'},{headers});
   }
   if(decision?.via==='herramienta'&&decision.confianza==='alta'){
    const tool=getTool(decision.tool);
    if(tool&&tool.status==='live'){
     const tablero=await limiteDeTableros(req,[decision.tool]);if(tablero)return tablero;
-    const result=await proposeCall({tool,input:decision.input},ctx);
+    const suelto=await proposeCall({tool,input:decision.input},ctx);
+    let result=esBusqueda(decision.tool)?conBusqueda(suelto,busquedaDe(decision.tool,decision.input)):suelto;
+    if(decision.tool==='buscar_opciones')result=conSegunda(result as AsistenteReply,segundaNecesidad(text,locale),decision.input.lugar??'',{ctx,copia:copia as Entorno['copia'],dichos:[],usar:async()=>result}) as ToolResult;
     console.log('[asistente] propose',JSON.stringify({path:'plan',tool:decision.tool,kind:result.kind,surface:apertura.surface}));
     return Response.json({replies:[result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
    }
@@ -260,7 +310,7 @@ export async function POST(req:Request){
   const busquedaLibre=decision?.via==='herramienta'?decision.input:null;
   const buscarLibre=async()=>{
    const tool=getTool('buscar_opciones')!,limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
-   return Response.json({replies:[await proposeCall({tool,input:busquedaLibre!},ctx)],group:'buscar'},{headers});
+   return Response.json({replies:[conBusqueda(await proposeCall({tool,input:busquedaLibre!},ctx),busquedaDe('buscar_opciones',busquedaLibre!))],group:'buscar'},{headers});
   };
   if(!busquedaLibre&&(decision?.via==='guiada'||deterministicFirst||!herramientas.length)){
    fallback=await guiada(req,legacyBody,locale);
@@ -294,7 +344,7 @@ export async function POST(req:Request){
   const tablero=await limiteDeTableros(req,outcome.calls.map(call=>call.tool.name));if(tablero)return tablero;
   const replies:AsistenteReply[]=[];
   for(const call of outcome.calls.slice(0,3)){
-   const result=await proposeCall(call,ctx);
+   const suelto=await proposeCall(call,ctx),result=esBusqueda(call.tool.name)?conBusqueda(suelto,busquedaDe(call.tool.name,call.input)):suelto;
    replies.push(result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result);
   }
   return Response.json({replies,group},{headers});

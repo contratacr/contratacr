@@ -22,6 +22,7 @@ const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
 export function ivaDicho(texto: string): QuoteTaxMode | null {
   const t = plano(texto);
   if (/\b(exent\w*|sin iva|sin impuestos?|no (llevan?|cobro|tienen?) (iva|impuestos?)|no tax|without tax|tax exempt|no vat)\b/.test(t)) return "exento";
+  if (/\b(?:pong|agreg|sum|anad|cobr|inclu|add|charge)\w*\b[^,;]{0,12}\b13\b[^,;]{0,8}\b(?:iva|impuestos?|tax|vat)\b/.test(t)) return "mas_iva";
   if (/((\b(mas|plus) |\+ ?)(el )?(iva|impuestos?|tax|vat)\b|\biva aparte\b|\bsin incluir (el )?iva\b|\btax extra\b|\b(sume|agregue|add) (el )?(iva|tax)\b)/.test(t)) return "mas_iva";
   if (/\b(iva|impuestos?|tax|vat) (ya )?(esta )?(incluid[oa]s?|included)\b|\b(con|incluyen?|with|include) (el )?(iva|tax|vat)\b/.test(t)) return "incluido";
   return null;

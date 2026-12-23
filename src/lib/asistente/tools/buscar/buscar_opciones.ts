@@ -13,6 +13,7 @@ import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
  * database search). Every name shown comes from those results.
  */
 const ESPERA_MS=3_000,MOSTRAR=5;
+const sinIdioma=(h:string)=>h.replace(/^\/en\//,'/');
 const si=(v:string)=>/^(s[ií]|yes|true|1|abierto|ahora|open|now)$/i.test(v.trim());
 /** Fixed limit line of the sensitive sections. */
 const LIMITE:Record<string,{es:string;en:string}>={
@@ -45,7 +46,7 @@ export default defineTool({
   detalle:'«sí» si pidió algo del lugar que no es su categoría (parqueo, piscina); si no, texto vacío.',
   producto:'Producto cuyo precio quiere saber en farmacias o supermercados; texto vacío si no aplica.',
  },['lugar','cuando','abierto_ahora','modalidad','detalle','producto']),
- input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),detalle:texto(20).optional().default(''),/** Set by decidir.ts: the price was asked and there is no guide. */sin_precio:texto(4).optional().default(''),producto:texto(100).optional().default('')}),
+ input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),detalle:texto(20).optional().default(''),/** Set by decidir.ts: the price was asked and there is no guide. */sin_precio:texto(4).optional().default(''),producto:texto(100).optional().default(''),/** Links already shown in this chat, one per line: they are not repeated. */excluir:z.string().max(9000).optional().default('')}),
  auth:'public',
  write:false,
  status:'live',
@@ -70,7 +71,7 @@ export default defineTool({
   }
 
   const pideAbierto=si(input.abierto_ahora),video=/video|linea|online|virtual/i.test(input.modalidad.normalize('NFD').replace(/[̀-ͯ]/g,''));
-  const nombre=objetivo?objetivo.etiqueta[ctx.locale]:q;
+  const nombre=objetivo?objetivo.etiqueta[ctx.locale]:q,vistosAntes=new Set(input.excluir.split('\n').filter(Boolean).map(sinIdioma));let repetidos=0;
   type Perfiles=Awaited<ReturnType<typeof searchProfessionals>>;
   let usado:Lugar|null=lugar,encontrados:Opcion[]=[],sinLista=false,abierto=pideAbierto;
   // «Open now» with nobody open: the same places with their state written, and the answer says so.
@@ -86,12 +87,13 @@ export default defineTool({
    sinLista=listas.some(l=>l===null);
    const vistos=new Set<string>(),lugares=listas.flatMap(l=>l??[]).filter((i:PlaceSearchItem)=>!vistos.has(i.slug)&&!!vistos.add(i.slug)).filter(i=>!abierto||i.openNow===true);
    // A profile does not say whether it is open at this moment: it never goes under «con horario abierto».
-   const unicos=abierto?[]:withoutDuplicatePros(perfiles,lugares);
+   const nuevos=<T,>(x:T[],href:(i:T)=>string)=>x.filter(i=>{const ya=vistosAntes.has(href(i));if(ya)repetidos++;return !ya;});
+   const unicos=abierto?[]:nuevos(withoutDuplicatePros(perfiles,lugares),x=>`/profesionales/${x.slug}`),porVer=nuevos(lugares,x=>`/negocios/${x.slug}`);
    const nota=(prom:number|null|undefined,n:number)=>prom!=null&&n>0?`${prom.toFixed(1)} ★ (${n})`:'';
    encontrados=ordenarOpciones([
     ...unicos.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:getProfessionalDisplayName(x.fullName,x.businessName).primaryFull,href:`${p}/profesionales/${x.slug}`,ratingAvg:x.ratingAvg??null,reviewCount:x.reviewCount??0,verificationStatus:x.verificationStatus??null,puesto:i,
      subtitle:lineaDe([objetivo?nombre:null,nivel&&!video?nivel.etiqueta:[x.cantonName,x.provinceName].filter(Boolean).join(', ')||(video?t('En línea','Online'):'Costa Rica'),nota(x.ratingAvg,x.reviewCount??0)])})),
-    ...lugares.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.name,href:`${p}/negocios/${x.slug}`,ratingAvg:x.rating.average==null?null:Number(x.rating.average),reviewCount:x.rating.count,verificationStatus:x.signals.verificationStatus??null,puesto:i+0.5,abierto:x.openNow??undefined,
+    ...porVer.slice(0,MOSTRAR*2).map((x,i):Opcion=>({title:x.name,href:`${p}/negocios/${x.slug}`,ratingAvg:x.rating.average==null?null:Number(x.rating.average),reviewCount:x.rating.count,verificationStatus:x.signals.verificationStatus??null,puesto:i+0.5,abierto:x.openNow??undefined,
      subtitle:lineaDe([nombre,[x.address.adminArea2,x.address.adminArea1].filter(Boolean).join(', '),nota(x.rating.average==null?null:Number(x.rating.average),x.rating.count),x.openNow===true?t('Abierto ahora','Open now'):x.openNow===false?t('Cerrado ahora','Closed now'):''])})),
    ],compareByRating).slice(0,MOSTRAR);
    usado=nivel;if(encontrados.length)break;
@@ -108,11 +110,16 @@ export default defineTool({
   if(!encontrados.length&&objetivo&&sinLista)
    // The list could not be read: say so and open the page, never «there are none».
    return {kind:'answer',text:t(`${nombre} ${dondeTxt(lugar)}: ábralas aquí con su ubicación, calificación y horario.`,`${nombre} ${dondeTxt(lugar,true)}: open them here with their location, rating and hours.`)+(limite?`\n${limite}`:''),href:paginaDe(lugar),ctaLabel:t('Ver opciones','See options')};
+  // «¿Hay más?» and there are none: said plainly, with the step that does help. A failed read is not «no more».
+  if(!encontrados.length&&repetidos)return {kind:'answer',text:`${t(`Por ahora no hay más opciones de ${que} ${dondeTxt(lugar)}: ya le mostré ${repetidos===1?'la única que tengo':'todas'}.`,`For now there are no more ${que} ${dondeTxt(lugar,true)}: I already showed you ${repetidos===1?'the only one I have':'all of them'}.`)} ${puedePedir?t('Si publica una solicitud gratis, le puede escribir quien esté disponible.','If you post a free request, whoever is available can write to you.'):t('Puede probar en otra zona.','You can try another area.')}`,items:[],
+   ...(puedePedir?{followUps:[PUBLICAR(en,objetivo!.servicio!)]}:{href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}),hecho:[`mas:${objetivo?.servicio??nombre}`]};
   const noHay=t(`Todavía no encontré ${que} ${dondeTxt(lugar)}${lugar?.cantonId?` ni en el resto de ${lugar.provincia}`:''}.`,`I have not found ${que} ${dondeTxt(lugar,true)}${lugar?.cantonId?` or elsewhere in ${lugar.provincia}`:''} yet.`);
   const r=respuesta({encontrados:encontrados.map(({title,subtitle,href})=>({title,subtitle,href})),que:`${que}${abierto?t(' con horario abierto',' open now'):''}`,pedido:lugar,usado,href:paginaDe(usado),ctaLabel:t('Ver todas las opciones','See all options'),locale:ctx.locale,
    vacio:puedePedir||!objetivo
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
+  if(r.kind==='answer'&&encontrados.length&&vistosAntes.size&&repetidos)r.text=usado===lugar?t(`Estas son otras opciones de ${que} ${dondeTxt(lugar)}:`,`Here are other options for ${que} ${dondeTxt(lugar,true)}:`)
+   :t(`${dondeTxt(lugar).replace(/^e/,'E')} ya le mostré lo que hay. Estas otras están en la misma provincia, ${dondeTxt(usado)}:`,`I already showed you what there is ${dondeTxt(lugar,true)}. These others are in the same province, ${usado?.etiqueta??''}:`);
   if(r.kind==='answer'&&objetivo&&input.sin_precio)r.text=t(`Todavía no tengo un precio publicado de ${que}: cada quien cobra según el trabajo.${encontrados.length?' Puede preguntarle a quien lo hace.':''} ${r.text}`,`I do not have a published price for ${que} yet: each one charges depending on the job.${encontrados.length?' You can ask those who do it.':''} ${r.text}`);
   if(r.kind==='answer'&&si(input.detalle)&&encontrados.length)r.text=t(`No puedo filtrar por eso; en la página de cada lugar puede ver qué ofrece. ${r.text}`,`I cannot filter by that; the page of each place shows what it offers. ${r.text}`);
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);

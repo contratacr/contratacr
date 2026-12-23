@@ -17,9 +17,10 @@ export type Vista={section:string;filtro:Record<string,string>;/** Only places w
 export type Objetivo={servicio:string|null;vistas:Vista[];etiqueta:Bilingual;/** Page with all of them. */pagina:{section:string;query:string}|null};
 
 const fold=(t:string)=>normalizeText(t).replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
-/** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». */
+/** Plural and gender endings off: «ferreterías» = «ferretería», «plomera» = «plomero». A word of four letters keeps its vowel:
+ *  «mesa» is not «mes» and «tala» is not «tal». */
 /** Also small forms: «perrito» = «perro». */
-const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{2}[^e])[oa]$/,'');
+const raiz=(w:string)=>w.length<4?w:w.replace(/(?<=.{4})it([oa]s?)$/,'$1').replace(/(?<=[^aeiou])es$/,'').replace(/s$/,'').replace(/(?<=.{3}[^e])[oa]$/,'');
 /** «Uñas» keeps its ñ (it is not the article «unas»); without the ñ it counts when nothing follows it but a place. */
 const conUnas=(t:string)=>t.replace(/u(?:ñ|n\u0303)as?/gi,'unhas').replace(/(^|\b(?:de|hacer|hacerme|ponerme|para|busco|ocupo)\s+|^\s*)unas(?=\s*$|\s+(?:en|acrilicas|acrílicas|por|cerca)\b)/gi,'$1unhas');
 /** Articles and «my» change nothing: «bañar un perrito», «bañar al perro» and «bañar a mi perro» are the same need. «A/C» keeps its a. */
@@ -37,7 +38,7 @@ const DICHOS:Record<string,string[]>={
  hojalateria:['enderezado','enderezar','chapista','pintura de carro','choque','body shop'],
  grua:['remolque','tow truck','towing'],
  gypsum:['cielo raso','cielorraso','durock','tablayeso','drywall'],
- limpieza:['muchacha','empleada domestica','domestica','limpiar la casa','limpiar mi casa','limpie la casa','aseo','house cleaning','cleaning lady','clean my house','housekeeper','maid','cleaner'],
+ limpieza:['limpieza','cleaning','servicio de limpieza','cleaning service','limpieza de airbnb','airbnb cleaning','muchacha','empleada domestica','domestica','limpiar la casa','limpiar mi casa','limpie la casa','aseo','house cleaning','cleaning lady','clean my house','housekeeper','maid','cleaner'],
  jardineria:['zacate','chapear','chapee','chapea','chapia','chapie','jardin','cortar el zacate','gardener','gardening','lawn','mow'],
  legal:['abogado','divorcio','pension alimentaria','lawyer','attorney'],
  notaria:['escritura','traspaso','notary'],
@@ -51,7 +52,7 @@ const DICHOS:Record<string,string[]>={
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
  reparacion_celulares:['cel','celular','bateria de telefono','bateria de celular','phone battery','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','ride from the airport','taxi from the airport','airport transfer','airport pickup','transporte del aeropuerto','taxi del aeropuerto','transporte desde el aeropuerto','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
- mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
+ mudanzas:['pasarme de casa','pasando de casa','paso de casa','pasarnos de casa','cambio de casa','cambiarme de casa','mudarme','mudarnos','moving to a new house','moving house','trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
  fumigacion:['fumigar','fumigador','cucaracha','comejen','termita','chinche','plaga','raton','pest control','cockroaches','termites'],
  techos:['techo','gotera','canoa','zinc','roof','roofer','roof is leaking','leaking roof'],
@@ -86,7 +87,7 @@ const DICHOS:Record<string,string[]>={
  vidrieria:['vidrio de ventana','vidrio quebrado','quebro vidrio','cambiar vidrio','window glass','broken window','broken glass'],
  catering:['bocas para fiesta','comida para fiesta','comida para evento','bocadillo'],
  dj_sonido:['dj','discomovil','sonido para fiesta'],
- organizacion_eventos:['organizar una fiesta','organizar una boda','wedding planner','event planner'],
+ organizacion_eventos:['salon de eventos','salon para eventos','salon para fiestas','salon de fiestas','alquiler de salon','lugar para eventos','lugar para una fiesta','event venue','party venue','baby shower','organizar una fiesta','organizar una boda','wedding planner','event planner'],
  alquiler_mobiliario:['toldo','sillas para fiesta','mesas y sillas','inflable','party rental'],
  animacion_infantil:['payaso','pintacarita','clown'],
  poda_arboles:['cortar un arbol','podar','tree trimming','tree removal'],
@@ -101,6 +102,7 @@ const DICHOS:Record<string,string[]>={
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
+ '@tours':['tour de pesca','pesca deportiva','sportfishing','sport fishing','fishing tour','fishing charter','snorkeling','canopy','zip line','rafting'],
  '@hospedaje':['donde dormir','dormir','hospedaje','hospedarme','quedarme a dormir','place to sleep','to sleep','place to stay','somewhere to stay','where to stay'],
  '@restaurantes':['comer','almorzar','cenar','donde como','casado','buffet','where to eat','eat','dinner','lunch','breakfast'],
  '@restaurantes?cuisine=japonesa':['sushi','ramen'],
@@ -154,11 +156,11 @@ const partesDeNombre=(label:string)=>[label,...label.split(/\s*,\s*|\s+(?:y|e|an
 /** Section words that inside a sentence nearly always say something else. */
 const MUY_SUELTAS=new Set(['tienda','shop','center','centro','comer','electronica','delivery','a domicilio','casa','cuarto','ice','aya','ins','ina','caja','la caja','cena','parque','park','cita','menu','regular','gas','pintura','cemento','hogar','house','home','diseno','servicio','service','tecnologia','diseño','consulta','control','personal','especialista','lessons','classes','clase','academia','lavado','alquiler','venta','reparacion','repair','rental','instalacion','equipo','agencia','centro','boda','fiesta'].map(clave));
 
-let indice:{de:object;entradas:Map<string,Entrada>;cosas:Set<string>;max:number}|null=null;
+let indice:{de:object;entradas:Map<string,Entrada>;/** The whole name of a category, as the lists show it. */nombres:Map<string,Destino>;cosas:Set<string>;max:number}|null=null;
 function terminos(){
  const catalogo=getAllCategories();
  if(indice&&indice.de===catalogo[0]&&indice.entradas.size)return indice;
- const entradas=new Map<string,Entrada>();
+ const entradas=new Map<string,Entrada>(),nombres=new Map<string,Destino>(),nombra=(n:string,d:Destino)=>{const k=fold(n);if(k&&!nombres.has(k))nombres.set(k,d);};
  const pon=(texto:string,prioridad:number,destino:Destino|null)=>{
   if(!destino)return;
   const c=clave(texto);if(c.length<2||(prioridad<3&&MUY_SUELTAS.has(c)))return;
@@ -174,20 +176,20 @@ function terminos(){
   // A category that IS a kind of place («Farmacias») opens that place view, with its profiles inside.
   const f=negocio?FILAS.find(x=>x.row.legacy?.includes(canonicalServiceId(c.id)))??filaDe(negocio.section):undefined;
   const d:Destino=f?{fila:{...f.vista,...f.label}}:{servicio:c.id};
-  for(const n of [c.label,getCategoryLabel(c.id,'en')]){pon(n,3,d);if(!f)for(const p of partesDeNombre(n))pon(p,2,d);}
+  for(const n of [c.label,getCategoryLabel(c.id,'en')]){nombra(n,d);pon(n,3,d);if(!f)for(const p of partesDeNombre(n))pon(p,2,d);}
   for(const k of c.keywords??[])pon(k,1,d);
  }
  for(const f of FILAS){
   // The row of a whole section is its best name; two rows may share a word («Masajes»): the service keeps it (priority 3).
   const d:Destino={fila:{...f.vista,...f.label}};
-  for(const n of [f.label.es,f.label.en]){pon(n,2.5,d);for(const p of partesDeNombre(n))pon(p,2,d);}
+  for(const n of [f.label.es,f.label.en]){nombra(n,d);pon(n,2.5,d);for(const p of partesDeNombre(n))pon(p,2,d);}
   for(const a of PLACE_SUBCATEGORIES.find(s=>s.key===f.row.link)?.aliases??[])pon(a,2,d);
  }
  for(const [section,palabras] of Object.entries(VERTICAL_VOCABULARY) as [DirectoryVertical,readonly string[]][]){
   if(!SECCIONES.has(section))continue;
   const f=filaDe(section);if(f)for(const w of palabras)pon(w,1.5,{fila:{...f.vista,...f.label}});
  }
- indice={de:catalogo[0]!,entradas,cosas,max:6};
+ indice={de:catalogo[0]!,entradas,nombres,cosas,max:6};
  return indice;
 }
 
@@ -291,9 +293,25 @@ const ALREDEDOR=[
 ];
 const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/g,' ').trim();
 
+/** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
+ *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
+export function certezaDe(text:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+ if(!objetivoDe(text,locale))return null;
+ const t=fold(text);if(HECHOS.some(([r])=>r.test(t)))return 'segura';
+ const base=fold(conUnas(text)),e=frase(foco(base)||base);
+ if(!e){const w=t.split(' ').filter(x=>!SUELTAS.has(x));return w.length<=2||!frase(text,true)&&!mismaFamilia(text)&&!conError(text)?'segura':'dudosa';}
+ if(e.prioridad>=2.5)return 'segura';
+ const suyas=new Set(e.clave.split(' ')),resto=clave(t).split(' ').filter(x=>!suyas.has(x)&&!SUELTAS.has(x));
+ return resto.length||/^(?:no|ya|si|is|are|do|does|can|puedo|sera|cual|que|para)\b/.test(t)?'dudosa':'segura';
+}
+/** Said around any need, in the form `clave` leaves them. */
+const SUELTAS=new Set('ocup necesit busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
+
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
  if(fold(text).length<2)return null;
+ // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
+ const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);
  // «Un cerrajero en Escazú y también alguien que lave muebles»: one thing at a time, the first one first.
  const [primera,...resto]=text.split(/[,.;]?\s+(?:(?:y|and)\s+)?(?:tambi[eé]n|adem[aá]s|also)\s+/i);
  if(resto.length){const o=objetivoDe(primera!,locale);if(o)return o;}

@@ -3,7 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
-import { campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
+import { campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -46,7 +46,8 @@ const empresa: Campo = {
 const anuncio: Campo = {
   clave: "anuncio", tipo: "texto", desvio: (t, ctx, d) => { const x = contarDeSi(t, ctx, d); return x && { ...x, omitir: true }; }, obligatorio: false, max: MAX_ANUNCIO, etiqueta: dicho("Anuncio", "Job post"),
   pregunta: dicho("Si tiene el anuncio, péguelo aquí y adapto la carta a lo que piden.", "If you have the job post, paste it here and I'll adapt the letter to what they ask for."),
-  leer: (t) => (t.trim().length >= 20 ? t.trim().slice(0, MAX_ANUNCIO) : null),
+  leer: (t) => (esAnuncio(t) || (t.trim().length >= 20 && DE_ANUNCIO.test(t)) || t.trim().length > 120 ? t.trim().slice(0, MAX_ANUNCIO) : null),
+  noEntendi: dicho("Eso no parece un anuncio. Si no lo tiene, toque Omitir.", "That does not look like a job post. If you do not have it, tap Skip."),
   extraer: (t) => (esAnuncio(t) ? t.trim().slice(0, MAX_ANUNCIO) : null),
   mostrar: (_v, ctx) => di(ctx, "Incluido", "Included"),
 };
@@ -97,8 +98,16 @@ async function escribir(d: Datos, ctx: ToolContext): Promise<string> {
     const p = promptCarta(fuente, oferta, datos), pide = txt(d.ajuste);
     r = await ctx.ia({ ...p, user: `${p.user}${txt(d.destacar) ? `\n\nLO QUE QUIERE DESTACAR:\n${txt(d.destacar)}` : ""}${pide ? `\n\nCÓMO LA QUIERE (estilo, no es un dato):\n${pide}` : ""}` }, 1200, (j) => validarCarta(j, fuente, oferta, datos)).catch(() => null);
   }
-  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) ? r.carta[k] : simple[k]);
-  return [de("apertura"), de("porQueEncajo"), de("porQueLaEmpresa"), de("cierre")].map((x) => x.trim()).filter(Boolean).join("\n\n");
+  // Sin anuncio no se cita ninguno.
+  const citaAnuncio = (x: string) => !oferta && /\b(?:oferta (?:de empleo|laboral|de trabajo)|su (?:oferta|anuncio|publicaci[oó]n)|(?:job|your) (?:post(?:ing)?|ad(?:vertisement)?|offer))\b/i.test(x);
+  const de = (k: keyof typeof simple) => (r && !CORCHETES.test(r.carta[k]) && !citaAnuncio(r.carta[k]) ? r.carta[k] : simple[k]);
+  const p = { apertura: de("apertura"), encajo: de("porQueEncajo"), empresa: de("porQueLaEmpresa"), cierre: de("cierre") };
+  // Everything the person asked to say is in the letter, even if the model left it out.
+  const raices = (x: string) => (plano(x).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), todo = plano(Object.values(p).join(" "));
+  const faltan = enOraciones(txt(d.destacar)).split(/(?<=[.!?])\s+/).filter((x) => { const w = raices(x); return w.length > 0 && w.filter((y) => todo.includes(y)).length < w.length / 2; });
+  if (r && faltan.length) p.encajo = `${p.encajo.replace(/[.\s]*$/, ".")} ${faltan.join(" ")}`.trim();
+  if (/\b(?:mas (?:corta|breve|pequena)|shorter|briefer|resum\w*)\b/.test(plano(txt(d.ajuste)))) { p.empresa = ""; p.cierre = en ? "Thank you for your time." : "Muchas gracias por su tiempo."; }
+  return [p.apertura, p.encajo, p.empresa, p.cierre].map((x) => x.trim()).filter(Boolean).join("\n\n");
 }
 /** Los párrafos, en las cuatro partes del editor de la carta. */
 export function cartaDe(d: Datos, cv: CvDocumento): Carta {
@@ -118,8 +127,16 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
   const suyo = contarDeSi(t0, ctx, d);
   if (suyo && !/\?\s*$/.test(t0)) return { ...d, ...suyo.datos };
   if (esAnuncio(t0)) return { ...d, anuncio: t0.trim().slice(0, MAX_ANUNCIO) };
-  const mas = /^\s*(?:y\s+)?(?:agregu?e|agregar|ponga|poner|mencione|diga|incluya|sume|a[ñn]ada|add|mention|include|say|also)\s+(?:tambi[eé]n\s+)?(?:que\s+|that\s+)?(.{3,400})$/i.exec(t0)?.[1];
+  const mas = /^\s*(?:y\s+)?(?:agregu?e|agregar|ponga|poner|mencione|diga|incluya|sume|a[ñn]ada|p[oó]ngale|agr[eé]guele|d[ií]gales?|add|mention|include|say|also)\s+(?:tambi[eé]n\s+)?(?:que\s+|that\s+)?(.{3,400})$/i.exec(t0)?.[1];
   if (mas) return { ...d, destacar: `${txt(d.destacar) ? `${txt(d.destacar).replace(/[.\s]*$/, ".")} ` : ""}${mayuscula(sinPunto(mas))}.`.slice(0, 1200) };
+  // «No hable de la soda», «quite lo del inglés»: the sentence with those words goes out.
+  const fuera = /^\s*(?:y\s+)?(?:no\s+(?:hable|diga|mencione|ponga)|quite|quitar|saque|borre|remove|delete|don'?t\s+(?:mention|say))\s+(?:lo\s+)?(?:de(?:l)?\s+|que\s+|about\s+)?(.{3,80})$/i.exec(t0)?.[1];
+  if (fuera) {
+    const claves = (plano(fuera).match(/[a-z0-9]{4,}/g) ?? []).map((w) => w.slice(0, 5)), toca = (x: string) => claves.some((w) => plano(x).includes(w));
+    const antes = txt(d.destacar), queda = antes.split(/(?<=[.!?])\s+|,\s+|\s+y\s+/).filter((x) => !toca(x)).join(", ").replace(/([.!?]),/g, "$1");
+    if (claves.length && queda !== antes) return { ...d, destacar: queda, ajuste: una(t0, 200) };
+    return ctx.ia ? { ...d, ajuste: una(t0, 200) } : null;
+  }
   // El estilo lo cambia el modelo; sin él no se promete.
   if (ctx.ia && /\b(mas|menos|more|less|shorter|longer|otra version|diferente|different|rewrite|reescrib\w*)\b/.test(t) && t0.length <= 200) return { ...d, ajuste: una(t0, 200) };
   return null;
@@ -137,6 +154,7 @@ export default definirFlujo({
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
   campos: async (d, ctx) => [campoDocumento, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
+  siempre: (t, d) => { const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
   async preparar(d, ctx) {
     // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
     const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);

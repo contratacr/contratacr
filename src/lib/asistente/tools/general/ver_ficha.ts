@@ -1,3 +1,4 @@
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {z} from 'zod';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
@@ -67,8 +68,14 @@ export default defineTool({
   const l=(es:string,e:string)=>di(ctx,es,e);
   const d=await (i.tipo==='negocio'?negocio:profesional)(i.slug,ctx).catch(()=>null);
   if(!d)return {kind:'answer',text:l('No pude leer esta página en este momento. Inténtelo de nuevo en un minuto.','I could not read this page right now. Try again in a minute.')};
-  const tema=(TEMAS as readonly string[]).includes(i.tema)?i.tema as TemaDeFicha:'servicios';
   const clave=(que:string)=>`ficha:${i.tipo==='negocio'?'negocio':'profesional'}/${i.slug}:${que}`;
+  const pagina=`${prefijoDeIdioma(ctx.locale)}/${i.tipo==='negocio'?'negocios':'profesionales'}/${i.slug}`;
+  if(i.tema==='general'||i.tema==='otro'){
+   const partes=(i.tipo==='negocio'?[d.lineas.direccion,d.lineas.horario?.split('\n')[0],d.lineas.resenas]:[d.lineas.servicios,d.lineas.zonas,d.lineas.resenas]).filter(Boolean);
+   return {kind:'answer',text:`${i.tema==='otro'?l(`Eso no lo dice la página de ${d.nombre}; pregúnteselo directamente. Esto es lo que sí publica:`,`The page of ${d.nombre} does not say that; ask them directly. This is what it does say:`):`${d.nombre}:`}\n${partes.join('\n')}`,href:pagina,ctaLabel:l('Ver su página','See their page'),foco:pagina,
+    hecho:['general','servicios','zonas'].map(clave),followUps:d.seguir.filter(([que])=>i.tipo==='negocio'?que==='telefono'||que==='direccion':que==='cotizar'||que==='resenas').map(([que,texto])=>({label:texto,text:texto,clave:que==='cotizar'?`cotizar:${i.slug}`:clave(que)}))};
+  }
+  const tema=(TEMAS as readonly string[]).includes(i.tema)?i.tema as TemaDeFicha:'servicios';
   return {kind:'answer',text:d.lineas[tema]??l('Ese dato no está publicado en esta página.','That is not published on this page.'),
    // Where a professional works is the same answer for its areas and its address.
    hecho:[tema,...(i.tipo!=='negocio'&&(tema==='direccion'||tema==='zonas')?['direccion','zonas']:[])].map(clave),

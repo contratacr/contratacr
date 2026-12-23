@@ -4,7 +4,7 @@ import type { CvEntry } from "@/lib/cv/model";
 import { PLANTILLAS, aplicarPlantilla, type PlantillaId } from "@/lib/cv/diseno";
 import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDocumento } from "@/lib/cv/documento";
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
-import { campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
+import { campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, trabajosDichos, type Trabajo } from "./historia";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -56,8 +56,36 @@ const IDIOMA = /^(?:espanol|ingles|frances|portugues|italiano|aleman|mandarin|le
 const PEDIDO = /^.*?\b(?:curr[ií]culum|curr[ií]culo|cv|hoja de vida|r[eé]sum[eé])\b\s*/i;
 /** «Create my résumé, I am a preschool teacher». */
 const SOY = /(?<!\p{L})(?:soy|i am|i'm)\s+(?:una?\s+|an?\s+)?([^,.;\n]{3,50}?)(?=\s+(?:y|and|con|with)\s|[,.;\n]|$)/iu;
+/** Said at another question, this is a study («bachillerato completo», «noveno año»). */
+const ES_ESTUDIO = /^(?:(?:tengo|saque|termine|llegue a|estudie|hice|i (?:have|finished|studied)) )?(?:(?:el|la|un|una|a|my) )?(?:bachillerato|bachiller|noveno|octavo|septimo|sexto|decimo|undecimo|quinto ano|colegio|escuela|primaria|secundaria|tecnico|tecnica|diplomado|licenciatura|maestria|universidad|high school|college|bachelor|degree|diploma)\b/;
+const LICENCIA = /\blicen(?:cia|se)\b(?:\s+(?:de\s+conducir\s+)?(?:tipo\s+)?([a-e]-?\d))?/i;
+/** «Vivo en Turrialba»: the place of the résumé. Never asked. */
+const ubicacion: Campo = { clave: "ubicacion", tipo: "texto", max: 80, callado: true, extraer: false, etiqueta: dicho("Vive en", "Lives in"), alias: ["ubicacion", "lugar donde vivo", "location"], pregunta: dicho("¿Dónde vive?", "Where do you live?") };
+const HISTORIA = /^\s*(?:(?:pues|bueno|yo)\s+)*(?:he trabajado|trabaj[eé]|fui|estuve|i(?: have|'ve)? worked|i was)(?!\p{L})/iu;
+/** What the person says of themselves at any question, in its own place. */
+export function datosPropios(t0: string, d: Datos, clave: string): Datos | null {
+  const t = plano(t0), n = nombrePropio(t0);
+  if (n) return clave === "nombre" ? null : { ...d, nombre: n };
+  const vive = /^\s*(?:yo\s+)?(?:vivo|soy|resido|i live|i'm from|i am from)\s+(?:en|de|in)?\s*(\p{L}[\p{L}\s,.]{2,60})$/iu.exec(t0)?.[1];
+  if (vive && /^\s*(?:yo\s+)?(?:vivo|resido|i live)/i.test(t0)) return { ...d, ubicacion: mayuscula(sinPunto(vive)) };
+  if (!clave.startsWith("estudios") && t.split(" ").length <= 9 && ES_ESTUDIO.test(t)) {
+    const hay = (Array.isArray(d.estudios) ? d.estudios : []) as Fila[];
+    return { ...d, estudios: [...hay, { estudio: mayuscula(sinPunto(t0.replace(/^\s*(?:tengo|saqu[eé]|termin[eé]|i have|i finished)\s+/i, ""))) }].slice(0, 12) };
+  }
+  if (clave === "puesto" && HISTORIA.test(t0)) {
+    const suyos = trabajosDichos(t0).filter((x) => x.puesto);
+    if (suyos.length) return { ...d, trabajos: [...((Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[]), ...suyos.map(aFila)].slice(0, 12) };
+  }
+  if (clave !== "habilidades") {
+    const m = t.split(" ").length <= 7 ? LICENCIA.exec(t0) : null;
+    if (m && /^(?:y |tambien )*(?:tengo|saque|licencia|i have|driver)/.test(t)) return { ...d, habilidades: [...new Set([...lista(d.habilidades), mayuscula(sinPunto(t0.replace(/^\s*(?:y\s+)?(?:tambi[eé]n\s+)?(?:tengo|saqu[eé]|i have)\s+(?:(?:la|una|a)\s+)?/i, "")))])].slice(0, 10) };
+  }
+  return null;
+}
 const puesto: Campo = {
-  clave: "puesto", tipo: "texto", max: 120, etiqueta: dicho("Puesto que busca", "Position you want"),
+  clave: "puesto", tipo: "texto", max: 120, alias: ["puesto", "position", "titulo"],
+  // Asked twice: the last job says it.
+  porDefecto: (d) => trabajosDe(d)[0]?.puesto || null, etiqueta: dicho("Puesto que busca", "Position you want"),
   pregunta: dicho("¿Qué puesto busca o a qué se dedica?", "What position are you looking for, or what do you do?"),
   leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:(?:busco|quiero|soy|para|de|como|un|una|puesto|trabajo|trabajar|empleo|I am|I'm|an?|as|for|looking for|job)\s+)+/i, "")), 120)),
   extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return mayuscula(sinPunto(soy)); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) ? mayuscula(sinPunto(m[1])) : null; },
@@ -67,6 +95,8 @@ const trabajos: Campo = {
   clave: "trabajos", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Experiencia", "Experience"),
   pregunta: dicho("¿Cuál fue su último trabajo?", "What was your last job?"),
   otra: dicho("¿Tuvo otro trabajo?", "Did you have another job?"),
+  // «Chofer en Dos Pinos de 2018 a 2023, repartía leche» while only the place was asked.
+  filaEntera: (t, f) => { const r = t.length > 18 ? trabajosDichos(t) : []; return r.length === 1 && r[0].lugar && r[0].fechas ? { ...f, ...aFila({ ...r[0], puesto: r[0].puesto || f.puesto || "", funciones: r[0].funciones || f.funciones || NADA }) } : null; },
   campos: [
     {
       clave: "puesto", tipo: "texto", max: 160, etiqueta: dicho("Trabajo", "Job"),
@@ -134,7 +164,7 @@ const relato = (d: Datos) => [txt(d.puesto), ...trabajosDe(d).map((t) => [t.pues
 
 export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string; enlace?: string; nombre?: string; correo?: string } = {}): CvDocumento {
   const base = prellenar({
-    nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.correo) || cuenta.correo, telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
+    nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.correo) || cuenta.correo, telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: txt(d.ubicacion) || cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
     cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto, organization: t.lugar, period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
   }, idioma);
   return { ...base, titular: txt(d.puesto), resumen: txt(d.resumen), habilidades: lista(d.habilidades).slice(0, 10), sugeridas: [], diseno: aplicarPlantilla((txt(d.plantilla) || "clasica") as PlantillaId) };
@@ -180,8 +210,9 @@ export default definirFlujo({
   confirmar: dicho("Crear currículum", "Create resume"),
   empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| mi| my| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },
-  campos: (d) => [campoDocumento, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
+  campos: (d) => [campoDocumento, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, ubicacion, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
   corregir: corregirCv,
+  siempre: (t, d, _ctx, clave) => { const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
   async preparar(d, ctx) {
     const base = relato(d), marca = huella([base, ctx.locale]);
     if (txt(d.resumen) && d.base === marca) return d;

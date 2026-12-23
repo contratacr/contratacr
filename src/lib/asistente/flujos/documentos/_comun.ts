@@ -38,6 +38,11 @@ export function nombreTras(texto: string, antes: string): string {
   const n = m ? sinPunto(m[1]) : "";
   return NO_ES_NOMBRE.test(plano(n)) ? "" : n;
 }
+/** «Me llamo Laura Jiménez», «soy Karla Mora»: the person's name, never a position. */
+export function nombrePropio(t: string): string {
+  const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre(?: completo)? es|my (?:full )?name is)\s+([\p{L}'. -]{3,60}?)\s*[.!]?\s*$/iu.exec(t) ?? /^\s*(?:(?:[Hh]ola|[Bb]uenas|[Hh]i|[Hh]ello)[,.\s]+)?(?:[Ss]oy|[Ii] am|[Ii]['’]m)\s+(\p{Lu}\p{Ll}+(?:\s+(?:de |del |la )?\p{Lu}\p{Ll}+){1,3})\s*[.!]?\s*$/u.exec(t);
+  return m ? m[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => (/^(?:de|del|la|las|los|y)$/.test(x) ? x : a + b.toUpperCase())) : "";
+}
 /** «a, b y c» → [A, B, C]. */
 export const partes = (t: string) => t.split(/[,;\n•]|\s+(?:y|e|and)\s+/i).map((x) => mayuscula(sinPunto(x.replace(/^(?:y|e|and)\s+/i, "")))).filter(Boolean);
 

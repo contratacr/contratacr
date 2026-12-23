@@ -4,6 +4,7 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {categoriaDe,nucleo} from '@/lib/asistente/tools/buscar/entender';
 import {l} from '@/lib/asistente/tools/crear/_comun';
+import {busquedaDe,conBusqueda,esBusqueda} from '@/lib/asistente/memoria';
 import guias from '@/lib/price-guides/services.json';
 import type {AssistantTool,ToolContext,ToolResult} from '@/lib/asistente/types';
 
@@ -22,7 +23,7 @@ async function buscar(tool:()=>Promise<{default:unknown}>,input:Record<string,st
  const t=(await tool()).default as AssistantTool;
  if(await ctx.frenoDeBusqueda?.(t.name))return {kind:'answer',text:l(ctx,'Son muchas búsquedas seguidas. Espere un minuto y vuelva a intentarlo.','That is a lot of searches in a row. Wait a minute and try again.')};
  const r=await t.propose(t.input.parse(input) as never,ctx);
- return r.kind==='answer'?{...r,hilo}:r;
+ return r.kind==='answer'?{...(esBusqueda(t.name)?conBusqueda(r,busquedaDe(t.name,input)):r),hilo}:r;
 }
 const en_=(d:Datos,ctx:ToolContext)=>{const z=lugarDe(d);return z?` ${l(ctx,'en','in')} ${z}`:'';};
 const guiado=(f:Omit<Flujo,'execute'|'confirmar'|'auth'|'titulo'>&{titulo?:Texto2}):Flujo=>definirFlujo({titulo:{es:'Búsqueda',en:'Search'},auth:'public',confirmar:{es:'Buscar',en:'Search'},
@@ -66,7 +67,7 @@ export const buscar_trabajo=guiado({id:'buscar_trabajo',description:'Buscar empl
  empieza:/^(buscar|encontrar|busco|find|look for) (un )?(empleo|trabajo|a job|jobs|work)$/,
  campos:[{clave:'puesto',tipo:'texto',max:80,extraer:false,etiqueta:{es:'Puesto',en:'Position'},pregunta:{es:'¿Qué trabajo busca?',en:'What kind of job are you looking for?'},
    sugerencias:[{es:'Ventas',en:'Sales'},{es:'Cocina',en:'Kitchen'},{es:'Limpieza',en:'Cleaning'},{es:'Atención al cliente',en:'Customer service'},CUALQUIERA],
-   leer:t=>/^(cualquiera|cualquier (cosa|trabajo)|lo que sea|any|anything|any job)$/.test(fold(t))?'empleo':nucleo(t)||t.trim(),validar:v=>/\p{L}{2}/u.test(String(v))?null:{es:'Escriba el puesto, por ejemplo "cajera".',en:'Write the position, for example "cashier".'}},
+   leer:t=>/^(?:(?:busco|trabajo|en|de|a|for|in) )*(cualquiera|cualquier (cosa|trabajo|puesto)|lo que (sea|salga|haya|aparezca|encuentre)|donde sea|no se|no importa|me da igual|any|anything|any job|whatever)$/.test(fold(t))?'empleo':nucleo(t)||t.trim(),validar:v=>/\p{L}{2}/u.test(String(v))?null:{es:'Escriba el puesto, por ejemplo "cajera".',en:'Write the position, for example "cashier".'}},
   zona({es:'¿Dónde quiere trabajar?',en:'Where do you want to work?'}),
   {clave:'jornada',tipo:'opcion',etiqueta:{es:'Jornada',en:'Hours'},opciones:JORNADA,pregunta:{es:'¿Tiempo completo o medio tiempo?',en:'Full time or part time?'}}],
  resultado:async(d,ctx)=>{

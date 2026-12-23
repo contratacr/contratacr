@@ -41,6 +41,8 @@ import { VoiceButton } from "@/components/directory/voice-button";
 import { seguimientosUtiles, type Seguimiento } from "@/lib/asistente/seguimientos";
 import { ConfirmCardView, DraftBlock, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
+import { memoriaDelChat } from "@/lib/asistente/memoria-del-chat";
+import type { Busqueda } from "@/lib/asistente/memoria";
 import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFlujo } from "@/lib/asistente/types";
 import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
@@ -81,6 +83,9 @@ export type ChatMessage = {
   /** Asistente único (/api/asistente): qué tipo de respuesta es y sus piezas. */
   kind?: "answer" | "question" | "confirm" | "draft";
   items?: ItemDeResultado[];
+  /** The search behind `items` and the one it talked about: they go back with the next message (memoria.ts). */
+  busqueda?: Busqueda;
+  foco?: string;
   chips?: (string | Chip)[];
   /** Guided flow: the question on screen, or where it ended. */
   flujo?: PedidoDeFlujo;
@@ -452,6 +457,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           locale,
           platform: nativeApp ? "native" : "web",
           context: { surface, contexto, path: pathname },
+          lista: memoriaDelChat(previous),
           history: previous.filter((message) => !message.deFlujo && !message.flujo).slice(-8).flatMap((message): ChatMessage[] => message.hilo ? [{ role: "user", body: message.hilo }, message] : [message]).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
@@ -488,6 +494,8 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
           followUps: Array.isArray(reply.followUps) ? reply.followUps as Seguimiento[] : [],
           hecho: Array.isArray(reply.hecho) ? reply.hecho as string[] : undefined,
           ...(typeof reply.hilo === "string" ? { hilo: reply.hilo } : {}),
+          ...(reply.busqueda ? { busqueda: reply.busqueda as Busqueda } : {}),
+          ...(typeof reply.foco === "string" ? { foco: reply.foco } : {}),
           items: Array.isArray(reply.items) ? reply.items as ItemDeResultado[] : [],
           suggestedService: (reply.suggestedService as string) ?? null,
           serviceId: typeof reply.serviceId === "string" ? reply.serviceId : null,

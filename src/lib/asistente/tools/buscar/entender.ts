@@ -155,6 +155,8 @@ const SOLICITUD=['solicitudes','solicitud de','clientes que','clientes para','bu
 const PROMO=['promo','promos','promocion','promociones','descuento','descuentos','oferta','ofertas','rebaja','rebajas','2x1','ganga','gangas','especial del dia','promotion','promotions','deal','deals','discount','discounts','offers','specials'];
 /** Who the person is («para estudiantes», «for english speakers») or when they can work is not the job they look for. */
 const PARA_QUIEN=/\b(?:para|for) (?:(?:una |a |an )?(?:personas?|gente|people|someone|alguien)(?: (?:que (?:hable[ns]?|sepan?)|who (?:speak|speaks)|with|without|sin|con|mayor(?:es)?(?: de)?|over)(?: \w+){1,2})?|(?:estudiantes?|students?|jovenes|adultos(?: mayores)?|mayores(?: de)?|extranjeros?|foreigners?|expats?|jubilad[oa]s?|retirees?|mujeres|hombres|women|men|teens?|teenagers?)(?: \d+(?: anos)?)?|(?:english|spanish) speakers?)\b|\b(?:que habl[eo]n?|who speaks?) (?:ingles|espanol|english|spanish)\b|\b(?:los )?fin(?:es)? de semana\b|\bweekends?\b/g;
+/** «De lo que sea»: any job, not one called «sea». */
+const LO_QUE_SEA=/\b(?:(?:de|en|a) )?(?:lo que (?:sea|salga|haya|aparezca|encuentre)|cualquier (?:cosa|puesto|trabajo)|cualquiera|whatever|anything)\b/g;
 const TRABAJO_PARA=/\b(?:hay|sale|tienen) algo (?:de|como) (?:bodeguer[oa]|cajer[oa]|chofer|saloner[oa]|vendedor[a]?|miscelane[oa]|recepcionista|cociner[oa]|guarda|dependiente|asistente|secretaria|mensajero|operari[oa])\b|\b(?:trabajos?|empleos?|jobs?|work) (?:(?:para|for) (?:personas?|gente|people|estudiantes?|students?|jovenes|adultos|mayores|extranjeros?|foreigners?|expats?|jubilad[oa]s?|retirees?|mujeres|hombres)\b|sin experiencia\b|(?:los )?fin(?:es)? de semana\b)/;
 /** Modalidad, tipo y experiencia de un empleo, en las llaves que lee /empleos (workplace, employment, experience). */
 export function filtrosDeEmpleo(text:string){
@@ -191,7 +193,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const cuando=has(p,['ahora','ahorita','ya mismo','en este momento','right now','now'])?'ahora':has(p,['hoy','today'])?'hoy':has(p,['mañana','manana','tomorrow'])?'mañana':'';
  if(!o.soloServicio&&(has(p,EMPLEO)||TRABAJO_PARA.test(fold(text)))){
   const f=filtrosDeEmpleo(text);
-  const puesto=nucleo(sinLugar.replace(PARA_QUIEN,' '),['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
+  const puesto=nucleo(sinLugar.replace(PARA_QUIEN,' ').replace(LO_QUE_SEA,' '),['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
    'job','jobs','work','working','from','desde','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }
@@ -235,8 +237,9 @@ export function publicarHref(locale:'es'|'en',categoria:Categoria|null,lugar:Lug
  return `${prefijo(locale)}/publicar-solicitud${qs({categoria:categoria?.id,provincia:lugar?.provinciaId,canton:lugar?.cantonId})}`;
 }
 /** Arma la respuesta común: hasta 5 resultados, aviso de ampliación y botón a la página completa con los filtros. */
-export function respuesta(o:{encontrados:Item[];que:string;pedido:Lugar|null;usado:Lugar|null;href:string;ctaLabel:string;locale?:'es'|'en';vacio?:{text:string;href:string;ctaLabel:string}}):ToolResult{
+export function respuesta(o:{encontrados:Item[];/** Shown before in this chat. */repetidos?:boolean;que:string;pedido:Lugar|null;usado:Lugar|null;href:string;ctaLabel:string;locale?:'es'|'en';vacio?:{text:string;href:string;ctaLabel:string}}):ToolResult{
  const items=o.encontrados.slice(0,5),en=o.locale==='en',donde=(l:Lugar|null)=>dondeTxt(l,en);
+ if(!items.length&&o.repetidos)return {kind:'answer',text:en?`For now there are no more ${o.que}: I already showed you all of them.`:`Por ahora no hay más ${o.que}: ya le mostré todo lo que hay.`,href:o.href,ctaLabel:o.ctaLabel,items:[]};
  if(!items.length&&o.vacio)return {kind:'answer',text:o.vacio.text,href:o.vacio.href,ctaLabel:o.vacio.ctaLabel,items:[]};
  const amplio=o.pedido&&o.usado!==o.pedido,Que=o.que.charAt(0).toUpperCase()+o.que.slice(1);
  const text=amplio&&o.usado===null
@@ -248,3 +251,6 @@ export function respuesta(o:{encontrados:Item[];que:string;pedido:Lugar|null;usa
 }
 /** Lugar en texto para el filtro «location» de los tableros (coincidencia por texto en location_label): el cantón, no el barrio. */
 export const ubicacionTablero=(l:Lugar|null)=>l?(l.canton??l.provincia):'';
+
+/** Without the links already shown in this chat (`excluir`, one per line). */
+export const sinRepetir=<T,>(items:readonly T[],excluir:string,href:(x:T)=>string):T[]=>{const v=new Set(excluir.split('\n').map(h=>h.replace(/^\/en\//,'/')));return items.filter(x=>!v.has(href(x)));};
