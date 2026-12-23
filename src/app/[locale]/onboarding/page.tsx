@@ -15,7 +15,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import { isSigningOut } from "@/lib/auth/sign-out";
 import { CabeceraDeTramite } from "@/components/layout/focused-header";
-import { LienzoNeutro } from "@/components/ui/section-skeletons";
+import { PanelSkeleton } from "@/components/ui/section-skeletons";
 
 export default function OnboardingPage() {
   const { user, avatarUrl, loading: authLoading } = useAuth();
@@ -156,9 +156,9 @@ export default function OnboardingPage() {
 
   // Loader until we KNOW this is a new user (existing users are redirected above) —
   // so the role-selection cards never flash for someone who already has an account.
-  // The same brand mark the previous screen was showing, so the hand-off from
-  // Google reads as one continuous wait rather than logo → spinner → cards.
-  if (authLoading || !user || checkingExisting) return <LienzoNeutro />;
+  // Almost everyone who waits here goes on to the panel (a new account skips the check, see above): the skeleton is the one
+  // of the screen that comes next, so it reads as one wait and never as a blank page (2026-12-23).
+  if (authLoading || !user || checkingExisting) return user?.user_metadata?.role === "professional" ? <PanelSkeleton /> : <PanelSkeleton seccion tab="sent_projects" />;
 
   const displayName = providerDisplayName(user.user_metadata, user.email);
 
