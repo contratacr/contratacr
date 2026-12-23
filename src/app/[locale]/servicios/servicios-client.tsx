@@ -353,7 +353,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             </section>
           ) : query.trim() && resultCount > 0 ? (
             <section className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              <p className="border-b border-[#d7e1ea] px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-[#64748b]">
+              <p className="sr-only">
                 {serviceResultsTitle}
               </p>
               {/* Cada oficio lleva a SU página, no a los resultados de búsqueda.
@@ -493,10 +493,10 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 <div className="min-w-0 p-4">
                   <div className="mb-3 flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="break-words text-lg font-extrabold leading-tight text-[#162543]">
+                      <h2 className="sr-only">
                         {serviceResultsTitle}
                       </h2>
-                      <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
+                      <p className="text-[13px] font-medium text-[#68778d]">
                         {tp("optionsCount", { count: searchResults.length })}
                       </p>
                     </div>

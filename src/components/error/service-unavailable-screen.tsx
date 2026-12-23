@@ -9,13 +9,13 @@ const COPY = {
     ...SERVICE_UNAVAILABLE_COPY.es,
     maintenanceCode: "Mantenimiento temporal",
     maintenanceTitle: "Estamos mejorando ContrataCR",
-    maintenanceMessage: "Volvemos en unos minutos. Gracias por su paciencia.",
+    maintenanceMessage: "Volvemos pronto. Gracias por su paciencia.",
   },
   en: {
     ...SERVICE_UNAVAILABLE_COPY.en,
     maintenanceCode: "Temporary maintenance",
     maintenanceTitle: "We are improving ContrataCR",
-    maintenanceMessage: "We will be back in a few minutes. Thank you for your patience.",
+    maintenanceMessage: "We will be back soon. Thank you for your patience.",
   },
 } as const;
 

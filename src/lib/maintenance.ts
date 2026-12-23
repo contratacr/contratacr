@@ -56,7 +56,7 @@ export function decideMaintenance(input: MaintenanceInput): MaintenanceDecision 
 
 /** Textos de la pantalla de mantenimiento; los reusa la app (session-mfa-gate) para decir lo mismo. */
 export const MAINTENANCE_TITLE = "Estamos mejorando ContrataCR";
-export const MAINTENANCE_MESSAGE = "Volvemos en unos minutos. Gracias por su paciencia.";
+export const MAINTENANCE_MESSAGE = "Volvemos pronto. Gracias por su paciencia.";
 /** Marca de la respuesta 503 de mantenimiento: la app la distingue así de un 503 de servidor caído. */
 export const MAINTENANCE_MARKER_HEADER = "x-ccr-mantenimiento";
 /** Instagram oficial (el mismo del pie del sitio). No hay un WhatsApp oficial en el código. */

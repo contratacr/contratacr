@@ -3895,7 +3895,7 @@
   },
   "sessionRecovery": {
     "maintenanceTitle": "We are improving ContrataCR",
-    "maintenanceDescription": "We will be back in a few minutes. Thank you for your patience. Your session is preserved.",
+    "maintenanceDescription": "We will be back soon. Thank you for your patience. Your session is preserved.",
     "serverTitle": "We have a temporary problem",
     "serverDescription": "We are working to fix it. Try again in a few minutes; your session is preserved.",
     "connectionTitle": "We couldn’t connect",
