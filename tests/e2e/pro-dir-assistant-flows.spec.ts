@@ -20,7 +20,7 @@ async function signIn(page:Page,baseURL:string,a:DisposableAccount){
 const panel=(page:Page)=>page.locator('[data-ai-concierge-messages], [data-assistant-thread]').last();
 async function abrir(page:Page,path:string){
  await page.addInitScript(()=>localStorage.setItem('contratacr:consent:ai:v1',JSON.stringify({version:'2026-10-19',choice:'accepted',at:new Date().toISOString()})));
- await page.goto(path,{waitUntil:'domcontentloaded'});
+ await page.goto(path,{waitUntil:'domcontentloaded',timeout:90000});
  if(!/asistente/.test(path)){await page.waitForLoadState('load');await expect(async()=>{await page.evaluate(()=>window.dispatchEvent(new Event('contratacr:open-ai')));await expect(panel(page)).toBeVisible({timeout:3000});}).toPass({timeout:60000});}
  await expect(panel(page)).toBeVisible({timeout:60000});
 }
@@ -220,7 +220,7 @@ test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
   await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
   await di(page,'Quiero una cotización de plomería para arreglar una fuga en el baño, para hoy');await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');
   await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
-  const enlace=panel(page).getByRole('link',{name:'Ver la conversación'});await expect(enlace).toBeVisible({timeout:90000});await captura(page,'cotizacion-mensajes',info.project.name);
+  const enlace=panel(page).getByRole('button',{name:'Ver la conversación'});await expect(enlace).toBeVisible({timeout:90000});await captura(page,'cotizacion-mensajes',info.project.name);
   await enlace.click();await page.waitForURL(/mensajes\?conversation=/,{timeout:60000});await expect(page.locator('body')).toContainText('Tubos Flujo',{timeout:60000});await page.waitForTimeout(1500);await captura(page,'cotizacion-conversacion',info.project.name);
  }finally{await db.from('user_push_tokens').delete().eq('user_id',pro.id);}
 });
@@ -235,4 +235,44 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:90000});
  const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'carta-lista',p);
  await db.from('cv_documents').delete().eq('user_id',client.id);
+});
+
+test('a need, its details, and «Publicar una solicitud con esto» opens it filled',async({page,baseURL},info)=>{
+ test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
+ await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});
+ await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(page.getByRole('button',{name:'Publicar una solicitud con esto'}).last()).toBeVisible({timeout:60000});await captura(page,'hilo-lista',p);
+ await expect(panel(page)).not.toContainText('en todo Costa Rica');await di(page,'mañana');await expect(page.getByRole('button',{name:'Publicar una solicitud con esto'})).toHaveCount(3,{timeout:60000});await page.getByRole('button',{name:'Publicar una solicitud con esto'}).last().click();
+ await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');await expect(tarjeta(page)).toContainText('Atenas',{timeout:60000});await expect(tarjeta(page)).toContainText('debajo del fregadero');await expect(tarjeta(page)).toContainText('Una fuga o goteo');await captura(page,'hilo-resumen',p);
+ await di(page,'cancelar');
+});
+
+test('favorites: a job, a promotion, a request and a business, like their own button',async({page,baseURL},info)=>{
+ test.setTimeout(300000);const manana=new Date(Date.now()+20*86400000).toISOString().slice(0,10);
+ const {data:j}=await db.from('job_posts').insert({employer_id:pro.professionalId!,title:'Ayudante favorito',description:'Ayudar en instalaciones de lunes a viernes, en Alajuela.',employment_type:'full_time',experience_level:'any',workplace_type:'onsite',location_label:'Alajuela',currency:'CRC',show_salary:false,openings:1,status:'published'}).select('id').single().throwOnError();
+ const {data:o}=await db.from('professional_offers').insert({professional_id:pro.professionalId!,title:'Promoción favorita',description:'Incluye materiales y garantía.',offer_type:'service_offer',service_label:'Plomería',price_now:15000,price_before:20000,currency:'CRC',valid_until:manana,status:'published'}).select('id').single().throwOnError();
+ const {data:s}=await db.from('projects').insert({client_id:pro.id,title:'Pintar la sala',description:'Pintar una sala de tamaño mediano.',category_id:'pintura',provincia_id:'al',canton_id:'al-al',status:'open',allow_direct_contact:true,allow_phone_contact:false}).select('id').single().throwOnError();
+ const {data:lugar}=await db.from('dir_places').select('slug').eq('status','published').limit(1).maybeSingle();
+ try{
+  await signIn(page,baseURL!,client);let n=0;
+  for(const [ruta,nombre] of [[`/empleos/ayudante-favorito-${j!.id.slice(0,8)}`,'Ayudante favorito'],[`/promociones/promocion-favorita-${o!.id.slice(0,8)}`,'Promoción favorita'],[`/solicitudes/pintar-la-sala-${s!.id.slice(0,8)}`,'Pintar la sala'],...(lugar?[[`/negocios/${lugar.slug}`,'']]:[])] as [string,string][]){
+   await abrir(page,ruta);await di(page,'Guardar en favoritos');await expect(tarjeta(page)).toContainText(nombre||'Guardar en favoritos',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,++n);await expect(panel(page)).toContainText('en sus favoritos.');
+  }
+  const {data}=await db.from('saved_items').select('item_type, item_id, snapshot').eq('user_id',client.id).throwOnError();
+  expect(data!.map(x=>`${x.item_type}:${x.item_id}:${x.snapshot.title}`).sort()).toEqual([`job:${j!.id}:Ayudante favorito`,`offer:${o!.id}:Promoción favorita`,`project:${s!.id}:Pintar la sala`].sort());
+  if(lugar){const r=await page.request.get(`/api/listas?slug=${lugar.slug}`);expect((await r.json()).items.filter((x:{hasPlace:boolean})=>x.hasPlace).map((x:{name:string})=>x.name)).toEqual(['Quiero ir']);}
+  else info.annotations.push({type:'note',description:'no published business in this database'});
+  await page.goto('/dashboard/profesional?tab=saved',{waitUntil:'domcontentloaded'});for(const [pestana,nombre] of [['Empleos','Ayudante favorito'],['Promociones','Promoción favorita'],['Solicitudes','Pintar la sala']]){await page.getByRole('button',{name:pestana,exact:true}).or(page.getByRole('tab',{name:pestana,exact:true})).first().click({timeout:60000});await expect(page.locator('body')).toContainText(nombre!,{timeout:60000});}await captura(page,'favoritos-panel',info.project.name);
+ }finally{await db.from('saved_items').delete().eq('user_id',client.id);await db.from('projects').delete().eq('id',s!.id);await db.from('job_posts').delete().eq('id',j!.id);await db.from('professional_offers').delete().eq('id',o!.id);}
+});
+
+test('Mi perfil saves the areas with the same library as the assistant',async({page,baseURL},info)=>{
+ test.setTimeout(240000);
+ await db.from('professionals').update({workplaces:[{id:'w1',name:'Alajuela, Alajuela',address:'',level:'canton',provinciaId:'al',cantonId:'al-al',homeService:true,receivesClients:false}],provincia_id:'al',canton_id:'al-al',coverage_country:false}).eq('id',pro.professionalId!).throwOnError();
+ await signIn(page,baseURL!,pro);await page.goto('/dashboard/profesional?tab=profile&mode=offer&focus=location',{waitUntil:'domcontentloaded',timeout:90000});
+ await page.getByRole('button',{name:'Agregar otra zona',exact:true}).or(page.getByRole('button',{name:'Un cantón',exact:true})).first().click({timeout:60000});await captura(page,'ubicacion',info.project.name);
+ await page.getByRole('button',{name:'Elija una provincia',exact:true}).click();await page.getByRole('option',{name:'Heredia',exact:true}).click();await page.getByRole('button',{name:'Elija un cantón',exact:true}).click();await page.getByRole('option',{name:'Barva',exact:true}).click();
+ await page.getByRole('button',{name:'Agregar zona',exact:true}).click();await page.getByRole('button',{name:'Guardar cambios',exact:true}).click();
+ await expect.poll(async()=>(await db.from('professionals').select('search_cantones').eq('id',pro.professionalId!).single().throwOnError()).data!.search_cantones,{timeout:60000}).toEqual(['al-al','he-ba']);
+ const {data}=await db.from('professionals').select('provincia_id, canton_id, service_type, coverage_country, coverage_areas, workplaces').eq('id',pro.professionalId!).single().throwOnError();
+ expect(data).toMatchObject({provincia_id:'al',canton_id:'al-al',service_type:'mobile',coverage_country:false});expect(data!.workplaces).toHaveLength(2);
 });

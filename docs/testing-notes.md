@@ -52,6 +52,18 @@ Cotización, carta y currículum por pasos (2026-12-22):
 - [ ] En Revisar y descargar cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión. Un currículum o una carta que ya existía abre en la revisión (o en el paso donde falta algo), con los números para ir a cualquier paso.
 - [ ] Un currículum guardado antes de este cambio conserva su contenido, secciones, orden, diseño y firma. Llenar desde archivo, Word, foto o texto pegado; "Usar en mi perfil"; adaptar a una oferta; revisar para una vacante y copiar como texto siguen igual.
 
+Asistente: tareas de la cuenta en la conversación (2026-12-22). Nada se guarda hasta tocar el botón del resumen; después se comprueba en Mi panel. En español y en inglés, teléfono y computadora:
+- [ ] Profesional: "cambiar el precio de mi servicio a 25 mil por hora" (resumen con precio nuevo y actual), "agregar un servicio", "cambiar mi horario" y luego "sábado cerrado" (solo cambia ese día), "agregar Heredia y toda la provincia de Cartago a mis zonas", "quitar una zona" (no deja el perfil sin ninguna).
+- [ ] En una solicitud ajena: "me interesa, cobro de 40 a 60 mil y puedo mañana" pide solo el mensaje y envía la propuesta. En la propia lo dice y no envía.
+- [ ] "Guardar en favoritos" y "quitar de favoritos" en un perfil, un negocio, una promoción, un empleo y una solicitud: Mis favoritos cambia sin recargar.
+- [ ] "Quiero reportar un problema": con cuenta pide asunto y qué pasó; sin cuenta también nombre y correo.
+- [ ] Sin perfil profesional, las tareas del perfil ofrecen crearlo; sin sesión, iniciar sesión.
+- [ ] Cotización dicha en un solo mensaje: "Nota" sale solo si se dijo una nota o condición ("con garantía de 3 meses").
+- [ ] Carta: contestar con la propia experiencia cuando pide el anuncio la usa y sigue, sin preguntarla otra vez.
+- [ ] "Necesito que alguien me arregle una fuga en la cocina en Atenas", después "es una fuga debajo del fregadero, desde ayer" y "mañana": siempre plomería en Atenas. "Publicar una solicitud con esto" abre el resumen lleno.
+- [ ] "Publicar un empleo: una cocinera para mi restaurante en Jacó": no pregunta la modalidad y el resumen dice "Presencial". Un horario dicho en cualquier respuesta sale en el resumen y queda en la descripción.
+- [ ] Mi perfil › Ubicación: guardar zonas y local funciona igual que antes (la cuenta de zonas ahora está en una biblioteca compartida).
+
 Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] "necesito un plomero en Atenas", "sushi en Escazú", "uñas en Heredia", "una ferretería abierta": una sola lista, mejor calificados primero, con categoría, zona, nota y abierto o cerrado cuando se sabe. Nunca pregunta ni menciona si es profesional o negocio.
 - [ ] Sin resultados en el cantón: lo dice y muestra la misma provincia; sin nada, ofrece publicar una solicitud (servicios) o ver la categoría (lugares).

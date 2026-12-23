@@ -28,7 +28,7 @@ src/lib/asistente/
                   parseCalls(), proposeCall(), applyConfirmed()  ← única puerta de escritura
   router.ts       classifyIntent() por reglas, chooseModel(), systemPrompt(), routeAndExtract()
   tools/buscar/   buscar_opciones (una sola búsqueda por categoría), buscar_empleos, buscar_solicitudes, buscar_promociones
-  tools/crear/    crear_solicitud, ayuda_registro, configurar_perfil, agregar_servicio, publicar_empleo,
+  tools/crear/    crear_solicitud, ayuda_registro, configurar_perfil, publicar_empleo,
                   redactar_cv, redactar_carta, redactar_resena
   tools/negocio/  crear_cliente, crear_cotizacion, crear_cita, crear_factura, actualizar_trabajo,
                   crear_proyecto, anotar_en_proyecto, crear_tarea, redactar_whatsapp
@@ -169,6 +169,11 @@ El asistente no manda a un formulario: pide los mismos datos, muestra un resumen
 
 - **Motor:** `src/lib/asistente/flujos/motor.ts`. Sin estado en el servidor: el navegador guarda las respuestas y las manda en cada turno; el servidor las valida todas otra vez, también al confirmar. `tipos.ts` explica cada campo; `registro.ts` es la lista.
 - **Flujos:** `crear_solicitud`, `pedir_cotizacion` (desde un perfil), `publicar_empleo`, `publicar_promocion`, `postularme` (desde un empleo) y, en `documentos/`, cotización, currículum y carta.
+- **Tareas de la cuenta (`flujos/cuenta/`):** `agregar_servicio`, `cambiar_precio`, `cambiar_horario`, `cambiar_zonas`, `enviar_propuesta` (desde una solicitud), `favorito` (desde lo que está abierto) y `caso_soporte`. `servidor.ts` tiene todas las lecturas y escrituras: usan la sesión (RLS) o la ruta de la pantalla. `horario-texto.ts` lee los horarios como se dicen; si no está claro, pregunta otra vez. Las zonas se calculan con `src/lib/professionals/zonas-de-atencion.ts`, la misma biblioteca de Mi perfil.
+- **El horario viaja con su revisión:** si cambió en otra ventana mientras se hablaba, no se pisa; se pide otra vez.
+- **Una nota es solo una nota (`delModelo:false`):** lo que lee un cliente (nota de la cotización, mensaje de la propuesta, nota de la postulación) nunca lo llena el modelo con el primer mensaje. En la cotización se reconoce lo dicho como condición ("con garantía de 3 meses", "nota: ..."). En los demás textos se descarta lo que sea el pedido mismo.
+- **Una respuesta que habla de otra cosa (`desvio`):** en la carta, lo que la persona cuenta de sí misma va a su experiencia aunque se haya preguntado por el anuncio. Lo que se anota de más se dice: "Anotado: 2 años o más."
+- **El hilo (`src/lib/asistente/hilo.ts`):** los detalles que siguen a una lista ("es una fuga debajo del fregadero", "mañana") conservan el servicio y la zona. "Publicar una solicitud con esto" abre la solicitud llena con todo lo dicho.
 - **Agregar uno:** un archivo con `definirFlujo({id, campos, confirmar, execute, empieza, ...})` y su línea en `registro.ts`. `execute` llama a la misma ruta que el formulario (`servidor.ruta`), nunca escribe por su cuenta en lo que ya tiene ruta.
 - **Datos privados de la cuenta:** `phone` y `cedula` no se leen de `profiles` con la sesión (migración 047); se usa `servidor.miPerfil` (`get_my_profile`). La base falsa de las pruebas falla igual que la real.
 - **Reglas primero, modelo después:** el modelo solo lee texto libre y escribe borradores; lo que diga tiene que estar en las palabras de la persona. Sin modelo se sigue pregunta por pregunta.
@@ -177,4 +182,4 @@ El asistente no manda a un formulario: pide los mismos datos, muestra un resumen
 - **Límites:** 60 respuestas por minuto dentro de un flujo; el modelo conserva 20 por minuto y su tope diario.
 - **No se hace en el chat:** borrar, pagar, cambiar la contraseña ni escribir la cédula. A una cuenta sin identidad verificada se le abre la solicitud ya llena, con sus fotos, para poner ahí la cédula.
 
-Pruebas: `node --test scripts/asistente/*.test.mjs` y `tests/e2e/pro-dir-assistant-flows.spec.ts` (base local, cuentas desechables).
+Pruebas: `node --test scripts/asistente/*.test.mjs` (en `conversaciones_reales.test.mjs`, frases reales palabra por palabra) y `tests/e2e/pro-dir-assistant-flows.spec.ts` (base local, cuentas desechables).
