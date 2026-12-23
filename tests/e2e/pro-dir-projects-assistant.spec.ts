@@ -72,7 +72,7 @@ test.describe('mobile 390',()=>{
   await page.goto('/en/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
   await expect(s.getByPlaceholder('Ask anything...')).toBeVisible();
-  await expect(s.locator('[data-asistente-fila="buscar"]')).toContainText('Find a professional or business');
+  await expect(s.locator('[data-asistente-fila="buscar"]')).toContainText('Find what you need');
  });
 });
 

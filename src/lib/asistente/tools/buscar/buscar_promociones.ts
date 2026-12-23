@@ -24,6 +24,7 @@ export default defineTool({
  status:'live',
  backedBy:"src/lib/marketplace/feed-server.ts (marketplacePage 'promociones')",
  async propose(input,ctx){
+  const en=ctx.locale==='en',t=(es:string,english:string)=>en?english:es;
   const lugar=input.lugar?lugarDe(input.lugar):null;
   const generico=GENERICO.test(input.tema.trim());
   const categoria=generico?null:categoriaDe(input.tema,ctx.locale);
@@ -33,12 +34,12 @@ export default defineTool({
   const {formatOfferPrice,offerDiscountPercent}=await import('@/lib/offers');
   const items:Item[]=r.items.slice(0,5).map(o=>{
    const pct=offerDiscountPercent(o);
-   return {title:o.title,subtitle:[o.professional_name,formatOfferPrice(o,ctx.locale),pct?`${pct} % de descuento`:'',o.location_label].filter(Boolean).join(' · '),href:`${prefijo(ctx.locale)}/promociones/${o.id}`};
+   return {title:o.title,subtitle:[o.professional_name,formatOfferPrice(o,ctx.locale),pct?t(`${pct} % de descuento`,`${pct}% off`):'',o.location_label].filter(Boolean).join(' · '),href:`${prefijo(ctx.locale)}/promociones/${o.id}`};
   });
-  const que=categoria?`promociones de ${categoria.label.toLocaleLowerCase('es-CR')}`:q?`promociones de «${q}»`:'promociones';
+  const que=categoria?t(`promociones de ${categoria.label.toLocaleLowerCase('es-CR')}`,`promotions for ${categoria.label.toLowerCase()}`):q?t(`promociones de "${q}"`,`promotions for "${q}"`):t('promociones','promotions');
   const filtros=r.items.length?r.filtros:{...extra,categoria:categoria?.id,q:categoria?undefined:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/promociones${qs(filtros as Record<string,string|undefined>)}`;
-  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todas las promociones',
-   vacio:{text:`Por ahora no hay ${que} vigentes ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Publique una solicitud y los profesionales le envían su mejor precio.`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:'Publique una solicitud'}});
+  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,locale:ctx.locale,ctaLabel:t('Ver todas las promociones','See all promotions'),
+   vacio:{text:`${t('Por ahora no hay','For now there are no')} ${que} ${t('vigentes ','')}${dondeTxt(lugar,en)}${lugar?t(' ni en el resto del país',' or in the rest of the country'):''}. ${t('Publique una solicitud y le envían propuestas con su precio.','Post a request and you will get proposals with prices.')}`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:t('Publicar solicitud','Post a request')}});
  },
 });

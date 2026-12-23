@@ -787,8 +787,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => /^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hello|hi|hey|saludos)[\s!.,]*(\w+[\s!.,]*){0,3}$/.test(n) && n.split(/\s+/).length <= 4,
     answer: {
-      es: "¡Hola! Puedo ayudarle a encontrar un profesional (indíqueme el servicio y la zona, por ejemplo \"un electricista en Heredia\") o explicarle cómo funciona ContrataCR. ¿Qué necesita?",
-      en: "Hi! I can help you find a professional (tell me the service and the area, for example \"an electrician in Heredia\") or explain how ContrataCR works. What do you need?",
+      es: "¡Hola! Puedo ayudarle a encontrar lo que necesita (indíqueme qué y en qué zona, por ejemplo \"un electricista en Heredia\" o \"una ferretería en Cartago\") o explicarle cómo funciona ContrataCR. ¿Qué necesita?",
+      en: "Hi! I can help you find what you need (tell me what and where, for example \"an electrician in Heredia\" or \"a hardware store in Cartago\") or explain how ContrataCR works. What do you need?",
     },
   },
   {
@@ -849,13 +849,13 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   },
   {
     test: (n) => /^(muchas gracias|mil gracias|gracias|thank you|thanks|ok gracias|perfecto gracias)[\s!.]*$/.test(n),
-    answer: { es: "Con gusto. Si necesita otro profesional o tiene otra duda, aquí estoy.", en: "You're welcome. If you need another professional or have another question, I'm here." },
+    answer: { es: "Con gusto. Si necesita algo más, aquí estoy.", en: "You're welcome. If you need anything else, I'm here." },
   },
   {
     test: (n) => /^(ayuda|help|\?+|necesito algo|no se|que puedes hacer|que haces|what can you do|menu)[\s?!.]*$/.test(n),
     answer: {
-      es: "Puedo hacer tres cosas: buscar profesionales por servicio y zona (escriba, por ejemplo, \"ocupo un plomero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
-      en: "I can do three things: find professionals by service and area (for example \"I need a plumber in Cartago\"), explain how to message a professional, post what you need or leave a review, and help with your account (password, ID, notifications). Where do we start?",
+      es: "Puedo hacer tres cosas: buscar lo que necesita por categoría y zona (escriba, por ejemplo, \"ocupo un plomero en Cartago\"), explicarle cómo escribirle a un profesional, publicar lo que necesita o dejar una reseña, y ayudarle con su cuenta (contraseña, cédula, notificaciones). ¿Por dónde empezamos?",
+      en: "I can do three things: find what you need by category and area (for example \"I need a plumber in Cartago\"), explain how to message a professional, post what you need or leave a review, and help with your account (password, ID, notifications). Where do we start?",
     },
   },
   {
@@ -1137,8 +1137,8 @@ function localAnswer(message: string, locale: Locale): AssistantPayload {
       confidence: 1,
       documented: true,
       answer: locale === "en"
-        ? "ContrataCR helps you find professionals, compare profiles, post what you need and coordinate directly on WhatsApp."
-        : "ContrataCR permite buscar profesionales, comparar perfiles, publicar lo que necesita y coordinar directamente por WhatsApp.",
+        ? "ContrataCR helps you find services and places in Costa Rica by category, compare profiles, post what you need and coordinate directly on WhatsApp."
+        : "ContrataCR permite buscar servicios y lugares de Costa Rica por categoría, comparar perfiles, publicar lo que necesita y coordinar directamente por WhatsApp.",
       ctaLabel: locale === "en" ? "See how it works" : "Ver cómo funciona",
     };
   }
@@ -1250,8 +1250,8 @@ function localAnswer(message: string, locale: Locale): AssistantPayload {
     action: "support",
     confidence: 0,
     answer: locale === "en"
-      ? "I do not have that answer. Tell me the service and area and I will find a professional, or check the guides in your panel; if it is about your account, open a support case and a person will reply."
-      : "No tengo esa respuesta. Indíqueme qué servicio necesita y en qué zona y le busco un profesional, o mire las guías en su panel; si es algo de su cuenta, abra un caso de soporte y le contesta una persona.",
+      ? "I do not have that answer. Tell me what you need and the area and I will look for it, or check the guides in your panel; if it is about your account, open a support case and a person will reply."
+      : "No tengo esa respuesta. Indíqueme qué necesita y en qué zona y se lo busco, o mire las guías en su panel; si es algo de su cuenta, abra un caso de soporte y le contesta una persona.",
     ctaLabel: locale === "en" ? "Open support" : "Ir a soporte",
   };
 }

@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
-import {colones,montos,prefijo,resolverServicio,servidor} from '@/lib/asistente/tools/crear/_comun';
+import type {ToolContext} from '@/lib/asistente/types';
+import {l,SESION,SIN_PERFIL,colones,montos,prefijo,resolverServicio,servidor} from '@/lib/asistente/tools/crear/_comun';
 
 /**
  * Agregar (o actualizar) un servicio del perfil profesional con su precio «desde». Guarda igual que el editor de
@@ -20,9 +21,9 @@ const input=z.object({
 type Entrada=z.infer<typeof input>;
 type Servicio={id?:string;name?:string;category?:string;active?:boolean;[k:string]:unknown};
 
-async function preparar(i:Entrada){
- const servicio=await resolverServicio(i.servicio);
- if(!servicio)return {pregunta:`No encontré «${i.servicio}» en el catálogo. ¿Cómo se llama el servicio? Por ejemplo: electricidad, pintura o clases de inglés.`};
+async function preparar(i:Entrada,ctx:ToolContext){
+ const servicio=await resolverServicio(i.servicio,ctx.locale);
+ if(!servicio)return {pregunta:l(ctx,`No encontré "${i.servicio}" en el catálogo. ¿Cómo se llama el servicio? Por ejemplo: electricidad, pintura o clases de inglés.`,`I could not find "${i.servicio}" in the catalogue. What is the service called? For example: electrical work, painting or English classes.`)};
  const {unidadParaCategoria,formatServicePrice}=await import('@/lib/pricing');
  const [monto]=montos(i.precio);
  const pedido=i.unidad==='por_hora'?'por_hora':i.unidad==='por_consulta'?'por_consulta':i.unidad==='por_trabajo'?'por_proyecto':null;
@@ -48,31 +49,32 @@ export default defineTool({
  write:true,
  status:'live',
  backedBy:'professionals.services / professions (services-editor.tsx), formatServicePrice y unidadParaCategoria de src/lib/pricing.ts',
- async propose(i){
-  const p=await preparar(i);
+ async propose(i,ctx){
+  const p=await preparar(i,ctx);
   if('pregunta' in p)return {kind:'question',text:p.pregunta!};
   return {kind:'confirm',card:{
    tool:'agregar_servicio',
-   title:'Servicio para su perfil',
+   title:l(ctx,'Servicio para su perfil','Service for your profile'),
    fields:[
-    {label:'Servicio',value:p.servicio.label},
-    {label:'Precio',value:p.precioTexto?`Desde ${p.precioTexto}`:'Sin indicar: si es nuevo queda «Consultar precio»; si ya lo ofrecía, se mantiene su precio.'},
-    ...(p.descripcion?[{label:'Descripción',value:p.descripcion}]:[]),
-    ...(p.anos?[{label:'Experiencia',value:p.anos===1?'1 año':`${p.anos} años`}]:[]),
-    {label:'Al confirmar',value:'Se agrega a sus servicios. Si ya lo ofrecía, se actualizan el precio y lo que indicó aquí.'},
+    {label:l(ctx,'Servicio','Service'),value:p.servicio.label},
+    {label:l(ctx,'Precio','Price'),value:p.precioTexto?`${l(ctx,'Desde','From')} ${p.precioTexto}`:l(ctx,'Sin indicar: si es nuevo queda "Consultar precio"; si ya lo ofrecía, se mantiene su precio.','Not stated: a new service shows "Ask for price"; one you already offered keeps its price.')},
+    ...(p.descripcion?[{label:l(ctx,'Descripción','Description'),value:p.descripcion}]:[]),
+    ...(p.anos?[{label:l(ctx,'Experiencia','Experience'),value:p.anos===1?l(ctx,'1 año','1 year'):`${p.anos} ${l(ctx,'años','years')}`}]:[]),
+    {label:l(ctx,'Al confirmar','When you confirm'),value:l(ctx,'Se agrega a sus servicios. Si ya lo ofrecía, se actualizan el precio y lo que indicó aquí.','It is added to your services. If you already offered it, the price and what you stated here are updated.')},
    ],
    input:i,
-   confirmLabel:'Guardar servicio',
+   confirmLabel:l(ctx,'Guardar servicio','Save service'),
   }};
  },
  async apply(i,ctx){
-  const p=await preparar(i);
+  const p=await preparar(i,ctx);
   if('pregunta' in p)return {ok:false,error:p.pregunta!};
+  const {getCategoryLabel}=await import('@/lib/data/categories');
   const db=await servidor.db();
   const {data:{user}}=await db.auth.getUser();
-  if(!user||user.id!==ctx.user?.id)return {ok:false,error:'Su sesión expiró. Inicie sesión nuevamente.'};
+  if(!user||user.id!==ctx.user?.id)return {ok:false,error:SESION(ctx)};
   const {data:pro}=await db.from('professionals').select('id, professions, services').eq('profile_id',user.id).maybeSingle();
-  if(!pro?.id)return {ok:false,error:'No encontramos su perfil profesional. Ábralo desde Mi panel.'};
+  if(!pro?.id)return {ok:false,error:SIN_PERFIL(ctx)};
   const professions:string[]=Array.isArray(pro.professions)?pro.professions.filter((v:unknown):v is string=>typeof v==='string'):[];
   const services:Servicio[]=Array.isArray(pro.services)?pro.services.filter((v:unknown)=>v&&typeof v==='object'):[];
   const primario=professions[0];
@@ -82,7 +84,7 @@ export default defineTool({
   const info:Servicio={
    ...previo,
    id:previo?.id??`svc_${Date.now()}_${Math.random().toString(36).slice(2,7)}`,
-   name:p.servicio.label,
+   name:getCategoryLabel(p.servicio.id,'es'),
    // Sin precio dicho: un servicio que ya estaba conserva el suyo; uno nuevo queda «Consultar precio».
    ...(p.monto||!previo?{priceAmount:p.monto??undefined,priceType:p.priceType,price:p.precioTexto??undefined}:{}),
    ...(p.descripcion?{description:p.descripcion}:{}),
@@ -93,8 +95,8 @@ export default defineTool({
   const nextProfessions=professions.includes(p.servicio.id)?professions:[...professions,p.servicio.id];
   const nextServices=[...services.filter(s=>categoria(s)!==p.servicio.id),info];
   const {error}=await db.from('professionals').update({professions:nextProfessions,category_id:nextProfessions[0]??null,services:nextServices}).eq('id',pro.id);
-  if(error)return {ok:false,error:'No se pudo guardar el servicio. Intente de nuevo.'};
+  if(error)return {ok:false,error:l(ctx,'No se pudo guardar el servicio. Intente de nuevo.','The service could not be saved. Try again.')};
   await servidor.refrescarPerfiles();
-  return {ok:true,text:previo?`Listo: actualizamos ${p.servicio.label} en sus servicios.`:`Listo: ${p.servicio.label} quedó en sus servicios.`,href:`${prefijo(ctx)}/dashboard/profesional?tab=services`};
+  return {ok:true,text:previo?l(ctx,`Listo: actualizamos ${p.servicio.label} en sus servicios.`,`Done: ${p.servicio.label} is updated in your services.`):l(ctx,`Listo: ${p.servicio.label} quedó en sus servicios.`,`Done: ${p.servicio.label} is in your services.`),href:`${prefijo(ctx)}/dashboard/profesional?tab=services`};
  },
 });

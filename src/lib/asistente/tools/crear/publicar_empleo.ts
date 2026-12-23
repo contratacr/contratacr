@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import type {ToolContext} from '@/lib/asistente/types';
-import {colones,montos,prefijo,resolverLugar,servidor} from '@/lib/asistente/tools/crear/_comun';
+import {l,SESION,SIN_PERFIL,colones,montos,prefijo,resolverLugar,servidor} from '@/lib/asistente/tools/crear/_comun';
 
 /**
  * Preparar una oferta de empleo. apply() publica con el MISMO código del formulario (POST /api/jobs/posts):
@@ -14,6 +14,11 @@ import {colones,montos,prefijo,resolverLugar,servidor} from '@/lib/asistente/too
 const JORNADAS={full_time:'Tiempo completo',part_time:'Medio tiempo',contract:'Por contrato',temporary:'Temporal',internship:'Pasantía'} as const;
 const MODALIDADES={onsite:'Presencial',hybrid:'Híbrido',remote:'Remoto'} as const;
 const PERIODOS={hourly:'por hora',biweekly:'por quincena',monthly:'por mes',annual:'por año',project:'por proyecto'} as const;
+const EN={
+ JORNADAS:{full_time:'Full time',part_time:'Part time',contract:'Contract',temporary:'Temporary',internship:'Internship'} satisfies Record<keyof typeof JORNADAS,string>,
+ MODALIDADES:{onsite:'On site',hybrid:'Hybrid',remote:'Remote'} satisfies Record<keyof typeof MODALIDADES,string>,
+ PERIODOS:{hourly:'per hour',biweekly:'every two weeks',monthly:'per month',annual:'per year',project:'per project'} satisfies Record<keyof typeof PERIODOS,string>,
+};
 const opcion=<T extends Record<string,string>>(o:T)=>texto(20).pipe(z.enum(['',...Object.keys(o)] as [string,...string[]]).catch(''));
 
 const input=z.object({
@@ -44,17 +49,17 @@ async function deLaCuenta(ctx:ToolContext):Promise<{nombre:string;whatsapp:strin
 type Listo={ok:true;body:Record<string,unknown>;fields:{label:string;value:string}[];input:Entrada};
 async function preparar(i:Entrada,ctx:ToolContext):Promise<Listo|{ok:false;pregunta:string}>{
  const no=(pregunta:string)=>({ok:false as const,pregunta});
- if(i.puesto.length<3)return no('¿Cómo se llama el puesto?');
+ if(i.puesto.length<3)return no(l(ctx,'¿Cómo se llama el puesto?','What is the position called?'));
  const modalidad=(i.modalidad||'onsite') as keyof typeof MODALIDADES;
  let lugarTexto='';
  if(modalidad!=='remote'){
-  if(!i.lugar)return no('¿En qué cantón o provincia es el trabajo?');
+  if(!i.lugar)return no(l(ctx,'¿En qué cantón o provincia es el trabajo?','In which canton or province is the job?'));
   const lugar=await resolverLugar(i.lugar);
-  if(!lugar)return no(`No encontré «${i.lugar}». ¿En qué cantón o provincia de Costa Rica es el trabajo?`);
+  if(!lugar)return no(l(ctx,`No encontré "${i.lugar}". ¿En qué cantón o provincia de Costa Rica es el trabajo?`,`I could not find "${i.lugar}". In which canton or province of Costa Rica is the job?`));
   lugarTexto=lugar.etiqueta;
  }
  const descripcion=i.detalle.trim();
- if(descripcion.length<30)return no('Cuénteme un poco más del puesto: qué tareas tiene, el horario y qué requisitos pide.');
+ if(descripcion.length<30)return no(l(ctx,'Cuénteme un poco más del puesto: qué tareas tiene, el horario y qué requisitos pide.','Tell me a bit more about the position: its tasks, the hours and the requirements.'));
  const [a,b]=montos(i.salario);
  const salarioMin=a&&b?Math.min(a,b):a??null,salarioMax=a&&b?Math.max(a,b):null;
  const periodo=(i.periodo||'monthly') as keyof typeof PERIODOS;
@@ -65,9 +70,9 @@ async function preparar(i:Entrada,ctx:ToolContext):Promise<Listo|{ok:false;pregu
   const cuenta=await deLaCuenta(ctx);
   contratante||=cuenta.nombre;if(whatsapp.replace(/\D/g,'').length<8)whatsapp=cuenta.whatsapp;
  }
- if(!esPro&&contratante.length<2)return no('¿A nombre de quién se publica la oferta? Puede ser su nombre o el de su negocio.');
- if(!esPro&&whatsapp.replace(/\D/g,'').length<8)return no('¿A qué número de WhatsApp le pueden escribir las personas interesadas?');
- const salarioTexto=salarioMin?`${colones(salarioMin)}${salarioMax?` a ${colones(salarioMax)}`:''} ${PERIODOS[periodo]}`:'';
+ if(!esPro&&contratante.length<2)return no(l(ctx,'¿A nombre de quién se publica la oferta? Puede ser su nombre o el de su negocio.','Under which name should the job be posted? It can be your name or the name of your business.'));
+ if(!esPro&&whatsapp.replace(/\D/g,'').length<8)return no(l(ctx,'¿A qué número de WhatsApp le pueden escribir las personas interesadas?','Which WhatsApp number can interested people write to?'));
+ const salarioTexto=salarioMin?`${colones(salarioMin)}${salarioMax?` ${l(ctx,'a','to')} ${colones(salarioMax)}`:''} ${l(ctx,PERIODOS[periodo],EN.PERIODOS[periodo])}`:'';
  return {
   ok:true,
   input:{...i,contratante,whatsapp},
@@ -79,15 +84,15 @@ async function preparar(i:Entrada,ctx:ToolContext):Promise<Listo|{ok:false;pregu
    ...(esPro?{}:{employer_name:contratante,contact_whatsapp:whatsapp}),
   },
   fields:[
-   {label:'Puesto',value:i.puesto},
-   ...(esPro?[]:[{label:'Publica',value:contratante},{label:'WhatsApp de contacto',value:whatsapp}]),
-   {label:'Lugar',value:modalidad==='remote'?'Remoto':`${lugarTexto} (${MODALIDADES[modalidad]})`},
-   {label:'Jornada',value:JORNADAS[jornada]},
-   {label:'Salario',value:salarioTexto||'Sin indicar'},
-   {label:'Descripción',value:descripcion},
-   {label:'Al confirmar',value:esPro
-    ?'Se publica en Empleos de inmediato y les avisa a profesionales de ese oficio.'
-    :'Queda en revisión: el equipo de ContrataCR la revisa y, cuando la aprueba, sale publicada en Empleos. Le avisaremos.'},
+   {label:l(ctx,'Puesto','Position'),value:i.puesto},
+   ...(esPro?[]:[{label:l(ctx,'Publica','Posted by'),value:contratante},{label:l(ctx,'WhatsApp de contacto','Contact WhatsApp'),value:whatsapp}]),
+   {label:l(ctx,'Lugar','Location'),value:modalidad==='remote'?l(ctx,'Remoto','Remote'):`${lugarTexto} (${l(ctx,MODALIDADES[modalidad],EN.MODALIDADES[modalidad])})`},
+   {label:l(ctx,'Jornada','Hours'),value:l(ctx,JORNADAS[jornada],EN.JORNADAS[jornada])},
+   {label:l(ctx,'Salario','Salary'),value:salarioTexto||l(ctx,'Sin indicar','Not stated')},
+   {label:l(ctx,'Descripción','Description'),value:descripcion},
+   {label:l(ctx,'Al confirmar','When you confirm'),value:esPro
+    ?l(ctx,'Se publica en Empleos de inmediato y les avisa a quienes trabajan en ese oficio.','It is posted in Jobs right away, and people in that trade are notified.')
+    :l(ctx,'Queda en revisión: el equipo de ContrataCR la revisa y, cuando la aprueba, sale publicada en Empleos. Le avisaremos.','It goes to review: the ContrataCR team checks it and, once approved, it appears in Jobs. We will notify you.')},
   ],
  };
 }
@@ -115,7 +120,7 @@ export default defineTool({
  async propose(i,ctx){
   const p=await preparar(i,ctx);
   if(!p.ok)return {kind:'question',text:p.pregunta};
-  return {kind:'confirm',card:{tool:'publicar_empleo',title:'Revise su oferta de empleo',fields:p.fields,input:p.input,confirmLabel:ctx.user?.isProfessional?'Publicar empleo':'Enviar a revisión'}};
+  return {kind:'confirm',card:{tool:'publicar_empleo',title:l(ctx,'Revise su oferta de empleo','Review your job post'),fields:p.fields,input:p.input,confirmLabel:ctx.user?.isProfessional?l(ctx,'Publicar empleo','Post job'):l(ctx,'Enviar a revisión','Send for review')}};
  },
  async apply(i,ctx){
   const p=await preparar(i,ctx);
@@ -124,15 +129,15 @@ export default defineTool({
   if(ctx.user?.isProfessional){
    const db=await servidor.db();
    const {data:{user}}=await db.auth.getUser();
-   if(!user||user.id!==ctx.user.id)return {ok:false,error:'Su sesión expiró. Inicie sesión nuevamente.'};
+   if(!user||user.id!==ctx.user.id)return {ok:false,error:SESION(ctx)};
    const {data:pro}=await db.from('professionals').select('id').eq('profile_id',user.id).maybeSingle();
-   if(!pro?.id)return {ok:false,error:'No encontramos su perfil profesional. Ábralo desde Mi panel.'};
+   if(!pro?.id)return {ok:false,error:SIN_PERFIL(ctx)};
    body.employer_id=pro.id;
   }
   const r=await servidor.ruta(async()=>(await import('@/app/api/jobs/posts/route')).POST,'/api/jobs/posts',body,ctx);
   const id=typeof r.data.id==='string'?r.data.id:'';
-  if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:'No se pudo guardar el empleo. Intente de nuevo.'};
-  if(r.data.enRevision===true||r.data.status==='pending_review')return {ok:true,text:'Listo: su oferta quedó en revisión. Le avisaremos cuando el equipo la apruebe y salga publicada.',href:`${prefijo(ctx)}/empleos/mis-empleos`};
-  return {ok:true,text:'Listo: su oferta de empleo quedó publicada.',href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`};
+  if(!r.ok||!id)return {ok:false,error:typeof r.data.error==='string'?r.data.error:l(ctx,'No se pudo guardar el empleo. Intente de nuevo.','The job could not be saved. Try again.')};
+  if(r.data.enRevision===true||r.data.status==='pending_review')return {ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando el equipo la apruebe y salga publicada.','Done: your job post is in review. We will notify you when the team approves it and it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`};
+  return {ok:true,text:l(ctx,'Listo: su oferta de empleo quedó publicada.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`};
  },
 });

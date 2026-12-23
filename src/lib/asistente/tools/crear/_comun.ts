@@ -40,6 +40,10 @@ export const servidor={
 };
 
 export const prefijo=(ctx:Pick<ToolContext,'locale'>)=>prefijoDeIdioma(ctx.locale);
+/** The text in the language of the conversation. */
+export const l=(ctx:Pick<ToolContext,'locale'>,es:string,en:string)=>ctx.locale==='en'?en:es;
+export const SESION=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'Su sesión expiró. Inicie sesión nuevamente.','Your session expired. Sign in again.');
+export const SIN_PERFIL=(ctx:Pick<ToolContext,'locale'>)=>l(ctx,'No encontramos su perfil profesional. Ábralo desde Mi panel.','We could not find your professional profile. Open it from My panel.');
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const palabras=(t:string)=>fold(t).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -70,11 +74,12 @@ export async function resolverLugar(texto:string):Promise<Lugar|null>{
 }
 
 /** Servicio del catálogo a partir de las palabras de la persona («fontanero» → plomería). */
-export async function resolverServicio(texto:string):Promise<{id:string;label:string}|null>{
+export async function resolverServicio(texto:string,locale:'es'|'en'='es'):Promise<{id:string;label:string}|null>{
  if(!texto.trim())return null;
  const {resolveCategoryIntent,getCategoryLabel}=await import('@/lib/data/categories');
- const hallado=resolveCategoryIntent(texto,'es');
- return hallado?{id:hallado.id,label:getCategoryLabel(hallado.id,'es')}:null;
+ const hallado=resolveCategoryIntent(texto,locale)??resolveCategoryIntent(texto,'es');
+ const id=hallado?.id??(await import('@/lib/asistente/objetivo')).objetivoDe(texto,locale)?.servicio;
+ return id?{id,label:getCategoryLabel(id,locale)}:null;
 }
 
 /**

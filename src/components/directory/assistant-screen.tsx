@@ -39,7 +39,7 @@ const T = {
     sinHistorial: "Todavía no hay conversaciones guardadas.",
     borrar: "Borrar conversación",
     cotizar: "Solicitar cotización",
-    cotizarAyuda: "El asistente le conectará con profesionales locales.",
+    cotizarAyuda: "El asistente le muestra opciones en su zona.",
     sinTitulo: "Conversación",
   },
   en: {
@@ -53,7 +53,7 @@ const T = {
     sinHistorial: "No saved conversations yet.",
     borrar: "Delete conversation",
     cotizar: "Request a quote",
-    cotizarAyuda: "The assistant will connect you with local professionals.",
+    cotizarAyuda: "The assistant shows you options in your area.",
     sinTitulo: "Conversation",
   },
 } as const;

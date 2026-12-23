@@ -13,7 +13,7 @@ test('ayuda_registro: live, public, never writes',async()=>{
 test('unified sign-up: «Busco servicios» and «Ofrezco servicios» link to the right step',async()=>{
  const elegir=await proponer('ayuda_registro',{tema:'elegir',negocio:''},ctxDe(visitante));
  assert.equal(elegir.kind,'answer');assert.equal(elegir.href,'/registro');
- assert.match(elegir.text,/«Busco servicios».*«Ofrezco servicios»/);
+ assert.match(elegir.text,/"Busco servicios".*"Ofrezco servicios"/);
  const cli=await proponer('ayuda_registro',{tema:'registrarse_cliente',negocio:''},ctxDe(visitante));
  assert.equal(cli.href,'/registro/cliente');assert.equal(cli.ctaLabel,'Busco servicios');
  const prof=await proponer('ayuda_registro',{tema:'registrarse_profesional',negocio:''},ctxDe(visitante));

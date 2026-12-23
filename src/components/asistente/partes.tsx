@@ -173,16 +173,16 @@ export function StarterChips({ starters, disabled, onPick }: { starters: string[
 type FilaDeInicio = { id: string; titulo: string; detalle: string; texto: string; icon: LucideIcon; soloProfesional?: boolean };
 const FILAS: Record<Lang, FilaDeInicio[]> = {
   es: [
-    { id: "buscar", titulo: "Buscar un profesional o negocio", detalle: "Dígame qué necesita y en qué zona", texto: "Busco …", icon: Search },
-    { id: "solicitud", titulo: "Publicar una solicitud", detalle: "Reciba propuestas de profesionales", texto: "Quiero publicar una solicitud", icon: ClipboardList },
+    { id: "buscar", titulo: "Buscar lo que necesita", detalle: "Un servicio, un restaurante, una tienda: diga qué y en qué zona", texto: "Busco …", icon: Search },
+    { id: "solicitud", titulo: "Publicar una solicitud", detalle: "Reciba propuestas y compare precios", texto: "Quiero publicar una solicitud", icon: ClipboardList },
     { id: "empleo", titulo: "Publicar un empleo", detalle: "Gratis, para encontrar personal", texto: "Quiero publicar un empleo", icon: BriefcaseBusiness },
     { id: "promocion", titulo: "Publicar una promoción", detalle: "Muestre sus ofertas a clientes cercanos", texto: "Quiero publicar una promoción", icon: Tag },
     { id: "servicio", titulo: "Agregar un servicio", detalle: "Sume a su perfil lo que usted ofrece", texto: "Quiero agregar un servicio", icon: PlusCircle, soloProfesional: true },
     { id: "como", titulo: "Cómo funciona ContrataCR", detalle: "Respuestas rápidas sobre la app", texto: "¿Cómo funciona ContrataCR?", icon: HelpCircle },
   ],
   en: [
-    { id: "buscar", titulo: "Find a professional or business", detalle: "Tell me what you need and where", texto: "I am looking for …", icon: Search },
-    { id: "solicitud", titulo: "Post a request", detalle: "Get proposals from professionals", texto: "I want to post a request", icon: ClipboardList },
+    { id: "buscar", titulo: "Find what you need", detalle: "A service, a restaurant, a store: say what and where", texto: "I am looking for …", icon: Search },
+    { id: "solicitud", titulo: "Post a request", detalle: "Get proposals and compare prices", texto: "I want to post a request", icon: ClipboardList },
     { id: "empleo", titulo: "Post a job", detalle: "Free, to find staff", texto: "I want to post a job", icon: BriefcaseBusiness },
     { id: "promocion", titulo: "Post a promotion", detalle: "Show your deals to nearby customers", texto: "I want to publish a promotion", icon: Tag },
     { id: "servicio", titulo: "Add a service", detalle: "Add what you offer to your profile", texto: "I want to add a service", icon: PlusCircle, soloProfesional: true },

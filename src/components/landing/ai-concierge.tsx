@@ -140,7 +140,7 @@ const COPY = {
     reset: "Nuevo chat",
     resetHint: "Limpia esta conversacion y empiece de cero.",
     emptyTitle: "¿En qué le ayudo?",
-    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: profesionales, solicitudes, empleos, promociones y su cuenta.",
+    emptySubtitle: "Le guío dentro de ContrataCR con información de la app: servicios y lugares por categoría, solicitudes, empleos, promociones y su cuenta.",
   },
   en: {
     closedLabel: "Open ContrataCR assistant",
@@ -159,7 +159,7 @@ const COPY = {
     reset: "New chat",
     resetHint: "Clear this conversation and start fresh.",
     emptyTitle: "How can I help?",
-    emptySubtitle: "I guide you through ContrataCR with data from the app: professionals, projects, jobs and your account.",
+    emptySubtitle: "I guide you through ContrataCR with data from the app: services and places by category, requests, jobs, promotions and your account.",
   },
 } as const;
 
