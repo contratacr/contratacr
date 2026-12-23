@@ -36,7 +36,7 @@ export function useTituloDelDestino(destino?: string) {
   const pathname = usePathname();
   const d = tituloDelDestino(destino ?? pathname ?? "/", locale);
   const titulo = d.titulo ?? (d.consulta ? t("title.withQuery", { q: d.consulta }) : d.general ? t("title.default") : null);
-  return { titulo, zona: d.zona, seccion: d.seccion, frase: titulo && `${titulo} ${locale === "en" ? "in" : "en"} ${d.zona}` };
+  return { titulo, zona: d.zona, seccion: d.seccion, frase: titulo && t("title.inPlace", { what: titulo, place: d.zona }) };
 }
 
 /** The desktop headline of the loading frame: what is already known; the count joins it with the results. */

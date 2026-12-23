@@ -6,7 +6,8 @@ import { test, expect } from "playwright/test";
 // búsqueda de negocios: el mapa arriba y la hoja en reposo con las filas esqueleto.
 //
 // Sin JavaScript el marco de carga que el servidor manda primero se queda en pantalla (no hay script que lo cambie por
-// la página), así se mide sin depender de lo que tarde la búsqueda.
+// la página), así se mide sin depender de lo que tarde la búsqueda. Desde el 2026-12-22 el marco solo sale si la búsqueda
+// tarda más de un segundo (src/lib/ui/primera-pintura.tsx); si contesta antes, las tarjetas vienen en el primer HTML.
 test.use({ javaScriptEnabled: false });
 test("service search loading frame on a phone: the sheet rests mid-screen with its skeleton cards visible", async ({ page }) => {
   test.skip(test.info().project.name !== "chromium-mobile", "Phone loading frame");

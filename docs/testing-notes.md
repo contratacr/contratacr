@@ -24,6 +24,15 @@ Dispositivos y anchos:
 Pantalla «No pudimos cargar» (2026-12-22):
 - [ ] En la app y en la web: caja de icono de la app (degradado celeste) con nube, título, «Revise su conexión o inténtelo de nuevo en un momento.» y botón «Reintentar» de 48 px (antes se veía aplastado en la búsqueda de la app). Al tocarlo gira el icono y recarga.
 
+Carga de las búsquedas: primero los nombres (2026-12-22):
+- [ ] Abrir o recargar /profesionales (y con categoría), /restaurantes, /tiendas, /empleos, /promociones y /solicitudes: lo primero que se ve son las tarjetas con su nombre, sin filas grises antes. Solo si la búsqueda tarda más de un segundo sale el marco de carga, una vez, con el título real («Electricidad en Heredia») y «Filtros».
+- [ ] Las fotos aparecen después, cada una en su cuadro ya reservado; nada se mueve. El mapa carga aparte: mientras tanto su caja es de color gris azulado, sin «Cargando mapa…» y sin blanco en computadora.
+- [ ] Cambiar un filtro, el orden o el texto estando en los resultados (también en los tableros): las tarjetas que estaban se quedan un poco apagadas y no se pueden tocar hasta que llegan las nuevas. Nunca vuelven las filas grises ni la lista en blanco. El título y el conteo cambian al final.
+- [ ] Tocar otra categoría o llegar desde otra pantalla: marco con el nombre de lo elegido desde el toque; las filas grises solo con señal lenta.
+- [ ] Bajar hasta que carguen más, abrir un perfil y volver: los profesionales ya cargados siguen ahí y la lista vuelve a la misma tarjeta (antes quedaban solo los primeros 20).
+- [ ] Con sesión: al resolverse si el botón es «Mensaje» o WhatsApp, la foto de la tarjeta no parpadea; en Empleos y Promociones de computadora la ficha de la derecha se ve de una vez y solo el botón espera.
+- [ ] Con «reducir movimiento»: sin brillo en las filas grises ni transición al apagarse la lista.
+
 Postularse a un empleo (2026-12-22):
 - [ ] App en iPhone: el encabezado «← Postularme» y «← Empleo» mide 64 px debajo de la hora; el título no toca la línea. Igual en toda pantalla con flecha y título al centro.
 - [ ] Ficha del empleo: «Prepare su postulación a este empleo» va al final, después de los beneficios. «Postularme» es el único botón celeste lleno; «Enviar mensaje» va con borde (WhatsApp sigue verde).

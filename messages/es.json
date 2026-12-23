@@ -277,7 +277,8 @@
     "seeBusinesses": "Ver todo en {section}",
     "title": {
       "default": "Profesionales",
-      "withQuery": "Resultados para \"{q}\""
+      "withQuery": "Resultados para \"{q}\"",
+      "inPlace": "{what} en {place}"
     },
     "resultsIn": "{count, plural, one {# resultado} other {# resultados}} en {location}",
     "thisArea": "esta área",

@@ -1056,7 +1056,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const placeChrome = !!d.placeResults || (placesPending && expectPlaces);
   const placeSection = d.placeResults?.section ?? (placeChrome ? businessSection ?? undefined : undefined);
   // What is known before the count: «Restaurantes en Heredia», then «128 restaurantes en Heredia». Never a grey line.
-  const headlineSinConteo = `${pageTitle} ${appEnglish ? "in" : "en"} ${areaName ?? "Costa Rica"}`;
+  const headlineSinConteo = t("title.inPlace", { what: pageTitle, place: areaName ?? "Costa Rica" });
   const lateCountLabel = (dl: Derived) => dl.nothingLoaded || (dl.placeResults && dl.sectionEntries.length === 0) ? undefined : dl.phoneCountLabel;
   const lateResultsTotal = (dl: Derived) => dl.placeResults || dl.nothingLoaded ? undefined : dl.listTotal;
   const registrar = (dl: Derived) => (
