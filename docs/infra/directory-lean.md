@@ -133,7 +133,7 @@ producción (47, 48, 18, 17 y 5 MB contra 49, 49, 22, 17 y 9).
 | Cambio | Qué hace | Ahorro medido en el ensayo |
 |---|---|---|
 | Migración 790 | quita índices que ninguna consulta usa y cambia otros por uno más pequeño | 36 MB |
-| Migración 791 | la auditoría guarda una sola vez lo que no cambió en cada edición; mismas filas y mismos valores | 10 MB |
+| Bitácora de auditoría (rama `supabase-bitacora-791`, NO aplicada) | guardaría una sola vez lo que no cambió en cada edición; se dejó fuera: reescribe la bitácora por solo 10 MB | 10 MB |
 | `old_slots_archive` | archiva y borra espacios de agenda de hace más de 7 días; no los lee ninguna pantalla | 4 MB (en producción la tabla pesa 9) |
 | Migración 792 | programa la limpieza de recorridos a los 90 días que promete /privacidad | 0 hoy; evita que siga creciendo |
 
@@ -162,24 +162,16 @@ producción (47, 48, 18, 17 y 5 MB contra 49, 49, 22, 17 y 9).
 
 Con las mismas filas, el panel, las fichas, la búsqueda por referencia y la eliminación de cuenta dieron la misma respuesta antes y después.
 
-### Leer la auditoría a mano
-En los cambios hechos por el trigger, `before_data` trae solo lo que cambió y `before_only_changes` es `true`. El «antes» completo:
-```sql
-select created_at, action, public.audit_before_full(before_data, after_data, before_only_changes) antes, after_data despues
-from public.user_action_audit where entity_id = '<id>' order by created_at desc;
-```
-
 ### Orden para aplicar
 1. Dry run de `bookkeeping_archive` (solo lectura): trae la prueba de lecturas por índice, los bytes repetidos de la auditoría y los espacios de agenda pasados.
-2. Migraciones 790, 791 y 792, con el sitio en poco uso: la 790 espera ~0,5 s y la 791 bloquea la auditoría ~2,5 s en la Mac (más en
-   producción). Mientras tanto esperan las ediciones de perfiles, solicitudes, reseñas y soporte. Si no toman el bloqueo en 15 s, revierten.
+2. Migraciones 790 y 792, con el sitio en poco uso: la 790 espera ~0,5 s. Si no toma el bloqueo en 15 s, revierte.
 3. `old_slots_archive` con `dry_run=true`; revisar `ultima_escritura`; luego real.
 4. Otro dry run de `bookkeeping_archive` para ver los tamaños finales.
 ```sh
 gh workflow run "Supabase migrations" -R contratacr/contratacr --ref main \
   -f target=production -f dry_run=true -f old_slots_archive=true -f confirm_production=ARCHIVAR-HORARIOS-PROD
 ```
-Regreso: `docs/infra/rollback/790_*.sql` y `791_*.sql`, a mano; 792: `select cron.unschedule('journey-retention')`. Los espacios de agenda
+Regreso: `docs/infra/rollback/790_*.sql`, a mano; 792: `select cron.unschedule('journey-retention')`. Los espacios de agenda
 se recuperan del archivo en R2 `dir-archive/<prod|test>-<fecha>-run<id>/` (una línea JSON por fila).
 
 ### Decisiones del dueño
