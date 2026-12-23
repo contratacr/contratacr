@@ -3,7 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { MAX_OFERTA, cvParaIa, promptCarta, validarCarta } from "@/lib/cv/ia";
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
-import { campoBase, campoDocumento, di, dicho, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
+import { campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -78,7 +78,7 @@ export function cartaSimple(d: Datos, cv: CvDocumento | null, en: boolean): Pick
     apertura: en ? `I am writing to apply for the ${txt(d.puesto)} position${e ? ` at ${e}` : ""}.` : `Les escribo para postularme al puesto de ${p}${e ? ` en ${e}` : ""}.`,
     porQueEncajo: [
       txt(d.destacar) ? enOraciones(txt(d.destacar)) : "",
-      t ? (en ? `I have experience as ${minus(t.title)}${donde}.` : `Tengo experiencia como ${minus(t.title)}${donde}.`) : "",
+      t ? (en ? `I have worked as ${conArticulo(minus(t.title))}${donde}.` : `Tengo experiencia como ${minus(t.title)}${donde}.`) : "",
       h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
     ].filter(Boolean).join(" ").slice(0, 900),
     porQueLaEmpresa: "",

@@ -4,7 +4,7 @@ import type { CvEntry } from "@/lib/cv/model";
 import { PLANTILLAS, aplicarPlantilla, type PlantillaId } from "@/lib/cv/diseno";
 import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDocumento } from "@/lib/cv/documento";
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
-import { campoBase, campoDocumento, dicho, lista, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
+import { campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, trabajosDichos, type Trabajo } from "./historia";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
@@ -126,7 +126,7 @@ export function resumenSimple(d: Datos, en: boolean): string {
   const reciente = masRecientePrimero(trabajosDe(d).map((x) => ({ title: x.puesto, organization: x.lugar, period: x.fechas, description: "" })))[0], t = reciente && { puesto: reciente.title, lugar: reciente.organization }, h = lista(d.habilidades).slice(0, 3).map(minus), y = en ? "and" : "y";
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${y} ${x.at(-1)}` : x[0] ?? "");
   return [
-    t ? (en ? `I have experience as ${minus(t.puesto)}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : "",
+    t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : "",
     h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
   ].filter(Boolean).join(" ");
 }

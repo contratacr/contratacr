@@ -1,4 +1,4 @@
-import {test,expect,type Page} from 'playwright/test';
+import {test,expect,type Download,type Page} from 'playwright/test';
 import {createServerClient} from '@supabase/ssr';
 import sharp from 'sharp';
 import {mkdirSync} from 'node:fs';
@@ -10,6 +10,8 @@ import {expectNoHorizontalOverflow} from './helpers';
 // the chat asks, shows the summary, and only the tap on the card writes. The rules read these messages; no model is needed.
 test.use({serviceWorkers:'block'});
 const db=regressionAdminClient();
+// Every test asks a lot from one address: its own count of requests, as each person has on their phone.
+test.beforeEach(async({page})=>{await page.setExtraHTTPHeaders({'x-ccr-rate-limit-namespace':`flujos-${crypto.randomUUID().slice(0,16)}`});});
 let client:DisposableAccount,pro:DisposableAccount;let slug='';
 const shots=process.env.FLOW_SHOTS_DIR;
 
@@ -36,6 +38,8 @@ async function foto(page:Page){
 }
 const tarjeta=(page:Page)=>page.locator('[data-asistente-confirm][data-estado="open"], [data-asistente-confirm]:not([data-estado="done"]):not([data-estado="replaced"]):not([data-estado="cancelled"])').last();
 async function captura(page:Page,nombre:string,proyecto:string){await expectNoHorizontalOverflow(page);if(!shots)return;mkdirSync(shots,{recursive:true});await page.waitForTimeout(700);await page.screenshot({path:`${shots}/${nombre}-${proyecto}.png`});}
+
+async function pdf(d:Download,nombre:string){expect(d.suggestedFilename()).toMatch(/\.pdf$/);if(shots){mkdirSync(shots,{recursive:true});await d.saveAs(`${shots}/${nombre}.pdf`);}}
 
 test.beforeAll(async()=>{
  client=await createDisposableAccount({prefix:'flujo-cliente'});
@@ -137,14 +141,14 @@ for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a
  await page.route('**/api/asistente',async route=>{await route.fetch();await route.abort();},{times:1});
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(tarjeta(page).locator('[data-asistente-confirmar]')).toBeEnabled({timeout:60000});
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:60000});
- const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cv-listo',p);
+ const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();await pdf(await baja,'cv-'+p);await captura(page,'cv-listo',p);
  expect((await db.from('cv_documents').select('id').eq('user_id',pro.id).eq('tipo','cv').eq('titulo',t('Cajera','Cashier')).throwOnError()).data,'the repeat did not make another one').toHaveLength(1);
  await di(page,t('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA','Make a quote for Rosa Mora: 3 outlets at 15,000 each and labor 40,000, plus tax'));
  await expect(panel(page)).toContainText(t('¿Agrego algo más','Anything else to add'),{timeout:60000});await chip(page,t('Omitir','Skip'));
  await expect(tarjeta(page)).toContainText('96 050',{timeout:60000});await captura(page,'cot-resumen',p);
  await di(page,t('Cambiar trabajos','Change work'));await cual(page,/40 000/);await di(page,t('mano de obra 50 mil','labor 50,000'));
  await expect(tarjeta(page)).toContainText('107 350',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
- await expect(page.locator('[data-asistente-descargar]')).toHaveCount(2,{timeout:60000});const otra=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').last().click();expect((await otra).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cot-lista',p);
+ await expect(page.locator('[data-asistente-descargar]')).toHaveCount(2,{timeout:60000});const otra=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').last().click();await pdf(await otra,'cot-'+p);await captura(page,'cot-lista',p);
 });
 
 test('no verified ID: the form opens filled with the photo; and applying to a job with its questions',async({page,baseURL},info)=>{
@@ -233,7 +237,7 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
  await expect(tarjeta(page)).toContainText('Hotel Lila',{timeout:60000});await expect(tarjeta(page)).not.toContainText(/\[[^\]]*\]/);await captura(page,'carta-resumen',p);
  await di(page,t('Agregue que tengo disponibilidad inmediata','Add that I am available immediately'));await expect(tarjeta(page)).toContainText(t('disponibilidad inmediata','available immediately'),{timeout:60000});
  await tarjeta(page).locator('[data-asistente-confirmar]').click();await expect(page.locator('[data-asistente-descargar]')).toBeVisible({timeout:90000});
- const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();expect((await baja).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'carta-lista',p);
+ const baja=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').click();await pdf(await baja,'carta-'+p);await captura(page,'carta-lista',p);
  await db.from('cv_documents').delete().eq('user_id',client.id);
 });
 
@@ -277,20 +281,23 @@ test('Mi perfil saves the areas with the same library as the assistant',async({p
  expect(data).toMatchObject({provincia_id:'al',canton_id:'al-al',service_type:'mobile',coverage_country:false});expect(data!.workplaces).toHaveLength(2);
 });
 
-for(const en of [false,true])test(`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`,async({page},info)=>{
+for(const en of [false,true])test(`prepared conversations: the examples of each screen, tapped to a result and back [${en?'en':'es'}]`,async({page,baseURL},info)=>{
  test.setTimeout(300000);
  const p=en?'/en':'',ejemplo=(n:string)=>page.locator('[data-asistente-starters]').last().getByRole('button',{name:n,exact:true}),dice=(r:RegExp)=>expect(panel(page)).toContainText(r,{timeout:60000});
  // No step may fail.
  const fallas:string[]=[];page.on('response',async r=>{if(r.url().endsWith('/api/asistente')&&r.status()>=400)fallas.push(`${r.status()}`);});
+ // Searches are kept five minutes: wait until this one knows the new account.
+ await expect.poll(async()=>(await page.request.post('/api/asistente',{headers:{origin:new URL(baseURL!).origin},data:{action:'propose',text:en?'plumber in Alajuela':'plomero en Alajuela',locale:en?'en':'es',platform:'web',history:[]}})).text(),{timeout:90000,intervals:[2000]}).toContain('Tubos Flujo');
  await abrir(page,`${p}/asistente`);
  await expect(page.locator('[data-asistente-starters]').last().getByRole('button')).toHaveCount(4);
  await captura(page,`guiada-inicio-${en?'en':'es'}`,info.project.name);
- await ejemplo(en?'Find a professional':'Encontrar un profesional').click();
+ // A tap before the page is ready does nothing: again until it is sent.
+ await expect(async()=>{const b=ejemplo(en?'Find a professional':'Encontrar un profesional');if(await b.isVisible())await b.click({timeout:2000});await expect(b).toHaveCount(0,{timeout:2000});}).toPass({timeout:60000});
  await dice(en?/What do you need\?/:/¿Qué necesita\?/);await chip(page,en?'Plumbing':'Plomería');
- await dice(en?/Where\?/:/¿En qué lugar\?/);await captura(page,`guiada-zona-${en?'en':'es'}`,info.project.name);await chip(page,'Alajuela');
+ await dice(en?/Where\?/:/¿En qué lugar\?/);await expect(page.locator('[data-asistente-chips]').last()).toContainText(en?'Use my location':'Usar mi ubicación');await captura(page,`guiada-zona-${en?'en':'es'}`,info.project.name);await chip(page,'Alajuela');
  await dice(/Tubos Flujo/);await captura(page,`guiada-resultado-${en?'en':'es'}`,info.project.name);
  // Opening the result and coming back: the conversation is still there.
- await panel(page).getByRole('link',{name:/Tubos Flujo/}).first().click();await expect(page).toHaveURL(new RegExp(`${p}/profesionales/`),{timeout:60000});
+ await panel(page).getByRole('link',{name:/Tubos Flujo/}).first().click();await expect(page).toHaveURL(new RegExp(`/${slug}$`),{timeout:60000});
  await page.goBack();await dice(/Tubos Flujo/);
  expect(fallas).toEqual([]);
 });

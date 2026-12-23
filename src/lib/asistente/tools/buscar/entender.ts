@@ -153,12 +153,15 @@ export type HerramientaBuscar='buscar_opciones'|'buscar_empleos'|'buscar_solicit
 const EMPLEO=['looking for a job','looking for work','need a job','find a job','trabajo de','trabajo como','trabajo en','trabajo para mi','busco trabajo','ocupo trabajo','necesito trabajo','quiero trabajar','empleo','empleos','vacante','vacantes','puesto de','plaza de','plazas de','contratan','contratando','brete','chamba','oferta de empleo','ofertas de empleo','oferta de trabajo','ofertas de trabajo','medio tiempo','tiempo completo','teletrabajo','trabajo remoto','trabajos remotos','pasantia','chances','chance de','jobs','job openings','remote job','part time job','full time job','job as','work as','hiring','vacancies','internship'];
 const SOLICITUD=['solicitudes','solicitud de','clientes que','clientes para','busco clientes','conseguir clientes','gente que ocupa','gente que necesita','personas que necesitan','quien ocupa','quien necesita','trabajos para hacer','trabajos publicados','proyectos publicados','trabajos de clientes','requests','find clients','new clients','people who need'];
 const PROMO=['promo','promos','promocion','promociones','descuento','descuentos','oferta','ofertas','rebaja','rebajas','2x1','ganga','gangas','especial del dia','promotion','promotions','deal','deals','discount','discounts','offers','specials'];
+/** Who the person is («para estudiantes», «for english speakers») or when they can work is not the job they look for. */
+const PARA_QUIEN=/\b(?:para|for) (?:(?:una |a |an )?(?:personas?|gente|people|someone|alguien)(?: (?:que (?:hable[ns]?|sepan?)|who (?:speak|speaks)|with|without|sin|con|mayor(?:es)?(?: de)?|over)(?: \w+){1,2})?|(?:estudiantes?|students?|jovenes|adultos(?: mayores)?|mayores(?: de)?|extranjeros?|foreigners?|expats?|jubilad[oa]s?|retirees?|mujeres|hombres|women|men|teens?|teenagers?)(?: \d+(?: anos)?)?|(?:english|spanish) speakers?)\b|\b(?:que habl[eo]n?|who speaks?) (?:ingles|espanol|english|spanish)\b|\b(?:los )?fin(?:es)? de semana\b|\bweekends?\b/g;
+const TRABAJO_PARA=/\b(?:trabajos?|empleos?|jobs?|work) (?:(?:para|for) (?:personas?|gente|people|estudiantes?|students?|jovenes|adultos|mayores|extranjeros?|foreigners?|expats?|jubilad[oa]s?|retirees?|mujeres|hombres)\b|sin experiencia\b|(?:los )?fin(?:es)? de semana\b)/;
 /** Modalidad, tipo y experiencia de un empleo, en las llaves que lee /empleos (workplace, employment, experience). */
 export function filtrosDeEmpleo(text:string){
  const p=padded(text);
  const workplace=has(p,['remoto','remota','teletrabajo','desde la casa','desde casa','virtual','remote','work from home'])?'remote':has(p,['hibrido','hibrida','mixto','hybrid'])?'hybrid':has(p,['presencial','on site','onsite'])?'onsite':'';
  const employment=has(p,['medio tiempo','part time','tiempo parcial'])?'part_time':has(p,['tiempo completo','full time'])?'full_time':has(p,['temporal','por temporada','temporada','temporary','seasonal'])?'temporary':has(p,['por contrato','contrato','freelance','por servicios profesionales'])?'contract':has(p,['pasantia','practica','practicas','internship'])?'internship':'';
- const experience=has(p,['sin experiencia','primer empleo','primer trabajo','no experience'])?'any':/\b([1-9])\s*(\+|o mas)?\s*(año|ano)s?\b/.test(fold(text))?(()=>{const n=Number(/\b([1-9])\s*(\+|o mas)?\s*(año|ano)/.exec(fold(text))![1]);return n>=5?'five_plus':n>=3?'three_plus':n>=2?'two_plus':'one_plus';})():'';
+ const experience=has(p,['sin experiencia','primer empleo','primer trabajo','no experience','without experience'])?'any':/\b([1-9])\s*(\+|o mas)?\s*(año|ano)s?\b/.test(fold(text))?(()=>{const n=Number(/\b([1-9])\s*(\+|o mas)?\s*(año|ano)/.exec(fold(text))![1]);return n>=5?'five_plus':n>=3?'three_plus':n>=2?'two_plus':'one_plus';})():'';
  return {workplace,employment,experience};
 }
 const MODALIDAD:Record<string,string>={remoto:'remote',remote:'remote',teletrabajo:'remote',hibrido:'hybrid',hybrid:'hybrid',presencial:'onsite',onsite:'onsite'};
@@ -186,10 +189,10 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const categoria=objetivo?.servicio?{id:objetivo.servicio,label:getCategoryLabel(objetivo.servicio,locale)}:null;
  const lugarTxt=lugar?.etiqueta??'';
  const cuando=has(p,['ahora','ahorita','ya mismo','en este momento','right now','now'])?'ahora':has(p,['hoy','today'])?'hoy':has(p,['mañana','manana','tomorrow'])?'mañana':'';
- if(!o.soloServicio&&has(p,EMPLEO)){
+ if(!o.soloServicio&&(has(p,EMPLEO)||TRABAJO_PARA.test(fold(text)))){
   const f=filtrosDeEmpleo(text);
-  const puesto=nucleo(sinLugar,['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
-   'job','jobs','work','working','remote','part','full','time','hiring','vacancies','openings','as','experience','no'])||'';
+  const puesto=nucleo(sinLugar.replace(PARA_QUIEN,' '),['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
+   'job','jobs','work','working','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }
  if(!o.soloServicio&&has(p,SOLICITUD)){

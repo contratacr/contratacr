@@ -10,6 +10,8 @@ const plano=(t:string)=>` ${t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCas
  .replace(/\b(mediodia|medio dia|noon|midday)\b/g,'12pm').replace(/(\d)\s*(?:hrs?|horas)\b/g,'$1')
  .replace(/\b(entre semana|l ?[a-] ?v|dias? de semana|dias? habiles|weekdays?)\b/g,' lunes a viernes ').replace(/\b(fin(es)? de semana|weekends?)\b/g,' sabado domingo ')
  .replace(/\b(todos los dias|todo los dias|cada dia|toda la semana|every ?day|daily|all week|seven days a week)\b/g,' lunes a domingo ')
+ .replace(/\b(half day|media jornada)\b/g,'12pm')
+ .replace(/\b((?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|(?:mon|tues|wednes|thurs|fri|satur|sun)day)s?) (?:no|not)(?=\s*(?:$|[,.;]))/g,'$1 cerrado ')
  .replace(/\bno (atiendo|trabajo|abro|abrimos|atendemos)\b|\b(cierro|cerrado|cerrada|cerramos|libres?|closed|off|dont (open|work)|do not (open|work))\b/g,' cerrado ')
  .replace(/[–—-]/g,' a ').replace(/\b(hasta las?|hasta|a las|al|to|till|until|through|thru)\b/g,' a ').replace(/[^a-z0-9:]+/g,' ');
 type Hora={h:number;m:number;p:'am'|'pm'|null;fija:boolean};
@@ -40,6 +42,12 @@ export function leerDias(texto:string):Map<number,Franja[]>|null{
   }
   if(w[i]==='cerrado'){piezas.push({cerrado:true});continue;}
   const a=hora(w[i]!);if(!a)continue;
+  // «8 a 5, sábados medio día»: from the hour already said until noon. Without that hour it is asked.
+  if(w[i]==='12pm'&&w[i+1]!=='a'){
+   const antes=piezas[piezas.length-1],abre=piezas.find((p):p is {franja:Franja}=>'franja' in p)?.franja.start;
+   if(!antes||!('dias' in antes)||!abre||abre>='12:00')return null;
+   piezas.push({franja:{start:abre,end:'12:00'}});continue;
+  }
   const b=w[i+1]==='a'?hora(w[i+2]??''):null,r=b?rango(a,b):null;if(!r)return null;
   piezas.push({franja:{start:hhmm(r[0]),end:hhmm(r[1])}});i+=2;
  }
