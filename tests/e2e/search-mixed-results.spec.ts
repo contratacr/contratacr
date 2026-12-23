@@ -70,9 +70,9 @@ test("una categoría de servicio con negocios: bloque «Negocios» después de l
   await expect(bloque.getByRole("heading", { level: 2 })).toHaveText(/^Negocios$/);
   await expect(bloque.locator("[data-businesses-section-label]")).not.toBeEmpty();
   const pros = page.locator(".ccr-search-results-list [data-pro-id]:not([data-pro-id^='biz-'])");
-  // Sin profesionales: lo dice claro (nunca «0 resultados de …» sobre los negocios).
+  // Sin profesionales: los negocios primero, sin «aún no hay» ni «0 resultados» encima (QA 2026-12-23).
   if (!(await pros.count())) {
-    await expect(page.getByText(/Aún no hay profesionales de/).first()).toBeVisible();
+    await expect(page.getByText(/Aún no hay (?:profesionales|resultados)/)).toHaveCount(0);
     await expect(page.locator("[data-results-headline]").first()).not.toContainText(/^0 /);
   }
   if (await pros.count()) {

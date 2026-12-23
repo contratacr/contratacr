@@ -49,7 +49,8 @@ import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { despuesDeResponder } from "@/lib/after-response";
 import { orLate } from "@/lib/directory/business-mix-core";
 import { loadCategoryBusinessMix, loadNameBusinessMix, loadZoneBusinessMix, matchedBusinessSections, type BusinessMix } from "@/components/search/businesses-block";
-import { directorySectionHref, directorySectionLabel, directorySectionQuery } from "@/lib/search/directory-search";
+import { directorySectionHref, directorySectionLabel, directorySectionQuery, withDirectoryLocation } from "@/lib/search/directory-search";
+import { namedPlace, namedPlaceFilter } from "@/lib/search/named-place";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
@@ -306,6 +307,10 @@ async function Resultados({ searchParams }: SearchPageProps) {
   const appEnglish = locale === "en";
   const directorySectionIds = sitemapSections().map((s) => s.section as string);
   const directoryOn = directorySectionIds.length > 0;
+  // «sushi», «zapatos» in a ?q= link: the category of those businesses, not the word inside their names (2026-12-23).
+  const named = businessSection && !selectedCategory ? namedPlace(businessText ?? "", directorySectionIds) : null;
+  const namedFilter = named ? namedPlaceFilter(named) : {};
+  const placeText = Object.keys(namedFilter).length ? "" : businessText;
   const placeFilters: PlaceFilters = {
     abierto: params.abierto === "1" || params.mod === "open",
     nivel: (params.nivel ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4),
@@ -314,6 +319,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
     // Taxonomy 2026-12-09: «Hotel», «Pizzería»… list only their subcategory of the section.
     ...(sectionFilterForCategory(params.categoria) ?? {}),
+    ...namedFilter,
   };
   const cargarMezcla = (pagina1: boolean) => {
     // Owner 2026-12-21: professionals and businesses are never mixed in one list. The businesses of the search are ONE
@@ -331,7 +337,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
-      ? orLate(loadPlaceResults(businessText, businessSection, locale, businessLocation, placeFilters).catch(() => null),
+      ? orLate(loadPlaceResults(placeText, businessSection, locale, businessLocation, placeFilters).catch(() => null),
           () => null, DIRECTORY_READ_DEADLINE_MS, (work) => despuesDeResponder(work, "section places"))
       : Promise.resolve(null);
     return { businessMixPromise, placeResultsPromise };
@@ -576,7 +582,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     })();
     const sectionEntriesRanked = businessSection && currentPage === 1
       ? mergeSectionEntries(placeResults?.items ?? [], sectionPros, {
-          text: selectedCategory ? "" : directorySectionQuery(businessSection, businessText ?? ""),
+          text: selectedCategory ? "" : directorySectionQuery(businessSection, placeText ?? ""),
           ...sectionPlaceFilter,
           sort: placeFilters.orden === "rating" ? "rating" : placeFilters.orden === "distance" && nearLat != null ? "distance" : "relevance",
         }, nearLat != null && nearLng != null ? { lat: nearLat, lng: nearLng } : null)
@@ -590,7 +596,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
     // Sin resultados ni empresas cargadas (falló o tardó la consulta) pero la búsqueda nombra una sección: el camino sigue abierto.
     const fallbackMatch = !businessMix && !hasSectionList ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
     const sectionFallback = fallbackMatch
-      ? { section: fallbackMatch.section, label: fallbackMatch.label, href: directorySectionHref(fallbackMatch.section, (businessText ?? "").trim(), businessLocation) }
+      ? { section: fallbackMatch.section, label: fallbackMatch.label, href: named ? withDirectoryLocation(named.href, businessLocation) : directorySectionHref(fallbackMatch.section, (businessText ?? "").trim(), businessLocation) }
       : null;
     const mapData: MapProfessional[] = [...mapDataPros];
     const mappedPlaces = [...(businessMix?.items ?? []), ...sectionEntries.flatMap((e) => (e.kind === "place" ? [e.item] : []))];
@@ -855,12 +861,13 @@ async function Resultados({ searchParams }: SearchPageProps) {
                     </Link>
                   </p>
                 )}
+                {/* No professionals but there are businesses (QA 2026-12-23): the businesses ARE the results, first and without
+                    any «nothing here» above them. The message stays when there is nothing, or when filters emptied the list. */}
+                {businessBlock(dc.businessMix, false)}
                 {dc.nothingLoaded ? <LoadFailed what="businesses" className="justify-start py-8" /> : <>
-                <SearchEmptyState
-                  // A service with no professionals here yet but with related businesses (owner 2026-12-21): say that
-                  // plainly, then the businesses as their own block, never «0 resultados» above them.
+                {(!dc.businessMix || filtrosQueRecortan) && <SearchEmptyState
                   compact={!!dc.businessMix}
-                  title={dc.businessMix ? t("noProsYet", { service: pageTitle, place: typeof areaName === "string" && areaName ? areaName : "Costa Rica" }) : t("noResults.title")}
+                  title={t("noResults.title")}
                   description={filtrosQueRecortan
                     ? t("noResults.descFiltros")
                     : areaName
@@ -871,10 +878,15 @@ async function Resultados({ searchParams }: SearchPageProps) {
                   cta={filtrosQueRecortan ? t("filters.clearAll") : sinSolicitudes ? undefined : t("noResults.publishCta")}
                   replace={filtrosQueRecortan}
                   href={filtrosQueRecortan ? sinFiltrosHref : `/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
-                />
+                />}
+                {dc.businessMix && !filtrosQueRecortan && !sinSolicitudes && (
+                  <div className="mt-2 lg:mt-4">
+                    <TarjetaPublicarProyecto titulo={t("proyectoTarjeta.titulo")} texto={t("proyectoTarjeta.texto")} boton={t("proyectoTarjeta.boton")}
+                      categoria={selectedCategory} provincia={selectedProvinceId} canton={selectedCantonId} />
+                  </div>
+                )}
                 {!dc.placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:mx-auto lg:mb-6 lg:max-w-xl" />}
                 </>}
-                {businessBlock(dc.businessMix, true)}
                 </>
               ) : (
                 <>

@@ -3,7 +3,7 @@
 import { ContactAvailabilityProvider, type InitialAvailability } from "@/hooks/use-profesional-con-app";
 import type { SearchedPlace } from "@/components/professionals/professional-schedule";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ProfessionalCard, type ProfessionalCardData } from "@/components/professionals/professional-card";
 import type { WorkStatus } from "@/lib/work-hours";
 import { SaveableCard } from "@/components/professionals/save-button";
@@ -22,10 +22,20 @@ type Loaded = { professional: ProfessionalCardData; forceContactOnly: boolean; p
 
 // COMING BACK INSIDE THE APP (the same as InfiniteMore): the cards already loaded are still there, with the heights they
 // had, so the list opens whole and at its place. In memory only, the last few lists of this document.
-type Guardada = { desde: string; items: Loaded[]; heights: Map<string, number> };
+type Guardada = { desde: string; items: Loaded[]; heights: Map<string, number>; near: Set<string> };
 const guardadas = new Map<string, Guardada>();
 const MAX_LISTAS = 4;
 
+/** What scrolls the list: the results sheet, or null when it is the page. */
+function scrollerOf(node: HTMLElement): HTMLElement | null {
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const overflow = getComputedStyle(parent).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return parent;
+  }
+  return null;
+}
+/** The height of a card on screen; a placeholder or a hidden list says nothing about it. */
+const cardHeight = (node: Element): number => (node.childElementCount > 0 ? node.getBoundingClientRect().height : 0);
 
 export function SearchResultsInfinite({
   searchedPlace,
@@ -92,39 +102,62 @@ export function SearchResultsInfinite({
   // of its measured height, so two hundred loaded results never mean two
   // hundred live cards (observers, timers, schedules) on a phone. Cards near
   // the viewport — and the newest ten, which the loader relies on — stay real.
-  const [windowState, setWindowState] = useState<{ near: Set<string>; heights: Map<string, number> }>(() => ({ near: new Set(), heights: vuelta?.heights ?? new Map() }));
+  const [windowState, setWindowState] = useState<{ near: Set<string>; heights: Map<string, number> }>(() => ({ near: new Set(vuelta?.near), heights: new Map(vuelta?.heights) }));
+  const guardada = useRef<Guardada | null>(null);
   useEffect(() => {
     if (!items.length) return;
     const ruta = claveDeRuta();
+    guardada.current = { desde, items, heights: windowState.heights, near: windowState.near };
     guardadas.delete(ruta);
-    guardadas.set(ruta, { desde, items, heights: windowState.heights });
+    guardadas.set(ruta, guardada.current);
     if (guardadas.size > MAX_LISTAS) guardadas.delete(guardadas.keys().next().value!);
-  }, [desde, items, windowState.heights]);
+  }, [desde, items, windowState]);
+  // The observer is made with the first card that needs it: the cards of a list that comes back are in the FIRST commit,
+  // before any effect. Made in an effect, it was not there yet when they asked for it: nobody watched them and they stayed
+  // as empty boxes for good (QA 2026-12-23).
+  const slots = useRef(new Set<HTMLDivElement>());
   const slotObserver = useRef<IntersectionObserver | null>(null);
-  useEffect(() => {
-    const io = new IntersectionObserver((entries) => {
+  const watchSlot = useCallback((node: HTMLDivElement) => {
+    slotObserver.current ??= new IntersectionObserver((entries) => {
       setWindowState((current) => {
         const near = new Set(current.near);
         const heights = new Map(current.heights);
         for (const entry of entries) {
           const id = (entry.target as HTMLElement).dataset.resultId;
           if (!id) continue;
-          if (entry.isIntersecting) {
-            near.add(id);
-          } else {
-            near.delete(id);
-            // Measured as it leaves, so its placeholder keeps the scroll honest.
-            if (entry.boundingClientRect.height > 0) heights.set(id, entry.boundingClientRect.height);
-          }
+          if (entry.isIntersecting) near.add(id);
+          else near.delete(id);
+          // Measured while it is a card, so its placeholder keeps the scroll honest.
+          if (entry.target.childElementCount > 0 && entry.boundingClientRect.height > 0) heights.set(id, entry.boundingClientRect.height);
         }
         return { near, heights };
       });
-    }, { rootMargin: "1500px 0px" });
-    slotObserver.current = io;
-    return () => io.disconnect();
+      // The margin only counts from the element that scrolls: measured from the window, the sheet clips it to nothing.
+    }, { root: scrollerOf(node), rootMargin: "1500px 0px" });
+    slotObserver.current.observe(node);
   }, []);
-  const observeSlot = useCallback((node: HTMLDivElement | null) => {
-    if (node) slotObserver.current?.observe(node);
+  const observeSlot = useCallback((node: HTMLDivElement) => {
+    slots.current.add(node);
+    watchSlot(node);
+    return () => { slots.current.delete(node); slotObserver.current?.unobserve(node); };
+  }, [watchSlot]);
+  useEffect(() => {
+    slots.current.forEach(watchSlot);
+    return () => { slotObserver.current?.disconnect(); slotObserver.current = null; };
+  }, [watchSlot]);
+  // Leaving the list: the cards on screen are measured now. They had no height of their own yet (only the ones that had
+  // gone far did), so the list came back shorter and the person saw another card.
+  useLayoutEffect(() => {
+    const mounted = slots.current;
+    return () => {
+      if (!guardada.current) return;
+      const heights = new Map(guardada.current.heights);
+      for (const node of mounted) {
+        const height = cardHeight(node);
+        if (node.dataset.resultId && height > 0) heights.set(node.dataset.resultId, height);
+      }
+      guardada.current.heights = heights;
+    };
   }, []);
   // The quiet retry needs the latest loader without referencing it inside itself.
   const loadMoreRef = useRef<() => Promise<void>>(async () => {});
@@ -209,15 +242,7 @@ export function SearchResultsInfinite({
     // The phone list lives in the results sheet, and below it sits more of the
     // page, so a fast flick can carry the sentinel past the viewport without it
     // ever intersecting. Being near the end of whatever is scrolling is enough.
-    const scroller = (() => {
-      let parent = node.parentElement;
-      while (parent) {
-        const overflow = getComputedStyle(parent).overflowY;
-        if (overflow === "auto" || overflow === "scroll") return parent;
-        parent = parent.parentElement;
-      }
-      return null;
-    })();
+    const scroller = scrollerOf(node);
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) void loadMore();
     }, { root: scroller, rootMargin: "600px 0px" });

@@ -10,7 +10,7 @@ import { DesktopAppMenu } from "./desktop-app-menu";
 import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-menu-link";
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder, withDirectoryLocation } from "@/lib/search/directory-search";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { treeGroup, treeGroupLabel, treeGroupOfService } from "@/lib/directory/group-tree";
@@ -63,6 +63,8 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { namedPlaceTyping, type NamedPlace } from "@/lib/search/named-place";
+import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { serviceForTypedText } from "@/lib/search/service-from-text";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { CategoriesMegaMenu } from "./categories-mega-menu";
@@ -1412,8 +1414,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // One row per concept («Farmacia» + «Farmacias»), showing the directory's own name when both exist.
   const nombresDeDirectorio = new Set(Object.values(DIRECTORY_SECTION_LABELS).flatMap((l) => [normalizeText(l.es), normalizeText(l.en)]));
   const compactSuggestions = dedupeSuggestionsByConcept(serviceMatches, (c) => getCategoryLabel(c.id, locale), (c) => nombresDeDirectorio.has(normalizeText(getCategoryLabel(c.id, locale))));
+  // A dish or a product («pizza», «zapatos») is a business before any service that only mentions it: its row goes first.
+  const negocioNombrado = namedPlaceTyping(searchQuery, directorySections);
   const showNativeServiceSuggestions =
-    nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && compactSuggestions.length > 0;
+    nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && (compactSuggestions.length > 0 || !!negocioNombrado);
   const navLocSug = useMemo(() => searchLocations(navLocation), [navLocation]);
   const nativeLocationSuggestions = useMemo(() => {
     const typed = searchLocations(navLocation).filter((suggestion) => suggestion.type === "province" || suggestion.type === "canton");
@@ -1537,8 +1541,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       || (!!provincia && texto === normalizeText(`${sel.label}, ${provincia}`));
   }
 
+  /** The business row of the suggestions: the search of its own name, which opens those businesses with the place chosen. */
+  function elegirNegocio(negocio: NamedPlace) {
+    runCompactSearch({ categoria: null, servicio: negocio.label[idiomaDe(locale)], negocio });
+  }
+
   function runCompactSearch(
     overrides: {
+      /** The business row picked in the suggestions. */
+      negocio?: NamedPlace;
       location?: LocationSuggestion | null;
       coords?: { latitude: number; longitude: number };
       locationLabel?: string;
@@ -1605,12 +1616,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       source: "navbar",
     });
     // Only a place word or brand («pulpería», «bac»): the places, with the same location. A picked service stays.
-    const lugares = servicioElegido ? null : exactPlaceHref(svc, directorySections, {
+    const donde = {
       provinceId: params.get("provincia"),
       cantonId: params.get("canton"),
       lat: activeCurrentCoords?.latitude,
       lng: activeCurrentCoords?.longitude,
-    });
+    };
+    const lugares = overrides.negocio ? withDirectoryLocation(overrides.negocio.href, donde) : servicioElegido ? null : exactPlaceHref(svc, directorySections, donde);
     const destination = lugares ?? rutaDeBusqueda(params);
     const target = new URL(destination, window.location.origin);
     const currentQuery = new URLSearchParams(window.location.search);
@@ -2328,7 +2340,20 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               runs only on Buscar/Enter. */}
                           <AnchoredDropdown anchorRef={compactSvcRef} open={searchFocused && searchQuery.trim().length > 0} maxHeight={320} className="rounded-xl border-gray-100 shadow-2xl">
                             <div id="navbar-service-suggestions" role="listbox" className="flex flex-col py-1.5">
-                              {compactSuggestions.length === 0 ? (
+                              {negocioNombrado && (
+                                <button
+                                  type="button"
+                                  role="option"
+                                  aria-selected={false}
+                                  data-search-named-place={negocioNombrado.key}
+                                  onMouseDown={(e) => { e.preventDefault(); elegirNegocio(negocioNombrado); }}
+                                  className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[#EBF5FB]"
+                                >
+                                  <span className="text-sm font-medium text-[#1a2744]">{negocioNombrado.label[idiomaDe(locale)]}</span>
+                                  <span className="text-[11px] text-gray-400 shrink-0">{t("businessSuggestion")}</span>
+                                </button>
+                              )}
+                              {compactSuggestions.length === 0 ? negocioNombrado ? null : (
                                 <button
                                   type="button"
                                   onMouseDown={(e) => { e.preventDefault(); runCompactSearch(); }}
@@ -2687,6 +2712,24 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               <div ref={listaBuscadorRef} className="ccr-search-suggestions-scroll h-full overflow-y-auto overscroll-contain pb-3 pr-2">
                 {showNativeServiceSuggestions ? (
                   <div id="native-service-suggestions" className="flex flex-col gap-1" role="listbox" aria-label={locale === "en" ? "Suggested services" : "Servicios sugeridos"}>
+                    {negocioNombrado && (
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        data-search-named-place={negocioNombrado.key}
+                        onClick={() => elegirNegocio(negocioNombrado)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-[#eef9fd]"
+                      >
+                        <span className="grid h-9 w-9 shrink-0 place-items-center">
+                          <Search className="h-5 w-5 text-[#009FD9]" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-[16px] font-bold text-[#1A2744]">{negocioNombrado.label[idiomaDe(locale)]}</span>
+                          <span className="block break-words text-[12px] font-semibold text-[#6b7280]">{t("businessSuggestion")}</span>
+                        </span>
+                      </button>
+                    )}
                     {compactSuggestions.length > 0 && (
                     <div className="space-y-1">
                     <p className="px-2 pb-1 pt-1 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#7a8797]">

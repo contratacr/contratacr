@@ -14,6 +14,7 @@ import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type W
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { treeGroup, treeGroupServiceIds } from "@/lib/directory/group-tree";
 import { suggestDirectorySections } from "@/lib/search/directory-search";
+import { namedPlace } from "@/lib/search/named-place";
 import { legacyBusinessCategory, legacyCategoriesForSection, sectionForCategory } from "@/lib/directory/service-business-sections";
 import { confirmedLegacyLinks } from "@/lib/directory/legacy-links-server";
 
@@ -418,7 +419,7 @@ export function businessSectionForSearch(params: Pick<SearchPageParams, "categor
   }
   if (params.grupo) return null;
   const text = (params.q ?? "").trim();
-  return text.length >= 3 ? suggestDirectorySections(text, enabled, "es", 1)[0]?.section ?? null : null;
+  return text.length >= 3 ? namedPlace(text, enabled)?.section ?? suggestDirectorySections(text, enabled, "es", 1)[0]?.section ?? null : null;
 }
 
 export type SearchWorkHours = {

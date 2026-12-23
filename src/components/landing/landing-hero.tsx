@@ -15,6 +15,7 @@ import { serviceForTypedText } from "@/lib/search/service-from-text";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { namedPlaceTyping } from "@/lib/search/named-place";
 import { RodilloDeEjemplos } from "@/components/landing/rodillo-de-ejemplos";
 import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
@@ -503,7 +504,10 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       const merged = mergedRowOfService(x.id, directorySections);
       return merged ? { type: "place", id: merged.row.link ?? merged.row.key, label: merged.label[idiomaDe(locale)], href: merged.href } : x;
     });
-    return dedupeSuggestionsByConcept<HeroSuggestion>([...services, ...places], (x) => x.label, (x) => x.type === "place").slice(0, 8);
+    // A dish or a product («pizza», «zapatos») is a business before any service that only mentions it.
+    const named = namedPlaceTyping(service, directorySections);
+    const first: HeroSuggestion[] = named ? [{ type: "place", id: named.key, label: named.label[idiomaDe(locale)], href: named.href }] : [];
+    return dedupeSuggestionsByConcept<HeroSuggestion>([...first, ...services, ...places], (x) => x.label, (x) => x.type === "place").slice(0, 8);
   })();
 
   // Debounced service suggestion fetch as the user types

@@ -1,6 +1,7 @@
 import { resolveLocation } from "@/lib/data/location-search";
 import { stripSearchNoise } from "@/lib/directory/vertical-vocabulary";
-import { directorySectionHref, type DirectoryLocation } from "@/lib/search/directory-search";
+import { directorySectionHref, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
+import { namedPlace } from "@/lib/search/named-place";
 
 // Apart from directory-search.ts so that file does not pull the district tables into every screen that imports it.
 
@@ -40,12 +41,13 @@ export function exactPlaceHref(text: string, enabled: readonly string[], locatio
   const bare = stripSearchNoise(text);
   const siteSection = Object.keys(SITE_SECTIONS).find((href) => SITE_SECTIONS[href].includes(bare));
   if (siteSection) return siteSection;
+  const typed = full === bare ? null : resolveLocation(full.slice(bare.length + " en ".length));
+  const where = !typed ? location : typed.type === "province" ? { provinceId: typed.id } : { provinceId: typed.provinceId, cantonId: typed.id };
   for (const word of [bare, bare.replace(LEADING_ARTICLE, "")]) {
     const section = enabled.find((s) => EXACT_PLACE_WORDS[s]?.includes(word));
-    if (!section) continue;
-    const typed = full === bare ? null : resolveLocation(full.slice(bare.length + " en ".length));
-    const where = !typed ? location : typed.type === "province" ? { provinceId: typed.id } : { provinceId: typed.provinceId, cantonId: typed.id };
-    return directorySectionHref(section, PLACE_WORD_QUERY[word] ?? word, where);
+    if (section) return directorySectionHref(section, PLACE_WORD_QUERY[word] ?? word, where);
   }
-  return null;
+  // A dish, a cuisine or a product («pizza», «comida china», «zapatos»): the businesses that have it.
+  const named = namedPlace(text, enabled);
+  return named ? withDirectoryLocation(named.href, where) : null;
 }
