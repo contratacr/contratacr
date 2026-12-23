@@ -1,4 +1,3 @@
-import "./tests/soporte/server-only.cjs";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, devices } from "playwright/test";

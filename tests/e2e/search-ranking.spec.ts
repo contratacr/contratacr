@@ -1,3 +1,4 @@
+import "../soporte/server-only.cjs"; // first: this spec reads a server file outside Next
 import { expect, test } from "playwright/test";
 import { ordenFinal, type SearchFiltersResolved, type SearchResult } from "@/lib/search/query-core";
 import { compareByRating } from "@/lib/search/ranking";

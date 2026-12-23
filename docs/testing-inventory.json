@@ -106530,23 +106530,23 @@
       "file": "tests/e2e/search-nearby-cantons.spec.ts",
       "cases": [
         {
-          "line": 10,
+          "line": 11,
           "title": "'national geometry resolves real canton boundaries, including rural areas and new cantons'"
         },
         {
-          "line": 20,
+          "line": 21,
           "title": "'near me ranks canton, neighboring cantons and then province without requiring map pins'"
         },
         {
-          "line": 44,
+          "line": 45,
           "title": "'broad video coverage is not presented as a local establishment and pins cannot replace declared canton'"
         },
         {
-          "line": 51,
+          "line": 52,
           "title": "'nearby API includes no-pin canton providers, expands to province and preserves scroll order'"
         },
         {
-          "line": 86,
+          "line": 87,
           "title": "'near me chooses nearby ordering by default, retaining explicit rating and named places'"
         }
       ]
@@ -106617,19 +106617,19 @@
       "file": "tests/e2e/search-ranking.spec.ts",
       "cases": [
         {
-          "line": 9,
+          "line": 10,
           "title": "\"a named-place search puts verified professionals ahead when nobody has reviews\""
         },
         {
-          "line": 27,
+          "line": 28,
           "title": "\"a province search: in it, then the whole province, then the country, as the card reads\""
         },
         {
-          "line": 40,
+          "line": 41,
           "title": "\"real reviews lead; verification resolves equal review evidence\""
         },
         {
-          "line": 57,
+          "line": 58,
           "title": "\"coordinates do not override rating unless nearby order is selected\""
         }
       ]
