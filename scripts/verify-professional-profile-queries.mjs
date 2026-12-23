@@ -79,6 +79,8 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       // Nearby ranking is used by search, not by the profile-detail queries
       // exercised here. Keep this harness isolated from catalogue/geography IO.
       if (name === '@/lib/search/nearby') return { ensureCantonBoundaries: async () => {} };
+      if (name === '@/lib/search/business-name') return { typedNameWords: () => [], nameHasWords: () => false };
+      if (name === '@/lib/search/service-from-text') return { readsAsOwnName: () => false };
       if (name === '@/lib/data/languages' || name === '@/lib/search/ranking') return {};
       throw new Error(name);
     },
