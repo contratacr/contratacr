@@ -131,6 +131,10 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Los íconos van en el círculo "mejorado" de producción, el de la fila Profesionales · Negocios · Solicitudes · Promociones · Empleos: degradado celeste suave `.ccr-caja-icono` con dibujo azul marino; el elegido, degradado azul con dibujo blanco. Cambia el tamaño, nunca el dibujo.
 - [ ] `node scripts/verify-section-visuals.mjs` pasa: sin URLs de Unsplash ni mapas de íconos por pantalla, y ningún nombre con dos fotos o dos íconos.
 
+## Freno a robots (2026-12-23)
+
+- [ ] Los robots que recorren el sitio (Perplexity, los de anuncios e índice de Meta, GPTBot…) reciben como mucho 20 páginas por minuto cada uno y ningún filtro (429); las herramientas de SEO (Ahrefs, Semrush…) reciben 403. Personas, Google, Bing y las vistas previas de Facebook y WhatsApp no cambian.
+
 ## Foto de perfil con el sistema ocupado (2026-12-23)
 
 - [ ] Registro profesional, completar perfil y panel: si el servidor responde que está ocupado, la subida espera lo que él pide (5 s) y reintenta hasta dos veces antes de mostrar el error. Mientras tanto se sigue viendo que la foto se está subiendo.

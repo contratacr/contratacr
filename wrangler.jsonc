@@ -49,6 +49,10 @@
       "database_name": "contratacr-padron"
     }
   ],
+  // Freno a robots que recorren el sitio (src/lib/robot-brake.ts): 20 páginas por minuto cada uno, por centro de Cloudflare.
+  "ratelimits": [
+    { "name": "ROBOT_LIMIT", "namespace_id": "1201", "simple": { "limit": 20, "period": 60 } }
+  ],
   "observability": {
     "enabled": false
   },

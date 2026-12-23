@@ -7,6 +7,7 @@ import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEAD
 import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
+import { brakeRobot } from "./src/lib/robot-brake";
 import { anotarVisita } from "./src/lib/en-vivo/anotar";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
@@ -77,6 +78,9 @@ const worker = {
   // Supabase IO budget (2026-11-29): anonymous directory pages come from the edge cache (src/lib/edge-cache/page-cache.ts).
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    // First of all, before anything reads the database: robots that crawl page by page (src/lib/robot-brake.ts).
+    const braked = await brakeRobot(request, env?.ROBOT_LIMIT).catch(() => null);
+    if (braked) return braked;
     // Maintenance mode (src/lib/maintenance.ts), before the Pro/aux forwarding: those Workers never see this Worker's
     // middleware, so the gate lives here too and one MAINTENANCE secret on this Worker covers every path.
     if (env?.MAINTENANCE === "1") {
