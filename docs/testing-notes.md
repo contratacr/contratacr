@@ -36,6 +36,19 @@ Carga de las búsquedas: primero los nombres (2026-12-22):
 - [ ] La columna «Filtros» de las búsquedas sale con las tarjetas, no después.
 - [ ] El recuadro de una tarjeta que carga en computadora lleva los botones como la tarjeta real: lado a lado hasta 1279 px y uno debajo del otro desde 1280 px.
 
+Cotización, carta y currículum por pasos (2026-12-22):
+- [ ] Nueva cotización (panel y /cotizar), en 390 y 1440 px, en español y en inglés: "Paso 1 de 4" con su barra y cuatro pasos: Cliente; Trabajo y precios; Impuesto, vigencia y nota; Revisar y crear. Se ve como Publicar empleo. En computadora la ventana no cambia de alto al avanzar.
+- [ ] Tocar IVA o los días de vigencia no cambia de paso: solo "Siguiente" (o Enter en un campo) avanza. "Atrás" conserva todo.
+- [ ] Sin nombre, con el correo incompleto, o con una línea sin descripción, cantidad o precio: el aviso sale junto a ese campo, con el cursor ahí, y se quita al corregirlo. Si falta algo al tocar "Crear cotización", se abre el paso donde está.
+- [ ] En Trabajo y precios el total queda siempre a la vista abajo mientras se agregan líneas. En la revisión cada fila tiene "Editar"; después, "Siguiente" vuelve a la revisión.
+- [ ] "Hacerla con IA" (también con ?ia=1): llena, se queda en el paso 1 con el aviso y aparecen los números para ir a cualquier paso; el precio que falta sale marcado en Trabajo y precios. "Deshacer" vuelve al paso 1 con el texto contado.
+- [ ] "Duplicar y editar", "Continuar" una sin terminar y volver de iniciar sesión (?borrador=1): abre en la revisión si está completa, o en el paso donde falta algo, con los números para saltar.
+- [ ] En el teléfono la flecha de arriba retrocede un paso; en el primero cierra. Con el teclado abierto en un formulario largo la franja de botones se esconde y vuelve al cerrarlo, igual que en Publicar empleo.
+- [ ] Enviar una cotización dentro de una solicitud: tres pasos (el cliente ya se sabe). El editor de ContrataCR Pro sigue en una sola pantalla.
+- [ ] Carta: Puesto y empresa; Contenido; Diseño; Revisar y descargar. Sin puesto no avanza. Al cambiar el puesto o la empresa, los párrafos sin tocar se ponen al día y los escritos no cambian. Cada párrafo con [corchetes] lo avisa ahí mismo. Diseño ya no es una pestaña en la carta; en el currículum sí.
+- [ ] Carta con IA o "Escribirla yo", desde un empleo, duplicar, copiar como texto y PDF: siguen igual. Desde un empleo abre en Contenido con el anuncio puesto.
+- [ ] Currículum: los mismos 7 pasos, con el mismo progreso, título y botones que los demás. En el primer paso "Atrás" vuelve a la lista.
+
 Asistente: una sola búsqueda por categoría (2026-12-22):
 - [ ] "necesito un plomero en Atenas", "sushi en Escazú", "uñas en Heredia", "una ferretería abierta": una sola lista, mejor calificados primero, con categoría, zona, nota y abierto o cerrado cuando se sabe. Nunca pregunta ni menciona si es profesional o negocio.
 - [ ] Sin resultados en el cantón: lo dice y muestra la misma provincia; sin nada, ofrece publicar una solicitud (servicios) o ver la categoría (lugares).

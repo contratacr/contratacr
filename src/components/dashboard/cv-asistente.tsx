@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { ProgresoDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { serializeCvDates, formatCvDates } from "@/lib/cv/dates";
 import { LIMITES, type CvDocumento } from "@/lib/cv/documento";
 import type { CvEntry } from "@/lib/cv/model";
@@ -214,16 +216,11 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
   return (
     <div ref={arriba} className="mx-auto grid w-full max-w-xl scroll-mt-24 gap-5" data-testid="cv-asistente" data-paso={paso}>
       <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={alSalir} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[14px] font-semibold text-[#475467] hover:bg-[#f2f4f7]"><X className="h-4 w-4" aria-hidden />{en ? "Exit" : "Salir"}</button>
-          <span className="text-[13px] font-semibold text-[#667085]">{en ? `Question ${i + 1} of ${PASOS.length}` : `Pregunta ${i + 1} de ${PASOS.length}`}</span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-[#e8eef4]" role="progressbar" aria-valuemin={1} aria-valuemax={PASOS.length} aria-valuenow={i + 1}>
-          <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${((i + 1) / PASOS.length) * 100 - 100}%)` }} />
-        </div>
+        <button type="button" onClick={alSalir} className="-ml-2 inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-full px-2 text-[14px] font-semibold text-[#475467] hover:bg-[#f2f4f7]"><X className="h-4 w-4" aria-hidden />{en ? "Exit" : "Salir"}</button>
+        <ProgresoDePasos paso={i + 1} total={PASOS.length} en={en} />
       </div>
       <div className="grid gap-1">
-        <h2 className="text-[22px] font-black leading-7 text-[#162543]">{PREGUNTA[paso][en ? "en" : "es"]}</h2>
+        <h2 className={TITULO_PASO}>{PREGUNTA[paso][en ? "en" : "es"]}</h2>
         <p className="text-[14px] leading-5 text-[#667085]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>
       </div>
       {paso === "experiencia" || paso === "estudios" ? (
@@ -240,20 +237,13 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
             )}
         </div>
       ) : cuerpo[paso]}
-      <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-2 border-t border-[#eef2f6] bg-white px-1 py-3">
-        <button type="button" onClick={() => (i === 0 ? alSalir() : ir(PASOS[i - 1]))} className={cn(pastilla, "text-[#475467] hover:bg-[#f2f4f7]")}>
-          <ArrowLeft className="h-4 w-4" aria-hidden />{en ? "Back" : "Atrás"}
-        </button>
-        <div className="flex items-center gap-2">
-          {(paso === "experiencia" || paso === "estudios") && entradas.length === 0 && (
-            <button type="button" onClick={() => ir(PASOS[i + 1])} className={cn(pastilla, "text-[#007fae] hover:bg-[#eef6fb]")} data-testid="cv-asistente-saltar">{en ? "Skip" : "Saltar"}</button>
-          )}
-          {ultimo
-            ? <button type="button" onClick={() => alTerminar(cv)} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-asistente-terminar"><Check className="h-4 w-4" aria-hidden />{en ? "See my resume" : "Ver mi currículum"}</button>
-            : !((paso === "experiencia" || paso === "estudios") && entradas.length === 0) && (
-              <button type="button" disabled={!puedeSeguir} onClick={() => ir(PASOS[i + 1])} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-asistente-siguiente">{en ? "Next" : "Siguiente"}<ArrowRight className="h-4 w-4" aria-hidden /></button>
-            )}
-        </div>
+      <div className="sticky bottom-0 -mx-1 flex gap-3 border-t border-[#eef2f6] bg-white px-1 py-3 sm:justify-end">
+        <Button key="atras" type="button" variant="outline" size="lg" onClick={() => (i === 0 ? alSalir() : ir(PASOS[i - 1]))} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
+        {ultimo
+          ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi currículum"}</Button>
+          : (paso === "experiencia" || paso === "estudios") && entradas.length === 0
+            ? <Button key="saltar" type="button" variant="secondary" size="lg" onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-saltar">{en ? "Skip" : "Saltar"}</Button>
+            : <Button key="siguiente" type="button" size="lg" disabled={!puedeSeguir} onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-siguiente">{en ? "Next" : "Siguiente"}</Button>}
       </div>
     </div>
   );

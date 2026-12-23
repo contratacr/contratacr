@@ -118,9 +118,13 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await waitForInteractivePage(page);
     const dlg = page.getByRole("dialog");
     await escribirFirme(dlg.getByPlaceholder("Ej.: María Rodríguez"), "María Prueba");
+    // Por pasos (22-dic-2026): cliente, trabajo y precios, condiciones y revisar.
+    await dlg.locator("[data-pasos-siguiente]").click();
     await dlg.getByPlaceholder("Ej.: Instalación de 4 tomas").fill(marca);
     await dlg.getByPlaceholder("Descripción").first().fill("Mano de obra");
     await dlg.getByPlaceholder("0", { exact: true }).first().fill("25000");
+    await dlg.locator("[data-pasos-siguiente]").click();
+    await dlg.locator("[data-pasos-siguiente]").click();
     await dlg.getByRole("button", { name: /^Crear cotización$/ }).click();
   }
   await page.waitForURL(/\/login\?redirect=/, { timeout: 30_000 });
@@ -133,7 +137,9 @@ async function esperarLleno(page: Page, tipo: Tipo, marca: string) {
   // Mientras navega, la lectura puede caer en medio de un cambio de página.
   const conValor = async () => {
     try {
-      return (await page.locator("input:visible, textarea:visible").evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value))).join(" | ");
+      const campos = await page.locator("input:visible, textarea:visible").evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+      // Un formulario por pasos vuelve abierto en su revisión: ahí lo escrito es texto.
+      return [...campos, ...await page.locator("[data-pasos-resumen]:visible").allInnerTexts()].join(" | ");
     } catch {
       return "";
     }

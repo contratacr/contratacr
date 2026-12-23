@@ -148,8 +148,9 @@ test.describe("editor de currículum", () => {
     // exact: the letter also has «¿A qué puesto se postula?» (rich text, 7417b5917), which a substring match picks too.
     await page.getByLabel("Puesto", { exact: true }).fill("Electricista de mantenimiento");
     await page.getByLabel("Cargo (opcional)").fill("Jefa de Recursos Humanos");
-    await expect(page.getByLabel("Asunto")).toHaveAttribute("placeholder", "Postulación al puesto de Electricista de mantenimiento");
     await page.getByLabel("Dirigida a").fill("Laura Solís");
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByLabel("Asunto")).toHaveAttribute("placeholder", "Postulación al puesto de Electricista de mantenimiento");
     await page.getByRole("button", { name: "Estimada Laura Solís:" }).click();
     await expect(page.getByLabel("Saludo", { exact: true })).toHaveValue("Estimada Laura Solís:");
     await page.getByRole("button", { name: "Dibujar mi firma" }).click();

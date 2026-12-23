@@ -126,8 +126,33 @@ test.describe("@seeded herramientas más fáciles", () => {
     await expect(page.getByTestId("carta-asistente-ia")).toBeDisabled();
     await page.getByTestId("carta-asistente-a-mano").click();
     await expect(page.getByTestId("cv-builder")).toBeVisible();
-    await expect(page.getByLabel("Puesto", { exact: true })).toHaveValue("Recepcionista de prueba fácil");
+    // Por pasos (22-dic-2026): el puesto ya quedó escrito, así que abre en el contenido; «Atrás» lo enseña.
+    await expect(page.getByTestId("cv-paso-contenido")).toBeVisible();
+    await page.locator("[data-pasos-atras]").click();
+    const puesto = page.getByLabel("Puesto", { exact: true });
+    await expect(puesto).toHaveValue("Recepcionista de prueba fácil");
+    // Sin puesto no avanza y lo dice en ese campo.
+    await puesto.fill("");
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByTestId("cv-paso-puesto").getByText("Indique a qué puesto se postula.")).toBeVisible();
+    await puesto.fill("Recepcionista de prueba fácil");
+    await page.getByLabel("Empresa", { exact: true }).fill("Hotel Prueba");
+    await page.locator("[data-pasos-siguiente]").click();
+    // Los párrafos sin tocar siguen al puesto y a la empresa.
+    await expect(page.getByRole("textbox", { name: "¿A qué puesto se postula?" })).toContainText("Recepcionista de prueba fácil en Hotel Prueba");
     await page.getByLabel("Asunto").fill("Postulación de prueba");
+    await page.locator("[data-pasos-siguiente]").click();
+    await expect(page.getByTestId("cv-panel-diseno")).toBeVisible();
+    // Elegir una plantilla no cambia de paso.
+    await page.getByTestId("cv-panel-diseno").getByRole("radio", { name: "A4" }).click();
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId("cv-paso-diseno")).toBeVisible();
+    await page.locator("[data-pasos-siguiente]").click();
+    const revisar = page.getByTestId("cv-paso-revisar");
+    await expect(revisar.locator('[data-resumen-fila="empresa"]')).toContainText("Hotel Prueba");
+    await expect(revisar.getByRole("button", { name: "Copiar como texto" })).toBeVisible();
+    await revisar.locator('[data-resumen-editar="contenido"]').click();
+    await expect(page.getByLabel("Asunto")).toHaveValue("Postulación de prueba");
     await page.waitForTimeout(1_500);
     await borrarPorTitulo(page, "Recepcionista de prueba fácil");
   });
@@ -145,6 +170,10 @@ test.describe("@seeded herramientas más fáciles", () => {
     const aviso = page.getByTestId("cotizacion-sin-terminar");
     await expect(aviso).toContainText("Cliente sin terminar");
     await page.getByTestId("cotizacion-continuar").click();
+    // Abre en lo que falta (las líneas); el cliente sigue escrito en su paso.
+    const editor = page.getByRole("dialog").locator("[data-form-paso]");
+    await expect(editor).toHaveAttribute("data-form-paso", "trabajo");
+    await page.getByRole("dialog").locator("[data-pasos-atras]").click();
     await expect(page.getByRole("dialog").getByRole("textbox", { name: "Nombre" })).toHaveValue("Cliente sin terminar");
     await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).first().click();
     await aviso.getByRole("button", { name: "Descartar" }).click();
