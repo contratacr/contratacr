@@ -3782,6 +3782,9 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] Mi negocio > "Contacto, horario y descripción": marcar una comodidad, guardar el contacto, guardar el horario y por último guardar las comodidades: las tres cosas quedan guardadas y no sale "La ficha cambió mientras editaba". Con algo sin guardar, un enlace, la flecha y el "atrás" preguntan antes de salir; "Seguir editando" conserva lo escrito. Prueba: `pro-dir-perfil-sin-perder-cambios.spec.ts`.
 - [ ] Teléfono: abrir directamente la dirección de una sección (`/dashboard/profesional?tab=appointments`, `soporte`, `sent_projects`, `jobs`): un solo esqueleto con la forma de esa sección, sin cambiar de forma antes de los datos. "Ofrecer mis servicios" y las páginas de registro ya no enseñan una rueda en la pantalla vacía y otra en la tarjeta: se ve la forma de la tarjeta y luego los campos. Prueba: `panel-una-sola-carga.spec.ts`.
 - [ ] Mi panel > Currículum (y Carta) sin documentos: del esqueleto se pasa directo a "¿Cómo quiere empezar?"; ya no aparece un instante la lista "Mis currículums" que cambiaba sola. Con documentos sale la lista de una vez. Prueba: `panel-una-sola-carga.spec.ts`.
+- [ ] Mi negocio › Mensajes: mientras llega la lista se ven filas grises con la forma de la lista, no «Cargando...»; al abrir una conversación, lo mismo con sus mensajes. Specs `pro-dir-messages` (la lista).
+- [ ] «Guardar en» de un negocio: la hoja abre con sus filas dibujadas mientras llegan las listas, no «Cargando…». Spec `pro-dir-lists`.
+- [ ] Publicar solicitud en el teléfono: la flecha de arriba retrocede un paso y el lector de pantalla la anuncia como «Atrás»; en el primer paso cierra y se anuncia «Cerrar». En computadora siempre es «Cerrar». Spec `create-sheet-navigation`.
 
 ## Base de datos más liviana (2026-12-23)
 Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:

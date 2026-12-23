@@ -5,6 +5,7 @@ import {featureReasonText,type SavedList} from '@/lib/directory/place-features';
 import {PANEL_MIS_LISTAS} from '@/lib/directory/panel-links';
 import {BEEN_NAME,WANT_NAME,announceListsChanged,fetchLists,isSystemList,postListChange,rememberBeenHereCount,setSystemList,type MutateResult} from '@/components/saved/lists-client';
 import {rememberViewedPlace} from '@/components/saved/recently-viewed';
+import {Skeleton} from '@/components/ui/content-loading';
 import {IconBadge} from '@/lib/visuals/icon-badge';
 
 /**
@@ -82,7 +83,9 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
    <div id="save-panel" role="dialog" aria-modal="true" aria-label={t('Guardar en','Save to')} className="max-h-[85vh] w-full max-w-md space-y-3 overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-[#162543] shadow-2xl sm:rounded-3xl sm:pb-5">
     <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{t('Guardar en','Save to')}</h2>
      <button ref={closeRef} type="button" aria-label={t('Cerrar','Close')} onClick={()=>setOpen(false)} className={`grid h-10 w-10 place-items-center rounded-full hover:bg-slate-100 ${ring}`}><X aria-hidden="true" className="h-5 w-5"/></button></div>
-    {lists===null?<p role="status">{t('Cargando…','Loading…')}</p>:<>
+    {lists===null?<div role="status" aria-busy="true" className="space-y-3"><span className="sr-only">{t('Cargando','Loading')}</span>
+     <div className="space-y-1">{sysRows.map(({n})=><div key={n} className="flex min-h-12 items-center gap-3 px-2"><Skeleton className="h-9 w-9 shrink-0 rounded-full"/><Skeleton className="h-4 w-28 rounded-full"/><Skeleton className="ml-auto h-5 w-5 rounded"/></div>)}</div>
+     <Skeleton className="h-11 w-full rounded-xl"/></div>:<>
      <ul className="space-y-1">
       {sysRows.map(({n,label,icon:Icon})=>{const l=byName(n);return <li key={n}><label className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
        <IconBadge icon={Icon} className="!shadow-none"/>
