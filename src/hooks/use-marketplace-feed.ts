@@ -11,7 +11,8 @@ type State<T>={contacts?:Record<string,InitialAvailability>;key:string;page:Feed
 const ANSWERS=new Map<string,{page:FeedPage<unknown>;contacts?:Record<string,InitialAvailability>;at:number}>();
 const answerKey=(section:string,locale:string,key:string)=>`${section}|${locale}|${key}`;
 function keepAnswer(id:string,page:FeedPage<unknown>,contacts:Record<string,InitialAvailability>|undefined){ANSWERS.delete(id);ANSWERS.set(id,{page,contacts,at:Date.now()});if(ANSWERS.size>8)ANSWERS.delete(ANSWERS.keys().next().value!);}
-const newerThan=(page:FeedPage<unknown>|undefined,initial:FeedPage<unknown>)=>!!page&&Date.parse(page.asOf)>=Date.parse(initial.asOf)&&(page.selected?.id??"")===(initial.selected?.id??"");
+const selectedId=(page:FeedPage<unknown>)=>(page.selected as {id?:string}|null|undefined)?.id??"";
+const newerThan=(page:FeedPage<unknown>|undefined,initial:FeedPage<unknown>)=>!!page&&Date.parse(page.asOf)>=Date.parse(initial.asOf)&&selectedId(page)===selectedId(initial);
 function keptAnswer(id:string,initial:FeedPage<unknown>|undefined){const kept=typeof window==="undefined"||!initial?undefined:ANSWERS.get(id);return kept&&Date.now()-kept.at<300_000&&newerThan(kept.page,initial!)?kept:undefined;}
 export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,initial:FeedPage<T>|undefined,filters:FeedFilters,locale:string){
   const key=feedKey(filters);const initialKey=initial?feedKey(initial.filters):"";
