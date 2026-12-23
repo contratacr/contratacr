@@ -146,3 +146,25 @@ for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a
  await expect(tarjeta(page)).toContainText('107 350',{timeout:60000});await tarjeta(page).locator('[data-asistente-confirmar]').click();
  await expect(page.locator('[data-asistente-descargar]')).toHaveCount(2,{timeout:60000});const otra=page.waitForEvent('download');await page.locator('[data-asistente-descargar]').last().click();expect((await otra).suggestedFilename()).toMatch(/\.pdf$/);await captura(page,'cot-lista',p);
 });
+
+test('no verified ID: the form opens filled with the photo; and applying to a job with its questions',async({page,baseURL},info)=>{
+ test.setTimeout(300000);const otro=await createDisposableAccount({prefix:'flujo-sin-id'});
+ try{
+  await signIn(page,baseURL!,otro);await abrir(page,'/asistente');
+  await di(page,'Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy');await expect(panel(page)).toContainText('fotos',{timeout:60000});await foto(page);
+  await expect(panel(page)).toContainText('número de WhatsApp',{timeout:60000});await di(page,'7000-9911');await tarjeta(page).locator('[data-asistente-confirmar]').click();
+  await panel(page).getByRole('button',{name:'Terminar la solicitud'}).click();await page.waitForURL(/publicar-solicitud/,{timeout:60000});
+  await expect(page.locator('[data-publicar-pasos]')).toBeVisible({timeout:60000});await captura(page,'sin-id-formulario',info.project.name);
+  for(let i=0;i<8&&!await page.locator('#cedula-del-proyecto').isVisible();i++){const s=page.locator('[data-publicar-siguiente]');if(await s.isVisible()&&await s.isEnabled())await s.click();await page.waitForTimeout(500);}
+  await expect(page.locator('#cedula-del-proyecto')).toBeVisible();await expect(page.locator('body')).toContainText(/· 1 foto|^1 foto/);await captura(page,'sin-id-revisar',info.project.name);
+  expect((await db.from('projects').select('id').eq('client_id',otro.id).throwOnError()).data).toHaveLength(0);
+
+  const {data:job}=await db.from('job_posts').insert({employer_id:pro.professionalId!,title:'Chofer de reparto',description:'Repartir pedidos en Alajuela de lunes a viernes, con licencia al día.',employment_type:'full_time',experience_level:'any',workplace_type:'onsite',location_label:'Alajuela',currency:'CRC',show_salary:false,openings:1,status:'published',screening_questions:[{id:'licencia',tipo:'si_no',texto:'¿Tiene licencia B1?',obligatoria:true}]}).select('id').single().throwOnError();
+  await db.from('cv_documents').insert({user_id:otro.id,tipo:'cv',titulo:'Chofer',datos:{cv:{nombre:'Ana Prueba',titular:'Chofer',habilidades:['Manejo'],experiencia:[],educacion:[],idiomas:[],idioma:'es'}}}).throwOnError();
+  await page.evaluate(()=>{sessionStorage.clear();});await abrir(page,`/empleos/chofer-de-reparto-${job!.id.slice(0,8)}`);
+  await di(page,'Quiero postularme');await expect(panel(page)).toContainText('licencia B1',{timeout:60000});await chip(page,'Sí');await expect(panel(page)).toContainText('nota para quien contrata',{timeout:60000});await chip(page,'Omitir');
+  await expect(tarjeta(page)).toContainText('Chofer de reparto',{timeout:60000});await captura(page,'postular-resumen',info.project.name);await tarjeta(page).locator('[data-asistente-confirmar]').click();
+  await expect(panel(page)).toContainText('quedó enviada',{timeout:90000});
+  expect((await db.from('job_applications').select('id').eq('job_id',job!.id).eq('applicant_id',otro.id).throwOnError()).data).toHaveLength(1);
+ }finally{await db.from('job_applications').delete().eq('applicant_id',otro.id);await db.from('direct_conversations').delete().eq('client_id',otro.id);await db.from('cv_documents').delete().eq('user_id',otro.id);await cleanupDisposableAccount(otro);}
+});
