@@ -2,6 +2,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_LISTINGS_ENABLED,healthSearchAllowed,isHealthSearchVertical,isListingSearchVertical,withoutDisabledVerticals,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {peekPublicRpc,publicRpc,type EdgeCacheState} from '@/lib/edge-cache/public-rpc';
+import {readDirectoryCopy} from '@/lib/directory/d1';
 import {encodeCursor,parseSearchParams,type DirectorySearchResult} from '@/lib/directory/search-schemas';
 
 // Multivertical F6 (LOCAL development only): GET /api/directorio/search → dir_search (service role, server side).
@@ -35,7 +36,7 @@ export async function GET(req:Request){
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-search:'+parsed.vertical,1200,60_000);if(global)return global;
- const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:fresh}):{...await createAdminClient({directory:true}).rpc('dir_search',args!),cache:'BYPASS' as const};
+ const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:fresh}):{...await readDirectoryCopy('dir_search',args!)??await createAdminClient({directory:true}).rpc('dir_search',args!),cache:'BYPASS' as const};
  const {data,error}=r;
  if(error){
   const code=(error as {code?:string}).code;

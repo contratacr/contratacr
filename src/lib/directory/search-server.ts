@@ -3,6 +3,7 @@ import type {SearchSort} from './search-schemas';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
+import {readDirectoryCopy} from './d1';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import {PROVINCES} from '@/lib/data/cr-geography';
@@ -59,14 +60,16 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
  // IO budget (2026-11-29): same answer for every viewer → edge cache (public-rpc.ts). A search near the person's own
  // location (lat/lng in the URL) or in a map area (bbox, which sets the same centre) is not shared: straight to the database.
- const db=createAdminClient({directory:true}),near=parsed.lat!=null;
+ const near=parsed.lat!=null;
+ // The D1 copy first (off by default, src/lib/directory/d1); without it, the database.
+ const direct=async(name:string,args:Record<string,unknown>)=>await readDirectoryCopy(name,args)??await createAdminClient({directory:true}).rpc(name,args);
  // A whole section is the most expensive read of the database (2026-12-22: 12 s and out of memory with 30 380 places), and
  // places change slowly: three hours. What depends on the clock or on today's offers keeps the short time.
  const live=!!(values.openNow||values.offers);
  const old=lastGoodOptions(values,parsed.cursor!=null,opts);
  const [search,facets]=await Promise.all([
-  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:live?60:SECTION_FRESH_SECONDS,...old}),
-  opts?.noFacets?{data:null,error:null}:near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:live?120:SECTION_FRESH_SECONDS,...old}),
+  near?direct('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:live?60:SECTION_FRESH_SECONDS,...old}),
+  opts?.noFacets?{data:null,error:null}:near?direct('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:live?120:SECTION_FRESH_SECONDS,...old}),
  ]);
  const stale=((search as {ageSeconds?:number}).ageSeconds??0)>600;
  if(search.error){
@@ -82,12 +85,12 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  if(parsed.area&&!parsed.cursor&&!result.items.length&&parsed.lat!=null){
   for(const km of [10,25,60]){
    if(parsed.radiusKm!=null&&km<=parsed.radiusKm)continue;
-   const wider=await db.rpc('dir_search',{...searchArgs,p_radius_km:km,p_sort:'distance'});
+   const wider=await direct('dir_search',{...searchArgs,p_radius_km:km,p_sort:'distance'});
    if(wider.error)break;
    const found=wider.data as DirectorySearchResult;
    if(found.items.length){
     result=found;widenedKm=km;
-    const wf=await db.rpc('dir_facets',{...facetArgs,p_radius_km:km});rawFacets=wf.error?rawFacets:wf.data as DirectoryFacets;
+    const wf=await direct('dir_facets',{...facetArgs,p_radius_km:km});rawFacets=wf.error?rawFacets:wf.data as DirectoryFacets;
     break;
    }
   }
@@ -119,7 +122,7 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   if(!parsed.ok)return null;
   if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
-  const {data,error}=parsed.lat!=null?await createAdminClient({directory:true}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
+  const {data,error}=parsed.lat!=null?await readDirectoryCopy('dir_facets',args)??await createAdminClient({directory:true}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;
   const total=(data as DirectoryFacets|null)?.total;
   return typeof total==='number'?total:null;
