@@ -3868,11 +3868,11 @@
     "cancel": "Cancelar"
   },
   "sessionRecovery": {
+    "offlineStrip": "Sin conexión. Reintentando…",
     "maintenanceTitle": "Estamos mejorando ContrataCR",
     "maintenanceDescription": "Volvemos pronto. Gracias por su paciencia. Su sesión se conserva.",
     "serverTitle": "Tenemos un problema temporal",
     "serverDescription": "Estamos trabajando para resolverlo. Inténtelo de nuevo en unos minutos; su sesión se conserva.",
-    "connectionTitle": "No pudimos conectar",
     "title": "No pudimos verificar la sesión",
     "description": "Revise su conexión e inténtelo de nuevo. Su sesión se conserva.",
     "retry": "Reintentar",

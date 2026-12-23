@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1626,
+    "files": 1627,
     "controls": 7147,
     "pages": 163,
     "handlers": 486,
-    "components": 892,
+    "components": 893,
     "hooks": 36,
     "specs": 757
   },
@@ -23476,7 +23476,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 116,
+          "line": 128,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void check().catch(() => {}); }}",
@@ -93174,6 +93174,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/ui/sin-conexion.tsx",
+      "kind": "Componente",
+      "group": "UI compartida",
+      "route": null,
+      "exports": [
+        "SinConexion"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/interaction-surfaces.spec.ts",
+        "tests/e2e/calidad-general.spec.ts",
+        "tests/e2e/recent-visual-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/ui/skeleton-continuity.tsx",
       "kind": "Componente",
       "group": "Estados de carga y errores",
@@ -107794,8 +107816,8 @@
           "title": "`session check answering ${kind === \"maintenance\" ? \"the maintenance 503\" : \"a plain 5xx\"} shows the ${kind} message`"
         },
         {
-          "line": 41,
-          "title": "`session recovery ${automatic ? \"retries on reconnect\" : \"shows progress and retries manually\"} without bypassing MFA`"
+          "line": 43,
+          "title": "`without internet ${abierto ? \"the open screen stays\" : \"an unchecked personal screen waits\"}, and it recovers alone without bypassing MFA`"
         }
       ]
     },

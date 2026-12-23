@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthenticationLoading } from "@/components/auth/authentication-loading";
 import { AdminMfa } from "@/components/admin/admin-mfa";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Loader2, WifiOff } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
+import { SinConexion } from "@/components/ui/sin-conexion";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { useRouter, usePathname } from "@/i18n/navigation";
 
@@ -15,6 +16,7 @@ const CLEARED_KEY = "ccr:session-cleared";
 // maintenance message as the site, keeps the session and checks again every minute.
 const MAINTENANCE_HEADER = "x-ccr-mantenimiento";
 const MAINTENANCE_RECHECK_MS = 60_000;
+const CONNECTION_RECHECK_MS = 5_000;
 type Failure = "session" | "connection" | "server" | "maintenance";
 class CheckFailure extends Error { constructor(readonly kind: Failure) { super(kind); } }
 type State = { userId: string | null; authenticated: boolean; isAdmin: boolean; enrolled: boolean; required: boolean };
@@ -62,7 +64,7 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
         // Maintenance: no quick retries (it lasts minutes); the session and its stored state stay as they are.
         if (failure instanceof CheckFailure && failure.kind === "maintenance") { setError(true); setFailureKind("maintenance"); }
         else if (attempt < 2 && navigator.onLine) window.setTimeout(() => { if (request === sequence.current.value) void check(attempt + 1).catch(() => {}); }, 1500 * (attempt + 1));
-        else { setError(true); setFailureKind(!navigator.onLine || failure instanceof TypeError ? "connection" : failure instanceof CheckFailure ? failure.kind : "session"); }
+        else { setError(true); setFailureKind(!navigator.onLine || failure instanceof TypeError || controller.signal.aborted ? "connection" : failure instanceof CheckFailure ? failure.kind : "session"); }
       }
       throw failure;
     } finally {
@@ -78,9 +80,11 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
     window.addEventListener("focus", retry);
     document.addEventListener("visibilitychange", visible);
     // Maintenance and server trouble clear up on their own: check again every minute while the tab is visible.
+    // Without internet it keeps trying on its own, 5 s after each failed try (owner 2026-12-23: no screen with a button).
+    const again = failureKind === "connection" && !checking ? window.setTimeout(retry, CONNECTION_RECHECK_MS) : 0;
     const interval = failureKind === "maintenance" || failureKind === "server" ? window.setInterval(() => { if (document.visibilityState === "visible") retry(); }, MAINTENANCE_RECHECK_MS) : 0;
-    return () => { if (interval) window.clearInterval(interval); window.removeEventListener("online", retry); window.removeEventListener("focus", retry); document.removeEventListener("visibilitychange", visible); };
-  }, [error, failureKind, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { window.clearTimeout(again); if (interval) window.clearInterval(interval); window.removeEventListener("online", retry); window.removeEventListener("focus", retry); document.removeEventListener("visibilitychange", visible); };
+  }, [error, failureKind, checking, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!user) return;
@@ -102,24 +106,32 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
   // 2026-12-22). Screens anyone can see without an account do not wait; personal ones do. A required MFA replaces both.
   const publicScreen = /^\/(?:$|(?:servicios|profesionales|buscar|restaurantes|tiendas|empleos|promociones|solicitudes)(?:$|\/(?!publicar|mis-)))/.test(pathname);
   const pendingContent = () => authenticationForm ? content(null, true) : publicScreen || yaVerificado() ? content() : <AuthenticationLoading />;
-  if (!user) return content();
-  // 2026-12-21 (Isaac): maintenance shows only the logo, no extra icon; problems keep their icon.
-  const FailureIcon = failureKind === "server" ? AlertTriangle : WifiOff;
-  const failureTitle = failureKind === "maintenance" ? "maintenanceTitle" : failureKind === "server" ? "serverTitle" : failureKind === "connection" ? "connectionTitle" : "title";
+  const withStrip = (view: ReactNode) => <>{view}<SinConexion fallo={error && failureKind === "connection"} /></>;
+  if (!user) return withStrip(content());
+  // A failed check never covers what was already open, nor a public screen (owner 2026-12-23): it stays, with the strip when it
+  // is the connection, and the check goes on by itself. A personal screen not yet cleared waits on the loading screen. Only
+  // maintenance, and a server problem on a personal screen, have something to say in full. A required MFA always comes first.
+  const needsMfa = state.userId === user.id && state.required;
+  if (error && !needsMfa && failureKind !== "maintenance") {
+    if (publicScreen || yaVerificado()) return withStrip(content());
+    if (failureKind === "connection") return withStrip(pendingContent());
+  }
+  const failureTitle = failureKind === "maintenance" ? "maintenanceTitle" : failureKind === "server" ? "serverTitle" : "title";
   const failureText = failureKind === "maintenance" ? "maintenanceDescription" : failureKind === "server" ? "serverDescription" : "description";
-  if (error) return content(<main data-session-recovery={failureKind} className="flex min-h-dvh items-center justify-center bg-white px-6 py-[max(2rem,env(safe-area-inset-top))]">
+  if (error && !(needsMfa && failureKind === "connection")) return withStrip(content(<main data-session-recovery={failureKind} className="flex min-h-dvh items-center justify-center bg-white px-6 py-[max(2rem,env(safe-area-inset-top))]">
     <div className="w-full max-w-sm text-center">
       <div className="mb-10 flex justify-center"><ContrataCRLogo /></div>
-      {failureKind === "maintenance" ? null : <FailureIcon className="mx-auto mb-5 h-8 w-8 text-[#68778d]" aria-hidden />}
+      {/* 2026-12-21 (Isaac): maintenance shows only the logo, no extra icon; problems keep their icon. */}
+      {failureKind === "maintenance" ? null : <AlertTriangle className="mx-auto mb-5 h-8 w-8 text-[#68778d]" aria-hidden />}
       <h1 className="text-xl font-bold text-[#162543]">{t(failureTitle)}</h1>
       <p role="alert" className="mt-3 text-sm leading-6 text-[#68778d]">{t(failureText)}</p>
       <button type="button" disabled={checking} aria-busy={checking} onClick={() => { void check().catch(() => {}); }} className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 font-semibold text-white disabled:opacity-60">
         {checking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{t(checking ? "checking" : "retry")}
       </button>
     </div>
-  </main>);
-  if (state.userId !== user.id) return pendingContent();
-  if (state.required) return content(<AdminMfa enrolled={state.enrolled} administrator={state.isAdmin} onVerified={async () => { const next = await check(); if (next.required) throw new Error("MFA required"); router.refresh(); }} />);
-  if (checking && !state.authenticated) return pendingContent();
-  return content();
+  </main>));
+  if (state.userId !== user.id) return withStrip(pendingContent());
+  if (state.required) return withStrip(content(<AdminMfa enrolled={state.enrolled} administrator={state.isAdmin} onVerified={async () => { const next = await check(); if (next.required) throw new Error("MFA required"); router.refresh(); }} />));
+  if (checking && !state.authenticated) return withStrip(pendingContent());
+  return withStrip(content());
 }

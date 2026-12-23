@@ -3920,3 +3920,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Dos pestañas: entrar con otra cuenta en una; la otra no muestra ni cambia los datos de la nueva cuenta.
 - [ ] Una pestaña abierta desde antes de publicar esta versión sigue marcando avisos y guardando.
 - [ ] Resultados de búsqueda (servicios y negocios): la flecha de arriba lleva a la sección de donde venía, y a la portada si no hay ninguna; nunca vuelve a un perfil ni a un negocio. Probar: abrir un perfil por un enlace directo, tocar su flecha y después la de los resultados. Prueba: `tests/e2e/flecha-volver-pantalla-anterior.spec.ts`.
+- [ ] Sin internet o con internet muy lento: ya no sale la pantalla "No pudimos verificar la sesión" con el botón. Lo que estaba abierto se queda y abajo aparece "Sin conexión. Reintentando…"; al volver la red se quita solo. Prueba: `tests/e2e/session-recovery.spec.ts`.
