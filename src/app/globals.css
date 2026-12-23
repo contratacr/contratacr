@@ -276,6 +276,10 @@ body.ccr-native-app:not(.ccr-native-web-parity) a[role="button"] {
 body.ccr-native-app.ccr-native-search-route button:not([aria-label]) {
   min-height: 0;
 }
+/* The notices that cover the whole screen keep their full button on the search route too. */
+body.ccr-native-app.ccr-native-search-route [data-session-recovery] button {
+  min-height: 48px;
+}
 
 .ccr-native-app button,
 .ccr-native-app a {
