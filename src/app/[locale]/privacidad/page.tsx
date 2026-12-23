@@ -210,6 +210,10 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
+        "text": "También contamos cuántas personas usan la Plataforma en el momento. Para no contar dos veces a la misma persona usamos un código temporal, calculado con la dirección IP y el navegador, que se mantiene solo en memoria hasta 30 minutos. No usa cookies ni datos de su cuenta, y solo se muestra el total. Este conteo se hace aunque usted no acepte las estadísticas de uso."
+      },
+      {
+        "k": "p",
         "text": "Los correos pueden medir entrega, apertura y uso de enlaces mediante el proveedor de envío. La apertura puede ser aproximada por protecciones del cliente de correo. Puede solicitar la baja de campañas. Ubicación y notificaciones se administran también desde el sistema operativo; bloquear tecnologías necesarias puede afectar funciones concretas."
       }
     ]
@@ -490,6 +494,10 @@ const EN_SECTIONS: LegalSection[] = [
       {
         "k": "p",
         "text": "Internal account and guest activity is pseudonymous when actions can be linked; it is not anonymous statistics. Searches and selected areas remain in internal analytics and are not sent to Meta. Identified administrators are excluded, and a browser exclusion marker survives sign-out; we cannot identify a signed-out administrator in a new or private browser or after storage is cleared."
+      },
+      {
+        "k": "p",
+        "text": "We also count how many people are using the Platform at the moment. To avoid counting the same person twice we use a temporary code, computed from the IP address and the browser, that is kept only in memory for up to 30 minutes. It uses no cookies and no account data, and only the total is shown. This count is made even if you do not accept usage statistics."
       },
       {
         "k": "p",

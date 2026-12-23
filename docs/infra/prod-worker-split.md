@@ -194,3 +194,15 @@ La corrida quedó en rojo solo en el paso «place pages answer on the live site�
   - el trabajo de dry run;
   - el paso «Split Workers (test): smoke the three Workers» en `test`;
   - el chequeo en vivo de producción.
+
+## Contador en vivo ("Usando la app ahora")
+
+Cuántas personas usan el sitio en este momento, en `/admin`. Apagado hasta poner la variable `EN_VIVO=on` en el ambiente de GitHub (`test` o `production`).
+
+- **Cómo cuenta:** `cloudflare-worker.js` anota cada página abierta (documento o navegación dentro de la app) después de responder (`src/lib/en-vivo/anotar.ts`), junta 5 segundos por isolate y manda el grupo a un solo Durable Object. No usa Supabase.
+- **Worker aparte:** `contratacr-en-vivo` (`contratacr-en-vivo-preview` en test), con `wrangler.en-vivo.jsonc`. Así el principal no lleva migraciones de Durable Objects, que impiden volver a una versión anterior, y publicar el sitio no reinicia la cuenta. El workflow lo despliega solo si cambió su código. Si ese paso falla, el sitio sale igual, sin el binding.
+- **Privacidad:** la red y el navegador viajan en memoria hasta el Durable Object, que guarda un hash con sal al azar, máximo 30 minutos y solo en memoria. En disco queda una única marca: "se durmió sin nadie".
+- **Límites:** quien lee la misma página más de 5 minutos sale de "ahora"; una navegación que ya estaba precargada completa no llega al Worker; dos personas con la misma red e igual navegador cuentan como una; cambiar de wifi a datos cuenta como dos. No cuenta bots conocidos ni navegadores marcados como de administrador.
+- **Reinicio:** si Cloudflare reinicia el objeto, la pantalla dice desde qué hora cuenta y muestra "—" en vez de 0 hasta saberlo.
+- **Desde una terminal**, con el secreto de mantenimiento (de 20 caracteres o más), leído de un archivo para que no quede en el historial: `curl -s -H @archivo-con-la-cookie https://contratacr.com/api/admin/en-vivo`, donde el archivo tiene `Cookie: ccr_bypass=<secreto>`.
+- **Encender:** poner la variable y desplegar otra vez. **Apagar:** quitarla y desplegar; el Worker del contador queda sin uso y se puede borrar después.
