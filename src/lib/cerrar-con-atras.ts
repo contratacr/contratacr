@@ -1,16 +1,58 @@
 import { onPopstateFirst } from "@/lib/popstate-first";
 
 /**
- * THE PHONE'S BACK GESTURE CLOSES WHAT IS OPEN (a photo, a form over the page) instead of leaving the page.
- * Each open layer owns ONE history entry with the same address (so the header arrows skip it, volver-por-historial.ts).
- * Going back onto the page consumes that entry and closes the top layer only. Closing it with its own button takes the
- * entry back, silently. Both traversals stop here: they never leave the address, and the panel's listeners (unsaved
- * changes, open section) would read them as «the person wants to leave».
+ * ONE OWNER FOR THE HISTORY ENTRIES THAT DO NOT CHANGE THE ADDRESS: an open photo, a window, a form step by step.
+ *
+ * Whoever opens something declares its PATH (`camino`): [0] for a photo or a one-screen window, [0, 1, 2] for a form on
+ * its third step, [0 … 6, 3] for step 3 opened with «Editar» from the review. This file makes the history match it, one
+ * entry per element, so the browser's back, the phone's gesture and the form's own arrow are the same single step:
+ *  - the component only changes its step; it never touches the history;
+ *  - back tells it which step to show, or `null` when there is nothing left (close);
+ *  - when it closes, all its entries leave in one jump, and what was going to open waits for that jump (`trasHistorial`).
+ * A form that IS the page (`pagina`) uses the page's own entry for its first step: back from it leaves the page.
+ *
+ * Every entry carries `ccrCapa` = how many of these entries it sits above the page's own one. That number, kept by the
+ * browser, is what recognises leftovers: after a reload, or coming back from another page, nobody owns them and they are
+ * skipped, so no back ever «does nothing».
  */
-type Capa = { direccion: string; cerrar: () => void };
-const capas: Capa[] = [];
-let retiradas = 0;
+export const MARCA_CAPA = "ccrCapa";
+/** Marks that belong to one entry of someone else: never copied to ours. */
+const MARCAS_AJENAS = ["ccrUnsavedGuard", "ccrPasoInterno", "ccrPantallaDelPanel", "ccrDesdePasos", "__ccrNativeBackRoot"];
+
+type Capa = {
+  /** Depth of the entry of its first step. */
+  desde: number;
+  pagina: boolean;
+  /** Steps that have an entry (forward ones included) and the one on screen; -1: back already closed it. */
+  entradas: number[];
+  i: number;
+  camino: number[];
+  /** Address underneath when it opened. */
+  direccion: string;
+  alVolver: (paso: number | null) => void;
+  viva: boolean;
+  /** Asked to close: wait for the answer (it may ask «¿salir sin guardar?» and stay). */
+  cerrando: boolean;
+};
+type Viaje = { destino: number; direccion: string; reloj: number; empujada?: { estado: unknown; url: string } };
+
+let capas: Capa[] = [];
+let viaje: Viaje | null = null;
+let programado = false;
+let ultima = 0;
+let propia = false;
+const esperan: (() => void)[] = [];
+/** Lowest entry of a layer that closed on top of another one that stays open. */
+let sobra: number | null = null;
 let restauracion: ScrollRestoration | null = null;
+
+const objeto = (estado: unknown): Record<string, unknown> => (estado && typeof estado === "object" ? (estado as Record<string, unknown>) : {});
+const profundidadDe = (estado: unknown): number => {
+  const n = objeto(estado)[MARCA_CAPA];
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : 0;
+};
+const profundidad = () => profundidadDe(window.history.state);
+const sinHash = (href: string) => href.split("#")[0];
 
 /** The page behind a dialog may be locked (position: fixed): the browser must not «restore» its height as 0. */
 function sinRestaurarAltura() {
@@ -19,50 +61,224 @@ function sinRestaurarAltura() {
   window.history.scrollRestoration = "manual";
 }
 function restaurarModo() {
+  if (restauracion === null) return;
   window.setTimeout(() => {
-    if (restauracion === null || capas.length > 0 || retiradas > 0) return;
+    if (restauracion === null || capas.length > 0 || viaje) return;
     window.history.scrollRestoration = restauracion;
     restauracion = null;
   }, 300);
 }
 
+/** Our own silent move to depth `destino`. history.go() is asynchronous: nothing else moves until it lands. */
+function viajar(destino: number, desde = profundidad()) {
+  const reloj = window.setTimeout(() => { viaje = null; ultima = profundidad(); terminar(); }, 1500);
+  viaje = { destino, direccion: sinHash(window.location.href), reloj };
+  window.history.go(destino - desde);
+}
+function terminar() {
+  if (viaje || programado) return;
+  restaurarModo();
+  // One at a time: each may place its own entries, and the next one goes on top of them.
+  while (esperan.length > 0 && !viaje && !programado) esperan.shift()!();
+}
+function programar() {
+  if (programado) return;
+  programado = true;
+  queueMicrotask(() => { programado = false; ajustar(); terminar(); });
+}
+
+function empujar() {
+  const estado = { ...objeto(window.history.state) };
+  for (const clave of MARCAS_AJENAS) delete estado[clave];
+  estado[MARCA_CAPA] = profundidad() + 1;
+  propia = true;
+  try { window.history.pushState(estado, ""); } finally { propia = false; }
+  ultima = profundidad();
+}
+
+/** Makes the history match what is open. Runs again after every silent move until there is nothing to change. */
+function ajustar() {
+  if (viaje) return;
+  const capa = capas[capas.length - 1];
+  const d = profundidad();
+  const quitar = sobra;
+  if (!capa) { sobra = null; if (d > 0) viajar(0); return; }
+  if (capa.cerrando) return;
+  sobra = null;
+  if (quitar !== null && capa.i >= 0 && quitar > capa.desde && d >= quitar) { viajar(capa.desde + capa.i); return; }
+  let comun = 0;
+  while (comun <= capa.i && comun < capa.camino.length && capa.entradas[comun] === capa.camino[comun]) comun += 1;
+  if (comun <= capa.i) {
+    const fin = capa.desde + capa.i;
+    dejar(capa, comun - 1);
+    if (d !== capa.desde + capa.i && fin >= capa.desde) viajar(capa.desde + capa.i);
+    if (viaje) return;
+  }
+  // An entry of a layer that already closed is still under the first step of this one.
+  if (capa.i < 0 && d >= capa.desde) { viajar(capa.desde - 1); return; }
+  if (comun === capa.camino.length) return;
+  sinRestaurarAltura();
+  capa.entradas.length = capa.i + 1;
+  for (const paso of capa.camino.slice(comun)) { empujar(); capa.entradas.push(paso); capa.i += 1; }
+}
+
+/** The layer is now on its entry `i`. An edited step (out of sequence) that was left behind stops existing for «adelante». */
+function dejar(capa: Capa, i: number) {
+  capa.i = i;
+  const fuera = capa.entradas.findIndex((paso, k) => k > i && paso !== k);
+  if (fuera >= 0) capa.entradas.length = fuera;
+}
+
 onPopstateFirst((evento) => {
-  if (retiradas > 0) {
-    retiradas -= 1;
-    evento.stopImmediatePropagation();
+  const d = profundidad();
+  const antes = ultima;
+  ultima = d;
+  const aqui = sinHash(window.location.href);
+  if (viaje) {
+    const { destino, direccion, reloj, empujada } = viaje;
+    window.clearTimeout(reloj);
+    viaje = null;
+    if (empujada) {
+      // Another page opened while we were tidying up: the jump undid it. It goes back on top, where it belongs.
+      evento.stopImmediatePropagation();
+      window.history.pushState(empujada.estado, "", empujada.url);
+      capas = [];
+      programar();
+      return;
+    }
+    programar();
+    if (d === destino && aqui === direccion) { evento.stopImmediatePropagation(); return; }
+  }
+  if (capas.length === 0) { if (d > 0) programar(); return; }
+  if (new URL(capas[0].direccion).pathname !== window.location.pathname) {
+    // Another page: it is going away with everything on it, and everyone else must hear it.
+    const abiertas = capas;
+    capas = [];
+    for (const capa of abiertas.reverse()) { capa.viva = false; capa.alVolver(null); }
+    if (d > 0) programar();
     restaurarModo();
     return;
   }
-  const capa = capas.pop();
-  if (!capa) return;
-  // Another address: the page itself is going away, everyone else must hear it.
-  if (window.location.href === capa.direccion) evento.stopImmediatePropagation();
-  capa.cerrar();
-  restaurarModo();
+  for (const capa of [...capas].reverse()) {
+    const i = d - capa.desde;
+    if (i === capa.i) return;
+    if (aqui === capa.direccion) evento.stopImmediatePropagation();
+    if (i >= capa.entradas.length) {
+      // Forward onto an entry that no longer means anything. (Not forward: someone else's entry above ours was consumed.)
+      if (d > antes) viajar(capa.desde + capa.i);
+      return;
+    }
+    if (i >= 0) {
+      dejar(capa, i);
+      capa.camino = capa.entradas.slice(0, i + 1);
+      capa.alVolver(capa.entradas[i]);
+      return;
+    }
+    capa.i = -1;
+    capa.entradas = [];
+    capa.cerrando = true;
+    capa.alVolver(null);
+    // Still open (it asked before losing changes): it gets its entries again.
+    window.setTimeout(() => { capa.cerrando = false; if (capa.viva) programar(); }, 200);
+  }
 });
 
-/** Opens a layer; the function it returns closes it (call it when the layer goes away for any reason). */
-export function abrirCapaConAtras(cerrar: () => void): () => void {
-  let capa: Capa | null = null;
-  let espera = 0;
-  const poner = () => {
-    // The entry of a layer that just closed is still being taken back: ours must go after it.
-    if (retiradas > 0) { espera = window.setTimeout(poner, 30); return; }
-    sinRestaurarAltura();
-    window.history.pushState(window.history.state, "");
-    capa = { direccion: window.location.href, cerrar };
+export type CapaAbierta = {
+  /** The path changed (another step). */
+  poner: (camino: number[]) => void;
+  /** Closed, for any reason. Safe to call twice. */
+  cerrar: () => void;
+};
+
+/** `alVolver` receives the step to show, or `null` when back closed it. */
+export function abrirCapa({ camino, pagina = false, alVolver }: { camino: number[]; pagina?: boolean; alVolver: (paso: number | null) => void }): CapaAbierta {
+  const capa: Capa = { desde: 0, pagina, entradas: [], i: -1, camino, direccion: "", alVolver, viva: true, cerrando: false };
+  // Deferred: the effect React runs twice in development never leaves an extra entry, and the entries of a window that
+  // has just closed (or of the document before a reload) are gone before ours are placed.
+  const colocar = () => {
+    if (!capa.viva) return;
+    capa.direccion = sinHash(window.location.href);
+    const debajo = capas[capas.length - 1];
+    // On top of an open layer, above its entry; otherwise above the page itself.
+    const base = debajo ? profundidad() : 0;
+    capa.desde = pagina ? base : base + 1;
+    if (pagina) { capa.entradas = [capa.camino[0]]; capa.i = 0; }
     capas.push(capa);
+    programar();
   };
-  // Deferred: the effect React runs twice in development never leaves an extra entry.
-  espera = window.setTimeout(poner, 0);
-  return () => {
-    window.clearTimeout(espera);
-    const i = capa ? capas.indexOf(capa) : -1;
-    if (i < 0) return;
-    capas.splice(i, 1);
-    // Closed because the person went to another page: the entry stays behind and nothing moves.
-    if (window.location.href !== capa!.direccion) { restaurarModo(); return; }
-    retiradas += 1;
-    window.history.back();
+  queueMicrotask(() => {
+    if (!capa.viva) return;
+    if (capas.length === 0 && !viaje && profundidad() > 0) viajar(0);
+    trasHistorial(colocar);
+  });
+  return {
+    poner(nuevo) { capa.camino = nuevo; if (capas.includes(capa)) programar(); },
+    cerrar() {
+      if (!capa.viva) return;
+      capa.viva = false;
+      if (!capas.includes(capa)) return;
+      capas = capas.filter((c) => c !== capa);
+      if (capa.i >= 0) sobra = Math.min(sobra ?? capa.desde, capa.desde);
+      programar();
+    },
   };
+}
+
+/** Runs `luego` once the history is settled (at once when nothing is moving). */
+export function trasHistorial(luego: () => void) {
+  if (!viaje && !programado) luego(); else esperan.push(luego);
+}
+
+/** Whether something here owns the entry on screen (the unsaved-changes guard then leaves «atrás» to it). */
+export function hayCapaAbierta(): boolean {
+  return capas.length > 0 && capas[capas.length - 1].i >= 0 && !capas[capas.length - 1].pagina;
+}
+
+/** An arrow is about to leave the page: every entry of the page leaves first. False when there was none. */
+export function soltarCapas(luego: () => void): boolean {
+  if (typeof window === "undefined" || (profundidad() === 0 && !viaje)) return false;
+  for (const capa of capas) capa.viva = false;
+  capas = [];
+  esperan.push(luego);
+  programar();
+  return true;
+}
+
+/**
+ * Called by the history wrapper (volver-por-historial.ts) on every write. A replace keeps the depth of its entry (Next
+ * rewrites the current one with only its own fields); a push to another address starts at 0; one to the same address
+ * (another guard's sentinel) sits one above.
+ */
+export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDireccion: boolean, url: string): unknown {
+  if (propia) return estado;
+  const d = profundidad();
+  if (tipo === "push" && viaje && !mismaDireccion) viaje.empujada = { estado, url };
+  const n = tipo === "replace" ? d : mismaDireccion && d > 0 ? d + 1 : 0;
+  if (tipo === "push") ultima = n;
+  if (!estado || typeof estado !== "object" || (n === 0 && !(MARCA_CAPA in estado))) return estado;
+  const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };
+  if (n > 0) copia[MARCA_CAPA] = n; else delete copia[MARCA_CAPA];
+  return copia;
+}
+
+// Reloaded with something open: nobody owns those entries any more. They leave before the page draws its own.
+// The browser forgets history.state when the reloaded page answers with another opener policy (a profile opened by its long
+// address and reloaded by its short one), so the depth is also noted for this tab when the page goes away.
+const CLAVE_RECARGA = "ccr:capas-al-salir";
+function profundidadAlCargar(): number {
+  const d = profundidad();
+  try {
+    const nota = JSON.parse(sessionStorage.getItem(CLAVE_RECARGA) ?? "null") as { url?: string; d?: number } | null;
+    sessionStorage.removeItem(CLAVE_RECARGA);
+    const carga = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (d === 0 && window.history.state === null && carga?.type === "reload" && nota?.url === sinHash(window.location.href)) return nota.d ?? 0;
+  } catch { /* no storage: the mark of the entry decides */ }
+  return d;
+}
+if (typeof window !== "undefined" && window.history) {
+  ultima = profundidadAlCargar();
+  if (ultima > 0) viajar(0, ultima);
+  window.addEventListener("pagehide", () => {
+    try { if (profundidad() > 0) sessionStorage.setItem(CLAVE_RECARGA, JSON.stringify({ url: sinHash(window.location.href), d: profundidad() })); } catch { /* no storage */ }
+  });
 }

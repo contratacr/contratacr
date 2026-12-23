@@ -10,6 +10,8 @@
  *    (RouteScrollReset); una navegación nueva sigue estrenando arriba.
  */
 
+import { marcarEntrada, soltarCapas } from "@/lib/cerrar-con-atras";
+
 const CLAVE_POSICIONES = "ccr:posiciones";
 const CLAVE_ANTERIOR = "ccr:ruta-anterior";
 const CLAVE_ACTUAL = "ccr:ruta-actual";
@@ -238,7 +240,8 @@ export function instalarProfundidadDelHistorial(): void {
     try { if (url != null) despues = claveDeRuta(new URL(String(url), window.location.href).href); } catch { /* dirección rara: misma pantalla */ }
     // Pushing from the current in-app entry always leaves an in-app entry behind.
     const n = despues === antes ? (base ?? 0) : (base ?? 0) + 1;
-    const datos = data && typeof data === "object" ? { ...(data as Record<string, unknown>), [ESTADO_N]: n } : data;
+    const marcado = marcarEntrada("push", data, despues === antes, url == null ? window.location.href : String(url));
+    const datos = marcado && typeof marcado === "object" ? { ...(marcado as Record<string, unknown>), [ESTADO_N]: n } : marcado;
     const r = push.call(this, datos, unused, url);
     recordar(n);
     if (window.location.pathname === rutaAntes && despues !== antes) renombrarPantallaActual(antes);
@@ -247,7 +250,8 @@ export function instalarProfundidadDelHistorial(): void {
   window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
     const antes = claveDeRuta(), rutaAntes = window.location.pathname;
     const n = nDeEstaEntrada();
-    const datos = n !== null && data && typeof data === "object" ? { ...(data as Record<string, unknown>), [ESTADO_N]: n } : data;
+    const marcado = marcarEntrada("replace", data, true, "");
+    const datos = n !== null && marcado && typeof marcado === "object" ? { ...(marcado as Record<string, unknown>), [ESTADO_N]: n } : marcado;
     const r = replace.call(this, datos, unused, url);
     if (n !== null) recordar(n); else claveActual = claveDeRuta();
     // An address synced in place (filters, the profile's short URL) is the same screen under a new name.
@@ -289,6 +293,8 @@ let saliendo: (() => void) | null = null;
  */
 export function volverHastaSalir(): void {
   if (typeof window === "undefined") return;
+  // The steps of a form or an open window leave first: they would take these steps back for the person's own «atrás».
+  if (soltarCapas(volverHastaSalir)) return;
   saliendo?.();
   const inicio = claveDeRuta();
   let pasos = 0;
@@ -347,6 +353,7 @@ export function salirDelFlujoDeEntrada(objetivo: string | null): boolean {
   const pila = leerPila();
   if (pila[pila.length - 1] !== claveDeRuta() || window.history.length < 2) return false;
   if (!pila.slice(0, -1).some((clave) => !dentro(clave))) return false;
+  if (soltarCapas(() => { salirDelFlujoDeEntrada(objetivo); })) return true;
   saliendo?.();
   let pasos = 0;
   const fin = () => { window.removeEventListener("popstate", alVolver); window.removeEventListener("pagehide", fin); saliendo = null; };
@@ -372,6 +379,19 @@ export function volverPorFlechaDeCabecera(): boolean {
   if (!antes || /^(?:\/(?:es|en))?\/(?:login|registro|olvide-contrasena|continuar-perfil)(?:[/?]|$)/.test(antes)) return false;
   volverHastaSalir();
   return true;
+}
+
+/**
+ * Closing a form that is a page of its own (X, «Cancelar», Escape): back to the screen it was opened from, or `reemplazar`
+ * (which must REPLACE this entry) when nothing is behind. Never a new entry: «atrás» would open the closed form again.
+ */
+export function cerrarPaginaDeFormulario(reemplazar: () => void): void {
+  if (soltarCapas(() => cerrarPaginaDeFormulario(reemplazar))) return;
+  if (volverPorFlechaDeCabecera()) return;
+  // The unsaved-changes guard has its own entry on top of the page: replacing that one would leave the form underneath.
+  if (!(window.history.state as Record<string, unknown> | null)?.ccrUnsavedGuard) { reemplazar(); return; }
+  window.addEventListener("popstate", () => reemplazar(), { once: true });
+  window.history.back();
 }
 
 // MI PANEL OPENED FROM ANOTHER SCREEN (owner 2026-12-22: «Preparar cotización» in a request, then «←», did not return to

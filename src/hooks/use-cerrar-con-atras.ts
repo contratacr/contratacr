@@ -1,11 +1,42 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { abrirCapaConAtras } from "@/lib/cerrar-con-atras";
+import { useCallback, useEffect, useRef } from "react";
+import { abrirCapa, trasHistorial, type CapaAbierta } from "@/lib/cerrar-con-atras";
+
+/**
+ * A window or a form whose steps are entries of the history (lib/cerrar-con-atras.ts). `camino`: the steps from the first
+ * to the one on screen (see `caminoDePasos`). Going back calls `alVolver` with the step to show, or `null` to close.
+ * Returns `soltar(luego)`: takes every entry out and then runs `luego` (close, or open another page).
+ */
+export function usePasosConAtras({ camino, activo = true, pagina = false, alVolver }: {
+  camino: number[];
+  activo?: boolean;
+  /** The form is the page itself: back from its first step leaves the page. */
+  pagina?: boolean;
+  alVolver: (paso: number | null) => void;
+}) {
+  const ultimo = useRef({ camino, alVolver });
+  useEffect(() => { ultimo.current = { camino, alVolver }; });
+  const capa = useRef<CapaAbierta | null>(null);
+  useEffect(() => {
+    if (!activo) return;
+    const abierta = abrirCapa({ camino: ultimo.current.camino, pagina, alVolver: (paso) => ultimo.current.alVolver(paso) });
+    capa.current = abierta;
+    return () => { abierta.cerrar(); if (capa.current === abierta) capa.current = null; };
+  }, [activo, pagina]);
+  const clave = camino.join();
+  useEffect(() => { capa.current?.poner(clave.split(",").map(Number)); }, [clave]);
+  return useCallback((luego: () => void) => { capa.current?.cerrar(); trasHistorial(luego); }, []);
+}
+
+/** Steps 0…`paso`. With `revision`, `paso` was opened with «Editar» from that last step: back returns to it. */
+export function caminoDePasos(paso: number, revision?: number): number[] {
+  const hasta = revision ?? paso;
+  const camino = Array.from({ length: hasta + 1 }, (_, i) => i);
+  return revision === undefined ? camino : [...camino, paso];
+}
 
 /** While `abierto`, the phone's back gesture (or the browser's arrow) calls `cerrar` instead of leaving the page. */
 export function useCerrarConAtras(abierto: boolean, cerrar: () => void) {
-  const ultima = useRef(cerrar);
-  useEffect(() => { ultima.current = cerrar; });
-  useEffect(() => (abierto ? abrirCapaConAtras(() => ultima.current()) : undefined), [abierto]);
+  usePasosConAtras({ camino: [0], activo: abierto, alVolver: () => cerrar() });
 }

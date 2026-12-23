@@ -3525,3 +3525,15 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] «Ver más» funciona también cuando el orden es por relevancia (búsqueda con texto).
 - [ ] «Negocios similares» muestra los más cercanos, igual que antes.
 - [ ] El mapa del sitio de cada sección trae las mismas direcciones y se guarda un día.
+
+## Formularios por pasos: atrás y cerrar (2026-12-22)
+
+Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba automática: `tests/e2e/formularios-atras.spec.ts` y `npm run test:solicitud-pasos`.
+- [ ] "Solicitar cotización" (lista y perfil) y "Publicar solicitud": la flecha, "Atrás" y el atrás del navegador (o el gesto) suben un solo paso y conservan las respuestas; desde el primer paso se cierra.
+- [ ] La X (computadora), Escape y tocar fuera cierran todo desde cualquier paso. Después, un solo atrás sale de la página de abajo y nunca reaparece el formulario.
+- [ ] En la revisión, "Editar" y luego atrás (o "Siguiente") vuelve a la revisión; adelante no regresa al paso editado.
+- [ ] Safari en iPhone real: el gesto de atrás en el paso 3 sube al 2, sin parpadeo.
+- [ ] /cotizar: "Salir sin guardar" vuelve a la página anterior; atrás no muestra el formulario vacío.
+- [ ] Registro profesional: atrás en el paso 2 o 3, y en el código del correo, vuelve al paso anterior; desde el primero sale. Igual después de recargar.
+- [ ] Servicios, "Editar información": atrás vuelve a la lista de servicios; con cambios pregunta antes, y "Seguir editando" deja el formulario abierto.
+- [ ] Admin, Soporte: con un caso abierto, atrás vuelve a la lista de casos.

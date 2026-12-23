@@ -24,6 +24,7 @@ import { anyVideoConsultCategory, getAllCategories, getCategoryLabel, normalizeT
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { TAX_INCLUDED_SUFFIX, formatServicePrice, splitPricingLabel, unidadParaCategoria, unidadesDeTarifa, type PricingType } from "@/lib/pricing";
 import { useReportSaveStatus } from "@/components/dashboard/save-status-context";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { parseMoneyAmount } from "@/lib/money-limits";
@@ -544,6 +545,8 @@ export function ServicesEditor({
   }
 
   const formOpen = editCategory !== "";
+  // «Atrás» del navegador con el formulario abierto vuelve a la lista de servicios, como la flecha (y pregunta igual).
+  useCerrarConAtras(formOpen, cancelForm);
 
   // Wait until the portal and its scroll container have been laid out. Do not
   // focus the input: opening the keyboard would move the target again.

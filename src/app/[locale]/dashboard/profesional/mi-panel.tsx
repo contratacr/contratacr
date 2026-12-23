@@ -10,7 +10,7 @@ import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProN
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
-import { anotarLlegadaAlPanel, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -657,7 +657,7 @@ export default function DashboardPage() {
         // publicar, vuelve por donde vino SIN cerrar antes el formulario: si se
         // cerraba primero se veía el panel un instante y después Proyectos (el
         // parpadeo al volver con la flecha). El formulario se va con la pantalla.
-        if (publicarVolverA && !publicadoRef.current) { router.push(publicarVolverA); return; }
+        if (publicarVolverA && !publicadoRef.current) { cerrarPaginaDeFormulario(() => router.replace(publicarVolverA)); return; }
         setPublicarDirecto(false);
       }}
       onSuccess={() => {
