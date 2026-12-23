@@ -97203,15 +97203,15 @@
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 63,
+          "line": 64,
           "title": "\"la flecha y el gesto de volver regresan a la lista, sin un segundo botón\""
         },
         {
-          "line": 81,
+          "line": 82,
           "title": "\"lista con menú «···», más secciones, pestañas de vista previa y diseño\""
         },
         {
-          "line": 152,
+          "line": 157,
           "title": "\"carta completa con firma a mano, y el CV se llena pegando el texto\""
         }
       ]
