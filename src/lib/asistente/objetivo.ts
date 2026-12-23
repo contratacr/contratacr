@@ -45,7 +45,7 @@ const DICHOS:Record<string,string[]>={
  cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
  reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],
- reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','iphone','phone repair','phone screen'],
+ reparacion_celulares:['cel','celular','telefono quebrado','pantalla del cel','pantalla del celular','pantalla del telefono','pantalla de mi telefono','pantalla de mi celular','pantalla de mi cel','iphone','phone repair','phone screen'],
  transporte_privado:['chofer','taxi','pirata','que me lleve','taxi al aeropuerto','taxi to the airport','ride to the airport','transporte al aeropuerto','llevar al aeropuerto','airport shuttle','driver','shuttle'],
  mudanzas:['trasteo','pasteo','mudar','movers','moving company','move my furniture','mover muebles','movers'],
  fletes:['flete','acarreo','camion'],
@@ -96,6 +96,7 @@ const DICHOS:Record<string,string[]>={
  diseno:['disenador de interiores','interior designer','interior design'],
  bienes_raices:['casa en alquiler','alquilar una casa','alquiler de casa','comprar una casa','comprar casa','casa en venta','apartamento en alquiler','alquilar un apartamento','buy a house','rent a house','house for rent','house for sale','rent an apartment','apartment for rent','real estate','realtor'],
  nutricion:['nutricionista','dietitian'],
+ '@hospedaje':['donde dormir','dormir','hospedaje','hospedarme','quedarme a dormir','place to sleep','to sleep','place to stay','somewhere to stay','where to stay'],
  '@restaurantes':['comer','almorzar','cenar','donde como','casado','buffet','where to eat','eat','dinner','lunch','breakfast'],
  '@restaurantes?cuisine=japonesa':['sushi','ramen'],
  '@restaurantes?cuisine=pizza':['pizza','pizzeria'],
@@ -120,6 +121,7 @@ const DICHOS:Record<string,string[]>={
  '@supermercados':['super','grocery store','groceries'],
  '@gasolineras':['bomba de gasolina','echar gasolina','gas station'],
  '@bancos':['cajero','atm','bank'],
+ '@talleres':['repair shop','auto shop','taller'],
  '@talleres?kind=motorcycle_repair':['taller de moto'],
  '@tiendas?kind=shoes':['tienda de zapato','comprar zapato','shoe store'],
  '@tiendas?kind=second_hand':['ropa americana','thrift store'],
@@ -212,7 +214,7 @@ function distancia(a:string,b:string,max:number){
 /** The verb or adjective of a known trade: «polarizar» → «polarizado», «cuidando» → «cuidado». Seven letters in common. */
 function mismaFamilia(text:string):Entrada|null{
  let mejor:Entrada|null=null,comun=6;
- for(const w of fold(text).split(' '))if(w.length>=8)for(const e of terminos().entradas.values()){
+ for(const w of fold(text).split(' '))if(w.length>=8&&!/^(servic|profesional|professional)/.test(w))for(const e of terminos().entradas.values()){
   if(e.palabras!==1)continue;
   let n=0;while(n<w.length&&n<e.clave.length&&w[n]===e.clave[n])n++;
   if(n>comun&&n>=e.clave.length-3){comun=n;mejor=e;}
@@ -260,6 +262,8 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
 /** What surrounds the need and is not it: who is asking («soy adulta mayor»), the room («el tubo de la cocina») and the language
  *  the person wants to be served in. */
 const ALREDEDOR=[
+ // «El teléfono de un plomero» is about the plumber.
+ /\b(?:deme |digame |paseme |give me |whats |what is )?(?:el |los |un |the |a )?(?:numeros?|telefonos?|celular|whatsapp|contactos?|phone(?: number)?|number|contact) (?:de|for|of) (?=(?:un|una|algun|alguna|a|an|some)\b)/g,
  /\b(?:soy|somos)(?: (?!y\b|pero\b|necesit|busc|ocup)\w+){1,4}?(?= (?:y|pero|necesit\w*|busc\w*|ocup\w*|se|tengo|vivo|quiero)\b|$)/g,
  /\b(?:(?:de|en) (?:la|el|mi|una?)|del|in (?:the|my|our)|of the|from the) (?:cocina|bano|sala|cuarto|dormitorio|patio|cochera|kitchen|bathroom|bedroom|living room|garage)\b/g,
  /\b(?:que |who |and )?(?:hablen?|speaks?|speaking) (?:good )?(?:ingles|espanol|english|spanish)\b/g,

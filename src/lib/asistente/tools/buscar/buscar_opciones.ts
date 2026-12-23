@@ -41,9 +41,10 @@ export default defineTool({
   cuando:'«hoy», «ahora» o «mañana» si lo dijo; texto vacío si no.',
   abierto_ahora:'«sí» si pidió que esté abierto ahora; si no, texto vacío.',
   modalidad:'«video» si pidió atención en línea; si no, texto vacío.',
+  detalle:'«sí» si pidió algo del lugar que no es su categoría (parqueo, piscina); si no, texto vacío.',
   producto:'Producto cuyo precio quiere saber en farmacias o supermercados; texto vacío si no aplica.',
- },['lugar','cuando','abierto_ahora','modalidad','producto']),
- input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),producto:texto(100).optional().default('')}),
+ },['lugar','cuando','abierto_ahora','modalidad','detalle','producto']),
+ input:z.object({que:textoObligatorio(200),lugar:texto(200),cuando:texto(40).optional().default(''),abierto_ahora:texto(20).optional().default(''),modalidad:texto(40).optional().default(''),detalle:texto(20).optional().default(''),producto:texto(100).optional().default('')}),
  auth:'public',
  write:false,
  status:'live',
@@ -110,6 +111,7 @@ export default defineTool({
    vacio:puedePedir||!objetivo
     ?{text:`${noHay} ${t('Publique una solicitud gratis y le responden quienes puedan ayudarle.','Post a free request and those who can help will answer you.')}`,href:publicarHref(ctx.locale,objetivo?.servicio?{id:objetivo.servicio,label:nombre}:null,lugar),ctaLabel:t('Publicar solicitud','Post a request')}
     :{text:`${noHay} ${lugar?t('Pruebe con otra zona o vea la categoría completa.','Try another area or see the whole category.'):t('Vea la categoría completa.','See the whole category.')}`,href:paginaDe(null),ctaLabel:t('Ver la categoría','See the category')}});
+  if(r.kind==='answer'&&si(input.detalle)&&encontrados.length)r.text=t(`No puedo filtrar por eso; en la página de cada lugar puede ver qué ofrece. ${r.text}`,`I cannot filter by that; the page of each place shows what it offers. ${r.text}`);
   if(r.kind==='answer'&&pideAbierto&&!abierto&&encontrados.length)r.text=t(`No encontré opciones con horario abierto confirmado en este momento. ${r.text}`,`I found none confirmed open right now. ${r.text}`);
   // Nobody found: the request is made right here, with what was said.
   if(r.kind==='answer'&&objetivo&&puedePedir&&!encontrados.length){r.href=null;r.ctaLabel=null;r.followUps=[PUBLICAR(en)];}

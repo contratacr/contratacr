@@ -54,12 +54,14 @@ const OTRO_DATO = /(?:[,.;]\s*|\s+)(?:y\s+|and\s+)?(?=(?:saqu[eé]|estudi[eé]|m
 const datosDe = (t: string, empieza: RegExp) => (PEDIDO.test(t) ? t.replace(PEDIDO, " ").split(OTRO_DATO).filter((x) => empieza.test(x)).map((x) => sinPunto(x)) : []);
 const IDIOMA = /^(?:espanol|ingles|frances|portugues|italiano|aleman|mandarin|lesco|english|spanish|french|portuguese|german|italian)\b/;
 const PEDIDO = /^.*?\b(?:curr[ií]culum|curr[ií]culo|cv|hoja de vida|r[eé]sum[eé])\b\s*/i;
+/** «Create my résumé, I am a preschool teacher». */
+const SOY = /(?<!\p{L})(?:soy|i am|i'm)\s+(?:una?\s+|an?\s+)?([^,.;\n]{3,50}?)(?=\s+(?:y|and|con|with)\s|[,.;\n]|$)/iu;
 const puesto: Campo = {
   clave: "puesto", tipo: "texto", max: 120, etiqueta: dicho("Puesto que busca", "Position you want"),
   pregunta: dicho("¿Qué puesto busca o a qué se dedica?", "What position are you looking for, or what do you do?"),
   leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:(?:busco|quiero|soy|para|de|como|un|una|puesto|trabajo|trabajar|empleo|I am|I'm|an?|as|for|looking for|job)\s+)+/i, "")), 120)),
-  extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) ? mayuscula(sinPunto(m[1])) : null; },
-  validar: (v) => (/\p{L}{3}/u.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
+  extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return mayuscula(sinPunto(soy)); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) ? mayuscula(sinPunto(m[1])) : null; },
+  validar: (v) => (/\p{L}{3}/u.test(txt(v)) && !/^(?:I |yo )?(?:worked|trabaj[eé])\s/iu.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
 };
 const trabajos: Campo = {
   clave: "trabajos", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Experiencia", "Experience"),

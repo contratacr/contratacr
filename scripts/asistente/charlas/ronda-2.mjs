@@ -57,7 +57,7 @@ const charlas={
  's-priv':['v','es',[['que hacen con mis datos',/privacidad|datos/i,/No encontr/i],['guardan lo que escribo aqui?',/guard|privacidad/i,/No encontr/i]]],
  's-priv-en':['v','en',[['do you save this chat?',/save|privacy|store/i,/not found/i]]],
  's-how':['v','en',[['how does this work',/K:/,/not found/i],['do I have to pay?',/free/i]]],
- 's-como':['v','es',[['como funciona contratacr',/solicitud|profesional/i],['y si soy profesional cuanto pago',/gratis/i]]],
+ 's-como':['v','es',[["como funciona contratacr",/necesita|solicitud/i],['y si soy profesional cuanto pago',/gratis/i]]],
  's-rev':['v','es',[['como dejo una reseña',/rese[ñn]a/i]]],
  's-verif':['p','es',[['como me verifico',/verific|identidad/i]]],
  's-claim':['v','en',[['my business is on here, how do I claim it',/claim|business/i,/not found/i]]],

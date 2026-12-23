@@ -130,6 +130,7 @@ function elegirFila(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,i:number,ctx:Too
  return (c.campos??[]).length>1?preguntaCual(f,c,s,datos,ctx):pregunta(f,c,{...s,fila:{}},datos,ctx);
 }
 
+const SALTAR:Texto2={es:'Omitir',en:'Skip'};
 async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,antes=''):Promise<ToolResult>{
  const chips:Chip[]=[];const chip=(t:Texto2)=>chips.push({label:di(ctx,t),text:di(ctx,t)});
  if(c.tipo==='grupo'&&e.cual&&!e.fila&&(datos[c.clave] as Fila[]|undefined)?.length)return preguntaCual(f,c,e,datos,ctx,antes);
@@ -156,7 +157,7 @@ async function pregunta(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolCont
   }else if(actual.tipo==='zona'&&!opciones.length)for(const p of ['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'])chip({es:p,en:p});
   else for(const o of opciones.slice(0,24))chip(o);
   for(const s of actual.sugerencias??[])chip(s);
-  if(actual.obligatorio===false)chip({es:'Omitir',en:'Skip'});
+  if(actual.obligatorio===false)chips.push({label:di(ctx,actual.saltar??SALTAR),text:di(ctx,actual.saltar??SALTAR)});
  }
  return {kind:'question',text:[antes,texto].filter(Boolean).join('\n'),chips,
   flujo:{estado:{id:f.id,datos,campo:c.clave,omitidos:e.omitidos,clave:e.clave,preparado:e.preparado,...(fila?{fila}:{}),...(indice!==undefined?{indice}:{}),...(otra?{otra:true}:{}),...(e.cual&&fila?{cual:true}:{})},trabajando:di(ctx,await loQueHace(f,c,e,datos,ctx,actual.tipo==='grupo'||!!fila)),
@@ -191,6 +192,7 @@ export async function seguir(f:Flujo,e:EstadoDeFlujo,ctx:ToolContext,antes=''):P
  if(no)return {kind:'answer',text:no.text,href:no.href??null,ctaLabel:no.ctaLabel??null};
  const c=e.fila||e.otra||e.cual?campos.find(x=>x.clave===e.campo)??null:await falta(campos,datos,e,ctx);
  if(c)return pregunta(f,c,e,datos,ctx,antes);
+ if(f.resultado)return f.resultado(datos,ctx);
  if(!f.preparar)return resumen(f,campos,datos,e,ctx);
  const previas=e.preparado?.claves??campos.filter(x=>x.generado).map(x=>x.clave),marca=huella(datos,previas);
  if(e.preparado?.huella===marca)return resumen(f,campos,datos,e,ctx);
@@ -258,7 +260,7 @@ async function cambiar(f:Flujo,campos:readonly Campo[],datos:Datos,e:EstadoDeFlu
  const llenos=campos.filter(c=>di(ctx,c.etiqueta)&&datos[c.clave]!==undefined&&aplica(c,datos,ctx));
  if(!r)return {kind:'question',text:di(ctx,{es:'¿Qué quiere cambiar?',en:'What do you want to change?'}),
   chips:[...llenos,...campos.filter(c=>datos[c.clave]===undefined&&(e.omitidos.includes(c.clave)||c.callado)&&aplica(c,datos,ctx))].map(c=>({label:di(ctx,c.etiqueta),text:`${di(ctx,{es:'Cambiar',en:'Change'})} ${di(ctx,c.etiqueta).toLowerCase()}`})),flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}};
- const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
+ const nombra=(c:Campo)=>[c.etiqueta.es,c.etiqueta.en,...(c.alias??[])].map(fold).filter(n=>` ${r} `.startsWith(` ${n} `)||` ${r} `.includes(` ${n} `)).sort((a,b)=>b.length-a.length)[0];
  const c=campos.filter(x=>nombra(x)).sort((a,b)=>nombra(b)!.length-nombra(a)!.length)[0];
  if(!c)return null;
  if(c.tipo==='grupo'&&(datos[c.clave] as Fila[]|undefined)?.length){
@@ -325,6 +327,12 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const r=await cambiar(f,campos,datos,e,fold(cambio[1]??'')?resto.replace(/^\S+\s*/,''):'',ctx);
   if(r)return listo(r);
  }
+ // «No, mejor un plomero»: another service, and the questions of the first one no longer apply.
+ const oficio=campos.find(x=>x.tipo==='categoria'&&x!==c&&!x.generado&&typeof datos[x.clave]==='string');
+ if(oficio&&CORRIGE.test(t)&&t.split(' ').length<=6){
+  const otro=objetivoDe(texto,ctx.locale)?.servicio;
+  if(otro&&otro!==datos[oficio.clave]&&!await problemaDe(oficio,otro,datos,ctx))return avanzar({datos:{...datos,[oficio.clave]:otro}},await anotado(campos,datos,{...datos,[oficio.clave]:otro},ctx));
+ }
  // «No, el precio es 30 mil»: a correction names the answer it changes.
  if(CORRIGE.test(t)&&t.split(' ').length>2){
   const dice=texto.trim().replace(/^(?:(?:no|perd[oó]n|mejor|en realidad|disculpe|sorry|actually)[, ]+)+/i,'');
@@ -352,7 +360,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  }
 
  if(c.tipo==='grupo')return turnoDeGrupo(f,c,e,datos,texto,ctx);
- if(OMITIR.test(t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
+ if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
   if(c.obligatorio!==false)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'Este dato hace falta para continuar.',en:'This is needed to continue.'})));
   const sin={...datos};delete sin[c.clave];
   return avanzar({datos:sin,omitidos:[...new Set([...e.omitidos,c.clave])]});

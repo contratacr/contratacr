@@ -1,8 +1,10 @@
 import 'server-only';
-import {peekPublicRpc} from '@/lib/edge-cache/public-rpc';
+import {peekPublicRpc,publicRpc} from '@/lib/edge-cache/public-rpc';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {readDirectoryCopy} from './d1';
-import {DIR_ASSISTANT_TOOLS_ENABLED,DIR_ENABLED,healthSearchAllowed,isHealthSearchVertical,withoutDisabledVerticals} from './feature-flags';
+import {placeSlugSchema} from './schemas';
+import {DIR_ASSISTANT_TOOLS_ENABLED,DIR_ENABLED,healthKindPublic,healthSearchAllowed,isHealthSearchVertical,withoutDisabledVerticals} from './feature-flags';
+import type {PublicPlace} from './types';
 import {sectionRatingSort} from './place-verticals';
 import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem,type SearchVertical} from './search-schemas';
@@ -45,4 +47,11 @@ export async function lugaresDelAsistente(section:string,o:{province?:string;can
  const lista=await leer(!!o.abierto);
  // «Open now» without an answer of its own: the plain list, which says on each place what is known.
  return lista===null&&o.abierto?leer(false):lista;
+}
+/** The public page of one place (/negocios/<slug>), read as the page reads it: the D1 copy, then the shared cache. */
+export async function lugarPublico(slug:string):Promise<PublicPlace|null>{
+ if(!DIR_ENABLED||!placeSlugSchema.safeParse(slug).success)return null;
+ const copia=(await readDirectoryCopy('place_page',{slug}).catch(()=>null))?.data as {place?:PublicPlace}|null|undefined;
+ const lugar=copia?.place??((await publicRpc<unknown>('dir_place_public',{p_slug:slug},{freshSeconds:60,maxStaleSeconds:0,maxErrorSeconds:3600})).data as PublicPlace|null);
+ return !lugar||(lugar.vertical?.id==='health'&&!healthKindPublic(lugar.attributes?.kind))?null:lugar;
 }
