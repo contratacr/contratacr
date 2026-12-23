@@ -39,7 +39,6 @@ async function abrirAsistente(page: Page) {
   await waitForInteractivePage(page);
   // Conversación nueva: lo que quedó en la sesión de otra corrida no cuenta.
   await page.locator("[data-assistant-new]").click();
-  await expect(page.locator("[data-asistente-privacidad]")).toContainText("Sus mensajes se procesan para responderle; no comparta datos sensibles.");
 }
 
 async function enviar(page: Page, texto: string) {

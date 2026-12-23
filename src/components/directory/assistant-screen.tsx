@@ -21,7 +21,7 @@ import {
   type ChatMessage,
 } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { FilasDeInicio, PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
+import { FilasDeInicio, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 // Pantalla "Asistente" del modo directorio: saludo, UNA lista de filas de inicio (las mismas de la ventana) y caja de texto. Comparte el motor
 // (useAssistantChat) con la ventana flotante. El asistente público es gratis: sin pantalla de inicio de sesión.
@@ -239,7 +239,6 @@ function AssistantScreenContent() {
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
           </button>
         </div>
-        <PrivacyLine lang={lang} className="mt-2" />
       </form>
 
       {panel && (
