@@ -510,6 +510,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
       the OSM/ODbL credit lives in the map's own attribution control and in the Terms («Origen de los datos»); «Reportar»
       is in the «…» menu and the report form opens at the end of «Información». */}
   {/* Same grey band as between the sections (owner 2026-12-10, «después de reseñas no hay separación»). */}
-  {slots.similar&&<div className={PROFILE_SIMILAR_BAND} data-similar-band>{slots.similar}</div>}
+  {/* `empty:hidden`: the block arrives later and may bring nothing; without it an empty white band stayed at the end. */}
+  {slots.similar&&<div className={`${PROFILE_SIMILAR_BAND} empty:hidden`} data-similar-band>{slots.similar}</div>}
  </main>;
 }

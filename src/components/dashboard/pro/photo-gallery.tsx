@@ -60,7 +60,7 @@ function genId() {
 
 // Read BOTH shapes: new cases (have `photos[]`) pass through; legacy photos (`{url}`) are grouped
 // by profession into untitled cases (≤3 photos each) so existing work is never lost.
-function seedCases(items: (SuccessCase | LegacyItem)[] | undefined, urls: string[], services: ServiceLike[], primary?: string): SuccessCase[] {
+export function seedCases(items: (SuccessCase | LegacyItem)[] | undefined, urls: string[], services: ServiceLike[], primary?: string): SuccessCase[] {
   const list = Array.isArray(items) && items.length > 0 ? items : urls.map((url) => ({ url }));
   const cases: SuccessCase[] = [];
   const legacyByProf = new Map<string, string[]>();

@@ -1,4 +1,5 @@
 "use client";
+import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { getCantonById, getProvinceById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -1710,6 +1711,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           </div>
                           </>
                         )}
+                        {cats.map((cat) => <PriceGuideLink key={cat} service={cat} locale={locale} className="mt-2" />)}
                       </div>
                     );
                   })()}</div>}
@@ -1977,7 +1979,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
           </div>
             {/* Owner 2026-12-14: the similar professionals row spans the whole width (under both columns), not just the left one. */}
-          {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
+          {(directoryOn || unaPagina) && !!similaresIniciales?.length && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
         </div>
       </main>
 

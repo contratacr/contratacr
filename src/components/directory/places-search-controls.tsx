@@ -114,7 +114,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   {menus.map(m=><Menu key={m.key} menu={m} openKey={openKey} setOpenKey={setOpenKey} go={go}/>)}
   {otherToggles}
   {filters}
-  {clear&&<a href={clear.href} className="ml-1 text-[12px] font-semibold text-[#007fae] hover:underline">{clear.label}</a>}
+  {clear&&<a href={clear.href} data-en-su-lugar="" className="ml-1 text-[12px] font-semibold text-[#007fae] hover:underline">{clear.label}</a>}
   {phone&&<PhoneFilters bar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en} go={go} onClick={onClick}/>}
  </div>;
 }

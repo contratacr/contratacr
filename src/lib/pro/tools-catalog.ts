@@ -1,4 +1,4 @@
-import { Mail, MessageSquareText, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FileUser, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Tag, Mail, MessageSquareText, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FileUser, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { proHubGroups } from "@/lib/pro/hub-sections";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
@@ -54,6 +54,8 @@ export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
     ...(professional ? [{ key: "quotes-free", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
     { key: "cv", label: en ? "Create a resume" : "Crear currículum", icon: FileUser, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
     { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
+    // Public page, for everyone (owner 2026-12-22): it opens on its own, not inside the panel.
+    { key: "price-guides", label: en ? "Price guides" : "Guías de precios", icon: Tag, href: "/guias-de-precios" },
   ];
 }
 /** The Pro groups (everything but the free job-search group, whose tools are listed on their own above). */

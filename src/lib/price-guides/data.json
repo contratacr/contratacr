@@ -1,0 +1,1424 @@
+{
+ "updated": "2026-12-23",
+ "guides": [
+  {
+   "service": "plomeria",
+   "jobs": [
+    {
+     "id": "destaqueo",
+     "es": "Destaqueo de una tubería (precio inicial)",
+     "en": "Unclogging one pipe (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Destaqueos Rayo",
+       "url": "https://destaqueosrayo.com/",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-15",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Grupo Soluciones Modernas",
+       "url": "https://www.gruposolucionesmodernascr.com/",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Destaqueos y Fumigaciones LyM",
+       "url": "https://www.destaqueosyfumigacioneslym.com/destaqueos-de-tuberias/",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-12-15",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Destaqueos Otárola",
+       "url": "https://destaqueosytanques.com/",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2024-05-31",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Tanques Sépticos Baraticos",
+       "url": "https://tanquesbaraticos.com/limpieza-de-tanques-precios-tres-rios-en-cartago/",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "mas_iva",
+       "zone": "Tres Ríos",
+       "published": "2024-12-09",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 25000,
+     "typical": 25000,
+     "high": 30000
+    },
+    {
+     "id": "tanque-pequeno",
+     "es": "Limpieza de un tanque séptico pequeño, de unos 1000 litros",
+     "en": "Cleaning a small septic tank, about 1,000 liters",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Destaqueos Otárola",
+       "url": "https://destaqueosytanques.com/",
+       "type": "negocio",
+       "low": 35000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2024-05-31",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Fontaneros 506",
+       "url": "https://fontaneros506.com/servicios/limpieza-tanques-septicos/",
+       "type": "negocio",
+       "low": 40000,
+       "high": 50000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-11-25",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Tanques Sépticos Baraticos",
+       "url": "https://tanquesbaraticos.com/limpieza-de-tanques-precios-tres-rios-en-cartago/",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "mas_iva",
+       "zone": "Tres Ríos",
+       "published": "2024-12-09",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "construccion",
+   "jobs": [
+    {
+     "id": "construir-basico",
+     "es": "Construir una casa con acabados básicos",
+     "en": "Building a house with basic finishes",
+     "unit": "m2",
+     "currency": "USD",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Habita CR",
+       "url": "https://habitacr.com/cuanto-cuesta-construir-casa-costa-rica-2026/",
+       "type": "negocio",
+       "low": 650,
+       "high": 850,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-10-27",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Century 21 Costa Rica",
+       "url": "https://www.century21costarica.com/en/2026/04/11/construction-permits-guide-in-costa-rica-cfia-setena-and-municipalities",
+       "type": "negocio",
+       "low": 850,
+       "high": 1100,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-11",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Build Tropical",
+       "url": "https://www.buildtropical.com/cost-to-build-house-costa-rica-2026/",
+       "type": "negocio",
+       "low": 850,
+       "high": 1100,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-08-08",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "IACON",
+       "url": "https://iaconcr.com/cuanto-cuesta-construir-una-casa-en-costa-rica-precios-reales-por-metro-cuadrado/",
+       "type": "negocio",
+       "low": 900,
+       "high": 1100,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Decentra Homes",
+       "url": "https://decentrahomes.com/cost-to-build-a-house-in-costa-rica/",
+       "type": "negocio",
+       "low": 1000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-13",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Costa Rica House Builder",
+       "url": "https://costaricahousebuilder.com/cost-guide/",
+       "type": "negocio",
+       "low": 900,
+       "high": 1200,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Coldwell Banker Costa Rica",
+       "url": "https://www.coldwellbankercr.com/index.php/es/article/the-real-cost-to-build-your-dream-home-in-costa-rica-with-price-breakdown",
+       "type": "negocio",
+       "low": 800,
+       "high": 1500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 975,
+     "typical": 1000,
+     "high": 1025
+    },
+    {
+     "id": "construir-medio",
+     "es": "Construir una casa con acabados intermedios",
+     "en": "Building a house with mid-range finishes",
+     "unit": "m2",
+     "currency": "USD",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Habita CR",
+       "url": "https://habitacr.com/cuanto-cuesta-construir-casa-costa-rica-2026/",
+       "type": "negocio",
+       "low": 850,
+       "high": 1200,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-10-27",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Century 21 Costa Rica",
+       "url": "https://www.century21costarica.com/en/2026/04/11/construction-permits-guide-in-costa-rica-cfia-setena-and-municipalities",
+       "type": "negocio",
+       "low": 1150,
+       "high": 1450,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-11",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Decentra Homes",
+       "url": "https://decentrahomes.com/cost-to-build-a-house-in-costa-rica/",
+       "type": "negocio",
+       "low": 1300,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-13",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "IACON",
+       "url": "https://iaconcr.com/cuanto-cuesta-construir-una-casa-en-costa-rica-precios-reales-por-metro-cuadrado/",
+       "type": "negocio",
+       "low": 1200,
+       "high": 1500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Costa Rica House Builder",
+       "url": "https://costaricahousebuilder.com/cost-guide/",
+       "type": "negocio",
+       "low": 1300,
+       "high": 1900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Coldwell Banker Costa Rica",
+       "url": "https://www.coldwellbankercr.com/index.php/es/article/the-real-cost-to-build-your-dream-home-in-costa-rica-with-price-breakdown",
+       "type": "negocio",
+       "low": 1500,
+       "high": 2000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Build Tropical",
+       "url": "https://www.buildtropical.com/cost-to-build-house-costa-rica-2026/",
+       "type": "negocio",
+       "low": 1500,
+       "high": 2000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-08-08",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 1300,
+     "typical": 1350,
+     "high": 1675
+    },
+    {
+     "id": "construir-colones",
+     "es": "Construir una casa, precio general en colones",
+     "en": "Building a house, general price in colones",
+     "unit": "m2",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-albanil-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 300000,
+       "high": 600000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-01",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Propiedades Advice",
+       "url": "https://propiedadesadvice.com/cuanto-cuesta-construir-casa-costa-rica-2026/",
+       "type": "negocio",
+       "low": 265000,
+       "high": 710000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-11-16",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Teletica",
+       "url": "https://www.teletica.com/calle-7/torres-de-apartamentos-ganan-terreno-frente-a-las-casas-en-costa-rica_413990",
+       "type": "prensa",
+       "low": 500000,
+       "high": 800000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-07-23",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "pintura",
+   "jobs": [
+    {
+     "id": "pintar-casa",
+     "es": "Pintar una casa completa",
+     "en": "Painting a whole house",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-pintor-de-casas-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 150000,
+       "high": 500000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-03",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Fix Now, solo mano de obra",
+       "url": "https://fix-now.net/servicios/pintor",
+       "type": "guia",
+       "low": 150000,
+       "high": 500000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "aire_acondicionado",
+   "jobs": [
+    {
+     "id": "ac-instalacion",
+     "es": "Instalación de un aire tipo mini split",
+     "en": "Installing a mini split unit",
+     "unit": "equipo",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Anuncio en WellFred",
+       "url": "https://app.wellfred.com/categories/appliance-ac-repair/installation/mini-split-ac-installation",
+       "type": "anuncio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Viclima",
+       "url": "https://viclimacr.com/instalacion-aire-acondicionado",
+       "type": "negocio",
+       "low": 95000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Caribe Frío",
+       "url": "https://caribefrio.com/servicio/instalacion-de-aire-acondicionado/",
+       "type": "negocio",
+       "low": 95000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-10-01",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Setecpro, precio de oferta",
+       "url": "https://www.setecpro.com/products/85/instalacion-equipos-mini-split-pared-alta",
+       "type": "negocio",
+       "low": 96615,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Setecpro",
+       "url": "https://www.setecpro.com/products/11/instalacion-profesional-de-sistema-de-aire-acondicionado",
+       "type": "negocio",
+       "low": 128820,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "ac-mantenimiento",
+     "es": "Mantenimiento de un aire tipo mini split",
+     "en": "Servicing a mini split unit",
+     "unit": "equipo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Comfort Solutions CR",
+       "url": "https://www.proveedoresdecostarica.com/producto/servicio-de-mantenimeinto-a-c/11616755",
+       "type": "negocio",
+       "low": 22600,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Viclima",
+       "url": "https://viclimacr.com/mantenimiento-aire-acondicionado",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "mas_iva",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Setecpro",
+       "url": "https://www.setecpro.com/products/12/mantenimiento-preventivo-de-aire-acondicionado",
+       "type": "negocio",
+       "low": 28340,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "fumigacion",
+   "jobs": [
+    {
+     "id": "fumigar-casa",
+     "es": "Fumigación de una casa contra insectos comunes (precio inicial)",
+     "en": "Fumigating a house for common insects (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Trumix",
+       "url": "https://trumix.net/cuanto-cuesta-fumigar-casa-costa-rica/",
+       "type": "negocio",
+       "low": 35000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-12-09",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Pink Poodle CR",
+       "url": "https://pinkpoodlecr.com/product/fumigacion-completa-premium/",
+       "type": "negocio",
+       "low": 37990,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-12-14",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "EcoPlagas",
+       "url": "https://www.800fumigar.com/",
+       "type": "negocio",
+       "low": 39900,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "reparacion_electrodomesticos",
+   "jobs": [
+    {
+     "id": "revision",
+     "es": "Revisión a domicilio de un electrodoméstico",
+     "en": "Home visit to check an appliance",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "MYF Servicio Técnico",
+       "url": "https://serviciotecnicomyf.com/servicios/reparacion-de-lavadoras/",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-01-08",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Multiservicios Cascante",
+       "url": "https://multiservicioscascante.com/",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-07-08",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Refrigeración SYM",
+       "url": "https://www.refrigeracionsym.com/",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Servicio Técnico Esquivel",
+       "url": "https://serviciotecnicoesquivel.com/",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-03-14",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "jardineria",
+   "jobs": [
+    {
+     "id": "zacate",
+     "es": "Zacate dulce, sin instalación ni transporte",
+     "en": "Sweet grass sod, without installation or transport",
+     "unit": "m2",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "El Rey del Zacate",
+       "url": "https://www.elreydelzacate.com/",
+       "type": "negocio",
+       "low": 700,
+       "tax": "no_indica",
+       "zone": "Poás",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Enzacatadora",
+       "url": "https://enzacatadora.com/",
+       "type": "negocio",
+       "low": 750,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "limpieza",
+   "jobs": [
+    {
+     "id": "limpieza-hora",
+     "es": "Limpieza de una casa por horas",
+     "en": "House cleaning by the hour",
+     "unit": "hora",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Q Costa Rica",
+       "url": "https://qcostarica.com/costa-ricas-domestic-workers-to-receive-5-88-minimum-wage-increase-in-2027/",
+       "type": "prensa",
+       "low": 2500,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-11-05",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Numbeo",
+       "url": "https://www.numbeo.com/cost-of-living/country_result.jsp?country=Costa+Rica",
+       "type": "guia",
+       "low": 2500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-16",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Anuncio en WellFred",
+       "url": "https://app.wellfred.com/categories/cleaning-laundry/house-cleaning",
+       "type": "anuncio",
+       "low": 3500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/como-contratar-un-servicio-de-limpieza-del-hogar-en-costa-rica",
+       "type": "guia",
+       "low": 3000,
+       "high": 7000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-05-27",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Broomday",
+       "url": "https://broomday.com/costarica/empresas-de-limpieza-a-domicilio/",
+       "type": "negocio",
+       "low": 5000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-06-13",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 2500,
+     "typical": 3500,
+     "high": 5000
+    }
+   ],
+   "official": [
+    {
+     "es": "Salario mínimo de trabajo doméstico, tiempo completo",
+     "en": "Minimum wage for domestic work, full time",
+     "low": 268731.31,
+     "unitEs": "al mes",
+     "unitEn": "per month",
+     "sourceEs": "Salario mínimo de 2026, según CRHoy",
+     "sourceEn": "2026 minimum wage, reported by CRHoy",
+     "url": "https://crhoy.com/economia/cuanto-vale-el-trabajo-de-mama-esto-costaria-pagar-todo-lo-que-hace/",
+     "validFrom": "2026-01-01"
+    },
+    {
+     "es": "Nuevo salario mínimo de trabajo doméstico, tiempo completo",
+     "en": "New minimum wage for domestic work, full time",
+     "low": 284532,
+     "unitEs": "al mes",
+     "unitEn": "per month",
+     "sourceEs": "Consejo Nacional de Salarios, según Q Costa Rica",
+     "sourceEn": "National Wage Council, reported by Q Costa Rica",
+     "url": "https://qcostarica.com/costa-ricas-domestic-workers-to-receive-5-88-minimum-wage-increase-in-2027/",
+     "validFrom": "2027-01-01"
+    }
+   ]
+  },
+  {
+   "service": "camaras_seguridad",
+   "jobs": [
+    {
+     "id": "camara",
+     "es": "Instalación de una cámara, sin el equipo",
+     "en": "Installing one camera, equipment not included",
+     "unit": "unidad",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Alerta360",
+       "url": "https://alerta360.store/servicios/instalacion-camaras-seguridad/",
+       "type": "negocio",
+       "low": 15000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Segucam",
+       "url": "https://camarasseguridad.net/",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "mudanzas",
+   "jobs": [
+    {
+     "id": "mudanza-pequena",
+     "es": "Mudanza pequeña o flete (precio inicial)",
+     "en": "Small move or hauling (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Mudanzas Cartago, camión por 2 horas",
+       "url": "https://www.mudanzascartago.com/?lang=en",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Anuncio en Camarón",
+       "url": "https://camaron.app/servicio/f3356611-6956-475d-ab1e-4b2c562d82f6",
+       "type": "anuncio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Mudanzas M&H",
+       "url": "https://www.mudanzasmyh.com/ServicioDeMudanzasCostaRica",
+       "type": "negocio",
+       "low": 40000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "lavado_vehiculos",
+   "jobs": [
+    {
+     "id": "tapiceria",
+     "es": "Limpieza de la tapicería de un carro pequeño",
+     "en": "Upholstery cleaning for a small car",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Auto Detailing CR",
+       "url": "https://autodetailingcr.com/lavado-a-domicilio/",
+       "type": "negocio",
+       "low": 25000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Todo en Autos",
+       "url": "https://www.todoenautoscr.com/servicios",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Prime Wash CR",
+       "url": "https://primewashcr.lovable.app/es",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Lavaditico",
+       "url": "https://lavaditico.com/",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "masajes",
+   "jobs": [
+    {
+     "id": "masaje-60",
+     "es": "Masaje relajante de una hora",
+     "en": "One-hour relaxing massage",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Airport Masajes en Costa Rica",
+       "url": "https://airportmasajesencostarica.com/",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Manos que Curan",
+       "url": "https://www.manosqcuran.com/index",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Masajes Anka",
+       "url": "https://masajesanka.com/masaje-relajante/",
+       "type": "negocio",
+       "low": 28000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-08-12",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "The Spa Sabana",
+       "url": "https://www.fresha.com/lp/en/bt/massage/in/cr-san-jos%C3%A9",
+       "type": "negocio",
+       "low": 32000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Salterra Wellness",
+       "url": "https://www.salterrawellnes.com/body-wellness-massage-san-jose",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 25000,
+     "typical": 28000,
+     "high": 32000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "fisioterapia",
+   "jobs": [
+    {
+     "id": "fisio-sesion",
+     "es": "Sesión de fisioterapia en consultorio",
+     "en": "Physical therapy session at the clinic",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "JR Fisioterapia",
+       "url": "https://joserivasfisioterapia.com/",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "mas_iva",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Skal",
+       "url": "https://skal.cr/en/physical-therapy-prices/",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Santa Ana",
+       "published": "2026-08-14",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Manos que Curan",
+       "url": "https://www.manosqcuran.com/index",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "SOMA",
+       "url": "https://www.somacr.com/about-8",
+       "type": "negocio",
+       "low": 27000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Fisiobox",
+       "url": "https://www.fisioboxcr.com/service-page/fisioterapia-de-seguimiento",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "NeuroFT",
+       "url": "https://neuroft.com/servicios-honorarios/",
+       "type": "negocio",
+       "low": 36000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-01-25",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 25000,
+     "typical": 26000,
+     "high": 29500
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "belleza",
+   "jobs": [
+    {
+     "id": "unas-gel",
+     "es": "Esmaltado de manos en gel o semipermanente",
+     "en": "Gel or semi-permanent polish, hands",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Mocca Nail & Brow Bar",
+       "url": "https://agendapro.com/site/cr/moccanail/329784",
+       "type": "negocio",
+       "low": 8500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "The Tarot Nails",
+       "url": "https://josesalash.github.io/The-Tarot-Nail-s/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Vainilla",
+       "url": "https://www.vainillacr.com/servicios/unas/",
+       "type": "negocio",
+       "low": 13100,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-12-12",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Pura Essenza Nails",
+       "url": "https://puraessenzanails.com/",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "Zapote",
+       "published": "2026-10-20",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Moments The Nails Place, con manicure",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 16000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 12000,
+     "typical": 13000,
+     "high": 14000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "fotografia",
+   "jobs": [
+    {
+     "id": "sesion-fotos",
+     "es": "Sesión de fotos personal, de pareja o familiar",
+     "en": "Personal, couple or family photo session",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Eddie Rosso, sesión navideña",
+       "url": "https://www.eddierosso.com/reservar",
+       "type": "negocio",
+       "low": 68000,
+       "high": 87000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Talentico",
+       "url": "https://www.talenticocr.com/recursos/como-elegir-fotografo-evento-costa-rica",
+       "type": "guia",
+       "low": 40000,
+       "high": 120000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-03",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Life Photo, 30 fotos",
+       "url": "https://lifephotoinc.com/studio/paquetes-de-sesion-fotografica/",
+       "type": "negocio",
+       "low": 100000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Pablo Beluna, sesión de pareja",
+       "url": "https://pablobeluna.com/sesiones/",
+       "type": "negocio",
+       "low": 95000,
+       "high": 130000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-03-10",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "MV Fotografía, en estudio",
+       "url": "https://mvfotografiacr.com/sesiones-familiares/",
+       "type": "negocio",
+       "low": 140000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "range",
+     "low": 80000,
+     "typical": 100000,
+     "high": 113000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "contabilidad",
+   "jobs": [
+    {
+     "id": "contabilidad-mes",
+     "es": "Contabilidad mensual de una empresa",
+     "en": "Monthly accounting for a company",
+     "unit": "mes",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Montealegre Servicios Contables",
+       "url": "https://montealegrecr.com/servicios-plus.html",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "mas_iva",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "JRC Consulting Group",
+       "url": "https://jrc.cr/pricing",
+       "type": "negocio",
+       "low": 45000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Rappi, guía para negocios",
+       "url": "https://merchants.rappi.com/es-cr/cuanto-cuesta-negocio-formal-costa-rica",
+       "type": "guia",
+       "low": 150000,
+       "high": 400000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": [
+    {
+     "es": "Hora profesional mínima de un contador privado",
+     "en": "Minimum professional hour of a private accountant",
+     "low": 28681,
+     "unitEs": "por hora, más IVA",
+     "unitEn": "per hour, plus VAT",
+     "sourceEs": "Colegio de Contadores Privados, según Godínez y Asociados",
+     "sourceEn": "Private Accountants Association, reported by Godínez y Asociados",
+     "url": "https://godinezasociados.com/hora-cero/cuanto-cobra-un-contador-en-costa-rica",
+     "validFrom": "2022-12"
+    }
+   ]
+  },
+  {
+   "service": "notaria",
+   "jobs": [
+    {
+     "id": "sociedad",
+     "es": "Constituir una sociedad, costo total",
+     "en": "Setting up a company, total cost",
+     "unit": "tramite",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "CR Trámites",
+       "url": "https://crtramites.com/crear-una-sociedad-anonima-costa-rica/",
+       "type": "guia",
+       "low": 200000,
+       "high": 420000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-08",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Costa Rica Consejos",
+       "url": "https://costaricaconsejos.com/tipos-de-sociedades-en-costa-rica/",
+       "type": "guia",
+       "low": 290000,
+       "high": 400000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-07-30",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "JRC Consulting Group",
+       "url": "https://jrc.cr/pricing",
+       "type": "negocio",
+       "low": 397000,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Bufete de Costa Rica",
+       "url": "https://bufetedecostarica.com/constitucion-de-sociedades-mercantiles-en-costa-rica/",
+       "type": "negocio",
+       "low": 400000,
+       "high": 1200000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-21",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": [
+    {
+     "es": "Honorario mínimo del notario por constituir una sociedad",
+     "en": "Minimum notary fee for setting up a company",
+     "low": 181500,
+     "unitEs": "por trámite, más IVA",
+     "unitEn": "per procedure, plus VAT",
+     "sourceEs": "Arancel de abogados y notarios, publicado por Bufete de Costa Rica",
+     "sourceEn": "Lawyers and notaries fee schedule, published by Bufete de Costa Rica",
+     "url": "https://bufetedecostarica.com/honorarios-de-abogados-y-notarios-en-costa-rica/",
+     "validFrom": "2019-02-01"
+    }
+   ]
+  },
+  {
+   "service": "peluqueria_canina",
+   "jobs": [
+    {
+     "id": "grooming-pequeno",
+     "es": "Grooming de un perro pequeño",
+     "en": "Grooming for a small dog",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Croquetos CR, solo baño",
+       "url": "https://www.croquetoscr.com/post/c%C3%B3mo-elegir-el-ba%C3%B1o-ideal-para-perritos-en-san-jos%C3%A9",
+       "type": "guia",
+       "low": 8000,
+       "high": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-07-27",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "El Financiero",
+       "url": "https://www.elfinancierocr.com/estilo-de-vida/cuanto-cuesta-tener-un-perro-en-costa-rica-este-es/6F6Z3OWCYFA3JOEHQWJKOTZLNM/story/",
+       "type": "prensa",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-10-18",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Perro Tico, hasta 10 kg",
+       "url": "https://www.perrotico.com/service-page/grooming-entre-1-de-10kg",
+       "type": "negocio",
+       "low": 15500,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Dogbar, baño y corte",
+       "url": "https://www.dogbarcr.com/grooming",
+       "type": "negocio",
+       "low": 22000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "legal",
+   "jobs": [
+    {
+     "id": "consulta-legal",
+     "es": "Consulta con un abogado",
+     "en": "Consultation with a lawyer",
+     "unit": "hora",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "La Nación",
+       "url": "https://www.nacion.com/life-hacks/cuanto-cuesta-divorciarse-en-costa-rica-claves/CKWGIWCLUBDHPPXSTNSQLUCYJY/story/",
+       "type": "prensa",
+       "low": 95000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-03-30",
+       "readOn": "2026-12-23"
+      },
+      {
+       "name": "Bufete de Costa Rica",
+       "url": "https://bufetedecostarica.com/divorcio-por-mutuo-acuerdo-en-costa-rica/",
+       "type": "negocio",
+       "low": 102548,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": "2026-04-21",
+       "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": [
+    {
+     "es": "Honorario mínimo por hora profesional",
+     "en": "Minimum fee per professional hour",
+     "low": 90750,
+     "unitEs": "por hora, más IVA",
+     "unitEn": "per hour, plus VAT",
+     "sourceEs": "Arancel de abogados y notarios, publicado por Bufete de Costa Rica",
+     "sourceEn": "Lawyers and notaries fee schedule, published by Bufete de Costa Rica",
+     "url": "https://bufetedecostarica.com/honorarios-de-abogados-y-notarios-en-costa-rica/",
+     "validFrom": "2019-02-01"
+    }
+   ]
+  }
+ ]
+}

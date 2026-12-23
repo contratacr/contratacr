@@ -50,7 +50,7 @@ export function TapFeedback() {
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       // Filters are not a trip to another screen: they only tick (owner 2026-12-10: no shrinking or bar).
-      if (a.hasAttribute("data-chip") || a.closest("[data-filter-group]")) return;
+      if (a.hasAttribute("data-chip") || a.hasAttribute("data-en-su-lugar") || a.closest("[data-filter-group]")) return;
       // A link that opens something here instead of travelling (the app's Profesionales tab opens the search panel): no
       // address change would ever turn the bar off. preventDefault is no sign of it: every <Link> calls it.
       if (a.hasAttribute("data-no-tap-bar")) return;

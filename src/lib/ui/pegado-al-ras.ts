@@ -1,6 +1,14 @@
 "use client";
 import { useLayoutEffect, type RefObject } from "react";
 
+/** Lo que de verdad se desplaza alrededor de `el`: en la app con la barra de abajo es `main`; en la web, la ventana (null). */
+export function contenedorQueSeDesplaza(el: Element | null): HTMLElement | null {
+  for (let p = el?.parentElement ?? null; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+
 /**
  * Una barra `sticky` (pestañas del perfil) a ras de la barra de arriba, también en la app (2026-12-21).
  * En la app, con la barra de abajo visible, el que se desplaza es `main` (fijo bajo la cabecera, globals.css) y no la
@@ -16,10 +24,8 @@ export function usePegadoAlRas(ref: RefObject<HTMLElement | null>, activo = true
     if (!el || !activo) return;
     const ajustar = () => {
       el.style.removeProperty("top");
-      for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
-        const cs = getComputedStyle(p);
-        if (/auto|scroll/.test(cs.overflowY)) { el.style.top = `${-(parseFloat(cs.paddingTop) || 0)}px`; return; }
-      }
+      const caja = contenedorQueSeDesplaza(el);
+      if (caja) el.style.top = `${-(parseFloat(getComputedStyle(caja).paddingTop) || 0)}px`;
     };
     ajustar();
     const mo = new MutationObserver(ajustar);

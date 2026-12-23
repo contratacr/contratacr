@@ -1,15 +1,16 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Loader2, Mic, Pause, Play, SendHorizontal, Speech, Square, Trash2 } from "lucide-react";
+import { Loader2, Mic, Pause, Play, SendHorizontal, Speech, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { esAppNativa, useDictado } from "@/hooks/use-dictado";
 import { formatoDuracion, VOZ_MAX_MS } from "@/lib/direct-chat/voz";
 import { cn } from "@/lib/utils";
+import { BarraDeVoz } from "@/components/voz/barra-de-voz";
 
 /**
  * Chat directo: dictado (texto a la caja, nunca se envía solo) y notas de voz como WhatsApp.
- *  - Tocar el micrófono empieza a grabar (con el reloj a la vista); la papelera cancela y «Detener» termina. Máximo
- *    2 minutos (se detiene solo). Antes de enviar, vista previa: escuchar, descartar o enviar. Sin «mantener apretado»:
+ *  - Tocar el micrófono empieza a grabar en la barra de voz (X · ondas · reloj · cuadro · flecha). La flecha envía de una
+ *    vez; el cuadro abre la vista previa: escuchar, descartar o enviar. Máximo 2 minutos (se detiene solo, sin enviar). Sin «mantener apretado»:
  *    el botón se reemplaza al grabar y perdería el gesto, y tocar funciona igual en teléfono y en PC.
  *  - El permiso del micrófono se pide solo al primer uso; si se niega, se explica cómo darlo.
  *  - Sin animaciones salvo el punto de «grabando», quieto con prefers-reduced-motion. Todo control mide 44 px.
@@ -26,18 +27,47 @@ export const useGrabacionDisponible = () => useSyncExternalStore(noSubscribe, ()
 
 const BOTON = "relative grid h-10 w-10 shrink-0 place-items-center rounded-full transition after:absolute after:-inset-1 after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] disabled:opacity-45 active:scale-[.97]";
 
-/** Botón de dictado («Dictar mensaje»). Solo aparece donde el navegador tiene SpeechRecognition. */
-export function DictadoChat({ lang, disabled, onText, onDenied }: { lang: string; disabled?: boolean; onText: (t: string) => void; onDenied: () => void }) {
+/** Botón de dictado («Dictar mensaje»). Solo aparece donde el navegador tiene SpeechRecognition. Mientras oye, la barra
+ *  de voz cubre la fila entera (el padre es `relative`): el cuadro deja el texto en la caja y la flecha lo envía. */
+export function DictadoChat({ lang, disabled, onText, onDenied }: { lang: string; disabled?: boolean; onText: (t: string, enviar: boolean) => void; onDenied: () => void }) {
   const t = useTranslations("chatVoz");
-  const { supported, listening, toggle } = useDictado({ lang, onText, onDenied });
+  const { supported, listening, terminando, start, terminar, cancelar, nivel } = useDictado({ lang, onText, onDenied });
   if (!supported) return null;
   return (
-    <button type="button" data-chat-dictado onClick={toggle} disabled={disabled} aria-pressed={listening}
-      aria-label={listening ? t("stopDictation") : t("dictate")}
-      className={cn(BOTON, "border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277]", listening && "border-[#009FD9] text-[#009FD9]")}>
-      <Speech className="h-5 w-5" aria-hidden />
-    </button>
+    <>
+      <button type="button" data-chat-dictado onClick={start} disabled={disabled} aria-label={t("dictate")}
+        className={cn(BOTON, "border border-[#d8e5ee] bg-[#f7fbfd] text-[#526277]")}>
+        <Speech className="h-5 w-5" aria-hidden />
+      </button>
+      {listening && (
+        <div className="absolute inset-0 z-10 flex items-end bg-white">
+          <BarraDeVoz nivel={nivel} ocupada={terminando} onCancelar={cancelar} onDetener={() => terminar(false)} onEnviar={() => terminar(true)}
+            textos={{ grupo: t("dictating"), cancelar: t("cancelDictation"), detener: t("stopDictation"), enviar: t("sendDictation") }} />
+        </div>
+      )}
+    </>
   );
+}
+
+/** Volumen real del micrófono (0 a 1) mientras se graba. Sin Web Audio, las ondas quedan quietas y la grabación sigue. */
+function medidorDe(stream: MediaStream): { nivel: () => number; cerrar: () => void } {
+  try {
+    const ac = new AudioContext();
+    const analizador = ac.createAnalyser();
+    analizador.fftSize = 512;
+    ac.createMediaStreamSource(stream).connect(analizador);
+    void ac.resume().catch(() => {});
+    const datos = new Uint8Array(analizador.fftSize);
+    return {
+      nivel: () => {
+        analizador.getByteTimeDomainData(datos);
+        let suma = 0;
+        for (const d of datos) suma += ((d - 128) / 128) ** 2;
+        return Math.min(1, Math.sqrt(suma / datos.length) * 5);
+      },
+      cerrar: () => { void ac.close().catch(() => {}); },
+    };
+  } catch { return { nivel: () => 0, cerrar: () => {} }; }
 }
 
 type Estado =
@@ -65,13 +95,17 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
   const stream = useRef<MediaStream | null>(null);
   const trozos = useRef<Blob[]>([]);
   const cancelar = useRef(false);
+  const enviarAlDetener = useRef(false);
+  const medidor = useRef<ReturnType<typeof medidorDe> | null>(null);
+  const nivel = useCallback(() => medidor.current?.nivel() ?? 0, []);
   const inicio = useRef(0);
   const activo = estado.fase !== "inactivo";
   useEffect(() => { onActiveChange?.(activo); }, [activo, onActiveChange]);
 
-  const soltarMicrofono = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; };
-  const detener = useCallback((descartar: boolean) => {
+  const soltarMicrofono = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null; medidor.current?.cerrar(); medidor.current = null; };
+  const detener = useCallback((descartar: boolean, enviar = false) => {
     cancelar.current = descartar;
+    enviarAlDetener.current = enviar;
     const r = recorder.current;
     if (r && r.state !== "inactive") { try { r.stop(); } catch { /* ya */ } } else soltarMicrofono();
   }, []);
@@ -91,6 +125,13 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
   const urlVista = useRef<string | null>(null);
   useEffect(() => { urlVista.current = estado.fase === "vista" || estado.fase === "enviando" ? estado.url : null; }, [estado]);
   useEffect(() => () => { if (urlVista.current) URL.revokeObjectURL(urlVista.current); }, []);
+
+  /** Si falla, la nota queda en la vista previa para reintentar: nunca se pierde lo grabado. */
+  async function enviarNota(nota: { blob: Blob; mime: string; ms: number; url: string }) {
+    setEstado({ ...nota, fase: "enviando" });
+    try { await onSend(nota.blob, nota.mime, nota.ms); URL.revokeObjectURL(nota.url); setEstado({ fase: "inactivo" }); }
+    catch (err) { setEstado({ ...nota, fase: "vista" }); onError(err instanceof Error && err.message ? err.message : t("sendError")); }
+  }
 
   async function empezar() {
     if (estado.fase !== "inactivo" || disabled) return;
@@ -126,10 +167,13 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
         return;
       }
       const blob = new Blob(trozos.current, { type: mime });
-      setEstado({ fase: "vista", blob, mime, ms, url: URL.createObjectURL(blob) });
+      const nota = { blob, mime, ms, url: URL.createObjectURL(blob) };
+      if (enviarAlDetener.current) void enviarNota(nota); else setEstado({ fase: "vista", ...nota });
     };
     recorder.current = r;
     inicio.current = Date.now();
+    enviarAlDetener.current = false;
+    medidor.current = medidorDe(s);
     r.start(250);
     setEstado({ fase: "grabando", desde: inicio.current });
   }
@@ -152,22 +196,9 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
   if (estado.fase === "grabando") {
     const transcurrido = Math.max(0, ahora - estado.desde);
     return (
-      <div data-chat-grabando className="flex w-full items-center gap-2" role="group" aria-label={t("recording")}>
-        <button type="button" onClick={() => detener(true)} aria-label={t("cancelRecording")}
-          className={cn(BOTON, "text-[#526277] hover:text-red-600")}>
-          <Trash2 className="h-5 w-5" aria-hidden />
-        </button>
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[20px] border border-[#d8e5ee] px-4 py-2.5">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-600 motion-safe:animate-pulse" aria-hidden />
-          <span className="text-[15px] font-bold tabular-nums text-[#162543]" role="timer" aria-live="off">{formatoDuracion(transcurrido)}</span>
-          <span className="min-w-0 flex-1 text-xs font-semibold text-[#526277]">
-            {t("recordingHint")}
-          </span>
-        </div>
-        <button type="button" data-chat-detener onClick={() => detener(false)} aria-label={t("stopRecording")}
-          className={cn(BOTON, "bg-[#009FD9] text-white")}>
-          <Square className="h-4 w-4 fill-current" aria-hidden />
-        </button>
+      <div data-chat-grabando className="flex w-full">
+        <BarraDeVoz nivel={nivel} tiempo={formatoDuracion(transcurrido)} onCancelar={() => detener(true)} onDetener={() => detener(false)} onEnviar={() => detener(false, true)}
+          textos={{ grupo: t("recording"), cancelar: t("cancelRecording"), detener: t("stopRecording"), enviar: t("send") }} />
       </div>
     );
   }
@@ -183,12 +214,7 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
         <ReproductorDeVoz src={estado.url} durationMs={estado.ms} />
       </div>
       <button type="button" data-chat-enviar-voz disabled={enviando} aria-label={t("send")}
-        onClick={async () => {
-          const actual = estado;
-          setEstado({ ...actual, fase: "enviando" });
-          try { await onSend(actual.blob, actual.mime, actual.ms); URL.revokeObjectURL(actual.url); setEstado({ fase: "inactivo" }); }
-          catch (err) { setEstado({ ...actual, fase: "vista" }); onError(err instanceof Error && err.message ? err.message : t("sendError")); }
-        }}
+        onClick={() => { if (estado.fase === "vista") void enviarNota({ blob: estado.blob, mime: estado.mime, ms: estado.ms, url: estado.url }); }}
         className={cn(BOTON, "bg-[#009FD9] text-white")}>
         {enviando ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden /> : <SendHorizontal className="h-5 w-5" aria-hidden />}
       </button>

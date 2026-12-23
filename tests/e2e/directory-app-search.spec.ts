@@ -13,34 +13,15 @@ for (const locale of ["es", "en"] as const) {
   const es = locale === "es";
 
   test.describe(`app search ${locale}`, () => {
-    test("results of a place search: chips, sort sheet with four radios, rows or the empty state, never sponsored filler", async ({ page }) => {
+    test("results of a search: one filters button, only the number of results, never sponsored filler", async ({ page }) => {
       await gotoOK(page, p("/buscar?q=restaurantes"));
       await waitForInteractivePage(page);
       test.skip(!(await directoryOn(page)) || !mobile(page), "phones with the directory on");
-      const chips = page.locator('[data-result-chips="place"]');
-      await expect(chips).toBeVisible();
-      await expect(chips.locator('[data-chip="sort"]')).toContainText(es ? "Ordenar" : "Sort");
-      await expect(chips.locator('[data-chip="open-now"]')).toContainText(es ? "Abierto ahora" : "Open now");
-      await expect(chips.locator('[data-chip="price"]')).toContainText(es ? "Precio" : "Price");
-      await expect(chips.locator('[data-chip="takeout"]')).toContainText(es ? "Ofrece para llevar" : "Offers takeout");
-      // One line (owner 2026-12-11): «N restaurantes en Costa Rica» in the count row, no separate title row.
+      // One «Filtros» button with every filter inside (2026-12-11); the row of loose chips is gone.
+      await expect(page.locator('[data-chip="filters"]').filter({ visible: true }).first()).toBeVisible();
+      // Only the number (owner 2026-12-23): «N resultados»; the card over the map already says what and where.
       await expect(page.locator("[data-results-title-row]")).toHaveCount(0);
-      await expect(page.locator("[data-results-count-row]").filter({ visible: true }).first()).toContainText(es ? /^\d[\d.]* restaurantes? en / : /^\d[\d,]* restaurants? in /);
-      await chips.locator('[data-chip="sort"]').click();
-      await expect(page.locator('[data-chip-sheet] [role="radio"]')).toHaveCount(4);
-      await page.locator("[data-chip-sheet]").getByRole("button", { name: es ? "Cerrar" : "Close" }).click();
-      const rows = page.locator("[data-app-place-results] [data-place-row]");
-      if ((await rows.count()) > 0) {
-        await expect(page.locator("[data-app-place-results] h2").first()).toHaveText(es ? "Mejores resultados" : "Top results");
-        await expect(rows.first().locator("[data-row-name]")).toContainText(/^1\. /);
-        await expect(rows.first().locator("[data-row-meta]")).toContainText(es ? /Abierto|Cerrado|₡|\S/ : /Open|Closed|₡|\S/);
-        const cta = rows.first().locator("[data-place-action], [data-place-contact]");
-        await expect(cta.first()).toBeVisible();
-      } else {
-        await expect(page.locator("[data-place-empty]")).toContainText(es ? "Sin resultados para: restaurantes" : "No results for: restaurantes");
-        await expect(page.locator("[data-add-business]").first()).toContainText(es ? "Crear mi perfil" : "Create my profile");
-        await expect(page.locator("[data-add-business]").first()).toHaveAttribute("href", /\/registro\/profesional\?negocio=1$/);
-      }
+      await expect(page.locator("[data-results-count-row]").filter({ visible: true }).first()).toContainText(es ? /^\d[\d.]* resultados?(?! de)/ : /^\d[\d,]* results?(?! for)/);
       await expect(page.locator("body")).not.toContainText(/Patrocinado|Sponsored/);
     });
 

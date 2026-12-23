@@ -47,7 +47,8 @@ export function ViewportEnvironment() {
       // teclado en un caso de soporte. El chequeo corre tres veces —a 0, 90 y
       // 260 ms— y en la primera el teclado todavía no encogió nada, así que la
       // segunda encontraba el campo «fuera» y lo movía.
-      if (active.closest(".ccr-support-thread, .direct-chat-shell--thread")) return;
+      // El asistente tampoco (dueño 2026-12-23): su caja también queda pegada al teclado y se movía hasta cinco veces.
+      if (active.closest(".ccr-support-thread, .direct-chat-shell--thread, [data-ai-concierge-dialog], [data-assistant-screen]")) return;
       const rect = active.getBoundingClientRect();
       if (rect.top >= visibleTop && rect.bottom <= visibleBottom) return;
       // El campo enfocado manda sobre «estrenar arriba»: si el teclado acaba de

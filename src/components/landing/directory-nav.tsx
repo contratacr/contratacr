@@ -30,7 +30,7 @@ function useSections() {
 
 const TXT = {
   allCategories: { es: "Ver todas las categorías", en: "See all categories" },
-  prices: { es: "Comparar precios", en: "Compare prices" },
+  priceGuides: { es: "Guías de precios", en: "Price guides" },
   events: { es: "Eventos", en: "Events" },
   places: { es: "Negocios", en: "Businesses" },
   categories: { es: "Categorías", en: "Categories" },
@@ -76,13 +76,12 @@ export function useThemes(locale: string): Theme[] {
 
 /** Footer row of the Categorías menu with the directory on. */
 export function CategoriesMenuFooter({ locale, onNavigate }: { locale: string; onNavigate: () => void }) {
-  const { prices } = useSiteFeatures();
   return (
     <div className="mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3">
       <Link href="/categorias" onClick={onNavigate} className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#009FD9] hover:underline">
         <Compass className="h-4 w-4" aria-hidden />{pick(TXT.allCategories, locale)}
       </Link>
-      {prices && <Link href="/precios" onClick={onNavigate} data-nav-places-prices className={FOOT_LINK}>{pick(TXT.prices, locale)}</Link>}
+      <Link href="/guias-de-precios" prefetch={false} onClick={onNavigate} data-nav-price-guides className={FOOT_LINK}>{pick(TXT.priceGuides, locale)}</Link>
       <Link href="/eventos" onClick={onNavigate} className={FOOT_LINK}>{pick(TXT.events, locale)}</Link>
     </div>
   );
@@ -94,7 +93,6 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
   const [open, setOpen] = useState(false);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const themes = useThemes(locale);
-  const { prices } = useSiteFeatures();
   return (
     <div data-nav-services-drawer>
       <button type="button" aria-expanded={open} aria-controls="ccr-drawer-categorias" onClick={() => setOpen((v) => !v)} className={itemClass}>
@@ -119,7 +117,7 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
             </div>
           ))}
           <Link href="/categorias" prefetch={true} onClick={onNavigate} className="ccr-menu-sub-fila font-bold text-[#009FD9]">{pick(TXT.allCategories, locale)}</Link>
-          {prices && <Link href="/precios" prefetch={false} onClick={onNavigate} className="ccr-menu-sub-fila">{pick(TXT.prices, locale)}</Link>}
+          <Link href="/guias-de-precios" prefetch={false} onClick={onNavigate} data-nav-price-guides className="ccr-menu-sub-fila">{pick(TXT.priceGuides, locale)}</Link>
           <Link href="/eventos" prefetch={false} onClick={onNavigate} className="ccr-menu-sub-fila">{pick(TXT.events, locale)}</Link>
         </div>
       )}
@@ -127,12 +125,12 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
   );
 }
 
-/** Footer column "Categorías": a few business types and two services, then all categories and price comparison. Same accordion on phones as the other footer columns.
+/** Footer column "Categorías": a few business types and two services, then all categories and the price guides. Same accordion on phones as the other footer columns.
  * Renders nothing while the directory is off (the flag-off footer has no such column). */
 export const FOOTER_ROWS: readonly string[] = ["p-restaurantes", "p-tiendas", "plomeria", "p-farmacias", "p-talleres", "p-belleza", "p-hospedaje", "p-veterinarias", "legal"];
 export function FooterPlacesColumn({ locale, heading, open, onToggle, interactive }: { locale: string; heading: string; open: boolean; onToggle: () => void; interactive: boolean }) {
   const themes = useThemes(locale);
-  const { directorySections, prices } = useSiteFeatures();
+  const { directorySections } = useSiteFeatures();
   const entries = FOOTER_ROWS.map((key) => themes.flatMap((t) => t.rows).find((r) => r.key === key)).filter((r): r is ThemeRow => !!r);
   if (!directorySections.length || !entries.length) return null;
   const linkClass = "inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors";
@@ -152,17 +150,16 @@ export function FooterPlacesColumn({ locale, heading, open, onToggle, interactiv
           </li>
         ))}
         <li><Link href="/categorias" className={linkClass}>{pick(TXT.allCategories, locale)}</Link></li>
-        {prices && <li><Link href="/precios" className={linkClass}>{pick(TXT.prices, locale)}</Link></li>}
+        <li><Link href="/guias-de-precios" prefetch={false} className={linkClass}>{pick(TXT.priceGuides, locale)}</Link></li>
       </ul>
     </nav>
   );
 }
 
-/** Home page band «Lugares y negocios» (2026-11-18): grid of the sections that are on, with links to price comparison and
+/** Home page band «Lugares y negocios» (2026-11-18): grid of the sections that are on, with links to the price guides and
  * events. Server-rendered from the same flags as the menu (no layout shift); renders nothing while the directory is off. */
 export function DirectoryHomeSection({ locale }: { locale: string }) {
   const sections = useSections(), en = locale === "en";
-  const { prices } = useSiteFeatures();
   if (!sections.length) return null;
   return (
     <section data-home-directory aria-labelledby="ccr-home-directorio" className="bg-white py-10 sm:py-14">
@@ -186,7 +183,7 @@ export function DirectoryHomeSection({ locale }: { locale: string }) {
           })}
         </ul>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          {prices && <Link href="/precios" className="inline-flex min-h-11 items-center rounded-full border border-[#1A2744] px-5 text-sm font-bold text-[#1A2744] transition-colors hover:bg-[#1A2744] hover:text-white">{en ? "Compare prices" : "Comparar precios"}</Link>}
+          <Link href="/guias-de-precios" prefetch={false} className="inline-flex min-h-11 items-center rounded-full border border-[#1A2744] px-5 text-sm font-bold text-[#1A2744] transition-colors hover:bg-[#1A2744] hover:text-white">{pick(TXT.priceGuides, locale)}</Link>
           <Link href="/eventos" className="inline-flex min-h-11 items-center rounded-full border border-[#1A2744] px-5 text-sm font-bold text-[#1A2744] transition-colors hover:bg-[#1A2744] hover:text-white">{en ? "Events" : "Eventos"}</Link>
         </div>
       </div>

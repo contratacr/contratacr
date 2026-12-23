@@ -2,6 +2,7 @@
 
 import { Search } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 
 /**
@@ -36,13 +37,18 @@ export function SearchEmptyState({ title, description, cta, href, replace = fals
           // (cabecera, pie, paneles, cómo funciona): desde el 8-oct-2026 el
           // llamado usa la palabra de la sección para que se vuelva conocida.
           <div className="flex justify-center">
-            <Link
+            {/* Quitar filtros cambia esta misma pantalla: nunca pasa por la de carga. */}
+            {replace ? <EnlaceDeFiltro
               href={href}
-              replace={replace}
               className="inline-flex h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-[#0089bb]"
             >
               {cta}
-            </Link>
+            </EnlaceDeFiltro> : <Link
+              href={href}
+              className="inline-flex h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white whitespace-nowrap transition-colors hover:bg-[#0089bb]"
+            >
+              {cta}
+            </Link>}
           </div>
         )}
       />

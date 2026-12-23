@@ -49,11 +49,23 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
   await expect(page.locator('[data-panel-admin]')).toHaveCount(0);
   await page.locator('[data-panel-edit-profile]').click();
   await expect.poll(()=>path(page)).toContain('tab=profile');
-  // «Cambiar portada» sits beside the photo and comes back to «Mi perfil».
+  // «Cambiar portada» sits beside the photo and is solved right there (owner 2026-12-23): it opened another section before.
+  const foto=(n:number)=>`https://example.com/obra-${n}.jpg`;
+  await db.from('professionals').update({portfolio_items:[{id:'a',profession:'redes_internet',title:'Uno',photos:[foto(1),foto(2)]},{id:'b',profession:'redes_internet',title:'Dos',photos:[foto(3)]}],portfolio_urls:[foto(1),foto(2),foto(3)]}).eq('profile_id',owner.id).throwOnError();
   const cover=page.locator('[data-profile-change-cover]').filter({visible:true});
   if(!(await cover.isVisible().catch(()=>false)))await page.locator('#basic, [data-profile-section="basic"], button:has-text("Datos básicos")').filter({visible:true}).first().click();
-  await cover.click();await expect.poll(()=>path(page)).toContain('tab=photos');
-  await arrow.click();await expect.poll(()=>path(page)).toContain('tab=profile');
+  await cover.click();
+  const picker=page.locator('[data-cover-picker]');
+  await expect(picker.locator('[data-cover-photo]')).toHaveCount(3);
+  await expect(picker.locator('[data-cover-upload]')).toBeEnabled();
+  if(process.env.QA_SHOT)await page.screenshot({path:process.env.QA_SHOT.replace('.png','-portada.png')});
+  await picker.locator('[data-cover-photo]').nth(2).click();
+  await expect(picker).toHaveCount(0);
+  expect(path(page)).toContain('tab=profile');
+  // The chosen photo leads; no case and no photo is lost.
+  const saved=(await db.from('professionals').select('portfolio_items,portfolio_urls').eq('profile_id',owner.id).single().throwOnError()).data!;
+  expect(saved.portfolio_urls).toEqual([foto(3),foto(1),foto(2)]);
+  expect((saved.portfolio_items as {id:string}[]).map(c=>c.id)).toEqual(['b','a']);
   // An admin finds the admin panel inside Mi panel, and no longer in the header menus.
   // Only the screen is checked: a real admin account asks for its second step first, and that stays. The browser is told the role.
   await page.route('**/rest/v1/rpc/get_my_profile**',async route=>{const r=await route.fetch();const body=await r.json();await route.fulfill({response:r,json:{...body,role:'admin'}});});

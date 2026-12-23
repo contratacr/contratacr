@@ -1,3 +1,4 @@
+import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { verticalName } from "@/lib/directory/section-name";
 import { resolveSearchSort } from "@/lib/search/sort";
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
@@ -13,10 +14,11 @@ import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
-import { categoryWhat, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
+import { categoryWhat, phoneHeadline, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
 import { cookies } from "next/headers";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { SearchEmptyState } from "@/components/search/search-empty-state";
@@ -664,7 +666,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
       ? (orderedResults.length === 0 && shownMix === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
       : mixedWhat;
     const subtitle = orderedResults.length === 0 && !hasSectionList && businessMix && businessMix.section !== "nombre" ? pageTitle : headlineFor(listTotal, desktopWhat);
-    const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
+    // Phones (owner 2026-12-23): the card over the map already says what and where; the sheet only counts, always the same way.
+    const phoneCountLabel = placeWhat ? phoneHeadline(sectionTotal, enHeadline) : subtitle === pageTitle ? subtitle : phoneHeadline(listTotal, enHeadline);
     return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
   };
   type Derived = ReturnType<typeof derive>;
@@ -1106,7 +1109,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{streaming ? <LateHeadline resultsKey={lateKey} canal="busqueda-titulo" fallback={headlineSinConteo} /> : <TextoCruzado canal="busqueda-titulo" texto={d.nothingLoaded ? pageTitle : d.subtitle} />}</h1>
               {/* The filters sidebar has its own «Limpiar filtros»; a business section's sidebar does not know these filters. */}
-              {hayFiltrosDePastilla && placeSection && <Link replace href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
+              {hayFiltrosDePastilla && placeSection && <EnlaceDeFiltro href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</EnlaceDeFiltro>}
             </div>
             {/* No chips beside the title (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
           </div>
@@ -1123,7 +1126,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={d.numbering}
-            countLabel={streaming ? headlineSinConteo : lateCountLabel(d)}
+            countLabel={streaming ? (appEnglish ? "Searching…" : "Buscando…") : lateCountLabel(d)}
             lateKey={streaming ? lateKey : undefined}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             resultsTotal={streaming ? undefined : lateResultsTotal(d)}
@@ -1149,6 +1152,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
           >
 
             {column}
+            <PriceGuideLink service={selectedCategory} locale={locale} className="mx-4 mb-4 lg:mx-0" />
           </SearchResultsLayout>
         </div>
       </main>

@@ -1,3 +1,4 @@
+import "../soporte/server-only.cjs"; // first: this spec reads a server file outside Next
 import { test, expect } from 'playwright/test';
 import { nearbyContext, nearbyRank, compareNearby, installCantonBoundaries } from '@/lib/search/nearby';
 import { locationDecisions, ordenFinal, type SearchResult, type SearchFiltersResolved } from '@/lib/search/query-core';

@@ -67,7 +67,7 @@ export function SearchPendingScreen() {
       if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
       const enlace = (evento.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!enlace || enlace.target === "_blank" || enlace.hasAttribute("download")) return;
-      if (enlace.hasAttribute("data-chip") || enlace.closest("[data-filter-group]")) return;
+      if (enlace.hasAttribute("data-chip") || enlace.hasAttribute("data-en-su-lugar") || enlace.closest("[data-filter-group]")) return;
       empezar(enlace.href);
     };
     const alNavegar = (evento: Event) => {
