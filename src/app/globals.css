@@ -859,7 +859,6 @@ html[data-keyboard-open] body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-
 }
 
 /* Con el asistente abierto, el aviso de cookies espera: tapaba la caja donde se escribe. Vuelve al cerrarlo. */
-body.contratacr-ai-open .ccr-aviso-cookies { display: none; }
 
 /* El asistente se pinta por encima de la barra y le tapaba el borde superior:
    la barra manda sobre él. */
