@@ -2,6 +2,7 @@ import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/de
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
@@ -44,7 +45,7 @@ type Mensaje = {
 
 async function cargar(req: Request, messageId: string) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
   const noEncontrado = NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
   if (!messageId) return { respuesta: noEncontrado };

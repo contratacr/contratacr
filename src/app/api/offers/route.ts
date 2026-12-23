@@ -4,6 +4,7 @@ import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { MAX_MONEY_AMOUNT, MAX_OFFER_QUANTITY } from "@/lib/forms/numeric-validation";
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
     const limited = await enforceRateLimit(req, `offers-${user.id}`, 40, 3_600_000);
     if (limited) return limited;
@@ -127,7 +128,7 @@ export async function PATCH(req: NextRequest) {
     const status = typeof body.status === "string" ? body.status : "";
     if (!id || !STATUSES.has(status)) return NextResponse.json({ error: "Estado de oferta no válido." }, { status: 400 });
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     const { data: offer } = await supabase.from("professional_offers").select("professional_id, offer_type, price_now, valid_until, title, service_category_id, professionals!inner(profile_id)").eq("id", id).maybeSingle();
     const owner = offer?.professionals as unknown as { profile_id?: string } | null;
@@ -172,7 +173,7 @@ export async function DELETE(req: NextRequest) {
     const id = new URL(req.url).searchParams.get("id") ?? "";
     if (!id) return NextResponse.json({ error: "Falta el id." }, { status: 400 });
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     const admin = createAdminClient();
     const { data: fila } = await admin.from("professional_offers").select("id, status, title, professionals!inner(profile_id)").eq("id", id).maybeSingle();

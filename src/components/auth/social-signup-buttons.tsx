@@ -7,6 +7,7 @@ import { createClient, hasSupabaseBrowserConfig } from "@/lib/supabase/client";
 import { isNativeAppRuntime } from "@/hooks/use-native-app";
 import { nativeSocialSignIn } from "@/lib/auth/native-social-login";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { headerHasAuthCookie } from "@/lib/session/cookie";
 
 // "Continuar con Google/Apple" for the REGISTRATION forms: the same providers
 // as /login, but the round trip returns HERE (next = the current page) so the
@@ -52,7 +53,7 @@ export function SocialSignupButtons({ nextPath, returnTrip }: {
   // session cookie first, then the callback resolves the destination.
   async function returnThroughCallback(provider: "google" | "apple") {
     const started = Date.now();
-    const hasCookie = () => document.cookie.split(";").some((c) => c.trim().startsWith("sb-") && c.includes("-auth-token"));
+    const hasCookie = () => headerHasAuthCookie(document.cookie);
     while (!hasCookie() && Date.now() - started < 2000) await new Promise((r) => setTimeout(r, 40));
     const callback = callbackUrl(provider).replace("flow=oauth", "flow=native");
     window.location.assign(callback.slice(callback.indexOf("/auth/callback")));

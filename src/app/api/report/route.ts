@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { mensajeDeError } from "@/lib/api-errors";
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
   return NextResponse.json({error:mensajeDeError(req,sinDetalle?{es:`Cuéntenos qué pasó en al menos ${REPORT_DETAIL_MIN_LENGTH} caracteres.`,en:`Tell us what happened in at least ${REPORT_DETAIL_MIN_LENGTH} characters.`}:{es:"Indique el contenido y un motivo de 5–2000 caracteres.",en:"Enter the content and a reason of 5–2000 characters."})},{status:400});
  }
  const p=parsed.data,db=createAdminClient();
- const {data:{user}}=await (await createClient()).auth.getUser();
+ const user = await safeGetUser(await createClient());
  let kind:ReportKind=p.targetType??"professional",id=p.targetId;
  if(!id){
   const project=p.professionalSlug.match(/^proyecto-([0-9a-f-]{36})$/i);

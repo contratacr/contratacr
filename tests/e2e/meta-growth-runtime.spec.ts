@@ -10,11 +10,12 @@ import { peticionAutomatizada } from "../../src/lib/analytics/trafico-automatiza
 import * as measurement from "../../src/lib/privacy/measurement-request";
 import * as minimal from "../../src/lib/analytics/meta-minimal";
 const requireNode=createRequire(`${process.cwd()}/tests/e2e/meta-growth-runtime.spec.ts`);
+const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 function load<T>(file: string, mocks: Record<string,unknown>, globals: Record<string,unknown>={}) {
  const source=readFileSync(`${process.cwd()}/${file}`,"utf8");
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const moduleBox={exports:{} as T};
- runInNewContext(code,{module:moduleBox,exports:moduleBox.exports,require:(name:string)=>name in mocks?mocks[name]:name === "@/lib/privacy/measurement-request" ? measurement : requireNode(name),console:{warn:()=>{},log:()=>{}},URL,Date,process:{env:{META_CAPI_ENABLED:"true"}},...globals});
+ runInNewContext(code,{module:moduleBox,exports:moduleBox.exports,require:(name:string)=>name in mocks?mocks[name]:name==="@/lib/supabase/get-user"?sessionDoor:name === "@/lib/privacy/measurement-request" ? measurement : requireNode(name),console:{warn:()=>{},log:()=>{}},URL,Date,process:{env:{META_CAPI_ENABLED:"true"}},...globals});
  return moduleBox.exports;
 }
 const request=(cookie="cc_analytics_sid=visitor; ccr_ads_consent_v2=accepted; _fbp=fb.1.1792500000000.123456",host="contratacr.com",ua="Mozilla/5.0")=>new Request(`https://${host}/api/projects`,{headers:{cookie,"user-agent":ua}});

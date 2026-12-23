@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import {notFound,redirect,RedirectType} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // «Mis listas» of the signed-in person (private by default; optional share link without any user id): tabs He estado |
@@ -16,7 +16,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
 export default async function ListsRoute({params}:{params:Promise<{locale:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,en=locale==='en',prefix=en?'/en':'';
- const user=await safeGetUser(await createClient());
+ const user=await readingPerson(await createClient());
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(prefix+'/listas')}`);
  redirect(`${prefix}/dashboard/profesional?tab=saved&vista=listas`,RedirectType.replace);
 }

@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -18,7 +19,7 @@ export async function GET(req:Request){
  const limited=await enforceRateLimit(req,'review-vote-state',120,60_000);if(limited)return limited;
  const id=z.string().uuid().safeParse(new URL(req.url).searchParams.get('professionalId'));
  if(!id.success)return dirFail(400,'invalid');
- const user=await safeGetUser(await createClient());
+ const user=await readingPerson(await createClient());
  const result=await createAdminClient().rpc('review_helpful_state',{p_professional_id:id.data,p_actor:user?.id??null});
  if(result.error)return dirDbError(result.error);
  if(!result.data)return dirFail(404,'not_found');

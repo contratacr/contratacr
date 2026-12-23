@@ -5,6 +5,8 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { avisarVacanteAProfesionales, destinatariosDeVacante } from "@/lib/jobs/aviso-de-vacante";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, SALARY_PERIODS, WORKPLACE_TYPES } from "@/lib/jobs";
@@ -37,7 +39,7 @@ export async function GET(req: NextRequest) {
   const servicio = new URL(req.url).searchParams.get("destinatarios") ?? "";
   if (!/^[a-z0-9_-]{1,60}$/.test(servicio)) return NextResponse.json({ total: 0 });
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await readingPerson(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const destinatarios = await destinatariosDeVacante(servicio, user.id);
   return NextResponse.json({ total: destinatarios.length });
@@ -47,7 +49,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
     // Each published job notifies the professionals of its service: bounded per account.
     const limited = await enforceRateLimit(req, `job-posts-${user.id}`, 30, 3_600_000);
@@ -201,7 +203,7 @@ export async function PATCH(req: NextRequest) {
     const status = typeof body.status === "string" ? body.status : "";
     if (!id || !STATUSES.has(status)) return NextResponse.json({ error: "Estado de empleo no válido." }, { status: 400 });
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     const { data: job } = await supabase.from("job_posts").select(`employer_id, status, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     const dueno = duenoDeEmpleo(job as never);
@@ -233,7 +235,7 @@ export async function DELETE(req: NextRequest) {
     const id = new URL(req.url).searchParams.get("id") ?? "";
     if (!id) return NextResponse.json({ error: "Falta el id." }, { status: 400 });
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     const admin = createAdminClient();
     const { data: fila } = await admin.from("job_posts").select(`id, status, title, employer_id, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();

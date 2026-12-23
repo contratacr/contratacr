@@ -6,7 +6,7 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { JobsManager } from "@/components/jobs/jobs-manager";
 import { type JobPost } from "@/lib/jobs";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
@@ -16,7 +16,7 @@ export default async function MyJobsPage() {
   const tSecciones = await getTranslations("sectionTitles");
   const locale = await getLocale();
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await readingPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos`)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   // Una cuenta de cliente también ve y administra sus empleos (migración 775);

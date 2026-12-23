@@ -5,11 +5,12 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import assert from "node:assert/strict";
 const nativeRequire=createRequire(`${process.cwd()}/tests/e2e/admin-moderation-runtime.spec.ts`);
+const sessionDoor={ safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 type Handler=(r:Request)=>Promise<Response>;
 function load(file:string,mocks:Record<string,unknown>,globals:Record<string,unknown>={}){
  const box={exports:{} as Record<string,Handler>};
  runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
- {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
+ {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/supabase/get-user"?sessionDoor:name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
  return box.exports;
 }
 const headers={"Cache-Control":"private, no-store"};

@@ -5,7 +5,7 @@ import { getProvinceBySlugOrId, PROVINCES } from "@/lib/data/cr-geography";
 import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
 import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
 import { confirmedLegacyLinks } from "./legacy-links-server";
 import { DIRECTORY_READ_DEADLINE_MS } from "./read-deadline";
@@ -60,7 +60,7 @@ export async function loadSectionAccounts(section: string, values: Record<string
 export async function accountsNotListed(accounts: readonly ProfessionalCardData[], places: readonly PlaceSearchItem[]): Promise<{ accounts: ProfessionalCardData[]; viewerId?: string }> {
   const own = withoutDuplicatePros(accounts, places);
   if (!own.length) return { accounts: [] };
-  const viewer = await createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
+  const viewer = await createClient().then((supabase) => readingPerson(supabase)).catch(() => null);
   const blocked = await perfilesBloqueadosPor(viewer?.id).catch(() => new Set<string>());
   return { accounts: own.filter((p) => !p.profileId || !blocked.has(p.profileId)), viewerId: viewer?.id };
 }

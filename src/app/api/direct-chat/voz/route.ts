@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { llaveDeVoz, puedeSubirVoz, validarNotaDeVoz, VOZ_MAX_BYTES } from "@/lib/direct-chat/voz";
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const rl = await enforceRateLimit(req, "direct-chat-voz", 12, 60_000);
   if (rl) return rl;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "Inicie sesión para enviar notas de voz." }, { status: 401 });
   const largo = Number(req.headers.get("content-length") ?? 0);
   if (largo > VOZ_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: "La nota de voz debe pesar 5 MB o menos." }, { status: 413 });

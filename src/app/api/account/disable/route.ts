@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 
 // Current disabled state (best-effort; column from migration 034).
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ disabled: false });
   try {
     const { data } = await createAdminClient().from("profiles").select("is_disabled").eq("id", user.id).maybeSingle();
@@ -21,7 +22,7 @@ export async function GET() {
 // reactivates it. The reason remains available to admins.
 export async function POST(req: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));

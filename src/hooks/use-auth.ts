@@ -9,6 +9,7 @@ import { isSigningOut } from "@/lib/auth/sign-out";
 import { clearDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { clearConversationsCache } from "@/lib/direct-chat/conversations-cache";
 import { clearProBrowserStorage, sweepProBrowserStorage } from "@/lib/pro/browser-storage-cleanup";
+import { headerHasSessionCookie } from "@/lib/session/cookie";
 
 // Resolve once the image is decoded (or fails / times out — never hangs). Used to keep
 // the avatar skeleton up until the photo can paint INSTANTLY, so the navbar never shows
@@ -107,7 +108,7 @@ function anotarCierreNoPedido(evento: string, teniaSesion: boolean) {
     window.sessionStorage.setItem(AVISO_CIERRE_KEY, evento);
   } catch { /* sin sessionStorage se anota igual */ }
   try {
-    const cookieDeSesion = /(?:^|;\s*)sb-[a-z0-9]+-auth-token=/.test(document.cookie || "");
+    const cookieDeSesion = headerHasSessionCookie(document.cookie);
     void fetch("/api/client-error", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

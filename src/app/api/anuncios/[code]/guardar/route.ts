@@ -3,6 +3,7 @@ import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-fl
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {listingCodeSchema} from '@/lib/directory/listing-schemas';
@@ -15,7 +16,7 @@ const bodySchema=z.object({saved:z.boolean()}).strict();
 export async function GET(_req:Request,{params}:{params:Promise<{code:string}>}){
  if(!DIR_ENABLED||!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404});
  const {code}=await params;if(!listingCodeSchema.safeParse(code).success)return dirFail(404,'not_found');
- const user=await safeGetUser(await createClient());if(!user)return dirOk({saved:false,signedIn:false});
+ const user=await readingPerson(await createClient());if(!user)return dirOk({saved:false,signedIn:false});
  const r=await createAdminClient().rpc('dir_listing_saved_mine',{p_actor:user.id,p_code:code});
  if(r.error)return dirFail(503,'unavailable');
  return dirOk({saved:(r.data as {saved?:boolean}|null)?.saved===true,signedIn:true});

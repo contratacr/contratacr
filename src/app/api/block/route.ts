@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { formatPersonDisplayName } from "@/lib/display-name";
@@ -20,7 +21,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  */
 export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const { data } = await supabase.from("user_blocks").select("blocked_id, created_at").eq("blocker_id", user.id).order("created_at", { ascending: false });
   const ids = (data ?? []).map((f) => (f as { blocked_id: string }).blocked_id);
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   const limitado = await enforceRateLimit(req, "bloquear", 20, 60 * 60 * 1000);
   if (limitado) return limitado;
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const body = await req.json().catch(() => ({})) as { profileId?: string; professionalId?: string; slug?: string; projectId?: string; reason?: string };
   const admin = createAdminClient();
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
   if (!UUID.test(id)) return NextResponse.json({ error: "Usuario no encontrado." }, { status: 400 });

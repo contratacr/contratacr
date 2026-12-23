@@ -5,6 +5,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { reconcileProfileEmail } from "@/lib/auth/reconcile-profile-email";
 import { NAME_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
     }
 
     const sessionClient = await createServerClient();
-    const { data: { user: sessionUser } } = await sessionClient.auth.getUser();
+    const sessionUser = await safeGetUser(sessionClient);
     const supabase = createAdminClient();
 
     let userId: string;

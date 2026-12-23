@@ -15,7 +15,7 @@ import { marketplaceReturnLabelKey, safeMarketplaceReturnHref } from "@/lib/navi
 import { JobsPageContent } from "@/components/jobs/jobs-page-content";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
@@ -170,7 +170,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const profileIdDelDueno = duenoDeEmpleo(cerrado as never).profileId;
   // Quien lo publicó no ve una lápida: ve su empleo con el botón para volver
   // a publicarlo, como en el panel (18-nov-2026). Un borrador no aplica.
-  const usuario = await safeGetUser(supabase);
+  const usuario = await readingPerson(supabase);
   const esDelDueno = !!usuario && !!profileIdDelDueno && profileIdDelDueno === usuario.id && cerrado.status !== "draft";
   // Un empleo de cliente que espera aprobación no se puede «volver a publicar»:
   // se le dice en qué estado está.

@@ -27,6 +27,7 @@ import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { AttributionCapture } from "@/components/analytics/attribution-capture";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { hasAuthCookie } from "@/lib/session/cookie";
 import { notificationContext } from "@/lib/notification-link";
 import { WhatsAppReviewFollowUp } from "@/components/reviews/whatsapp-review-followup";
 import { PushTokenManager } from "@/components/push/push-token-manager";
@@ -145,7 +146,7 @@ export default async function LocaleLayout({
   // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the layout waits for all of this before the first
   // byte of every page. Without a Supabase session cookie there is nobody to look up, so anonymous visitors skip auth
   // entirely; with one, the check and the navbar seed below are bounded and the browser provider reconciles afterwards.
-  const tieneSesion = (await cookies()).getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+  const tieneSesion = hasAuthCookie((await cookies()).getAll());
   const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
   const initialUser = supabase ? await safeGetUser(supabase, 3_000) : null;
   const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };

@@ -3,7 +3,7 @@ import { marketplacePage } from "@/lib/marketplace/feed-server";
 import type { FeedPage } from "@/lib/marketplace/feed";
 import type { ProyectoPublico } from "@/lib/proyectos";
 import { getLocale } from "next-intl/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { idsDeMisProyectos } from "@/lib/queries/proyectos-publicos";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -23,7 +23,7 @@ async function Tablero({searchParams}:{searchParams:Promise<Record<string,string
   let props:{proyectos:ProyectoPublico[];initialFeed?:FeedPage<ProyectoPublico>;currentUserId:string|null;misProyectos:string[];loadFailed?:boolean}={proyectos:[],currentUserId:null,misProyectos:[]};
   try {
     const supabase = await createClient();
-    const user = await safeGetUser(supabase);
+    const user = await readingPerson(supabase);
     const [feed,mios]=await Promise.all([marketplacePage("proyectos",{q:params.q,location:params.location,...(sitemapSections().length?{categoria:params.categoria,published:params.published}:{})},user?.id,locale),idsDeMisProyectos(supabase,user?.id)]);
     props={proyectos:feed.items as ProyectoPublico[],initialFeed:feed as FeedPage<ProyectoPublico>,currentUserId:user?.id??null,misProyectos:mios};
   } catch (error) {

@@ -1,5 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { PROD_SUPABASE_REF, supabaseProjectRefFromUrl } from "@/lib/security/supabase-target";
+import { sessionCookieName } from "@/lib/session/cookie";
 
 function isLocalBrowser() {
   if (typeof window === "undefined") return false;
@@ -32,6 +33,6 @@ export function createClient() {
   return createBrowserClient(
     useLocalGateway ? `${lanOrigin}/__local_supabase` : configuredUrl,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    useLocalGateway ? { cookieOptions: { name: "sb-127-auth-token" } } : undefined
+    useLocalGateway ? { cookieOptions: { name: sessionCookieName(configuredUrl) } } : undefined
   );
 }

@@ -3566,7 +3566,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 530,
+          "line": 528,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit(onSubmit)}",
@@ -3574,7 +3574,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 554,
+          "line": 552,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3582,7 +3582,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 561,
+          "line": 559,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3590,7 +3590,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 583,
+          "line": 581,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void handleApple(); }}",
@@ -3598,7 +3598,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 604,
+          "line": 602,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
@@ -3606,7 +3606,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 623,
+          "line": 621,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
@@ -3614,7 +3614,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 644,
+          "line": 642,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3622,7 +3622,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 646,
+          "line": 644,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3630,7 +3630,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 652,
+          "line": 650,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4080,7 +4080,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 275,
+          "line": 276,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4088,7 +4088,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 281,
+          "line": 282,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20564,7 +20564,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 94,
+          "line": 92,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit}",
@@ -20572,7 +20572,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 97,
+          "line": 95,
           "tag": "input",
           "label": "\"Correo de administrador\"",
           "handler": "{(e) => setEmail(e.target.value)}",
@@ -20580,7 +20580,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 101,
+          "line": 99,
           "tag": "input",
           "label": "\"Contraseña\"",
           "handler": "{(e) => setPassword(e.target.value)}",
@@ -20588,7 +20588,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 103,
+          "line": 101,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -23423,7 +23423,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 145,
+          "line": 146,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void start(\"apple\"); }}",
@@ -23431,7 +23431,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 167,
+          "line": 168,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => start(\"google\")}",
@@ -86687,7 +86687,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 394,
+          "line": 395,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -86695,7 +86695,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 411,
+          "line": 412,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -86703,7 +86703,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 428,
+          "line": 429,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -86711,7 +86711,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 445,
+          "line": 446,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -94932,27 +94932,27 @@
       "file": "tests/e2e/admin-mfa-guard.spec.ts",
       "cases": [
         {
-          "line": 24,
+          "line": 26,
           "title": "`server admin guard rejects ${name}`"
         },
         {
-          "line": 26,
+          "line": 28,
           "title": "\"server admin guard accepts only a live administrator with verified session MFA\""
         },
         {
-          "line": 28,
+          "line": 30,
           "title": "\"a slow session check is asked again only with a session cookie, and never admits an account without a session\""
         },
         {
-          "line": 36,
+          "line": 38,
           "title": "\"a failed read of the account is asked again, and never admits anyone while it fails\""
         },
         {
-          "line": 43,
+          "line": 45,
           "title": "\"opening the panel again does not expire the session second factor after 15 minutes\""
         },
         {
-          "line": 45,
+          "line": 47,
           "title": "\"password checks isolate their temporary session and never downgrade the current AAL2 session\""
         }
       ]
@@ -94987,43 +94987,43 @@
       "file": "tests/e2e/admin-moderation-runtime.spec.ts",
       "cases": [
         {
-          "line": 16,
+          "line": 17,
           "title": "'@contract every new administrative endpoint rejects a guest before accessing private data'"
         },
         {
-          "line": 28,
+          "line": 29,
           "title": "'@contract moderation rejects cross-origin writes and never succeeds after an audit RPC failure'"
         },
         {
-          "line": 41,
+          "line": 42,
           "title": "'@contract successful profile moderation invalidates public search only after the audited RPC'"
         },
         {
-          "line": 52,
+          "line": 53,
           "title": "'@contract moderation decisions and appeals require a signed-in account'"
         },
         {
-          "line": 66,
+          "line": 67,
           "title": "'@contract a reported person only sees reports that ended in a sanction, never review notes'"
         },
         {
-          "line": 86,
+          "line": 87,
           "title": "'@contract a sanction emails only the owner recorded by the audited RPC, without reporter data'"
         },
         {
-          "line": 107,
+          "line": 108,
           "title": "'@contract scanner rejects unclean responses, outages and insecure configuration without network leakage'"
         },
         {
-          "line": 118,
+          "line": 119,
           "title": "'@contract staff scopes fail closed on denied permissions and database errors'"
         },
         {
-          "line": 128,
+          "line": 129,
           "title": "'@contract verification uploads never save a file or case after a scanner rejection'"
         },
         {
-          "line": 143,
+          "line": 144,
           "title": "'@contract operational health distinguishes an unavailable source from a verified zero without exposing records'"
         }
       ]
@@ -96776,23 +96776,23 @@
       "file": "tests/e2e/current-profile-names-runtime.spec.ts",
       "cases": [
         {
-          "line": 56,
+          "line": 57,
           "title": "\"admin support lists and detail use the corrected account name on every request\""
         },
         {
-          "line": 71,
+          "line": 72,
           "title": "\"the account's own support panel resolves the same current labels\""
         },
         {
-          "line": 78,
+          "line": 79,
           "title": "\"guest and deleted account snapshots remain available without matching accounts by email\""
         },
         {
-          "line": 85,
+          "line": 86,
           "title": "\"identity lookup is deduplicated and batched, and profile failures cannot silently return old labels\""
         },
         {
-          "line": 93,
+          "line": 94,
           "title": "\"support routes enforce account and admin permissions before resolving identities\""
         }
       ]
@@ -97933,99 +97933,99 @@
       "file": "tests/e2e/hacienda-verification-runtime.spec.ts",
       "cases": [
         {
-          "line": 39,
+          "line": 40,
           "title": "`Hacienda queries ${type} ${id.length} digits and keeps only minimum data`"
         },
         {
-          "line": 48,
+          "line": 49,
           "title": "\"invalid and oversized IDs never leave the app; official types override local heuristics\""
         },
         {
-          "line": 56,
+          "line": 57,
           "title": "\"404 is missing and cached; server errors, malformed responses and timeouts are unavailable and uncached\""
         },
         {
-          "line": 64,
+          "line": 65,
           "title": "\"429 pauses lookups without turning an outage into a negative decision\""
         },
         {
-          "line": 70,
+          "line": 71,
           "title": "\"private Pro lookups bypass registration cache reads and writes for matches and missing IDs\""
         },
         {
-          "line": 78,
+          "line": 79,
           "title": "\"shared cache TTL is ten minutes for matches and one minute for missing records; failures are not cached\""
         },
         {
-          "line": 131,
+          "line": 132,
           "title": "`record found for ${type} verifies account and open projects`"
         },
         {
-          "line": 138,
+          "line": 139,
           "title": "\"a verification decided outside the screen still notifies\""
         },
         {
-          "line": 142,
+          "line": 143,
           "title": "\"all found ID types accept the official record; missing records remain eligible to appeal\""
         },
         {
-          "line": 152,
+          "line": 153,
           "title": "\"temporary outage preserves account state and sends no rejection or outreach\""
         },
         {
-          "line": 156,
+          "line": 157,
           "title": "\"human approval and appeals are never taken over by automatic checks\""
         },
         {
-          "line": 162,
+          "line": 163,
           "title": "\"a prior human decision or open document case prevents automatic approval of a found record\""
         },
         {
-          "line": 170,
+          "line": 171,
           "title": "\"manual appeals reuse one case/message per identity and preserve admin handling\""
         },
         {
-          "line": 187,
+          "line": 188,
           "title": "\"appeal route authenticates, ignores caller-supplied professional IDs and blocks profile mismatches\""
         },
         {
-          "line": 202,
+          "line": 203,
           "title": "\"changing an approved ID clears its old approval before saving the new document\""
         },
         {
-          "line": 216,
+          "line": 217,
           "title": "\"publishing a project cannot synchronize an automatic approval over a manual appeal\""
         },
         {
-          "line": 222,
+          "line": 223,
           "title": "\"retrying an existing document submission enters manual review without duplicate uploads\""
         },
         {
-          "line": 241,
+          "line": 242,
           "title": "\"an admin review cannot verify a document changed after its inspection\""
         },
         {
-          "line": 247,
+          "line": 248,
           "title": "\"manual review requires an actual negative result for the current identification\""
         },
         {
-          "line": 259,
+          "line": 260,
           "title": "`explicit ${target} admin approval after a reversal persists account and professional verification`"
         },
         {
-          "line": 282,
+          "line": 283,
           "title": "\"a new saved document ignores only reviews predating that document change\""
         },
         {
-          "line": 298,
+          "line": 299,
           "title": "`admin ${kind} approval invalidates public profile caches`"
         },
         {
-          "line": 312,
+          "line": 313,
           "title": "\"account identity sync repairs a missing professional badge and invalidates the public cache\""
         },
         {
-          "line": 320,
+          "line": 321,
           "title": "`manual approval official-name synchronization handles API ${available ? \"match\" : \"outage\"}`"
         }
       ]
@@ -98742,55 +98742,55 @@
       "file": "tests/e2e/meta-growth-runtime.spec.ts",
       "cases": [
         {
-          "line": 21,
+          "line": 22,
           "title": "\"server consent, native, bots, test domains and attribution use real runtime guards\""
         },
         {
-          "line": 29,
+          "line": 30,
           "title": "\"only the first successful business receipt queues a minimal CAPI payload\""
         },
         {
-          "line": 42,
+          "line": 43,
           "title": "\"browser business receipts cannot create a duplicate or leak free-text parameters\""
         },
         {
-          "line": 54,
+          "line": 55,
           "title": "\"missing direct delivery configuration never pretends browser delivery succeeded\""
         },
         {
-          "line": 65,
+          "line": 66,
           "title": "\"administrator actions never create conversion receipts or Meta delivery\""
         },
         {
-          "line": 78,
+          "line": 79,
           "title": "\"landing measurement sends only event and opaque ID, expires and respects refusal/native guards\""
         },
         {
-          "line": 99,
+          "line": 100,
           "title": "\"queue erases delivered matching data and does not count revoked or reclaimed receipts\""
         },
         {
-          "line": 136,
+          "line": 137,
           "title": "\"signed-out operator browser stays excluded while a fresh guest remains measurable\""
         },
         {
-          "line": 144,
+          "line": 145,
           "title": "\"only a verified admin role sets the persistent exclusion cookie\""
         },
         {
-          "line": 168,
+          "line": 169,
           "title": "\"follow-up records a hire only on the client's explicit confirmation\""
         },
         {
-          "line": 190,
+          "line": 191,
           "title": "\"declined or missing statistics never reach analytics storage\""
         },
         {
-          "line": 205,
+          "line": 206,
           "title": "\"native advertising configuration does not require statistics and cleanup is same-origin HttpOnly\""
         },
         {
-          "line": 219,
+          "line": 220,
           "title": "\"requested contacts remain in connections without optional interaction events\""
         }
       ]

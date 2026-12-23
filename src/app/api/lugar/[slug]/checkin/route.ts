@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -17,7 +18,7 @@ const bodySchema=z.object({lat:z.number().min(-90).max(90).optional(),lng:z.numb
 export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await readingPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const limited=await enforceRateLimit(req,'dir-checkin-read-'+user.id,60,60_000);if(limited)return limited;
  const r=await createAdminClient().rpc('dir_place_checkin_state',{p_slug:slug,p_actor:user.id});
  return r.error?dirDbError(r.error):dirOk(r.data??{today:null,count:0});

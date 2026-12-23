@@ -1,14 +1,14 @@
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import { readingPerson } from '@/lib/session/gateway';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Multivertical V7 (migration 599): the signed-in person's saved listings that are still public (newest first, 100 max),
 // for Mi panel › Guardados. Only public fields (code, title, vertical, price, status).
 export async function GET(){
  if(!DIR_ENABLED||!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404});
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'signin','Inicie sesión.');
+ const user=await readingPerson(await createClient());if(!user)return dirFail(401,'signin','Inicie sesión.');
  const db=createAdminClient();
  const saves=await db.from('dir_listing_saves').select('listing_id,created_at').eq('profile_id',user.id).order('created_at',{ascending:false}).limit(100);
  if(saves.error)return dirFail(503,'unavailable');

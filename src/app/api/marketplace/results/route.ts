@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { marketplacePage } from "@/lib/marketplace/feed-server";
 import type { FeedFilters, FeedSection } from "@/lib/marketplace/feed";
@@ -16,7 +16,7 @@ export async function GET(request:Request){
   if(cursor&&!byPosition&&(!cursor.includes("|")||!Number.isFinite(Date.parse(cursor.split("|")[0]))||!cursor.split("|")[1]||cursor.length>200))return NextResponse.json({error:"Invalid cursor"},{status:400});
   const filters:FeedFilters={};for(const key of ["q","location","published","tipo","workplace","experience","employment","categoria","descuento","orden"] as const){const value=params.get(key);if(value)filters[key]=value.slice(0,300);}
   try{
-    const user=await safeGetUser(await createClient());
+    const user=await readingPerson(await createClient());
     const page=await marketplacePage(section,filters,user?.id,params.get("locale")==="en"?"en":"es",{cursor:params.get("cursor"),asOf:params.get("asOf"),selectedId:params.get("selected")});
     return NextResponse.json(page,{headers:{"Cache-Control":"private, no-store"}});
   }catch(error){console.error("[marketplace/results] failed",error);return NextResponse.json({error:"Could not load results"},{status:500});}

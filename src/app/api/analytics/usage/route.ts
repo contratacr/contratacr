@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { COOKIE_ADMIN_EXCLUDED, peticionAutomatizada } from "@/lib/analytics/trafico-automatizado";
 import { requestAnalyticsPlatform } from "@/lib/analytics/platform";
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!input.success) return NextResponse.json({ error: "Invalid usage event" }, { status: 400 });
   const sid = req.cookies.get("cc_analytics_sid")?.value || randomUUID();
   const visitor = createHash("sha256").update(sid).digest("hex");
-  const { data: { user } } = await (await createClient()).auth.getUser();
+  const user = await safeGetUser(await createClient());
   const actor = await analyticsActor(user?.id ?? null);
   if (actor.excluded) {
     // The database independently verifies the role before archiving a guest session.

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache, type ReactNode } from "react";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { readingPerson } from "@/lib/session/gateway";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 
@@ -9,7 +9,7 @@ import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 const resolveContact = cache(async (professionalId: string) => {
   if (!hasSupabaseServerConfig()) return initialContactAvailability(undefined, []);
   const db = await createClient();
-  const user = await safeGetUser(db);
+  const user = await readingPerson(db);
   if (!user) return initialContactAvailability(undefined, []);
   const { data } = await db.from("professionals").select("id,profile_id").eq("id", professionalId).maybeSingle();
   return initialContactAvailability(user.id, data ? [{ id: data.id, profileId: data.profile_id }] : []);

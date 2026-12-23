@@ -3,6 +3,7 @@ import { canRequestIdentityReview } from "@/lib/verification/review-eligibility"
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cleanId, detectIdType, isValidId } from "@/lib/cedula";
@@ -17,7 +18,7 @@ export const runtime = "nodejs";
 
 async function context() {
   const session = await createClient();
-  const { data: { user } } = await session.auth.getUser();
+  const user = await safeGetUser(session);
   if (!user) return null;
   const db = createAdminClient();
   const { data: pro, error } = await db.from("professionals")

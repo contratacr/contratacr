@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
@@ -46,7 +47,7 @@ function mismoOrigen(req: Request) {
 
 async function usuario() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   return { supabase, user };
 }
 

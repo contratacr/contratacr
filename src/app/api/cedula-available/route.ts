@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // GET /api/cedula-available?cedula=123456789 → { taken: boolean }
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
 
   // Exclude the requester's own account so editing your own cédula isn't "taken".
   const session = await createServerClient();
-  const { data: { user } } = await session.auth.getUser();
+  const user = await safeGetUser(session);
 
   const db = createAdminClient();
   let q = db.from("profiles").select("id").eq("cedula", cedula);

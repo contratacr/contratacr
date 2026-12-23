@@ -2,6 +2,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { safeGetUser } from "@/lib/supabase/get-user";
 import { contactCookieValue, hashContactToken, setContactCookie, tieneCookieDeContacto } from "@/lib/contact-followup";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -22,7 +23,7 @@ const RECORDATORIO_RESENA_MS = 2 * DIA_MS;
 
 async function currentUserId() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await safeGetUser(supabase);
   return user?.id ?? null;
 }
 
