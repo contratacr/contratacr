@@ -81,7 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data } = await sinOcultos((excluirOcultos) => {
       const q = supabase
         .from("professionals")
-        .select("slug, updated_at, verification_status, is_banned")
+        .select("slug, updated_at")
         .eq("is_banned", false)
         .neq("verification_status", "rejected")
         .not("slug", "is", null)
@@ -102,7 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const hoy = new Date().toISOString().slice(0, 10);
     const [{ data: empleos }, { data: ofertas }] = await Promise.all([
       supabase.from("job_posts").select("id, title, updated_at").eq("status", "published").limit(2000),
-      supabase.from("professional_offers").select("id, title, updated_at, valid_until").eq("status", "published").or(`valid_until.is.null,valid_until.gte.${hoy}`).limit(2000),
+      supabase.from("professional_offers").select("id, title, updated_at").eq("status", "published").or(`valid_until.is.null,valid_until.gte.${hoy}`).limit(2000),
     ]);
     // El sitemap publica el MISMO enlace que el canonical y el botón de
     // compartir: título + 8 caracteres. Publicaba el UUID mientras el resto del
