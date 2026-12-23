@@ -261,7 +261,7 @@ export function PlacesFiltersDrawer({title,closeLabel,children}:{title:string;cl
  // CAPA_HOJA: above the mobile tab bar (data-directory-tabs), which otherwise covered the «Aplicar filtros» footer.
  return <div className={open?`fixed inset-0 ${CAPA_HOJA}`:'hidden'} data-dir-filters-drawer={open?'open':'closed'} onClick={onClick} onSubmitCapture={onSubmitCapture}>
   <div className="absolute inset-0 bg-black/40" onClick={()=>setOpen(false)} aria-hidden="true"/>
-  <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dir-filters-title" className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-white shadow-xl outline-none">
+  <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dir-filters-title" className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col border-t-[length:var(--ccr-app-safe-top,0px)] border-t-transparent bg-white shadow-xl outline-none">
    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#eef2f6] px-4">
     <h2 id="dir-filters-title" className="text-base font-bold text-[#162543]">{title}</h2>
     <button type="button" onClick={()=>setOpen(false)} aria-label={closeLabel} className="-mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543]"><X className="h-[18px] w-[18px]"/></button>

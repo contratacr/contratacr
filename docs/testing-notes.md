@@ -3887,3 +3887,8 @@ Nada cambia a la vista. Después de aplicar las migraciones 790 y 792, revisar:
 ## Límites de uso fuera de la base (2026-12-23)
 - [ ] Solo con `RATE_LIMIT_DO=on` en test: buscar, entrar con correo, abrir "Mi panel" y "Mi negocio", y subir una foto funcionan igual que antes.
 - [ ] Repetir muchas veces seguidas "Olvidé mi contraseña" (más de 8 en un minuto) da "Demasiadas solicitudes. Espere un momento e intente de nuevo."; un minuto después vuelve a dejar.
+
+## Guías y la hora del iPhone (2026-12-23)
+- [ ] App del iPhone: en Guías, "Crear cuenta", "Dejar una reseña", los filtros de negocios y cualquier ventana que ocupa toda la pantalla, la flecha y el título quedan debajo de la hora. Prueba: `tests/e2e/ventanas-bajo-la-hora.spec.ts`.
+- [ ] Guías: 27 temas con una línea cada uno; al tocar uno salen sus pasos y su botón lleva a esa pantalla. El buscador encuentra sin tildes y por lo que dicen los pasos (por ejemplo "cotizacion"). Ya no hay capturas viejas.
+- [ ] App: al abrirla, el logo de carga no salta ni cambia: mismo gorro (en temporada), mismo tamaño y mismo lugar que la imagen con la que abre. Al pasar a una página que se carga completa con la app ya abierta, no vuelve a salir el logo. Prueba: `tests/e2e/native-link-launch.spec.ts`.

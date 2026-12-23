@@ -1089,7 +1089,12 @@ body.ccr-native-search-overlay-open .ccr-app-header {
     height: var(--app-visual-viewport-height);
     max-height: var(--app-visual-viewport-height);
     border-radius: 0;
+    /* Stretched to the top of the screen, the window starts under the clock of the iPhone (owner 2026-12-23, Guías: the
+       arrow and the title sat on the time). A border, not padding: a window that scrolls as a whole never slides its
+       text behind the clock. `.app-fullscreen-modal` reserves its own room below. */
+    border-top: var(--ccr-app-safe-top, 0px) solid transparent;
   }
+  .ccr-native-app .app-bottom-sheet.app-fullscreen-modal:not(.app-centered-modal):not(.app-sheet-compact) { border-top-width: 0; }
 }
 
 /* Availability day/apply editors are compact bottom sheets on phones (app
@@ -1132,9 +1137,18 @@ body.ccr-native-app main.ccr-pantalla-de-carga {
   background: #f4f7fa;
 }
 .ccr-brand-loading-mark.ccr-logo-de-carga {
-  height: 90px;
-  width: 92px;
+  height: 88px;
+  width: 90px;
   flex: none;
+}
+.ccr-gorro-de-carga { display: none; }
+html[data-navidad] .ccr-gorro-de-carga { display: inline; }
+/* iPhone app: its opening image (2732 px square, fitted to the height of the screen) has the mark 282.5 px wide and 154 px above
+   the centre. Same size and same spot here, so one replaces the other without a jump (owner 2026-12-23: «parpadeando»). */
+html.ccr-native-app.ccr-ios-app :is(.ccr-pantalla-de-carga, #ccr-app-link-cover) > .ccr-logo-de-carga {
+  height: 10.12vh;
+  width: 10.34vh;
+  translate: 0 -5.64vh;
 }
 
 .ccr-page-route-loading {

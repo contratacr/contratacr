@@ -15,35 +15,39 @@ type GuideExpectation = {
 };
 
 const GUIDE_EXPECTATIONS: GuideExpectation[] = [
-  // Espejo de GUIDE_ITEMS en el panel. Las guías de citas, postulaciones,
-  // conexiones y disponibilidad salieron con sus pantallas; dejarlas aquí hacía
-  // fallar la prueba por un texto que ya nadie escribe.
-  { id: "clientPanel", stepCount: 5, target: { kind: "tab", value: "sent_projects" } },
-  { id: "clientProjects", stepCount: 3, target: { kind: "tab", value: "sent_projects" } },
-  { id: "clientSaved", stepCount: 4, target: { kind: "tab", value: "saved" } },
-  { id: "clientProfile", stepCount: 3, target: { kind: "tab", value: "profile" } },
-  { id: "searchServices", stepCount: 5, target: { kind: "path", value: "/profesionales" } },
+  // Espejo de GUIDE_ITEMS en el panel (reescritas el 2026-12-23, sin capturas).
+  { id: "searchServices", stepCount: 4, target: { kind: "path", value: "/buscar" } },
+  { id: "assistantGuide", stepCount: 3, target: { kind: "path", value: "/asistente" } },
+  { id: "clientProjects", stepCount: 4, target: { kind: "tab", value: "sent_projects" } },
+  { id: "quoteRequestGuide", stepCount: 4, target: { kind: "path", value: "/profesionales" } },
+  { id: "messagesGuide", stepCount: 3, target: { kind: "path", value: "/mensajes" } },
+  { id: "safeHiringGuide", stepCount: 4, target: { kind: "path", value: "/profesionales" } },
+  { id: "reviewsGuide", stepCount: 3, target: { kind: "path", value: "/profesionales" } },
+  { id: "clientSaved", stepCount: 3, target: { kind: "tab", value: "saved" } },
   { id: "jobsGuide", stepCount: 4, target: { kind: "path", value: "/empleos" } },
-  { id: "offersGuide", stepCount: 4, target: { kind: "path", value: "/promociones" } },
-  { id: "notificationsGuide", stepCount: 5, target: { kind: "tab", value: "notifications" } },
-  { id: "reviewsGuide", stepCount: 4, target: { kind: "path", value: "/profesionales" } },
+  { id: "cvGuide", stepCount: 4, target: { kind: "tab", value: "tools" } },
+  { id: "priceGuide", stepCount: 3, target: { kind: "path", value: "/guias-de-precios" } },
+  { id: "offersGuide", stepCount: 3, target: { kind: "path", value: "/promociones" } },
+  { id: "claimGuide", stepCount: 4, target: { kind: "path", value: "/buscar" } },
+  { id: "notificationsGuide", stepCount: 3, target: { kind: "tab", value: "notifications" } },
+  { id: "accountSecurityGuide", stepCount: 3, target: { kind: "tab", value: "cuenta" } },
   { id: "supportGuide", stepCount: 3, target: { kind: "tab", value: "soporte" } },
-  { id: "accountSecurityGuide", stepCount: 4, target: { kind: "tab", value: "cuenta" } },
-  { id: "professionalPanel", stepCount: 4, target: { kind: "tab", value: "publicaciones" } },
-  { id: "completionGuide", stepCount: 4, target: { kind: "tab", value: "completion" } },
-  { id: "opportunities", stepCount: 3, target: { kind: "path", value: "/solicitudes" } },
-  { id: "successCases", stepCount: 4, target: { kind: "tab", value: "profile" } },
-  // Servicios opens the Servicios section since 4a8d09c45 (2026-10-31, «Ir a servicios»), not the profile.
+  { id: "completionGuide", stepCount: 3, target: { kind: "tab", value: "completion" } },
+  { id: "professionalProfile", stepCount: 4, target: { kind: "tab", value: "profile" } },
   { id: "services", stepCount: 4, target: { kind: "tab", value: "services" } },
-  { id: "jobsPanel", stepCount: 4, target: { kind: "tab", value: "publicaciones" } },
-  { id: "offersPanel", stepCount: 4, target: { kind: "tab", value: "publicaciones" } },
-  { id: "professionalProfile", stepCount: 5, target: { kind: "tab", value: "profile" } },
+  { id: "workplacesGuide", stepCount: 4, target: { kind: "tab", value: "profile" } },
+  { id: "successCases", stepCount: 3, target: { kind: "tab", value: "photos" } },
+  { id: "opportunities", stepCount: 4, target: { kind: "path", value: "/solicitudes" } },
+  { id: "quotesGuide", stepCount: 4, target: { kind: "tab", value: "quotes" } },
+  { id: "reviewsAskGuide", stepCount: 3, target: { kind: "tab", value: "profile" } },
+  { id: "offersPanel", stepCount: 4, target: { kind: "tab", value: "offers" } },
+  { id: "jobsPanel", stepCount: 4, target: { kind: "tab", value: "jobs" } },
+  { id: "statisticsGuide", stepCount: 3, target: { kind: "tab", value: "statistics" } },
 ];
 
-type GuideCopy = { title: string; body: string; steps: string[]; cta: string };
+type GuideCopy = { title: string; short: string; body: string; steps: string[]; cta: string };
 type GuideMessages = {
   modalTitle: string;
-  allSteps: string;
   supportCta: string;
   sections: { client: string; professional: string; shared: string };
   items: Record<string, GuideCopy>;
@@ -291,13 +295,8 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
         await guideButton.click();
         const expandedRow = guideButton.locator("..");
         await expect(expandedRow.getByText(copy.body, { exact: true })).toBeVisible();
-        // Guides with screenshots (guide-visual-walkthrough.tsx, 4a8d09c45, 2026-10-31) show one step at a time; the
-        // complete list lives in «Leer todos los pasos», which starts closed.
-        const visual = expandedRow.locator("[data-guide-visual]");
-        if (await visual.count()) await visual.getByText(messages.allSteps, { exact: true }).click();
         await expect(expandedRow.getByRole("listitem")).toHaveCount(guide.stepCount);
         for (const step of copy.steps) {
-          // Each step is a visible item of the list (a visual guide also repeats the current step above its buttons).
           await expect(expandedRow.getByRole("listitem").filter({ hasText: step }).first()).toBeVisible();
         }
         await expect(expandedRow.getByRole("button", { name: copy.cta, exact: true }).last()).toBeVisible();

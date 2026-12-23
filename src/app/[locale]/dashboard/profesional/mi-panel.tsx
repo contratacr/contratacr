@@ -1,6 +1,5 @@
 "use client";
 import { withBar } from "@/components/layout/tap-feedback";
-import { GuideVisualWalkthrough, hasVisualGuide } from "@/components/dashboard/guide-visual-walkthrough";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
@@ -33,7 +32,7 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { isSigningOut, signOutToHome } from "@/lib/auth/sign-out";
 import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
-  User, Award, Wrench,
+  User, Award, Wrench, Bot, MapPin, Tag,
   ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
   BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
@@ -325,76 +324,65 @@ type GuideItem = {
 };
 
 const GUIDE_ITEMS: GuideItem[] = ([
-  // Las guías de citas salieron junto con las citas: quedaba explicando una
-  // pantalla que ya no está en el menú.
-  { id: "clientPanel", section: "client", actionTab: "sent_projects", targetMode: "use", stepCount: 5 },
-  { id: "clientProjects", section: "client", actionTab: "sent_projects", targetMode: "use", stepCount: 3 },
-  { id: "clientSaved", section: "client", actionTab: "saved", targetMode: "use", stepCount: 4 },
-  { id: "clientProfile", section: "client", actionTab: "profile", targetMode: "use", stepCount: 3 },
-  { id: "searchServices", section: "shared", href: "/profesionales", stepCount: 5 },
+  // Lo que el sitio hace hoy (2026-12-23), con las mismas respuestas de /ayuda: al cambiar una, cambiar la otra.
+  { id: "searchServices", section: "client", href: "/buscar", stepCount: 4 },
+  { id: "assistantGuide", section: "client", href: "/asistente", stepCount: 3 },
+  { id: "clientProjects", section: "client", actionTab: "sent_projects", targetMode: "use", stepCount: 4 },
+  { id: "quoteRequestGuide", section: "client", href: "/profesionales", stepCount: 4 },
+  { id: "messagesGuide", section: "client", href: "/mensajes", stepCount: 3 },
+  { id: "safeHiringGuide", section: "client", href: "/profesionales", stepCount: 4 },
+  { id: "reviewsGuide", section: "client", href: "/profesionales", stepCount: 3 },
+  { id: "clientSaved", section: "client", actionTab: "saved", targetMode: "use", stepCount: 3 },
   { id: "jobsGuide", section: "shared", href: "/empleos", stepCount: 4 },
-  { id: "offersGuide", section: "shared", href: "/promociones", stepCount: 4 },
-  { id: "notificationsGuide", section: "shared", actionTab: "notifications", stepCount: 5 },
-  { id: "reviewsGuide", section: "shared", href: "/profesionales", stepCount: 4 },
+  { id: "cvGuide", section: "shared", actionTab: "tools", stepCount: 4 },
+  { id: "priceGuide", section: "shared", href: "/guias-de-precios", stepCount: 3 },
+  { id: "offersGuide", section: "shared", href: "/promociones", stepCount: 3 },
+  { id: "claimGuide", section: "shared", href: "/buscar", stepCount: 4 },
+  { id: "notificationsGuide", section: "shared", actionTab: "notifications", stepCount: 3 },
+  { id: "accountSecurityGuide", section: "shared", actionTab: "cuenta", stepCount: 3 },
   { id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 },
-  { id: "accountSecurityGuide", section: "shared", actionTab: "cuenta", stepCount: 4 },
-  { id: "professionalPanel", section: "professional", actionTab: "publicaciones", targetMode: "offer", stepCount: 4 },
-  { id: "completionGuide", section: "professional", actionTab: "completion", targetMode: "offer", stepCount: 4 },
-  { id: "opportunities", section: "shared", href: "/solicitudes", stepCount: 3 },
-  { id: "successCases", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 4 },
+  { id: "completionGuide", section: "professional", actionTab: "completion", targetMode: "offer", stepCount: 3 },
+  { id: "professionalProfile", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 4 },
   { id: "services", section: "professional", actionTab: "services", targetMode: "offer", stepCount: 4 },
   { id: "workplacesGuide", section: "professional", actionTab: "profile", targetField: "location", targetMode: "offer", stepCount: 4 },
-  { id: "jobsPanel", section: "professional", actionTab: "publicaciones", targetMode: "offer", stepCount: 4 },
-  { id: "offersPanel", section: "professional", actionTab: "publicaciones", targetMode: "offer", stepCount: 4 },
-  { id: "professionalProfile", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 5 },
+  { id: "successCases", section: "professional", actionTab: "photos", targetMode: "offer", stepCount: 3 },
+  { id: "opportunities", section: "professional", href: "/solicitudes", stepCount: 4 },
+  { id: "quotesGuide", section: "professional", actionTab: "quotes", targetMode: "offer", stepCount: 4 },
+  { id: "reviewsAskGuide", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 3 },
+  { id: "offersPanel", section: "professional", actionTab: "offers", targetMode: "offer", stepCount: 4 },
+  { id: "jobsPanel", section: "professional", actionTab: "jobs", targetMode: "offer", stepCount: 4 },
+  { id: "statisticsGuide", section: "professional", actionTab: "statistics", targetMode: "offer", stepCount: 3 },
 ] as GuideItem[]).filter((guide) => EMPLEOS_VISIBLE || !["jobsGuide", "jobsPanel"].includes(guide.id));
 
-function guideIcon(id: string) {
-  switch (id) {
-    case "clientPanel":
-    case "professionalPanel":
-      return <Home className="h-4 w-4" />;
-    case "searchServices":
-    case "searchFilters":
-      return <Search className="h-4 w-4" />;
-    case "reviewsGuide":
-      return <Star className="h-4 w-4" />;
-    case "notificationsGuide":
-      return <Bell className="h-4 w-4" />;
-    case "accountSecurityGuide":
-      return <ShieldCheck className="h-4 w-4" />;
-    case "completionGuide":
-      return <Sparkles className="h-4 w-4" />;
-    case "jobsGuide":
-    case "jobsPanel":
-    case "clientApplications":
-      return <BriefcaseBusiness className="h-4 w-4" />;
-    case "offersGuide":
-    case "offersPanel":
-      return <OfferTagPercentIcon className="h-4 w-4" />;
-    case "messages":
-      return <MessageSquareMore className="h-4 w-4" />;
-    case "clientProjects":
-      return <ClipboardList className="h-4 w-4" />;
-    case "clientSaved":
-      return <Bookmark className="h-4 w-4" />;
-    case "clientConnections":
-      return <Users className="h-4 w-4" />;
-    case "clientProfile":
-    case "professionalProfile":
-      return <User className="h-4 w-4" />;
-    case "supportGuide":
-      return <Headset className="h-4 w-4" />;
-    case "services":
-      return <Wrench className="h-4 w-4" />;
-    case "successCases":
-      return <Award className="h-4 w-4" />;
-    case "opportunities":
-      return <Handshake className="h-4 w-4" />;
-    default:
-      return <User className="h-4 w-4" />;
-  }
-}
+const GUIDE_ICONS: Record<string, React.ReactNode> = {
+  searchServices: <Search className="h-4 w-4" />,
+  assistantGuide: <Bot className="h-4 w-4" />,
+  clientProjects: <ClipboardList className="h-4 w-4" />,
+  quoteRequestGuide: <ReceiptText className="h-4 w-4" />,
+  messagesGuide: <MessageSquareMore className="h-4 w-4" />,
+  safeHiringGuide: <ShieldCheck className="h-4 w-4" />,
+  reviewsGuide: <Star className="h-4 w-4" />,
+  clientSaved: <Bookmark className="h-4 w-4" />,
+  jobsGuide: <BriefcaseBusiness className="h-4 w-4" />,
+  jobsPanel: <BriefcaseBusiness className="h-4 w-4" />,
+  cvGuide: <FileUser className="h-4 w-4" />,
+  priceGuide: <Tag className="h-4 w-4" />,
+  offersGuide: <OfferTagPercentIcon className="h-4 w-4" />,
+  offersPanel: <OfferTagPercentIcon className="h-4 w-4" />,
+  claimGuide: <Store className="h-4 w-4" />,
+  notificationsGuide: <Bell className="h-4 w-4" />,
+  accountSecurityGuide: <Settings className="h-4 w-4" />,
+  supportGuide: <Headset className="h-4 w-4" />,
+  completionGuide: <CheckCircle2 className="h-4 w-4" />,
+  professionalProfile: <User className="h-4 w-4" />,
+  services: <Wrench className="h-4 w-4" />,
+  workplacesGuide: <MapPin className="h-4 w-4" />,
+  successCases: <Award className="h-4 w-4" />,
+  opportunities: <Handshake className="h-4 w-4" />,
+  quotesGuide: <FileSignature className="h-4 w-4" />,
+  reviewsAskGuide: <Star className="h-4 w-4" />,
+  statisticsGuide: <ChartNoAxesColumn className="h-4 w-4" />,
+};
 
 // Guías es una PANTALLA del panel, no un modal: llegar por navegación (o por el
 // enlace ?tab=guides) dejaba la sección en blanco porque el contenido solo vivía
@@ -417,10 +405,16 @@ function GuidesBody({
   const orden: GuideItem["section"][] = isProvider
     ? ["professional", "shared", "client"]
     : ["client", "shared", "professional"];
-  const consulta = busqueda.trim().toLocaleLowerCase();
+  // Sin tildes y por palabras: «cotizacion», «subir foto». También busca dentro de los pasos.
+  const plano = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
+  const consulta = plano(busqueda).split(/\s+/).filter(Boolean);
   const coincide = (guide: GuideItem) => {
-    if (!consulta) return true;
-    return `${t(`items.${guide.id}.title`)} ${t(`items.${guide.id}.body`)}`.toLocaleLowerCase().includes(consulta);
+    if (consulta.length === 0) return true;
+    const texto = plano([
+      ...["title", "short", "body"].map((campo) => t(`items.${guide.id}.${campo}`)),
+      ...Array.from({ length: guide.stepCount }, (_, i) => t(`items.${guide.id}.steps.${i}`)),
+    ].join(" "));
+    return consulta.every((palabra) => texto.includes(palabra));
   };
   const secciones = orden
     .map((id) => ({ id, title: t(`sections.${id}`), guides: GUIDE_ITEMS.filter((g) => g.section === id && coincide(g)) }))
@@ -435,7 +429,7 @@ function GuidesBody({
   return (
     <div data-guides-section="" className="mx-auto w-full max-w-[620px]">
       <p className="text-sm leading-relaxed text-[#526277]">
-        {isProvider ? t("providerNoteBody") : t("clientNoteBody")}
+        {t("noteBody")}
       </p>
 
       <div className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3">
@@ -468,12 +462,12 @@ function GuidesBody({
                     className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f9fbfd]"
                   >
                     <span className={ROW_ICON_SM}>
-                      {guideIcon(guide.id)}
+                      {GUIDE_ICONS[guide.id]}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold leading-snug text-[#162543]">{t(`items.${guide.id}.title`)}</span>
                       {!abierta && (
-                        <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{t(`items.${guide.id}.body`)}</span>
+                        <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{t(`items.${guide.id}.short`)}</span>
                       )}
                     </span>
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#9aa8b9] transition-transform", abierta && "rotate-180")} />
@@ -481,7 +475,7 @@ function GuidesBody({
                   {abierta && (
                     <div className="ccr-expandir border-t border-[#eef2f6] px-4 pb-4 pt-3">
                       <p className="text-sm leading-relaxed text-[#526277]">{t(`items.${guide.id}.body`)}</p>
-                      {hasVisualGuide(guide.id) ? <GuideVisualWalkthrough id={guide.id} title={t(`items.${guide.id}.title`)} steps={Array.from({ length: guide.stepCount }, (_, i) => t(`items.${guide.id}.steps.${i}`))} /> : <ol className="mt-3 space-y-2">
+                      <ol className="mt-3 space-y-2">
                         {Array.from({ length: guide.stepCount }, (_, stepIndex) => (
                           <li key={stepIndex} className="flex gap-2 text-sm leading-relaxed text-[#374151]">
                             <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EBF5FB] text-[11px] font-extrabold text-[#0089bb]">
@@ -490,7 +484,7 @@ function GuidesBody({
                             <span>{t(`items.${guide.id}.steps.${stepIndex}`)}</span>
                           </li>
                         ))}
-                      </ol>}
+                      </ol>
                       <Button type="button" className="mt-4 w-full rounded-full px-5 sm:w-auto" onClick={() => go(guide)}>
                         {!isProvider && guide.section === "professional" ? t("activateProfessionalCta") : t(`items.${guide.id}.cta`)}
                         <ArrowRight className="h-4 w-4" />

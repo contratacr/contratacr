@@ -1395,307 +1395,328 @@
       "supportTitle": "Need more help?",
       "supportBody": "If you still have questions, open support and we'll help you from there.",
       "supportCta": "Contact support",
-      "exampleProfile": {
-        "verified": "Verified",
-        "service": "Web development",
-        "reviews": "reviews",
-        "cases": "stories",
-        "year": "year"
-      },
-      "examples": {
-        "search": {
-          "title": "How a client sees you in Search",
-          "body": "The card should answer quickly: who you are, what you do, where you work, reviews, price, and how to contact you.",
-          "reviewCount": "5 reviews",
-          "location": "Atenas, Alajuela"
-        },
-        "messages": {
-          "title": "How to coordinate after contact",
-          "body": "WhatsApp and support keep coordination clear once there is intent to move forward.",
-          "client": "Hi, I saw your profile and need a quote for my business.",
-          "pro": "Sure, I can review the scope and coordinate by WhatsApp."
-        }
-      },
-      "clientPanel": {
-        "title": "Your panel",
-        "body": "For searching, hiring and following up.",
-        "points": [
-          "Search services by name, area or category.",
-          "Save professionals, offers and jobs to review later.",
-          "Post a request when you need to hire and get replies.",
-          "Check your requests, favorites and connections from the panel."
-        ]
-      },
-      "proPanel": {
-        "title": "Professional panel",
-        "body": "For offering services and building trust.",
-        "points": [
-          "Complete your profile, services, coverage and prices.",
-          "Upload success stories to show real work.",
-          "Handle requests, messages and quotes in one place.",
-          "You also keep the client panel to hire other services."
-        ]
-      },
-      "providerNoteBody": "With the same account you can offer your services and hire others: one dashboard for both.",
-      "clientNoteBody": "The professional guides stay available if you later want to offer services or post jobs or promotions.",
       "activateProfessionalCta": "Create professional profile",
       "sections": {
-        "client": "For clients",
-        "professional": "For professionals",
-        "shared": "Search, account and community"
+        "client": "Search and hire",
+        "professional": "To offer your services",
+        "shared": "Jobs, promotions and account"
       },
       "items": {
-        "clientPanel": {
-          "title": "Your panel",
-          "short": "Requests, favorites and your profile",
-          "body": "Your panel gathers what you need to hire: your requests, your favorites and your profile.",
+        "searchServices": {
+          "title": "Find services and businesses",
+          "short": "By name, category and location",
+          "body": "Find professionals, restaurants, pharmacies and other businesses in Costa Rica.",
           "steps": [
-            "Review your requests and replies in My requests.",
-            "Check the status of jobs you applied to.",
-            "Add professionals, offers and jobs to favorites for later.",
-            "Use Connections to see professionals with confirmed service history.",
-            "Open support if you need help with a request, your account or signing in."
+            "Type what you need, for example plumbing or pharmacies, or browse Categories.",
+            "Choose the location or use yours.",
+            "Use the filters and the map to see the top rated or the closest ones.",
+            "Open a result to see its photos, its reviews and how to contact it."
           ],
-          "cta": "Go to my panel"
+          "cta": "Search"
+        },
+        "assistantGuide": {
+          "title": "Assistant",
+          "short": "Say what you need and it helps you find it",
+          "body": "The assistant searches for you and helps you post, quote or write your resume, in Spanish or English.",
+          "steps": [
+            "Type what you need, for example \"electrician in Heredia\".",
+            "Answer its questions to narrow the search.",
+            "Review the details before you confirm. It never saves or publishes anything without your confirmation."
+          ],
+          "cta": "Open the assistant"
         },
         "clientProjects": {
-          "title": "My requests",
-          "short": "What you asked for and the replies",
-          "body": "My requests lets you say what you need and have professionals reply.",
+          "title": "Post a request",
+          "short": "Say what you need and get proposals",
+          "body": "Posting is free, and your phone number stays private until you choose a proposal.",
           "steps": [
-            "Choose the service and describe what you need the professional to do.",
-            "Choose the province and canton, and review the requested contact details.",
-            "Publish the request. Review the replies and choose whom to contact."
+            "Choose the service you need and answer a few short questions.",
+            "Add photos if they help explain the job.",
+            "Compare the price and date of each proposal.",
+            "Choose one to continue the conversation."
           ],
           "cta": "Go to my requests"
         },
-        "clientSaved": {
-          "title": "Favorites",
-          "short": "Your favorites",
-          "body": "Favorites gathers professionals, promotions and jobs you want to review later.",
+        "quoteRequestGuide": {
+          "title": "Ask for a quote",
+          "short": "Get a price from one professional",
+          "body": "Ask for a price from the profile of the professional you like.",
           "steps": [
-            "Add services to favorites from Search or from their profile.",
-            "Save jobs and offers from their details.",
-            "Use filters to view professionals, offers or jobs separately.",
-            "Open each favorite to compare, contact or apply."
+            "Open the profile and tap Request quote.",
+            "Answer a few short questions and add photos if they help.",
+            "Get the reply on ContrataCR or by WhatsApp, depending on how they work.",
+            "If the profile does not have that option, use the contact available."
           ],
-          "cta": "Go to favorites"
+          "cta": "See professionals"
         },
-        "clientProfile": {
-          "title": "Client profile",
-          "short": "Data for hiring",
-          "body": "Your profile helps identify you when you post a request or contact a professional.",
+        "messagesGuide": {
+          "title": "Messages",
+          "short": "Talk without giving your number",
+          "body": "Write to the profiles and businesses that take messages on ContrataCR, without sharing your number.",
           "steps": [
-            "Keep name and contact updated.",
-            "Review account and security when changing sensitive data.",
-            "If you also offer services, turn it on from \"Offer my services\"."
+            "Open the profile or the post and tap the option to send a message.",
+            "Continue the conversation in Messages.",
+            "Send photos, PDF files and voice notes when you need them."
           ],
-          "cta": "Go to profile"
+          "cta": "Go to messages"
         },
-        "searchServices": {
-          "title": "Find services",
-          "short": "Map, filters and reviews",
-          "body": "Find services lets you search options by service and location, with a map, filters and reviews.",
+        "safeHiringGuide": {
+          "title": "Hire with confidence",
+          "short": "What to check before you decide",
+          "body": "ContrataCR makes the contact easier. You agree on the price and the payment directly with the person you hire.",
           "steps": [
-            "Type the service and location or use your current location.",
-            "Use Search this area when you move the map.",
-            "Filter by top rated, price and service language.",
-            "Review verification, reviews, coverage, availability and price.",
-            "Open the profile and choose an available contact option."
+            "Compare the reviews and success stories similar to what you need.",
+            "Check whether their identity is verified. The badge confirms their details, not the quality of the service.",
+            "Agree in writing on the price, the dates and the conditions.",
+            "Be careful if they ask for full payment in advance, passwords, codes or your card details."
           ],
-          "cta": "Find services"
-        },
-        "notificationsGuide": {
-          "title": "Notifications",
-          "short": "Important alerts and updates",
-          "body": "Notifications gathers news about your requests, posts, followers, reviews, support and account alerts.",
-          "steps": [
-            "Check the badge in the navbar when you have pending alerts.",
-            "Receive status changes for your requests and posts.",
-            "When you follow a professional, receive their new success stories, offers and jobs.",
-            "Use View all to open the notifications page.",
-            "Press each notification to open the related profile, ticket, job, offer or content directly."
-          ],
-          "cta": "View notifications"
+          "cta": "See professionals"
         },
         "reviewsGuide": {
           "title": "Reviews",
-          "short": "Account-based and moderated",
-          "body": "Reviews help people choose better and require an account to protect community trust.",
+          "short": "Share how it went",
+          "body": "Your review helps other people choose. It shows your first name and the initial of your last name.",
           "steps": [
-            "Open the professional profile.",
-            "Go to Reviews.",
-            "Log in or sign up if you do not have an account yet.",
-            "Write a clear, respectful and useful review."
+            "Open the page of the person or business that served you and go to Reviews.",
+            "Choose the stars and describe your experience.",
+            "If you are not signed in, continue with Google, Apple or a code sent to your email."
           ],
-          "cta": "View professionals"
+          "cta": "See professionals"
+        },
+        "clientSaved": {
+          "title": "Favorites",
+          "short": "Save what you want to see again",
+          "body": "Save professionals, businesses, jobs, promotions and requests to review them later.",
+          "steps": [
+            "Tap the save icon on a result or on its page.",
+            "Open Favorites in your panel.",
+            "Use the filter to see one type, and open each one to compare."
+          ],
+          "cta": "Go to favorites"
         },
         "jobsGuide": {
           "title": "Jobs",
-          "short": "Work opportunities in Costa Rica",
-          "body": "Jobs shows opportunities posted by professionals or businesses on ContrataCR.",
+          "short": "Look for work and apply",
+          "body": "Look for a job and follow your application in the same place.",
           "steps": [
-            "Search by role or profession.",
-            "Use filters like date posted, workplace, experience and employment type.",
-            "Open the job to review responsibilities, requirements, benefits and salary if published.",
-            "Use the contact option in the job to talk to the person who posted it."
+            "Search by role or profession and use the filters.",
+            "Open the job and tap Apply.",
+            "Choose a resume you already have or upload a file, and add a letter if you want.",
+            "Go back to the job to see the status of your application or withdraw it."
           ],
           "cta": "View jobs"
         },
+        "cvGuide": {
+          "title": "Resume and cover letter",
+          "short": "Create them step by step and download the PDF",
+          "body": "Create your resume and your letter for free, from Tools.",
+          "steps": [
+            "Open Tools and choose Create a resume or Create a cover letter.",
+            "Describe your experience in your own words to get a draft, or fill it in yourself.",
+            "Review and correct the text before you use it.",
+            "Download the PDF or use it when you apply for a job."
+          ],
+          "cta": "Go to tools"
+        },
+        "priceGuide": {
+          "title": "Price guides",
+          "short": "Get an idea of the cost before you hire",
+          "body": "See reference prices for services in Costa Rica.",
+          "steps": [
+            "Look for the service you are interested in.",
+            "Check the prices and what the cost depends on.",
+            "Ask for a quote to know the price for your case."
+          ],
+          "cta": "See price guides"
+        },
         "offersGuide": {
           "title": "Promotions",
-          "short": "Promotions from professionals",
-          "body": "Promotions shows promotions, packages, products or special services posted by professionals.",
+          "short": "Discounts and packages",
+          "body": "See the discounts and packages posted by professionals and businesses.",
           "steps": [
-            "Search for an offer by service, product or need.",
-            "Filter by date, type, service and price when available.",
-            "Review images, conditions, expiry date and the professional who posted it.",
-            "Contact the professional from the offer or open the profile for more context."
+            "Search by service or product and use the filters.",
+            "Check the price, the dates and the conditions.",
+            "Contact the person who posted it. You agree on the payment directly."
           ],
           "cta": "View promotions"
         },
-        "supportGuide": {
-          "title": "Support",
-          "short": "Tickets and help from ContrataCR",
-          "body": "Support lets you open tickets and continue conversations with the team.",
+        "claimGuide": {
+          "title": "My business is already listed",
+          "short": "Claim your page for free",
+          "body": "If your business is already on ContrataCR, you can claim its page and manage it.",
           "steps": [
-            "Open Support from your panel or from the help pages.",
-            "Create a ticket with a clear topic and details.",
-            "Open the ticket to continue the conversation and review replies."
+            "Find your business and open its page.",
+            "Choose the option to claim it.",
+            "Send proof that it is yours, for example a code to the business email or a document.",
+            "Once we confirm it, update the hours, the photos and the contact details, and reply to reviews."
           ],
-          "cta": "Go to support"
+          "cta": "Find my business"
+        },
+        "notificationsGuide": {
+          "title": "Notifications",
+          "short": "News about your account",
+          "body": "See what is new in your requests, posts, reviews and support cases.",
+          "steps": [
+            "Open the bell when you have unread alerts.",
+            "Tap an alert to go straight to what happened.",
+            "Follow a professional to hear about their new posts."
+          ],
+          "cta": "View notifications"
         },
         "accountSecurityGuide": {
           "title": "Account and security",
-          "short": "Access, ID and account closure",
-          "body": "Account and security brings together email, password, ID, account disabling and permanent deletion.",
+          "short": "Email, password and privacy",
+          "body": "Change the details you sign in with, take a break or delete your account.",
           "steps": [
-            "Review email and password when you need to update access.",
-            "Change your ID from Verification if your document changed or there was an error.",
-            "Disable the account if you want to hide it temporarily.",
-            "Use permanent deletion only if you want to remove the account for good."
+            "Update your email or your password when you need to.",
+            "Disable the account if you only want a break.",
+            "Choose Delete account if you no longer want it. This cannot be undone."
           ],
           "cta": "Go to account and security"
         },
-        "professionalPanel": {
-          "title": "Professional panel",
-          "short": "Manage your professional presence",
-          "body": "The panel gathers your posts, quotes, success stories, services, support, profile and guides.",
+        "supportGuide": {
+          "title": "Support",
+          "short": "Write to us and we will help",
+          "body": "Open a case and follow the conversation with our team.",
           "steps": [
-            "Start with Complete your profile if you have pending steps.",
-            "Keep services, coverage, contact and availability updated.",
-            "Post jobs or offers if they apply to your business.",
-            "Use View my profile to review how clients see you."
+            "Open Support in your panel.",
+            "Choose the topic and tell us what happened. Add a screenshot if it helps.",
+            "Go back to the case to read the reply."
           ],
-          "cta": "Go to professional panel"
+          "cta": "Go to support"
         },
         "completionGuide": {
           "title": "Complete your profile",
-          "short": "Checklist to build trust",
-          "body": "Complete your profile shows useful steps so your profile feels clearer and more trustworthy.",
+          "short": "See what is missing",
+          "body": "A complete profile helps more people write to you.",
           "steps": [
-            "Open the list of steps remaining for your profile.",
-            "Choose a missing item to see what needs completing.",
-            "Review optional steps; you can ignore those that do not apply.",
-            "Use the checklist to continue with any remaining information."
+            "Open the list of what is missing.",
+            "Tap a step to complete it.",
+            "Skip the optional ones you do not need."
           ],
-          "cta": "View pending steps"
-        },
-        "opportunities": {
-          "title": "Client requests",
-          "short": "What people need today",
-          "body": "Requests is the public board of needs posted by clients. Open a request that fits your services and use its contact option.",
-          "steps": [
-            "Find a request that fits what you offer.",
-            "Read what they need and where.",
-            "Use the contact option in the request to reply to the client."
-          ],
-          "cta": "Go to requests"
-        },
-        "successCases": {
-          "title": "Success stories",
-          "short": "Real success stories with photos",
-          "body": "Success stories show completed work and help clients trust you before contacting you.",
-          "steps": [
-            "Select the related service.",
-            "Upload clear photos of the result or process.",
-            "Write a short title and concrete description.",
-            "Keep your strongest and most recent stories visible."
-          ],
-          "cta": "Go to Success stories"
-        },
-        "services": {
-          "title": "Services",
-          "short": "What you offer and how clients find you",
-          "body": "Each service should include a clear name, description, fixed or negotiable price, experience and coverage.",
-          "steps": [
-            "Choose the service you offer from the catalog.",
-            "Describe what it includes and optionally add a real image.",
-            "Enter a starting price and its unit, or turn on Price on request.",
-            "Choose when you started offering this service and save your changes."
-          ],
-          "cta": "Go to services"
-        },
-        "jobsPanel": {
-          "title": "Post jobs",
-          "short": "Hire people from your panel",
-          "body": "From Jobs you can publish opportunities linked to your business.",
-          "steps": [
-            "Write a clear role or profession.",
-            "Define workplace, employment type, required experience and location.",
-            "Add salary if you want to show it.",
-            "Publish and manage your jobs from the panel. A paused job can be published again or deleted."
-          ],
-          "cta": "Go to jobs"
-        },
-        "offersPanel": {
-          "title": "Publish promotions",
-          "short": "Promote services or products",
-          "body": "From Promotions you publish your discounts and packages, with photos and clear conditions.",
-          "steps": [
-            "Write a clear title and choose the service for the promotion.",
-            "Describe what it includes and add 1 to 5 real images.",
-            "Enter a price or turn on Price on request, and review availability.",
-            "Choose the location when applicable and review everything before publishing."
-          ],
-          "cta": "Go to promotions"
+          "cta": "See what is missing"
         },
         "professionalProfile": {
           "title": "Professional profile",
-          "short": "What clients see",
-          "body": "Your professional profile brings together public information and content that helps clients know and hire you.",
+          "short": "What your clients see",
+          "body": "Your profile brings together your details, services, photos and reviews.",
           "steps": [
-            "Complete basics and photo or logo.",
-            "Add education, coverage, contact, public links and languages if applicable.",
-            "Keep the services, offers, jobs and success stories shown on your profile up to date.",
-            "Review ID and verification status.",
+            "Add a clear photo or your logo, and a short description.",
+            "Choose how you prefer to be contacted.",
+            "Open Identity verification to get the badge.",
             "Use View my profile to see the public version."
           ],
-          "cta": "Go to professional profile"
+          "cta": "Go to my profile"
+        },
+        "services": {
+          "title": "Services",
+          "short": "What you offer and your price",
+          "body": "Clients find you by the services you add.",
+          "steps": [
+            "Tap Add service and choose the one you offer.",
+            "Describe what it includes and add a photo if you want.",
+            "Enter your starting price or turn on Price on request.",
+            "Say since when you have offered it and save your changes."
+          ],
+          "cta": "Go to services"
         },
         "workplacesGuide": {
           "title": "Service location",
-          "short": "Province, canton and coverage",
-          "body": "Set where you work so clients can find you in the right area.",
+          "short": "Where you work",
+          "body": "Say where you work so you appear in searches for that area.",
           "steps": [
-            "Open Profile and choose Service location.",
-            "Turn on how you work: at your place, at the client's home or by video call.",
-            "Add your place or choose the province and canton of the areas you travel to.",
-            "Review your coverage and save your changes."
+            "Open My profile and go to Service location.",
+            "Choose how you work: at your place, at the client's home or by video call.",
+            "Add your place or the areas you travel to.",
+            "Save your changes."
           ],
           "cta": "Open service location"
+        },
+        "successCases": {
+          "title": "Success stories",
+          "short": "Show work you have done",
+          "body": "Photos of real work help clients trust you.",
+          "steps": [
+            "Choose the related service.",
+            "Upload clear photos of the work.",
+            "Write a short title and say what you did."
+          ],
+          "cta": "Go to success stories"
+        },
+        "opportunities": {
+          "title": "Client requests",
+          "short": "Find work and send proposals",
+          "body": "In Requests you see what clients need and can send them your proposal.",
+          "steps": [
+            "Find a request for something you offer.",
+            "Read what the person needs and where.",
+            "Send your proposal with a price and a date.",
+            "If they choose you, continue the conversation with the client."
+          ],
+          "cta": "Go to requests"
+        },
+        "quotesGuide": {
+          "title": "Quotes",
+          "short": "Prepare a price and send it",
+          "body": "Create clear quotes for your clients. You set the prices.",
+          "steps": [
+            "Open Tools and choose Quotes.",
+            "Fill it in yourself or describe the job in your own words to get a draft.",
+            "Review the prices and the conditions.",
+            "Send it or download the PDF."
+          ],
+          "cta": "Go to quotes"
+        },
+        "reviewsAskGuide": {
+          "title": "Ask for reviews",
+          "short": "Invite your clients to share their opinion",
+          "body": "A review of a real job helps other people decide.",
+          "steps": [
+            "Open the option to share your profile and choose Ask for a review.",
+            "Send the link to a client you have already served.",
+            "Reply to the reviews you receive."
+          ],
+          "cta": "Go to my profile"
+        },
+        "offersPanel": {
+          "title": "Publish a promotion",
+          "short": "Discounts and packages from your business",
+          "body": "Posting is free. Use real photos and clear conditions.",
+          "steps": [
+            "Write the title and choose the service.",
+            "Say what it includes and add photos.",
+            "Enter the price and how long it is available.",
+            "Review everything and publish it."
+          ],
+          "cta": "Go to promotions"
+        },
+        "jobsPanel": {
+          "title": "Post a job",
+          "short": "Find the person you need",
+          "body": "Posting a job is free.",
+          "steps": [
+            "Write the role and describe the work.",
+            "Enter the location, the work mode and the experience you ask for.",
+            "Add the salary if you want to show it.",
+            "Publish it and review the applications in your panel."
+          ],
+          "cta": "Go to jobs"
+        },
+        "statisticsGuide": {
+          "title": "Statistics",
+          "short": "How many people see your profile",
+          "body": "See the visits to your profile and posts, and how many people tapped your contact buttons.",
+          "steps": [
+            "Choose the period you want to review.",
+            "Compare the visits with the contacts.",
+            "Improve the photos and the description if many visit but few write."
+          ],
+          "cta": "Go to statistics"
         }
       },
       "searchPlaceholder": "Search the guides",
       "searchEmpty": "No guide matches that word.",
-      "visualStep": "Step {step} of {total}",
-      "previousStep": "Previous",
-      "nextStep": "Next",
-      "reduceCapture": "Reduce screenshot",
-      "enlargeCapture": "Enlarge screenshot",
-      "captureAlt": "Step {step}: {text}",
-      "exampleNotice": "Example data",
-      "allSteps": "Read all steps"
+      "noteBody": "Choose a topic to see the steps."
     },
     "headerReviews": "{count, plural, one {# review} other {# reviews}}",
     "toolsHeading": "Tools",

@@ -79,3 +79,15 @@ test('native launch resolves while MFA blocks protected children', async ({ page
   expect(await page.evaluate(()=>(window as unknown as {mfaClicked?:boolean}).mfaClicked)).toBe(true);
   await expect(page.getByText('Protected content')).toHaveCount(0);
 });
+
+// Owner 2026-12-23: every full page load inside the open app flashed the loading logo. Only a real launch waits for its link.
+test('a page opened from another page of the site is not covered again', async ({ page }) => {
+  const html = `<!doctype html><html class="ccr-native-app"><head><style>${APP_LINK_COVER_CSS}</style><script>${APP_LINK_PREPAINT}</script></head><body><main>Página</main><a href="/launch-harness-2">Seguir</a><div id="ccr-app-link-cover">Logo</div></body></html>`;
+  await page.route('**/launch-harness*', r => r.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto('/launch-harness');
+  await expect(page.locator('#ccr-app-link-cover')).toBeVisible();
+  await page.evaluate(() => (document.querySelector('a') as HTMLAnchorElement).click());
+  await page.waitForURL('**/launch-harness-2');
+  await expect(page.locator('#ccr-app-link-cover')).toBeHidden();
+  expect(await page.evaluate(() => (window as unknown as { __ccrLaunchHandled?: boolean }).__ccrLaunchHandled)).toBe(true);
+});

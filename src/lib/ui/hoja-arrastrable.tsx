@@ -45,7 +45,8 @@ export function useArrastrarParaCerrar({ cerrar, media, zona = 76 }: {
     const objetivo = e.target as Element;
     if (objetivo.closest(INTERACTIVO) && !objetivo.closest("[data-ccr-agarre]")) return;
     const caja = hoja.getBoundingClientRect();
-    if (e.clientY - caja.top > zona) return;
+    // En la app del iPhone la hoja empieza debajo de la hora (borde de arriba): la franja se cuenta desde ahí.
+    if (e.clientY - caja.top - hoja.clientTop > zona) return;
     // Un gesto nuevo cancela lo que quedara pendiente del anterior.
     tiempos.current.forEach((t) => window.clearTimeout(t)); tiempos.current = [];
     const despues = (fn: () => void, ms: number) => { tiempos.current.push(window.setTimeout(fn, ms)); };
