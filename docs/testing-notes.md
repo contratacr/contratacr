@@ -3623,9 +3623,14 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - Pruebas: `tests/e2e/ai-assistant.spec.ts` («web: the corner robot…»). Rutas sin robot: `src/lib/asistente/donde-se-muestra.ts`.
 
 ### Filtros según los resultados (2026-12-22)
-- [ ] Secciones: «Tipo» ofrece solo los tipos con negocios (el más común primero); «Precio: menor a mayor» solo si algún negocio tiene precio; «Abierto ahora» y «Abierto 24/7» solo si hay alguno. Lo elegido siempre se ve, para poder quitarlo.
-- [ ] Empleos: Modalidad, Tipo de empleo y Experiencia solo con opciones que tienen vacantes.
-- [ ] Profesionales: idiomas que habla alguien publicado; mientras carga, español e inglés.
+Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si elegirla cambia la lista, contando los demás filtros puestos (también la zona). Un grupo de opciones sale con dos o más; los de sí o no ("Abierto ahora", "Idioma: inglés") con una. Lo elegido siempre se ve, para poder quitarlo. Todo sale de los datos: vuelve solo cuando haya resultados.
+- [ ] Secciones: "Tipo", "Tipo de comida", "Marca", "Banco", "Cadena", "Nivel de precio" y "Servicios y facilidades" cambian con la provincia y con los demás filtros; ninguna opción lleva a una lista vacía. "Precio: menor a mayor" solo si algún negocio tiene precio; "Abierto ahora" y "Abierto 24/7" solo si hay alguno.
+- [ ] Restaurantes: "Comida típica" no sale aparte de "Sodas y comida típica". Bancos: "Con cajero" no sale si solo repite el tipo "Cajero automático". Ópticas: sin grupo "Tipo" cuando es el único.
+- [ ] Empleos, Promociones y Solicitudes: elija una zona; las categorías y los demás grupos quedan solo con lo que hay en esa zona. En Promociones, "Mayor descuento" y "Vencen pronto" solo si cambian el orden.
+- [ ] Profesionales: idioma, aseguradora, atención, horario y "Más experiencia" salen de la lista de esa búsqueda. El español no se ofrece si lo hablan todos. "Presencial" solo con una zona elegida.
+- [ ] Búsqueda de una sección (por ejemplo, "restaurantes"): horario, nivel de precio y "Para llevar" solo si los negocios cargados los tienen.
+- [ ] Eventos: sin eventos no sale el formulario de filtros; provincias y secciones solo con eventos.
+- Pruebas: `tests/e2e/filtros-resultados-unit.spec.ts`, `tests/e2e/tableros-hoja-filtros.spec.ts`.
 - [ ] Computadora: el cursor es una manita sobre todo botón, pestaña y opción (por ejemplo, el lápiz de la foto en Mi panel). En un botón desactivado, no.
 - [ ] Mi panel en computadora: baje un poco y toque varias opciones del menú de la izquierda (una larga y una corta): el menú no se mueve y la sección abre desde su comienzo.
 
@@ -3641,3 +3646,15 @@ Un solo mecanismo (`src/lib/cerrar-con-atras.ts`, `usePasosConAtras`). Prueba au
 - [ ] Cotizaciones usa el mismo ícono en Herramientas, en su lista, en avisos y en Crear; las listas del panel (solicitudes, empleos, promociones) usan el círculo mejorado.
 - [ ] Ventanas en computadora: la X va plana, igual que los tres puntos; al pasar el mouse sale el círculo gris.
 - [ ] El PDF de una cotización y el del currículum llevan el enlace del sitio donde se está (test.contratacr.com o contratacr.com), nunca una dirección «workers.dev».
+- [ ] Computadora: «Explorar» ya no repite «Categorías» (tiene su propio menú al lado). En el teléfono sigue de primera.
+
+## 2026-12-22 · Tarjetas de resultados más bajas y ficha del mapa
+- Computadora: foto de 148 px, una línea de texto, categorías y botones en un solo renglón; sin fila de fotos pequeñas (las demás se ven con «›»). Deben caber 4 o 5 tarjetas.
+- Teléfono: los dos botones van lado a lado («Cotizar» o «WhatsApp» y «Llamar») y las fotos son cuadradas.
+- Mapa: la ficha del pin muestra la foto, el logo o las iniciales de la tarjeta, y máximo dos botones. «Cómo llegar» cambia a Google Maps y Waze ahí mismo.
+- Pasar por un pin enciende la tarjeta con el mismo borde celeste que al pasar el cursor sobre ella; antes salía un borde azul cortado.
+
+- Solicitudes (teléfono): ya no aparece «Cómo funciona» con sus tres pasos al final de la lista.
+- App de iPhone: al cargar Promociones, Empleos, Solicitudes, el panel o Categorías, el título nunca queda debajo de la hora y la batería.
+- Asistente web: en computadora, robot suelto de 96 px que flota; en teléfono, el robot en un disco blanco que se esconde al bajar y vuelve al subir. Al minimizar siempre queda a mano, aunque se haya bajado la página.
+- Nieve de la portada: copos suaves sin contorno y cristales que giran; 70 en computadora y 32 en teléfono. No sale con «reducir movimiento».

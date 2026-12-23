@@ -178,8 +178,8 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=fa
  const groups=<div onClick={onClick} data-filter-groups>
   {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
    {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
-   {g.key==='price-level'&&g.menu?<div className={priceRow}>
-    {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
+   {g.key==='price-level'&&g.menu?<div className={priceRow(g.menu.options.length-1)}>
+    {g.menu.options.filter(o=>o.value!=='price-level-all').map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={Number(o.value.slice('price-level-'.length))} hint={o.hint}/></a>)}
    </div>
    :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined}
     onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:tap(o.value,o.current,o.href,g.menu!.options)}

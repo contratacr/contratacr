@@ -38,7 +38,8 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
     // A <div>, not <main>: while the list streams in, the real <main> and this fallback are both in the document for a
     // moment, and two <main> landmarks broke specs (and screen readers) that look for "the" main.
     <div aria-busy="true" data-marketplace-list-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden">
-      <section className="lg:hidden">
+      {/* ccr-tope-seguro, like the boards' own header: in the iPhone app the row starts under the clock. */}
+      <section className="ccr-tope-seguro lg:hidden">
         <div className={CABECERA_FILA}>
           <span className={`${CABECERA_BOTON} order-last`} aria-hidden><Menu className={CABECERA_GLIFO} strokeWidth={2.5} /></span>
           <SectionBrand title={title} />

@@ -9,7 +9,7 @@ import {ResultPhotoCarousel} from './result-photo-carousel';
  */
 
 /** Card shell: sheet on phones, rounded bordered card from lg, soft shadow on hover. Callers add layout classes. */
-export const RESULT_CARD='ccr-toque-tarjeta group relative min-w-0 bg-white px-4 py-3 shadow-[0_8px_14px_-14px_rgba(15,23,42,0.55)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4 lg:shadow-none';
+export const RESULT_CARD='ccr-toque-tarjeta group relative min-w-0 bg-white px-4 py-3 shadow-[0_8px_14px_-14px_rgba(15,23,42,0.55)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3 lg:shadow-none';
 /** Round avatar slot (owner 2026-11-22: the profile image is NOT enlarged): 52 px on phones, 64 px from lg, as in production. */
 export const RESULT_THUMB_BOX='relative block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full bg-[#EBF5FB] lg:h-16 lg:w-16';
 /** Small status chip (open now, permit, verified...). */
@@ -56,7 +56,7 @@ export function ResultPhotoStrip({photos,more=0,className='',href,intlLink=false
  // A card without `href` still caps at 3: the hidden photos count in «+N».
  more+=all.length-list.length;
  return <div aria-hidden="true" data-result-photo-strip={list.length} className={`grid w-full gap-1.5 sm:gap-2 ${list.length===1?"max-w-[360px] grid-cols-1":list.length===2?"max-w-[480px] grid-cols-2":"max-w-[560px] grid-cols-3"} ${className}`}>
-  {list.map((src,i)=><span key={`${i}-${src}`} className={`relative block min-w-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${list.length===1?"aspect-[16/10]":"aspect-[4/5] sm:aspect-[4/3]"}`}>
+  {list.map((src,i)=><span key={`${i}-${src}`} className={`relative block min-w-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${list.length===1?"aspect-[16/10]":"aspect-square sm:aspect-[4/3]"}`}>
    <SafeImg src={src} alt="" width={360} height={300} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
    {i===list.length-1&&more>0&&<span data-result-thumb-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/60 text-[13px] font-bold text-white">+{more}</span>}
   </span>)}

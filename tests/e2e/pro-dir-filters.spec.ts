@@ -191,8 +191,8 @@ test('«Abierto ahora» shows only where enough places have hours; the value lis
  await open(page,'/bancos');
  await expect(side.locator('[data-filter-group="options"] [data-chip="atm"]')).toHaveCount(banks.atm>=5?1:0);
  if(banks.atm>=5)await expect(side.locator('[data-chip="atm"]')).toHaveText('Con cajero');
- await expect(side.locator('[data-filter-group="brand"]')).toHaveCount(listed.length?1:0);
- if(listed.length){
+ await expect(side.locator('[data-filter-group="brand"]')).toHaveCount(listed.length>1?1:0);// one bank alone is no choice (2026-12-22)
+ if(listed.length>1){
   await expect(side.locator('[data-filter-group="brand"] h3')).toHaveText('Banco');
   const names=(await side.locator('[data-filter-group="brand"] [data-chip^="brand-"]').allTextContents()).map(x=>x.trim());
   expect(names[0]).toMatch(/^Todos los bancos/);
@@ -200,12 +200,12 @@ test('«Abierto ahora» shows only where enough places have hours; the value lis
  }
  const fuel=await stats('gasolineras');
  await open(page,'/gasolineras');
- if(fuel.brands.some(b=>b.count>=5))await expect(side.locator('[data-filter-group="brand"] h3')).toHaveText('Marca');
+ if(fuel.brands.filter(b=>b.count>=5).length>1)await expect(side.locator('[data-filter-group="brand"] h3')).toHaveText('Marca');
  // Fuel prices are national (ARESEP): no price order and no price form in the panel.
  await expect(page.locator('[data-chip^="sort-price"], [data-price-range-form]')).toHaveCount(0);
  const rest=await stats('restaurantes');
  await open(page,'/en/restaurantes');
- if(rest.cuisines.some(c=>c.count>=5))await expect(side.locator('[data-filter-group="cuisine"] h3')).toHaveText('Cuisine');
+ if(rest.cuisines.filter(c=>c.count>=5).length>1)await expect(side.locator('[data-filter-group="cuisine"] h3')).toHaveText('Cuisine');
  if(rest.reservations>=1)await expect(side.locator('[data-chip="reservations"]')).toHaveText('Takes reservations');
 });
 

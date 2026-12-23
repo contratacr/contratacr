@@ -1,4 +1,5 @@
 import {D1_SCHEMA,MENU_SECTIONS,ORDER_COLUMN,SECTION_OF,SECTION_VERTICALS,costaRicaNow,dirNormalize,fixedSortValues,orderHead,orderTail,type OrderSort,type StoredCard} from './encode';
+import type {OptionCounts} from '../search-schemas';
 
 // dir_search, dir_facets and dir_section_filter_stats answered from the copy in Cloudflare D1: same JSON, same order, same
 // cursor. `null` = not answered here (vehicles and properties, product prices, anything the database would refuse, or a copy
@@ -60,7 +61,7 @@ class Params{
 type Built={where:string[];score:string;km:string;open:string};
 
 /** What narrows both the list and every count: section, text, distance and the filters without their own counts. */
-function common(p:Parsed,b:Params,now:number):Built{
+function common(p:Parsed,b:Params,now:number,/** Without the filters that optionCounts counts itself. */noOptions=false):Built{
  const f=p.f,where:string[]=[],at=costaRicaNow(now),second=b.add(at.second);
  // The first opening period that ends after this moment has begun (periods are merged, encode.ts).
  const open=`case when p.is24=1 then 1 when p.hh=1 then coalesce((select o.f<=${second} from open_at o where o.slug=p.slug and o.t>${second} order by o.t limit 1),0) end`;
@@ -85,17 +86,19 @@ function common(p:Parsed,b:Params,now:number):Built{
  }
  const slugs=(key:string)=>{const v=list(f,key);if(v?.some(x=>x.length>40||!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(x)))no();return v;};
  const cuisine=slugs('cuisine'),brand=slugs('brand');
- if(cuisine)where.push('('+cuisine.map(c=>`instr(p.cuis,${b.add(JSON.stringify(c))})>0`).join(' or ')+')');
- if(brand)where.push(`p.brand in(${b.in(brand)})`);
- if(bool(f,'soda'))where.push('p.soda=1');
- if(bool(f,'atm'))where.push('p.atm=1');
- if(bool(f,'public'))where.push('p.pub=1');
- if(bool(f,'reservations'))where.push('p.res=1');
+ if(!noOptions){
+  if(cuisine)where.push('('+cuisine.map(c=>`instr(p.cuis,${b.add(JSON.stringify(c))})>0`).join(' or ')+')');
+  if(brand)where.push(`p.brand in(${b.in(brand)})`);
+  if(bool(f,'soda'))where.push('p.soda=1');
+  if(bool(f,'atm'))where.push('p.atm=1');
+  if(bool(f,'public'))where.push('p.pub=1');
+  if(bool(f,'reservations'))where.push('p.res=1');
+ }
  const rating=num(f,'ratingMin',0,5);
  if(rating!=null){if(![3,3.5,4,4.5].includes(rating))no();where.push(`p.rc>=1 and p.ra>=${b.add(rating)}`);}
  if('priceLevel' in f){
   const v=f.priceLevel;if(!Array.isArray(v)||v.length<1||v.length>4||!v.every(x=>x===1||x===2||x===3||x===4))no();
-  where.push(`p.plv in(${b.in((v as number[]).map(String))})`);
+  if(!noOptions)where.push(`p.plv in(${b.in((v as number[]).map(String))})`);
  }
  if(bool(f,'offers')){const d=b.add(at.date);where.push(`exists(select 1 from offer x where x.slug=p.slug and x.f<=${d} and x.t>=${d})`);}
  return {where,score,km,open};
@@ -181,6 +184,48 @@ const collator=new Intl.Collator('en-US',{ignorePunctuation:true});
 const byText=(a:string,b:string)=>collator.compare(a,b)||(a<b?-1:a>b?1:0);
 const top=(m:Map<string,number>,max=Infinity)=>[...m].map(([value,count])=>({value,count})).sort((a,b)=>b.count-a.count||byText(a.value,b.value)).slice(0,max);
 
+/** A bound value that no placeholder names is refused by D1. */
+const bound=(sql:string,b:Params)=>b.values.slice(0,Math.max(0,...[...sql.matchAll(/\?(\d+)/g)].map(m=>Number(m[1]))));
+
+/** The options with no count in dir_facets (food, brand, price level, services), with every other filter of this search on.
+ * Same places as the count beside it, read in the same round trip and kept with it. */
+function optionQuery(p:Parsed,now:number):{sql:string;params:unknown[]}{
+ const b=new Params(),c=common(p,b,now,true),where=[...c.where,...priceOk(p,b)],{province,canton,district}=p.zone;
+ if(province)where.push(`p.p1=${b.add(province)}`);
+ if(canton)where.push(`p.p2=${b.add(canton)}`);
+ if(district)where.push(`p.p3=${b.add(district)}`);
+ if(p.kinds)where.push(`p.kind in(${b.in(p.kinds)})`);
+ if(p.openNow!=null)where.push(`coalesce(${c.open},0)=${+p.openNow}`);
+ if(p.open24h!=null)where.push(`p.is24=${+p.open24h}`);
+ const index=p.radius!=null?'geo_s':canton?'rel_sc':province?'rel_sp':'geo_s';
+ const sql=`select p.cuis,p.brand,p.soda,p.atm,p.pub,p.res,p.plv,count(*) n from place p indexed by ${index} where ${where.join(' and ')} group by 1,2,3,4,5,6,7`;
+ return {sql,params:bound(sql,b)};
+}
+type OptionRow={cuis:string|null;brand:string|null;soda:number;atm:number;pub:number;res:number;plv:string|null;n:number};
+function optionCounts(p:Parsed,rows:OptionRow[]):OptionCounts{
+ const f=p.f,cuisine=list(f,'cuisine'),brand=list(f,'brand'),levels=f.priceLevel as number[]|undefined;
+ const maps={cuisine:new Map<string,number>(),brand:new Map<string,number>(),priceLevel:new Map<string,number>()};
+ const count={soda:0,atm:0,public:0,reservations:0},base={cuisine:0,brand:0,priceLevel:0,atm:0,public:0,reservations:0};
+ const add=(m:Map<string,number>,k:string|null,n:number)=>{if(k!=null)m.set(k,(m.get(k)??0)+n);};
+ for(const r of rows){
+  const cuisines=r.cuis?JSON.parse(r.cuis) as unknown[]:[],n=r.n;
+  // Food is one choice: a cuisine and the sodas replace each other, so neither narrows the other's count.
+  const pass={cuisine:(!cuisine||cuisine.some(x=>cuisines.includes(x)))&&(!bool(f,'soda')||r.soda===1),brand:!brand||(r.brand!=null&&brand.includes(r.brand)),
+   priceLevel:!levels||levels.includes(Number(r.plv??0)),atm:!bool(f,'atm')||r.atm===1,public:!bool(f,'public')||r.pub===1,reservations:!bool(f,'reservations')||r.res===1};
+  const keys=Object.keys(pass) as (keyof typeof pass)[],failed=keys.filter(k=>!pass[k]);
+  if(failed.length>1)continue;
+  const counts=(k:keyof typeof pass)=>!failed.length||failed[0]===k;
+  for(const k of keys)if(counts(k))base[k]+=n;
+  if(counts('cuisine')){for(const x of new Set(cuisines))add(maps.cuisine,String(x),n);if(r.soda===1)count.soda+=n;}
+  if(counts('brand'))add(maps.brand,r.brand,n);
+  if(counts('priceLevel')&&/^[1-4]$/.test(r.plv??''))add(maps.priceLevel,r.plv,n);
+  if(counts('atm')&&r.atm===1)count.atm+=n;
+  if(counts('public')&&r.pub===1)count.public+=n;
+  if(counts('reservations')&&r.res===1)count.reservations+=n;
+ }
+ return {base,cuisine:top(maps.cuisine),brand:top(maps.brand),priceLevel:top(maps.priceLevel),...count};
+}
+
 export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(async()=>{
  const now=o.now??Date.now(),p=parse(a),priced=MENU_SECTIONS.has(p.section),b=new Params(),c=common(p,b,now),ok=priceOk(p,b);
  // farmacias, supermercados…: a price mode without a product counts no prices.
@@ -191,9 +236,9 @@ export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(
  const source=p.section==='lugares'&&p.sec?(p.radius!=null?'place p indexed by geo_a':'place p not indexed'):from;
  const sql=`select a1,a2,v,kind,op,is24,okp,okd,count(*) n,min(price) lo,max(price) hi,count(price) np from(select p.a1,p.a2,p.v,p.kind,coalesce(${c.open},0) op,p.is24,${ok.length?`coalesce(${ok.join(' and ')},0)`:'1'} okp,`
   +`${p.zone.district?`coalesce(p.p3=${b.add(p.zone.district)},0)`:'1'} okd,${priced?'p.price':'null'} price from ${source}${where.length?' where '+where.join(' and '):''}) group by 1,2,3,4,5,6,7,8`;
- // The section parameter may be left without use above: D1 refuses a bound value that no placeholder names.
- const params=b.values.slice(0,Math.max(0,...[...sql.matchAll(/\?(\d+)/g)].map(m=>Number(m[1]))));
- const out=await run(db,o,now,[{sql,params}]);if(!out)return null;
+ // The options are only counted for a page of one section (no page lists «lugares» or «agencias» with filters).
+ const options=p.sec===p.section&&p.section!=='agencias'?optionQuery(p,now):null;
+ const out=await run(db,o,now,[{sql,params:bound(sql,b)},...(options?[options]:[])]);if(!out)return null;
  const rows=out[0] as {a1:string|null;a2:string|null;v:string;kind:string|null;op:number;is24:number;okp:number;okd:number;n:number;lo:number|null;hi:number|null;np:number}[];
  const province=new Map<string,number>(),canton=new Map<string,number>(),vertical=new Map<string,number>(),kind=new Map<string,number>();
  const add=(m:Map<string,number>,k:string|null,n:number)=>{if(k!=null)m.set(k,(m.get(k)??0)+n);};
@@ -210,7 +255,8 @@ export const facetsFromCopy=(db:D1Database,a:SearchArgs,o:ReadOptions)=>guarded(
   if(P&&C&&D&&V&&O&&K&&r.np){withPrice+=r.np;lo=lo==null?r.lo:Math.min(lo,r.lo!);hi=hi==null?r.hi:Math.max(hi,r.hi!);}
  }
  return {vertical:p.section,total,facets:{province:top(province),canton:top(canton,50),vertical:top(vertical),kind:top(kind),openNow,open24h,
-  ...(priced||productMode?{price:{min:lo==null?null:Math.floor(lo/100),max:hi==null?null:Math.ceil(hi/100)},withPrice}:{})}};
+  ...(priced||productMode?{price:{min:lo==null?null:Math.floor(lo/100),max:hi==null?null:Math.ceil(hi/100)},withPrice}:{}),
+  ...(options?{options:optionCounts(p,out[1] as OptionRow[])}:{})}};
 });
 
 export const statsFromCopy=(db:D1Database,section:string,o:ReadOptions)=>guarded(async()=>{

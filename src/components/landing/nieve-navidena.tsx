@@ -2,11 +2,11 @@
 import { useEffect } from "react";
 
 /**
- * Nieve navideña solo en la foto del hero de la portada (revisión 2026-12-21, más realista y visible en la app).
- * Copos redondos y suaves (radial-gradient, sin filter ni canvas) de 2 a 7 px, opacidad 0.5–0.95, caída lenta de 8 a 16 s
- * con un vaivén suave dentro del mismo keyframe: cada copo es un solo elemento y una sola capa. Los copos grandes («cerca»)
- * tienen el borde más difuso y caen un poco más rápido. Retrasos negativos repartidos: el hero ya arranca con nieve, sin ráfaga.
- * Teléfonos (≤ 640 px): 12 copos; computadora: 24. Cae por encima del hero y de «Los mejor calificados» (ver abajo); no
+ * Nieve navideña solo en la foto del hero de la portada (revisión 2026-12-22: que parezca nieve de verdad).
+ * Copos suaves (radial-gradient, sin filter ni canvas) de 3 a 11 px y cristales de 13 a 20 px que giran; caída de 8 a 18 s
+ * con un vaivén suave dentro del mismo keyframe: cada copo es un solo elemento y una sola capa. Los grandes
+ * caen un poco más rápido. Retrasos negativos repartidos: el hero ya arranca con nieve, sin ráfaga.
+ * Teléfonos (≤ 640 px): 32 copos; computadora: 70. Cae por encima del hero y de «Los mejor calificados» (ver abajo); no
  * recibe clics. Fuera de temporada (sin html[data-navidad]) no existe.
  * Con «reducir movimiento» no sale.
  *
@@ -21,20 +21,23 @@ const aleatorio = (a: number, b: number) => a + Math.random() * (b - a);
 
 function crearCopos(cont: HTMLElement, cantidad: number) {
   for (let k = 0; k < cantidad; k++) {
-    // Tamaños repartidos de 2 a 7 px (sin amontonarse en uno), con algo de azar.
-    const t = Math.min(7, Math.max(2, 2 + ((k + Math.random()) / cantidad) * 5));
-    const cerca = (t - 2) / 5; // 0 = lejos, 1 = cerca
-    const dur = Math.min(16, Math.max(8, 16 - cerca * 6 + aleatorio(-1.5, 1.5)));
+    // Uno de cada cinco es un cristal de seis puntas; los demás, copos suaves de varios tamaños (lejos → cerca).
+    const cristal = k % 5 === 1;
+    const cerca = Math.random();
+    const t = cristal ? 13 + cerca * 7 : 3.5 + cerca * cerca * 8;
+    const dur = Math.min(18, Math.max(8, (cristal ? 17 : 16) - cerca * 6 + aleatorio(-1.5, 1.5)));
     const copo = document.createElement("span");
-    copo.className = cerca > 0.7 ? "nieve-copo nieve-copo-cerca" : "nieve-copo";
+    copo.className = cristal ? "nieve-copo nieve-cristal" : "nieve-copo";
     copo.style.cssText = [
       `--t:${t.toFixed(1)}px`,
-      `--x:${aleatorio(1, 99).toFixed(1)}%`,
-      `--a:${(0.5 + cerca * 0.3 + aleatorio(0, 0.15)).toFixed(2)}`,
+      // Repartidos a lo ancho, para que no queden franjas vacías.
+      `--x:${Math.min(99, Math.max(1, (((k * 0.618034) % 1) * 100) + aleatorio(-3, 3))).toFixed(1)}%`,
+      `--a:${(0.7 + cerca * 0.25).toFixed(2)}`,
       `--dur:${dur.toFixed(2)}s`,
       // Retraso negativo: cada copo empieza en otro punto de su caída (sin ráfaga ni hero vacío al principio).
-      `--ret:${(-((k + Math.random()) / cantidad) * dur).toFixed(2)}s`,
-      `--dd:${aleatorio(6, 10 + cerca * 10).toFixed(1)}px`,
+      `--ret:${(-Math.random() * dur).toFixed(2)}s`,
+      `--dd:${aleatorio(8, 14 + cerca * 14).toFixed(1)}px`,
+      `--giro:${aleatorio(12, 24).toFixed(0)}s`,
     ].join(";");
     cont.appendChild(copo);
   }
@@ -50,7 +53,7 @@ export function NieveNavidena() {
     const cont = document.createElement("div");
     cont.className = "nieve-navidena";
     cont.setAttribute("aria-hidden", "true");
-    crearCopos(cont, movil ? 12 : 24);
+    crearCopos(cont, movil ? 32 : 70);
 
     // Desde 2026-12-21 (dueño): la capa va en <main> (no dentro del hero, que recorta), POR ENCIMA del hero y de la
     // sección siguiente («Los mejor calificados»), desde arriba del hero hasta el final de esa sección. La cabecera

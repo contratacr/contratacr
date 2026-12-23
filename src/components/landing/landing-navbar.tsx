@@ -2145,16 +2145,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </button>
                     {openMenu === "explorar" && (
                       <div className="ccr-desplegable ccr-desplegable-izq absolute left-0 top-full z-50 mt-1.5 w-max min-w-[220px] overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl">
-                                                {/* Buscar profesionales, de primero: es a lo que se
-                            entra a este menú. Antes solo se llegaba escribiendo
-                            en el buscador de la barra, así que quien no sabía
-                            que ese campo llevaba a algún lado no llegaba nunca. */}
-                        {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
-                        <Link href="/servicios" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><LayoutGrid /></span>
-                          {/* Same name as the phone's «Más» sheet (mas-sheet.tsx) and the sections row (owner 2026-12-11: no «servicios» labels). */}
-                          {locale === "en" ? "Categories" : "Categorías"}
-                        </Link>
+                        {/* No Categorías row here (owner 2026-12-22): it has its own menu right beside this one, with «ver todas». The
+                            phone menu keeps it, because there it is the only way in. */}
                         {EMPLEOS_VISIBLE && (
                           <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                             <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Briefcase /></span>

@@ -283,9 +283,13 @@ export type DirectorySearchItem=PlaceSearchItem|ListingSearchItem;
 export type PriceProduct={slug:string;name:string;presentation:string|null;brand:string|null;unitBase:string;unitQty:number};
 export type DirectorySearchResult={vertical:SearchVertical;sort:SearchSort;items:DirectorySearchItem[];nextCursor:SearchCursor|null;priceProduct?:PriceProduct|null};
 export type FacetValue={value:string|number;count:number;label?:string};
+/** Counts of the section's own options with every OTHER filter of the search on, and how many results each group has without
+ * its own (`base`). Only from the D1 copy (d1/read.ts): missing when the database answers. */
+export type OptionCounts={base:Record<'cuisine'|'brand'|'priceLevel'|'atm'|'public'|'reservations',number>;cuisine:FacetValue[];brand:FacetValue[];priceLevel:FacetValue[];
+ soda:number;atm:number;public:number;reservations:number};
 export type DirectoryFacets={vertical:SearchVertical;total:number;facets:{province:FacetValue[];canton:FacetValue[];vertical?:FacetValue[];openNow?:number;open24h?:number;
  type?:FacetValue[];kind?:FacetValue[];make?:FacetValue[];fuel?:FacetValue[];transmission?:FacetValue[];condition?:FacetValue[];operation?:FacetValue[];bedrooms?:FacetValue[];
- year?:{min:number|null;max:number|null};price?:{min:number|null;max:number|null};withPrice?:number}};
+ year?:{min:number|null;max:number|null};price?:{min:number|null;max:number|null};withPrice?:number;options?:OptionCounts}};
 
 /** Same item as ranking.ts sees it (parity tests and any in-memory re-rank use this; never adds other signals). */
 export function toRankingItem(item:DirectorySearchItem):DirectoryItem{

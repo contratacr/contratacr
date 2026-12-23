@@ -15,7 +15,7 @@ import {SEAL_BESIDE_NAME,VerifiedSeal} from '@/components/ui/verified-seal';
 import {BIZ,RatingLine,Stars,reviewsLabel} from './biz-ui';
 import {snippetCut} from '@/lib/text/snippet-cut';
 import {RESULT_MEDIA_SLOT} from '@/components/search/result-media-slot';
-import {ResultSquarePhoto,ResultThumbRow} from '@/components/search/result-square-photo';
+import {ResultSquarePhoto} from '@/components/search/result-square-photo';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
 import {placePriceLevel} from '@/lib/directory/place-amenities';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
@@ -116,12 +116,11 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  // Computers (owner 2026-12-12): without photos of its own (the street view is not one), the logo or monogram takes the
  // photo's place at the left of the card at the photo's own size, so every card lines up (owner 2026-12-22).
  const avatarLeft=photos.length===0;
- const snippet=extra?.snippet?snippetCut(extra.snippet):null;
- const thumbs=photos.slice(1,5);
+ const snippet=extra?.snippet?snippetCut(extra.snippet,62):null;
  /* Computers (lg+, owner 2026-12-12, Yelp's result card): ONE square photo on the left with «›» through the others,
-    and one column on its right — name, stars «(N reseñas)», status and area, a review snippet with «más», up to 4 small
-    photos («Ver fotos» on the last when there are more) and a bottom row: section pills left, the actions right at their
-    own size. Phones keep the single column as before: the wrappers are `contents` there and every computer-only node
+    and one column on its right — name, stars «(N reseñas)», status and area, a short review snippet with «más» and ONE
+    bottom row: section pills left, the actions right at their own size (owner 2026-12-22: lower cards, so more fit on the
+    screen; the other photos are behind «›», not in a row of small ones). Phones keep the single column as before: the wrappers are `contents` there and every computer-only node
     is `hidden`. */
  return <article data-search-item={item.key} data-ranking-reasons={item.ranking_reason.join(' ')}
   className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543] lg:flex-row lg:items-start lg:gap-4`}>
@@ -161,15 +160,14 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
   {item.price&&<PlacePriceLine price={item.price} en={en}/>}
   {snippet&&<p className="hidden break-words text-[13px] leading-snug text-[#374151] lg:block" data-place-snippet>“{snippet.text}”
    {snippet.cut&&<>{' '}<a href={`${href}#resenas`} className="relative z-10 font-semibold text-[#007fae] hover:underline">{t('más','more')}</a></>}</p>}
-  {thumbs.length>0&&<ResultThumbRow photos={thumbs} total={photos.length-1} href={href} moreLabel={t('Ver fotos','See photos')} className="mt-1 hidden lg:flex"/>}
   {/* Same buttons row as the professional cards in production (owner 2026-12-09): the way to contact (WhatsApp in its
       green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. Computers: the section
       pills on the left and the buttons on the right at their own width. `flex-auto`, not `flex-1`: the pills keep their
       own width as basis, so buttons that do not fit go to the next line instead of covering them (2026-12-22). */}
-  <div className="contents lg:mt-2 lg:flex lg:flex-col lg:gap-3">
+  <div className="contents lg:mt-1 lg:flex lg:flex-wrap lg:items-center lg:gap-2">
    {tags.length>0&&<ul className="hidden min-w-0 flex-auto flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
     {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===1&&kind?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
-   <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:mt-0 lg:flex lg:justify-end lg:[&>a]:w-auto lg:[&>a]:px-5 lg:[&>button]:w-auto lg:[&>button]:px-5"/>
+   <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:justify-end lg:[&>*]:min-h-9 lg:[&>*]:w-auto lg:[&>*]:px-4"/>
   </div>
   </div>
   {/* Whole card → the place page (stretched low-z overlay); the name link is the focusable one. */}
