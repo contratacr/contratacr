@@ -899,7 +899,7 @@ export function ProjectsBoard({
                     ) : undefined}
                   />
                 ) : (
-                  <div>
+                  <div className="ccr-lista-viva" data-results-updating={feed.updating||undefined} aria-busy={feed.updating||undefined} inert={feed.updating}>
                     {filtrados.map((proyecto) => (
                       <Tarjeta key={proyecto.id} proyecto={proyecto} en={en} ahora={ahora} elegida={elegido?.id === proyecto.id} onElegir={() => elegir(proyecto.id)} />
                     ))}

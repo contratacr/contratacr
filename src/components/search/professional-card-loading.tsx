@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/content-loading";
+import { RESULT_MEDIA_SLOT } from "@/components/search/result-media-slot";
 import { ContactSkeletonProvider, ResolvedContactAvailabilityProvider, useProfesionalConApp } from "@/hooks/use-profesional-con-app";
 
 /**
@@ -14,42 +15,52 @@ import { ContactSkeletonProvider, ResolvedContactAvailabilityProvider, useProfes
 export function SearchCardContactBoundary({ professionalId, children }: { professionalId: string; children: ReactNode }) {
   const channel = useProfesionalConApp(professionalId, true);
   const t = useTranslations("search");
-  if (channel === null) {
-    return (
-      <div data-search-card-contact-loading aria-busy="true" aria-label={t("pagination.loadingMore")}>
-        <ContactSkeletonProvider>{children}</ContactSkeletonProvider>
-      </div>
-    );
-  }
+  const pending = channel === null;
+  // One tree for both states: two different ones mounted the whole card again when the channel arrived, and its photos blinked.
   return (
-    <ResolvedContactAvailabilityProvider professionalId={professionalId} value={channel}>
-      {children}
-    </ResolvedContactAvailabilityProvider>
+    <div data-search-card-contact-loading={pending ? "" : undefined} aria-busy={pending || undefined} aria-label={pending ? t("pagination.loadingMore") : undefined}>
+      <ContactSkeletonProvider activo={pending}>
+        <ResolvedContactAvailabilityProvider professionalId={professionalId} value={channel}>{children}</ResolvedContactAvailabilityProvider>
+      </ContactSkeletonProvider>
+    </div>
   );
 }
 
+/** THE skeleton of a result card, professional or business, everywhere (loading frame, streamed column, load more): one
+ *  shape per size, so a wait that passes from one of them to another never changes its drawing. */
 export function ProfessionalCardSkeleton() {
   return (
     <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4" aria-hidden>
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[208px_minmax(0,1fr)]">
-        <Skeleton immediate className="hidden rounded-xl lg:row-span-2 lg:block lg:h-[168px] xl:h-[208px]" />
-        <div className="min-w-0 space-y-2.5">
-          <div className="flex items-start gap-3">
-            <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full lg:hidden" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Skeleton immediate className="h-5 w-2/3 rounded" />
-              <Skeleton immediate className="h-4 w-1/2 rounded" />
-              <Skeleton immediate className="h-4 w-1/3 rounded" />
-            </div>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <Skeleton immediate className="h-4 w-1/2 rounded" />
-            <Skeleton immediate className="h-4 w-1/4 rounded" />
+      {/* Phones: photo, name and rating, the row of photos, place and price, the button. */}
+      <div className="lg:hidden">
+        <div className="flex items-start gap-3">
+          <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton immediate className="h-4 w-2/3 rounded" />
+            <Skeleton immediate className="h-3 w-1/2 rounded" />
+            <Skeleton immediate className="h-3 w-1/3 rounded" />
           </div>
         </div>
-        <div className="flex flex-col gap-2 lg:flex-row lg:justify-end">
-          <Skeleton immediate className="h-11 w-full rounded-full lg:w-44" />
-          <Skeleton immediate className="h-11 w-full rounded-full lg:w-44" />
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-[4/5] rounded-xl" />)}
+        </div>
+        <div className="mt-6 flex items-center justify-between gap-4">
+          <Skeleton immediate className="h-3 w-1/3 rounded" />
+          <Skeleton immediate className="h-3 w-1/4 rounded" />
+        </div>
+        <Skeleton immediate className="mt-3 h-11 w-full rounded-full" />
+      </div>
+      {/* Computers: the square photo slot, the lines and the buttons on the right. */}
+      <div className="hidden items-start gap-4 lg:flex">
+        <Skeleton immediate className={`shrink-0 rounded-xl ${RESULT_MEDIA_SLOT}`} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5 self-stretch">
+          <Skeleton immediate className="h-5 w-1/2 rounded" />
+          <Skeleton immediate className="h-4 w-2/5 rounded" />
+          <Skeleton immediate className="h-4 w-1/3 rounded" />
+          <div className="mt-auto flex justify-end gap-2">
+            <Skeleton immediate className="h-11 w-36 rounded-full" />
+            <Skeleton immediate className="h-11 w-36 rounded-full" />
+          </div>
         </div>
       </div>
     </div>

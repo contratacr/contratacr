@@ -3,14 +3,15 @@
 import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { Skeleton } from "@/components/ui/content-loading";
 import { esRutaDeSeccion, filtrosDeRuta } from "@/lib/buscar-url";
 import { esServicioDelCatalogo, getCategoryLabel } from "@/lib/data/categories";
 import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 
-/** What the floating card of the results will say, when the address alone tells it; null keeps a grey line there. */
-export function tituloDelDestino(destino: string, locale: string): { titulo: string | null; zona: string; seccion: boolean } {
+/** What the results will be called, when the address alone tells it; null keeps a grey line there. */
+export function tituloDelDestino(destino: string, locale: string): { titulo: string | null; consulta?: string; general?: boolean; zona: string; seccion: boolean } {
   const url = new URL(destino, "https://contratacr.com");
   const ruta = url.pathname.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
   if (esRutaDeSeccion(ruta)) {
@@ -21,30 +22,37 @@ export function tituloDelDestino(destino: string, locale: string): { titulo: str
   const f = filtrosDeRuta(ruta, esServicioDelCatalogo);
   const provincia = f?.provincia ? getProvinceById(f.provincia) : undefined;
   const canton = provincia && f?.canton ? getCantonById(f.canton) : undefined;
-  return { titulo: f?.categoria ? getCategoryLabel(f.categoria, locale) : null, zona: canton?.name ?? provincia?.name ?? "Costa Rica", seccion: false };
+  const zona = canton?.name ?? provincia?.name ?? (url.searchParams.get("ubicacion") || "Costa Rica");
+  if (f?.categoria) return { titulo: getCategoryLabel(f.categoria, locale), zona, seccion: false };
+  const consulta = url.searchParams.get("q")?.trim() || undefined;
+  // A group («Hogar») or a service that is only in the query has a name this function does not know.
+  return { titulo: null, consulta, general: !consulta && !url.searchParams.has("grupo") && !url.searchParams.has("categoria"), zona, seccion: false };
 }
 
-/** A result card on phones: photo, name and rating, the row of photos, place and price, the button. */
-function FichaDelTelefono() {
+/** The same words as the results page (its pageTitle), so nothing is renamed when it arrives. */
+export function useTituloDelDestino(destino?: string) {
+  const locale = useLocale();
+  const t = useTranslations("search");
+  const pathname = usePathname();
+  const d = tituloDelDestino(destino ?? pathname ?? "/", locale);
+  const titulo = d.titulo ?? (d.consulta ? t("title.withQuery", { q: d.consulta }) : d.general ? t("title.default") : null);
+  return { titulo, zona: d.zona, seccion: d.seccion, frase: titulo && `${titulo} ${locale === "en" ? "in" : "en"} ${d.zona}` };
+}
+
+/** The desktop headline of the loading frame: what is already known; the count joins it with the results. */
+export function TituloDelMarco({ destino }: { destino?: string }) {
+  const { frase } = useTituloDelDestino(destino);
+  return frase ? <p className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{frase}</p> : <Skeleton immediate className="h-5 w-64 max-w-full rounded-full" />;
+}
+
+/** The filters column of the loading frame: its real title and quiet rows. */
+export function FiltrosDelMarco() {
+  const t = useTranslations("search");
   return (
-    <div className="w-full bg-white px-4 py-3" aria-hidden>
-      <div className="flex items-start gap-3">
-        <Skeleton immediate className="h-[52px] w-[52px] shrink-0 rounded-full" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <Skeleton immediate className="h-4 w-2/3 rounded" />
-          <Skeleton immediate className="h-3 w-1/2 rounded" />
-          <Skeleton immediate className="h-3 w-1/3 rounded" />
-        </div>
-      </div>
-      <div className="mt-2 grid grid-cols-3 gap-1.5">
-        {[0, 1, 2].map((n) => <Skeleton immediate key={n} className="aspect-[4/5] rounded-xl" />)}
-      </div>
-      <div className="mt-6 flex items-center justify-between gap-4">
-        <Skeleton immediate className="h-3 w-1/3 rounded" />
-        <Skeleton immediate className="h-3 w-1/4 rounded" />
-      </div>
-      <Skeleton immediate className="mt-3 h-11 w-full rounded-full" />
-    </div>
+    <>
+      <p className="text-lg font-bold text-[#162543]">{t("filters.title")}</p>
+      <div className="ccr-delayed-loading space-y-4">{[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-11 w-full rounded-xl" />)}</div>
+    </>
   );
 }
 
@@ -54,10 +62,8 @@ function FichaDelTelefono() {
  * If one of those changes, change it here: tests/e2e/search-frame-same-boxes.spec.ts compares both.
  */
 export function MarcoDelTelefono({ destino }: { destino?: string }) {
-  const locale = useLocale();
   const t = useTranslations("search");
-  const pathname = usePathname();
-  const { titulo, zona, seccion } = tituloDelDestino(destino ?? pathname ?? "/", locale);
+  const { titulo, zona, seccion, frase } = useTituloDelDestino(destino);
   return (
     <>
       <div data-quick-nav-floating="" data-marco-busqueda="" data-marco-seccion={seccion ? "" : undefined} aria-hidden
@@ -77,7 +83,7 @@ export function MarcoDelTelefono({ destino }: { destino?: string }) {
         <div className="shrink-0">
           <div className="flex h-8 items-start justify-center pt-2"><span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" /></div>
           <div data-marco-cuenta="" className="flex items-center gap-3 px-4 pb-2 pt-1">
-            <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>
+            {frase ? <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{frase}</p> : <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
             <div className="shrink-0" data-chip-row="marco">
               <span data-chip="filters" className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-bold text-[#162543] shadow-sm">
                 <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden /><span>{t("filters.title")}</span>
@@ -87,7 +93,7 @@ export function MarcoDelTelefono({ destino }: { destino?: string }) {
           <div aria-hidden className="ccr-search-results-divider" />
         </div>
         <div className="ccr-delayed-loading flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden bg-white">
-          {[0, 1, 2].map((n) => <FichaDelTelefono key={n} />)}
+          {[0, 1, 2].map((n) => <ProfessionalCardSkeleton key={n} />)}
         </div>
       </div>
     </>

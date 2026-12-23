@@ -545,7 +545,7 @@ export function OffersBoard({
                 {locationFilter.trim() && <p className="text-xs text-[#68778d]">{locationFilter.trim()}</p>}
               </div>
             )}
-            <div>
+            <div className="ccr-lista-viva" data-results-updating={feed.updating||undefined} aria-busy={feed.updating||undefined} inert={feed.updating}>
               {filtered.map((offer, index) => (
                 <OfferRow
                   key={offer.id}

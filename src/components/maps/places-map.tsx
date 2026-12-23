@@ -693,10 +693,11 @@ export function PlacesMap({
         </button>
       )}
       {state !== "ready" && (
-        <p className="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-sm text-slate-600" aria-live="polite">
+        // While it loads the box is only its quiet map colour (owner 2026-12-22); the words are for screen readers.
+        <p className={state === "failed" ? "pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-sm text-slate-600" : "sr-only"} aria-live="polite">
           {state === "failed"
             ? en ? "The map could not be shown in this browser." : "No se pudo mostrar el mapa en este navegador."
-            : en ? "Loading map…" : "Cargando mapa…"}
+            : en ? "Loading map" : "Cargando mapa"}
         </p>
       )}
     </div>

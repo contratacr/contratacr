@@ -7,8 +7,11 @@ import { marketplacePage } from "@/lib/marketplace/feed-server";
 import type { FeedPage } from "@/lib/marketplace/feed";
 import type { ProfessionalOffer } from "@/lib/offers";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { MarketplaceListLoading } from "@/components/marketplace/marketplace-loading";
+import { pintarConNombres } from "@/lib/ui/primera-pintura";
+
 export const dynamic="force-dynamic";
-export default async function OffersPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
+async function Tablero({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   const locale=await getLocale();const params=await searchParams;
   const serviceOptions=getAllCategories().map(category=>({value:category.id,label:getCategoryLabel(category.id,locale)}));
   let props:{offers:ProfessionalOffer[];initialFeed?:FeedPage<ProfessionalOffer>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;loadFailed?:boolean}={offers:[],canPost:false,currentProfessionalId:null,currentUserId:null};
@@ -21,4 +24,9 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<Re
     props={offers:feed.items as ProfessionalOffer[],initialFeed:feed as FeedPage<ProfessionalOffer>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null};
   }catch(error){console.error("Could not initialize offers page",error);props.loadFailed=true;}
   return <OffersBoard {...props} serviceOptions={serviceOptions}/>;
+}
+
+// The rows come with the first HTML; the frame only when they take long, or while arriving from another screen (primera-pintura.tsx).
+export default function OffersPage(props:{searchParams:Promise<Record<string,string|undefined>>}) {
+  return pintarConNombres(Tablero(props),<MarketplaceListLoading section="promociones" />,{alNavegar:"marco",mismaPantalla:(ruta)=>ruta==="/promociones"});
 }

@@ -8,6 +8,7 @@ import { ProfessionalCard, type ProfessionalCardData } from "@/components/profes
 import type { WorkStatus } from "@/lib/work-hours";
 import { SaveableCard } from "@/components/professionals/save-button";
 import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/components/search/professional-card-loading";
+import { claveDeRuta, regresoPorHistorial } from "@/lib/volver-por-historial";
 import { useLateResults } from "@/components/search/late-results";
 
 // The results list keeps growing as the person scrolls, twenty at a time, the
@@ -18,6 +19,12 @@ import { useLateResults } from "@/components/search/late-results";
 // here because the list no longer needs them.
 
 type Loaded = { professional: ProfessionalCardData; forceContactOnly: boolean; preferVideo: boolean; contactAvailability?: InitialAvailability; workStatus?: WorkStatus | null };
+
+// COMING BACK INSIDE THE APP (the same as InfiniteMore): the cards already loaded are still there, with the heights they
+// had, so the list opens whole and at its place. In memory only, the last few lists of this document.
+type Guardada = { desde: string; items: Loaded[]; heights: Map<string, number> };
+const guardadas = new Map<string, Guardada>();
+const MAX_LISTAS = 4;
 
 
 export function SearchResultsInfinite({
@@ -55,10 +62,15 @@ export function SearchResultsInfinite({
   retryLabel: string;
 }) {
   const rankOffset = useLateResults(lateKey)?.rankOffset ?? rankOffsetInicial;
-  const [items, setItems] = useState<Loaded[]>([]);
+  const desde = `${query}|${initialOffset}|${initialCount}|${total}|${viewerProfileId ?? ""}`;
+  const [vuelta] = useState(() => {
+    const previa = regresoPorHistorial() ? guardadas.get(claveDeRuta()) : undefined;
+    return previa?.desde === desde ? previa : undefined;
+  });
+  const [items, setItems] = useState<Loaded[]>(vuelta?.items ?? []);
   // A batch is revealed a few cards per frame: mounting twenty at once is one
   // long task that freezes the scroll; five at a time keeps it smooth.
-  const [revealed, setRevealed] = useState(0);
+  const [revealed, setRevealed] = useState(vuelta?.items.length ?? 0);
   const [loading, setLoading] = useState(false);
   const [showLoading, setShowLoading] = useState(false);
   const retryTimer = useRef<number | null>(null);
@@ -73,14 +85,21 @@ export function SearchResultsInfinite({
   // both fire in the same tick, so the guard against a double request must be
   // synchronous, and the reveal counter must follow the list's real length.
   const inFlight = useRef(false);
-  const itemsRef = useRef<Loaded[]>([]);
-  const revealedRef = useRef(0);
+  const itemsRef = useRef<Loaded[]>(vuelta?.items ?? []);
+  const revealedRef = useRef(vuelta?.items.length ?? 0);
   const [done, setDone] = useState(false);
   // Windowing: a card that has scrolled far away is replaced by a placeholder
   // of its measured height, so two hundred loaded results never mean two
   // hundred live cards (observers, timers, schedules) on a phone. Cards near
   // the viewport — and the newest ten, which the loader relies on — stay real.
-  const [windowState, setWindowState] = useState<{ near: Set<string>; heights: Map<string, number> }>(() => ({ near: new Set(), heights: new Map() }));
+  const [windowState, setWindowState] = useState<{ near: Set<string>; heights: Map<string, number> }>(() => ({ near: new Set(), heights: vuelta?.heights ?? new Map() }));
+  useEffect(() => {
+    if (!items.length) return;
+    const ruta = claveDeRuta();
+    guardadas.delete(ruta);
+    guardadas.set(ruta, { desde, items, heights: windowState.heights });
+    if (guardadas.size > MAX_LISTAS) guardadas.delete(guardadas.keys().next().value!);
+  }, [desde, items, windowState.heights]);
   const slotObserver = useRef<IntersectionObserver | null>(null);
   useEffect(() => {
     const io = new IntersectionObserver((entries) => {

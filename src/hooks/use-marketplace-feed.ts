@@ -28,7 +28,7 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
     const params=new URLSearchParams({section,locale,...Object.fromEntries(Object.entries(filtersRef.current).filter(([,v])=>!!v))});
     if(!replacing&&previous.page){params.set("asOf",previous.page.asOf);params.set("cursor",previous.page.nextCursor!);}
     const selected=initialRef.current.selected?.id;if(selected)params.set("selected",selected);
-    setState(s=>({...s,key:requestKey,page:replacing?undefined:s.page,loading:true,feedback:false,error:false,replacing}));
+    setState(s=>({...s,key:requestKey,loading:true,feedback:false,error:false,replacing}));
     if(feedbackTimer.current)clearTimeout(feedbackTimer.current);
     feedbackTimer.current=setTimeout(()=>{if(mounted.current&&generation.current===token)setState(s=>({...s,feedback:true}));},500);
     try{
@@ -42,7 +42,7 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
       const page={...next,items:[...existing,...fresh],nextCursor:!replacing&&fresh.length===0?null:next.nextCursor};
       setState({contacts:{...(!replacing?previous.contacts:{}),...contactSnapshots(next)},key:requestKey,page,loading:false,feedback:false,error:false,replacing:false});
     }catch(error){
-      if(!abort.signal.aborted&&mounted.current&&generation.current===token&&currentKey.current===requestKey){console.error("[marketplace] load failed",error);setState(s=>({...s,loading:false,feedback:false,error:true,replacing}));}
+      if(!abort.signal.aborted&&mounted.current&&generation.current===token&&currentKey.current===requestKey){console.error("[marketplace] load failed",error);setState(s=>({...s,page:replacing?undefined:s.page,loading:false,feedback:false,error:true,replacing}));}
     }finally{if(generation.current===token){busy.current=false;if(feedbackTimer.current)clearTimeout(feedbackTimer.current);}}
   },[locale,section]);
   const load=useRef(request);useLayoutEffect(()=>{load.current=request;},[request]);
@@ -58,15 +58,17 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
     // (an extra render of the whole list); it now leaves the state alone when it already holds the server page.
     const s0=stateRef.current;
     if(key===initialKey&&s0.key===key&&s0.page===initial&&!s0.loading&&!s0.error&&!s0.replacing)return;
-    queueMicrotask(()=>{if(mounted.current&&generation.current===epoch)setState(key===initialKey?{contacts:contactSnapshots(initial),key,page:initial,loading:false,feedback:false,error:false,replacing:false}:{key,page:undefined,loading:true,feedback:false,error:false,replacing:true});});
+    // The rows on screen stay, dimmed, until the answer replaces them (owner 2026-12-22): never rows, blank, skeleton, rows.
+    queueMicrotask(()=>{if(mounted.current&&generation.current===epoch)setState(s=>key===initialKey?{contacts:contactSnapshots(initial),key,page:initial,loading:false,feedback:false,error:false,replacing:false}:{...s,key,loading:true,feedback:false,error:false,replacing:true});});
     if(key===initialKey)return;
     const scroll=sentinel.current?.closest<HTMLElement>(".ccr-lista-tablero");if(scroll)scroll.scrollTop=0;
     const timer=setTimeout(()=>void load.current(true),180);
     return()=>clearTimeout(timer);
   },[key,initialKey,initial]);
   const replacing=!!initial&&(state.key!==key||state.replacing);
-  const page=state.key===key?state.page:undefined;
-  const hasMore=!!page?.nextCursor;
+  const page=state.page;
+  const updating=replacing&&!state.error&&!!page?.items.length;
+  const hasMore=!!page?.nextCursor&&!replacing;
   useEffect(()=>{
     const node=sentinel.current;if(!initial||!node||!hasMore||state.loading||state.error||replacing)return;
     let root:HTMLElement|null=node.parentElement;
@@ -82,6 +84,6 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
   return {enabled:!!initial,items:page?.items,total:page?.total??0,catalogTotal:page?.catalogTotal??initial?.catalogTotal??0,
     contactFor:(id:string)=>state.contacts?.[id],
     selected:page?.selected,suggestions:page?.suggestions??initial?.suggestions??[],locations:page?.locations??initial?.locations??[],facets:page?.facets??initial?.facets,
-    replacing,loading:!!initial&&(state.loading||state.key!==key),showSkeleton:!!initial&&state.feedback,error:!!initial&&state.error,hasMore,sentinel:registerSentinel,
+    updating,replacing,loading:!!initial&&(state.loading||state.key!==key),showSkeleton:!!initial&&state.feedback&&!updating,error:!!initial&&state.error,hasMore,sentinel:registerSentinel,
     retry:()=>void load.current(replacing||!page),};
 }

@@ -12,7 +12,8 @@ import { Skeleton } from "@/components/ui/content-loading";
 const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos: "jobs" } as const;
 
 /**
- * loading.tsx of /solicitudes, /promociones and /empleos (instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
+ * The loading frame of /solicitudes, /promociones and /empleos (sent by their page only when needed, primera-pintura.tsx;
+ * instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
  * The section layout (navbar) is already on screen. Before, a refresh waited for the whole list on the server and
  * painted nothing. Now the board's own frame paints at once, built from the same pieces the boards use: the real
  * title (SectionBrand on phones, CABECERA_TITULO on computers), and the search, button and rows as the prod

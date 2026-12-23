@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { ContactAvailabilityProvider, ResolvedContactAvailabilityProvider, useProfesionalConApp, type InitialAvailability } from "@/hooks/use-profesional-con-app";
+import { ContactAvailabilityProvider, ContactSkeletonProvider, ResolvedContactAvailabilityProvider, useProfesionalConApp, type InitialAvailability } from "@/hooks/use-profesional-con-app";
 import { useLocale } from "next-intl";
 import { Skeleton } from "@/components/ui/content-loading";
 /** `square`: Promociones rows carry the offer photo (rounded square); Empleos and Solicitudes a circle. */
@@ -16,14 +16,13 @@ export function MarketplaceFeedFeedback({feed:{enabled,loading,showSkeleton,erro
   </div>;
 }
 
-/** A desktop preview shares the resolved channel with its CTA; it never reveals
- * a second button-level loader after the list row has arrived. */
+/** A desktop preview shares the resolved channel with its CTA. The publication itself is already here with its row, so it
+ * paints at once; only its message button waits for the channel, as a pill of its own size (owner 2026-12-22). */
 export function MarketplaceContactBoundary({enabled,snapshot,professionalId,children}:{enabled:boolean;snapshot?:InitialAvailability;professionalId:string;children:ReactNode}){
   if(!enabled)return children;
   return <ContactAvailabilityProvider {...(snapshot??{viewerId:"",values:{},resolvedAt:0})}><ResolvedPreview professionalId={professionalId}>{children}</ResolvedPreview></ContactAvailabilityProvider>;
 }
 function ResolvedPreview({professionalId,children}:{professionalId:string;children:ReactNode}){
-  const channel=useProfesionalConApp(professionalId,true);const en=useLocale()==="en";
-  if(channel===null)return <div className="hidden bg-white p-7 lg:block" role="status" aria-busy="true" aria-label={en?"Loading publication":"Cargando publicación"}><Skeleton immediate className="mb-6 h-56 w-full rounded-xl"/><MarketplaceRowSkeleton/><Skeleton immediate className="mt-5 h-11 w-full rounded-full"/><Skeleton immediate className="mt-2 h-11 w-full rounded-full"/></div>;
-  return <ResolvedContactAvailabilityProvider professionalId={professionalId} value={channel}>{children}</ResolvedContactAvailabilityProvider>;
+  const channel=useProfesionalConApp(professionalId,true);
+  return <ContactSkeletonProvider activo={channel===null}><ResolvedContactAvailabilityProvider professionalId={professionalId} value={channel}>{children}</ResolvedContactAvailabilityProvider></ContactSkeletonProvider>;
 }
