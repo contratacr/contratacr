@@ -106,6 +106,9 @@ const pageRules: OwnershipRule[] = [
 ];
 
 const handlerRules: OwnershipRule[] = [
+  { match: /^\/api\/internal\/pro\/appointment-reminders-tick$/, owner: "pro-digest-scheduler.spec.ts" },
+  { match: /^\/api\/pro\/(?:field-flow|work-tracking)$/, owner: "pro-client-history.spec.ts" },
+  { match: /^\/api\/direct-chat\/voz(?:\/|$)/, owner: "chat-notas-de-voz.spec.ts" },
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
