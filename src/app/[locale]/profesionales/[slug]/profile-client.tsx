@@ -1,5 +1,4 @@
 "use client";
-import { PriceGuideLink } from "@/components/price-guides/price-guide-link";
 import { getCantonById, getProvinceById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -770,14 +769,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
     // Each photo once, and never the profile photo: it is already the avatar on the cover (owner 2026-12-22).
     .filter((u, i, all) => all.indexOf(u) === i && u !== professional.avatarUrl);
-  // THE VARIANT (owner 2026-12-21): any real work photo (cases, portfolio) -> the big cover with the profile photo as the
-  // avatar on top; only the profile photo (or none) -> the brand band below. Decided by the photos themselves, not by
-  // portfolio_urls alone: cases saved only in portfolio_items also count.
+  // ONE DESIGN FOR EVERY PROFILE (owner 2026-12-23): the first real work photo (cases, portfolio) is the cover; without one, the
+  // same cover on the brand colours, never a stretched picture. Decided from the server data, so the first paint has it.
   const portada = yelpOn && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
-  // NO WORK PHOTOS (owner 2026-12-21): a clean band in the brand colour with the profile photo large in the centre,
-  // never a stretched picture; the name, rating and meta stay below it on white (AA contrast). Decided from the
-  // server data, so the first paint already has it.
-  const portadaDeMarca = yelpOn && !portada;
+  // With no work photos to open, tapping the profile photo opens it large.
+  const avatarDeLaPortada = (avatar: ReactNode) => portada || !professional.avatarUrl ? avatar : (
+    <ImagePreviewDialog src={professional.avatarUrl} alt={professional.fullName} openLabel={t("openProfilePhoto")} closeLabel={t("close")} className="w-fit">{avatar}</ImagePreviewDialog>
+  );
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
 
@@ -1096,10 +1094,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       {/* The «← Volver a resultados» bar is painted from the first frame (owner 2026-12-10: another header flashed first). */}
       <Navbar {...(directorioEncendido && !previewMode ? { seccionInicial: { title: enLocale ? "Back to results" : "Volver a resultados", menu: true, centrado: true } } : {})} />
 
-      {/* El respiro final es solo eso: el alto de la barra de abajo ya lo
-          descuenta el propio main (`position: fixed; bottom: barra`), y
-          reservarlo otra vez dejaba 91 px de scroll contra el vacío. */}
-      <main className="flex-1 pb-8 pt-4 lg:pt-8 [.ccr-native-app_&]:!pt-0 [.ccr-native-app_&]:!pb-6">
+      {/* Only the breathing room at the end, never with «!»: when the page scrolls inside main (address without
+          /profesionales/, coming back in the app), globals.css adds the height of the bottom buttons here, and an important
+          class hid the last row behind them (owner 2026-12-23). */}
+      <main className="flex-1 pb-8 pt-4 lg:pt-8 [.ccr-native-app_&]:!pt-0 [.ccr-native-app_&]:pb-6">
         <div className="mx-auto max-w-7xl px-4 pt-0 sm:px-6 lg:px-8 [.ccr-native-app_&]:pt-4">
 
           {/* Preview mode → a clear way back to the panel. Otherwise, back to search. */}
@@ -1154,55 +1152,32 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               verify lives in the pro's own panel.) */}
 
           {/* Directorio encendido, teléfono (2026-12-09): portada con la primera foto real de sus trabajos. */}
-          {portada && (
+          {yelpOn && (
             <>
               <CoverHero
                 en={enLocale}
-                src={r2Large(portada, 1280)}
+                src={portada && r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
                 badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
-                avatar={<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 200) : null} initials={getInitials(displayName.primaryMobile)} className="h-[68px] w-[68px]" />}
+                avatar={avatarDeLaPortada(<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 200) : null} initials={getInitials(displayName.primaryMobile)} className="h-[68px] w-[68px]" />)}
               />
               {/* Computers (owner 2026-12-11): the same cover, wide, above both columns. */}
               <DesktopCover
                 en={enLocale}
-                src={r2Large(portada, 1600)}
+                src={portada && r2Large(portada, 1600)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
                 badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
-                avatar={<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 240) : null} initials={getInitials(displayName.primaryMobile)} className="h-[88px] w-[88px]" />}
+                avatar={avatarDeLaPortada(<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 240) : null} initials={getInitials(displayName.primaryMobile)} className="h-[88px] w-[88px]" />)}
               />
             </>
-          )}
-          {portadaDeMarca && (
-            <div data-profile-brand-cover className="relative -mx-4 -mt-4 mb-3 grid h-[216px] place-items-center bg-[#009FD9] sm:-mx-6 lg:mx-0 lg:mt-0 lg:mb-6 lg:h-[260px] lg:rounded-2xl">
-              <ImagePreviewDialog
-                src={professional.avatarUrl}
-                alt={professional.fullName}
-                openLabel={t("openProfilePhoto")}
-                closeLabel={t("close")}
-              >
-                <span data-profile-brand-avatar className="relative grid h-[136px] w-[136px] shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-white lg:h-[168px] lg:w-[168px]">
-                  {professional.avatarUrl ? (
-                    <FotoDeAvatar
-                      src={r2Thumb(professional.avatarUrl, 480)}
-                      alt={displayName.primaryMobile}
-                      priority
-                      iniciales={<span aria-hidden className="text-[40px] font-extrabold text-[#009FD9]">{getInitials(displayName.primaryMobile)}</span>}
-                    />
-                  ) : (
-                    <span aria-hidden className="text-[40px] font-extrabold text-[#009FD9]">{getInitials(displayName.primaryMobile)}</span>
-                  )}
-                </span>
-              </ImagePreviewDialog>
-            </div>
           )}
           {/* Sin items-start: la columna derecha tiene que estirarse a lo alto de la
               fila para que su tarjeta pueda quedarse pegada al bajar. */}
@@ -1267,7 +1242,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 contact={bloqueContacto(true)}
               />
             ) : (
-            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada), portada && "lg:!mb-2 lg:!block", portadaDeMarca && "sm:!gap-x-0"))}>
+            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(yelpOn), yelpOn && "lg:!mb-2 lg:!block"))}>
                 {/* En el teléfono: foto a la izquierda, y a su lado el nombre y
                     las cifras. Centrado ocupaba tres renglones para decir lo
                     mismo y empujaba los botones de contacto fuera de la
@@ -1279,7 +1254,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     alt={professional.fullName}
                     openLabel={t("openProfilePhoto")}
                     closeLabel={t("close")}
-                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", (portada || portadaDeMarca) && "!hidden")}
+                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", yelpOn && "!hidden")}
                   >
                     {/* LA FOTO LA PINTA EL SERVIDOR, Y LAS INICIALES SON LAS DEL
                         NOMBRE QUE SE LEE ARRIBA.
@@ -1312,16 +1287,16 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     {/* En computadora el «···» va en el MISMO renglón del nombre
                         (a la altura del nombre y el sello), al final de la fila. */}
                     <div className="min-w-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
-                      <div data-verification-owner className={cn("min-w-0", portada && CARD_HIDDEN_WITH_COVER)}>
+                      <div data-verification-owner className={cn("min-w-0", yelpOn && CARD_HIDDEN_WITH_COVER)}>
                         <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull} className={yelpOn ? PROFILE_NAME_PHONE : ""}
                           badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />
                       </div>
-                      <MenuFicha className={cn("hidden shrink-0 lg:block", portada && "lg:!hidden")} opciones={opcionesDeLaFicha} />
+                      <MenuFicha className={cn("hidden shrink-0 lg:block", yelpOn && "lg:!hidden")} opciones={opcionesDeLaFicha} />
                     </div>
                     {/* Phones, directory on (owner 2026-12-10): the same lines as a business header — rating, trade · zone, open
                         status. With a cover the name and rating are on the photo. */}
-                    {yelpOn && (!portada || professional.reviewCount === 0) && (
-                      <ProfileRatingLine className={cn(portada && CARD_HIDDEN_WITH_COVER)} data-pro-rating-line={professional.reviewCount}>
+                    {yelpOn && professional.reviewCount === 0 && (
+                      <ProfileRatingLine className={cn(yelpOn && CARD_HIDDEN_WITH_COVER)} data-pro-rating-line={professional.reviewCount}>
                         {professional.reviewCount > 0 ? (
                           <button type="button" onClick={() => setActiveTab("resenas")} aria-label={`${professional.ratingAvg.toFixed(1)} · ${t("reviewCountLabel", { count: professional.reviewCount })}`} className="relative inline-flex min-h-0 min-w-0 items-center gap-1.5 after:absolute after:-inset-2 after:content-['']">
                             <ProfileRatingValue average={professional.ratingAvg.toFixed(1)} label={t("reviewCountLabel", { count: professional.reviewCount })} />
@@ -1329,7 +1304,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         ) : <span>{enLocale ? "No reviews yet" : "Sin reseñas todavía"}</span>}
                       </ProfileRatingLine>
                     )}
-                    {yelpOn && <ProfileMetaLine className={cn(portada && CARD_HIDDEN_WITH_COVER)} data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
+                    {yelpOn && <ProfileMetaLine className={cn(yelpOn && CARD_HIDDEN_WITH_COVER)} data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
                     {yelpOn && horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
                     {/* La ubicación NO va aquí: las zonas de trabajo están en la
                         tarjeta de contacto, completas, y el cantón del perfil
@@ -1341,7 +1316,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       se leían como dos datos sueltos. El ícono de cada una ya
                       marca dónde empieza la siguiente. */}
                   {(professional.reviewCount > 0 || expYears > 0) && (
-                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", portada && CARD_HIDDEN_WITH_COVER, yelpOn && "hidden")}>
+                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", yelpOn && CARD_HIDDEN_WITH_COVER, yelpOn && "hidden")}>
                       {/* SIEMPRE una sola línea, en español e inglés: con «años
                           de experiencia» completo no cabía al lado de las
                           reseñas y se partía en dos renglones. */}
@@ -1700,7 +1675,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           </div>
                           </>
                         )}
-                        {cats.map((cat) => <PriceGuideLink key={cat} service={cat} locale={locale} className="mt-2" />)}
                       </div>
                     );
                   })()}</div>}
@@ -1899,7 +1873,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     <div className="flex items-center justify-between gap-3">
                       <p className={SIDE_TITLE}>{enLocale ? "Request a quote" : "Solicite una cotización"}</p>
                       {/* With the cover the name is on the photo, so the profile's «···» lives here (computers). */}
-                      {portada && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
+                      {yelpOn && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
                     </div>
                     {horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" className="mt-1.5" />}
                     {serviciosDeLaTarjeta.length > 1 && (

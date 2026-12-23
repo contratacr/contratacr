@@ -153,9 +153,13 @@ function useBarraAccionVisible(ref: React.RefObject<HTMLDivElement | null>) {
     };
     medir();
     const id = requestAnimationFrame(medir);
+    // También cuando la esconde o la muestra algo de afuera (una ventana, el teclado), sin que este componente se entere.
+    const alto = new ResizeObserver(medir);
+    if (ref.current) alto.observe(ref.current);
     window.addEventListener("resize", medir);
     return () => {
       cancelAnimationFrame(id);
+      alto.disconnect();
       window.removeEventListener("resize", medir);
     };
   });

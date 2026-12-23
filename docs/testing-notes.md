@@ -3936,3 +3936,8 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Sin internet o con internet muy lento: ya no sale la pantalla "No pudimos verificar la sesión" con el botón. Lo que estaba abierto se queda y abajo aparece "Sin conexión. Reintentando…"; al volver la red se quita solo. Prueba: `tests/e2e/session-recovery.spec.ts`.
 - [ ] Portada, solo el 24 y el 25 de diciembre: tarjeta pequeña "¡Feliz Navidad!" abajo, una sola vez por persona, se cierra con la X y no tapa la página. Prueba: `tests/e2e/saludo-navideno.spec.ts`.
 - [ ] Panel de administración, Campañas: arriba dice para qué se usa Brevo y Resend y cuántos correos quedan en cada uno; debajo, todos los correos automáticos (activos y apagados) con cuándo salen, a quién y cuántos se enviaron, abrieron y tocaron. Prueba: `tests/e2e/admin-campaigns-policy.spec.ts`.
+
+## Perfil: final de la página, portada y guía de precios (2026-12-23)
+- [ ] App: abrir un perfil, tocar un profesional similar y volver atrás; bajar hasta el final. "Profesionales similares" se ve completo por encima de Cotizar y Llamar. Prueba: `tests/e2e/final-sobre-los-botones.spec.ts` (13 pantallas, app y web).
+- [ ] Perfil sin fotos de trabajos: la misma portada que los demás (foto del profesional a la izquierda, nombre, calificación y servicios), sobre los colores de la marca. Tocar la foto la abre en grande. Un nombre largo se lee entero.
+- [ ] El perfil ya no muestra la guía de precios; sigue en los resultados de búsqueda y en la solicitud de cotización.

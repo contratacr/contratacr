@@ -8,7 +8,7 @@
     "handlers": 486,
     "components": 895,
     "hooks": 36,
-    "specs": 758
+    "specs": 759
   },
   "dashboardTabs": [
     "pro_tools",
@@ -4709,7 +4709,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 692,
+          "line": 691,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4717,7 +4717,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 721,
+          "line": 720,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4725,7 +4725,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 728,
+          "line": 727,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4733,7 +4733,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 881,
+          "line": 879,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => trackInteraction({ type: \"phone_click\", professionalId: professional.id, source: \"profile\", locale })}",
@@ -4741,7 +4741,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 946,
+          "line": 944,
           "tag": "a",
           "label": "{k === \"website\" ? t(\"linksWebsite\") : k}",
           "handler": "{() => trackInteraction({\n                type: \"external_link_click\",\n                professionalId: professional.id,\n                source: \"profile_social\",\n                locale,\n                metadata: { channel: k },\n              })}",
@@ -4749,7 +4749,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1112,
+          "line": 1110,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4757,7 +4757,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1131,
+          "line": 1129,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => {\n                  // Cover the destination while the origin route is resolving;\n                  // returning to the assistant must not expose the old panel.\n                  if (assistantReturn) window.dispatchEvent(new Event(\"contratacr:open-ai\"));\n                  if (hayPantallaAnterior()) { e.preventDefault(); volverHastaSalir(); }\n                }}",
@@ -4765,7 +4765,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1245,
+          "line": 1220,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setActiveTab(\"resenas\")}",
@@ -4773,7 +4773,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1256,
+          "line": 1231,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setActiveTab(\"resenas\")}",
@@ -4781,7 +4781,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1326,
+          "line": 1301,
           "tag": "button",
           "label": "{`${professional.ratingAvg.toFixed(1)} · ${t(\"reviewCountLabel\", { count: professional.reviewCount })}`}",
           "handler": "{() => setActiveTab(\"resenas\")}",
@@ -4789,7 +4789,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1352,
+          "line": 1327,
           "tag": "button",
           "label": "{`${professional.ratingAvg.toFixed(1)} · ${t(\"reviewCountLabel\", { count: professional.reviewCount })}`}",
           "handler": "{() => setActiveTab(\"resenas\")}",
@@ -4797,7 +4797,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1435,
+          "line": 1410,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setActiveTab(tab.id)}",
@@ -4805,7 +4805,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1656,
+          "line": 1631,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => hasFullDescription && setServiceDescriptionOpen({ title, description })}",
@@ -4813,7 +4813,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1734,
+          "line": 1708,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4821,7 +4821,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1781,
+          "line": 1755,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4829,7 +4829,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1910,
+          "line": 1884,
           "tag": "input",
           "label": "\"side-service\"",
           "handler": "{() => setServicioElegido(sv.id)}",
@@ -4837,7 +4837,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1935,
+          "line": 1909,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setMotivoReporte(undefined); setReportOpen(true); }}",
@@ -4845,7 +4845,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1940,
+          "line": 1914,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{trackWeb(\"website\")}",
@@ -4853,7 +4853,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1942,
+          "line": 1916,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => trackInteraction({ type: \"phone_click\", professionalId: professional.id, source: \"profile\", locale })}",
@@ -4861,7 +4861,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1949,
+          "line": 1923,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{trackWeb(k)}",
@@ -4869,7 +4869,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1957,
+          "line": 1931,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setMotivoReporte(undefined); setReportOpen(true); }}",
@@ -98021,6 +98021,27 @@
       ]
     },
     {
+      "file": "tests/e2e/final-sobre-los-botones.spec.ts",
+      "cases": [
+        {
+          "line": 52,
+          "title": "`${app ? \"app\" : \"web\"}: el final de ${pantalla} queda por encima de los botones`"
+        },
+        {
+          "line": 60,
+          "title": "!ficha"
+        },
+        {
+          "line": 72,
+          "title": "\"app: al volver atrás a un perfil, el final sigue por encima de los botones\""
+        },
+        {
+          "line": 82,
+          "title": "!abrio"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/flecha-volver-pantalla-anterior.spec.ts",
       "cases": [
         {
@@ -99820,26 +99841,26 @@
         },
         {
           "line": 206,
-          "title": "'portada: con fotos, la foto del trabajo con el avatar encima; sin fotos, color de marca con la foto grande al centro'"
+          "title": "'portada: el mismo diseño con y sin fotos; sin fotos, los colores de marca'"
         },
         {
-          "line": 237,
+          "line": 227,
           "title": "!conFotos && !sinFotos"
         },
         {
-          "line": 241,
+          "line": 231,
           "title": "'computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título'"
         },
         {
-          "line": 242,
+          "line": 232,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 246,
+          "line": 236,
           "title": "!href"
         },
         {
-          "line": 250,
+          "line": 240,
           "title": "!(await barra.count())"
         }
       ]

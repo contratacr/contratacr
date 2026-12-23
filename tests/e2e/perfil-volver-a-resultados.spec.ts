@@ -203,7 +203,7 @@ test.describe('perfil: pestañas y portada', () => {
     }
   });
 
-  test('portada: con fotos, la foto del trabajo con el avatar encima; sin fotos, color de marca con la foto grande al centro', async ({ page }) => {
+  test('portada: el mismo diseño con y sin fotos; sin fotos, los colores de marca', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     let conFotos = false, sinFotos = false;
     for (const href of await perfiles(page)) {
@@ -211,28 +211,18 @@ test.describe('perfil: pestañas y portada', () => {
       await page.goto(href);
       await waitForInteractivePage(page);
       const portada = page.locator('[data-cover-hero]');
-      const marca = page.locator('[data-profile-brand-cover]');
-      if (!conFotos && await portada.count()) {
-        await expect(portada.locator('[data-cover-avatar]')).toBeVisible();
-        const caja = (await portada.locator('[data-cover-avatar]').boundingBox())!;
-        expect(Math.abs(caja.width - caja.height)).toBeLessThan(1.5);
-        await expect(marca).toHaveCount(0);
-        conFotos = true;
-      } else if (!sinFotos && await marca.count()) {
-        await expect(marca).toBeVisible();
-        await expect(marca).toHaveCSS('background-color', 'rgb(0, 159, 217)');
-        const foto = marca.locator('[data-profile-brand-avatar]');
-        const caja = (await foto.boundingBox())!, banda = (await marca.boundingBox())!;
-        expect(Math.abs(caja.width - caja.height)).toBeLessThan(1.5);
-        expect(caja.width).toBeGreaterThanOrEqual(120);
-        expect(Math.abs((caja.x + caja.width / 2) - (banda.x + banda.width / 2))).toBeLessThan(2);
-        const img = foto.locator('img');
-        if (await img.count()) await expect(img).toHaveCSS('object-fit', 'cover');
-        // The small card avatar is not repeated under the band; the name stays readable on white.
-        await expect(page.locator('[data-profile-identity-avatar]').filter({ visible: true })).toHaveCount(0);
-        await expect(page.getByTestId('professional-profile-name').filter({ visible: true }).first()).toBeVisible();
-        sinFotos = true;
-      }
+      if (!(await portada.count())) continue;
+      const sinFoto = (await portada.getAttribute('data-sin-foto')) !== null;
+      const avatar = portada.locator('[data-cover-avatar]');
+      await expect(avatar).toBeVisible();
+      const caja = (await avatar.boundingBox())!, banda = (await portada.boundingBox())!;
+      expect(Math.abs(caja.width - caja.height)).toBeLessThan(1.5);
+      // The photo to the left and whole; nothing repeated below; name and rating on the cover.
+      expect(caja.x).toBeLessThan(32);
+      expect(caja.y).toBeGreaterThanOrEqual(banda.y);
+      await expect(page.locator('[data-profile-identity-avatar]').filter({ visible: true })).toHaveCount(0);
+      await expect(portada.locator('[data-cover-rating], p').first()).toBeVisible();
+      if (sinFoto) { await expect(portada).toHaveCSS('background-image', /linear-gradient/); sinFotos = true; } else conFotos = true;
     }
     test.skip(!conFotos && !sinFotos, 'Sin portadas (directorio apagado).');
   });
