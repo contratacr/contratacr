@@ -1,6 +1,6 @@
 import 'server-only';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
-import {SECTION_LAST_GOOD} from './read-deadline';
+import {SECTION_FRESH_SECONDS,SECTION_LAST_GOOD} from './read-deadline';
 import type {SectionFilterStats} from './section-filters';
 
 // LOCAL PRO ONLY (2026-11-27): chip data of a place section (dir_section_filter_stats, migration 546; + priceLevel in 599), cached 10 minutes
@@ -9,7 +9,7 @@ import type {SectionFilterStats} from './section-filters';
 // 2026-12-22: the edge cache and its last good answer (public-rpc.ts) instead of the data cache of one build, and the long
 // bound of the directory readers: it now runs beside the section search, on the same cold database.
 async function cached(section:string):Promise<SectionFilterStats|null>{
- const {data,error}=await publicRpc<SectionFilterStats>('dir_section_filter_stats',{p_vertical:section},{freshSeconds:600,...SECTION_LAST_GOOD});
+ const {data,error}=await publicRpc<SectionFilterStats>('dir_section_filter_stats',{p_vertical:section},{freshSeconds:SECTION_FRESH_SECONDS,...SECTION_LAST_GOOD});
  // Thrown (not returned) so a failure is never cached.
  if(error){console.error('[directorio] filter stats failed',error.code);throw new Error('dir_section_filter_stats');}
  return data;
