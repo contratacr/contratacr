@@ -294,6 +294,11 @@
       "title": "No encontramos resultados",
       "desc": "Aún no hay resultados en esta zona. Pruebe otra zona o publique una solicitud.",
       "descSinSolicitud": "Aún no hay resultados en esta zona. Pruebe otra zona.",
+      "descFiltros": "No hay resultados con los filtros elegidos. Quítelos para ver más opciones.",
+      "descTexto": "No encontramos \"{q}\". Revise cómo está escrito, pruebe con otra palabra o publique una solicitud.",
+      "descTextoSinSolicitud": "No encontramos \"{q}\". Revise cómo está escrito o pruebe con otra palabra.",
+      "descPais": "Aún no hay resultados para esta búsqueda. Pruebe con otro servicio o publique una solicitud.",
+      "descPaisSinSolicitud": "Aún no hay resultados para esta búsqueda. Pruebe con otra palabra.",
       "publishCta": "Publicar solicitud"
     },
     "pagination": {
@@ -338,7 +343,7 @@
       "anyPrice": "Cualquier precio",
       "priceUnit": "Unidad de cobro",
       "geoUnsupported": "Su navegador no permite ubicación. Use la búsqueda por provincia o cantón.",
-      "geoFailed": "No pudimos obtener su ubicación. Puede buscar por provincia y cantón."
+      "geoFailed": "No pudimos obtener su ubicación. Permita el acceso a la ubicación e intente de nuevo, o busque por provincia y cantón."
     },
     "sort": {
       "rating": "Mejor calificados",
@@ -673,7 +678,7 @@
     "insurerPlaceholder": "Escriba una aseguradora… ejemplo: INS",
     "addAnotherInsurer": "Agregar otra…",
     "otherLanguage": "Otro idioma (si no está en la lista)",
-    "otherLanguagePlaceholder": "Escriba el idioma, ejemplo: Alemán",
+    "otherLanguagePlaceholder": "Ejemplo: Alemán",
     "addOtherInsurer": "Agregar \"{name}\" como otra aseguradora",
     "add": "Agregar",
     "suggestThanks": "Gracias. Enviamos su sugerencia al equipo para revisión.",
@@ -866,6 +871,8 @@
     "pro": {
       "title": "Cree su cuenta profesional",
       "valNameRequired": "El nombre completo es requerido",
+      "valNameShort": "El nombre es muy corto. Escriba su nombre completo.",
+      "valConfirmRequired": "Repita su contraseña",
       "valEmailRequired": "El correo es requerido",
       "valEmailInvalid": "Ingrese un correo válido",
       "valCategoryRequired": "Seleccione una categoría",
@@ -1766,7 +1773,7 @@
     "step2Title": "Sus precios",
     "addService": "Agregar precio",
     "experience": "{years, plural, one {# año} other {# años}} de experiencia",
-    "priceRequired": "Ingrese un precio o marca \"Consultar precio\".",
+    "priceRequired": "Ingrese un precio o marque \"Precio a consultar\".",
     "experienceRequired": "Indique desde cuándo trabaja en este servicio.",
     "nameLabel": "Nombre del servicio *",
     "namePlaceholder": "Ejemplo: Instalación eléctrica residencial",
@@ -1797,7 +1804,7 @@
     "descBrief": "Descripción",
     "descriptionLimit": "{count}/{max} caracteres",
     "priceRef": "Precio desde",
-    "priceRefHelp": "Indique una tarifa orientativa y aclara en la descripción qué incluye y qué puede cambiar el precio.",
+    "priceRefHelp": "Indique una tarifa orientativa y aclare en la descripción qué incluye y qué puede cambiar el precio.",
     "aConsultarLabel": "Precio a consultar",
     "aConsultarHelp": "El cliente le contactará para conocer el precio.",
     "amountPlaceholder": "12 000",
@@ -1872,7 +1879,7 @@
     "whatsappHelp": "Los clientes le escriben a este número por WhatsApp. Debe ser un celular con WhatsApp.",
     "callNumber": "Número para llamadas",
     "contactEmail": "Correo de contacto",
-    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "emailPlaceholder": "nombre@correo.com",
     "emailInvalid": "Ingrese un correo válido.",
     "languagesSpoken": "Idiomas que habla",
     "insurers": "Aseguradoras",
@@ -1992,6 +1999,8 @@
     "publicarEnTableroError": "No se pudo publicar en el tablero. Intente de nuevo."
   },
   "clientPage": {
+    "nameRequired": "El nombre es obligatorio",
+    "nameRequiredHelp": "Escriba su nombre completo para guardar los cambios.",
     "greeting": "Hola, {name} 👋",
     "subtitle": "Su panel en ContrataCR",
     "searchPros": "Buscar servicios",
@@ -2241,6 +2250,8 @@
     "saveContinue": "Guardar y continuar"
   },
   "forgotPassword": {
+    "emailRequired": "Ingrese su correo",
+    "emailInvalid": "Correo inválido",
     "title": "Olvidé mi contraseña",
     "subtitle": "Ingrese su correo y le enviamos un enlace para restablecer su contraseña.",
     "error": "Ocurrió un error. Verifique el correo e intente de nuevo.",
@@ -2279,6 +2290,7 @@
   "registerClient": {
     "errName": "El nombre es requerido.",
     "errEmail": "El correo es requerido.",
+    "errEmailInvalid": "Ingrese un correo válido.",
     "errPasswordLen": "La contraseña debe tener al menos 8 caracteres.",
     "errPasswordMismatch": "Las contraseñas no coinciden.",
     "errPhone": "Escriba su WhatsApp completo (8 dígitos). Es por donde el profesional le responde.",
@@ -2338,7 +2350,7 @@
     "namePlaceholder": "Su nombre completo",
     "errName": "El nombre es obligatorio.",
     "email": "Correo electrónico",
-    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "emailPlaceholder": "nombre@correo.com",
     "errEmail": "El correo es obligatorio.",
     "subject": "Asunto",
     "selectOption": "Seleccione una opción",
@@ -2350,6 +2362,7 @@
     "openTicket": "Contactar soporte →"
   },
   "publicarProyecto": {
+    "salirSinGuardar": "Tiene cambios sin guardar",
     "soloNegocios": "Para {negocio} y otros negocios, búsquelos en el directorio.",
     "verDirectorio": "Ver en el directorio",
     "errCategory": "Elija el servicio que necesita.",
@@ -3031,7 +3044,7 @@
     "optional": "(opcional)",
     "namePlaceholder": "Su nombre",
     "emailLabel": "Correo electrónico",
-    "emailPlaceholder": "tucorreo@ejemplo.com",
+    "emailPlaceholder": "nombre@correo.com",
     "subjectLabel": "Asunto",
     "subjectPlaceholder": "Motivo de su consulta",
     "subject0": "Problema técnico en la plataforma",
@@ -3895,7 +3908,7 @@
   },
   "sessionRecovery": {
     "maintenanceTitle": "Estamos mejorando ContrataCR",
-    "maintenanceDescription": "Volvemos en unos minutos. Gracias por su paciencia. Su sesión se conserva.",
+    "maintenanceDescription": "Volvemos pronto. Gracias por su paciencia. Su sesión se conserva.",
     "serverTitle": "Tenemos un problema temporal",
     "serverDescription": "Estamos trabajando para resolverlo. Inténtelo de nuevo en unos minutos; su sesión se conserva.",
     "connectionTitle": "No pudimos conectar",

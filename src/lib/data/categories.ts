@@ -1488,6 +1488,14 @@ function catalogueKnowsWord(pool: (CategoryItem & { groupId: string; groupLabel:
   return false;
 }
 
+/** Words of a short text without connecting words («Redes Bahía») that no service uses; empty for a request in plain words. */
+export function wordsOutsideCatalogue(text: string): string[] {
+  const words = normalizeText(text).replace(/[^a-z0-9ñ\s]/g, " ").trim().split(/\s+/);
+  if (words.length < 2 || words.length > 4 || words.some((word) => NATURAL_STOPWORDS.has(word) && word.length > 1)) return [];
+  const pool = getAllCategories();
+  return queryTokens(text).filter((token) => !catalogueKnowsWord(pool, token));
+}
+
 export function resolveCategoryIntent(query: string, locale?: string): (CategoryItem & { groupId: string; groupLabel: string }) | null {
   const raw = withoutSearchNoise(query);
   if (raw.length < 2) return null;
@@ -1563,6 +1571,12 @@ export function resolveCategoryIntent(query: string, locale?: string): (Category
   const tokens = queryTokens(raw);
   const several = tokens.length > 1;
   const typedWords = comparableQuery.trim().split(" ");
+  // A half-typed word («electr») is the first suggested service whose one-word NAME starts with it: adding up every
+  // keyword gave the one with the longest keyword list (Electromecánica) instead of the plain trade (Electricidad).
+  if (typedWords.length === 1) {
+    const started = searchCategories(raw, locale).find((item) => [item.label, getCategoryLabel(item.id, locale)].some((label) => normalizeText(label).startsWith(q) && !label.trim().includes(" ")));
+    if (started) return started;
+  }
   const readsAsName = several && typedWords.length <= 3 && !typedWords.some((word) => NATURAL_STOPWORDS.has(word) && word.length > 1)
     && tokens.some((token) => !catalogueKnowsWord(pool, token));
   for (const item of pool) {

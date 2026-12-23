@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState} from 'react';
-import {PHOTO_FLAG_REASONS} from '@/lib/directory/place-photos';
+import {useRouter} from 'next/navigation';
+import {PHOTO_FLAG_REASONS,PHOTO_REMOVED} from '@/lib/directory/place-photos';
 
 /**
  * Yelp parity Y36: actions under one photo in «Mi negocio › Fotos». The business removes its OWN photos (final,
@@ -14,13 +15,13 @@ const REASON:Record<string,[string,string]>={not_this_place:['No es de este luga
 export function BusinessPhotoActions({slug,mediaId,own,locale}:{slug:string;mediaId:string;own:boolean;locale:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const [state,setState]=useState<'idle'|'confirm'|'busy'|'removed'|'reporting'|'reported'>('idle'),[error,setError]=useState<string|null>(null),[reason,setReason]=useState<string>('not_this_place');
- const action=useRef('');
+ const action=useRef(''),router=useRouter();
  if(state==='removed')return <p role="status" data-business-photo-removed className="text-sm font-semibold text-emerald-700">{t('Foto quitada de su ficha.','Photo removed from your page.')}</p>;
  if(state==='reported')return <p role="status" data-business-photo-reported className="text-sm font-semibold text-emerald-700">{t('Gracias. El equipo revisará la foto.','Thank you. The team will review the photo.')}</p>;
  const remove=async()=>{
   if(!action.current)action.current=crypto.randomUUID();setState('busy');setError(null);
   try{const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/fotos`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'remove',actionId:action.current,mediaId})});
-   if(r.ok){setState('removed');return;}setState('confirm');setError(t('No se pudo quitar la foto. Reintente.','Could not remove the photo. Please retry.'));}
+   if(r.ok){setState('removed');window.dispatchEvent(new Event(PHOTO_REMOVED));/* Once the answer has been read, the photo leaves the list and the count goes down. */window.setTimeout(()=>router.refresh(),1500);return;}setState('confirm');setError(t('No se pudo quitar la foto. Reintente.','Could not remove the photo. Please retry.'));}
   catch{setState('confirm');setError(t('No se pudo comprobar. Reintente: no se duplicará.','Could not confirm. Retry: it will not be duplicated.'));}
  };
  const report=async()=>{

@@ -18,6 +18,7 @@ export function JourneyCapture() {
     const section = routeSection(pathname);
     const emit = (action: JourneyAction, target: string, value?: number) => {
       if (events.length < 60) events.push({ id: crypto.randomUUID(), action, target, section, value });
+      if (events.length >= 20) void flush();
     };
     const flush = async () => {
       if (!analyticsMeasurementEnabled()) { events = []; return; }
@@ -78,7 +79,7 @@ export function JourneyCapture() {
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("error", error);
     window.addEventListener("pagehide", flush);
-    const timer = window.setInterval(flush, 5000);
+    const timer = window.setInterval(flush, 20_000);
     return () => {
       for (const form of started) if (!submitted.has(form)) emit("form_abandon", "form");
       disposed = true; void flush(); clearInterval(timer);

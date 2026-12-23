@@ -56,13 +56,16 @@ async function idDelTramo(tramo: string): Promise<string | null> {
   const { desde, hasta } = rangoDePrefijo(clave.prefijo);
   const { data, error } = await createAdminClient()
     .from("job_posts")
-    .select("id")
+    .select("id, title")
     .gte("id", desde)
     .lte("id", hasta)
-    .limit(1)
-    .maybeSingle();
+    .order("id")
+    .limit(20);
   if (error) throw error;
-  return (data as { id?: string } | null)?.id ?? null;
+  // Two jobs can share the first 8 characters: the title in the address says which one was opened.
+  const candidatos = (data ?? []) as { id: string; title: string | null }[];
+  const pedido = tramo.trim().toLowerCase();
+  return (candidatos.find((job) => pedido.startsWith(tramoFicha(job.title ?? "", job.id))) ?? candidatos[0])?.id ?? null;
 }
 
 /** Lo mínimo para la lápida. Nada de contacto: ya no hay a quién escribirle. */

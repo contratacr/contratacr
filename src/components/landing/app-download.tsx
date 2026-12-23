@@ -1,5 +1,6 @@
 "use client";
 
+import { preload } from "react-dom";
 import { appBannerPresentation } from "@/lib/mobile/smart-app-banner";
 import { iosAppEntry } from "@/lib/mobile/ios-app-entry";
 import { androidAppIntent, isInstalledAndroidApp, type RelatedApp } from "@/lib/mobile/android-app-entry";
@@ -17,6 +18,12 @@ import { useNativeApp } from "@/hooks/use-native-app";
 
 const subscribeClient = () => () => {};
 const DISMISSED_KEY = "ccr:app-download-dismissed-until:v2";
+
+// Until it loads, the section's plain dark background: never an enlarged, pixelated preview (QA 2026-12-22).
+const ARTE = {
+  telefono: "/stores/app-workshop-mobile-welcome-20261013.webp",
+  computadora: "/stores/app-workshop-desktop-welcome-20261013.webp",
+};
 
 export function AppStoreLinks() {
   const native = useNativeApp();
@@ -48,12 +55,19 @@ export function AppDownloadSection() {
     observer.observe(section.current);
     return () => observer.disconnect();
   }, [native, near]);
+  // Arriving for this section («Descargar app» in the menu): the picture is asked for at once, before the page scrolls to it.
+  useEffect(() => {
+    if (native || location.hash !== "#descargar-app") return;
+    preload(window.matchMedia("(max-width: 639px)").matches ? ARTE.telefono : ARTE.computadora, { as: "image", fetchPriority: "high" });
+  }, [native]);
   if (native) return null;
   return <section ref={section} id="descargar-app" data-testid="app-download-section" className="ccr-solo-web ccr-download-section relative isolate flex w-full min-w-0 min-h-[max(520px,140vw)] items-end overflow-hidden bg-[#38261c] sm:aspect-[3/1] sm:min-h-[360px] sm:items-center lg:min-h-[460px]">
     {near && <picture className="absolute inset-0 -z-10">
-      <source media="(max-width: 639px)" srcSet="/stores/app-workshop-mobile-welcome-20261013.webp" width={1122} height={1402} />
-      <Image src="/stores/app-workshop-desktop-welcome-20261013.webp" width={2172} height={724} unoptimized alt={en ? "ContrataCR on a phone in a carpentry workshop" : "ContrataCR en un teléfono dentro de un taller de carpintería"} data-testid="app-download-artwork" className="h-full w-full object-cover object-top sm:object-right" />
+      <source media="(max-width: 639px)" srcSet={ARTE.telefono} width={1122} height={1402} />
+      <Image src={ARTE.computadora} width={2172} height={724} unoptimized loading="eager" fetchPriority="high" alt={en ? "ContrataCR on a phone in a carpentry workshop" : "ContrataCR en un teléfono dentro de un taller de carpintería"} data-testid="app-download-artwork" className="h-full w-full object-cover object-top sm:object-right" />
     </picture>}
+    {/* Computers: the text beside the QR falls on the lit part of the table; this shade keeps it readable. */}
+    <div aria-hidden className="absolute inset-0 -z-10 hidden lg:block" style={{ background: "linear-gradient(to right, rgba(24,14,8,0.72) 0%, rgba(24,14,8,0.62) 34%, rgba(24,14,8,0) 60%)" }} />
     <div className="relative mx-auto w-full max-w-7xl px-5 pb-5 pt-8 sm:px-8 sm:py-6 lg:px-14 lg:py-7">
       <div className="mx-auto max-w-md text-center text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.6)] sm:mx-0 sm:max-w-[49%] sm:text-left">
         <p className="mb-3 hidden text-[11px] font-semibold tracking-[0.14em] text-white/90 sm:block lg:mb-4 lg:text-sm">{en ? "AVAILABLE FOR iOS AND ANDROID" : "DISPONIBLE PARA iOS Y ANDROID"}</p>
@@ -62,7 +76,7 @@ export function AppDownloadSection() {
         <AppStoreLinks />
         <div className="mt-4 hidden items-center gap-4 lg:flex">
           <Image src="/stores/download-app-qr.svg?v=20261013-store-redirect" width={104} height={104} alt={en ? "Scan to download ContrataCR" : "Escanea para descargar ContrataCR"} className="shrink-0 rounded-lg bg-white" />
-          <div className="max-w-[240px]"><p className="text-sm font-semibold">{en ? "Scan with your phone" : "Escanee con su celular"}</p><p className="mt-2 text-sm leading-relaxed text-white/90">{en ? "Sign in with your existing account." : "Ingrese con su cuenta de siempre."}</p></div>
+          <div className="max-w-[240px]"><p className="text-sm font-semibold">{en ? "Scan with your phone" : "Escanee con su celular"}</p><p className="mt-2 text-sm leading-relaxed text-white">{en ? "Sign in with your existing account." : "Ingrese con su cuenta de siempre."}</p></div>
         </div>
       </div>
     </div>

@@ -10,8 +10,7 @@ import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 
 import { Link } from "@/i18n/navigation";
 
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { useSearchParams } from "next/navigation";
@@ -39,6 +38,8 @@ import { useRedirectIfRegistered } from "@/hooks/use-redirect-if-registered";
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { irAlInicio } from "@/lib/ir-al-inicio";
 
+type CampoConError = "name" | "email" | "password" | "confirm" | "phone";
+
 export default function RegisterClientPage() {
   useRegistrationIntent("client");
   const router = useRouter();
@@ -58,7 +59,10 @@ export default function RegisterClientPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [phone, setPhone] = useState("");
-  const [phoneError, setPhoneError] = useState<string | null>(null);
+  // Cada campo dice lo suyo; el recuadro de abajo queda para lo que responde el servidor.
+  const [errores, setErrores] = useState<Partial<Record<CampoConError, string>>>({});
+  const limpiar = (campo: CampoConError) => setErrores((antes) => (antes[campo] ? { ...antes, [campo]: undefined } : antes));
+  const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // Apple (1.2) pide aceptación, no solo que se muestren los términos.
@@ -116,19 +120,28 @@ export default function RegisterClientPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setPhoneError(null);
     if (!terminosAceptados) { setError(t("termsRequired")); return; }
 
     const cleanName = limitText(fullName.trim(), NAME_MAX_LENGTH);
-    if (!cleanName) { setError(t("errName")); return; }
-    if (!user && !email.trim()) { setError(t("errEmail")); return; }
-    if (!user && password.length < 8) { setError(t("errPasswordLen")); return; }
-    if (!user && password !== confirmPassword) { setError(t("errPasswordMismatch")); return; }
-
+    const nuevos: Partial<Record<CampoConError, string>> = {};
+    if (!cleanName) nuevos.name = t("errName");
+    if (!user) {
+      if (!email.trim()) nuevos.email = t("errEmail");
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nuevos.email = t("errEmailInvalid");
+      if (password.length < 8) nuevos.password = t("errPasswordLen");
+      if (password !== confirmPassword) nuevos.confirm = t("errPasswordMismatch");
+    }
     // The account holder's phone is REQUIRED — client↔professional coordination
     // happens by WhatsApp/call, so without it they can't reach each other.
-    if (!isPhoneComplete(phone)) {
-      setPhoneError(t("errPhone"));
+    if (!isPhoneComplete(phone)) nuevos.phone = t("errPhone");
+    setErrores(nuevos);
+    if (Object.keys(nuevos).length > 0) {
+      // Después de pintar, para que el primer campo ya esté marcado.
+      setTimeout(() => {
+        const primero = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        primero?.scrollIntoView({ behavior: "smooth", block: "center" });
+        primero?.focus({ preventScroll: true });
+      }, 0);
       return;
     }
 
@@ -145,7 +158,7 @@ export default function RegisterClientPage() {
         // New email/password signup
         const supabase = createClient();
         const { data, error: signUpError } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: {
             // The API marks completion only after the required contact data saves.
@@ -260,6 +273,10 @@ export default function RegisterClientPage() {
   const inputClass =
     "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 
+  const conError = "border-red-400 focus:ring-red-400";
+  const avisoDe = (campo: CampoConError) => errores[campo] && <p role="alert" className="mt-1 text-xs text-red-500">{errores[campo]}</p>;
+  const noCoinciden = !!confirmPassword && password !== confirmPassword;
+
   return (
     <div className="ccr-account-page min-h-dvh flex flex-col bg-white">
       {user ? <CabeceraDeTramite title={t("title")} /> : <CabeceraDeEntrada siempre title={enRegistro ? "Client account" : "Cuenta de cliente"} parentHref={choiceHref} />}
@@ -301,20 +318,22 @@ export default function RegisterClientPage() {
               </div>
             )}
 
-            <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
               {/* Full name — clients sign up with just their name (no cédula; that's
                   collected later when they request a service). Pre-filled for OAuth. */}
               <div>
                 <label className="text-sm font-medium text-[#374151] block mb-1.5">{t("fullName")} <span className="text-red-500">*</span></label>
                 <input
                   type="text"
-                  className={inputClass}
+                  className={cn(inputClass, errores.name && conError)}
+                  aria-invalid={errores.name ? true : undefined}
                   placeholder={t("namePlaceholder")}
                   value={fullName}
                   maxLength={NAME_MAX_LENGTH}
-                  onChange={(e) => setFullName(limitText(e.target.value, NAME_MAX_LENGTH))}
+                  onChange={(e) => { setFullName(limitText(e.target.value, NAME_MAX_LENGTH)); limpiar("name"); }}
                   required
                 />
+                {avisoDe("name")}
               </div>
 
               {!user && (
@@ -323,12 +342,14 @@ export default function RegisterClientPage() {
                     <label className="text-sm font-medium text-[#374151] block mb-1.5">{t("email")} <span className="text-red-500">*</span></label>
                     <input
                       type="email"
-                      className={inputClass}
+                      className={cn(inputClass, errores.email && conError)}
+                      aria-invalid={errores.email ? true : undefined}
                       placeholder={t("emailPlaceholder")}
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => { setEmail(e.target.value); limpiar("email"); }}
                       required
                     />
+                    {avisoDe("email")}
                   </div>
 
                   <div>
@@ -337,10 +358,11 @@ export default function RegisterClientPage() {
                       <input
                         type={showPassword ? "text" : "password"}
                         autoComplete="new-password"
-                        className={cn(inputClass, "pr-11")}
+                        className={cn(inputClass, "pr-11", errores.password && conError)}
+                        aria-invalid={errores.password ? true : undefined}
                         placeholder={t("passwordPlaceholder")}
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => { setPassword(e.target.value); limpiar("password"); limpiar("confirm"); }}
                         required
                         minLength={8}
                       />
@@ -354,6 +376,7 @@ export default function RegisterClientPage() {
                         </button>
                       )}
                     </div>
+                    {avisoDe("password")}
                   </div>
 
                   <div>
@@ -362,10 +385,11 @@ export default function RegisterClientPage() {
                       <input
                         type={showConfirm ? "text" : "password"}
                         autoComplete="new-password"
-                        className={cn(inputClass, "pr-11", confirmPassword && password !== confirmPassword && "border-red-400 focus:ring-red-400")}
+                        className={cn(inputClass, "pr-11", (noCoinciden || errores.confirm) && conError)}
+                        aria-invalid={noCoinciden || errores.confirm ? true : undefined}
                         placeholder={t("confirmPlaceholder")}
                         value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onChange={(e) => { setConfirmPassword(e.target.value); limpiar("confirm"); }}
                         required
                         minLength={8}
                       />
@@ -379,9 +403,7 @@ export default function RegisterClientPage() {
                         </button>
                       )}
                     </div>
-                    {confirmPassword && password !== confirmPassword && (
-                      <p className="text-xs text-red-500 mt-1">{t("errPasswordMismatch")}</p>
-                    )}
+                    {noCoinciden ? <p className="text-xs text-red-500 mt-1">{t("errPasswordMismatch")}</p> : avisoDe("confirm")}
                   </div>
                 </>
               )}
@@ -396,8 +418,8 @@ export default function RegisterClientPage() {
                   label={t("phone")}
                   required
                   value={phone}
-                  onChange={(v) => { setPhone(v); setPhoneError(null); }}
-                  error={phoneError ?? undefined}
+                  onChange={(v) => { setPhone(v); limpiar("phone"); }}
+                  error={errores.phone}
                 />
                 {/* Quien da su número quiere saber quién lo va a ver. El del
                     cliente NO es público: solo llega al profesional que le
@@ -431,7 +453,6 @@ export default function RegisterClientPage() {
       </main>
       {/* El pie cierra el documento en computadora; en el teléfono esta
           pantalla es un trámite y el pie estorba bajo el botón. */}
-      <FooterSoloWeb soloEscritorio />
     </div>
   );
 }

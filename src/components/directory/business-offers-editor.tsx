@@ -16,6 +16,7 @@ const crToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Costa
 const plusDays=(d:string,n:number)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
 export function BusinessOffersEditor({locale,expectedActor,placeId}:{locale:string;expectedActor:string;placeId:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
+ const day=(d:string)=>new Date(d+'T12:00:00Z').toLocaleDateString(en?'en-US':'es-CR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
  const [offers,setOffers]=useState<Offer[]|null>(null),[form,setForm]=useState(()=>({title:'',terms:'',startsOn:crToday(),endsOn:plusDays(crToday(),14),onCheckin:false}));
  const [busy,setBusy]=useState(false),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null);
  const action=useRef<{id:string;key:string}|null>(null);
@@ -63,7 +64,7 @@ export function BusinessOffersEditor({locale,expectedActor,placeId}:{locale:stri
    <ul className="space-y-2">{(offers??[]).map(o=><li key={o.id} data-business-offer={o.id} data-status={o.status} className="space-y-1 rounded-2xl border border-slate-200 bg-white p-4">
     <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-semibold [overflow-wrap:anywhere]">{o.title}</span><span className="text-xs font-semibold text-[#52627a]">{status(o.status)}</span></p>
     <p className="whitespace-pre-line text-sm text-[#334155] [overflow-wrap:anywhere]">{o.terms}</p>
-    <p className="text-xs text-[#68778d]">{o.startsOn} – {o.endsOn}{o.onCheckin?t(' · al hacer check-in',' · when checking in'):''}</p>
+    <p className="text-xs text-[#68778d]">{day(o.startsOn)} – {day(o.endsOn)}{o.onCheckin?t(' · al hacer check-in',' · when checking in'):''}</p>
     {(o.status==='active'||o.status==='scheduled')&&<button type="button" className={secondary} disabled={busy} onClick={()=>void end(o.id)} data-business-offer-end>{t('Terminar promoción','End promotion')}</button>}
    </li>)}</ul>
   </section>

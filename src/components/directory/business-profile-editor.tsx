@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {nextRange,overlappingWeekday} from '@/lib/directory/hours-overlap';
 
 /**
  * Launch without Pro (2026-11-18): «Mi negocio › Contacto y horario». Owner/managers of a claimed place edit the
@@ -47,6 +48,8 @@ export function BusinessProfileEditor({locale,expectedActor,places,placeId}:{loc
  const onContact=(e:FormEvent)=>{e.preventDefault();void save('contact',{action:'contact',place:{phone:contact.phone,website:contact.website,email:contact.email,addressLine:contact.addressLine}});};
  const onHours=(e:FormEvent)=>{e.preventDefault();
   const hours=ORDER.flatMap(d=>days[d]!.closed?[]:days[d]!.ranges.filter(r=>r.opens&&r.closes).map(r=>({weekday:d,opens:r.opens,closes:r.closes})));
+  const day=overlappingWeekday(hours);
+  if(day!==null){setMsg({ok:false,where:'hours',text:t(`Las franjas del ${DAY_ES[day]!.toLowerCase()} se enciman. Corríjalas antes de guardar.`,`The ${DAY_EN[day]} ranges overlap. Fix them before saving.`)});return;}
   void save('hours',{action:'hours',hours});};
  const setDay=(d:number,next:Day)=>setDays(s=>({...s,[d]:next}));
  const note=(where:'contact'|'hours'|'load')=>msg&&msg.where===where?<p role={msg.ok?'status':'alert'} data-business-profile-msg={msg.ok?'ok':'error'} className={`text-sm font-semibold ${msg.ok?'text-emerald-800':'text-red-800'}`}>{msg.text}</p>:null;
@@ -71,9 +74,9 @@ export function BusinessProfileEditor({locale,expectedActor,places,placeId}:{loc
     <form className="space-y-3" onSubmit={onHours} data-business-hours-form>
      <ul className="divide-y divide-slate-100">{ORDER.map(d=>{const day=days[d]!,name=(en?DAY_EN:DAY_ES)[d]!;
       return <li key={d} data-business-day={d} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start">
-       <div className="flex min-w-40 items-center justify-between gap-3 sm:block">
+       <div className="flex min-w-40 items-center justify-between gap-3 sm:min-h-11 sm:w-56 sm:shrink-0 sm:pr-4">
         <span className="font-semibold">{name}</span>
-        <label className="inline-flex min-h-11 items-center gap-2 text-sm sm:mt-1"><input type="checkbox" className="h-5 w-5" checked={day.closed} onChange={e=>setDay(d,{...day,closed:e.target.checked})}/>{t('Cerrado','Closed')}</label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={day.closed} onChange={e=>setDay(d,{...day,closed:e.target.checked})}/>{t('Cerrado','Closed')}</label>
        </div>
        {!day.closed&&<div className="flex flex-1 flex-col gap-2">{day.ranges.map((r,i)=><div key={i} className="flex flex-wrap items-center gap-2"><span className="flex items-center gap-2">
         <label className="sr-only" htmlFor={`o-${d}-${i}`}>{name} {t('abre','opens')}</label>
@@ -83,7 +86,7 @@ export function BusinessProfileEditor({locale,expectedActor,places,placeId}:{loc
         <input id={`c-${d}-${i}`} type="time" className={timeField} value={r.closes} onChange={e=>setDay(d,{...day,ranges:day.ranges.map((x,j)=>j===i?{...x,closes:e.target.value}:x)})}/>
         </span>{day.ranges.length>1&&<button type="button" className={secondary} onClick={()=>setDay(d,{...day,ranges:day.ranges.filter((_,j)=>j!==i)})}>{t('Quitar','Remove')}</button>}
        </div>)}
-        {day.ranges.length<4&&<button type="button" className={`${secondary} self-start`} onClick={()=>setDay(d,{...day,ranges:[...day.ranges,{opens:'13:00',closes:'17:00'}]})}>{t('Agregar franja','Add range')}</button>}
+        {day.ranges.length<4&&<button type="button" className={`${secondary} self-start`} onClick={()=>setDay(d,{...day,ranges:[...day.ranges,nextRange(day.ranges)]})}>{t('Agregar franja','Add range')}</button>}
        </div>}
       </li>;})}</ul>
      <p className="text-sm text-[#52627a]">{t('Si cierra después de medianoche, ponga la hora de cierre tal cual (por ejemplo 18:00 – 02:00).','If you close after midnight, enter the closing time as is (for example 18:00 – 02:00).')}</p>

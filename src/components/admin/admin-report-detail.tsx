@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowLeft, ExternalLink, History, Info, Loader2, Lock, MessageSquareText, RefreshCw, UserCheck, UserSearch } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { Stars } from "@/components/directory/biz-ui";
 import { cn } from "@/lib/utils";
 import {
   HISTORY_ACTION_LABEL,
@@ -20,6 +21,7 @@ import {
   publicProfileHref,
   relativeAge,
   reportedProId,
+  type CaseChange,
   type LadderId,
   type ModerationPayload,
   type ReportCase,
@@ -59,7 +61,8 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
   stale: boolean;
   showBack: boolean;
   onBack: () => void;
-  onChanged: () => Promise<void>;
+  /** Con el cambio aplicado cuando se guardó en todos los reportes del caso. */
+  onChanged: (change?: CaseChange) => Promise<void>;
 }) {
   const uid = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -93,6 +96,7 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
   const adminHref = adminProfileHref(item);
   const publicHref = publicProfileHref(item);
   const conversations = [...new Map(item.reports.filter((r) => r.conversation_id).map((r) => [r.conversation_id!, r])).values()];
+  const reviewReports = [...new Map(item.reports.filter((r) => r.target_type === "review" && r.target_id).map((r) => [r.target_id!, r])).values()];
   const appeals = item.reports.filter((r) => r.appeal_reason);
 
   useEffect(() => { headingRef.current?.focus(); }, []);
@@ -135,10 +139,10 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
     setDays(next);
   }
 
-  async function finish(message: string, failures: string[]) {
+  async function finish(message: string, failures: string[], change?: CaseChange) {
     if (failures.length) setError(failures.length === 1 ? failures[0] : `Algunos reportes no se actualizaron (${failures.length} de ${count}). ${failures[0]}`);
     else setNotice(message);
-    await onChanged();
+    await onChanged(failures.length ? undefined : change);
     setHistoryTick((t) => t + 1);
   }
 
@@ -156,7 +160,7 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
       });
       if (failure) failures.push(failure);
     }
-    await finish(message, failures);
+    await finish(message, failures, { ...(change.status && { status: change.status }), ...(change.priority && { priority: change.priority }) });
     setBusy(false);
   }
 
@@ -214,7 +218,7 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
         <p className="mt-0.5 text-xs text-[#64748b]">
           Recibido <time dateTime={item.createdAt} title={fullDate(item.createdAt)}>{relativeAge(item.createdAt)}</time> · Responsable: {item.assignedName || "Sin asignar"}
         </p>
-        {stale && <p role="status" className="mt-2 rounded-lg bg-[#f1f5f9] px-3 py-2 text-xs text-[#475569]">Este caso ya no aparece en el filtro actual. Se muestra la última información cargada.</p>}
+        {stale && <p role="status" className="mt-2 rounded-lg bg-[#f1f5f9] px-3 py-2 text-xs text-[#475569]">Este caso ya no aparece en el filtro actual. Se muestra la última información guardada.</p>}
         <div className="mt-2 flex flex-wrap gap-x-4">
           {item.reports.map((r) => contentHref(r)).filter((href, i, all): href is string => !!href && all.indexOf(href) === i).map((href) => (
             <Link key={href} className={LINK} href={href}><ExternalLink aria-hidden className="h-4 w-4" />Abrir contenido</Link>
@@ -236,6 +240,28 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
           <Lock aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           La identidad de quien reporta es confidencial. Nunca la muestre ni la insinúe a la persona reportada, tampoco en los motivos.
         </p>
+        {reviewReports.map((r) => (
+          <div key={r.target_id} data-reported-review={r.target_id} className="rounded-xl border border-[#dbeafe] bg-white p-3">
+            <p className="text-xs font-semibold text-[#334155]">Reseña reportada</p>
+            {r.review ? (
+              <>
+                <p className="mt-1 text-sm text-[#162543]">
+                  <Stars value={r.review.rating} size="sm" label={`${r.review.rating} de 5 estrellas`} />
+                  <span aria-hidden className="ml-1.5 font-semibold tabular-nums">{r.review.rating}</span>
+                  {r.review.hidden && <span className="ml-2 text-xs font-semibold text-[#475569]">Oculta</span>}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#162543]">{r.review.comment?.trim() || "Sin comentario escrito."}</p>
+                <p className="mt-1.5 break-words text-xs text-[#64748b]">
+                  Escrita sobre: {r.review.professional_slug
+                    ? <Link className={LINK} href={`/profesionales/${encodeURIComponent(r.review.professional_slug)}`}>{r.review.professional_name || "Ver perfil"}</Link>
+                    : <span className="font-medium text-[#334155]">{r.review.professional_name || "Profesional no disponible"}</span>}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-sm text-[#64748b]">{r.review === null ? "Esta reseña ya no existe." : "No se pudo cargar la reseña. Actualice la cola."}</p>
+            )}
+          </div>
+        ))}
         <ul className="space-y-2">
           {item.reports.map((r) => (
             <li key={r.id} className="rounded-xl border border-[#eef2f6] bg-[#f8fafc] p-3">
@@ -295,7 +321,8 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
           <li className="flex gap-2"><Info aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />No copie mensajes privados en los motivos.</li>
         </ul>
 
-        <fieldset>
+        {/* Un caso resuelto no ofrece sanciones: primero se reabre. */}
+        {item.status === "open" && <fieldset>
           <legend className="text-xs font-semibold text-[#475569]">Escala de acciones</legend>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {LADDER.map((s) => {
@@ -319,9 +346,9 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
               );
             })}
           </div>
-        </fieldset>
+        </fieldset>}
 
-        {ladder === "restrict" && (
+        {item.status === "open" && ladder === "restrict" && (
           <label className="block text-xs font-semibold text-[#475569]">
             Plazo de la restricción
             <select className={cn(FIELD, "mt-1 min-h-10 w-auto")} value={days} onChange={(e) => chooseDays(Number(e.target.value))}>
@@ -363,14 +390,14 @@ export function AdminReportDetail({ item, stale, showBack, onBack, onChanged }: 
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {ladder !== "none" && (
+          {item.status === "open" && ladder !== "none" && (
             <button type="button" className={step.destructive ? BTN_DANGER : BTN_PRIMARY} disabled={busy || !payload || !reasonOk || confirming} onClick={saveLadder}>
               {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin" />}Guardar acción y auditoría
             </button>
           )}
           <button
             type="button"
-            className={ladder === "none" ? BTN_PRIMARY : BTN_SECONDARY}
+            className={ladder === "none" || item.status !== "open" ? BTN_PRIMARY : BTN_SECONDARY}
             disabled={busy || !reasonOk}
             onClick={() => void updateCase({ status: item.status === "open" ? "resolved" : "open" }, reason, item.status === "open" ? "Caso resuelto. El expediente se conserva." : "Caso reabierto.")}
           >

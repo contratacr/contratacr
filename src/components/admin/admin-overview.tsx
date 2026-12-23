@@ -9,6 +9,8 @@ import { formatRelativeTime } from "@/lib/utils";
 import type { AdminOverview as Data, Kpi } from "@/lib/admin/overview";
 import type { ActivityEvent, ActivityKind } from "@/lib/admin/activity";
 import { AdminUserSearch } from "@/components/admin/admin-user-search";
+import { AdminLiveCount } from "@/components/admin/admin-live-count";
+import type { EnVivo } from "@/lib/en-vivo/contador";
 
 function Delta({ pct, invert = false }: { pct: number | null; invert?: boolean }) {
   if (pct == null) return <span className="text-[11px] font-medium text-[#94a3b8]">sin comparación</span>;
@@ -104,7 +106,7 @@ const ACTIVITY_META: Record<ActivityKind, { icon: typeof UserPlus; bg: string; f
   ticket: { icon: Headset, bg: "bg-[#fee2e2]", fg: "text-[#b91c1c]", tag: "Soporte" },
 };
 
-export function AdminOverview({ adminName, data, activity = [], directory = false }: { adminName: string; data: Data; activity?: ActivityEvent[]; directory?: boolean }) {
+export function AdminOverview({ adminName, data, activity = [], directory = false, enVivo }: { adminName: string; data: Data; enVivo: EnVivo; activity?: ActivityEvent[]; directory?: boolean }) {
   const firstName = nombreDeSaludo(adminName) || "Admin";
   // What needs a hand today, from the same endpoint that feeds the sidebar badges.
   const [attention, setAttention] = useState<Record<string, number> | null>(null);
@@ -120,10 +122,12 @@ export function AdminOverview({ adminName, data, activity = [], directory = fals
       {/* Greeting */}
       <div>
         <h1 className="text-2xl font-bold text-[#0f172a]">Resumen</h1>
-        <p className="mt-0.5 text-sm text-[#64748b]">Buenos días, {firstName}. Esto es lo que pasó en ContrataCR.</p>
+        <p className="mt-0.5 text-sm text-[#64748b]">Hola, {firstName}. Esto es lo que pasó en ContrataCR.</p>
       </div>
 
-      <AdminUserSearch size="lg" placeholder="Buscar profesional, cliente, correo o identificación" />
+      <AdminUserSearch size="lg" />
+
+      <AdminLiveCount inicial={enVivo} />
 
       {/* KPI row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

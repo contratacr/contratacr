@@ -168,6 +168,12 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const eventsP=copy?have(copy.events):start(db.rpc('dir_place_events_public',{p_slug:slug}));
  const orderP=copy?have(copy.order):start(db.rpc('dir_order_link_public',{p_slug:slug}));
  const brandP=copy&&!live!.brand?have(null):start(db.rpc('dir_place_brand_public',{p_slug:slug}));
+ // The visitor's own review (one per person and place): the form edits it instead of asking for a new one.
+ const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await db.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
+  const own=mine.error?null:mine.data as {rating:number|string;comment:string|null}|null;return own?{rating:Number(own.rating),comment:own.comment??''}:null;});
+ const eventsP=start(db.rpc('dir_place_events_public',{p_slug:slug}));
+ const orderP=start(db.rpc('dir_order_link_public',{p_slug:slug}));
+ const brandP=start(db.rpc('dir_place_brand_public',{p_slug:slug}));
  // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
  const aboutP=copy?have(copy.about):start(db.rpc('dir_place_about_public',{p_slug:slug}));
  const offersP=copy?have(copy.offers):start(db.rpc('dir_place_offers_public',{p_slug:slug}));
@@ -186,7 +192,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const vertical=place.vertical.id;
  // Classified listings are OFF by owner decision: dealers/agencies show as places only (no listings block).
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
- const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions]=await Promise.all([
+ const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions,ownReview]=await Promise.all([
   claimP,pricesP,reviewsP,
   (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?start(db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
   listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
@@ -198,7 +204,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   copy?have(copy.attributes):place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
   place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeIdP.then(id=>id?placeStreetViews([id],db):null),
   copy?have(copy.messages):place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?db.rpc('dir_place_messaging_ok',{p_place:c.data.id as string}):null):Promise.resolve(null),
-  distributionP,brandFullP,reactionsP,
+  distributionP,brandFullP,reactionsP,ownReviewP,
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
  const orderLink=order.error?null:order.data as OrderLink|null,placeBrand=brand.error?null:brand.data as PlaceBrand|null;
@@ -246,8 +252,10 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const hasOffer=!!(menuData&&menuData.sections.length>0)||hasPrices||reportPrices||placeListings.length>0;
  // Phones: ← «Volver a resultados», the same on every profile (owner 2026-12-10). The shell paints the same bar
  // on the server (header pixel-stable on reload, 2026-11-27); SectionHeaderTitle keeps the back and «…» wiring.
+ // Opened from a link, with nothing behind: the arrow goes to the list of the section, which is what the title says.
+ const listPath=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?'/':`/${placeSectionPath(place)}`;
  const barTitle=en?'Back to results':'Volver a resultados';
- return <DirectoryShell section={{title:barTitle,menu:true,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref='/' tambienEnLaWeb centrado menu/>{published&&<DatosEstructurados datos={placeJsonLd(place,`${appUrl}${prefix}/negocios/${slug}`)}/>}<PlacePage place={place} locale={locale} hoursSource={hoursSource&&!hoursSource.error?hoursSource.data as string|null:null}
+ return <DirectoryShell section={{title:barTitle,menu:true,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={listPath} tambienEnLaWeb centrado menu/>{published&&<DatosEstructurados datos={placeJsonLd(place,`${appUrl}${prefix}/negocios/${slug}`)}/>}<PlacePage place={place} locale={locale} hoursSource={hoursSource&&!hoursSource.error?hoursSource.data as string|null:null}
   orderLink={orderLink} brand={placeBrand} priceNote={priceNote} viewer={{signedIn:!!user,loginHref,isManager:!!manage}} claimable={unclaimed} photoMeta={photoMeta} attrState={attrState} menuManageHref={managesHere?(vertical==='restaurant'||vertical==='cafe_bar'?`${prefix}/dashboard/negocio/menu?lugar=${slug}`:`${prefix}/dashboard/negocio`):null} hasMenu={!!menuData&&menuData.sections.length>0} reservation={!!reservationConfig}
   photoSlot={published?<PlacePhotoUpload slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} isManager={!!manage} popover buttonClass={PAGE_CHIP} vertical={photoVertical}/>:null}
   saveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PAGE_CHIP}/>:null}
@@ -277,7 +285,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    </>:null,
    events:upcoming.length?<PlaceEvents events={upcoming} locale={locale}/>:null,
    // Q&A is not rendered on the place page (6ac114902), so its data is not fetched; the API and component stay.
-   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions}/>
+   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions} own={ownReview}/>
     // A failed read is not «Todavía no hay reseñas» (2026-12-22): it says so and offers to reload.
     :<section id="resenas" data-place-reviews-failed className="space-y-3"><h2 className={BIZ.h2}>{en?'Reviews':'Reseñas'}</h2><LoadFailed className="py-6"/></section>,
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,

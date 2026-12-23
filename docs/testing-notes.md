@@ -3511,7 +3511,7 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 ## Portada: "Descargue la app" (2026-12-22)
 
 - [ ] Computadora: "Ingrese con su cuenta de siempre." se lee bien junto al código QR; el teléfono de la foto no se oscurece.
-- [ ] Teléfono, con la señal lenta: al llegar a "Descargue la app" se ve la foto borrosa y luego nítida; nunca un bloque café liso.
+- [ ] Teléfono, con la señal lenta: al llegar a "Descargue la app" se ve el fondo café liso y luego la foto nítida; nunca una vista previa pixelada.
 
 ## Encabezado en computadora (2026-12-22)
 
@@ -3532,3 +3532,48 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Con la copia encendida en test: mismas listas, totales y filtros en `/restaurantes`, una provincia, un cantón, «Abierto ahora», cerca de mí y la zona del mapa.
 - [ ] Ocultar un lugar desde un reporte: ya no sale al volver a buscar.
 - [ ] Editar el nombre o el horario de un lugar: la lista lo muestra en uno o dos minutos.
+## Administración: "Usando la app ahora" (2026-12-22)
+- [ ] Con el contador apagado (sin la variable `EN_VIVO`), las dos tarjetas dicen "Dato no disponible por ahora" con "—", nunca 0.
+- [ ] Encendido en test: abra el sitio en un teléfono sin sesión de administrador; en menos de 40 segundos sube "Usando la app ahora" y dice "1 en teléfono". Navegar o recargar no lo cuenta dos veces.
+- [ ] Un navegador donde entró un administrador no se cuenta.
+- [ ] Recién encendido dice "contando desde las ..."; a los 30 minutos esa nota desaparece.
+- [ ] Las tarjetas salen con la página, sin saltos; en 360 px el texto se lee completo. Con la pestaña oculta no se consulta.
+- [ ] `/api/admin/en-vivo` sin sesión responde 403.
+- Pruebas: `node --test tests/ci/en-vivo.test.mjs`.
+## Segunda ronda de detalles (2026-12-22)
+
+- [ ] Teléfono, "Buscar" con texto ("pizza"): baje, abra un negocio desde el nombre y desde una foto, y vuelva: la lista queda en el mismo lugar. En una sección con varias tandas cargadas, también.
+- [ ] Computadora, Empleos y Promociones: abra el tercer anuncio, entre a su página y vuelva: sigue abierto el tercero.
+- [ ] Teléfono, "Ver los N resultados": abre la lista (no el mapa), con el mismo texto, y N es el total que dice esa página.
+- [ ] "Buscar" con profesionales y negocios: los negocios salen al terminar los profesionales y la vista no salta mientras cargan.
+- [ ] Ventana con una lista desplegable abierta (publicar solicitud): Escape cierra solo la lista; otro Escape cierra la ventana.
+- [ ] Solicitud con la propuesta ya elegida o no elegida: no sale "Cambiar propuesta" ni una franja vacía abajo. Con la propuesta pendiente, sí sale.
+- [ ] Panel, reporte de una reseña de 4,5: se ven cuatro estrellas y media y el número.
+- [ ] Teléfono: el aviso de una notificación sale abajo, sobre la barra o el botón fijo, y no tapa títulos. En computadora sigue arriba a la derecha.
+- [ ] Un logo ancho en los resultados de computadora se ve entero. Una foto que no carga sale de la fila; sin ninguna, queda el cuadro del negocio.
+- [ ] Registro profesional: encienda "Atiendo a domicilio" sin zona y recargue: sigue encendido.
+- [ ] Negocio: suba una foto y quítela: el aviso "Se publicó 1 foto" desaparece.
+- [ ] Centro de tareas (Pro) y Soporte del panel en teléfono: los textos de los botones y del campo se leen completos.
+
+### Portada: fotos con movimiento (2026-12-22)
+- [ ] Cada foto dura lo mismo (4 s), también con el mouse quieto sobre el buscador.
+- [ ] La foto crece despacio mientras se ve; al cambiar no da saltos. Con «reducir movimiento» se queda quieta.
+- [ ] Al bajar la página la foto sube un poco más rápido que su marco y nunca se ve un borde vacío.
+- [ ] Construcción, en computadora: se ven el casco, las manos y las herramientas.
+
+### Categorías sin repetidos y tarjetas al pasar el ratón (2026-12-22)
+- [ ] Categorías: «Restaurantes» y «Supermercados» no se repiten dentro de su grupo; «Ver todo» abre la lista completa de esa sección. Al escribir «restaurantes» en el buscador sí aparece.
+- [ ] Computadora: al pasar el ratón por una tarjeta de resultados el borde se pone celeste, sin cuadro gris en las esquinas.
+- [ ] Computadora: «Explorar» y «Sobre ContrataCR» se abren al pasar el ratón, se cierran al salir, y un clic los deja abiertos.
+- [ ] Computadora, con sesión: el menú de la cuenta tiene las filas del menú del celular, con la foto de perfil arriba y en el botón (sin foto, la silueta).
+## Empleos, Promociones y Solicitudes: filtros a la izquierda en computadora (2026-12-22)
+
+- [ ] Computadora: los filtros están siempre a la vista en la columna izquierda, igual que en Profesionales y en las secciones (mismo título, «Limpiar», opciones y ancho). Ya no sale el botón «Filtros».
+- [ ] Desde 1280 px: filtros, lista y ficha. Entre 1024 y 1279 px: filtros y lista; al tocar una fila se abre la página del anuncio. Nada se corta ni hay desplazamiento lateral, también en inglés.
+- [ ] Cada opción se aplica al tocarla y queda en la dirección (también la Fecha en Promociones y Solicitudes). Al recargar o compartir el enlace, siguen puestas.
+- [ ] Filtre, baje en la lista, abra un anuncio y vuelva: mismos filtros y mismo lugar en la lista.
+- [ ] La columna, la lista y la ficha se desplazan cada una por su lado.
+- [ ] Teléfono y tableta: siguen el botón «Filtros» y su hoja, sin cambios.
+- Pruebas: `tests/e2e/tableros-hoja-filtros.spec.ts`.
+- [ ] Pie de página: solo en páginas de contenido y búsqueda (portada, categorías, resultados, perfiles, ayuda, legal). No sale en Mi panel, mensajes, avisos, soporte, ingresar, contraseñas ni registro, en ningún tamaño.
+- [ ] Mi panel en computadora: «Ver perfil» y «Compartir» son botones con borde a la altura del nombre; «Guías» está al final del menú de la izquierda y abre su ventana.

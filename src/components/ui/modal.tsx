@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
-import {manageModalFocus} from "@/lib/modal-focus";
+import {listaAbierta,manageModalFocus} from "@/lib/modal-focus";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
@@ -131,10 +131,14 @@ export function Modal({
   const montado = useSyncExternalStore(subscribeMounted, () => true, () => false);
   useLayoutEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (!manageFocus && !effectiveManaged.current && e.key === "Escape") onClose(); };
+    // Looked at on the way down: by the time the key reaches `onKey` the list may already have closed itself.
+    let conLista = false;
+    const antes = () => { conLista = listaAbierta(document); };
+    const onKey = (e: KeyboardEvent) => { if (!manageFocus && !effectiveManaged.current && e.key === "Escape" && !conLista) onClose(); };
+    document.addEventListener("keydown", antes, true);
     document.addEventListener("keydown", onKey);
     const releaseBodyScroll = lockBodyScroll();
-    return () => { document.removeEventListener("keydown", onKey); releaseBodyScroll(); };
+    return () => { document.removeEventListener("keydown", antes, true); document.removeEventListener("keydown", onKey); releaseBodyScroll(); };
   }, [open, onClose, manageFocus]);
 
   // In the app every non-centered modal stretches to the full viewport (see the

@@ -5,6 +5,7 @@ import { cache } from "react";
 import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { liveOrKept } from "@/lib/edge-cache/live-or-kept";
+import { publicValue } from "@/lib/edge-cache/public-rpc";
 import { stableJson } from "@/lib/edge-cache/public-rpc-core";
 import { cldThumb } from "@/lib/cloudinary";
 // Avatars stay on cldThumb here (not r2Thumb): the share card (opengraph-image.tsx, Satori) reads this URL and
@@ -20,6 +21,8 @@ import { getProvinceById, PROVINCES, haversineKm } from "@/lib/data/cr-geography
 import { languageSearchValues } from "@/lib/data/languages";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { compareByRating } from "@/lib/search/ranking";
+import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
+import { readsAsOwnName } from "@/lib/search/service-from-text";
 
 // Build the real travel-coverage summary for "me desplazo" pros (item 16):
 // whole country, specific provinces, and/or specific cantones (display names).
@@ -371,7 +374,7 @@ async function searchProfessionalsOrThrow(
   const buscar = (f: SearchFilters) => options.fresh
     ? searchProfessionalsUncached(f)
     // The last good list of this same search (at most six hours old) stands in for a slow or failing database.
-    : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => revision === null ? searchProfessionalsUncached(f) : searchProfessionalsCached(f, revision), { renewSeconds: 300, maxAgeSeconds: 21_600 });
+    : liveOrKept(`pro-search-v1:${stableJson(f)}`, () => leerBusqueda(f, revision), { renewSeconds: 300, maxAgeSeconds: 21_600 });
   const results = await buscar(normalized);
 
   const shouldRecoverNationwideVideoRead =
@@ -402,6 +405,22 @@ async function searchProfessionalsOrThrow(
 
 /** Work photos a result card can swipe through (owner 2026-12-09: all of them, a carousel past 3); capped for the payload. */
 const CARD_CASE_PHOTOS = 12;
+/** The whole public list, best rated first: the home page asks for it on every visit and it is the heaviest of these reads. */
+const LISTA_GENERAL = stableJson({ sortBy: "rating" });
+
+function leerBusqueda(filters: SearchFilters, revision: string | null): Promise<ProfessionalCardData[]> {
+  if (revision === null) return searchProfessionalsUncached(filters);
+  // One refresh every five minutes for everybody (Supabase budget, 2026-12-22): the Next cache asked the database once per
+  // visit while a renewal was running, and started empty after every deploy. The revision is part of the key, so a
+  // suspended or edited profile is out as soon as the panel says so. A failed read throws (maxErrorSeconds 0) and
+  // liveOrKept decides, as with every other search.
+  if (revision !== "node" && stableJson(filters) === LISTA_GENERAL) {
+    return publicValue(`pro-lista-v1:${revision}`, () => searchProfessionalsUncached(filters),
+      { freshSeconds: SEARCH_CACHE_SECONDS, maxStaleSeconds: 1800, maxErrorSeconds: 0, lastGoodSeconds: 1800, sharedRefresh: true });
+  }
+  return searchProfessionalsCached(filters, revision);
+}
+
 const searchProfessionalsCached = cleanCache(
   async (filters: SearchFilters, revision: string) => { void revision; return searchProfessionalsUncached(filters); },
   ["public-professional-search-v7-cantonal-nearby"],
@@ -668,7 +687,10 @@ async function searchProfessionalsUncached(
         for (const id of getMatchingCategoryIds(filters.query.trim())) for (const same of serviceIdsFor(id)) requestedCategoryIds.add(same);
       }
       if (requestedCategoryIds.size > 0) {
-        mapped = mapped.filter((p) => (p.professions ?? []).some((id) => requestedCategoryIds.has(id)));
+        // A search by somebody's name keeps whoever carries that name, whatever service its words suggest.
+        const nameWords = filters.query && !filters.categoryId && readsAsOwnName(filters.query) ? typedNameWords(filters.query) : [];
+        mapped = mapped.filter((p) => (p.professions ?? []).some((id) => requestedCategoryIds.has(id))
+          || (nameWords.length > 0 && [p.businessName, p.fullName].some((name) => !!name && nameHasWords(name, nameWords))));
       }
 
       if (selectedLanguageIds.length > 0) {
@@ -816,19 +838,21 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
   //
   // El correo se consulta solo con sesión; nunca se prueba una columna
   // protegida en cada visita anónima para después ignorar el error.
-  const suspendido = (async () => {
+  //
+  // Una sola lectura en vivo de la fila: la suspensión y la formación actual (eran dos en cada visita).
+  const filaEnVivo = (async () => {
     try {
       const { createPublicClient } = await import("@/lib/supabase/server");
       const publico = await createPublicClient();
-      const { data: estado, error } = await publico
+      const { data, error } = await publico
         .from("professionals")
-        .select("is_banned")
+        .select("is_banned, cv_profile, certifications, workplaces")
         .eq("id", pro.id)
         .maybeSingle();
-      return !error && !!(estado as { is_banned?: boolean | null } | null)?.is_banned;
+      return error ? null : data as { is_banned?: boolean | null; cv_profile?: unknown; certifications?: unknown; workplaces?: unknown } | null;
     } catch {
-      /* columna ausente o base sin responder: la ficha se comporta como siempre */
-      return false;
+      /* base sin responder: la ficha se comporta como siempre */
+      return null;
     }
   })();
   // La ficha guardada en caché es la que ve cualquiera. El correo de contacto
@@ -865,17 +889,11 @@ async function getProfessionalBySlugEnVivo(slug: string): Promise<ProfessionalDe
       return (!archivo.error && !!archivo.data) || (!delPanel.error && delPanel.data === true);
     } catch { return false; }
   })();
-  const formacionActual = (async () => {
-    try {
-      const { createPublicClient } = await import("@/lib/supabase/server");
-      const publico = await createPublicClient();
-      const { data, error } = await publico.from("professionals").select("cv_profile, certifications, workplaces").eq("id", pro.id).maybeSingle();
-      if (error || !data) return { cvProfile: normalizeCv(null), certifications: pro.certifications, workplaces: [] };
-      return { workplaces: Array.isArray(data.workplaces) ? data.workplaces as ProfessionalCardData["workplaces"] : [], cvProfile: normalizeCv(data.cv_profile), certifications: Array.isArray(data.certifications) ? data.certifications as Certification[] : [] };
-    } catch { return { cvProfile: normalizeCv(null), certifications: pro.certifications, workplaces: [] }; }
-  })();
-  const [estaSuspendido, contactEmail, hasCvFile, formacion] = await Promise.all([suspendido, correo, archivoCv, formacionActual]);
-  if (estaSuspendido) return null;
+  const [fila, contactEmail, hasCvFile] = await Promise.all([filaEnVivo, correo, archivoCv]);
+  if (fila?.is_banned) return null;
+  const formacion = fila
+    ? { workplaces: Array.isArray(fila.workplaces) ? fila.workplaces as ProfessionalCardData["workplaces"] : [], cvProfile: normalizeCv(fila.cv_profile), certifications: Array.isArray(fila.certifications) ? fila.certifications as Certification[] : [] }
+    : { cvProfile: normalizeCv(null), certifications: pro.certifications, workplaces: [] };
   return { ...pro, ...formacion, hasCvFile, ...(contactEmail ? { contactEmail } : {}) };
 }
 

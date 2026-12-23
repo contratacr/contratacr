@@ -491,7 +491,7 @@ test.describe("@mobile native shell contracts", () => {
       const conversationId = "00000000-0000-4000-8000-00000000cafe";
       let directChatRequests = 0;
       let sentPayload: Record<string, unknown> | null = null;
-      await page.route("**/api/direct-chat", async (route) => {
+      await page.route(/\/api\/direct-chat(?:\?|$)/, async (route) => {
         if (route.request().method() === "GET") {
           const requestUrl = new URL(route.request().url());
           await route.fulfill({
@@ -500,6 +500,7 @@ test.describe("@mobile native shell contracts", () => {
             body: JSON.stringify(requestUrl.searchParams.has("id")
               ? { messages: [] }
               : {
+                  unread: 3,
                   conversations: [{
                     id: conversationId,
                     client_id: seed.clientId,

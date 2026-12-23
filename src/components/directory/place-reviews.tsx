@@ -42,7 +42,7 @@ function seeded(initial:PublicPlaceReviews&{canVote?:boolean}):VotedState|null{
  return typeof initial.canVote==='boolean'?{items:initial.items as VotedReview[],canVote:initial.canVote}:null;
 }
 
-export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[],reactions:initialReactions=null}:{/** 720 (2026-12-09): «Gracias / Me encanta / Uy» counts read by the page with the list; null = not available, hidden. */reactions?:ReviewReactionMap|null;/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews&{/** Present when the page read dir_place_reviews_sorted (items then carry helpful/votedByMe/mine). */canVote?:boolean};signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
+export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[],reactions:initialReactions=null,own=null}:{/** This person's own review of the place: the card opens as «Editar su reseña» with it. */own?:{rating:number;comment:string}|null;/** 720 (2026-12-09): «Gracias / Me encanta / Uy» counts read by the page with the list; null = not available, hidden. */reactions?:ReviewReactionMap|null;/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews&{/** Present when the page read dir_place_reviews_sorted (items then carry helpful/votedByMe/mine). */canVote?:boolean};signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const router=useRouter();
  const [askPhotos,setAskPhotos]=useState(false),[posted,setPosted]=useState(false),[photos,setPhotos]=useState<File[]>([]),[photoNote,setPhotoNote]=useState<string|null>(null),[rights,setRights]=useState(false);
@@ -126,7 +126,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>
    :<div data-place-review-form data-ready={ready||undefined}>
     <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo
-     pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
+     pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} initialReview={own} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div className="space-y-2 rounded-xl bg-[#f3f9fc] p-3 text-sm" data-place-review-photos>
       <p className="flex items-center gap-2 font-semibold text-[#162543]"><Camera aria-hidden="true" className="h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')}</p>
@@ -151,7 +151,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
     <ReviewCard directory={false} wrap name={formatReviewerName(r.name)} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
      subtitle={r.guest?t('Sin cuenta, contactó al negocio','No account, contacted the business'):null}
-     report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
+     report={manage||r.mine?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
      helpful={!REVIEW_EXTRAS?undefined:<div className="flex flex-wrap items-start gap-2" data-review-actions><ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
       blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onToggle={()=>toggleHelpful(r as VotedReview)}/>
       <ReviewReactions kind="place" reviewId={r.id} counts={reactions?.[r.id]??null} signedIn={signedIn} en={en}

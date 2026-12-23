@@ -3,6 +3,7 @@ import {preload} from 'react-dom';
 import {Star} from 'lucide-react';
 import {CoverPhotoViewer} from './cover-photo-viewer';
 import {InlineIdentityName} from '@/components/ui/inline-identity-name';
+import {FotoDeAvatar} from '@/components/ui/foto-de-avatar';
 
 /**
  * Phone cover of a profile page (place /negocios/<slug> and professional /profesionales/<slug>, directory on;
@@ -18,16 +19,16 @@ const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
 /** Identity-card pieces repeated by the cover (name, rating, meta): kept for screen readers, hidden on every width (the
  *  computer cover, DesktopCover, shows them too). */
 export const CARD_HIDDEN_WITH_COVER='sr-only';
+/** The whole cover is the button that opens the photos (z-10): a seal that can be tapped goes over it. */
+const COVER_BADGE='[&_[data-verification-badge]]:!z-20';
 /**
  * The profile photo over the cover (owner 2026-12-21): a round, never stretched picture (fixed square box,
  * object-cover) with a white ring, above the name. Decorative: the name next to it says who it is.
  */
 export function CoverAvatar({src,initials,className}:{src?:string|null;initials:string;className?:string}){
+ const letras=<span className="text-[22px] font-extrabold text-[#009FD9]">{initials}</span>;
  return <span aria-hidden="true" data-cover-avatar className={`relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-[3px] ring-white ${className??''}`}>
-  {src?
-   // eslint-disable-next-line @next/next/no-img-element
-   <img src={src} alt="" loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
-   :<span className="text-[22px] font-extrabold text-[#009FD9]">{initials}</span>}
+  {src?<FotoDeAvatar src={src} iniciales={letras}/>:letras}
  </span>;
 }
 export function CoverHero({src,srcSet,sizes='100vw',alt,name,badge,rating,meta,photos,en,avatar}:{
@@ -39,7 +40,8 @@ export function CoverHero({src,srcSet,sizes='100vw',alt,name,badge,rating,meta,p
  /** Visual title only (aria-hidden): the page's h1 and rating line stay in the identity card, which hides them on
   *  phones with sr-only while the cover shows (CARD_HIDDEN_WITH_COVER), so readers hear them once. */
  name:string;
- /** Verified seal (VerifiedSeal, no label: the cover title is aria-hidden), glued to the last word of the name. */badge?:ReactNode;
+ /** Verified seal (VerifiedSeal, no label: the cover title is aria-hidden), glued to the last word of the name. A seal
+  *  that explains itself (VerificationInfo soloToque) sits above the photo button (COVER_BADGE). */badge?:ReactNode;
  rating:{average:number;label:string}|null;
  /** Large versions of the photos the cover opens when tapped. */photos:string[];
  en:boolean;
@@ -53,7 +55,7 @@ export function CoverHero({src,srcSet,sizes='100vw',alt,name,badge,rating,meta,p
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2 px-4 pb-4 text-white sm:px-6">
    {avatar&&<div className="pb-1">{avatar}</div>}
-   <div aria-hidden="true" className="text-[26px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]"><InlineIdentityName name={name} badge={badge}/></div>
+   <div aria-hidden="true" className={`${COVER_BADGE} text-[26px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]`}><InlineIdentityName name={name} badge={badge}/></div>
    {rating&&<p aria-hidden="true" className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold" data-cover-rating>
     <span aria-hidden="true" className="flex items-center gap-0.5">{[1,2,3,4,5].map(i=><Star key={i} className={`h-4 w-4 ${rating.average>=i-0.25?'fill-[#ff9b32] text-[#ff9b32]':rating.average>=i-0.75?'fill-[#ff9b32]/60 text-[#ff9b32]':'fill-white/30 text-white/60'}`}/>)}</span>
     <span aria-hidden="true">{rating.average.toFixed(1)}</span><span aria-hidden="true">({rating.label})</span></p>}
@@ -84,7 +86,7 @@ export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en,av
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2.5 px-8 pb-7 text-white">
    {avatar&&<div className="pb-1">{avatar}</div>}
-   <div aria-hidden="true" className="max-w-4xl text-[34px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_10px_rgba(0,0,0,0.35)] xl:text-[40px]">
+   <div aria-hidden="true" className={`${COVER_BADGE} max-w-4xl text-[34px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_10px_rgba(0,0,0,0.35)] xl:text-[40px]`}>
     <InlineIdentityName name={name} badge={badge}/>
    </div>
    {rating?<p aria-hidden="true" className="flex flex-wrap items-center gap-x-2 text-[16px] font-semibold" data-desktop-cover-rating>

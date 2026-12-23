@@ -9,7 +9,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { BOARD_COLUMNS, BoardFilters, BoardFiltersColumn, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
 import { conFiltroDeFecha } from "@/lib/marketplace/filtros-por-volumen";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
@@ -52,7 +52,7 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
-import type { SolicitudVista } from "@/lib/projects/solicitud-view";
+import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
   es: {
@@ -175,9 +175,10 @@ const COPY = {
 
 /** Escribirle al cliente. El número no está en la página: se pide al tocar, y
  *  la ruta exige cuenta profesional (ver /api/contact/project-lead). */
-// tienePropia: el profesional ya envió su propuesta a esta solicitud; el botón de la ficha dice «Cambiar propuesta»
+// solicitud: lo que ve el profesional en la ficha. Si ya envió su propuesta el botón dice «Cambiar propuesta»; elegida, no
+// elegida o cerrada la solicitud ya no hay formulario al que bajar, y el botón sobra.
 // (2026-12-01, revisión visual: seguía diciendo «Enviar propuesta» encima de «Su propuesta»).
-function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proyecto: ProyectoPublico; className?: string; tienePropia?: boolean }) {
+function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyecto: ProyectoPublico; className?: string; solicitud?: SolicitudVista | null }) {
   const locale = marketplaceLocale(useLocale());
   const copy = COPY[locale];
   const [cargando, setCargando] = useState(false);
@@ -246,14 +247,15 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
   // SOLICITUD CON PROPUESTAS (migración 650): no se pide el WhatsApp del cliente, se le manda una propuesta. En la
   // ficha el botón baja al formulario; en la lista abre la ficha con el formulario a la vista.
   if (proyecto.contact_mode === "proposals") {
+    if (solicitud && !recibePropuesta(solicitud)) return null;
     return (
       <button
         type="button"
         data-enviar-propuesta
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta({ enviar: true })) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{tienePropia ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
+        <span className="break-words">{solicitud?.own ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
       </button>
     );
   }
@@ -359,7 +361,7 @@ function retrato(proyecto: ProyectoPublico) {
 // comía la pantalla entero. Y escribirle a alguien por WhatsApp no es un gesto
 // que uno quiera ofrecer sobre algo que apenas se ojeó: cuesta un mensaje y la
 // primera impresión. Se decide adentro, con el proyecto leído.
-function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto: ProyectoPublico; en: boolean; ahora: number; elegida?: boolean; onElegir?: () => void }) {
+function Tarjeta({ proyecto, en, ahora, elegida = false, alLadoDesde = 1024, onElegir }: { proyecto: ProyectoPublico; en: boolean; ahora: number; elegida?: boolean; /** Ancho desde el que la ficha se ve al lado; por debajo, la fila abre su página. */ alLadoDesde?: number; onElegir?: () => void }) {
   const copy = COPY[en ? "en" : "es"];
   return (
     <article data-marketplace-row="proyectos"
@@ -367,7 +369,7 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       // Promociones: la tarjeta la elige sin salir de la lista. En el teléfono
       // no hay lado, así que sigue abriendo su pantalla.
       onClick={(e) => {
-        if (!onElegir || !window.matchMedia("(min-width: 1024px)").matches) return;
+        if (!onElegir || !window.matchMedia(`(min-width: ${alLadoDesde}px)`).matches) return;
         e.preventDefault();
         onElegir();
       }}
@@ -463,6 +465,10 @@ export function ProjectsBoard({
   // Con el directorio encendido (test): un solo botón «Filtros», y solo cuando ya hay suficientes solicitudes.
   const filtrosEnHoja = siteFeatures.directorySections.length > 0;
   const [categoria, setCategoria] = useState(() => filtrosEnHoja ? searchParams.get("categoria")?.trim() || "all" : "all");
+  const [publicado, setPublicado] = useState(() => {
+    const valor = searchParams.get("published") ?? "";
+    return filtrosEnHoja && ["1", "7", "30"].includes(valor) ? valor : "all";
+  });
   // La misma línea de arriba que Empleos y Promociones: aparece al bajar, no
   // desde el primer momento. Proyectos la traía siempre puesta y de otro gris,
   // así que la misma barra se veía distinta según la sección.
@@ -478,12 +484,15 @@ export function ProjectsBoard({
       if (q) params.set("q", q); else params.delete("q");
       const donde = lugar.trim();
       if (donde) params.set("location", donde); else params.delete("location");
-      if (filtrosEnHoja) { if (categoria !== "all") params.set("categoria", categoria); else params.delete("categoria"); }
+      if (filtrosEnHoja) {
+        if (categoria !== "all") params.set("categoria", categoria); else params.delete("categoria");
+        if (publicado !== "all") params.set("published", publicado); else params.delete("published");
+      }
       const cadena = params.toString();
       reemplazarDireccionSiCambia(`${window.location.pathname}${cadena ? `?${cadena}` : ""}`);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [query, lugar, categoria, filtrosEnHoja]);
+  }, [query, lugar, categoria, publicado, filtrosEnHoja]);
   // La ficha que se ve a la derecha en computadora. Llegando por
   // /solicitudes/[id] es esa; si no, la primera de la lista.
   const [elegidoId, setElegidoId] = useState<string | null>(detalle?.id ?? null);
@@ -498,7 +507,6 @@ export function ProjectsBoard({
     window.history.replaceState(null, "", `${base}/${id}${window.location.search}`);
   }
 
-  const [publicado, setPublicado] = useState("all");
   // Reuse the server feed clock on the first render: a minute boundary
   // between SSR and hydration must not change the initial text.
   const [ahora, setAhora] = useState(() => Date.parse(initialFeed?.asOf ?? "") || 0);
@@ -650,13 +658,16 @@ export function ProjectsBoard({
       ]
     : [];
   const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0) + (publicado !== "all" ? 1 : 0);
+  const quitarFiltros = filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined;
+  // Computadora: los mismos grupos en la columna izquierda de las búsquedas, sin botón (dueño, 22-dic-2026).
+  const columna = !detalle && grupos.length > 0;
   const hoja = grupos.length > 0 ? (
     <BoardFilters
       kind="requests"
       groups={grupos}
       activeCount={filtrosActivos}
       total={feed.loading ? undefined : resultTotal ?? filtrados.length}
-      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined}
+      onClear={quitarFiltros}
     />
   ) : null;
   const limpiarFiltros = (
@@ -781,7 +792,7 @@ export function ProjectsBoard({
       </MarketplaceNavbarPortal>
 
       <div className={cn("relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white", !detalle && "lg:block")}>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+        <div className={cn("mx-auto flex items-center justify-between gap-4 py-2.5", columna ? BOARD_COLUMNS.width : "max-w-7xl px-6")}>
                       {/* SIN RAYA ENTRE EL TÍTULO Y LOS FILTROS. Separaba dos cosas que
                 no compiten: el nombre de la sección es texto y los filtros son
                 pastillas con contorno, así que ya se distinguen solos. Era
@@ -800,11 +811,11 @@ export function ProjectsBoard({
             {hayFiltro && filtrados.length > 0 && (
               <span className="text-[13px] font-semibold text-[#68778d]">
                 {copy.cuenta(resultTotal??filtrados.length)}{lugar.trim() ? ` · ${lugar.trim()}` : ""}
-                {limpiarFiltros}
+                {!columna && limpiarFiltros}
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtrosEnHoja ? hoja : filtros}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{!filtrosEnHoja && filtros}</div>
           <div className="flex shrink-0 gap-2">{acciones}</div>
         </div>
       </div>
@@ -821,11 +832,13 @@ export function ProjectsBoard({
           // borde donde se juntan. Antes Proyectos era una tarjeta angosta
           // flotando sobre gris, y la ficha se abría en otra pantalla.
           <div className={cn(
-            "mx-auto w-full max-w-7xl px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5 lg:px-6",
+            "mx-auto w-full px-0 py-0 sm:max-w-[46rem] sm:px-6 sm:py-5",
+            !columna && "lg:px-6",
             // Las MISMAS medidas que la página de un empleo: 6xl de ancho y la
             // ficha centrada en 760 px con su tarjeta de 320 al lado.
-            detalle ? "lg:max-w-6xl lg:pb-8 lg:pt-8" : "ccr-tablero-cuerpo lg:max-w-7xl lg:min-h-0 lg:flex-1 lg:py-0",
+            detalle ? "lg:max-w-6xl lg:pb-8 lg:pt-8" : cn("ccr-tablero-cuerpo lg:min-h-0 lg:flex-1 lg:py-0", columna ? BOARD_COLUMNS.body : "lg:max-w-7xl"),
           )}>
+            {columna && <BoardFiltersColumn groups={grupos} activeCount={filtrosActivos} onClear={quitarFiltros} />}
             {/* La salida, arriba y a la izquierda, con la misma forma que en
                 Empleos y Promociones. */}
             {/* En computadora no hay flecha de volver: la del navegador ya
@@ -849,12 +862,14 @@ export function ProjectsBoard({
               // en computadora. Con la lista al lado, «Ver proyecto» desde el
               // panel devolvía al tablero con algo seleccionado, no a la ficha.
               !detalle && "ccr-tablero-marco",
-              !detalle && (filtrados.length > 0 || feed.loading) && "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]",
+              columna && BOARD_COLUMNS.frame,
+              !detalle && (filtrados.length > 0 || feed.loading) && (columna ? BOARD_COLUMNS.grid : "lg:grid lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]"),
               fichaEnMovil && "max-sm:overflow-visible max-sm:border-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none",
             )}>
               <section className={cn(
                 "ccr-marketplace-card-list ccr-lista-tablero min-w-0 bg-white lg:h-full lg:overflow-y-auto",
                 (filtrados.length > 0 || feed.loading) && "ccr-lista-tablero",
+                columna && BOARD_COLUMNS.list,
                 detalle && "hidden",
               )}>
                 {/* Con cero, el vacío ya lo dice. Igual que Empleos: el conteo solo tras buscar o filtrar. */}
@@ -899,7 +914,7 @@ export function ProjectsBoard({
                 ) : (
                   <div>
                     {filtrados.map((proyecto) => (
-                      <Tarjeta key={proyecto.id} proyecto={proyecto} en={en} ahora={ahora} elegida={elegido?.id === proyecto.id} onElegir={() => elegir(proyecto.id)} />
+                      <Tarjeta key={proyecto.id} proyecto={proyecto} en={en} ahora={ahora} elegida={elegido?.id === proyecto.id} alLadoDesde={columna ? 1280 : 1024} onElegir={() => elegir(proyecto.id)} />
                     ))}
                     <MarketplaceFeedFeedback feed={feed}/>
                   </div>
@@ -909,7 +924,7 @@ export function ProjectsBoard({
               {ficha && (
                 <section className={cn(
                   "min-w-0",
-                  !fichaEnMovil && "max-lg:hidden",
+                  !fichaEnMovil && (columna ? "max-xl:hidden" : "max-lg:hidden"),
                   detalle
                     ? "lg:min-w-0 lg:flex-1"
                     : cn("lg:h-full lg:overflow-y-auto lg:bg-white", filtrados.length === 0 && "lg:col-span-2"),
@@ -997,7 +1012,7 @@ export function ProjectsBoard({
                           </Link>
                         ) : (
                           <>
-                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                             <SaveItemButton grande className="w-auto px-6" itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                           </>
                         )}
@@ -1037,7 +1052,7 @@ export function ProjectsBoard({
                       {/* En la franja de abajo va lo que se hace con esta
                           ficha: escribirle a quien la publicó o, si es suya,
                           administrarla. */}
-                      <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
+                      {(misProyectos.includes(ficha.id) || ficha.contact_mode !== "proposals" || solicitud?.projectId !== ficha.id || recibePropuesta(solicitud)) && <AccionesAlPie className="mt-4 sm:max-w-xs lg:hidden">
                         {misProyectos.includes(ficha.id) ? (
                           <Link
                             href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
@@ -1046,9 +1061,9 @@ export function ProjectsBoard({
                             {copy.administrar}
                           </Link>
                         ) : (
-                          <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                          <BotonEscribir proyecto={ficha} solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                         )}
-                      </AccionesAlPie>
+                      </AccionesAlPie>}
                     </article>
                   </div>
                 </section>
@@ -1087,7 +1102,7 @@ export function ProjectsBoard({
                       </div>
                     ) : (
                       <>
-                        <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
+                        <BotonEscribir proyecto={ficha} solicitud={solicitud?.projectId === ficha.id ? solicitud : null} />
                         <SaveItemButton grande itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                       </>
                     )}

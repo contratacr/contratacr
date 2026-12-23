@@ -23,6 +23,7 @@ import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { etapaEnMasculino, StatusFilterTabs, PUBLICACION_ESTADO_TABS, proyectoPublicacionBucket, bucketCounts } from "@/components/dashboard/status-filter-tabs";
 import { ExpandToggle } from "@/components/dashboard/expand-toggle";
 import "@/components/dashboard/movimiento-panel.css";
+import { getCategoryLabel } from "@/lib/data/categories";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { ExpandableText } from "@/components/ui/expandable-text";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -326,7 +327,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   }
 
   if (loading) {
-    return <PanelListSkeleton rows={3} withTabs />;
+    return <PanelListSkeleton rows={3} withTabs withPublishedRequests={section === "projects" && PRO_UI_ENABLED && !!user} />;
   }
 
   const projectCounts = bucketCounts(projects.map((p) => proyectoPublicacionBucket(p.status)));
@@ -420,7 +421,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
                 // proyecto, igual que en el tablero público. El conteo se
                 // conserva para los proyectos viejos que sí recibieron
                 // propuestas, porque ahí sí hay algo que abrir.
-                const servicio = project.categories?.name ?? null;
+                const servicio = (project.category_id && getCategoryLabel(project.category_id, locale)) || project.categories?.name || null;
                 // Debajo del titulo va el SERVICIO, este abierto o cerrado. El
                 // «Proyecto cerrado» / «Proyecto cancelado» que iba ahi repetia
                 // la pestana «Inactivos» —y en rojo, como si cerrar fuera un

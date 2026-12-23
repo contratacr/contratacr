@@ -11,6 +11,7 @@ import { useAppDialog } from "@/hooks/use-app-dialog";
 import { usePathname } from "next/navigation";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
 import type { ProposalView, SolicitudVista } from "@/lib/projects/solicitud-view";
+import { agruparMiles } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
 /**
@@ -135,13 +136,16 @@ const COPY = {
 } as const;
 type Copy = (typeof COPY)["es"] | (typeof COPY)["en"];
 
-const fmt = (n: number | null | undefined) => (typeof n === "number" ? new Intl.NumberFormat("es-CR").format(n) : "");
+const fmt = (n: number | null, locale: "es" | "en") => (n === null ? "" : agruparMiles(n, { en: ",", es: "." }[locale]));
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 9);
 
-/** Lo que el profesional usa para enviar o cambiar: el ancla #propuesta de la ficha. */
-export function irAPropuesta(): boolean {
+/** Lo que el profesional usa para enviar o cambiar: el ancla #propuesta de la ficha. Con `enviar` (el botón de la ficha),
+ *  si ya escribió su propuesta el toque la envía; sin nada escrito, lo lleva al formulario. */
+export function irAPropuesta({ enviar = false }: { enviar?: boolean } = {}): boolean {
   const el = document.getElementById("propuesta");
   if (!el) return false;
+  const escrita = enviar ? el.querySelector<HTMLFormElement>("form[data-proposal-form][data-proposal-written]") : null;
+  if (escrita) { escrita.requestSubmit(); return true; }
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   el.querySelector<HTMLElement>("[data-proposal-first]")?.focus({ preventScroll: true });
   return true;
@@ -407,11 +411,13 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
   const [mensaje, setMensaje] = useState(own?.message ?? "");
   const [error, setError] = useState<{ field?: string; text: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const avisoRef = useRef<HTMLParagraphElement>(null);
   const input = "h-12 w-full rounded-xl border border-[#e5e7eb] bg-white px-4 text-[15px] text-[#162543] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400";
   const chip = (activo: boolean) => cn("min-h-10 max-w-full rounded-full border px-4 py-2 text-left text-sm font-semibold leading-snug break-words transition-colors", activo ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f2f9fd]");
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (enviando) return;
     setError(null);
     setEnviando(true);
     try {
@@ -431,8 +437,13 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
     }
   }
 
+  // El botón fijo de la ficha puede enviar desde cualquier altura: el aviso de lo que falta se trae a la vista.
+  useEffect(() => { if (error) avisoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [error]);
+  const escrita = precio !== (own?.price ? String(own.price) : "") || maximo !== (own?.priceMax ? String(own.priceMax) : "")
+    || cuando !== (own?.startWhen ?? "") || mensaje !== (own?.message ?? "");
+
   return (
-    <form noValidate onSubmit={enviar} className="border-t border-[#e5e7eb] pt-6" data-proposal-form>
+    <form noValidate onSubmit={enviar} className="border-t border-[#e5e7eb] pt-6" data-proposal-form data-proposal-written={escrita || undefined}>
       <h3 className="text-lg font-bold text-[#162543]">{own ? t.cambiar : t.enviarTitulo}</h3>
       <p className="mt-1 text-xs text-[#68778d]">{t.privacidad}</p>
       <fieldset className="mt-4">
@@ -446,12 +457,12 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
           <div className={cn("mt-3 grid gap-3", modo === "range" && "sm:grid-cols-2")}>
             <label className="block">
               <span className="mb-1 block text-sm font-semibold text-[#43536b]">{modo === "range" ? t.minimo : t.monto}</span>
-              <input inputMode="numeric" autoComplete="off" name="price" value={fmt(precio ? Number(precio) : null)} onChange={(e) => setPrecio(digits(e.target.value))} aria-invalid={error?.field === "price"} className={input} placeholder="25 000" />
+              <input inputMode="numeric" autoComplete="off" name="price" value={fmt(precio ? Number(precio) : null, locale)} onChange={(e) => setPrecio(digits(e.target.value))} aria-invalid={error?.field === "price"} className={input} placeholder={fmt(25000, locale)} />
             </label>
             {modo === "range" && (
               <label className="block">
                 <span className="mb-1 block text-sm font-semibold text-[#43536b]">{t.maximo}</span>
-                <input inputMode="numeric" autoComplete="off" name="priceMax" value={fmt(maximo ? Number(maximo) : null)} onChange={(e) => setMaximo(digits(e.target.value))} aria-invalid={error?.field === "priceMax"} className={input} placeholder="40 000" />
+                <input inputMode="numeric" autoComplete="off" name="priceMax" value={fmt(maximo ? Number(maximo) : null, locale)} onChange={(e) => setMaximo(digits(e.target.value))} aria-invalid={error?.field === "priceMax"} className={input} placeholder={fmt(40000, locale)} />
               </label>
             )}
           </div>
@@ -470,7 +481,7 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
         <span className="mb-2 block text-xs text-[#68778d]">{t.mensajeAyuda}</span>
         <textarea name="message" value={mensaje} onChange={(e) => setMensaje(e.target.value.slice(0, PROPOSAL_MESSAGE_MAX))} maxLength={PROPOSAL_MESSAGE_MAX} aria-invalid={error?.field === "message"} className="min-h-[112px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400" />
       </label>
-      {error && <p role="alert" data-proposal-error className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error.text}</p>}
+      {error && <p ref={avisoRef} role="alert" data-proposal-error className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error.text}</p>}
       <Button type="submit" size="lg" className="mt-4 h-12 w-full sm:w-auto sm:px-8" loading={enviando} disabled={enviando} data-proposal-submit>
         {enviando ? t.enviando : own ? t.guardar : t.enviar}
       </Button>

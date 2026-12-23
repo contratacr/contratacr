@@ -2,8 +2,8 @@
 // focus a location filter WITHOUT a geocoder (Google stays unloaded on map
 // pages). Source: OpenStreetMap administrative boundaries via Nominatim
 // (queried once on 2026-11-18, © OpenStreetMap contributors, ODbL). Canton
-// centres are the boundary centroids, except the seven head cantons, which use
-// the city centre people expect. Bounding boxes are clamped to the mainland
+// centres are the boundary centroids, except the seven head cantons and San Ramón
+// (its centroid is an empty rural area), which use the city centre people expect. Bounding boxes are clamped to the mainland
 // (lat ≥ 8, lng ≥ −86) so Isla del Coco does not zoom Puntarenas out to the ocean.
 // Province boxes are the union of their cantons. Coordinates are [lng, lat].
 
@@ -38,7 +38,7 @@ const AREAS: Record<string, AreaView> = {
   "canton:sj-pm": { center: [-83.6484, 9.3365], bbox: [-84.002, 9.075, -83.429, 9.598] }, // Pérez Zeledón
   "canton:sj-le": { center: [-84.0761, 9.6939], bbox: [-84.154, 9.637, -83.971, 9.751] }, // León Cortés Castro
   "canton:al-al": { center: [-84.2116, 10.0163], bbox: [-84.368, 9.914, -84.161, 10.414] }, // Alajuela
-  "canton:al-sa": { center: [-84.5715, 10.2182], bbox: [-84.794, 9.98, -84.415, 10.457] }, // San Ramón
+  "canton:al-sa": { center: [-84.4702, 10.0872], bbox: [-84.794, 9.98, -84.415, 10.457] }, // San Ramón
   "canton:al-gr": { center: [-84.2994, 10.0906], bbox: [-84.362, 9.993, -84.23, 10.188] }, // Grecia
   "canton:al-sm": { center: [-84.5319, 9.9605], bbox: [-84.668, 9.906, -84.452, 10.015] }, // San Mateo
   "canton:al-at": { center: [-84.3990, 9.9795], bbox: [-84.469, 9.92, -84.341, 10.039] }, // Atenas

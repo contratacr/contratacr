@@ -7,12 +7,14 @@ import { recoverBodyScrollLock } from "@/lib/body-scroll-lock";
 import "@/lib/popstate-first";
 import { anotarCambioEnElDocumento, documentoRecienAbierto, irAlInicio, noInsistirArriba } from "@/lib/ir-al-inicio";
 import { esSeccionPrincipal } from "@/lib/secciones-principales";
-import { anotarCambioDeRuta, anotarPosicion, instalarProfundidadDelHistorial, posicionAnotada, reponer, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
+import { anotarCambioDeRuta, anotarPosicion, documentoPorHistorial, instalarProfundidadDelHistorial, posicionAnotada, reponer, rutaAnterior, volverPorFlechaDeCabecera, volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 
 // Volver o avanzar con el historial (flecha del navegador, gesto de iOS o una
 // flecha de la app que vuelve a la pantalla anterior) repone la altura en vez
 // de estrenar arriba.
-let porHistorial = false;
+// A page opened with a plain link (the photos of a business row, a brand) is another document: Back loads the list again and
+// no popstate runs. That is a return too, and until the first route is handled nothing that moves is the person's place.
+let porHistorial = documentoPorHistorial();
 // The path on screen. Closing a menu, a sheet or a window also goes back in the history without leaving the screen: that is
 // not «coming back», and the mark stayed on until the NEXT section, which then opened at its old height (owner 2026-12-22).
 let rutaEnPantalla = typeof window === "undefined" ? "" : window.location.pathname;
@@ -68,15 +70,15 @@ export function RouteScrollReset() {
   const pathname = usePathname();
 
   useEffect(() => {
+    const antes = primeraRuta ? rutaAnterior()?.split("?")[0] ?? null : rutaEnPantalla;
     anotarCambioDeRuta(primeraRuta);
     const documentoNuevo = primeraRuta && documentoRecienAbierto();
     if (!primeraRuta) anotarCambioEnElDocumento();
     primeraRuta = false;
-    const antes = rutaEnPantalla;
     rutaEnPantalla = window.location.pathname;
     // From one main section to another, always from the top, also with the back arrow. A list opened from one of its cards
     // keeps its place.
-    const volviendo = porHistorial && !(esSeccionPrincipal(antes) && esSeccionPrincipal(rutaEnPantalla));
+    const volviendo = porHistorial && !(antes !== null && esSeccionPrincipal(antes) && esSeccionPrincipal(rutaEnPantalla));
     porHistorial = false;
     if (window.location.hash) return;
     const destino = volviendo ? posicionAnotada() : null;
@@ -101,7 +103,8 @@ export function RouteScrollReset() {
         if ((!llego || t < 900) && t < 3000) id = window.requestAnimationFrame(paso);
         else reponiendo = false;
       };
-      id = window.requestAnimationFrame(paso);
+      // Now, and then on every frame: the list was seen at its top for a moment.
+      paso();
       return () => {
         reponiendo = false;
         window.cancelAnimationFrame(id);

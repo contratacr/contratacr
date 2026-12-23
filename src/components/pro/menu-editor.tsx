@@ -1,5 +1,5 @@
 'use client';
-import {useState,type FormEvent,type ReactNode} from 'react';
+import {useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {formatMenuMoney,menuPriceBreakdown,menuServiceBps,parseMenuMoney} from '@/lib/directory/menu-price';
 import {MENU_AVAILABILITY,MENU_AVAILABILITY_LABELS,MENU_DIETARY_LABELS,MENU_DIETARY_TAGS,menuErrorText,menuItemFieldsSchema,
  type EditorMenu,type EditorMenuItem,type EditorMenuSection,type MenuAvailability,type MenuDietaryTag,type MenuImportDraft,type MenuMutation} from '@/lib/directory/menu-schemas';
@@ -38,6 +38,9 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState<{kind:'error'|'ok';text:string}|null>(null);
  const [form,setForm]=useState<ItemForm|null>(null);
+ // The form opens after every section, out of sight on a phone: bring it to the person who asked for it.
+ const formRef=useRef<HTMLFormElement>(null);
+ const openForm=(next:ItemForm)=>{setForm(next);requestAnimationFrame(()=>requestAnimationFrame(()=>formRef.current?.scrollIntoView({behavior:'smooth',block:'start'})));};
  const [review,setReview]=useState<{draft:MenuImportDraft;sections:MenuReviewSection[]}|null>(null);
  const money=(minor:number)=>formatMenuMoney(minor,menu.currency,lang);
  const s=menu.settings,svc=menuServiceBps(s);
@@ -186,11 +189,11 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
    onMove={dir=>void mutate({action:'sections_reorder',sectionIds:move(menu.sections.map(x=>x.id),si,si+dir)},t('Orden guardado.','Order saved.'))}
    onRename={async()=>{const nameEs=(await confirm({title:t('Cambiar nombre de la sección','Rename section'),input:{label:t('Nombre de la sección','Section name'),defaultValue:sec.nameEs},confirmLabel:t('Guardar','Save')})).value?.slice(0,80);if(nameEs)void mutate({action:'section_update',sectionId:sec.id,revision:sec.revision,section:{nameEs,nameEn:sec.nameEn,descriptionEs:sec.descriptionEs,descriptionEn:sec.descriptionEn}},t('Sección guardada.','Section saved.'));}}
    onArchive={async()=>{if((await confirm({title:t('¿Archivar esta sección?','Archive this section?'),description:t('Debe estar vacía.','It must be empty.'),confirmLabel:t('Archivar','Archive')})).confirmed)void mutate({action:'section_archive',sectionId:sec.id,revision:sec.revision},t('Sección archivada.','Section archived.'));}}
-   onAdd={()=>setForm(emptyForm(sec.id))} onEdit={i=>setForm(editForm(sec.id,i))}
+   onAdd={()=>openForm(emptyForm(sec.id))} onEdit={i=>openForm(editForm(sec.id,i))}
    onMoveItem={(ii,dir)=>void mutate({action:'items_reorder',sectionId:sec.id,itemIds:move(sec.items.map(x=>x.id),ii,ii+dir)},t('Orden guardado.','Order saved.'))}
    onArchiveItem={async i=>{if((await confirm({title:t('¿Quitar este plato del menú?','Remove this dish from the menu?'),confirmLabel:t('Quitar','Remove'),tone:'danger'})).confirmed)void mutate({action:'item_archive',itemId:i.id,revision:i.revision},t('Plato quitado.','Dish removed.'));}}/>)}
 
-  {form&&<form onSubmit={saveItem} aria-labelledby="menu-item-form-title" data-menu-item-form className="space-y-3 rounded-2xl border-2 border-[#162543] p-4">
+  {form&&<form ref={formRef} onSubmit={saveItem} aria-labelledby="menu-item-form-title" data-menu-item-form className="scroll-mt-24 space-y-3 rounded-2xl border-2 border-[#162543] p-4">
    <h2 id="menu-item-form-title" className="text-lg font-bold">{form.id?t('Editar plato','Edit dish'):t('Nuevo plato','New dish')}</h2>
    <Field label={t('Nombre (español)','Name (Spanish)')}><input className={input} required maxLength={120} value={form.nameEs} onChange={e=>setForm({...form,nameEs:e.target.value})}/></Field>
    <Field label={t('Nombre (inglés, opcional)','Name (English, optional)')}><input className={input} maxLength={120} value={form.nameEn} onChange={e=>setForm({...form,nameEn:e.target.value})}/></Field>

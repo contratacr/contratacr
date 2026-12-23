@@ -15,6 +15,9 @@ type Props = {
   /** Error de la base: solo se muestra dentro de su campo, que es el que el padre pide completar. */
   baseError?: string | null;
   onBaseChange?: () => void;
+  /** «Atiendo a domicilio» encendido aunque no haya zona (un registro a medias que se recargó). */
+  initialHome?: boolean;
+  onHomeChange?: (enabled: boolean) => void;
 };
 const coverage = (place: Workplace) => coversArea(place);
 /** La base que escribe el campo «¿Desde dónde trabaja?»: un cantón, sin lista de zonas. */
@@ -35,9 +38,9 @@ export function focusBaseField() {
   }, 50);
 }
 
-export function AttentionModalities({ value, onChange, english, video, onVideoChange, canVideo, onLocalDraftPendingChange, defaultBase, baseError, onBaseChange }: Props) {
+export function AttentionModalities({ value, onChange, english, video, onVideoChange, canVideo, onLocalDraftPendingChange, defaultBase, baseError, onBaseChange, initialHome = false, onHomeChange }: Props) {
   const [local, setLocal] = useState(value.some(place => isFixedWorkplace(place) && place.receivesClients !== false));
-  const [home, setHome] = useState(value.some(coverage));
+  const [home, setHome] = useState(initialHome || value.some(coverage));
   const [province, setProvince] = useState('');
   const [canton, setCanton] = useState('');
   const [areaKind, setAreaKind] = useState('canton');
@@ -104,7 +107,7 @@ export function AttentionModalities({ value, onChange, english, video, onVideoCh
       {local && <WorkplacesPicker mode="local" value={value} onChange={onChange} mapHeight={168} onDraftPendingChange={onLocalDraftPendingChange}/>}
     </div>
     <div className="space-y-3 py-5">
-      <FilaInterruptor titulo={english ? 'I work at the client\'s home' : 'Atiendo a domicilio'} ayuda={english ? 'Choose the areas you travel to.' : 'Elija las zonas a las que va.'} columna checked={home} onChange={enabled => { setHome(enabled); onChange(value.map(place => enabled ? (place.homeServicePaused ? { ...place, homeService: true, homeServicePaused: false } : place) : (coverage(place) ? { ...place, homeService: false, homeServicePaused: true } : place))); }}/>
+      <FilaInterruptor titulo={english ? 'I work at the client\'s home' : 'Atiendo a domicilio'} ayuda={english ? 'Choose the areas you travel to.' : 'Elija las zonas a las que va.'} columna checked={home} onChange={enabled => { setHome(enabled); onHomeChange?.(enabled); onChange(value.map(place => enabled ? (place.homeServicePaused ? { ...place, homeService: true, homeServicePaused: false } : place) : (coverage(place) ? { ...place, homeService: false, homeServicePaused: true } : place))); }}/>
       {home && <div className="space-y-3">
         {zones.length > 0 && <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">{zones.map((zone, index) => <div key={zone.key} className={`flex items-center justify-between gap-3 py-1 pl-4 pr-1 ${index ? 'border-t border-[#e5e7eb]' : ''}`}><div className="min-w-0 py-1.5"><p className="break-words text-sm font-semibold leading-5 text-[#162543]">{zone.name}</p><p className="text-xs text-[#64748b]">{zone.level === 'country' ? (english ? 'Entire country' : 'Todo el país') : zone.level === 'provincia' ? (english ? 'Entire province' : 'Toda la provincia') : (english ? 'Canton' : 'Cantón')}</p></div><div className="flex shrink-0 items-center"><button type="button" className="grid h-11 w-11 place-items-center rounded-full text-[#0089bb] hover:bg-[#f1f8fb]" aria-label={english ? `Edit ${zone.name}` : `Editar ${zone.name}`} onClick={() => { const first = selected.find(item => zone.ids.includes(item.id)); setAreaKind(zone.level === 'country' ? 'country' : zone.level === 'provincia' ? 'province' : 'canton'); setProvince(first?.provinciaId ?? ''); setCanton(first?.cantonId ?? ''); setError(''); setEditingZone(zone.ids); setAddingArea(true); }}><Pencil className="h-4 w-4"/></button><button type="button" className="grid h-11 w-11 place-items-center rounded-full text-[#a12828] hover:bg-red-50" aria-label={english ? `Remove ${zone.name}` : `Quitar ${zone.name}`} onClick={() => onChange(value.map(item => zone.ids.includes(item.id) ? { ...item, homeService: false, homeServicePaused: false } : item))}><Trash2 className="h-4 w-4"/></button></div></div>)}</div>}
         {showBase && <div data-field="base-location" className="space-y-3 rounded-xl border border-[#e5e7eb] bg-white p-4">

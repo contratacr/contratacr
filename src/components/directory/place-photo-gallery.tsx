@@ -5,6 +5,7 @@ import {Camera,ChevronLeft,ChevronRight,Flag,Maximize2,X} from 'lucide-react';
 import {PHOTO_FLAG_REASONS,photoAlt,photoReasonText,placePhotoId,placePhotoSrc} from '@/lib/directory/place-photos';
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import {enPantalla,sinMovimiento} from "@/lib/motion/animar";
+import {useCerrarConAtras} from '@/hooks/use-cerrar-con-atras';
 
 /**
  * Launch round (2026-11-18): photo gallery of a place. Grid (first photo large from sm up) + lightbox dialog: arrows,
@@ -31,6 +32,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
  const [open,setOpen]=useState<number|null>(null);const opener=useRef<HTMLButtonElement|null>(null);const dialog=useRef<HTMLDivElement>(null);
  const close=useCallback(()=>{setOpen(null);requestAnimationFrame(()=>opener.current?.focus());},[]);
+ useCerrarConAtras(open!==null,close);
  const step=useCallback((d:number)=>setOpen(i=>i===null?i:(i+d+photos.length)%photos.length),[photos.length]);
  useEffect(()=>{
   if(open===null)return;
@@ -133,7 +135,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
      {i===4&&photos.length>5&&<span className="absolute inset-0 grid place-items-center bg-[#162543]/60 text-lg font-bold text-white">+{photos.length-5}</span>}
     </button></li>)}
   </ul>}
-  {cur&&open!==null&&<div ref={dialog} role="dialog" aria-modal="true" aria-label={t(`Foto ${open+1} de ${photos.length}`,`Photo ${open+1} of ${photos.length}`)} tabIndex={-1} data-place-lightbox
+  {cur&&open!==null&&<div ref={dialog} role="dialog" aria-modal="true" aria-label={t(`Foto ${open+1} de ${photos.length}`,`Photo ${open+1} of ${photos.length}`)} tabIndex={-1} data-state="open" data-place-lightbox
    className="ccr-tope-seguro fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm" aria-live="polite">{open+1} / {photos.length}</p>

@@ -15,11 +15,13 @@ import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
+import { FiltersColumn } from "@/components/directory/result-chips";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
 import { animar, recordar, valorPrevio } from "@/lib/motion/animar";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
+import { regresoPorHistorial } from "@/lib/volver-por-historial";
 
 interface SearchResultsLayoutProps {
   children: React.ReactNode; // server-rendered list column (cards + pagination)
@@ -96,6 +98,29 @@ const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - v
 // Settle without overshoot (an overshoot would slide the sheet under the search card). B9 (movimiento 2026-12-16):
 // 350 ms on the house easing; the floating card follows (movimiento-busqueda.css).
 const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.23,1,.32,1))";
+
+// COMING BACK FROM A PROFILE (phones): the sheet returns as it was, full («Ver lista») or in the middle, noted per address.
+// Only for a return through the history; a new visit opens as always. The server never knows it: in a document that the
+// browser itself reopens it is applied after hydration (layout effect).
+const CLAVE_VISTA = "ccr:vista-hoja";
+const claveDeVista = () => window.location.pathname + window.location.search;
+let documentoSinHoja = true;
+
+function leerVistas(): Record<string, "list" | "mid"> {
+  try { return JSON.parse(sessionStorage.getItem(CLAVE_VISTA) || "{}"); } catch { return {}; }
+}
+function anotarVista(vista: "list" | "mid") {
+  try {
+    const { [claveDeVista()]: previa, ...otras } = leerVistas();
+    if (previa === vista) return;
+    // The latest 30 addresses are plenty for the back trail of a tab.
+    sessionStorage.setItem(CLAVE_VISTA, JSON.stringify(Object.fromEntries([...Object.entries(otras).slice(-29), [claveDeVista(), vista]])));
+  } catch { /* no storage: it opens in the middle, as before */ }
+}
+const alturaDeVista = (vista: "list" | "mid" | undefined): number | null => (vista === "list" ? SSR_OPEN : vista === "mid" ? CARD_PEEK : null);
+function alturaAlVolver(): number | null {
+  return regresoPorHistorial() ? alturaDeVista(leerVistas()[claveDeVista()]) : null;
+}
 
 function mobileSheetSnapPoints(): readonly number[] {
   if (typeof window === "undefined") return SSR_SNAP_POINTS;
@@ -309,7 +334,8 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   // The panel opens at the middle detent (Yelp app, owner 2026-12-09): the map keeps the top ~44% and the list starts
   // below it, also without results (the notice fits there). Only the app's «Profesionales» tab opens extended.
   // El valor sale de las props, así que servidor y cliente pintan lo mismo.
-  const alturaInicial = hojaAbiertaAlInicio ? SSR_OPEN : CARD_PEEK;
+  // Coming back through the history inside the app keeps the sheet as it was left (alturaAlVolver).
+  const [alturaInicial] = useState<number>(() => alturaAlVolver() ?? (hojaAbiertaAlInicio ? SSR_OPEN : CARD_PEEK));
   const [heightFr, setHeightFr] = useState<number>(alturaInicial);
   // Cada cambio de posición del panel re-mide la cola (también al terminar la
   // transición con la que llega a su sitio).
@@ -330,6 +356,18 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   const startRef = useRef({ y: 0, h: CARD_PEEK });
   const muestrasRef = useRef<Muestra[]>([]);
   const curRef = useRef<number>(alturaInicial);
+  // The same return when the browser loads the document again (back from another site, a reopened tab).
+  useLayoutEffect(() => {
+    if (!documentoSinHoja) return;
+    documentoSinHoja = false;
+    const entrada = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const altura = entrada?.type === "back_forward" && entrada.name.split("#")[0] === window.location.href.split("#")[0] ? alturaDeVista(leerVistas()[claveDeVista()]) : null;
+    if (altura === null) return;
+    curRef.current = altura;
+    // Once, before the first paint after hydration: the server cannot read what this tab remembers.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHeightFr(altura);
+  }, []);
   const expandedStart = currentSnapPoints[1] ?? CARD_PEEK;
   const expandedEnd = currentSnapPoints[currentSnapPoints.length - 1] ?? FULL;
 
@@ -419,7 +457,8 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     window.dispatchEvent(new CustomEvent("ccr:search-view-state", { detail: { listDominant } }));
     // The floating card settles with the sheet (same duration and easing, see globals.css).
     pintarTarjeta(heightFr, points, false);
-  }, [heightFr]);
+    anotarVista(listDominant ? "list" : "mid");
+  }, [heightFr, resetKey]);
 
   useEffect(() => {
     const recoverInteractionState = () => {
@@ -702,9 +741,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
       <div className="relative flex min-h-0 flex-1 flex-col gap-0 bg-white lg:flex-row lg:gap-5 lg:bg-transparent">
         {/* Filters sidebar, computers only (owner 2026-12-11, Yelp): always open, its own scroll; phones keep «Filtros». */}
         {sidebar && (
-          <aside data-results-sidebar className="hidden min-h-0 min-w-0 shrink-0 lg:order-1 lg:block lg:w-[220px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 xl:w-[250px]">
-            {sidebar}
-          </aside>
+          <FiltersColumn>{sidebar}</FiltersColumn>
         )}
         {/* SIN PANEL LATERAL DE FILTROS. Se llevaba 256 px fijos de 1280 en
             adelante y, encima, repetía el buscador que ya está en la barra de
@@ -831,7 +868,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
                 {(countPending || loadingCards) && <div data-results-count-pending className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
                 {countLabel && !loadingCards && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
-                {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
+                {countLabel && limpiar && <Link replace href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
                 {quickFilters && <div className={countLabel || countPending ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
@@ -956,7 +993,7 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
         <div className="min-h-0 flex-1 overflow-y-auto">{conContenido ? contenido : null}</div>
         <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
           {limpiar
-            ? <Link href={limpiar.href} onClick={cerrar} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</Link>
+            ? <Link replace href={limpiar.href} onClick={cerrar} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</Link>
             : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
           <button type="button" onClick={cerrar} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
             {resultsTotal == null

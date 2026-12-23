@@ -45,6 +45,10 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
   const listRef = useRef<HTMLDivElement>(null);
   const didScrollSelectedRef = useRef(false);
 
+  // Con el teclado el foco se queda en el botón y las flechas mueven esta opción (aria-activedescendant).
+  const [activa, setActiva] = useState(-1);
+  const idOpcion = (indice: number) => `${instanceId}-opcion-${indice}`;
+
   const selected = options.find((o) => o.value === value);
   // 320px shows short lists (e.g. Todas + 7 provincias) without a scrollbar, while
   // longer lists (cantones, DOB years) still scroll inside the popover.
@@ -135,6 +139,47 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
     };
   }, [open, pos]);
 
+  function abrir() {
+    window.dispatchEvent(new CustomEvent("contratacr:select-menu-open", { detail: instanceId }));
+    setActiva(-1);
+    setOpen(true);
+  }
+
+  function irAOpcion(indice: number) {
+    setActiva(indice);
+    const list = listRef.current;
+    const el = list?.querySelectorAll<HTMLElement>("[role='option']")[indice];
+    if (!list || !el) return;
+    // Solo se desplaza la lista (igual que al abrir): scrollIntoView mueve también la página.
+    const caja = list.getBoundingClientRect(), fila = el.getBoundingClientRect();
+    if (fila.top < caja.top) list.scrollTop -= caja.top - fila.top;
+    else if (fila.bottom > caja.bottom) list.scrollTop += fila.bottom - caja.bottom;
+  }
+
+  function alTeclear(e: React.KeyboardEvent) {
+    const flecha = e.key === "ArrowDown" || e.key === "ArrowUp";
+    if (!open) {
+      if (flecha) { e.preventDefault(); abrir(); }
+      return;
+    }
+    if (e.key === "Tab") { setOpen(false); return; }
+    if (options.length === 0) return;
+    const ultima = options.length - 1;
+    const desde = activa >= 0 ? activa : options.findIndex((o) => o.value === value);
+    if (flecha) {
+      e.preventDefault();
+      irAOpcion(e.key === "ArrowDown" ? Math.min(ultima, desde + 1) : Math.max(0, desde - 1));
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      irAOpcion(e.key === "Home" ? 0 : ultima);
+    } else if ((e.key === "Enter" || e.key === " ") && options[activa]) {
+      // Sin preventDefault el botón recibe también el clic y volvería a abrir la lista.
+      e.preventDefault();
+      onChange(options[activa].value);
+      setOpen(false);
+    }
+  }
+
   return (
     <div ref={rootRef} className={cn("flex w-full min-w-0 flex-col gap-1", className)}>
       {label && <label htmlFor={id} className="text-sm font-medium text-[#374151]">{label}</label>}
@@ -149,11 +194,13 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
             setOpen(false);
             return;
           }
-          window.dispatchEvent(new CustomEvent("contratacr:select-menu-open", { detail: instanceId }));
-          setOpen(true);
+          abrir();
         }}
+        onKeyDown={alTeclear}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? `${instanceId}-lista` : undefined}
+        aria-activedescendant={open && activa >= 0 ? idOpcion(activa) : undefined}
         className={cn(
           "relative flex h-11 min-h-11 max-h-11 w-full items-center overflow-hidden rounded-xl border bg-white pl-3.5 pr-10 text-left text-sm font-medium transition",
           "focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent",
@@ -189,6 +236,7 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
         >
           <div
             ref={listRef}
+            id={`${instanceId}-lista`}
             role="listbox"
             // The popup is portaled to <body> (outside any Radix Dialog). THREE things keep it
             // clickable INSIDE a Radix MODAL Dialog:
@@ -216,11 +264,12 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
             {options.length === 0 ? (
               <p className="px-3 py-2 text-xs text-[#68778d]">—</p>
             ) : (
-              options.map((opt) => {
+              options.map((opt, indice) => {
                 const isSel = opt.value === value;
                 return (
                   <button
                     key={opt.value}
+                    id={idOpcion(indice)}
                     type="button"
                     role="option"
                     aria-selected={isSel}
@@ -228,7 +277,8 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
                     onClick={() => { onChange(opt.value); setOpen(false); }}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left transition-colors",
-                      isSel ? "bg-[#EBF5FB] text-[#0089bb] font-semibold" : "text-[#374151] hover:bg-[#f3f4f6]"
+                      isSel ? "bg-[#EBF5FB] text-[#0089bb] font-semibold" : "text-[#374151] hover:bg-[#f3f4f6]",
+                      indice === activa && "ring-2 ring-inset ring-[#009FD9]"
                     )}
                   >
                     <span className="min-w-0 whitespace-normal break-words leading-normal">{opt.label}</span>

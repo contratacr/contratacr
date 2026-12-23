@@ -42,7 +42,8 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  return <div data-cr-datetime={name} className="block min-w-0 text-[13px] font-bold">
   <span>{label}{required&&<span aria-hidden className="text-red-500"> *</span>}</span>
   <input ref={hidden} name={name} value={value} tabIndex={-1} aria-label={label} autoComplete="off" onChange={e=>setValue(valid(e.target.value)?e.target.value:'')} className="sr-only" />
-  <div className="mt-1 grid grid-cols-3 gap-2 font-normal">
+  {/* The month needs the room: with three equal columns «diciembre» broke in two lines on a phone. */}
+  <div className="mt-1 grid grid-cols-[minmax(0,5fr)_minmax(0,9fr)_minmax(0,6fr)] gap-2 font-normal">
    <SelectMenu value={d??''} onChange={v=>set({d:v})} placeholder={en?'Day':'Día'} options={Array.from({length:dim},(_,i)=>({value:pad(i+1),label:String(i+1)}))}/>
    <SelectMenu value={m??''} onChange={v=>set({m:v})} placeholder={en?'Month':'Mes'} options={months}/>
    <SelectMenu value={y??''} onChange={v=>set({y:v})} placeholder={en?'Year':'Año'} options={[...years].sort().map(n=>({value:String(n),label:String(n)}))}/>

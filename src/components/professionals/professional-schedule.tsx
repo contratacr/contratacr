@@ -11,7 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { getCategoryLabel, normalizeText } from "@/lib/data/categories";
 import { PROVINCES, getCantonById } from "@/lib/data/cr-geography";
 import { rotuloDeCobertura } from "@/lib/search/rotulo-de-cobertura";
-import { isFixedWorkplace } from "@/lib/public-workplaces";
+import { isFixedWorkplace, sinCodigoDeMapa, soloNombraLaZona } from "@/lib/public-workplaces";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, Video } from "lucide-react";
 import { SelfActionModal, SELF_MSG } from "./self-action-modal";
@@ -137,7 +137,13 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   function locAddress(id: string | null): string {
     if (!id || id === "general" || id === "videoconsulta" || id.startsWith("cov_")) return "";
     const place = professional.workplaces?.find((w) => w.id === id);
-    return place?.receivesClients === false ? "" : place?.address?.trim() ?? "";
+    return place?.receivesClients === false ? "" : sinCodigoDeMapa(place?.address);
+  }
+  /** The saved address was only a map code and its zone: no street to show, at most canton and province. */
+  function locSinCalle(id: string | null): boolean {
+    const guardada = professional.workplaces?.find((w) => w.id === id)?.address?.trim() ?? "";
+    const legible = sinCodigoDeMapa(guardada);
+    return legible !== guardada && soloNombraLaZona(legible, professional.cantonName, professional.provinceName, placeAddress);
   }
   // ── SERVICE LOCATIONS ── the pro's named WORKPLACES (plus videoconsulta), keyed
   // by id. `cov_*` is travel coverage, not a place, so it never becomes a row.
@@ -350,17 +356,18 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   const selectedLocationLabel = hasRealLoc && effectiveId && !isVideoLocation
     ? visibleLocationOptions.find((o) => o.id === effectiveId)?.label?.trim() ?? ""
     : "";
+  const sinCalle = Boolean(workplaceAddr) && locSinCalle(effectiveId);
   const addressLineRaw = isVideoLocation
     ? ""
     : hasRealLoc
-      ? (workplaceAddr || selectedLocationLabel)
+      ? ((sinCalle ? placeAddress : workplaceAddr) || selectedLocationLabel)
       : (placeAddress || "");
   // The tabs row already names the place: a "whole province" note or a repeat of
   // the selected tab adds nothing, so only REAL street addresses render below.
   const addressLine = /^(toda la provincia|all of )/i.test(addressLineRaw.trim()) || (selectedLocationLabel.trim() !== "" && addressLineRaw.trim() === selectedLocationLabel.trim())
     ? ""
     : addressLineRaw;
-  const venueName = workplaceAddr ? businessName.trim() : "";
+  const venueName = workplaceAddr && !sinCalle ? businessName.trim() : "";
   const locationControl = locTabs.length > 0 ? (
     <div
       className="relative z-30 w-full min-w-0"
@@ -372,11 +379,10 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
             repetida: seis zonas gastaban tres renglones del sitio más caro de
             la ficha y empujaban los botones de contactar hacia abajo. Arriba
             queda lo justo para saber si sirve, y «+N zonas» lleva a la lista.
-            En la tarjeta, con el precio a la derecha, la fila no salta de
-            línea: la zona se recorta con «…» antes que el precio, que pesa
-            más en la decisión (8-oct-2026). */}
-          <div data-testid="professional-card-location-row" className="flex min-w-0 items-center gap-3">
-          <p className={`flex min-w-0 items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold leading-5 text-[#6b7280] ${alLadoDeLaZona ? "flex-1 flex-nowrap" : "flex-wrap"}`} aria-label={t("location")}>
+            En la tarjeta el precio va a la derecha; si no caben los dos, baja
+            el precio a su propia línea y la zona se lee entera con su «+N». */}
+          <div data-testid="professional-card-location-row" className={`flex min-w-0 items-center gap-x-3 gap-y-1.5 ${alLadoDeLaZona ? "flex-wrap" : ""}`}>
+          <p className={`flex min-w-0 items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold leading-5 text-[#6b7280] ${alLadoDeLaZona ? "max-w-full flex-auto flex-nowrap" : "flex-wrap"}`} aria-label={t("location")}>
             <span className="inline-flex min-w-0 items-center gap-1">
               {sinIcono ? null : zonaPrincipalEsVideo ? <Video className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
               <span className={alLadoDeLaZona ? "min-w-0 break-words" : "min-w-0"}>{locTabLabel(primaryLocationTabs[0].label)}</span>
@@ -490,7 +496,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     // pasa: «Contactar por WhatsApp» / «Contactar por llamada». Lado a lado
     // cabían solo «WhatsApp» y «Llamar», y en /buscar es la primera vez que la
     // persona ve al profesional: conviene que el botón lo diga entero.
-    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end">
+    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end lg:[&>*]:grow">
       {whatsappDeLaTarjeta}
       {renderCall(undefined, t("call"))}
     </div>
@@ -540,7 +546,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
   // cotización» (it ends in WhatsApp or the app) and Llamar; elsewhere WhatsApp and Llamar as before.
   const botonesDeTarjeta = servicioDeCotizacion ? (
-    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end" data-pro-card-quote>
+    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end lg:[&>*]:grow" data-pro-card-quote>
       <SolicitarCotizacion
         professionalId={professional.id}
         professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}

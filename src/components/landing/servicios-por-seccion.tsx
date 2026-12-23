@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HeroTile } from "@/components/directory/biz-ui";
 import { sectionPhoto, treeGroupIcon } from "@/lib/visuals/section-visuals";
@@ -35,6 +35,22 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
   const preparar = (indice: number) => setPreparadas(actuales => actuales.has(indice) ? actuales : new Set([...actuales, indice]));
   const seccion = secciones[activa] ?? secciones[0];
 
+  // The chosen tab lives in its history entry: back from a photo shows the same tab and the same photos.
+  useLayoutEffect(() => {
+    const guardada = (window.history.state as { ccrPestanaPortada?: unknown } | null)?.ccrPestanaPortada;
+    const indice = typeof guardada === "string" ? secciones.findIndex((s) => s.id === guardada) : -1;
+    if (indice < 1) return;
+    // Read once from the history entry (not available on the server), before the first paint.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPreparadas(new Set([0, indice]));
+    setActiva(indice);
+    // Only the row moves sideways; the page keeps the height RouteScrollReset gives it.
+    const f = fila.current;
+    const boton = f?.querySelectorAll<HTMLElement>('[role="tab"]')[indice];
+    if (f && boton) f.scrollLeft += boton.getBoundingClientRect().left - f.getBoundingClientRect().left - (f.clientWidth - boton.offsetWidth) / 2;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the screen opens
+  }, []);
+
   // Flechas «‹ ›» a los lados cuando las pestañas no caben (como Yelp): viven fuera de la fila, así no tapan ninguna.
   const [hayMas, setHayMas] = useState(false);
   const [hayAntes, setHayAntes] = useState(false);
@@ -53,6 +69,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
   const elegir = (indice: number, boton: HTMLButtonElement) => {
     preparar(indice);
     setActiva(indice);
+    window.history.replaceState({ ...window.history.state, ccrPestanaPortada: secciones[indice].id }, "");
     // La pestaña elegida queda a la vista aunque la fila se desplace.
     boton.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
   };

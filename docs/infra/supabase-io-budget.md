@@ -126,6 +126,42 @@ Reglas que se aplican desde ahora:
 - La 606 saca de la publicación `bookings`, `projects`, `proposals` y `availability_slots`. Quedan `notifications`, `direct_conversations` y `direct_messages`.
 - Si una pantalla nueva necesita datos frescos, usar una lectura al enfocar o al volver a la pestaña, o un sondeo lento, antes que un canal nuevo. Un canal nuevo necesita un filtro por fila y una entrada en esta tabla.
 
+### 2.8 Menos llamadas chicas y catálogo guardado (2026-12-22, sin publicar ni medir)
+
+- **Catálogo de servicios:** la copia en R2 se renueva cada 15 min en lugar de cada 20 s. Un cambio en el panel la publica al instante; si esa publicación falla, se borra la copia y la siguiente visita lee la base. El buscador usa la misma copia.
+- **Lista general de profesionales** (portada): una renovación cada 5 min entre todos los centros de datos (`sharedRefresh`), y un despliegue ya no la vacía. La revisión va en la clave: una suspensión la cambia al instante, como antes.
+- **Ficha del profesional:** la suspensión y la formación se leen juntas (una llamada menos por visita).
+- **Tiempo real:** `src/lib/supabase/shared-channel.ts`, un canal por persona y pestaña para avisos y otro para el globo de Mensajes (cada copia del globo abría el suyo). Abierto solo con la pestaña a la vista y tocada en los últimos 10 min; sobrevive al cambio de pantalla. La bandeja de Mensajes cierra el suyo tras 2 min oculta.
+- **Sondeo de seguridad:** cada 2 min con el canal abierto; cada 30 s sin él. El globo pide `/api/direct-chat?conteo=1` (una lectura) en vez de la lista entera.
+- **Ráfagas:** muchos cambios seguidos se anuncian una vez (`anunciarCambioDeAvisos`).
+- **Otros:** «¿tiene la app?» cada 60 s (era 15 s cuando la respuesta es no); la medición de recorrido se envía cada 20 s, a los 20 eventos o al salir (era cada 5 s).
+- Los límites de uso no se tocaron.
+
+**Propuesta, sin aplicar: `enforce_session_mfa` más barata con la misma regla.** Corre antes de cada llamada. Hoy la regla es una función SQL, que se vuelve a preparar en cada llamada con sus dos consultas aunque no hagan falta. En plpgsql el plan queda guardado por conexión y se sale antes de consultar tablas cuando no hay persona (visitante o servidor) o la sesión ya tiene doble factor. Las políticas `account_mfa_required` usan la misma función y no cambian.
+
+```sql
+begin;
+create or replace function public.session_mfa_satisfied()
+returns boolean language plpgsql stable security definer
+set search_path = ''
+as $$
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null then return true; end if;
+  if coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2' then return true; end if;
+  if exists (select 1 from auth.mfa_factors f
+             where f.user_id = v_user and f.factor_type = 'totp' and f.status = 'verified') then return false; end if;
+  return not exists (select 1 from public.profiles p
+                     where p.id = v_user and p.role = 'admin' and not coalesce(p.is_disabled, false));
+end;
+$$;
+revoke all on function public.session_mfa_satisfied() from public;
+grant execute on function public.session_mfa_satisfied() to anon, authenticated, service_role;
+commit;
+```
+
+Antes de aplicarla: medir las dos en test (`explain analyze` y `pg_stat_statements`) y comparar la respuesta en los siete casos: visitante, servidor, cuenta sin factor, cuenta con factor en aal1 y en aal2, administrador sin factor y administrador desactivado. Los 16 ms pueden venir también de la falta de memoria; eso no se ha comprobado.
+
 ## 3. Cambios (todos en `test`)
 
 ### 3.1 Menos lecturas

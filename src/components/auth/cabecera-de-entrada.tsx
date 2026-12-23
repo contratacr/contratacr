@@ -36,7 +36,8 @@ type Frase = [string, string];
 function fraseDelDestino(destino: string): Frase | null {
   const [ruta, consulta = ""] = (destino.replace(/^\/(?:es|en)(?=\/|\?|$)/, "") || "/").split("?", 2);
   const p = new URLSearchParams(consulta);
-  if (ruta === "/herramientas" || ruta.startsWith("/dashboard/pro") || (ruta === "/dashboard/profesional" && p.get("tab") === "tools")) return ["usar Herramientas", "use Tools"];
+  if (ruta === "/herramientas" || /^\/dashboard\/pro(?:\/|$)/.test(ruta) || (ruta === "/dashboard/profesional" && p.get("tab") === "tools")) return ["usar Herramientas", "use Tools"];
+  if (ruta === "/dashboard/profesional" && p.get("tab") === "saved") return ["usar Guardados", "use Saved"];
   if (ruta.startsWith("/dashboard")) return ["usar Mi panel", "use My panel"];
   if (ruta === "/listas" || ruta.startsWith("/lista/")) return ["usar Guardados", "use Saved"];
   if (ruta === "/mis-reservas" || ruta.startsWith("/reserva/")) return ["ver Mis reservas", "see My reservations"];

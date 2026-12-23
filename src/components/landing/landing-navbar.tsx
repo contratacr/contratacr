@@ -47,7 +47,7 @@ import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { NativeAppInicial } from "@/hooks/native-app-inicial";
-import { ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, resolveCategoryIntent, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
+import { ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 
@@ -62,6 +62,7 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
+import { serviceForTypedText } from "@/lib/search/service-from-text";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { CategoriesMegaMenu } from "./categories-mega-menu";
 import { getProfessionalDisplayName } from "@/lib/display-name";
@@ -183,6 +184,10 @@ const RESOURCES_LINKS: { key: string; href: string }[] = [
   { key: "support",    href: "/soporte" },
   // ContrataCR Pro lives in Explorar › Herramientas as «Mi negocio» (owner 2026-12-11), not here.
 ];
+
+/** Same delays as Categorías (categories-mega-menu.tsx). */
+const MENU_HOVER_OPEN_MS = 150;
+const MENU_HOVER_CLOSE_MS = 250;
 
 const CURRENT_LOCATION_STORAGE_KEY = "contratacr_current_location_hint";
 
@@ -346,6 +351,7 @@ interface AccountMenuProps {
   isPro: boolean;
   isAdmin: boolean;
   displayName: string;
+  avatarUrl?: string | null;
   professionalPanelHref: string;
   clientPanelHref: string;
   savedHref: string;
@@ -354,14 +360,14 @@ interface AccountMenuProps {
 }
 
 function AccountMenu({
-  isPro, isAdmin, displayName, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
+  isPro, isAdmin, displayName, avatarUrl, professionalPanelHref, clientPanelHref, profileHref, savedHref, onSignOut,
 }: AccountMenuProps) {
   const t = useTranslations("header");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const managesBusiness = useManagesBusiness(true);
-  const menuItemClass = "flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]";
+  const menuItemClass = "flex min-h-[56px] w-full items-center gap-3 border-b border-[#e5e9ee] py-2 text-left text-[15px] font-semibold leading-snug text-[#162543] transition-colors last:border-b-0 hover:text-[#009FD9]";
 
   useEffect(() => {
     function onClickOutside(e: Event) {
@@ -375,6 +381,18 @@ function AccountMenu({
     };
   }, []);
 
+  // Escape closes it and the focus goes back to its button, like Categorías and Explorar.
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector<HTMLElement>("[data-account-menu-button]")?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   function toggle() {
     setOpen((o) => !o);
   }
@@ -384,25 +402,33 @@ function AccountMenu({
       <button
         data-account-menu-button
         onClick={toggle}
+        aria-expanded={open}
         className="grid h-10 w-10 place-items-center rounded-xl text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]"
         aria-label={displayName || t("myPanel")}
       >
-        <UserRound className="h-5 w-5" />
+        {avatarUrl
+          // eslint-disable-next-line @next/next/no-img-element -- account photo, same as the phone menu
+          ? <img src={avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+          : <UserRound className="h-5 w-5" />}
       </button>
       {open && (
-        <div className="ccr-desplegable ccr-desplegable-der absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-72 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 py-1.5">
-          <div className="mb-1 border-b border-gray-100 px-3 py-2.5">
-            <p className="break-words text-sm font-bold text-[#162543]">{displayName || t("myPanel")}</p>
-          </div>
-
-          <div className="pt-1">
+        <div className="ccr-desplegable ccr-desplegable-der absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-80 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 px-5 py-2">
+          {/* Same rows as the phone menu (owner 2026-12-22): photo and name open the panel, large rows with a fine line. */}
+          <div>
             <Link
               href={isPro ? professionalPanelHref : clientPanelHref}
               onClick={() => setOpen(false)}
               className={menuItemClass}
+              data-account-panel
             >
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><UserRound /></span>
-              {t(isAdmin && isPro ? "professionalPanel" : "myPanel")}
+              {avatarUrl
+                // eslint-disable-next-line @next/next/no-img-element -- account photo, same as the phone menu
+                ? <img src={avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words">{displayName || t("myPanel")}</span>
+                {displayName && <span className="mt-0.5 block text-[13px] font-medium text-[#52627a]">{t(isAdmin && isPro ? "professionalPanel" : "myPanel")}</span>}
+              </span>
             </Link>
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
                 dos cosas se hacen en el tablero de /solicitudes, que ya está en el
@@ -412,22 +438,22 @@ function AccountMenu({
                 la barra de abajo y aquí, en la web, en su menú. */}
             {(isPro || PRO_UI_ENABLED) && (
               <Link href={`${professionalPanelHref.split("?")[0]}?${isPro ? "mode=offer&" : ""}tab=tools`} onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Wrench /></span>
+                <DrawerIcon><Wrench /></DrawerIcon>
                 {t("tools")}
               </Link>
             )}
             <Link href="/mensajes" onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><MessageSquareText /></span>
+              <DrawerIcon><MessageSquareText /></DrawerIcon>
               {locale === "en" ? "Messages" : "Mensajes"}
             </Link>
             {managesBusiness && (
               <Link href="/dashboard/negocio" prefetch={false} data-account-business onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Store /></span>
+                <DrawerIcon><Store /></DrawerIcon>
                 {locale === "en" ? "My business" : "Mi negocio"}
               </Link>
             )}
             <Link href={savedHref} onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Bookmark /></span>
+              <DrawerIcon><Bookmark /></DrawerIcon>
               {t("favorites")}
             </Link>
             <Link
@@ -435,17 +461,17 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Settings /></span>
+              <DrawerIcon><Settings /></DrawerIcon>
               {locale === "en" ? "Profile and account" : "Perfil y cuenta"}
             </Link>
           </div>
 
           <button
             onClick={onSignOut}
-            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-gray-50"
+            className={cn(menuItemClass, "border-t")}
           >
             {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
-            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><LogOut /></span>
+            <DrawerIcon><LogOut /></DrawerIcon>
             {locale === "en" ? "Sign out" : "Salir"}
           </button>
         </div>
@@ -689,6 +715,32 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const exploreMenuRef = useRef<HTMLDivElement>(null);
   const resourcesMenuRef = useRef<HTMLDivElement>(null);
+  // Owner 2026-12-22: Explorar and Sobre ContrataCR open when the mouse rests on them, like Categorías (same delays). A click
+  // right after keeps it open; touch and keyboard work as before.
+  const hoverMenu = useRef<{ timer: number | null; opened: string | null }>({ timer: null, opened: null });
+  useEffect(() => { const h = hoverMenu.current; return () => { if (h.timer) window.clearTimeout(h.timer); }; }, []);
+  const enterMenu = (menu: "explorar" | "recursos", e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu !== menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = menu; setOpenMenu(menu); }, MENU_HOVER_OPEN_MS);
+  };
+  const leaveMenu = (menu: "explorar" | "recursos", e: React.PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu === menu && h.opened === menu) h.timer = window.setTimeout(() => { h.timer = null; h.opened = null; setOpenMenu((now) => (now === menu ? null : now)); }, MENU_HOVER_CLOSE_MS);
+  };
+  const clickMenu = (menu: "explorar" | "recursos") => {
+    const h = hoverMenu.current;
+    if (h.timer) window.clearTimeout(h.timer);
+    h.timer = null;
+    if (openMenu === menu && h.opened === menu) { h.opened = null; return; }
+    h.opened = null;
+    setOpenMenu(openMenu === menu ? null : menu);
+  };
   const appMenuRef = useRef<HTMLDivElement>(null);
   const drawerTouchStart = useRef<{ x: number; y: number } | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -1494,7 +1546,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (servicioElegido && categoriaElegida) {
       params.set("categoria", categoriaElegida);
     } else if (svc) {
-      const inferred = resolveCategoryIntent(svc, locale);
+      const inferred = serviceForTypedText(svc, locale);
       if (inferred) params.set("categoria", inferred.id);
       else params.set("q", svc);
     }
@@ -1552,8 +1604,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       return;
     }
     // Searching again from the results changes them in place; «back» still leaves the results (owner 2026-12-11).
-    if (esRutaDeBusqueda(pathname, esServicioDelCatalogo) && esRutaDeBusqueda(target.pathname, esServicioDelCatalogo)) router.replace(withBar(destination));
-    else router.push(withBar(destination));
+    const enElSitio = esRutaDeBusqueda(pathname, esServicioDelCatalogo) && esRutaDeBusqueda(target.pathname, esServicioDelCatalogo);
+    soltarEntradaDelBuscador(() => {
+      if (enElSitio) router.replace(withBar(destination));
+      else router.push(withBar(destination));
+    });
   }
 
   function handleCompactSearch(e: React.FormEvent) {
@@ -1561,8 +1616,29 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     runCompactSearch();
   }
 
+  // The full-screen search owns ONE history entry (same address), so the phone's back gesture closes only the search. It
+  // is pushed in the tap, not in an effect, and remembered in a ref (as in place-map-dialog.tsx).
+  const entradaDelBuscador = useRef(false);
+  function abrirEntradaDelBuscador() {
+    if (entradaDelBuscador.current) return;
+    const estado = (window.history.state ?? {}) as Record<string, unknown>;
+    // A form with unsaved changes and a step inside Mi panel keep their own entry on top.
+    if (estado.ccrUnsavedGuard || estado.ccrPasoInterno) return;
+    // The app's «first screen» tag (mobile-app-bridge) belongs to the screen underneath only.
+    window.history.pushState({ ...estado, __ccrNativeBackRoot: undefined }, "");
+    entradaDelBuscador.current = true;
+  }
+  /** Takes the search's entry out of the history and then runs `luego`: a result never leaves an empty step behind it. */
+  function soltarEntradaDelBuscador(luego?: () => void) {
+    if (!entradaDelBuscador.current) { luego?.(); return; }
+    entradaDelBuscador.current = false;
+    if (luego) window.addEventListener("popstate", () => luego(), { once: true });
+    window.history.back();
+  }
+
   function openNativeSearch() {
     nativeSearchNavigating.current = false;
+    abrirEntradaDelBuscador();
     // iOS solo levanta el teclado si el foco ocurre DENTRO del mismo toque. El
     // campo real todavía no existe al pulsar (el panel se monta después), así
     // que el foco salta primero a este campo puente —invisible y de un píxel— y
@@ -1579,6 +1655,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }
 
   function closeNativeSearch() {
+    soltarEntradaDelBuscador();
+    ocultarBuscador();
+  }
+
+  function ocultarBuscador() {
     nativeSearchNavigating.current = false;
     soltarFoco();
     setNativeSearchOpen(false);
@@ -1603,12 +1684,25 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (ultimaRuta.current && ultimaRuta.current !== ahora && nativeSearchOpen) {
       olvidarDesplazamientoGuardado();
       soltarFoco();
+      entradaDelBuscador.current = false;
       setNativeSearchOpen(false);
       setSearchFocused(false);
       setNavLocOpen(false);
     }
     ultimaRuta.current = ahora;
   }, [pathname, currentSearchParams, nativeSearchOpen]);
+
+  // The phone's back gesture with the search open: its entry is gone, the search closes and the screen stays.
+  useEffect(() => {
+    if (!nativeSearchOpen) return;
+    const alVolver = () => {
+      if (!entradaDelBuscador.current) return;
+      entradaDelBuscador.current = false;
+      ocultarBuscador();
+    };
+    window.addEventListener("popstate", alVolver);
+    return () => window.removeEventListener("popstate", alVolver);
+  }, [nativeSearchOpen]);
 
   function searchCurrentLocation() {
       const label = locale === "en" ? "Current location" : "Ubicación actual";
@@ -1680,6 +1774,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       window.removeEventListener("ccr:open-native-search", open);
       window.removeEventListener("ccr:close-native-search", cerrar);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- both only use refs, setters and the history
   }, []);
 
   useEffect(() => {
@@ -2034,11 +2129,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu(v ? "categorias" : null)} label={t("categories")} />
                   </div>
 
-                  <div ref={exploreMenuRef} className="relative">
+                  <div ref={exploreMenuRef} className="relative" onPointerEnter={(e) => enterMenu("explorar", e)} onPointerLeave={(e) => leaveMenu("explorar", e)}>
                     <button
                       type="button"
                       aria-expanded={openMenu === "explorar"}
-                      onClick={() => setOpenMenu(openMenu === "explorar" ? null : "explorar")}
+                      onClick={() => clickMenu("explorar")}
                       className={cn(
                         "relative flex items-center gap-1 rounded-xl py-2 text-sm font-medium transition-colors hover:bg-gray-50 hover:text-[#009FD9]",
                         effectiveMarketplaceDesktop ? "px-2.5" : "px-3",
@@ -2181,7 +2276,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 right inset) keeps the whole placeholder; the service side still fits «Buscar». */}
                             {/* Parity audit 2026-12-11: at 1280 px «¿Qué necesita hoy?» was cut; below 1360 px the place keeps only
                                 what «Ubicación» needs and the rest goes to the service. */}
-                            <div ref={compactLocRef} className="hidden h-full min-w-[7.25rem] flex-[0_1_7.25rem] items-center gap-2 pr-2 sm:flex min-[1360px]:flex-[2_1_0%]">
+                            {/* Signed in, Mensajes, the bell and the account take that room: the place grows only from 1700 px. */}
+                            <div ref={compactLocRef} className={cn("hidden h-full min-w-[7.25rem] flex-[0_1_7.25rem] items-center gap-2 pr-2 sm:flex", user ? "min-[1700px]:flex-[2_1_0%]" : "min-[1360px]:flex-[2_1_0%]")}>
                               <MapPin className="h-5 w-5 shrink-0 text-[#162543]" />
                               <input
                                 type="text"
@@ -2299,16 +2395,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       material de consulta —también está en el pie—, mientras
                       que el buscador, Ingresar y «Ofrecer mis servicios» son a
                       lo que la gente viene. Con todo adentro no caben 1024 px.
-                      Con sesión, desde 1440 px: el ícono de Mensajes ocupa su
-                      lugar y a 1280 el buscador quedaba en «¿Qué necesita h». */}
+                      Con sesión, desde 1536 px: Mensajes, la campana, la cuenta y
+                      «Ofrecer mis servicios» ocupan su lugar, y a 1440 el
+                      buscador quedaba en «¿Qué necesita». */}
                   <div
                     ref={resourcesMenuRef}
-                    className={cn("relative hidden", user ? "min-[1440px]:block" : "xl:block")}
+                    onPointerEnter={(e) => enterMenu("recursos", e)} onPointerLeave={(e) => leaveMenu("recursos", e)}
+                    className={cn("relative hidden", user ? "min-[1536px]:block" : "xl:block")}
                   >
                     <button
                       type="button"
                       aria-expanded={openMenu === "recursos"}
-                      onClick={() => setOpenMenu(openMenu === "recursos" ? null : "recursos")}
+                      onClick={() => clickMenu("recursos")}
                       className={cn(
                         "relative flex items-center gap-1 rounded-xl py-2 text-sm font-medium transition-colors after:absolute after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#009FD9] after:transition-opacity",
                         effectiveMarketplaceDesktop ? "px-2.5 after:left-2.5 after:right-2.5" : "px-3 after:left-3 after:right-3",
@@ -2352,7 +2450,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   {/* Con sesión y por debajo de 1280 px el botón de la app es solo
                       un teléfono sin texto, y Mensajes, la campana y la cuenta
                       dejaban el buscador en «¿Qué solicitud bus». Cede él. */}
-                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
+                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu conSesion={!!user} open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
                   {authLoading && !user ? (
                     <div className="flex w-[144px] items-center justify-end gap-2" aria-hidden="true">
                       <div className="h-10 w-24 animate-pulse rounded-xl bg-[#eef2f6]" />
@@ -2391,6 +2489,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         isPro={isPro}
                         isAdmin={isAdminUser}
                         displayName={accountDisplayName}
+                        avatarUrl={avatarUrlCuenta}
                         professionalPanelHref={professionalPanelHref}
                         clientPanelHref={clientPanelHref}
                         profileHref={profilePanelHref}
@@ -2464,6 +2563,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <button
                     type="button"
                     onClick={closeNativeSearch}
+                    data-native-back="search"
                     aria-label={t("back")}
                     className={SEARCH_SHEET_LEADING}
                   >
@@ -2606,6 +2706,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   </div>
                 ) : (
                 <div id="native-location-suggestions" className="space-y-1" role="listbox" aria-label={locale === "en" ? "Suggested locations" : "Ubicaciones sugeridas"}>
+                  {/* Typed text with no suggested service: a row that searches it, never an empty screen. */}
+                  {searchFocused && searchQuery.trim().length >= 2 && (
+                    <button type="button" data-search-typed-text onClick={() => runCompactSearch()} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-[#eef9fd]">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center">
+                        <Search className="h-5 w-5 text-[#009FD9]" />
+                      </span>
+                      <span className="min-w-0 flex-1 break-words text-[16px] font-bold text-[#1A2744]">
+                        {locale === "en" ? `Search "${searchQuery.trim()}"` : `Buscar "${searchQuery.trim()}"`}
+                      </span>
+                    </button>
+                  )}
                   {/* Lo de abajo pertenece al campo que tiene el cursor, UNA cosa
                       a la vez. Antes salían los recientes y, pegada debajo, la
                       lista de provincias —que es del otro campo—: con el cursor
@@ -2698,7 +2809,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <div key={reciente.clave} className="flex w-full items-center rounded-xl active:bg-[#eef9fd]">
                             <Link
                               href={reciente.visita!.href}
-                              onClick={irSinParpadeo}
+                              onClick={(event) => {
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                irSinParpadeo();
+                                if (!entradaDelBuscador.current) return;
+                                event.preventDefault();
+                                const href = reciente.visita!.href;
+                                soltarEntradaDelBuscador(() => router.push(withBar(href)));
+                              }}
                               className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 text-left"
                             >
                               {reciente.visita!.imagen ? (

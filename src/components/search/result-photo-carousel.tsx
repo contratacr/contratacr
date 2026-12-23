@@ -1,10 +1,12 @@
 "use client";
 
+import NextLink from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
+import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
 
 /**
  * Photo area of a result card with more than 3 photos (owner 2026-12-09): the same 3-column look as ResultPhotoStrip,
@@ -78,7 +80,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
             <span key={`${i}-${src}`} className="relative block aspect-[4/5] shrink-0 basis-[calc((100%-0.75rem)/3)] snap-start overflow-hidden rounded-xl bg-[#EBF5FB] sm:aspect-[4/3] sm:basis-[calc((100%-1rem)/3)]">
               {intlLink
                 ? <Link href={href} prefetch={false} tabIndex={-1} aria-hidden draggable={false} className={slideClass}>{image}</Link>
-                : <a href={href} tabIndex={-1} aria-hidden="true" draggable={false} className={slideClass}>{image}</a>}
+                : <NextLink href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} tabIndex={-1} aria-hidden="true" draggable={false} className={slideClass}>{image}</NextLink>}
             </span>
           );
         })}

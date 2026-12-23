@@ -2,7 +2,8 @@ import { test, expect } from "playwright/test";
 import { getAllCategories, resolveCategoryIntent, searchCategories } from "../../src/lib/data/categories";
 import { placeInText } from "../../src/lib/directory/vertical-vocabulary";
 import { asStoredText, nameHasWords, typedNameWords } from "../../src/lib/search/business-name";
-import { withServiceFromText } from "../../src/lib/search/service-from-text";
+import { serviceForTypedText, withServiceFromText } from "../../src/lib/search/service-from-text";
+import { exactPlaceHref } from "../../src/lib/search/exact-place-search";
 import { rutaDeBusqueda } from "../../src/lib/buscar-url";
 import { alternativasDeIdioma } from "../../src/lib/seo/alternates";
 
@@ -38,6 +39,25 @@ test("text that is exactly a service is that service; anything else stays as tex
   expect(withServiceFromText({ q: "plomería", provincia: "h" })).toMatchObject({ categoria: "plomeria", provincia: "h" });
   expect(withServiceFromText({ q: "pinturas lanco" })).toEqual({ q: "pinturas lanco" });
   expect(withServiceFromText({ q: "Pintura", categoria: "plomeria" })).toEqual({ q: "Pintura", categoria: "plomeria" });
+});
+
+test("a half-typed trade is the plain trade, the first one suggested", () => {
+  for (const locale of ["es", "en"]) for (const text of ["elec", "elect", "electr"]) {
+    expect(service(text, locale), text).toBe("electricidad");
+    expect(searchCategories(text, locale)[0]?.id, text).toBe("electricidad");
+  }
+});
+
+test("a service word beside a name is searched as text; a qualified request is still the service", () => {
+  for (const text of ["Redes Bahía", "Pinturas Lanco"]) expect(serviceForTypedText(text, "es"), text).toBeNull();
+  const cases: [string, string][] = [["electricista barato", "electricidad"], ["plomero Escazú", "plomeria"], ["Pinturas Mora", "pintura"], ["electricista 24 horas", "electricidad"]];
+  for (const [text, id] of cases) expect(serviceForTypedText(text, "es")?.id, text).toBe(id);
+});
+
+test("jobs and promotions typed whole open their own section", () => {
+  for (const text of ["empleos", "Empleo", "jobs"]) expect(exactPlaceHref(text, []), text).toBe("/empleos");
+  for (const text of ["promociones", "ofertas", "deals"]) expect(exactPlaceHref(text, []), text).toBe("/promociones");
+  expect(exactPlaceHref("agencia de empleos domesticos", [])).toBeNull();
 });
 
 test("a business name is matched whole, however long, and with or without its apostrophe", () => {

@@ -899,7 +899,7 @@ export function AdminCategories() {
             <h1 className="text-xl font-bold text-[#162543]">Catálogo de servicios</h1>
           </div>
           <p className="max-w-2xl text-sm text-[#6b7280]">
-            Administra categorías, servicios, traducciones y reglas de salud o videoconsulta.
+            Administre categorías, servicios, traducciones y reglas de salud o videoconsulta.
           </p>
         </div>
       </div>

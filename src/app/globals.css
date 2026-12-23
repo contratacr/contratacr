@@ -615,10 +615,6 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
     margin-bottom: 0 !important;
   }
 
-  body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-dashboard-footer {
-    display: none !important;
-  }
-
   body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-notifications-page-main {
     position: fixed;
     inset-inline: 0;
@@ -2000,6 +1996,13 @@ body.ccr-search-sheet-page {
   }
 }
 
+/* The businesses of a search come after ALL its professionals. While there are more to load, a block below the list held
+   the view (scroll anchoring) and the new professionals went in above it, unseen. It appears once the list is complete. */
+[data-search-load-more] ~ [data-businesses-section],
+[data-search-load-more] ~ [data-business-mix-streaming] {
+  display: none;
+}
+
 /* Con el menú de lugares abierto, la tarjeta suelta el aislamiento de pintado:
    si no, el recorte del contenedor cortaba el menú al borde de la tarjeta. */
 .ccr-search-card-slot.ccr-menu-abierto {
@@ -2773,7 +2776,10 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 /* Phone home hero slides (directory on): story-like progress, slow zoom, text rising in. */
 /* Clock of the hero slides (home-hero-slides.tsx HeroSlideTimer): transform only, its end moves to the next slide. */
 @keyframes ccr-hero-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes ccr-hero-zoom { from { transform: scale(1); } to { transform: scale(1.08); } }
+/* Photo on screen in the home hero: grows while it is shown and keeps its size while it fades out. */
+@keyframes ccr-hero-zoom { from { transform: scale(1); } to { transform: scale(1.12); } }
+.ccr-hero-viva { animation: ccr-hero-zoom 8s linear both; }
+@media (prefers-reduced-motion: reduce) { .ccr-hero-viva { animation: none; } }
 @keyframes ccr-hero-text { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* Rotating search words, ticker style: in from below, out through the top. */
 @keyframes ccr-word-in { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }
@@ -2793,6 +2799,11 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
  }
 }
 
+/* A filters sheet is a task of its own: below 1024 px the notice covered its last rows and «Ver N resultados». It steps
+   aside while the sheet is open and is back, still undecided, when it closes. */
+@media (max-width: 1023px) {
+ html body:has([data-chip-sheet], [data-dir-filters-drawer="open"]) .ccr-aviso-cookies { visibility: hidden; }
+}
 
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
    drops its own bottom line and scroll shadow while the bar is stuck. */
@@ -3028,22 +3039,12 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   .ccr-toque-tarjeta:active { transition-duration: 150ms, 120ms; }
   .ccr-toque-tarjeta:active:not(:has(button:active, [role="button"]:active, [data-result-square-photo]:active, [role="dialog"])) { scale: 0.985; }
 }
-/* Al pasar el ratón solo la sombra, sin levantar: un `translate` haría de la tarjeta el marco de
-   la hoja «Guardar en una lista» (position: fixed, vive dentro de la tarjeta) y la descolocaría.
-   La sombra alzada es una capa `::after` (la tarjeta ya es `relative`) que solo cambia de opacidad: nunca se anima
-   box-shadow. Solo dibuja la sombra exterior, así que no tapa nada de adentro. */
+/* Al pasar el ratón (dueño 2026-12-22): borde celeste y un fondo apenas teñido. Sin sombra: `content-visibility` de
+   .ccr-search-card-slot recorta lo que sale de la tarjeta y la sombra quedaba cortada, como un cuadro gris en las esquinas.
+   Sin levantar: un `translate` descolocaría la hoja «Guardar en una lista» (position: fixed, vive dentro). */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .ccr-toque-tarjeta::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: var(--ccr-sombra-alzada);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms var(--ease-ccr);
-  }
-  .ccr-toque-tarjeta:hover::after { opacity: 1; }
+  .ccr-toque-tarjeta { transition-property: border-color, background-color, scale; transition-duration: 200ms; }
+  .ccr-toque-tarjeta:hover { border-color: #8fcfec; background-color: #f8fcff; }
 }
 
 /* Aparecer al bajar, SOLO debajo de la primera pantalla y solo donde el navegador lo sabe
@@ -3072,7 +3073,6 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 @media (prefers-reduced-motion: reduce) {
   /* Quieto, pero el color de hover/activo sigue cambiando (respuesta de estado) y la sombra aparece sin fundido. */
   .ccr-toque, .ccr-toque-tarjeta { transition-property: color, background-color, border-color; scale: none !important; translate: none !important; }
-  .ccr-toque-tarjeta::after { transition: none !important; }
   .ccr-revelar { animation: none !important; }
   img[data-ccr-fundido] { transition: none !important; }
 }

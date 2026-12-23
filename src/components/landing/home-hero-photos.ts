@@ -48,9 +48,9 @@ export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
 
 /**
  * Where the subject is in the WHOLE landscape photo (CSS object-position), for tablets and computers: the 1920x640 box shows
- * only a third of a 3:2 photo's height, so the named subject (face, counter, shelves) must be inside that band.
+ * only a third of a 3:2 photo's height, so the named subject (face, hands at work, counter, shelves) must be inside that band.
  */
 export const HERO_SLIDE_FOCUS: Readonly<Record<string, string>> = {
-  electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 6%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 12%",
+  electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 34%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 12%",
   veterinarias: "50% 25%", remodelacion: "50% 40%",
 };

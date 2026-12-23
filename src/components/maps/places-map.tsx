@@ -348,7 +348,8 @@ export function PlacesMap({
   const userLocationCleanup = useRef<() => void>(() => {});
   const [state, setState] = useState<"idle" | "ready" | "failed">("idle");
   const areaKey = area ? `${area.w},${area.s},${area.e},${area.n}` : "";
-  const key = `${areaKey}#${points.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|")}`;
+  // The rank is part of it: a filter can keep the same places and move their numbers.
+  const key = `${areaKey}#${points.map((p) => `${p.id}:${p.lat},${p.lng}:${p.rank ?? ""}`).join("|")}`;
   const router = useRouter();
   // Phones, results map (searchArea): the place whose pin card is showing (null = none).
   const [cardId, setCardId] = useState<string | null>(null);

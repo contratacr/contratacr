@@ -7,7 +7,6 @@ import { useEffect } from "react";
 import { UserRoundSearch, BriefcaseBusiness } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { CabeceraDeEntrada } from "@/components/auth/cabecera-de-entrada";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { useRedirectIfRegistered } from "@/hooks/use-redirect-if-registered";
 import { useSiteFeatures } from "@/components/site-features";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
@@ -117,7 +116,6 @@ export default function RegisterPage() {
           </p>
         </div>
       </main>
-      <FooterSoloWeb soloEscritorio />
     </div>
   );
 }

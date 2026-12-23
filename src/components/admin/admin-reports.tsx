@@ -6,14 +6,17 @@ import {
   HISTORY_ACTION_LABEL,
   KIND_LABEL,
   UUID_RE,
+  applyCaseChange,
   caseKindLabel,
   fullDate,
   groupReports,
   relativeAge,
   type AdminReport,
+  type CaseChange,
   type ReportCase,
 } from "@/lib/moderation/report-cases";
 import { AdminReportDetail } from "@/components/admin/admin-report-detail";
+import { ADMIN_COUNTS_REFRESH_EVENT } from "@/hooks/use-admin-auto-refresh";
 import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, FIELD, FOCUS, KindTag, PriorityChip, Segmented, StatusChip } from "@/components/admin/admin-report-ui";
 
@@ -97,6 +100,13 @@ export function AdminReports() {
     setSnapshot(c);
     // Phone: the case replaces the queue, a drill-down that opens from its top (window and <main>, against iOS inertia).
     if (!isDesktop) iniciarSeccionArriba();
+  }
+  // Al resolver con el filtro "Abiertos" el caso sale de la cola y el detalle queda con la copia: se pone al día con lo
+  // guardado, y el número del menú se vuelve a pedir en vez de esperar al próximo minuto.
+  async function afterChange(change?: CaseChange) {
+    if (change && current) setSnapshot(applyCaseChange(current, change));
+    await load();
+    window.dispatchEvent(new Event(ADMIN_COUNTS_REFRESH_EVENT));
   }
   function back() {
     const id = selectedId;
@@ -204,7 +214,7 @@ export function AdminReports() {
         {showDetailColumn && (
           <div className={cn("min-w-0 space-y-4", isDesktop && "sticky top-4")}>
             {current ? (
-              <AdminReportDetail key={selectedId!} item={current} stale={!live && !loading} showBack={!isDesktop} onBack={back} onChanged={load} />
+              <AdminReportDetail key={selectedId!} item={current} stale={!live && !loading} showBack={!isDesktop} onBack={back} onChanged={afterChange} />
             ) : (
               <>
                 <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#d7e1ea] bg-white px-4 py-12 text-center">

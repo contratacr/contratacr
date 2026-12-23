@@ -27,6 +27,7 @@ export function PanelListSkeleton({
   withTabs = false,
   withSearch = false,
   withHeader = false,
+  withPublishedRequests = false,
   compacto = false,
   inmediato,
   className,
@@ -36,6 +37,8 @@ export function PanelListSkeleton({
   withSearch?: boolean;
   /** Título y botón de publicar encima de la lista (Empleos, Promociones). */
   withHeader?: boolean;
+  /** Mis solicitudes: sus dos botones y el recuadro de proyectos con profesionales, que van antes de las pestañas. */
+  withPublishedRequests?: boolean;
   /** Filas de dos líneas (cotizaciones): la de tres líneas medía 114 px donde llegan 76. */
   compacto?: boolean;
   /**
@@ -58,6 +61,30 @@ export function PanelListSkeleton({
           <Skeleton immediate={sinEspera} className="h-8 w-40 rounded-full" />
           <Skeleton immediate={sinEspera} className="h-11 w-full rounded-full" />
         </div>
+      )}
+      {withPublishedRequests && (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton immediate={sinEspera} className="hidden h-4 w-56 rounded-full lg:block" />
+            <span aria-hidden className="hidden sm:block lg:hidden" />
+            <div className="flex flex-wrap items-center gap-2">
+              <Skeleton immediate={sinEspera} className="h-11 w-48 rounded-full" />
+              <Skeleton immediate={sinEspera} className="h-11 w-full rounded-full sm:w-44" />
+            </div>
+          </div>
+          <div className="space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Skeleton immediate={sinEspera} className="h-5 w-48 rounded-full" />
+              <Skeleton immediate={sinEspera} className="h-11 w-56 rounded-full" />
+            </div>
+            <div className="space-y-2">
+              <Skeleton immediate={sinEspera} className="h-3 w-full rounded-full" />
+              <Skeleton immediate={sinEspera} className="h-3 w-full rounded-full lg:w-1/2" />
+              <Skeleton immediate={sinEspera} className="h-3 w-2/3 rounded-full lg:hidden" />
+            </div>
+            <Skeleton immediate={sinEspera} className="h-[68px] w-full rounded-xl" />
+          </div>
+        </>
       )}
       {withSearch && (
         <div className="rounded-2xl border border-[#e5e7eb] bg-white p-3 shadow-sm">

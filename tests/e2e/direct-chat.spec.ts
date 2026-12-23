@@ -549,7 +549,7 @@ test('chat reconciles messages missed while subscribing and ignores obsolete cha
   await page.route('**/chat-subscription-harness', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><div id="messages">initial</div>' }));
   await page.goto('/chat-subscription-harness');
   await page.addScriptTag({ content: `
-    const user={id:'recipient'},activeId='thread',DRAFT_CONVERSATION_ID='draft',APP_RESUME_EVENT='resume';
+    const user={id:'recipient'},canalAbierto=true,activeId='thread',DRAFT_CONVERSATION_ID='draft',APP_RESUME_EVENT='resume';
     const vistosVisibles={current:true}; const setMessages=()=>{};
     let stored='initial'; let loads=0; const callbacks=[];
     const loadThread=async()=>{loads++;document.getElementById('messages').textContent=stored;};
@@ -652,7 +652,7 @@ test('chat waits for the recipient credential before its first realtime join', a
   await page.goto('/chat-auth-join-harness');
   await page.addScriptTag({ content: sdk.outputFiles[0].text });
   await page.addScriptTag({ content: `
-    const user={id:'recipient'},activeId='thread',DRAFT_CONVERSATION_ID='draft',APP_RESUME_EVENT='resume';
+    const user={id:'recipient'},canalAbierto=true,activeId='thread',DRAFT_CONVERSATION_ID='draft',APP_RESUME_EVENT='resume';
     const vistosVisibles={current:true};const setMessages=()=>{};let stored='initial',loads=0;
     const loadThread=async()=>{loads++;document.getElementById('messages').textContent=stored;};
     const loadConversations=async()=>{};const createClient=()=>window.sdkClient;

@@ -10,6 +10,7 @@ import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { limitTrimmedText } from "@/lib/text-limits";
+import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { quarantinedPaths } from "@/lib/moderation/files";
 
@@ -172,6 +173,15 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   });
 }
 
+function marcarRecibidos(db: ReturnType<typeof createAdminClient>, userId: string, conversationIds: string[]) {
+  if (!conversationIds.length) return;
+  despuesDeResponder(Promise.resolve(db.from("direct_messages")
+    .update({ delivered_at: new Date().toISOString() })
+    .in("conversation_id", conversationIds)
+    .neq("sender_id", userId)
+    .is("delivered_at", null)), "direct-chat:recibido");
+}
+
 export async function GET(req: Request) {
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -267,6 +277,13 @@ export async function GET(req: Request) {
     ));
     return NextResponse.json({ conversation: enriched, messages: await signMessageAttachments(db, visibles), vistos: veoVistos });
   }
+  // El globo de Mensajes: una lectura. Marca «recibido» igual que la lista, porque la app de esta persona ya se enteró.
+  if (searchParams.get("conteo")) {
+    const filas = await conversacionesSinLeer(db, user.id);
+    if (!filas) return NextResponse.json({ error: "unread-unavailable" }, { status: 503 });
+    marcarRecibidos(db, user.id, filas.flatMap((c) => (c.id ? [c.id] : [])));
+    return NextResponse.json({ unread: sumarMensajesSinLeer(filas, user.id) }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const estado = searchParams.get("status");
   const archived = estado === "archived";
 
@@ -317,13 +334,7 @@ export async function GET(req: Request) {
     const conPendientes = ((data ?? []) as ConversationRow[])
       .filter((c) => Number(c.client_id === user.id ? c.client_unread_count : c.professional_unread_count) > 0)
       .map((c) => c.id);
-    if (conPendientes.length) {
-      despuesDeResponder(Promise.resolve(db.from("direct_messages")
-        .update({ delivered_at: new Date().toISOString() })
-        .in("conversation_id", conPendientes)
-        .neq("sender_id", user.id)
-        .is("delivered_at", null)), "direct-chat:recibido");
-    }
+    marcarRecibidos(db, user.id, conPendientes);
   }
   return NextResponse.json({ conversations: await enrichConversations(db, (data ?? []) as ConversationRow[]) });
 }

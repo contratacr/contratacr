@@ -8,7 +8,7 @@ import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { WorkplaceDirections, WorkplaceDirectionsButton, WorkplaceQuickDirections } from "@/components/professionals/workplace-directions";
 import { ContactRows, InfoRowBody, INFO_LIST, INFO_ROW, MapAppButtons, PROFILE_BLOCKS, PROFILE_H2, PROFILE_HEADER_FLAT, PROFILE_NAME_PHONE, PROFILE_SECTIONS, PROFILE_SIMILAR_BAND, PROFILE_TEXT, ProfileMetaLine, ProfileQuickActions, ProfileRatingLine, ProfileRatingValue, QUICK_ACTION, profileHeaderSpacing, shortUrl } from "@/components/profile-page/profile-layout";
 import { readableText } from "@/lib/readable-text";
-import { coverageKey, coversArea, directionsUrl, publicWorkplaces, serviceAreaSentence, wazeUrl, type ServiceAreaName } from "@/lib/public-workplaces";
+import { coverageKey, coversArea, directionsUrl, publicWorkplaces, serviceAreaSentence, sinCodigoDeMapa, wazeUrl, type ServiceAreaName } from "@/lib/public-workplaces";
 import { serviceModalities } from "@/components/professionals/service-modalities";
 import type { CoverageArea } from "@/lib/public-workplaces";
 
@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { SIDE_ROW, SIDE_ROW_REVERSED, SIDE_TITLE, SideCard, SideCards, SideList, SideRowBody } from "@/components/profile-page/side-cards";
 import { CARD_HIDDEN_WITH_COVER, CoverAvatar, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
-import { VerifiedSeal } from "@/components/ui/verified-seal";
+import { FotoDeAvatar } from "@/components/ui/foto-de-avatar";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { usePegadoAlRas } from "@/lib/ui/pegado-al-ras";
 import { Modal } from "@/components/ui/modal";
@@ -54,6 +54,7 @@ import { getInitials, cn } from "@/lib/utils";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { anyVideoConsultCategory, getCategoryLabel, esServicioDelCatalogo } from "@/lib/data/categories";
 import { casoProfession } from "@/lib/services";
 import { addTaxIncludedToPriceLabel, formatServicePrice, primaryPricingLabel, splitPricingLabel } from "@/lib/pricing";
@@ -796,7 +797,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   function shareProfile() {
     if (!professional) return;
     trackInteraction({ type: "profile_share", professionalId: professional.id, source: "profile", locale });
-    const url = enlacePerfil(professional.slug, process.env.NEXT_PUBLIC_APP_URL || window.location.origin);
+    const url = enlacePerfil(professional.slug, window.location.origin);
     void compartirEnlace(url, displayName.primaryFull);
   }
   const displayName = getProfessionalDisplayName(professional.fullName, professional.businessName);
@@ -805,7 +806,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     titulo: displayName.primaryMobile,
     subtitulo: professional.cantonName ?? undefined,
     imagen: professional.avatarUrl ?? undefined,
-    iniciales: getInitials(professional.fullName),
+    iniciales: getInitials(displayName.primaryMobile),
     href: `/profesionales/${professional.slug ?? slug}`,
   };
   // Sin pestaña de contacto: WhatsApp y Llamar subieron a la tarjeta de arriba,
@@ -1014,7 +1015,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
   // Services that take requests (same rule as ProfessionalSchedule): the radio list of the side card on computers.
   const serviciosDeLaTarjeta = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
-    .filter((id, i, all): id is string => !!id && all.indexOf(id) === i && acceptsRequests(id))
+    .filter((id, i, all): id is string => !!id && all.findIndex((other) => !!other && canonicalServiceId(other) === canonicalServiceId(id)) === i && acceptsRequests(id))
     .map((id) => ({ id, label: catLabel(id) || id }));
   const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
   const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;
@@ -1063,7 +1064,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             <ul className="mt-4 flex flex-col gap-5 lg:max-w-xl">
               {locales.map((w) => (
                 <li key={`${w.lat},${w.lng}`} className="space-y-3">
-                  <p className="text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{w.name || w.address}{w.name && w.address && w.address !== w.name && <span className="block text-[14px] font-normal text-[#526277]">{w.address}</span>}</p>
+                  <p className="text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{w.name || sinCodigoDeMapa(w.address) || locationText}{w.name && sinCodigoDeMapa(w.address) && w.address !== w.name && <span className="block text-[14px] font-normal text-[#526277]">{sinCodigoDeMapa(w.address)}</span>}</p>
                   <MapAppButtons google={directionsUrl(w)!} waze={wazeUrl(w)!} en={enLocale} />
                 </li>
               ))}
@@ -1168,7 +1169,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
-                badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
+                badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
@@ -1180,7 +1181,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1600)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryFull}
-                badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
+                badge={professional.verificationStatus === "verified" ? <VerificationInfo soloToque /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
@@ -1198,14 +1199,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               >
                 <span data-profile-brand-avatar className="relative grid h-[136px] w-[136px] shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-white lg:h-[168px] lg:w-[168px]">
                   {professional.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <FotoDeAvatar
                       src={r2Thumb(professional.avatarUrl, 480)}
                       alt={displayName.primaryMobile}
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      className="absolute inset-0 h-full w-full bg-white object-cover"
+                      priority
+                      iniciales={<span aria-hidden className="text-[40px] font-extrabold text-[#009FD9]">{getInitials(displayName.primaryMobile)}</span>}
                     />
                   ) : (
                     <span aria-hidden className="text-[40px] font-extrabold text-[#009FD9]">{getInitials(displayName.primaryMobile)}</span>
@@ -1277,7 +1275,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 contact={bloqueContacto(true)}
               />
             ) : (
-            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada), portada && "lg:!mb-2 lg:!block"))}>
+            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada), portada && "lg:!mb-2 lg:!block", portadaDeMarca && "sm:!gap-x-0"))}>
                 {/* En el teléfono: foto a la izquierda, y a su lado el nombre y
                     las cifras. Centrado ocupaba tres renglones para decir lo
                     mismo y empujaba los botones de contacto fuera de la
@@ -1309,16 +1307,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         <span aria-hidden className="text-xl font-bold text-[#009FD9] sm:text-2xl">{getInitials(displayName.primaryMobile)}</span>
                       )}
                       {professional.avatarUrl && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <FotoDeAvatar
                           src={r2Thumb(professional.avatarUrl, 320)}
                           alt={displayName.primaryMobile}
-                          loading="eager"
-                          fetchPriority="high"
-                          decoding="async"
-                          // `bg-white`: un PNG con fondo transparente no deja
-                          // ver el azul del hueco detrás.
-                          className="absolute inset-0 h-full w-full bg-white object-cover"
+                          priority
+                          iniciales={<span aria-hidden className="text-xl font-bold text-[#009FD9] sm:text-2xl">{getInitials(displayName.primaryMobile)}</span>}
                         />
                       )}
                     </span>

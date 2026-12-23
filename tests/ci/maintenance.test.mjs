@@ -64,7 +64,7 @@ test("timing-safe comparison", () => {
 test("the 503 page is self-contained Spanish, noindex, with Retry-After and no cache", () => {
   assert.match(MAINTENANCE_HTML, /<html lang="es">/);
   assert.match(MAINTENANCE_HTML, /Estamos mejorando ContrataCR/);
-  assert.match(MAINTENANCE_HTML, /Volvemos en unos minutos\. Gracias por su paciencia\./);
+  assert.match(MAINTENANCE_HTML, /Volvemos pronto\. Gracias por su paciencia\./);
   assert.match(MAINTENANCE_HTML, />Reintentar</);
   assert.match(MAINTENANCE_HTML, /<meta name="robots" content="noindex/);
   assert.doesNotMatch(MAINTENANCE_HTML, /src=["']?(?:https?:)?\/\//, "no external assets");

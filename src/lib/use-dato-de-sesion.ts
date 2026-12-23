@@ -14,6 +14,14 @@ import {
 const sembradasEnEstaCarga = new Set<string>();
 const enVuelo = new Map<string, Promise<unknown>>();
 const repetir = new Set<string>();
+const porPedir = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Varios avisos seguidos del mismo dato, o varias copias que oyen el mismo aviso: una sola lectura. */
+export function revalidarPronto(clave: string, revalidar: () => void) {
+  const anterior = porPedir.get(clave);
+  if (anterior) clearTimeout(anterior);
+  porPedir.set(clave, setTimeout(() => { porPedir.delete(clave); revalidar(); }, 250));
+}
 
 /**
  * «Carga una vez por sesión, sin parpadeos» (docs/diseno/reglas.md §12).
@@ -39,12 +47,13 @@ const repetir = new Set<string>();
 export function useDatoDeSesion<T>(
   clave: string | null,
   cargar: () => Promise<T>,
-  opciones: { inicial?: T; frescoMs?: number; sondeoMs?: number } = {},
+  opciones: { inicial?: T; frescoMs?: number | (() => number); sondeoMs?: number } = {},
 ): { valor: T | undefined; revalidar: () => void; poner: (valor: T) => void } {
   const { inicial, frescoMs = 5 * 60_000, sondeoMs } = opciones;
   const llave = clave ? `${SESSION_KEY_PREFIX}${clave}` : null;
   const cargarRef = useRef(cargar);
-  useEffect(() => { cargarRef.current = cargar; });
+  const frescoRef = useRef(frescoMs);
+  useEffect(() => { cargarRef.current = cargar; frescoRef.current = frescoMs; });
 
   // Lo que mandó el servidor con ESTA carga de página es lo más nuevo: entra al
   // caché antes del primer pintado (durante el render, sin avisar), una sola
@@ -98,7 +107,7 @@ export function useDatoDeSesion<T>(
       // Otra copia ya lo está pidiendo: con esa respuesta basta. Llamar a revalidar() pedía lo mismo una segunda vez.
       if (enVuelo.has(llave)) return;
       const edad = Date.now() - dashboardCacheUpdatedAt(llave);
-      if (getDashboardCache(llave) === null || edad > frescoMs) revalidar();
+      if (getDashboardCache(llave) === null || edad > (typeof frescoRef.current === "function" ? frescoRef.current() : frescoRef.current)) revalidar();
     };
     siVencio();
     const alVolver = () => { if (document.visibilityState === "visible") siVencio(); };
@@ -111,7 +120,7 @@ export function useDatoDeSesion<T>(
       window.removeEventListener("focus", siVencio);
       if (sondeo !== null) window.clearInterval(sondeo);
     };
-  }, [frescoMs, llave, revalidar, sondeoMs]);
+  }, [llave, revalidar, sondeoMs]);
 
   return { valor, revalidar, poner };
 }

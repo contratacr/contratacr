@@ -11,7 +11,6 @@ import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { Navbar } from "@/components/layout/navbar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { irAlInicio } from "@/lib/ir-al-inicio";
@@ -206,7 +205,6 @@ export default function ResetPasswordPage() {
             </p>
           </div>
         </main>
-        <FooterSoloWeb soloEscritorio />
       </div>
     );
   }
@@ -273,7 +271,6 @@ export default function ResetPasswordPage() {
           </p>
         </div>
       </main>
-      <FooterSoloWeb soloEscritorio />
     </div>
   );
 }

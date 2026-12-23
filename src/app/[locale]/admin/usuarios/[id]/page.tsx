@@ -9,17 +9,19 @@ export default async function AdminUserDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; lista?: string | string[] }>;
 }) {
   const admin = await requireAdmin();
   const { id } = await params;
-  const { from } = await searchParams;
+  const { from, lista } = await searchParams;
+  // La búsqueda que tenía la lista de usuarios, para volver a ella.
+  const vista = typeof lista === "string" ? new URLSearchParams(lista).toString() : "";
   const fromVerification = from === "verificacion";
   return (
     <AdminShell adminName={admin.fullName} active="usuarios">
       <AdminUserProfile
         userId={id}
-        backHref={fromVerification ? "/admin/verificacion" : "/admin/usuarios"}
+        backHref={fromVerification ? "/admin/verificacion" : `/admin/usuarios${vista ? `?${vista}` : ""}`}
         backLabel={fromVerification ? "Volver a verificación" : "Búsqueda de usuarios"}
       />
     </AdminShell>

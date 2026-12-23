@@ -15,7 +15,7 @@ import { cacheNotifications, readCachedNotifications, uniqueNotifications } from
 import { NotificationBadge } from "@/components/notifications/notification-source-icon";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
-import { pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
+import { NOTIFICATION_BELL_EVENT, frescuraDeAvisos, pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
 import { avisosRecordados, avisosRecordadosEn, recordarAvisos } from "@/hooks/use-avisos-por-ver";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -33,13 +33,13 @@ type Notification = {
 // Cuándo habló cada cuenta con el servidor en ESTA carga de página (memoria:
 // al recargar se vuelve a preguntar). Ver el efecto de montaje más abajo.
 const listaSincronizadaEn = new Map<string, number>();
-const LISTA_FRESCA_MS = 30_000;
+const REVISION_MS = 30_000;
 // Cualquier cambio avisado por la app (marcar leídas en Notificaciones, donde
 // la campana no está montada) deja la lista por confirmar: la próxima campana
 // que se monte vuelve a preguntar, en silencio.
 if (typeof window !== "undefined") window.addEventListener("notificationsChanged", () => listaSincronizadaEn.clear());
 function listaAlDia(userId: string | undefined) {
-  return !!userId && Date.now() - (listaSincronizadaEn.get(userId) ?? 0) < LISTA_FRESCA_MS && readCachedNotifications(userId) !== null;
+  return !!userId && Date.now() - (listaSincronizadaEn.get(userId) ?? 0) < frescuraDeAvisos(userId) && readCachedNotifications(userId) !== null;
 }
 
 // El total recordado vale si se supo en ESTA carga de página (lo de una carga
@@ -71,6 +71,12 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   // la página —viejo— medio segundo, hasta hablar con el servidor).
   const [unreadTotal, setUnreadTotal] = useState<number | null>(() => (avisosDeEstaCarga(user?.id) ? avisosRecordados(user?.id) : null));
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const avisar = (open: boolean) => { window.dispatchEvent(new CustomEvent(NOTIFICATION_BELL_EVENT, { detail: { open } })); };
+    avisar(true);
+    return () => avisar(false);
+  }, [menuOpen]);
   const portalHost = typeof document === "undefined" ? null : document.body;
   const [posicionPanel, setPosicionPanel] = useState<{ top: number; right: number } | null>(null);
   const nativeApp = useNativeApp();
@@ -171,8 +177,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
     };
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("focus", alVolver);
-    // Red de seguridad del tiempo real: cada 30 s con la pestaña a la vista.
-    const sondeo = window.setInterval(alVolver, LISTA_FRESCA_MS);
+    // Red de seguridad del tiempo real: cada 30 s con la pestaña a la vista (cada 2 min si el canal está abierto).
+    const sondeo = window.setInterval(alVolver, REVISION_MS);
     return () => {
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("focus", alVolver);
@@ -197,8 +203,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       if (cambio.tipo === "insert") updateNotifications((prev) => uniqueNotifications([cambio.aviso, ...prev]));
       else if (cambio.tipo === "update") updateNotifications((prev) => prev.map((n) => (n.id === cambio.aviso.id ? cambio.aviso : n)));
       else if (cambio.tipo === "delete") updateNotifications((prev) => prev.filter((n) => n.id !== cambio.id));
-      // «resync»: the tab came back after its channel was closed; notificationsChanged below reads the list again.
-      window.dispatchEvent(new CustomEvent("notificationsChanged"));
+      // The channel announces notificationsChanged itself, once per burst; that reads the list again (also on «resync»).
     });
   }, [user, updateNotifications]);
 
@@ -215,8 +220,17 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       if (menuRef.current?.contains(target) || menuPanelRef.current?.contains(target)) return;
       setMenuOpen(false);
     }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+    }
     document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [menuOpen]);
 
   const openNotifications = () => {

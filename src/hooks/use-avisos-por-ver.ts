@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
+import { frescuraDeAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
 import { dashboardCacheUpdatedAt, expireDashboardCache, getDashboardCache, setDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
-import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
+import { revalidarPronto, useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
 // Cuántos avisos sin leer tiene la persona: globo de Notificaciones de la barra
 // de abajo y de «Mi cuenta», y el número de la campana. Vive en el caché de la
@@ -57,18 +57,18 @@ export function useAvisosPorVer(activo: boolean): number {
   }, [userId]);
   const { valor, revalidar } = useDatoDeSesion<number>(userId ? clave(userId) : null, cargar, {
     inicial: notificationUnread.offer + notificationUnread.use + notificationUnread.neutral,
-    frescoMs: 30_000,
+    frescoMs: () => frescuraDeAvisos(userId),
     sondeoMs: 30_000,
   });
 
   useEffect(() => {
     if (!userId) return;
     anotarUsuario(userId);
-    const quitar = suscribirseAAvisos(userId, revalidar);
+    const quitar = suscribirseAAvisos(userId); // sus cambios llegan como «notificationsChanged»
     // Un «notificationsChanged» que ya trae el número lo deja el oyente de
     // arriba; sin número, hay que preguntar.
     const alCambiar = (event: Event) => {
-      if (typeof (event as CustomEvent<{ sinLeer?: number }>).detail?.sinLeer !== "number") revalidar();
+      if (typeof (event as CustomEvent<{ sinLeer?: number }>).detail?.sinLeer !== "number") revalidarPronto(clave(userId), revalidar);
     };
     window.addEventListener("notificationsChanged", alCambiar);
     return () => {

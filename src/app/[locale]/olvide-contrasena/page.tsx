@@ -11,7 +11,6 @@ import { ArrowRight, AlertCircle, MailCheck, RefreshCw } from "lucide-react";
 import { CabeceraDeEntrada, useFlujoDeEntrada } from "@/components/auth/cabecera-de-entrada";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { SpamNotice } from "@/components/ui/spam-notice";
 import { useResendCooldown } from "@/hooks/use-resend-cooldown";
 import { irAlInicio } from "@/lib/ir-al-inicio";
@@ -25,7 +24,9 @@ export default function OlvideContrasenaPage() {
   const t = useTranslations("forgotPassword");
   const tc = useTranslations("common");
   const schema = z.object({
-    email: z.string().email(locale === "en" ? "Invalid email" : "Email inválido"),
+    email: z.string().trim()
+      .min(1, t("emailRequired"))
+      .email(t("emailInvalid")),
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +156,6 @@ export default function OlvideContrasenaPage() {
           </div>
         </div>
       </main>
-      <FooterSoloWeb soloEscritorio />
     </div>
   );
 }

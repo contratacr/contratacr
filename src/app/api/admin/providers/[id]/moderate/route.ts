@@ -11,7 +11,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const access=await moderationAccess();if(!access)return NextResponse.json({error:"No autorizado"},{status:403});
  if(req.headers.get("origin")!==new URL(req.url).origin)return NextResponse.json({error:"Origen inválido"},{status:403});
  const {id}=await params,p=await req.json().catch(()=>({}));
- if(typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indica un motivo de al menos cinco caracteres."},{status:400});
+ if(typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique un motivo de al menos cinco caracteres."},{status:400});
  const result=["remove_photo","restore_photo"].includes(p.action)
  ?await access.db.rpc("admin_portfolio_action",{p_id:id,p_url:p.url,p_restore:p.action==="restore_photo",p_reason:p.reason})
  :["ban","unban"].includes(p.action)?await access.db.rpc("moderate_content",{p_kind:"professional",p_id:id,p_action:p.action==="ban"?"hide":"restore",p_reason:p.reason,p_report:null,p_days:7})

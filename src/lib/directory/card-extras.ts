@@ -16,6 +16,8 @@ export type CardExtra={photo:string|null;photos:string[];snippet:string|null;/**
  /** «Vista de la calle» (Mapillary, CC BY-SA 4.0), only when the place has NO photo of its own (2026-11-27). */streetView?:StreetView|null};
 /** Result cards swipe through every photo past 3 (owner 2026-12-09); capped for the payload. */
 const MAX_PHOTOS=12;
+/** Stored files that are a drawing of «404» and not a photo (they load well, so the browser cannot tell). Until they are removed. */
+const NOT_A_PHOTO=['5c16e231-6d75-88f8-8ad1-c4717c493676'];
 const CARD_WEBSITE=new Set(['lodging','education']);
 /** `gone`: filled with the slugs that are no longer published (only when that read worked). */
 export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<Record<string,CardExtra>>{
@@ -52,7 +54,7 @@ export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<
   for(const o of orders.data??[]){const s=bySlug.get(o.place_id as string);if(s)ensure(s).whatsapp=String(o.value);}
   for(const l of logos.data??[]){const s=bySlug.get(l.place_id as string);if(!s)continue;const e=ensure(s);e.logo??=String(l.url);}
   // 547: a customer's menu photo goes after the place's other photos, so it is the cover only when nothing else exists.
-  const ordered=(media.data??[]).map((m,i)=>({m,i})).sort((a,b)=>Number(a.m.category==='menu')-Number(b.m.category==='menu')||a.i-b.i).map(x=>x.m);
+  const ordered=(media.data??[]).filter(m=>!NOT_A_PHOTO.some(id=>String(m.url).includes(id))).map((m,i)=>({m,i})).sort((a,b)=>Number(a.m.category==='menu')-Number(b.m.category==='menu')||a.i-b.i).map(x=>x.m);
   for(const m of ordered){const s=bySlug.get(m.place_id as string);if(!s)continue;out[s]??={photo:null,photos:[],snippet:null};if(out[s].photos.length>=MAX_PHOTOS)continue;out[s].photos.push(String(m.url));out[s].photo??=String(m.url);}
   for(const r of reviews.data??[]){const s=bySlug.get(r.place_id as string);if(!s)continue;out[s]??={photo:null,photos:[],snippet:null};out[s].snippet??=String(r.comment);}
   for(const [id,v] of streets){const s=bySlug.get(id);if(!s)continue;const e=ensure(s);if(!e.photos.length)e.streetView=v;}

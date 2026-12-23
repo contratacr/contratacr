@@ -56,11 +56,11 @@ export function WhatsAppSend({clientId,phone,template,vars,workId,label,primary=
 }
 
 /** Where the record is: Solicitud → Cotización → Trabajo → Factura → Pagado. */
-export function FlowSteps({step}:{step:FlowStep}){
- const en=useLocale()==='en',current=FLOW_STEPS.indexOf(step);
+export function FlowSteps({step,pending}:{step:FlowStep;/** Earlier steps that did not happen: no check. */pending?:readonly FlowStep[]}){
+ const en=useLocale()==='en',current=FLOW_STEPS.indexOf(step),done=(index:number)=>index<current&&!pending?.includes(FLOW_STEPS[index]!);
  return <ol data-flow-steps data-flow-step={step} aria-label={en?'Progress':'Avance del proceso'} className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs">
-  {FLOW_STEPS.map((item,index)=><li key={item} aria-current={index===current?'step':undefined} className={'flex items-center gap-1 '+(index===current?'font-bold text-[#007aa0]':index<current?'text-[#162543]':'text-[#8a96a8]')}>
-   <span aria-hidden className={'grid h-5 w-5 place-items-center rounded-full text-[11px] '+(index<=current?'bg-[#008bb5] text-white':'bg-[#e8edf3] text-[#52627a]')}>{index<current?'✓':index+1}</span>{en?FLOW_LABELS[item].en:FLOW_LABELS[item].es}{index<FLOW_STEPS.length-1&&<span aria-hidden className="px-1 text-[#c3cfdc]">›</span>}
+  {FLOW_STEPS.map((item,index)=><li key={item} aria-current={index===current?'step':undefined} className={'flex items-center gap-1 '+(index===current?'font-bold text-[#007aa0]':done(index)?'text-[#162543]':'text-[#8a96a8]')}>
+   <span aria-hidden className={'grid h-5 w-5 place-items-center rounded-full text-[11px] '+(index===current||done(index)?'bg-[#008bb5] text-white':'bg-[#e8edf3] text-[#52627a]')}>{done(index)?'✓':index+1}</span>{en?FLOW_LABELS[item].en:FLOW_LABELS[item].es}{index<FLOW_STEPS.length-1&&<span aria-hidden className="px-1 text-[#c3cfdc]">›</span>}
   </li>)}
  </ol>;
 }

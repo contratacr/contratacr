@@ -3,6 +3,7 @@ import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-fl
 import {tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {VehiclesHome} from '@/components/directory/vehicles-home';
@@ -35,5 +36,5 @@ export default async function VehiclesRoute({params,searchParams}:{params:Promis
  const [makes,page]=await Promise.all([vehicleMakes().catch(()=>[] as {slug:string;name:string}[]),loadDirectorySearch('vehiculos',sp,{defaultSort:'best_rated'})]);
  const {filters,results}=searchSlots({vertical:'vehiculos',locale,page,basePath,title:en?'Vehicles for sale':'Vehículos en venta'});
  return <DirectoryShell><VehiclesHome locale={locale} makes={makes} selected={{type:page.values.type,make:page.values.make,province:page.values.province}}
-  sellHref={(en?'/en':'')+'/dashboard/pro/inventario/vehiculos'} filters={filters} results={results}/></DirectoryShell>;
+  sellHref={PRO_PUBLIC_ENABLED?(en?'/en':'')+'/dashboard/pro/inventario/vehiculos':undefined} filters={filters} results={results}/></DirectoryShell>;
 }

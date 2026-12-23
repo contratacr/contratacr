@@ -19,6 +19,7 @@
  * Para agregar un servicio: sumar su id del catálogo (src/lib/data/categories.ts) a `SET_BY_CATEGORY`.
  */
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
+import { formatColones } from "@/lib/pricing";
 
 export type Locale = "es" | "en";
 type Text = { es: string; en: string };
@@ -1653,10 +1654,10 @@ export function isStartWhen(value: unknown): value is StartWhen {
 export const PROPOSAL_MESSAGE_MAX = 500;
 export const PROPOSAL_PRICE_MAX = 100_000_000;
 
-/** "₡25 000", "₡25 000 a ₡40 000" o "Necesita visitar para cotizar". */
+/** "₡25.000", "₡25.000 a ₡40.000" o "Necesita visitar para cotizar". */
 export function proposalPriceLabel(p: { price?: number | null; price_max?: number | null; needs_visit?: boolean | null }, locale: Locale = "es"): string {
   if (p.needs_visit) return { es: "Necesita visitar para cotizar", en: "Needs a visit to quote" }[locale];
-  const fmt = (n: number) => `₡${new Intl.NumberFormat({ es: "es-CR", en: "en-US" }[locale], { maximumFractionDigits: 0 }).format(n)}`;
+  const fmt = (n: number) => formatColones(n, locale);
   if (typeof p.price !== "number") return "";
   if (typeof p.price_max === "number" && p.price_max > p.price) return `${fmt(p.price)} ${{ es: "a", en: "to" }[locale]} ${fmt(p.price_max)}`;
   return fmt(p.price);

@@ -499,7 +499,7 @@ function BasketView({b,base,t,en}:{b:Basket;base:string;t:T;en:boolean}){
  if(!b.items.length)return <div className={`${card} mx-auto flex max-w-xl flex-col items-center gap-3 px-5 py-9 text-center`} data-price-list-empty role="status">
   <IconBadge icon={ListChecks} size="xl"/>
   <p className="text-lg font-bold">{t('Su lista está vacía','Your list is empty')}</p>
-  <p className="max-w-sm text-sm text-[#526277]">{t('Agregue productos con «Agregar a mi lista» y aquí verá en qué tienda le sale más barata la compra.','Add products with «Add to my list» and here you will see which store has the cheapest total.')}</p>
+  <p className="max-w-sm text-sm text-[#526277]">{t('Agregue productos con "Agregar a mi lista" y aquí verá en qué tienda le sale más barata la compra.','Add products with "Add to my list" and here you will see which store has the cheapest total.')}</p>
   <a href={base} className={primaryBtn}>{t('Buscar productos','Find products')}</a>
  </div>;
  const complete=b.stores.filter(s=>s.missing.length===0),partial=b.stores.filter(s=>s.missing.length>0);

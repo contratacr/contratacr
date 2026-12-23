@@ -47,7 +47,6 @@ import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components
 import { useSiteFeatures } from "@/components/site-features";
 import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
-import { LandingFooter } from "@/components/landing/landing-footer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { ShareKit } from "@/components/dashboard/pro/share-kit";
@@ -534,19 +533,10 @@ function GuidesBody({
   );
 }
 
-// Las acciones de texto del encabezado del panel (Ver perfil, Compartir,
-// Guías): una sola clase para que no vuelvan a separarse.
-// Cada una con su icono de 14 px delante: tres palabras grises seguidas se
-// leian como un pie de pagina, no como acciones. El icono le da a cada una
-// algo que reconocer antes de leerla —la flecha de salir, el nodo de
-// compartir, el libro— y es como se dibujan las acciones secundarias de una
-// cabecera en GitHub o Linear. Sin caja ni borde: siguen sin competir con el
-// nombre de la cuenta.
-const ENLACE_DE_CABECERA = "group/enlace inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold leading-none text-[#526277] transition hover:text-[#009FD9] focus-visible:outline-none focus-visible:underline";
-// 12 px y trazo fino: son ACOMPANANTES del rotulo, no botones. A 14 px con el
-// trazo normal pesaban tanto como la palabra y la fila se leia como tres
-// botones con icono en vez de tres enlaces de texto.
-const ICONO_DE_CABECERA = "h-3 w-3 shrink-0 stroke-[1.9] text-[#9aa7b6] transition-colors group-hover/enlace:text-[#009FD9]";
+// «Ver perfil» y «Compartir» (dueño 2026-12-22): los mismos botones con borde del teléfono, centrados con la foto. Como texto
+// gris suelto en la esquina no estaban al nivel del resto del panel. «Guías» va en el menú lateral, como en el teléfono.
+const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
+const ICONO_DE_CABECERA = "h-4 w-4 shrink-0 text-[#162543]";
 
 // The navbar already publishes its acknowledgement on this external contract.
 // Subscribe instead of mirroring/resetting it in a layout effect.
@@ -1950,11 +1940,9 @@ export default function DashboardPage() {
   ) : null;
   // Sin «Inicio» en el menú de computadora: en el teléfono esa fila no existe
   // (la lista misma es el inicio) y aquí abría un área vacía.
-  const desktopSidebarTabs = sidebarTabs.filter((tab) => tab !== "guides" && tab !== "home");
-  // En el teléfono Guías vuelve a la lista de opciones, al final, junto a
-  // Soporte: arriba, como texto bajo el nombre, no se encontraba. En computadora
-  // sigue en el renglón del nombre.
-  const mobileSectionTabs: Tab[] = [...sidebarTabs.filter((tab) => tab !== "guides" && tab !== "home"), "guides"];
+  // Guías cierra la lista, junto a Soporte, en el teléfono y en computadora.
+  const desktopSidebarTabs: Tab[] = [...sidebarTabs.filter((tab) => tab !== "guides" && tab !== "home"), "guides"];
+  const mobileSectionTabs = desktopSidebarTabs;
   const mobileFullScreenTab = activeTab !== "home";
   const mobileSectionOpen = activeTab !== "home" || mobilePanelOpen;
   const singleSurfaceTab = activeTab === "profile";
@@ -2001,6 +1989,7 @@ export default function DashboardPage() {
         data-testid={`panel-tab-${tab}`}
         data-panel-fila-activa={tabActiva(tab) ? "" : undefined}
         onClick={() => {
+          if (tab === "guides") { setGuiasAbiertas(true); return; }
           // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.
           requestUnsavedAction(() => conTransicion("fila", null, () => openPanelDestination(tab)));
         }}
@@ -2223,21 +2212,17 @@ export default function DashboardPage() {
         mobileFullScreenTab && "bg-white lg:bg-white",
       )}>
         <div className={cn(
-          "dashboard-panel-content mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8",
+          "dashboard-panel-content mx-auto max-w-7xl lg:max-w-[75.5rem] px-4 pb-6 pt-6 sm:px-6 lg:px-8 lg:pb-8 lg:pt-8",
           mobileSectionOpen && "px-0 pt-0 sm:px-0 lg:px-8 lg:pt-8",
-          mobileFullScreenTab && "max-w-none px-0 pb-0 pt-0 sm:px-0 lg:max-w-7xl lg:px-8 lg:pb-8 lg:pt-8",
+          mobileFullScreenTab && "max-w-none px-0 pb-0 pt-0 sm:px-0 lg:max-w-[75.5rem] lg:px-8 lg:pb-8 lg:pt-8",
         )}>
           {/* Header card - identity and status grouped in one surface on desktop.
-              Its right edge must land where the row below ends. When the content
-              column is capped at 54rem, that row measures 260px (nav) + 1.25rem
-              (gap-5) + 54rem = 71.5rem; on chat/home nothing caps it, so the card
-              keeps the full width. */}
+              Its right edge must land where the row below ends: 260px (nav) +
+              1.25rem (gap-5) + 54rem (content) = 71.5rem. The container above is
+              exactly that plus its lg:px-8 (75.5rem), so card and row fill it and
+              the whole panel stays centered; PanelSkeleton uses the same width. */}
           <div data-dashboard-identity-card className={cn(
             "mx-auto mb-6 w-full",
-            "max-w-[79.5rem]",
-            // Topada al ancho de la fila Y pegada a su izquierda: centrada,
-            // el sobrante del contenedor la corría 36px a la derecha del nav.
-            activeTab !== "chat" && activeTab !== "home" && "lg:ml-0 lg:mr-auto lg:max-w-[71.5rem]",
             mobileSectionOpen ? "hidden lg:block" : "block",
           )}>
             <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-5 shadow-sm sm:px-6 sm:py-5">
@@ -2289,40 +2274,25 @@ export default function DashboardPage() {
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
                   <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
-                  {/* Ver perfil, Compartir y Guías cierran el renglón del nombre,
-                      los tres iguales: texto gris que se pinta de celeste al
-                      pasar, sin ícono y sin caja. Antes Guías era texto y los
-                      otros dos, píldoras con borde en otra columna: tres cosas
-                      del mismo rango con dos lenguajes distintos, y las píldoras
-                      pesaban más que el nombre de la cuenta. */}
-                  <div className="ml-auto flex shrink-0 items-center gap-5 pl-4">
+                  <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
                     {publicProfileHref && (
                       <Link
                         href={`${publicProfileHref}?from=${encodeURIComponent("/dashboard/profesional")}`}
                         onClick={openInNewTabOnDesktop}
                         aria-label={pc("viewPublicProfile")}
                         data-testid="panel-ver-perfil"
-                        className={ENLACE_DE_CABECERA}
+                        className={BOTON_DE_CABECERA}
                       >
                         <ExternalLink className={ICONO_DE_CABECERA} />
                         {pc("viewProfile")}
                       </Link>
                     )}
                     {publicProfileHref && (
-                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={ENLACE_DE_CABECERA}>
+                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={BOTON_DE_CABECERA}>
                         <Share2 className={ICONO_DE_CABECERA} />
                         {pc("share")}
                       </button>
                     )}
-                    <button
-                      type="button"
-                      data-testid="panel-abrir-guias"
-                      onClick={() => setGuiasAbiertas(true)}
-                      className={ENLACE_DE_CABECERA}
-                    >
-                      <BookOpen className={ICONO_DE_CABECERA} />
-                      {panelTabLabel("guides")}
-                    </button>
                   </div>
                 </div>
                 <div data-testid="dashboard-identity-actions" className={cn("flex items-start justify-start gap-3 sm:mt-3 sm:min-h-[22px]", !(mode === "offer" && (pro?.review_count ?? 0) > 0 && publicProfileHref) && "hidden")}>
@@ -2820,9 +2790,6 @@ export default function DashboardPage() {
       {/* Floating assistant in every Pro section of Mi panel (owner 2026-12-14); its panel loads only when opened. */}
       {esProfesional&&(proPanelTab||(proEnabled&&activeTab==="statistics"))&&<ProAssistantFab tab={activeTab}/>}
 
-      <div className="ccr-dashboard-footer">
-        <LandingFooter />
-      </div>
       {avisoDelPanel.dialogNode}
     </div>
   );
