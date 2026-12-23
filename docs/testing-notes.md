@@ -137,6 +137,7 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 
 ## Freno a robots (2026-12-23)
 
+- [ ] Ficha de una cadena (por ejemplo, una farmacia con varias sucursales): la marca y la lista de sucursales salen igual; un cambio en ellas puede tardar hasta 30 minutos en verse.
 - [ ] Los robots que recorren el sitio (Perplexity, los de anuncios e índice de Meta, GPTBot…) reciben como mucho 20 páginas por minuto cada uno y ningún filtro (429); las herramientas de SEO (Ahrefs, Semrush…) reciben 403. Personas, Google, Bing y las vistas previas de Facebook y WhatsApp no cambian.
 
 ## Foto de perfil con el sistema ocupado (2026-12-23)

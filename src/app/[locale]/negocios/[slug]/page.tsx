@@ -130,6 +130,9 @@ const load=cache(async function load(slug:string){
  // Launch flag: a health place does not exist publicly while the section is off.
  return place.vertical?.id==='health'&&!healthKindPublic(place.attributes?.kind)?null:place;
 });
+/** The brand of a place and its branches: the database checks every branch one by one, and robots reading a chain page by page
+ * exhausted it (2026-12-23). Same answer for everyone; a branch that is hidden leaves the list within 30 minutes. */
+const BRAND_CACHE={freshSeconds:900,maxStaleSeconds:1800,maxErrorSeconds:86400};
 /** Starts a Supabase query now (its builder only runs when someone calls then). */
 const start=<T,>(q:PromiseLike<T>):Promise<T>=>Promise.resolve(q);
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
@@ -167,7 +170,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});
  const eventsP=copy?have(copy.events):start(db.rpc('dir_place_events_public',{p_slug:slug}));
  const orderP=copy?have(copy.order):start(db.rpc('dir_order_link_public',{p_slug:slug}));
- const brandP=copy&&!live!.brand?have(null):start(db.rpc('dir_place_brand_public',{p_slug:slug}));
+ const brandP=copy&&!live!.brand?have(null):publicRpc<PlaceBrand>('dir_place_brand_public',{p_slug:slug},BRAND_CACHE);
  // The visitor's own review (one per person and place): the form edits it instead of asking for a new one.
  const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await db.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
   const own=mine.error?null:mine.data as {rating:number|string;comment:string|null}|null;return own?{rating:Number(own.rating),comment:own.comment??''}:null;});
@@ -183,7 +186,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
  // the migration is not applied or the read fails.
  const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(db,'place',r.items.map(x=>x.id),u?.id??null):null);
- const brandFullP=brandP.then(b=>{const pb=b.error?null:b.data as PlaceBrand|null;return pb&&pb.branches>1?start(db.rpc('dir_brand_public',{p_slug:pb.slug})):null;});
+ const brandFullP=brandP.then(b=>{const pb=b.error?null:b.data as PlaceBrand|null;return pb&&pb.branches>1?publicRpc<PublicBrand>('dir_brand_public',{p_slug:pb.slug},BRAND_CACHE):null;});
  // Nothing above waits for the place; it is read now, together with them.
  const place=await load(slug);if(!place)notFound();
  const vertical=place.vertical.id;
