@@ -3763,3 +3763,5 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - [ ] En la búsqueda y en el perfil de un servicio con guía sale su enlace; en uno sin guía no sale nada.
 - [ ] El salario mínimo de trabajo doméstico de 2026 se quita de la guía de limpieza después del 1 de enero de 2027.
 
+## QA pública (2026-12-23, madrugada)
+- [ ] Filtro después de una carga lenta (justo tras publicar una versión, o con mala señal): en Profesionales, Empleos, Promociones y Solicitudes, abra la lista con un filtro, suba la hoja hasta arriba y toque «Limpiar»: la hoja, el mapa y el lugar en la lista no se mueven; solo cambian las fichas. Antes, si la página había tardado más de un segundo en abrir, el primer filtro armaba la pantalla otra vez y la hoja bajaba a la mitad. Causa: `src/lib/ui/primera-pintura.tsx` contestaba con otra estructura; ahora `MarcoEstable` conserva la de la apertura. Prueba: `tests/e2e/filtro-tras-carga-lenta.spec.ts`.
