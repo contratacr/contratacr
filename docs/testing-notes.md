@@ -3560,3 +3560,13 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] La foto crece despacio mientras se ve; al cambiar no da saltos. Con «reducir movimiento» se queda quieta.
 - [ ] Al bajar la página la foto sube un poco más rápido que su marco y nunca se ve un borde vacío.
 - [ ] Construcción, en computadora: se ven el casco, las manos y las herramientas.
+
+## Empleos, Promociones y Solicitudes: filtros a la izquierda en computadora (2026-12-22)
+
+- [ ] Computadora: los filtros están siempre a la vista en la columna izquierda, igual que en Profesionales y en las secciones (mismo título, «Limpiar», opciones y ancho). Ya no sale el botón «Filtros».
+- [ ] Desde 1280 px: filtros, lista y ficha. Entre 1024 y 1279 px: filtros y lista; al tocar una fila se abre la página del anuncio. Nada se corta ni hay desplazamiento lateral, también en inglés.
+- [ ] Cada opción se aplica al tocarla y queda en la dirección (también la Fecha en Promociones y Solicitudes). Al recargar o compartir el enlace, siguen puestas.
+- [ ] Filtre, baje en la lista, abra un anuncio y vuelva: mismos filtros y mismo lugar en la lista.
+- [ ] La columna, la lista y la ficha se desplazan cada una por su lado.
+- [ ] Teléfono y tableta: siguen el botón «Filtros» y su hoja, sin cambios.
+- Pruebas: `tests/e2e/tableros-hoja-filtros.spec.ts`.

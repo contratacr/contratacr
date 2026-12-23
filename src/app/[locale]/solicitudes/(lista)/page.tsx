@@ -21,7 +21,7 @@ export default async function ProyectosPage({searchParams}:{searchParams:Promise
   try {
     const supabase = await createClient();
     const user = await safeGetUser(supabase);
-    const [feed,mios]=await Promise.all([marketplacePage("proyectos",{q:params.q,location:params.location,categoria:sitemapSections().length?params.categoria:undefined},user?.id,locale),idsDeMisProyectos(supabase,user?.id)]);
+    const [feed,mios]=await Promise.all([marketplacePage("proyectos",{q:params.q,location:params.location,...(sitemapSections().length?{categoria:params.categoria,published:params.published}:{})},user?.id,locale),idsDeMisProyectos(supabase,user?.id)]);
     props={proyectos:feed.items as ProyectoPublico[],initialFeed:feed as FeedPage<ProyectoPublico>,currentUserId:user?.id??null,misProyectos:mios};
   } catch (error) {
     console.error("Could not initialize projects board", error);

@@ -134,6 +134,11 @@ export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:num
  *  render as compact rows with their checkbox / radio on the left (styles in globals.css, [data-filters-sidebar]) and a
  *  long group folds behind «Ver todas» at every width. */
 export const FilterSidebarContext=createContext(false);
+/** The column that holds FiltersSidebar on computers: 220 px, 250 px from 1280 px, with its own scroll. The searches and the
+ *  boards (Empleos, Promociones, Solicitudes) use this same one; phones and tablets keep the «Filtros» button. */
+export function FiltersColumn({children,className=''}:{children:ReactNode;className?:string}){
+ return <aside data-results-sidebar className={`hidden min-h-0 min-w-0 shrink-0 lg:order-1 lg:block lg:w-[220px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 xl:w-[250px] ${className}`}>{children}</aside>;
+}
 export function FiltersSidebar({title,clear,children}:{title:string;clear?:ReactNode;children:ReactNode}){
  return <FilterSidebarContext.Provider value={true}>
   <div data-filters-sidebar className="pb-6">
