@@ -577,7 +577,7 @@ const SOLO_CUENTA = /^(?:units?|unidad(?:es)?|piezas?|pieces?|metros|meters|hora
 const SIN_DECIR_CUAL = /^(?:(?:entonces|bueno|pongale|ponga|diga|ok|pues|mejor|digamos|put|then|so|well|just|por|per|a|el|la|the|todo|incluido|cada|each|semana|week|quincena|mes|month|dia|day|hora|hour|visita|visit|persona|person|units?|unidad(?:es)?|piezas?|pieces?) ?)+$|^(?:otro trabajo|(?:el |la |the )?(?:trabajo|todo|total|mano de obra|labor|job|work|precio|price|cobro|son|serian|it is|its|i charge|about|como)\b.*)$/;
 /** What the rules read by themselves when the model did not answer: amounts in dollars or without a currency, a discount, a wrong detail. */
 /** A person, or a place that hires: «Condominio Los Robles», «Hotel Vista Azul». */
-const paraEse = (t: string): string => personaSola(t) || (/^(?:condominio|hotel|restaurante|soda|residencial|edificio|asociaci[oó]n|escuela|colegio|iglesia|finca|villas?|cabinas|apartamentos)(?:\s+(?:(?:de|del|la|los|las)\s+)*\p{Lu}[\p{L}'-]*){1,4}$/iu.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "");
+const paraEse = (t: string): string => personaSola(t) || (/^\p{Lu}\p{L}+ (?:y|and|&) \p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?$/u.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "") || (/^(?:condominio|hotel|restaurante|soda|residencial|edificio|asociaci[oó]n|escuela|colegio|iglesia|finca|villas?|cabinas|apartamentos)(?:\s+(?:(?:de|del|la|los|las)\s+)*\p{Lu}[\p{L}'-]*){1,4}$/iu.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "");
 export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolContext, { clave, otra, inicio }: { clave: string | null; otra: boolean; inicio: boolean }): Promise<Reglas | null> {
   texto = enDias(texto);
   const hay = lineasDe(d), t = plano(texto), c = clienteDe(d), sigue: Reglas["sigue"] = otra ? "igual" : undefined;
@@ -588,6 +588,12 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
     if (mal.dato === "cliente" || mal.dato === "nombre") { const { cliente: _, ...x } = d; void _; const e = extrasGuardados(d); return { datos: { ...x, extras: JSON.stringify(e) }, reabre: "cliente" }; }
     if (seVuelveAPedir(mal.dato)) { const v = valorCorrecto(mal.dato, texto); return v ? { datos: pone(mal.dato, v), sigue } : { datos: { ...pone(mal.dato, ""), corrige: mal.dato }, reabre: "correccion" }; }
     if (mal.dato === "precio" && hay.length && !/\d/.test(mal.resto)) { const i = hay.length === 1 ? 0 : lineaNombrada(texto, hay); return i < 0 ? { datos: d, aviso: dicho(`¿Cuál precio? Tengo: ${enUnaLinea(d)}. Dígamelo con el nombre del trabajo, por ejemplo: "${hay[0].descripcion} a ${esUsd(d) ? "$90" : "35 mil"}".`, `Which price? I have: ${enUnaLinea(d)}. Tell me with the name of the work, for example: "${hay[0].descripcion} at ${esUsd(d) ? "$90" : "35,000"}".`), sigue } : { datos: conLineas(d, hay.map((l, k) => (k === i ? { ...l, precio: null } : l))) }; }
+  }
+  // «…y seis cuadros a ocho mil pero le doy dos de regalo», all in one message: first the works, then what goes free of them.
+  const conRegalo = hay.length || hablaDeDolares(texto) || texto.includes("$") ? null : /^(.+?)\s+(?:pero|but)\s+(.*(?:regal|gratis|free|cortes[ií]a|no (?:le )?cobr|waiv|on me|throw).*)$/iu.exec(texto);
+  if (conRegalo) {
+    const l = lineasDichas(conRegalo[1]).lineas, u = unidadesRegaladas(conRegalo[2], l, -1);
+    if (u && l.every((x) => x.precio)) return { datos: conLineas(d, l.flatMap((x, k) => { const y = { ...x, descripcion: mayuscula(x.descripcion) }; return k === u.i ? [{ ...y, cantidad: x.cantidad - u.n }, { ...y, cantidad: u.n, precio: 0 }] : [y]; })), sigue: { otra: "lineas" } };
   }
   const libres = hay.length ? unidadesRegaladas(texto, hay, lineaNombrada(texto, hay)) : null;
   if (libres) {

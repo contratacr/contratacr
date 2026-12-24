@@ -73,7 +73,7 @@ function pieza(s: string, d: Datos, trasNombre: boolean, ctx: ToolContext): Piez
   if (antes && !/\d{4}/.test(antes)) return { va: "trabajos", valor: [{ lugar: "-", fechas: "-", funciones: mayuscula(antes) }] };
   const licencia = /^(?:(?:y|and)\s+)?tengo\s+(licencia\s+.{2,60})$/iu.exec(s)?.[1];
   if (licencia) return { va: "habilidades", valor: [mayuscula(licencia)] };
-  const haciendo = /^(?:(?:so|and|then)\s+)?(?:i\s+)?(?:started(?:\s+out)?|was)\s+(\p{L}+ing)\s+(?:at|in)\s+(?:a\s+place\s+called\s+)?(.{2,80})$/iu.exec(s);
+  const haciendo = /^(?:(?:so|and|then)\s+)?(?:i\s+)?(?:started(?:\s+out)?|was)\s+(\p{L}+ing(?:\s+(?!at\s|in\s)\p{L}+)?)\s+(?:at|in)\s+(?:a\s+place\s+called\s+)?(.{2,80})$/iu.exec(s);
   if (haciendo) { const p = periodoEn(haciendo[2]!); return { va: "trabajos", valor: [{ lugar: sinPunto(p.resto), fechas: p.fechas || "-", funciones: mayuscula(haciendo[1]!) }] }; }
   const abierto = APERTURA.exec(s);
   if (abierto) {

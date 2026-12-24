@@ -11,7 +11,7 @@ const EMPIEZA = [
   String.raw`(?<!(?:despu[eé]s|luego)\s)(?:y\s+)?(?:en|durante|por)\s+(?:la\s+)?pandemia`,
   String.raw`(?:y\s+)?desde\s+(?=(?:\p{L}+\s+(?:de\s+)?)?(?:19|20)\d{2}\s+(?:estoy|trabajo)(?!\p{L}))`,
   String.raw`(?:y\s+)?ah[ií]\s+(?=\p{L}+(?:aba|[ií]a)(?!\p{L}))`,
-  String.raw`(?<!(?:al|el|de)\s)primero(?!\s+(?:de|que)(?!\p{L}))`,
+  String.raw`(?<!(?:al|el|de)\s)primero(?!\s+(?:de|que|\p{L}+[ae]ndo)(?!\p{L}))`,
   String.raw`(?:y\s+)?(?:estuve|trabaj[eé]|entr[eé]|empec[eé]|tengo\s+mi\s+propi[oa]|hice\s+comidas?)(?!\p{L})`,
   String.raw`(?:y\s+)?tengo\s+licencia(?!\p{L})`,
   String.raw`(?:and\s+)?(?:before\s+that|after\s+that|then|now(?!\s+and)|covid)(?!\p{L})`,
@@ -27,7 +27,7 @@ const CORTE = new RegExp(String.raw`(?<=[\p{L}\d,])(?<!(?<!\p{L})(?:I|i|yo))\s+(
 const SIN_NADA_AUN = /^(?:(?:y|and|then|luego|despu[eé]s|antes|ahora|i|yo)\b\s*)*(?:(?:con|with)\s+(?:mi|my|el|la)\s+\p{L}+|en\s+(?:la\s+)?pandemia|(?:19|20)\d{2})?$/iu;
 const SOLO_EL_LUGAR = /^(?:(?:y|and)\s+)?(?:en|con)\s+(?!(?:la\s+)?pandemia)(?:\S+\s*){1,6}$/iu;
 /** How a job ended: not a job, nor something done in it; its year is when that one ended. */
-export const DESPIDO = /^(?:(?:y|and|until)\s+)?(?:me\s+(?:despidieron|echaron|liquidaron)|(?:i\s+)?got\s+(?:let\s+go|fired|laid\s+off)|they\s+(?:fired\s+me|let\s+me\s+go))(?!\p{L})/iu;
+export const DESPIDO = /^(?:(?:y|and|until|then|luego|despu[eé]s)\s+)*(?:me\s+(?:despidieron|echaron|liquidaron)|(?:i\s+)?got\s+(?:let\s+go|fired|laid\s+off)|they\s+(?:fired\s+me|let\s+me\s+go))(?!\p{L})/iu;
 /** A time without work, a move: neither is a job nor part of one. */
 export const SIN_EMPLEO = /\b(?:pandemia|covid|sin (?:trabajo|empleo|brete)|desemplead[oa]|parad[oa]$|stopped working|out of work|unemployed|moved (?:down|here|back|to costa rica)|me (?:vine|pase|mude) (?:a vivir|para))\b/;
 export function cortarCorrido(texto: string): string[] {
