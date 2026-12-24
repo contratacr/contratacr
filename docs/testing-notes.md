@@ -57,9 +57,18 @@ Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.
 - [ ] Registro de profesional: "Su categoría principal" explica el tope de 5 y que los servicios y precios se agregan después; en la lista dice "¿No ve su categoría?" y "Sugerir categoría". Con 5 ya no deja agregar otra.
 - [ ] Crear negocio: dice "Categoría del negocio" en vez de "Sección".
 
+## Asistente, ronda 16 (2026-12-24)
+- [ ] Cotización con un renglón en 0: el PDF, el enlace público y el detalle dicen "Sin costo" ("No charge" en inglés), no ₡0.
+- [ ] Cotización con "IVA incluido" (del asistente y del formulario): sale solo el Total y debajo "IVA incluido: ₡...". Sin fila de Subtotal. Con "Sumar 13%" siguen Subtotal, IVA y Total; sin IVA sale solo el Total.
+- [ ] Asistente, cotización: "soy Luis Soto, de Pisos Barva" deja los dos nombres en "Quien cotiza".
+- [ ] Asistente, cotización: "3 puertas a 35 mil cada una y pintar $100" avisa que va en una sola moneda y pregunta de nuevo cuánto cobra por pintar.
+- [ ] Asistente, cotización: "limpieza de la casa, la visita es gratis" pregunta el precio de la limpieza.
+- [ ] Asistente, carta: "mi referencia es Ana, 8888 1111" no pone ese teléfono como el suyo.
+- [ ] Asistente, con una lista abierta: "gracias, un jardinero en Heredia" busca jardineros; "mi celular se ve mal la pantalla" busca reparación; "¿es gratis?" contesta que sí es gratis.
+
 ## Asistente, ronda 15 (2026-12-24)
 - [ ] Asistente, currículum: "trabajo ahí desde octubre pasado" o "since last october" sale con mes y año; "me fui en 2021" sale "hasta 2021"; si dice que no recuerda el año, no lo vuelve a preguntar y sale sin años.
-- [ ] Asistente, cotización: "el traslado va por mi cuenta" sale "sin costo" en el resumen, no pregunta el precio y el total no cambia. En el PDF ese renglón sale en ₡0.
+- [ ] Asistente, cotización: "el traslado va por mi cuenta" sale "sin costo" en el resumen, no pregunta el precio y el total no cambia. En el PDF ese renglón dice "Sin costo".
 - [ ] Asistente, cotización: con el teléfono del cliente y el suyo en el mismo mensaje, cada uno queda en su lugar.
 - [ ] Asistente: "cómo hago para tener una cuenta", "how can i join" llevan a crear la cuenta; "quiero abrir una cuenta en el banco" no.
 - [ ] Asistente: "dónde califico al fontanero" explica cómo dejar la reseña; "ustedes dan factura?" dice que la da quien hace el trabajo.

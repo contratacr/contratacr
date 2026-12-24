@@ -210,12 +210,20 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_15.test.mjs`, con frases nuevas en español e inglés.
 - Precios: no se agregó ninguno. La ronda fue de madrugada y las fuentes solo se leen de 8:00 a 17:00. Cuatro búsquedas (veterinaria, corte de zacate, pisos, alineado) dejaron un solo candidato por leer: la consulta de Fisiovet en [El Financiero](https://www.elfinancierocr.com/estilo-de-vida/el-auge-del-pet-health-en-costa-rica-familias/6UYBUOP5VZFJHIW2EJS5BDUUUU/story/). Falta abrir la página y ver su fecha.
 
+## Ronda 16: revisión de las rondas 13 a 15 (2026-12-24)
+- neuronas: 0. No hay nota: sin el modelo no se puede medir. Se releyó lo que la rama agrega y se compararon 347 frases nuevas, con y sin una lista abierta, contra la versión de test.
+- Reglas que atrapaban mensajes que antes iban bien: "gracias, un jardinero en Heredia" (despedida), "se me ve mal la pantalla del celular" (teléfono de la cuenta), "how much do you charge to mow a lawn" (costo de ContrataCR),
+  "tengo un negocio y ocupo una cotización de aire acondicionado" (cotización propia), "perfil de aluminio" (perfil de la cuenta). "¿Es gratis?" ya no empieza con "No".
+- Montos: "limpieza de la casa", "canasta de regalo" o "la visita fue gratis" no ponen el trabajo en 0; un regalo con condición se pregunta. "No le sume el IVA porque ya va incluido" es IVA incluido. "35 mil" y "$100" en un mismo mensaje: el de la otra moneda se vuelve a preguntar.
+- Datos de otros: el teléfono de una referencia o de un familiar no firma la carta, y sus años de experiencia no van en el currículum. Cuatro precios dictados ("veinte, treinta...") no son un teléfono.
+- Fechas: "hace un año y medio" y "entre junio y agosto del año pasado" salen bien también en enero y el 31 de diciembre.
+- Cotización: el nombre de la persona se conserva con el del negocio. En el PDF, el enlace público y el detalle lo regalado dice "Sin costo". Con el IVA incluido va solo el total, con el IVA en una nota: antes el Subtotal no coincidía con la suma de los renglones. Eso aplica a todas las cotizaciones, no solo a las del asistente.
+- Pruebas: `scripts/asistente/ronda_16.test.mjs`. Sin correr: el modelo, el navegador y el PDF visto.
+
 ## Abierto
-- Ronda 15 sin medir con el modelo: repetir currículum, cotización y generales con conversaciones nuevas cuando haya neuronas.
+- Rondas 15 y 16 sin medir con el modelo: repetir currículum, cotización y generales con conversaciones nuevas cuando haya neuronas.
 - Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
-- "No IVA line, it's included" muestra igual el desglose del IVA.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
-- Cotización: se pierde el nombre de la persona si también dio el del negocio.
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
