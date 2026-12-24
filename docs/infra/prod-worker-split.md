@@ -1,5 +1,7 @@
 # Producción con Workers separados: main, Pro y aux
 
+> **24-dic-2026:** las imágenes sociales (`opengraph-image`) pasaron del Worker aux al Worker Pro, que tenía más de 1 600 KiB libres; el aux ya no alcanzaba (4 807 de 4 800 KiB). Donde este documento dice que las dibuja el aux, ahora es el Pro (`SOCIAL_IMAGE_PATH` en `cloudflare-worker.js`).
+
 Estado al 2026-12-14: todo está listo en el código de `test`. **Producción no cambia hasta que el dueño apruebe la promoción de `test` a `main`.** Esta página es la lista de verificación para ese día.
 
 ## Por qué

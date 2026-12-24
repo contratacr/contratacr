@@ -562,7 +562,7 @@ jobs:
         run: node scripts/ci/verify-live-place-pages.mjs https://test.contratacr.com
 
       # Which Worker answers each path on test (Server-Timing names "main", "pro" or "aux"), the Pro build files under /_pro
-      # and a social image from the aux Worker (the main build only has a 404 stub for it). Fails the run when a path lands
+      # and a social image from the Pro Worker (the main build only has a 404 stub for it). Fails the run when a path lands
       # on the wrong Worker.
       - name: "Split Workers (test): smoke the three Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' }}
@@ -597,11 +597,11 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
           og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "https://test.contratacr.com/opengraph-image")
-          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the Pro Worker"; fail=1; }
           exit $fail
 
       # Production, main branch only (docs/infra/prod-worker-split.md): after the deploy, the live site still answers, a Pro
-      # build file is served under /_pro (main -> Pro binding) and the home social image is a PNG (main -> aux binding).
+      # build file is served under /_pro (main -> Pro binding) and the home social image is a PNG (main -> Pro binding).
       # Production has no Server-Timing header, so this checks what each Worker serves instead of its name. Read-only.
       - name: "Split Workers (production): live check of the three Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' }}
@@ -619,7 +619,7 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
           og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" -H @"$RUNNER_TEMP/bypass-header" "https://contratacr.com/opengraph-image")
-          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the Pro Worker"; fail=1; }
           if [ "$fail" = 1 ]; then echo "::error::Rollback: docs/infra/prod-worker-split.md, section Rollback."; fi
           exit $fail
 

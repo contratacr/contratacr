@@ -2,12 +2,12 @@
 // files of a FRESH checkout before `opennextjs-cloudflare build`, so one codebase gives three Worker bundles. Never run it
 // in a working tree you keep.
 //   main: every page and route except what the Pro and aux Workers serve.
-//   pro:  only the Pro space pages (/dashboard/pro, /pro-preview), plus the shared root, locale and dashboard layouts.
-//   aux:  only routes that draw no page: /api/pro, the social images (opengraph-image, twitter-image) and the two server
-//         PDFs (public CV, application document). The images carry @vercel/og (resvg.wasm, about 0.6 MB gzip) and the PDFs
-//         the Node build of jspdf (about 0.27 MB gzip); /api/pro is about a third of the Pro code.
+//   pro:  the Pro space pages (/dashboard/pro, /pro-preview), plus the shared root, locale and dashboard layouts, and the
+//         social images (opengraph-image, twitter-image), which carry @vercel/og (resvg.wasm, about 0.6 MB gzip).
+//   aux:  only routes that draw no page: /api/pro, the assistant and the two server PDFs (public CV, application document),
+//         which carry the Node build of jspdf (about 0.27 MB gzip); /api/pro is about a third of the Pro code.
 // In the main build each social image file becomes a stub with the same metadata exports (size, alt, contentType), so the
-// pages still print their og:image tags; the image itself is drawn by the aux Worker (cloudflare-worker.js AUX_PATH).
+// pages still print their og:image tags; the image itself is drawn by the Pro Worker (cloudflare-worker.js SOCIAL_IMAGE_PATH).
 // Only Next route files are removed (page, route, metadata images, robots, sitemap); other modules stay, unused.
 // Usage: node scripts/cloudflare/select-worker-routes.mjs <main|pro|aux>
 import { readdirSync, rmSync, statSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,7 +24,7 @@ const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$
 // The assistant (/api/asistente) and the guided answer it reuses (/api/ai-assistant) live together on aux: one imports the other.
 const AUX_DIRS = [/^api\/pro(\/|$)/, /^api\/asistente(\/|$)/, /^api\/ai-assistant(\/|$)/, /^api\/direct-chat\/voz(\/|$)/];
 const SOCIAL_IMAGE = /(^|\/)(opengraph-image|twitter-image)\.(tsx?|jsx?)$/;
-const AUX_FILES = [SOCIAL_IMAGE, /^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/];
+const AUX_FILES = [/^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 // The assistant's tools (src/lib/asistente) reuse some route handlers in process, e.g. crear_solicitud calls
 // POST /api/projects. Those files stay in the aux build too (the main Worker still serves their paths); found by scanning
@@ -43,7 +43,7 @@ const AUX_SHARED = assistantRouteImports();
 // The metadata exports of a social image file, as literals: the stub must not import the card helpers (they import next/og).
 function socialImageStub(source, file) {
   const literals = { OG_TAMANO: "{ width: 1200, height: 630 }", OG_TIPO: '"image/png"' };
-  const out = [`// Stub written by scripts/cloudflare/select-worker-routes.mjs (main build): the aux Worker draws this image.`];
+  const out = [`// Stub written by scripts/cloudflare/select-worker-routes.mjs (main build): the Pro Worker draws this image.`];
   if (/generateImageMetadata/.test(source)) throw new Error(`${file}: generateImageMetadata is not supported by the stub.`);
   for (const name of ["size", "contentType", "alt", "revalidate"]) {
     const m = source.match(new RegExp(`export const ${name}\\s*=\\s*([^;]+);`));
@@ -74,12 +74,10 @@ function walk(dir) {
     }
     if (!ROUTE_FILE.test(name)) continue;
     const auxFile = AUX_FILES.some((re) => re.test(rel));
-    if (mode === "main" && auxFile) {
-      if (SOCIAL_IMAGE.test(rel)) { writeFileSync(full, socialImageStub(readFileSync(full, "utf8"), rel)); stubbed.push(rel); }
-      else { rmSync(full); removed.push(rel); }
-    }
+    if (mode === "main" && SOCIAL_IMAGE.test(rel)) { writeFileSync(full, socialImageStub(readFileSync(full, "utf8"), rel)); stubbed.push(rel); }
+    if (mode === "main" && auxFile) { rmSync(full); removed.push(rel); }
     // Mi panel itself is dashboard/profesional/mi-panel.tsx (not a route file): /dashboard/pro draws it in the browser only.
-    if (mode === "pro" && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
+    if (mode === "pro" && !SOCIAL_IMAGE.test(rel) && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
     if (mode === "aux" && !auxFile && !AUX_SHARED.has(rel) && !AUX_DIRS.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
   }
 }

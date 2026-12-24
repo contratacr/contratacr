@@ -21,9 +21,12 @@ export * from "./.open-next/worker.js";
 // local) nothing is forwarded. Keep both patterns in sync with scripts/cloudflare/select-worker-routes.mjs.
 // Pro Worker: the Pro space pages and their build files under /_pro.
 const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_pro\//;
-// Aux Worker: routes that draw no page. /api/pro, the social images (…/opengraph-image, …/twitter-image) and the two server
-// PDFs (public CV, application document): @vercel/og and the Node build of jspdf stay out of the page Workers.
-const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz)(?:\/|$)|\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
+// The social images (…/opengraph-image, …/twitter-image) are drawn by the Pro Worker since 2026-12-24: @vercel/og (about
+// 0.6 MB gzip) no longer fitted in the aux Worker next to the assistant.
+const SOCIAL_IMAGE_PATH = /\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$/;
+// Aux Worker: routes that draw no page. /api/pro, the assistant and the two server PDFs (public CV, application document):
+// the Node build of jspdf stays out of the page Workers.
+const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz)(?:\/|$)|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
 // The short CV link contratacr.com/<slug>/cv (and /en/…, /@…) is rewritten by the middleware to /profesionales/<slug>/cv,
 // which only the aux Worker has: same pattern and the same site-section exclusion as src/middleware.ts (cvCorto).
 const SHORT_CV = /^\/(?:(en)\/)?@?([a-z0-9][a-z0-9-]{2,80})\/cv\/?$/;
@@ -91,7 +94,7 @@ const worker = {
       const closed = await outageGate(request, env, ctx, pathname).catch(() => null);
       if (closed) return closed;
     }
-    if (env?.PRO_WORKER && PRO_PATH.test(pathname)) return env.PRO_WORKER.fetch(request);
+    if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return env.PRO_WORKER.fetch(request);
     if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
     // No stored anonymous page may answer for the 503 page while maintenance is on.
     if (env?.MAINTENANCE === "1") return handler.fetch(request, env, ctx);

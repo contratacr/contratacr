@@ -1,6 +1,6 @@
 import handler from "./.open-next/worker.js";
 
-// Aux Worker (docs/infra/prod-worker-split.md): routes that draw no page. /api/pro, the social images (…/opengraph-image)
+// Aux Worker (docs/infra/prod-worker-split.md): routes that draw no page. /api/pro, the assistant
 // and the two server PDFs (public CV, application document). The main Worker forwards those paths here through the
 // AUX_WORKER service binding (cloudflare-worker.js AUX_PATH). No crons, no anonymous page cache, no build files of its own.
 const isolateBootedAt = Date.now();
