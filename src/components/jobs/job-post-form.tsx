@@ -14,7 +14,7 @@ import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guar
 import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Award, Briefcase, Clock, ClipboardCheck, FileText, MapPin, MessageCircleQuestion, Plus, Trash2, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PreguntasEditor } from "@/components/jobs/preguntas-editor";
@@ -57,6 +57,7 @@ type FieldErrors = Partial<Record<"title" | "service" | "location" | "descriptio
 // solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso vive:
 // al publicar, la vista vuelve a ese paso.
 const PASO_REVISAR = 8;
+const ICONOS_DE_PASO = [Briefcase, Clock, Award, MapPin, Wallet, FileText, MessageCircleQuestion, ClipboardCheck];
 const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8, employerName: 8 };
 /** Un paso visible: sus campos uno debajo del otro. */
 const GRUPO = "flex flex-col gap-5";
@@ -726,7 +727,7 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
           <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "empleo" : undefined} data-form-paso={porPasos ? paso : undefined}>
           {porPasos && (
             <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={paso} total={PASO_REVISAR} en={locale === "en"} />
+              <ProgresoDePasos paso={paso} pasos={ICONOS_DE_PASO.map((icono, i) => ({ icono, nombre: copy.pasos[i] }))} en={locale === "en"} />
               <div>
                 <p id="empleo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
                 {paso === 5 && <p className="mt-1 text-[13px] text-[#68778d]">{copy.optionalInformation}</p>}

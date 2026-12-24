@@ -579,7 +579,7 @@ export function SupportTickets({
             {ticket.status === "resolved" && !ticket.user_confirmed && (
               <div className="shrink-0 border-t border-[#e5e7eb] bg-[#f0fdf4] px-4 py-3">
                 <p className="text-sm font-medium text-[#166534] mb-2">{t("resolvedAsk")}</p>
-                <div className="flex flex-wrap gap-2">
+                <div className="ccr-par-botones flex flex-wrap gap-2">
                   <button onClick={() => ticketAction("confirm")} disabled={sending} className="inline-flex items-center gap-1.5 rounded-lg bg-[#16a34a] text-white text-sm font-medium px-3 py-1.5 hover:bg-[#15803d] disabled:opacity-50">
                     {t("yesResolved")}
                   </button>

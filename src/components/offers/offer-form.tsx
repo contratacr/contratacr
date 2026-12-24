@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
-import { ArrowLeft, Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronDown, ClipboardCheck, ImagePlus, MapPin, Percent, Search, Tag, Wallet, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { OFFER_PRICE_UNITS, OFFER_TYPES, formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, sanitizeOfferImages, type ProfessionalOffer } from "@/lib/offers";
@@ -64,6 +64,7 @@ const TODAY = crTodayISO();
 // «Publicar solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso
 // vive: al publicar, la vista vuelve a ese paso. La fecha de vigencia avisa con el mensaje general (paso 4).
 const PASO_REVISAR = 7;
+const ICONOS_DE_PASO = [Tag, Percent, Wallet, CalendarDays, ImagePlus, MapPin, ClipboardCheck];
 const PASO_VIGENCIA = 4;
 const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, price: 3, priceBefore: 3, quantity: 3, images: 5, description: 5, whatsapp: 7 };
 /** Un paso visible: sus campos uno debajo del otro. */
@@ -653,7 +654,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
           <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "promocion" : undefined} data-form-paso={porPasos ? paso : undefined}>
           {porPasos && (
             <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={paso} total={PASO_REVISAR} en={locale === "en"} />
+              <ProgresoDePasos paso={paso} pasos={ICONOS_DE_PASO.map((icono, i) => ({ icono, nombre: copy.pasos[i] }))} en={locale === "en"} />
               <p id="promo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
             </div>
           )}

@@ -32,8 +32,11 @@ test.describe("@seeded cotización con IA", () => {
     await page.goBack();
     await expect(page.locator("[data-form-paso]")).toHaveCount(0);
     await expect(como).toBeVisible();
+    // With the assistant: a conversation with questions, like the résumé (owner 2026-12-23), not a box to fill.
     await como.getByTestId("cotizacion-con-ia").click();
-    await expect(page.getByTestId("cotizacion-ia")).toBeVisible();
+    await page.waitForURL(/\/asistente/);
+    await expect(page.getByText("Hacer una cotización", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Qué trabajo va a cotizar/)).toBeVisible({ timeout: 20_000 });
   });
 
   test("llena el formulario, señala el precio que falta y se puede deshacer", async ({ page }) => {

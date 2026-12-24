@@ -25,16 +25,16 @@ async function tapClaimRow(page:Page,slug:string){
 }
 async function finishByEmailCode(page:Page,slug:string,db:ReturnType<typeof dirDb>){
  await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
- await expect(page.locator('[data-claim-step]')).toHaveText('Paso 1 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 1 de 3');
  await expect(page.getByRole('link',{name:/Inicie sesión/})).toHaveCount(0);
  await page.getByRole('button',{name:'Enviar código al correo'}).click();
- await expect(page.locator('[data-claim-step]')).toHaveText('Paso 2 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 2 de 3');
  const place=(await db.from('dir_places').select('id').eq('slug',slug).single()).data!;
  const claim=(await db.from('dir_place_claims').select('id').eq('place_id',place.id).eq('status','code_sent').single()).data!;
  const mail=await readClaimMailbox(page.context(),claim.id);
  await page.getByLabel('Código de 6 dígitos').fill(mail.code!);
  await page.getByRole('button',{name:'Confirmar código'}).click();
- await expect(page.locator('[data-claim-step]')).toHaveText('Paso 3 de 3');
+ await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 3 de 3');
  await expect(page.locator('[data-place-claim-done="done"]')).toContainText('usted ya administra esta ficha');
  await expect(page.getByRole('heading',{name:'Negocio reclamado'})).toBeVisible();
  await expectNoHorizontalOverflow(page);
@@ -124,7 +124,7 @@ test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ow
   await expect(docs.locator('[data-claim-doc]').first()).toContainText('Listo');
   await expect(send).toBeEnabled();
   await send.click();
-  await expect(page.locator('[data-claim-step]')).toHaveText('Paso 3 de 3');
+  await expect(page.locator('[data-claim-step] [data-pasos-texto]')).toHaveText('Paso 3 de 3');
   await expect(page.locator('[data-place-claim-done="review"]')).toContainText('El equipo de ContrataCR los revisará');
 
   // Waiting for staff: nothing is granted.

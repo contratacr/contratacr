@@ -2967,6 +2967,15 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
   }
 }
 
+/* TWO BUTTONS, ONE ROW, SAME WIDTH (owner 2026-12-23): on the phone a pair never stacks nor hangs to one side. One or three
+   buttons keep the layout of their container. `ccr-par-siempre`: also on computers (cards of the assistant). */
+@media (max-width: 639px) {
+  .ccr-par-botones:has(> :nth-child(2):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ccr-par-botones:has(> :nth-child(2):last-child) > :is(button, a, label) { width: 100%; min-height: 44px; justify-content: center; text-align: center; white-space: normal; padding-inline: 8px; }
+}
+.ccr-par-siempre:has(> :nth-child(2):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ccr-par-siempre:has(> :nth-child(2):last-child) > button { width: 100%; justify-content: center; padding-inline: 8px; }
+
 /* «Filtros» (owner 2026-12-10): in the results line it is the same scale as the count; with filters applied «Limpiar»
    joins that line and the button keeps only its icon and number, so everything fits in one row. */
 [data-results-count-row] [data-chip="filters"], [data-marco-cuenta] [data-chip="filters"] { height: 36px; padding-inline: 12px; gap: 6px; font-size: 13.5px; box-shadow: none; }

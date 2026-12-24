@@ -2,7 +2,8 @@
 import { verticalName } from "@/lib/directory/section-name";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
-import {ChevronLeft,ChevronRight,MapPin,Search,Store} from 'lucide-react';
+import {ChevronLeft,ChevronRight,ClipboardCheck,MapPin,Search,ShieldCheck,Store} from 'lucide-react';
+import {ProgresoDePasos} from '@/components/ui/formulario-por-pasos';
 import {Navbar} from '@/components/layout/navbar';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {useSiteFeatures} from '@/components/site-features';
@@ -176,8 +177,7 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
  return <section aria-labelledby="business-create-step" data-business-create={stage.kind} className="space-y-5">
   {stage.kind==='data'&&<button type="button" onClick={onCancel} data-business-create-back className={`inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline ${ring}`}><ChevronLeft aria-hidden className="h-4 w-4"/>{t('Volver a buscar','Back to search')}</button>}
   <div data-business-create-progress={stepNo}>
-   <p className="text-[13px] font-bold text-[#007fae]" data-business-create-step>{t(`Paso ${stepNo} de 3`,`Step ${stepNo} of 3`)}</p>
-   <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-1.5">{[1,2,3].map(i=><span key={i} className={`h-1.5 rounded-full ${i<=stepNo?'bg-[#009FD9]':'bg-[#d7e1ea]'}`}/>)}</div>
+   <div data-business-create-step><ProgresoDePasos en={locale==='en'} paso={stepNo} pasos={[{icono:Store,nombre:t('Datos','Details')},{icono:ShieldCheck,nombre:t('Verificación','Verification')},{icono:ClipboardCheck,nombre:t('Listo','Done')}]}/></div>
    <h1 id="business-create-step" ref={heading} tabIndex={-1} className="mt-3 text-[1.5rem] font-extrabold leading-tight outline-none sm:text-3xl">
     <span className="sr-only">{t(`Paso ${stepNo} de 3: `,`Step ${stepNo} of 3: `)}</span>{stepTitle}</h1>
   </div>

@@ -1,6 +1,8 @@
 'use client';
 import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {ClipboardCheck,ShieldCheck,Store} from 'lucide-react';
+import {ProgresoDePasos} from '@/components/ui/formulario-por-pasos';
 import {ClaimReviewed} from './place-claim-reviewed';
 import {claimBenefits} from '@/lib/directory/place-verticals';
 
@@ -20,7 +22,6 @@ import {claimBenefits} from '@/lib/directory/place-verticals';
 export type ClaimChoices={emailListed:string|null;websiteHost:string|null;sms:boolean};
 type Method='email_listed'|'email_domain'|'phone_listed';
 type Step={kind:'idle'}|{kind:'code';claimId:string;method:Method;masked:string;devCode?:string;testMailbox?:string}|{kind:'done'}|{kind:'review';officialName:string};
-const STEPS=3;
 const REASONS:Record<string,[string,string]>={
  claim_email_unavailable:['El correo de esta ficha no se puede usar en este momento. Use otra forma de reclamar (abajo).','The e-mail on this listing cannot be used right now. Use another way to claim (below).'],
  claim_domain_mismatch:['El correo debe ser del dominio del sitio web del negocio (no se aceptan Gmail, Hotmail u otros gratuitos).','The e-mail must be on the business website domain (Gmail, Hotmail and other free mailboxes are not accepted).'],
@@ -90,8 +91,7 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
  const resend=async(claimId:string,method:Method)=>{setBusy(true);setError(null);try{await sendCode(claimId,method);}catch{setError(msg('unavailable'));}finally{setBusy(false);}};
  return <section aria-labelledby="place-claim" data-place-claim={step.kind} data-ready={ready||undefined} className="space-y-4 rounded-2xl border border-[#e5e7eb] shadow-sm bg-[#F7FAFC] p-5 text-[#162543]">
   <div data-claim-progress={stepNo}>
-   <p className="text-[13px] font-bold text-[#007fae]" data-claim-step>{t(`Paso ${stepNo} de ${STEPS}`,`Step ${stepNo} of ${STEPS}`)}</p>
-   <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-1.5">{Array.from({length:STEPS},(_,i)=><span key={i} className={`h-1.5 rounded-full ${i<stepNo?'bg-[#009FD9]':'bg-[#d7e1ea]'}`}/>)}</div>
+   <div data-claim-step><ProgresoDePasos en={locale==='en'} paso={stepNo} pasos={[{icono:Store,nombre:t('Su negocio','Your business')},{icono:ShieldCheck,nombre:t('Código','Code')},{icono:ClipboardCheck,nombre:t('Listo','Done')}]}/></div>
    <h2 id="place-claim" ref={heading} tabIndex={-1} className="mt-3 text-lg font-bold outline-none">{stepTitle}</h2>
   </div>
   {step.kind==='done'||step.kind==='review'

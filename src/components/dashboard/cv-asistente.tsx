@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { AlignLeft, Briefcase, Check, GraduationCap, Phone, Plus, Sparkles, Star, Trash2, User, Wrench, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ProgresoDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
@@ -26,6 +26,7 @@ const etiqueta = "text-[14px] font-semibold text-[#344054]";
 
 type Paso = "nombre" | "oficio" | "contacto" | "experiencia" | "estudios" | "habilidades" | "resumen";
 const PASOS: Paso[] = ["nombre", "oficio", "contacto", "experiencia", "estudios", "habilidades", "resumen"];
+const ICONO: Record<Paso, typeof User> = { nombre: User, oficio: Wrench, contacto: Phone, experiencia: Briefcase, estudios: GraduationCap, habilidades: Star, resumen: AlignLeft };
 
 const PREGUNTA: Record<Paso, { es: string; en: string; ayuda: { es: string; en: string } }> = {
   nombre: { es: "¿Cuál es su nombre completo?", en: "What is your full name?", ayuda: { es: "Así aparecerá arriba en su currículum.", en: "This is how it will appear at the top of your resume." } },
@@ -106,7 +107,7 @@ function NuevaEntrada({ tipo, en, alAgregar, alCancelar, mostrarCancelar }: { ti
           <textarea className={campo} rows={4} maxLength={1000} value={tareas} onChange={(e) => setTareas(e.target.value)} placeholder={en ? "Served customers\nHandled the cash register\nRestocked shelves" : "Atención al cliente\nManejo de caja\nAcomodo de mercadería"} />
         </label>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="ccr-par-botones flex flex-wrap justify-end gap-2">
         {mostrarCancelar && <button type="button" onClick={alCancelar} className={cn(pastilla, "text-[#475467] hover:bg-white")}>{en ? "Cancel" : "Cancelar"}</button>}
         <button type="button" disabled={!listo} onClick={agregar} className={cn(pastilla, "bg-[#162543] text-white hover:bg-[#0f1b33]")} data-testid={`cv-asistente-agregar-${tipo}`}>
           <Check className="h-4 w-4" aria-hidden />{en ? "Add" : "Agregar"}
@@ -230,7 +231,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
 
   return (
     <div ref={arriba} className="mx-auto grid w-full max-w-xl scroll-mt-24 gap-5" data-testid="cv-asistente" data-paso={paso}>
-      <ProgresoDePasos paso={i + 1} total={PASOS.length} en={en} />
+      <ProgresoDePasos paso={i + 1} pasos={PASOS.map((p) => ({ icono: ICONO[p], nombre: PREGUNTA[p][en ? "en" : "es"] }))} en={en} />
       <div className="grid gap-1">
         <h2 className={TITULO_PASO}>{PREGUNTA[paso][en ? "en" : "es"]}</h2>
         <p className="text-[14px] leading-5 text-[#667085]">{PREGUNTA[paso].ayuda[en ? "en" : "es"]}</p>

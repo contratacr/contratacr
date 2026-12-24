@@ -72,9 +72,6 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   const [editor, setEditor] = useState(() => searchParams.get("nueva") === "1" && searchParams.get("borrador") !== "1");
   // Opened by a link (a request, «Crear»): closing the editor returns to that screen, not to this list.
   const abiertoPorEnlace = useRef(editor || searchParams.get("nueva") === "1");
-  // `&ia=1` (el asistente, "Hacerla con IA"): el editor abre con la caja de la IA lista.
-  const [conIa, setConIa] = useState(() => searchParams.get("ia") === "1");
-  const abrirEditor = (ia: boolean) => { setConIa(ia); setEditor(true); };
   // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
   // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
   const [eligiendo, setEligiendo] = useState(false);
@@ -165,7 +162,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           </span>
           <span className="flex gap-2">
             <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{t("pendingDiscard")}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); abrirEditor(false); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}
@@ -218,20 +215,20 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         <Modal open onClose={() => setEligiendo(false)} title={t("new")} closeLabel={t("close")} size="md" mobilePresentation="sheet-compact">
           <div className="grid gap-3" data-testid="cotizacion-como">
             <p className="text-[15px] font-bold text-[#162543]">{t("howTitle")}</p>
-            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} onClick={() => abrirEditor(true)} />
-            <OpcionDeInicio testid="cotizacion-manual" icono={PenLine} titulo={t("howManual")} texto={t("howManualHint")} onClick={() => abrirEditor(false)} />
+            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`} />
+            <OpcionDeInicio testid="cotizacion-manual" icono={PenLine} titulo={t("howManual")} texto={t("howManualHint")} onClick={() => setEditor(true)} />
           </div>
         </Modal>
       )}
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open iaAbierta={conIa} inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEligiendo(false); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { const porEnlace = abiertoPorEnlace.current; abiertoPorEnlace.current = false; if (porEnlace && volverAlOrigenDelPanel()) return; setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); abiertoPorEnlace.current = false; setEligiendo(false); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (
         <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
-          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); abrirEditor(false); }}
+          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}
     </div>

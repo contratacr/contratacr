@@ -168,7 +168,7 @@ export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function B
             {t("Al crear su cuenta le llevamos a verificar que el negocio es suyo. Hasta que se verifique, no aparece como suyo.",
               "After creating your account we take you to verify that the business is yours. Until it is verified, it does not show as yours.")}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="ccr-par-botones mt-3 flex flex-wrap gap-2">
             <button type="button" data-business-claim-preview onClick={() => setPrevia(true)}
               className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
               {t("Ver negocio", "View business")}

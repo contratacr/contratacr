@@ -113,7 +113,7 @@ export function DraftBlock({ draft, lang, onNavigate }: { draft: Borrador; lang:
     <section data-asistente-borrador aria-label={draft.title} className="overflow-hidden rounded-2xl border border-[#dce8ef] bg-[#f8fbfd]">
       <h3 className="break-words px-4 pt-3 text-[13px] font-extrabold uppercase tracking-wide text-[#5b6b80]">{draft.title}</h3>
       <p className="whitespace-pre-line break-words px-4 py-2 text-[15px] leading-relaxed text-[#162543]">{draft.text}</p>
-      <div className="flex flex-wrap gap-2 border-t border-[#e6eef4] p-3">
+      <div className="ccr-par-botones ccr-par-siempre flex flex-wrap gap-2 border-t border-[#e6eef4] p-3">
         <button type="button" data-asistente-copiar onClick={() => void copy()} aria-live="polite"
           className="ccr-boton-tactil inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#162543] px-4 text-[14px] font-bold text-white">
           {copied ? <Check aria-hidden className="h-4 w-4" /> : <Copy aria-hidden className="h-4 w-4" />}

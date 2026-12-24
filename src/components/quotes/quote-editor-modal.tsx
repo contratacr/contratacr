@@ -14,7 +14,7 @@ import type {Business} from "@/lib/pro/business";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
-import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
+import { CalendarDays, ClipboardCheck, ListChecks, Loader2, Plus, Trash2, User, Wrench } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
-import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { cleanId, isValidId } from "@/lib/cedula";
 import { sacudirCampo } from "@/lib/motion/campo";
 import { CotizarConIa } from "@/components/quotes/cotizar-con-ia";
@@ -218,6 +218,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // Dentro de una solicitud el cliente ya se sabe y no se pregunta: se empieza por el trabajo.
   const porPasos = !proForm;
   const pasos: PasoCotizacion[] = suelta ? ["cliente", "trabajo", "condiciones", "revisar"] : ["trabajo", "condiciones", "revisar"];
+  const iconoDePaso = { cliente: User, trabajo: Wrench, condiciones: CalendarDays, revisar: ClipboardCheck };
   const numero = (p: PasoCotizacion) => pasos.indexOf(p) + 1;
   const nombreDePaso: Record<PasoCotizacion, string> = { cliente: t("stepClient"), trabajo: t("stepWork"), condiciones: t("stepTerms"), revisar: suelta ? t("stepReview") : t("stepReviewSend") };
   function buscarFallo(): Fallo | null {
@@ -241,6 +242,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   // Una cotización que llega escrita (copia, sin terminar o de antes de entrar) abre donde falta algo, o ya en la revisión.
   const [paso, setPaso] = useState(() => (inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1));
   const pasoActual = pasos[paso - 1];
+  const pasoSinCompletar = porPasos ? buscarFallo()?.paso : undefined;
   const enRevision = pasoActual === "revisar";
   const [vieneDeRevisar, setVieneDeRevisar] = useState(false);
   const [fallo, setFallo] = useState<(Fallo & { datos: string }) | null>(null);
@@ -402,9 +404,9 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
       <fieldset disabled={!!createdQuote||requestPending||proCreationPending||sending} className={porPasos ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3.5 sm:gap-4"}>
         {porPasos && (
           <>
-            <ProgresoDePasos paso={paso} total={pasos.length} en={locale === "en"} />
-            {/* Ya viene llena (copia, borrador o IA): se puede ir directo a cualquier paso. */}
-            {(!!inicial || llenadaConIa) && <SaltoDePasos nombres={pasos.map((p) => nombreDePaso[p])} actual={paso} onElegir={(n) => irA(n)} en={locale === "en"} />}
+            {/* Ya viene llena (copia, borrador o IA): cada ícono lleva directo a su paso. */}
+            <ProgresoDePasos paso={paso} pasos={pasos.map((p) => ({ icono: iconoDePaso[p], nombre: nombreDePaso[p] }))} falta={pasoSinCompletar ? numero(pasoSinCompletar) : undefined}
+              onElegir={inicial || llenadaConIa ? (n) => irA(n) : undefined} en={locale === "en"} />
             <h3 ref={tituloDelPaso} tabIndex={-1} className={`${TITULO_PASO} outline-none`}>{nombreDePaso[pasoActual]}</h3>
           </>
         )}

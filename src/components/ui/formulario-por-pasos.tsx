@@ -1,57 +1,62 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ElementType, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { cn } from "@/lib/utils";
 
 /**
  * Piezas de los formularios por pasos (2026-12-10): «Publicar empleo» y «Publicar promoción» se ordenan como
- * «Publicar solicitud» y «Solicitar cotización». Una pantalla por paso, «Paso N de M» con su barra, y al final un
+ * «Publicar solicitud» y «Solicitar cotización». Una pantalla por paso, «Paso N de M» con sus íconos, y al final un
  * resumen con «Editar» en cada fila. Los campos de cada formulario no cambian: solo se muestran por partes.
  */
 
 /** Título de cada paso: el mismo de la solicitud. */
 export const TITULO_PASO = "text-[19px] font-extrabold leading-snug text-[#162543]";
 
-export function ProgresoDePasos({ paso, total, en = false }: { paso: number; total: number; en?: boolean }) {
-  return (
-    <div data-pasos-progreso>
-      <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
-      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
-        <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${(paso / total) * 100 - 100}%)` }} />
-      </div>
-    </div>
-  );
-}
+export type PasoConIcono = { icono: ElementType; nombre: string };
 
 /**
- * Ir directo a un paso (2026-12-22): el currículum, la carta y la cotización que ya viene llena. Va debajo del
- * progreso; en el teléfono solo el número, desde 600 px de ancho disponible también el nombre.
+ * The steps of every tool and form (owner 2026-12-23): one small improved icon per step. The one on screen is filled in
+ * the brand blue; each finished one gets its check. `hechos` says which are finished when the tool knows it from the
+ * data (resume, letter); without it, the steps already left behind with «Siguiente» are. `falta` is a step that was
+ * passed and is no longer complete. With `onElegir` each icon opens its step (a document that is already filled in),
+ * and from 600 px of available width its name is shown too.
  */
-export function SaltoDePasos({ nombres, actual, hechos, onElegir, en = false }: { nombres: string[]; actual: number; hechos?: ReadonlySet<number>; onElegir: (paso: number) => void; en?: boolean }) {
+export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = false }: { paso: number; pasos: PasoConIcono[]; hechos?: ReadonlySet<number>; falta?: number; onElegir?: (paso: number) => void; en?: boolean }) {
+  const [alcanzado, setAlcanzado] = useState(paso);
+  if (paso > alcanzado) setAlcanzado(paso);
+  const total = pasos.length;
+  const compacto = total > 8;
   return (
-    <div className="@container min-w-0">
-      <ol data-pasos-salto className="grid gap-1.5 @[600px]:flex @[600px]:flex-wrap" style={{ gridTemplateColumns: `repeat(${nombres.length}, minmax(0, 1fr))` }}>
-        {nombres.map((nombre, i) => {
-          const paso = i + 1;
-          const hecho = paso !== actual && !!hechos?.has(paso);
-          return (
-            <li key={nombre} className="min-w-0 @[600px]:shrink-0">
-              <button
-                type="button"
-                onClick={() => onElegir(paso)}
-                aria-current={paso === actual ? "step" : undefined}
-                className={cn(
-                  "inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-semibold transition-colors @[600px]:w-auto @[600px]:px-3",
-                  paso === actual ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#e5e7eb] bg-white text-[#52627a] hover:text-[#162543]",
+    <div data-pasos-progreso className="@container min-w-0">
+      <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite" data-pasos-texto>{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
+      <ol data-pasos-iconos className="mt-2 grid" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+        {pasos.map(({ icono, nombre }, i) => {
+          const n = i + 1;
+          const actual = n === paso;
+          const hecho = !actual && n !== falta && (hechos ? hechos.has(n) : n < Math.max(alcanzado, paso));
+          const cuerpo = (
+            <>
+              <span className="relative inline-flex rounded-full bg-white p-0.5">
+                <IconoMejorado icon={icono} tamano="sm" activo={actual} className={compacto ? "h-7 w-7" : undefined} glyphClassName={cn(!actual && !hecho && "opacity-50")} />
+                {hecho && (
+                  <span data-paso-hecho className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-[#079455] text-white ring-2 ring-white">
+                    <Check className="h-2.5 w-2.5" strokeWidth={4} aria-hidden />
+                  </span>
                 )}
-              >
-                <span className={cn("inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold", paso === actual ? "bg-[#009FD9] text-white" : hecho ? "bg-[#d1f0e0] text-[#067647]" : "bg-[#eef3f7] text-[#52627a]")}>
-                  {hecho ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden /> : paso}
-                </span>
-                <span className="sr-only @[600px]:not-sr-only">{nombre}</span>
-                {hecho && <span className="sr-only">{en ? " (done)" : " (completo)"}</span>}
-              </button>
+              </span>
+              <span className={cn("sr-only", onElegir && "@[600px]:not-sr-only @[600px]:mt-1 @[600px]:block @[600px]:px-1 @[600px]:text-center @[600px]:text-[12px] @[600px]:font-semibold @[600px]:leading-4", actual ? "text-[#007fae]" : "text-[#52627a]")}>{nombre}</span>
+              {hecho && <span className="sr-only">{en ? " (done)" : " (completo)"}</span>}
+            </>
+          );
+          const clase = "relative flex w-full flex-col items-center rounded-xl";
+          return (
+            <li key={n} data-paso-icono={n} data-paso-estado={actual ? "actual" : hecho ? "hecho" : "pendiente"} aria-current={actual ? "step" : undefined} className="relative min-w-0">
+              {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-[17px] h-0.5 w-full", n <= Math.max(alcanzado, paso) ? "bg-[#9fd8ee]" : "bg-[#eef2f6]")} />}
+              {onElegir
+                ? <button type="button" onClick={() => onElegir(n)} className={cn(clase, "min-h-11")}>{cuerpo}</button>
+                : <span className={clase}>{cuerpo}</span>}
             </li>
           );
         })}
