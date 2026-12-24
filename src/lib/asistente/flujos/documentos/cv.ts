@@ -16,6 +16,9 @@ import { juntarFechas, noRecuerdaFecha } from "./fechas";
 import { IDIOMA_DICHO, campoDichos, cualidad, idiomaConNivel, leerCv, misHabilidades } from "./lector";
 import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, chipsDeIdioma, conTraduccion, directaDe, enLengua, filaDeTraduccion, idiomaDe, lenguaDe, pasoDe, periodoEnIdioma, piezasDe, type Idioma } from "./idioma";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
+import { campoCorreccion, campoCorrige } from "./correccion";
+import { reglasDeCv } from "./cv-reglas";
+import { nombreYResto } from "./nombres";
 
 /**
  * EL CURRÍCULUM, HECHO EN LA CONVERSACIÓN (22-dic-2026). Un trabajo a la vez,
@@ -119,7 +122,8 @@ const puesto: Campo = {
   ayuda: dicho("Ponga el trabajo que quiere conseguir o el que sabe hacer, por ejemplo: cajera, chofer o secretaria.", "Put the job you want or the one you know how to do, for example: cashier, driver or secretary."),
   pregunta: dicho("¿Qué puesto busca o a qué se dedica?", "What position are you looking for, or what do you do?"),
   noEntendi: dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier."),
-  leer: (t) => { const x = t.replace(ANTES_DEL_PUESTO, ""); return esPuesto(x) ? mayuscula(una(sinPunto(x), 120)) : null; },
+  // «Brandon Hill, bartender»: only what comes after the name.
+  leer: (t) => { const x = (nombreYResto(t)?.resto ?? t).replace(ANTES_DEL_PUESTO, ""); return esPuesto(x) && !/^\s*\d/.test(x) ? mayuscula(una(sinPunto(x), 120)) : null; },
   extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return mayuscula(sinPunto(soy)); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) ? mayuscula(sinPunto(m[1])) : null; },
   validar: (v) => (/\p{L}{3}/u.test(txt(v)) && !/^(?:I |yo )?(?:worked|trabaj[eé])\s/iu.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
 };
@@ -131,13 +135,15 @@ const trabajos: Campo = {
   filaEntera: (t, f) => {
     // «Revisaba bultos y hacía rondas» where the position was asked: it is what they did.
     if (f.lugar && !f.puesto && !f.funciones && esFuncion(t)) return { ...f, puesto: NADA, fechas: f.fechas || NADA, funciones: mayuscula(sinPunto(t)).slice(0, 900) };
+    // «De 2021 a 2022» where the position was asked: the dates.
+    const p = periodoEn(t); if (f.lugar && !f.puesto && !f.fechas && p.fechas && !/\p{L}{3}/u.test(p.resto)) return { ...f, fechas: p.fechas };
     const r = t.length > 18 ? trabajosDichos(t) : []; return r.length === 1 && r[0].lugar && r[0].fechas ? { ...f, ...aFila({ ...r[0], puesto: r[0].puesto || f.puesto || "", funciones: r[0].funciones || f.funciones || NADA }) } : null; },
   campos: [
     {
       clave: "puesto", tipo: "texto", max: 160, etiqueta: dicho("Trabajo", "Job"),
       pregunta: (f) => (f.lugar || f.funciones ? dicho("¿Qué puesto tenía ahí? Por ejemplo: cajera.", "What was your position there? For example: cashier.") : dicho("Cuénteme de un trabajo que ha tenido: el puesto, el lugar, los años y qué hacía. Por ejemplo: cajera en un supermercado de 2019 a 2022, atendía clientes.", "Tell me about a job you have had: the position, the place, the years and what you did. For example: cashier at a supermarket from 2019 to 2022, served customers.")),
       // Omitido, la fila queda vacía: no se pregunta nada más de ella ni sale en el currículum.
-      sugerencias: OMITIR, noEntendi: dicho("Dígame solo el puesto, por ejemplo: cajera.", "Tell me just the position, for example: cashier."), leer: oNada((t) => esPuesto(t) ? mayuscula(una(sinPunto(t), 160)) : null),
+      sugerencias: OMITIR, noEntendi: dicho("Dígame solo el puesto, por ejemplo: cajera.", "Tell me just the position, for example: cashier."), leer: oNada((t) => esPuesto(t) ? mayuscula(una(sinPunto(t.replace(/^\s*(?:(?:de|como|as)\s+)(?:una?\s+|an?\s+)?/i, "")), 160)) : null),
     },
     { clave: "lugar", aplica: hayPuesto, tipo: "texto", max: 160, etiqueta: dicho("Lugar", "Place"), pregunta: dicho("¿En qué lugar o empresa fue?", "Where was it?"), sugerencias: [dicho("Por cuenta propia", "Self-employed"), ...OMITIR], leer: oNada((t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:(?:eso\s+)?(?:fue|era|estuve|trabaj[eé]|it\s+was|i\s+worked)\s+)?(?:en|at|in)\s+/i, "")), 160))) },
     { clave: "fechas", aplica: hayPuesto, tipo: "texto", max: 60, etiqueta: dicho("Años", "Years"), pregunta: dicho("¿De qué año a qué año? Por ejemplo: 2019 a 2022, o desde 2023.", "From what year to what year? For example: 2019 to 2022, or since 2023."), sugerencias: OMITIR, leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : periodoDicho(t, anio(ctx), true).fechas || (noRecuerdaFecha(t) ? NADA : "?")), validar: (v) => (txt(v) === "?" ? dicho("Escríbalo así: 2019 a 2022. Si no recuerda, toque Omitir.", "Write it like this: 2019 to 2022. If you don't remember, tap Skip.") : null), mostrar: (v) => txt(v) },
@@ -212,6 +218,20 @@ const plantilla: Campo = {
   clave: "plantilla", tipo: "opcion", obligatorio: false, callado: true, extraer: false, etiqueta: dicho("Diseño", "Design"),
   pregunta: dicho("¿Qué diseño prefiere? Si no sabe cuál, Clásica sirve para todo.", "Which design do you prefer? If you are not sure, Classic works for everything."),
   opciones: PLANTILLAS.map((p) => ({ id: p.id, es: p.nombre.es, en: p.nombre.en })),
+};
+/** Written like a name and like a position («Javier Rivera», «Yoga Teacher»): it is asked, and the answer is read by the rules. */
+const nombreDudoso: Campo = { clave: "nombre_dudoso", tipo: "texto", generado: true, extraer: false, max: 80, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
+const esNombre: Campo = {
+  clave: "es_nombre", tipo: "texto", obligatorio: false, extraer: false, max: 80, etiqueta: dicho("Nombre o puesto", "Name or position"), aplica: (d) => !!d.nombre_dudoso, leer: () => null, mostrar: () => "",
+  pregunta: (d) => dicho(`"${txt(d.nombre_dudoso)}": ¿es su nombre o el puesto que busca?`, `"${txt(d.nombre_dudoso)}": is it your name or the position you are looking for?`),
+  sugerencias: [dicho("Es mi nombre", "It is my name"), dicho("Es el puesto", "It is the position")], noEntendi: dicho("Dígame si es su nombre o el puesto.", "Tell me if it is your name or the position."),
+};
+/** Something short at «¿tuvo otro trabajo?» that is not clearly a job. */
+const suelto: Campo = { ...nombreDudoso, clave: "suelto", max: 160 };
+const sueltoEs: Campo = {
+  clave: "suelto_es", tipo: "texto", obligatorio: false, extraer: false, max: 160, etiqueta: dicho("Trabajo o funciones", "Job or duties"), aplica: (d) => !!d.suelto && trabajosDe(d).length > 0, leer: () => null, mostrar: () => "",
+  pregunta: (d) => { const t = trabajosDe(d).at(-1), de = t?.lugar || t?.puesto || ""; return dicho(`"${txt(d.suelto)}": ¿es otro trabajo o lo que hacía en ${de}?`, `"${txt(d.suelto)}": is it another job or what you did at ${de}?`); },
+  sugerencias: [dicho("Otro trabajo", "Another job"), dicho("Lo que hacía ahí", "What I did there")], noEntendi: dicho("Dígame si es otro trabajo o lo que hacía ahí.", "Tell me if it is another job or what you did there."),
 };
 /** Se escribe solo con lo dicho; en el resumen se lee completo y se puede cambiar. */
 const resumen: Campo = {
@@ -324,7 +344,7 @@ export default definirFlujo({
   confirmar: dicho("Crear currículum", "Create resume"),
   empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| la| mi| my| his| her| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },
-  campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoCharla, campoSinLeer, campoDichos, campoSinContacto, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, nivel, ubicacion, CAMPOS_DE_CUENTA.nombre, conContacto(CAMPOS_DE_CUENTA.telefono), conContacto(CAMPOS_DE_CUENTA.correo), plantilla, resumen, campoBase],
+  campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoCharla, campoSinLeer, campoDichos, campoSinContacto, campoCorrige, campoCorreccion, nombreDudoso, esNombre, puesto, suelto, sueltoEs, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, nivel, ubicacion, CAMPOS_DE_CUENTA.nombre, conContacto(CAMPOS_DE_CUENTA.telefono), conContacto(CAMPOS_DE_CUENTA.correo), plantilla, resumen, campoBase],
   corregir: corregirCv,
   entero: (t, donde, ctx0) => { const ctx = enLengua(ctx0, lenguaDe(donde.datos, ctx0, t)); return cvEntero(t, donde, ctx, { hechos: relato, simple: (d) => resumenSimple(d, ctx.locale === "en"), marca: (d) => marcaDe(d, ctx) }); },
   directa: directaDe({ conFechas: true, extra: (t, d) => { const n = d.puesto || d.trabajos ? otraInstitucion(t, d) : null; return n && { ...n, charla: conMensaje(txt(d.charla), t, "") }; } }),
@@ -334,6 +354,8 @@ export default definirFlujo({
   // «Ana Mora, Sámara, 8888 0571»: without the reading it would be taken for a job.
   soloEntero: (t, d) => !d.trabajos && t.trim().split(/\s+/).length > 3 && /\d{4}[ -]?\d{4}|@/.test(t),
   apunta: (t, d, pregunta) => ({ ...d, charla: conMensaje(txt(d.charla), t, pregunta) }),
+  reglas: reglasDeCv,
+  deReglas: ["corrige", "nombre_dudoso", "suelto"],
   lector: leerCv,
   siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t)) && !precioDeUnServicio(t)) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
   async preparar(d0, ctx0) {

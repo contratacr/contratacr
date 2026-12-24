@@ -213,7 +213,7 @@ test('cotización: una corrección cambia la línea, nunca agrega otra ni toma u
  for(const ia of [undefined,async()=>null]){
   const c=charla(cot,ctxDe(pro,ia?{ia}:{}));await c.abre('hacer una cotización');await c.dice('cambio de 3 llantas a 45 mil cada una y mano de obra 40 mil');
   await c.dice('las llantas son 4');assert.equal(c.estado.datos.lineas.length,2);assert.equal(c.estado.datos.lineas[0].cantidad,'4');assert.equal(c.estado.datos.lineas[0].precio,'45000');
-  const antes=JSON.stringify(c.estado.datos.lineas);let r=await c.dice('descuento de 5 mil');assert.match(r.result.text,/no lleva descuentos/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
+  const antes=JSON.stringify(c.estado.datos.lineas);let r=await c.dice('descuento de 5 mil');assert.match(r.result.text,/de ₡220.000 pasa a ₡215.000[^]*¿Lo hago así\?/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
   r=await c.dice('todo por 100 mil');assert.match(r.result.text,/Cada trabajo lleva su precio/);assert.equal(JSON.stringify(c.estado.datos.lineas),antes);
   await c.dice('las llantas a 40 mil');assert.deepEqual(c.estado.datos.lineas.map(l=>l.precio),['40000','40000']);
  }

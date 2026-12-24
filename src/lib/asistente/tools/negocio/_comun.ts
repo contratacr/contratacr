@@ -93,14 +93,14 @@ export function parseRenglones(detalle:string,opts:{cliente?:string;montoTotal?:
   const after=afterMatch?afterMatch[0]:'';
   cursor=a.end+(CADA.test(after)?after.length:0);
   const perUnit=CADA.test(after)||CADA.test(before.slice(-25));
-  before=before.replace(/\b(?:cada\s+un[oa]\s+)?(?:a|en|por|de)\s*$/i,'').replace(CADA,' ');
+  before=before.replace(/(?<!\p{L})(?:cada\s+un[oa]\s+)?(?:a|en|por|de)\s*$/iu,'').replace(CADA,' ');
   const qty=new RegExp(`\\b(${NUM})\\s+(?!mil\\b|millon|colones)([a-záéíóúñ]{3,})`,'i').exec(before);
   let quantity=1;
   if(perUnit&&qty){const q=numeroCR(qty[1]!);if(q!==null&&q>0&&q<=9999)quantity=Math.round(q*100)/100;}
   let description=limpiar(before);
   if(perUnit&&qty&&quantity!==1)description=limpiar(before.replace(qty[0]!,qty[2]!));
   // «135 mil por los 3 cuartos»: el trabajo viene después del monto (y es el total, no se divide).
-  if(!description&&after&&!CADA.test(after)){description=limpiar(after.replace(/^\s*(?:por|para|de)\s+(?:el|la|los|las)?\s*/i,''));cursor=a.end+after.length;}
+  if(!description&&after&&!CADA.test(after)){description=limpiar(after.replace(/^\s*(?:por|para|de)\s+(?:(?:el|la|los|las)\s+)?/i,''));cursor=a.end+after.length;}
   if(!description)description=out.length?'Otro trabajo':'Trabajo';
   if(a.value>222_222_222)continue;
   out.push({description:description.slice(0,500),quantity,unit_price:Math.round(a.value)});
