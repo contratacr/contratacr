@@ -68,11 +68,11 @@ const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || "1980721055914350
 function buildMetadata(locale: string): Metadata {
   const isEn = locale === "en";
   const title = isEn
-    ? "ContrataCR: Service professionals in Costa Rica"
-    : "ContrataCR: Profesionales de servicios en Costa Rica";
+    ? "ContrataCR: Professionals and businesses in Costa Rica"
+    : "ContrataCR: Profesionales y negocios en Costa Rica";
   const description = isEn
-    ? "Find electricians, plumbers, painters, tutors and more verified professionals in your canton."
-    : "Encuentre electricistas, plomeros, pintores, tutores y más profesionales verificados en su cantón.";
+    ? "Find electricians, plumbers, tutors, restaurants, auto shops and more professionals and businesses in your canton."
+    : "Encuentre electricistas, plomeros, tutores, restaurantes, talleres y más profesionales y negocios en su cantón.";
   const socialDescription = isEn
     ? "Offer and find services in Costa Rica"
     : "Ofrezca y encuentre servicios en Costa Rica";

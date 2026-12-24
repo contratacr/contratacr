@@ -830,8 +830,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           {/* Fijo, como Angi: con las fotos pasando de fondo, una palabra que
               además cambia eran dos cosas moviéndose a la vez. */}
           {/* Dos líneas («|» marca el corte) y la palabra entre *asteriscos* en
-              celeste: «verificados» es lo que distingue a ContrataCR. */}
-          {/* En computadora cabe más: «verificados» sube a la primera línea. */}
+              celeste. Profesionales Y negocios (dueño 2026-12-24): no todos están verificados, así que no se dice. */}
+          {/* En computadora cabe más: «negocios» sube a la primera línea. */}
           {[["titular", "lg:hidden"], ["titularPc", "hidden lg:block"]].map(([clave, vista]) => t(clave).split("|").map((tramo, i) => (
             <span key={`${clave}-${i}`} className={cn("block whitespace-nowrap", vista)}>
               {tramo.split("*").map((parte, j) => (j % 2 ? <span key={j} className="text-[#7fd3f7]">{parte}</span> : parte))}{" "}
