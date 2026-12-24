@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
@@ -260,7 +261,7 @@ function AssistantScreenContent() {
       </form>
 
       {panel && (
-        <div className="absolute inset-0 z-10 flex" role="dialog" aria-modal="true" aria-label={t.historial}>
+        <div className="absolute inset-0 z-10 flex" role="dialog" aria-modal="true" aria-label={t.historial}><CandadoDeFondo />
           <div className="flex h-full w-[min(86vw,22rem)] flex-col bg-white shadow-2xl" data-assistant-panel>
             <div className="flex min-h-14 items-center justify-between border-b border-[#e8eef3] pl-4 pr-2">
               <span className="flex items-center gap-2 text-[17px] font-extrabold"><History className="h-5 w-5" />{t.historial}</span>

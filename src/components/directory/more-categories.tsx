@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
@@ -26,9 +27,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     if (variant !== "sheet") return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose?.(); };
     document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
+    return () => { document.removeEventListener("keydown", onKey); };
   }, [variant, onClose]);
 
   const menu = menuGroups(directorySections as readonly string[], locale);
@@ -89,5 +88,5 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   );
 
   if (variant === "page") return <main>{body}</main>;
-  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
+  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]"><CandadoDeFondo />{body}</div>;
 }

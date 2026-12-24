@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useEffect, useRef, useState } from "react";
@@ -43,7 +44,7 @@ export function PlaceSaveBookmark({ slug, name, locale, className = "" }: { slug
           to the sheet: the list picker opened below the screen and only its dimmer showed. It only opens from a tap, so
           `document` exists. React still bubbles its clicks to the card, hence the stopPropagation. */}
       {open && createPortal(
-        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[10070] flex items-end bg-black/40 outline-none lg:items-center lg:justify-center lg:p-6" onClick={(e) => { e.stopPropagation(); setOpen(false); }} role="dialog" aria-modal="true" aria-label={t("Guardar en una lista", "Save to a list")}>
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[10070] flex items-end bg-black/40 outline-none lg:items-center lg:justify-center lg:p-6" onClick={(e) => { e.stopPropagation(); setOpen(false); }} role="dialog" aria-modal="true" aria-label={t("Guardar en una lista", "Save to a list")}><CandadoDeFondo />
           <div className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-left text-[#162543] lg:max-w-md lg:rounded-3xl lg:pb-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><p className="text-[16px] font-extrabold">{name}</p>
               <button type="button" onClick={() => setOpen(false)} aria-label={t("Cerrar", "Close")} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><X className="h-5 w-5" aria-hidden /></button></div>

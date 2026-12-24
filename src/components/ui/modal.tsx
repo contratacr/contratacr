@@ -7,7 +7,7 @@ import { ArrowLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import {listaAbierta,manageModalFocus} from "@/lib/modal-focus";
-import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
@@ -149,9 +149,10 @@ export function Modal({
     const onKey = (e: KeyboardEvent) => { if (!manageFocus && !effectiveManaged.current && e.key === "Escape" && !conLista) onClose(); };
     document.addEventListener("keydown", antes, true);
     document.addEventListener("keydown", onKey);
-    const releaseBodyScroll = lockBodyScroll();
-    return () => { document.removeEventListener("keydown", antes, true); document.removeEventListener("keydown", onKey); releaseBodyScroll(); };
+    return () => { document.removeEventListener("keydown", antes, true); document.removeEventListener("keydown", onKey); };
   }, [open, onClose, manageFocus]);
+  // On its own: with `onClose` in the effect above (a new function on every render) each render let go of the page for a moment.
+  useCandadoDeFondo(Boolean(open));
 
   // In the app every non-centered modal stretches to the full viewport (see the
   // shell CSS), so the app chrome must not float above it.

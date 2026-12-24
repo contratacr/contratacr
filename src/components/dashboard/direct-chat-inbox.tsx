@@ -1,6 +1,8 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { Contador } from "@/components/ui/contador";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { volverSiEsLaAnterior } from "@/lib/volver-por-historial";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -531,6 +533,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const raw = rutaInternaSegura(searchParams.get("back"));
     return raw ? sinPrefijoDeIdioma(raw) : "";
   })());
+  const [abiertaConRegreso] = useState(() => !!rutaInternaSegura(searchParams.get("back")));
   // Con una conversación de negocio abierta, el que se desplaza es su panel.
   const negocioScrollRef = useRef<HTMLElement | null>(null);
   useContainedTouchScroll(scrollRef, mobileThread && !negocioAbierto);
@@ -1186,6 +1189,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // Opened from outside (a profile, request or project): back goes THERE.
     if (backHrefRef.current) {
       const target = backHrefRef.current;
+      // A step back when that screen is the one behind: a new entry left the chat in the history, and the next back opened it.
+      if (volverSiEsLaAnterior(target)) return;
       backHrefRef.current = "";
       router.push(withBar(target));
       return;
@@ -1202,9 +1207,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     sincronizarUrl(showArchived ? "chatStatus=archived" : "", false);
   }
 
-  // «Atrás» (deslizar en el navegador del teléfono) desde una conversación abierta en la lista vuelve a la lista, como la
-  // flecha. Abierta desde fuera (un aviso, un perfil), vuelve a donde se estaba.
-  useCerrarConAtras(mobileThread && desdeLaLista && telefono, closeThread, { sigueDireccion: true });
+  // «Atrás» (deslizar en el navegador del teléfono) desde una conversación abierta vuelve a la lista, como la flecha. Solo
+  // con `back=` (un perfil, una solicitud) vuelve allá. It used to need the tap on the list: opened by a notice or a link,
+  // back from a profile or after the iPhone reloaded the page, one swipe left Mensajes altogether, two screens.
+  useCerrarConAtras(mobileThread && (desdeLaLista || !abiertaConRegreso) && telefono, closeThread, { sigueDireccion: true });
 
   async function addAttachments(files: FileList | null) {
     setAttachmentError("");
@@ -1556,7 +1562,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // a pantalla completa: esta hoja mide lo que miden sus opciones y se apoya en
   // el borde de abajo, como la de WhatsApp.
   const hojaDeAcciones = filaDeLaHoja && (
-    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[200] flex items-end justify-center" role="dialog" aria-modal="true">
+    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[200] flex items-end justify-center" role="dialog" aria-modal="true"><CandadoDeFondo />
       <div className="absolute inset-0 bg-[#071426]/45" onClick={() => { setHojaDeFila(null); setConfirmaEliminar(null); }} />
       <div className="app-bottom-sheet app-sheet-compact relative z-10 w-full max-w-md rounded-t-[22px] bg-white pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_48px_-24px_rgba(15,23,42,0.55)]">
         {/* Se cierra con la X o arrastrando la hoja hacia abajo, como en
@@ -2318,7 +2324,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         )}
       </section>
       {reportOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[1000] grid place-items-center bg-[#0f172a]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="chat-report-title">
+        <div className="fixed inset-0 z-[1000] grid place-items-center bg-[#0f172a]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="chat-report-title"><CandadoDeFondo />
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div><h2 id="chat-report-title" className={CABECERA_TITULO}>{tChat("reportTitle")}</h2><p className="mt-1 text-sm leading-5 text-[#64748b]">{tChat("reportIntro")}</p></div>
@@ -2378,7 +2384,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         // copia exacta en su mismo lugar— y el menú sale pegado a él, debajo y
         // del lado de la burbuja; si abajo no cabe, arriba. Siempre en el mismo
         // sitio respecto al mensaje, nunca donde cayó el dedo.
-        <div className="fixed inset-0 z-[1100]" role="presentation">
+        <div className="fixed inset-0 z-[1100]" role="presentation"><CandadoDeFondo />
           <div className="absolute inset-0 bg-[#071426]/40" onClick={() => setMenuMensaje(null)} />
           <div
             aria-hidden
@@ -2436,7 +2442,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
 
       {mensajeEliminable && createPortal(
         // Tarjeta centrada (6-oct-2026): dos botones no necesitan una hoja.
-        <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tChat("deleteMessageTitle")}>
+        <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tChat("deleteMessageTitle")}><CandadoDeFondo />
           <div className="absolute inset-0 bg-[#071426]/45" onClick={() => setMensajeAEliminar(null)} />
           <div className="app-centered-modal relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white pb-2 pt-2 shadow-2xl">
             <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-2">
