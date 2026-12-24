@@ -21,7 +21,7 @@ const D={
  '@opennextjs/cloudflare':`export const getCloudflareContext=()=>({env:{AI:globalThis.__asistente.ia}});`,
  '@/lib/rate-limit':`export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async k=>globalThis.__asistente.tope?.(k)?Response.json({error:'espere'},{status:429,headers:{'Retry-After':'60'}}):null;`,
  '@/lib/supabase/server':`export const createClient=async()=>({auth:{getUser:async()=>({data:{user:globalThis.__asistente.user??null}})},from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:null,error:null}):()=>q});return q;}});`,
- '@/lib/supabase/admin':`export const createAdminClient=()=>({from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:null,error:null}):()=>q});return q;}});`,
+ '@/lib/supabase/admin':`export const createAdminClient=()=>({from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:globalThis.__asistente.user?{role:'user',is_provider:true,is_disabled:false}:null,error:null}):()=>q});return q;}});`,
  '@/lib/auth/admin':`export const getApiAdmin=async()=>null;`,'@/lib/pro/access':`export const proBannedFlag=async()=>false;`,
  '@/lib/directory/assistant-tools-server':`export const directoryAssistantAnswer=async()=>null;export const directoryToolBackend={};`,
  '@/lib/marketplace/feed-server':`export const marketplacePage=async()=>({items:[],total:0});`,

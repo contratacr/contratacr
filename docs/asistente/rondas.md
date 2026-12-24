@@ -255,12 +255,28 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Preguntas: `charlas/ronda19-2026-12-24.json`, 20 (10 y 10), con lo esperado escrito antes. Al primer intento fallaban 13; ahora ninguna. En la 1 se corrigió la dirección de la guía que se esperaba.
 - Pruebas: `scripts/asistente/ronda_19.test.mjs` y `scripts/directory/price-guides.test.mjs`. Sin comprobar: el modelo, el navegador y la app.
 
+## Ronda 20: terminar un documento sin el modelo (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó.
+- Cuando el modelo no contesta, las reglas de cada documento leen el mensaje completo (`reglas` en `motor.ts`, y `cv-reglas.ts`, `carta-reglas.ts` y `cotizacion.ts`). Lo dudoso se pregunta.
+- Currículum: "Brandon Hill, bartender" separa el nombre y el puesto. Si no está claro que sea un nombre ("Javier Rivera"), pregunta. "Bar Lila 2020 a 2023" deja el lugar de trabajo, no un puesto.
+- Cotización: lee dólares ("$450 labor, $120 paint", "mil quinientos dólares"), sin convertirlos. Pregunta la moneda si no se dijo, si se mezclan dos, o si "$45,000" puede ser colones.
+- Totales que salían mal: "15 mil la hora por 5 horas" contaba una hora; "Tubería" perdía la última letra; la nota de un descuento salía dos veces.
+- La comparación con test mostró fallas propias, ya corregidas: la edad o el pueblo quedaban como un trabajo, se mezclaban las fechas de dos trabajos pegados y un precio nuevo se le ponía a la presentación ("soy Natalia de SolTec: $210").
+- El precio de otro trabajo ("el grabador 95 mil") ya no se le pone al que se preguntó. "A dos mil quinientos" son ₡2.500, no ₡2.000. En "$95 one way, $170 round trip" cada monto va con lo que dice después.
+- Correcciones: "el teléfono está mal" o "the price is wrong" vuelve a pedir ese dato y no guarda la frase. "Volver atrás" repite la pregunta anterior.
+- Cartas sin modelo: renuncia, recomendación y otras se arman con las palabras de la persona.
+- Lugares: "La Fortuna, San Carlos", "El Coco, Carrillo" y otros 10 salen en el título como se escribieron, con su cantón. Un apodo ("pz", "chepe") sigue dando el nombre del cantón.
+- Al cambiar de zona, si son las mismas opciones, lo dice y no repite la lista; "Ver más opciones" sigue.
+- Conversaciones: `charlas/ronda20-2026-12-24.json`, 40 (20 y 20), hasta confirmar, con lo esperado escrito antes. Al primer intento fallaban 34; ahora ninguna. En la 37 se cambiaron los mensajes: el asistente no pregunta "¿agrega otro?" después de un precio pedido aparte.
+- Comparación con test: 1.292 conversaciones y frases (4.644 turnos), solas, después de una lista y dentro de un documento. Se leyeron las diferencias.
+- Se cambió lo esperado en 3 pruebas anteriores: dólares, descuento de un monto y lista repetida.
+- Pruebas: `scripts/asistente/ronda_20.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
+
 ## Abierto
-- Rondas 15 a 18 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
-- Sin modelo, una cotización en dólares no se lee: queda anotada hasta el próximo mensaje.
-- "La Fortuna" y "El Coco" buscan bien, pero la respuesta dice San Carlos y Carrillo.
+- Rondas 15 a 20 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Guías de precios: ningún servicio nuevo llega a 5 fuentes. Lo que falta está en `docs/directory/guias-de-precios.md`; se lee solo de 8:00 a 17:00.
+- Sin modelo no se aplica, y se dice, cuando vienen dos cosas en un mismo renglón ("$40, 8 weeks, plus one filter for $125"). "Hago instalaciones, tableros y paneles desde hace 3 años" deja "Tableros" como lugar de trabajo. Un nombre todo en mayúsculas no se reconoce, y se avisa.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".

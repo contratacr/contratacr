@@ -18,6 +18,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Asistente, "cuánto cuesta cambiar la pantalla de un iPhone 12": no da el precio de otro modelo.
 - [ ] Asistente, "¿cuánto cobra un topógrafo?": dice que no hay precio publicado y muestra quién lo hace.
 
+## Asistente, ronda 20: documentos cuando la IA no contesta (2026-12-24)
+
+- [ ] Cotización, "$450 labor, $120 paint": queda en dólares, total $570. "Mano de obra 450, pintura 120" pregunta la moneda.
+- [ ] Cotización, "limpieza 15 mil la hora por 5 horas": 5 horas, total ₡75.000.
+- [ ] Currículum, "Brandon Hill, bartender": nombre y puesto por separado.
+- [ ] En cualquier documento, "el teléfono está mal": lo pide otra vez y cambia solo ese dato.
+- [ ] Carta de renuncia: pide puesto, empresa y último día, y se puede confirmar.
+- [ ] "Un plomero en La Fortuna": el título dice "La Fortuna, San Carlos". Luego "y en San Carlos?": si es la misma gente, lo dice sin repetir la lista.
+
 ## Asistente, ronda 18: mensajes cortos y lugares (2026-12-24)
 
 - [ ] "San Pedro" solo: pregunta cuál y muestra los cantones; al tocar uno pregunta qué busca ahí.

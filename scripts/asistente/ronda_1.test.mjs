@@ -51,9 +51,9 @@ test('support, hours and saved things in the words of the person',()=>{
  assert.equal(d('trabajo de lunes a viernes de 7 a 4, cambieme el horario').flujo,'cambiar_horario');
  assert.equal(d('donde quedo lo que guarde').input?.pantalla,'favoritos');
 });
-test('quote: dollars are said and the price asked, «que significa», and a price changed on the summary',async()=>{
+test('quote: dollars are read as dollars, «que significa», and a price changed on the summary',async()=>{
  const c=charla('hacer_cotizacion',pro);await c.abre('quiero hacer una cotización');await c.dice('limpieza profunda $50');
- assert.match(c.ultima.text,/en colones[^]*Cuánto cobra/);await c.dice('25.500');await c.dice('Marcos');await c.dice('que significa eso?');
+ assert.match(c.ultima.text,/Limpieza profunda: \$50/);await c.dice('no');await c.dice('Marcos');await c.dice('que significa eso?');
  assert.match(c.ultima.text,/impuesto de ventas[^]*IVA\?/);
  const q=charla('hacer_cotizacion',pro);
  await q.abre('hagame una cotizacion pa don Beto Salas, pintar 2 cuartos a 35 mil cada uno y el cielo raso en ₡60.000');

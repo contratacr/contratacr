@@ -1,5 +1,6 @@
 import { CORREO, mayuscula, partes, plano, sinPunto, una } from "./_comun";
 import type { CvEntry } from "@/lib/cv/model";
+import { pareceCargo, pareceLugar } from "./nombres";
 
 /** LEER UN TRABAJO O UN ESTUDIO DICHO EN UNA FRASE. Solo ordena lo que la persona escribió: lo que falte queda vacío. Puro. */
 export type Trabajo = { puesto: string; lugar: string; fechas: string; funciones: string };
@@ -17,7 +18,7 @@ const SALIO = String.raw`(?:sal[ií]|me\s+fui|renunci[eé]|dej[eé]|termin[eé]|
 const HUECO = String.raw`(?:(?![.;]|sal[ií](?!\p{L}))[^\d]){1,40}?`;
 const ENTRO_Y_SALIO = new RegExp(String.raw`(?<!\p{L})${ENTRO}${HUECO}(${PARTE})(?!\d)[^\d.;]{0,30}?(?<!\p{L})${SALIO}${HUECO}(${PARTE})(?!\d)`, "iu");
 const AL_SALIR = new RegExp(String.raw`(?<!\p{L})(?:${SALIO}(${HUECO})|(?:hasta|until|till)\s+(?:el\s+|a[ñn]o\s+)*)(${PARTE})(?!\d)`, "iu");
-const DURACION = /(?:\b(?:por|durante|for|hace)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
+const DURACION = /(?:\b(?:por|durante|for|hace|about|around)\s+)*(?:\b(?:como|unos|casi|about|around|almost)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
 
 const fechaCorta = (t: string) => {
   const anio = /(?:19|20)\d{2}/.exec(t)![0], num = /^(\d{1,2})\//.exec(t.trim())?.[1], mes = num ? Number(num) : MESES.findIndex((m) => new RegExp(`^(?:${m})`).test(plano(t))) + 1;
@@ -42,13 +43,13 @@ export function periodoEn(texto0: string): { fechas: string; resto: string } {
   const s = SOLO.exec(texto);
   if (s) return { fechas: fechaCorta(s[1]), resto: texto.replace(s[0], " ") };
   const n = DURACION.exec(texto);
-  return n ? { fechas: n[0].replace(/^(?:por|durante|for|hace)\s+/i, "").toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
+  return n ? { fechas: n[0].replace(/^(?:(?:por|durante|for|hace|como|unos|casi|about|around|almost)\s+)+/i, "").toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
 }
 /** Of a study, the year it ended is the year of the study. */
 export const sinHasta = (f: string) => f.replace(/^(?:hasta|until) /, "");
 export const periodoVisible = (f: string, en: boolean) => f.replace(/Present$/, en ? "Present" : "Actualidad");
 
-const ENTRADA = /^\s*(?:(?:primero|luego|despu[eé]s|antes|tambi[eé]n|actualmente|ahora|hoy|y|then|before that|also|currently|now|and)\s*,?\s+)*(?:(?:yo\s+)?(?:trabaj[eéo]|he trabajado|estuve(?:\s+trabajando)?|labor[eé]|fui|era|soy|I\s+(?:worked|was|am|work|have worked)|I'm|worked)\s+)?(?:(?:como|de|as|a|an|una?|la|el|the)\s+)*/i;
+const ENTRADA = /^\s*(?:(?:primero|luego|despu[eé]s|antes|tambi[eé]n|actualmente|ahora|hoy|y|then|before that|also|currently|now|and)\s*,?\s+)*(?:(?:yo\s+)?(?:trabaj[eéo]|he trabajado|estuve(?:\s+trabajando)?|labor[eé]|fui|era|soy|estoy(?:\s+trabajando)?|I\s+(?:worked|was|am|work|have worked)|I'm|worked)\s+)?(?:(?:como|de|as|a|an|una?|la|el|the)\s+)*/i;
 const PROPIA = /\b(?:por\s+cuenta\s+propia|por\s+mi\s+cuenta|independiente|freelance|self[- ]employed|on my own)\b/i;
 const FUNCION = /(?:[,.;:]\s*(?:y\s+|and\s+)?|\s+(?:y|and|donde|where)\s+)(?=(?:me\s+encarg|\p{L}+(?:aba|[ií]a|ía|é|í)\b|\p{L}+(?:ing|ed)\b|I\s|(?:hac|atend|manej|cobr|vend|limpi|serv|repar|instal|cuid|prepar|organiz|cocin)))/iu;
 const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?|the)\s+/, "");
@@ -56,27 +57,49 @@ const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?
 /** «Limpiaba oficinas», «making cocktails»: what was done, not the position. */
 const ES_FUNCION = /^(?:\p{L}+(?:aba|[ií]a)|\p{L}+(?:ando|iendo)|\p{L}{3,}ing)(?!\p{L})/iu;
 export const esFuncion = (t: string) => ES_FUNCION.test(t.trim());
+/** «No me acuerdo de las fechas»: said about the job, and never part of it. */
+const NO_RECUERDA = /\s*,?\s*(?:(?:y|pero|but|and)\s+)?(?:no\s+(?:me\s+acuerdo|recuerdo|s[eé])|(?:i\s+)?(?:don['’]?t|can['’]?t|do\s+not)\s+(?:remember|recall|know))\s+(?:bien\s+)?(?:de\s+)?(?:(?:las?|los|the)\s+)?(?:exact\s+)?(?:fechas?|a[ñn]os|dates?|years?)[^,.;]*/iu;
 /** «Cajera en Walmart de 2019 a 2022, atendía clientes» → sus cuatro datos. */
 export function trabajoDicho(texto: string): Trabajo {
-  const { fechas, resto } = periodoEn(una(texto, 1200));
-  const corte = FUNCION.exec(resto), cabeza = sinPunto((corte ? resto.slice(0, corte.index) : resto).replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1"));
+  const p = periodoEn(una(texto, 1200).replace(NO_RECUERDA, "")), { fechas } = p;
+  // «Estuve como 4 años, del 2019 al 2023»: the years say it. «En un restaurante que se llama La Brasa»: its name is the place.
+  const resto = (/\d{4}/.test(fechas) ? p.resto.replace(new RegExp(String.raw`(?:\\s+(?:estuve|trabaj[eé]))?\\s+${DURACION.source}`, "i"), " ") : p.resto)
+    .replace(/(^|\s)(en|at|in)\s+(?:una?|an?)\s+[\p{L}\s]{3,40}?\s+(?:que\s+se\s+llama(?:ba)?|llamad[oa]|called|named)\s+(?=\p{Lu})/iu, "$1$2 ");
+  const c0 = FUNCION.exec(resto), corte = c0 && /^\p{Lu}\p{L}+[ií]a\s+\p{Lu}/u.test(resto.slice(c0.index + c0[0].length)) ? null : c0, cabeza = sinPunto((corte ? resto.slice(0, corte.index) : resto).replace(/\(\s*\)/g, " ").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1"));
   let funciones = corte ? sinPunto(resto.slice(corte.index).replace(/^\s*(?:y|and|donde|where)\s+/i, "")) : "";
   const propia = PROPIA.exec(cabeza), base = sinPunto(cabeza.replace(PROPIA, " ").replace(ENTRADA, ""));
   // «en un hotel como recepcionista» o «recepcionista en un hotel»
-  const alReves = /^(?:en|at|for|para|in)\s+(.+?)\s+(?:como|de|as)\s+(?:an?\s+|the\s+)?(.+)$/i.exec(base);
-  const directo = alReves ? null : /^(.+?)\s+(?:en|at|for|para|with|in)\s+(.+)$/i.exec(base) ?? /^([^,|–—]{3,60}?)\s*[,|–—]\s*(.+)$/.exec(base);
+  const deOficio = /^(?:en|at|for|para|in)\s+([^,]+?)\s*,?\s+de\s+(.+)$/i.exec(base);
+  const alReves = /^(?:en|at|for|para|in)\s+(.+?)\s+(?:como|as)\s+(?:an?\s+|the\s+)?(.+)$/i.exec(base) ?? (deOficio && pareceCargo(deOficio[2]) ? deOficio : null);
+  // «En Clínica San Gabriel en limpieza», «en un restaurante en Escazú».
+  // «En Motorepuestos El Pistón, ajustes de motor, frenos»: the place, and what was done.
+  const enComa = alReves ? null : /^(?:en|at|in)\s+([^,]{3,80}),\s*(.+)$/i.exec(base);
+  const enEn = alReves || enComa ? null : /^(?:en|at|in)\s+(.+?)\s+(en|at|in)\s+(.+)$/i.exec(base);
+  const directo = alReves || enComa || enEn ? null : /^(.+?)\s+(?:en|at|for|para|with|in)\s+(.+)$/i.exec(base) ?? /^([^,|–—]{3,60}?)\s*[,|–—]\s*(.+)$/.exec(base);
   let puesto = alReves ? alReves[2] : directo ? directo[1] : base, lugar = alReves ? alReves[1] : directo ? directo[2] : "";
   // «En Bar Lila sirviendo cócteles»: the place and what was done; the position was not said and is asked.
-  const soloLugar = !alReves && !directo ? /^(?:en|at|in|para|for)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
-  if (soloLugar) { lugar = soloLugar[1]; puesto = ""; funciones = [`${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`.trim(), funciones].filter(Boolean).join(/\b(?:at|in|for)\b/i.test(base.slice(0, 4)) ? " and " : " y "); }
+  const soloLugar = !alReves && !directo && !enComa && !enEn ? /^(?:en|at|in|para|for)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
+  // «En un catering»: that ending is not always something they did.
+  if (soloLugar && /^(?:una?|an?|the|el|la)$/i.test(soloLugar[1])) { lugar = `${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`; puesto = ""; }
+  else if (enComa) { const [uno, ...mas] = enComa[2].split(/\s*,\s*/).filter(Boolean), oficio = pareceCargo(uno) ? uno : ""; lugar = enComa[1]; puesto = oficio; funciones = [oficio ? mas.join(", ") : enComa[2], funciones].filter(Boolean).join(". "); }
+  else if (enEn) { const oficio = pareceLugar(enEn[1]) && /^\p{Ll}/u.test(enEn[3]); lugar = oficio ? enEn[1] : `${enEn[1]} ${enEn[2]} ${enEn[3]}`; puesto = oficio ? enEn[3] : ""; }
+  else if (soloLugar) { lugar = soloLugar[1]; puesto = ""; funciones = [`${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`.trim(), funciones].filter(Boolean).join(/\b(?:at|in|for)\b/i.test(base.slice(0, 4)) ? " and " : " y "); }
   else if (lugar && ES_FUNCION.test(puesto)) { funciones = [puesto, funciones].filter(Boolean).join(". "); puesto = ""; }
   // «Con mi tío en Pérez Zeledón pegando block»: with whom is not the position, and the end is what was done.
   if (/^(?:con|with)\s/i.test(puesto)) puesto = "";
-  const haciendo = !funciones ? /^(.{3,}?)\s+(\p{L}{2,}(?:ando|iendo)(?:\s.+)?)$/iu.exec(lugar) : null;
-  if (haciendo && !/^fern?ando$/i.test(haciendo[2])) { lugar = haciendo[1]; funciones = haciendo[2]; }
+  const haciendo = !funciones || enComa ? /^(.{3,}?)\s+(\p{L}{2,}(?:ando|iendo)(?:\s.+)?)$/iu.exec(lugar) : null;
+  if (haciendo && !/^fern?ando$/i.test(haciendo[2])) { lugar = haciendo[1]; funciones = [haciendo[2], funciones].filter(Boolean).join(". "); }
   const cola = /^([^,;]+)[,;]\s*(.{12,})$/.exec(lugar);
   if (cola && !funciones) { lugar = cola[1]; funciones = sinPunto(cola[2]); }
+  if (propia) lugar = lugar.replace(/^\s*(?:trabaj[eéo]|worked|work)?\s*(?:hace|como|desde|por|for)?\s*$/i, "");
   if (propia && !lugar) lugar = /self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia";
+  // «En Seguridad Alfa trabajé 4 años».
+  lugar = lugar.replace(/\s+(?:trabaj[eé]|labor[eé]|estuve|i\s+worked)$/i, "");
+  // «Almacén El Rey 2019 a 2022», «Hotel Sol, 2020 to 2023, mixing drinks», «Casa Luna, head chef»: the place was said first.
+  if (puesto && !propia && pareceLugar(puesto) && (!lugar && fechas || lugar && (pareceCargo(lugar) || /^\p{Ll}/u.test(sinPunto(lugar))))) {
+    if (lugar && !pareceCargo(lugar)) funciones = [sinPunto(lugar), funciones].filter(Boolean).join(". ");
+    [puesto, lugar] = [lugar && pareceCargo(lugar) ? lugar : "", puesto];
+  }
   puesto = mayuscula(sinPunto(puesto));
   return { puesto: puesto.slice(0, 160), lugar: mayuscula(sinArticulo(lugar)).slice(0, 160), fechas, funciones: mayuscula(funciones).slice(0, 900) };
 }
@@ -85,7 +108,7 @@ const OTRO_TIEMPO = /(?:,|\s+(?:y|and))\s+(?:otros?\s+|another\s+)?(\d{1,2}|uno?
 export function trabajosDichos(dicho: string): Trabajo[] {
   // «3 años en un call center y 2 en una soda»: another job, with the unit said before.
   const texto = dicho.replace(OTRO_TIEMPO, (todo, n: string, u: string | undefined, i: number) => { const antes = [...dicho.slice(0, i).matchAll(/(a[ñn]os?|meses|years?|months?)(?!\p{L})/giu)].at(-1)?.[0]; return u || antes ? `; ${n} ${u ?? antes} ` : todo; });
-  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
+  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:ahora|actualmente|now|currently|desde\s+(?:el\s+)?\d{4}|since\s+\d{4})\b)|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
   const todos = trozos.map(trabajoDicho);
   // Un trozo sin lugar ni fechas es la continuación del anterior («atendía clientes»).
   return todos.reduce<Trabajo[]>((out, t, i) => {
