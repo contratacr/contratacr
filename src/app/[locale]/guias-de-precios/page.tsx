@@ -24,7 +24,7 @@ const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const c = copyFor(locale);
-  return metadatosDePantalla({ locale, ruta: "/guias-de-precios", titulo: `${c.title} | ContrataCR`, descripcion: c.intro });
+  return metadatosDePantalla({ locale, ruta: "/guias-de-precios", imagen: "/guias-de-precios", titulo: `${c.title} | ContrataCR`, descripcion: c.intro });
 }
 
 const jobDetail = (job: PriceJob, locale: string) => job.level === "range"

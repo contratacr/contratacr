@@ -9,7 +9,7 @@ import { CONTACTS_BUDGET_MS, PAINT_BUDGET_MS, SAME_SCREEN_BUDGET_MS, withinBudge
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
-import { imagenDeSeccion } from "@/lib/seo/imagen-social";
+import { rutaDeImagenDeBusqueda, tarjetaSocial } from "@/lib/seo/imagen-social";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
@@ -162,24 +162,19 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const lugarEscrito = (params.ubicacion ?? "").trim();
   const place = canton && provincia ? `${canton.name}, ${provincia.name}` : provincia?.name ?? (lugarEscrito || "Costa Rica");
   if (!que) {
-    // Sin servicio: la búsqueda general, con su imagen (sin ella Next ponía
-    // /opengraph-image a secas, que no era una imagen).
+    // Sin servicio: la búsqueda general.
     const tg = await getTranslations("search");
-    // La tarjeta propia de la sección: esta página se sirve por una
-    // reescritura (/profesionales → /buscar) y Next no le enchufa el archivo.
     // A place without a service («Profesionales en Alajuela»): the link says the place, not «Costa Rica».
     const conLugar = place !== "Costa Rica";
     const title = conLugar ? tg("metaTitle", { category: tg("title.default"), place }) : tg("metaTitleGeneral");
     const description = conLugar ? tg("metaDesc", { category: tg("title.default").toLocaleLowerCase(locale), place }) : tg("metaDescGeneral");
-    const social = imagenDeSeccion(locale, "/profesionales");
-    const general = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
+    const general = { title, description, ...tarjetaSocial(locale, title, description, rutaDeImagenDeBusqueda({ provincia: provincia?.id, canton: canton?.id })) };
     return indexable ? general : { ...general, robots: { index: false, follow: true } };
   }
   const t = await getTranslations("search");
   const title = t("metaTitle", { category: que, place });
   const description = t("metaDesc", { category: que, place });
-  const social = imagenDeSeccion(locale, "/profesionales");
-  const compartir = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
+  const compartir = { title, description, ...tarjetaSocial(locale, title, description, rutaDeImagenDeBusqueda({ servicio: categoriaValida, provincia: provincia?.id, canton: canton?.id })) };
   if (!indexable) return { ...compartir, robots: { index: false, follow: true } };
   // El canónico es la dirección REAL de esta búsqueda, la misma que arman los enlaces (rutaDeBusqueda), con sus dos
   // idiomas. Apuntaba a /servicios/<oficio>, que desde el 3-oct-2026 responde 308 hacia aquí: un canónico que redirige

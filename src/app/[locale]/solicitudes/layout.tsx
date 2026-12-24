@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const en = locale === "en";
   return metadatosDePantalla({
     locale,
-    tarjetaPropia: true,
+    imagen: "/solicitudes",
     ruta: "/solicitudes",
     titulo: en ? "Client requests | ContrataCR" : "Solicitudes de clientes | ContrataCR",
     descripcion: en

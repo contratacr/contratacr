@@ -27,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  if(!listing)return {title:en?'Listing not available':'Anuncio no disponible',robots:{index:false,follow:false}};
  const path=listingPath(listing,'es'),type=PROPERTY_TYPE_LABELS[listing.propertyType]?.[en?'en':'es']??'';
  const description=`${type} · ${listing.operation==='rent'?(en?'For rent':'Alquiler'):(en?'For sale':'Venta')} · ${formatMoney(listing.priceMinor,listing.currency,locale)}${listing.adminArea2?' · '+listing.adminArea2:''}`;
- return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description),
+ return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description,path),
   robots:{index:listing.status==='published',follow:true}};
 }
 export default async function PropertyListingRoute({params}:{params:Promise<{locale:string;slug:string}>}){

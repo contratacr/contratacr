@@ -62,10 +62,11 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   const titulo = String(detalle.title ?? "").trim();
   const descripcion = String(detalle.description ?? "").replace(/\s+/gu, " ").trim();
   const t = await getTranslations({ locale, namespace: "pageTitles" });
+  const ruta = `/solicitudes/${tramoFicha(titulo, detalle.id)}`;
   const metadatos = metadatosDePantalla({
     locale,
-    ruta: `/solicitudes/${tramoFicha(titulo, detalle.id)}`,
-    tarjetaPropia: true,
+    ruta,
+    imagen: ruta,
     titulo: titulo ? `${titulo} | ContrataCR` : `${t("request")} | ContrataCR`,
     descripcion: descripcion.slice(0, 160) || t("requestDescription"),
   });

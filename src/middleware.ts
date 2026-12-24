@@ -259,7 +259,8 @@ export async function middleware(request: NextRequest) {
   // profesional llamado «opengraph-image» y devolvía una página, no la imagen.
   // Facebook y WhatsApp quedaban sin vista previa en la portada, la búsqueda y
   // cada página que usa la imagen general. La imagen se sirve donde está.
-  if (/\/opengraph-image\/?$/i.test(pathname) && /^\/es\//i.test(pathname)) {
+  // En inglés, las de /en/buscar/… y /en/categorias/… (24-dic-2026): esas rutas saltan a /profesionales y /servicios, su imagen no.
+  if (/\/opengraph-image\/?$/i.test(pathname) && /^\/(?:es\/|en\/(?:buscar|categorias)\/)/i.test(pathname)) {
     return conCabecerasDeSeguridad(NextResponse.next());
   }
   // La imagen general SIN idioma (6-oct-2026): nueve páginas con metadatos

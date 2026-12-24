@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const [{ locale, servicio }] = await Promise.all([params, ensureServerCategoryCatalog()]);
   const guide = priceGuideFromSlug(servicio);
   if (!guide) return {};
-  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale).description}` });
+  return metadatosDePantalla({ locale, ruta: priceGuidePath(guide.service), imagen: priceGuidePath(guide.service), titulo: `${guideQuestion(guide.service, locale)} | ContrataCR`, descripcion: `${getCategoryLabel(guide.service, locale)}. ${copyFor(locale).description}` });
 }
 
 export default async function PriceGuidePage({ params }: Params) {

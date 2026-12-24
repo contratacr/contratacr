@@ -76,8 +76,9 @@ function buildMetadata(locale: string): Metadata {
     ? "Find electricians, plumbers, tutors, restaurants, auto shops and more professionals and businesses in your canton."
     : "Encuentre electricistas, plomeros, tutores, restaurantes, talleres y más profesionales y negocios en su cantón.";
   const socialDescription = isEn
-    ? "Offer and find services in Costa Rica"
-    : "Ofrezca y encuentre servicios en Costa Rica";
+    ? "Search by service and location and contact directly on WhatsApp."
+    : "Busque por servicio y ubicación y contacte directamente por WhatsApp.";
+  const tituloSocialGeneral = title.replace("ContrataCR: ", "");
   // Con `prefijoDeIdioma` quedaba /opengraph-image a secas, que no era una imagen.
   const socialImage = rutaImagenSocial(locale);
 
@@ -110,15 +111,15 @@ function buildMetadata(locale: string): Metadata {
     openGraph: {
       type: "website",
       siteName: "ContrataCR",
-      title: "ContrataCR",
+      title: tituloSocialGeneral,
       description: socialDescription,
       url: "https://contratacr.com",
       locale: isEn ? "en_US" : "es_CR",
-      images: [{ url: socialImage, width: 1200, height: 630, alt: `ContrataCR - ${socialDescription}` }],
+      images: [{ url: socialImage, width: 1200, height: 630, alt: tituloSocialGeneral }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "ContrataCR",
+      title: tituloSocialGeneral,
       description: socialDescription,
       images: [socialImage],
     },

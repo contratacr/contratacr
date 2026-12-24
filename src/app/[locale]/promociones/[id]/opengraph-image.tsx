@@ -1,10 +1,12 @@
-import { OG_TAMANO, OG_TIPO, fotoParaTarjeta, tarjetaDeFicha } from "@/lib/seo/tarjeta-de-ficha";
+import { dibujarTarjeta } from "@/lib/seo/tarjeta";
+import { OG_TAMANO, OG_TIPO, fotoDeTarjeta } from "@/lib/seo/tarjeta-de-ficha";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTranslations } from "next-intl/server";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
+export const alt = "ContrataCR";
 export const revalidate = 3600;
 
 type Fila = { id: string; title?: string | null; service_label?: string | null; location_label?: string | null; image_urls?: string[] | null; price_now?: number | null; price_before?: number | null; currency?: string | null };
@@ -24,12 +26,11 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const t = await getTranslations({ locale, namespace: "tarjetaSocial" });
   const fila = await cargar(id);
   const dinero = (n?: number | null) => (n ? `${fila?.currency === "USD" ? "$" : "₡"}${Math.round(n).toLocaleString("es-CR").replace(/\s/g, ".")}` : null);
-  return tarjetaDeFicha({
-    pie: t("seccionPromociones.pie"),
+  return dibujarTarjeta({
     etiqueta: t("promocion"),
     titulo: fila?.title ?? t("promocionNoDisponible"),
-    detalle: fila ? [fila.service_label, fila.location_label].filter(Boolean).join(" · ") : t("detalleNoDisponible"),
-    imagen: fotoParaTarjeta(fila?.image_urls?.[0]),
+    detalle: fila ? [fila.service_label, fila.location_label].filter(Boolean).join(" · ") : null,
+    foto: await fotoDeTarjeta(fila?.image_urls?.[0]),
     precio: dinero(fila?.price_now),
     precioAntes: fila?.price_before && fila.price_before > (fila.price_now ?? 0) ? dinero(fila.price_before) : null,
   });

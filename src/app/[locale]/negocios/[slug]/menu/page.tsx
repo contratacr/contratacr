@@ -33,7 +33,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const description=en?`Menu and final prices (VAT and service included) of ${menu.name}.`:`Menú y precios finales (con IVA y servicio) de ${menu.name}.`;
  const empty=menu.sections.length===0;
  return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
-  ...tarjetaSocial(locale,title,description),robots:{index:!empty,follow:!empty}};
+  ...tarjetaSocial(locale,title,description,`/negocios/${slug}`),robots:{index:!empty,follow:!empty}};
 }
 export default async function PlaceMenuRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();
