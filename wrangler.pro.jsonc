@@ -22,6 +22,8 @@
   },
   // Sin binding de Cloudflare Images desde el 2026-11-26 (docs/storage-plan.md): las fotos
   // llegan ya redimensionadas desde el navegador y next/image va con images.unoptimized.
+  // Para que las imágenes de enlaces compartidos muestren las fotos en WebP (src/lib/seo/foto-webp.ts), aquí iría
+  // "images": { "binding": "IMAGES" }, solo en este Worker y solo si la cuenta sigue en Images Free (docs/storage-plan.md).
   // Directory launch flags (owner OK 2026-11-19). Not secrets: same value in test and
   // production. The CI build step sets the same DIR_ENABLED/PRO_ENABLED so pages
   // prerendered at build time agree with the runtime. EMAIL_MODE and the peppers

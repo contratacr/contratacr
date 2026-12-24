@@ -1,3 +1,5 @@
+import { hayConversionDeFotos, webpAJpeg } from "@/lib/seo/foto-webp";
+
 /** Las fotos de las imágenes para compartir (el dibujo está en ./tarjeta.tsx). El dibujante solo lee JPEG y PNG. */
 export const OG_TAMANO = { width: 1200, height: 630 };
 export const OG_TIPO = "image/png";
@@ -37,20 +39,29 @@ function dimensionesDeFoto(bytes: Uint8Array): { width: number; height: number }
   return null;
 }
 
-export async function fotoLiviana(url: string, maxBytes: number): Promise<string | null> {
+export async function fotoLiviana(url: string, maxBytes: number, webp?: { hasta: number }): Promise<string | null> {
   try {
-    const respuesta = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const espera = webp ? Math.min(4000, webp.hasta - Date.now()) : 4000;
+    if (espera <= 0) return null;
+    const respuesta = await fetch(url, { signal: AbortSignal.timeout(espera) });
     if (!respuesta.ok) return null;
     if (Number(respuesta.headers.get("content-length") || 0) > maxBytes) return null;
-    const tipo = respuesta.headers.get("content-type") || "image/jpeg";
-    if (!/^image\/(jpeg|png)/.test(tipo)) return null;
-    const datos = await respuesta.arrayBuffer();
+    let tipo = respuesta.headers.get("content-type") || "image/jpeg";
+    const convertir = !!webp && /^image\/webp/.test(tipo);
+    if (!convertir && !/^image\/(jpeg|png)/.test(tipo)) return null;
+    let datos = new Uint8Array(await respuesta.arrayBuffer());
     if (datos.byteLength > maxBytes) return null;
+    if (convertir) {
+      const jpeg = await webpAJpeg(datos, webp.hasta - Date.now());
+      if (!jpeg || jpeg.byteLength > maxBytes) return null;
+      datos = jpeg;
+      tipo = "image/jpeg";
+    }
     // Validate decoded dimensions without native modules: this helper is also
     // imported by Next metadata during ordinary page rendering on Workers.
-    const dimensions = dimensionesDeFoto(new Uint8Array(datos));
+    const dimensions = dimensionesDeFoto(datos);
     if (!dimensions || dimensions.width * dimensions.height > 4_000_000 || Math.max(dimensions.width, dimensions.height) > 4096) return null;
-    // Preserve original bytes and transparency; do not recompress the photo.
+    // A JPEG or PNG keeps its original bytes and transparency; it is not recompressed.
     return `data:${tipo.split(";")[0]};base64,${Buffer.from(datos).toString("base64")}`;
   } catch {
     return null;
@@ -69,4 +80,15 @@ export function fotoParaTarjeta(url?: string | null, foco = 50): string | null {
 export async function fotoDeTarjeta(url?: string | null, foco?: number): Promise<string | null> {
   const pedida = fotoParaTarjeta(url, foco);
   return pedida ? fotoLiviana(pedida, PESO_MAXIMO_DE_FOTO) : null;
+}
+
+/**
+ * La foto propia de un negocio o de un anuncio, que puede estar en WebP (./foto-webp.ts). Con la conversión encendida pide la
+ * de 1600, para tener 1200 reales, y si no se puede la de 800; todo en 6 s como máximo. Apagada, solo la de 800, como siempre.
+ */
+export async function fotoPropia(url800?: string | null, url1600?: string | null): Promise<string | null> {
+  const chica = fotoParaTarjeta(url800), grande = fotoParaTarjeta(url1600);
+  if (!(await hayConversionDeFotos())) return chica ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO) : null;
+  const webp = { hasta: Date.now() + 6000 };
+  return (grande ? await fotoLiviana(grande, PESO_MAXIMO_DE_FOTO, webp) : null) ?? (chica && chica !== grande ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO, webp) : null);
 }

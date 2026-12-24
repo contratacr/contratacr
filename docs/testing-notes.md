@@ -4517,3 +4517,4 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] Tareas automáticas: llega un aviso al teléfono y el resumen o recordatorio del día.
 - [ ] Mensajes: escribir a medias a un profesional sin enviar, tener ya un chat con él y volver a Mensajes. La lista queda quieta y el texto aparece como borrador en ese chat.
 - [ ] Compartir un enlace (WhatsApp grande y comentario de Facebook): la búsqueda dice el servicio y el lugar, el perfil su foto y su nombre, el empleo el puesto; en pequeño se reconocen el símbolo y el título.
+- [ ] Compartir un negocio, un vehículo y un inmueble con foto en WebP: con el binding `images` en el Worker Pro sale su foto (y el crédito, si lo pide la licencia); sin él, o si falla, el símbolo.

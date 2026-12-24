@@ -4,6 +4,7 @@ import { verticalName } from "@/lib/directory/section-name";
 import type { PublicPlace } from "@/lib/directory/types";
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { publicRpc } from "@/lib/edge-cache/public-rpc";
+import { imagenGuardada } from "@/lib/seo/foto-webp";
 import { dibujarTarjeta } from "@/lib/seo/tarjeta";
 import { OG_TAMANO, OG_TIPO } from "@/lib/seo/tarjeta-de-ficha";
 import { tarjetaDePantalla } from "@/lib/seo/tarjeta-de-seccion";
@@ -16,6 +17,10 @@ export const revalidate = 3600;
 // La ficha de un negocio y su menú: su nombre y, si el dibujante la puede leer, su foto real con el crédito que pida su licencia.
 export default async function Image({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
+  return imagenGuardada(`${locale}/negocios/${slug}`, () => dibujar(locale, slug));
+}
+
+async function dibujar(locale: string, slug: string) {
   const place = DIR_ENABLED && placeSlugSchema.safeParse(slug).success
     ? ((await publicRpc<PublicPlace>("dir_place_public", { p_slug: slug }, { freshSeconds: 300, maxStaleSeconds: 3600, maxErrorSeconds: 3600 }).catch(() => null))?.data ?? null) : null;
   if (!place || (place.vertical?.id === "health" && !healthKindPublic(place.attributes?.kind))) return tarjetaDePantalla(locale, "marca");
