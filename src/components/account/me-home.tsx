@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import NextLink from 'next/link';
 import {Bell,Briefcase,Bookmark,Building2,Calendar,Camera,ChevronRight,FileText,HelpCircle,LayoutDashboard,LogOut,MapPinCheck,MessageSquareText,Plus,QrCode,Share2,ShieldCheck,Star,Tag,Users,X,Activity,Lock,Image as ImageIcon,Store} from 'lucide-react';
 import {useAuth} from '@/hooks/use-auth';
@@ -13,7 +13,7 @@ import {MeShareSheet,tryNativeShare} from '@/components/account/me-share-sheet';
 import {MeQrSheet} from '@/components/account/me-qr-sheet';
 import {SaveToList} from '@/components/directory/save-to-list';
 import {answerExperience,dismissExperience,readDismissed,readViewedPlaces,type ViewedPlace} from '@/components/saved/recently-viewed';
-import {refreshBeenHereCount} from '@/components/saved/lists-client';
+import {getBeenHereCount,refreshBeenHereCount} from '@/components/saved/lists-client';
 import {rowIcon} from '@/lib/visuals/row-icon';
 import {type TonoIcono} from '@/lib/iconos-tonos';
 
@@ -39,6 +39,7 @@ function Thumb({name,image}:{name:string;image?:string}){
   :<span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#eaf6fb] text-lg font-extrabold text-[#0089bb]">{name.trim().charAt(0).toUpperCase()}</span>;
 }
 
+let visitasLeidas=false;
 export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,beenCount,myPhotos=[]}:{myPhotos?:MePhoto[];locale:string;name:string;counts:MeCounts;isPro:boolean;empleos:boolean;shareUrl:string;dashboardHref:string;beenCount:number|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const {user,avatarUrl}=useAuth();
@@ -46,9 +47,17 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
  const [shareOpen,setShareOpen]=useState(false),[qrOpen,setQrOpen]=useState(false),[recent,setRecent]=useState<ViewedPlace[]>([]),[dismissed,setDismissed]=useState<string[]>([]);
  const [impact,setImpact]=useState<'reviews'|'photos'>('reviews'),[photo,setPhoto]=useState<string|null>(null),[uploadError,setUploadError]=useState(false),[visits,setVisits]=useState(beenCount);
  const fileRef=useRef<HTMLInputElement>(null);
- // Browser-only data (recently viewed places on this device), so it is read after mount.
+ // Browser-only data (recently viewed places on this device). Read BEFORE the paint (layout effect): entering "Yo" from
+ // inside the app, the block is in its place from the first frame instead of appearing later and pushing the list down.
  // eslint-disable-next-line react-hooks/set-state-in-effect
- useEffect(()=>{setRecent(readViewedPlaces());setDismissed(readDismissed());void refreshBeenHereCount().then(n=>{if(n!==null)setVisits(n);});},[]);
+ useLayoutEffect(()=>{setRecent(readViewedPlaces());setDismissed(readDismissed());},[]);
+ // The visits counter is asked ONCE per session (2026-12-23: it was asked on every entry). The server already sends it with
+ // the page; later entries use the count this session keeps current (a check-in updates it in lists-client).
+ useEffect(()=>{
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  if(visitasLeidas){setVisits(getBeenHereCount());return;}
+  void refreshBeenHereCount().then(n=>{if(n!==null){visitasLeidas=true;setVisits(n);}});
+ },[]);
  const shownAvatar=photo??avatarUrl;
  const cards=recent.filter(p=>!dismissed.includes(p.slug)).slice(0,3);
  const share=async()=>{if(!(await tryNativeShare(shareUrl,'ContrataCR',t('Descubra negocios y profesionales en ContrataCR.','Discover businesses and professionals on ContrataCR.'))))setShareOpen(true);};

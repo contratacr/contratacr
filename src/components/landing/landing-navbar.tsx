@@ -647,7 +647,9 @@ let encabezadoYaHidratado = false;
 const tituloSinCorte = CABECERA_TITULO.replace(/\btruncate\b/, "").replace(/\bbreak-words\b/, "").replace(/text-\[19px\]/, "") + " whitespace-nowrap";
 const tamanoDeTitulo = (title: string | null) => {
   const n = title?.length ?? 0;
-  return n <= 18 ? "text-[19px]" : n <= 22 ? "text-[17px]" : n <= 26 ? "text-[15.5px]" : "text-[14px]";
+  // 19 px, the size of every header title (cabecera.ts), up to 21 characters ("Volver a resultados", "Carta de presentación"):
+  // they fit beside the arrow on a 360 px phone; the measure below still shrinks one that does not.
+  return n <= 21 ? "text-[19px]" : n <= 24 ? "text-[17px]" : n <= 28 ? "text-[15.5px]" : "text-[14px]";
 };
 /** Shrinks each bar title until it fits on one line (min 14 px); past that it wraps rather than being cut. */
 function ajustarTitulosDeBarra() {
@@ -1298,7 +1300,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const [sectionRoot, setSectionRoot] = useState(!!seccionInicial?.raiz);
   const [sectionShare, setSectionShare] = useState(false);
   const [sectionMenu, setSectionMenu] = useState(!!seccionInicial?.menu);
-  useEffect(() => {
+  // A LAYOUT effect (2026-12-23): screens publish their title in a layout effect of the same commit. Listening from a
+  // passive effect, a bar mounted together with its screen missed that event and only read it after the paint: one frame
+  // with the screen's own back row under the bar (the content then moved up 64 px), or with the brand before the title.
+  // Subscribed here, the bar answers before the browser paints.
+  useLayoutEffect(() => {
     if (sobrePantalla) return;
     // La pantalla puede haber publicado su título antes de que esta barra
     // montara, así que se lee también el valor global.
