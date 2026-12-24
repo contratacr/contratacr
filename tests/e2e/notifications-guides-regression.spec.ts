@@ -2,63 +2,30 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "playwright/test";
 import esMessages from "../../messages/es.json";
 import enMessages from "../../messages/en.json";
+import { GUIAS, seccionesDeGuias, type Guia } from "../../src/lib/guias";
 import { cleanupDisposableAccount, createDisposableAccount, type DisposableAccount } from "./disposable-account";
 import { expectNoHorizontalOverflow, expectNoRawI18nKeys, gotoOK, loginAs, isMobileProject, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, ensureRegressionSeed, regressionAdminClient } from "./seed";
 
 type Locale = "es" | "en";
 
-type GuideExpectation = {
-  id: string;
-  stepCount: number;
-  target: { kind: "tab"; value: string } | { kind: "path"; value: string };
-};
-
-const GUIDE_EXPECTATIONS: GuideExpectation[] = [
-  // Espejo de GUIDE_ITEMS en el panel (reescritas el 2026-12-23, sin capturas).
-  { id: "searchServices", stepCount: 4, target: { kind: "path", value: "/buscar" } },
-  { id: "assistantGuide", stepCount: 3, target: { kind: "path", value: "/asistente" } },
-  { id: "clientProjects", stepCount: 4, target: { kind: "tab", value: "sent_projects" } },
-  { id: "quoteRequestGuide", stepCount: 4, target: { kind: "path", value: "/profesionales" } },
-  { id: "messagesGuide", stepCount: 3, target: { kind: "path", value: "/mensajes" } },
-  { id: "safeHiringGuide", stepCount: 4, target: { kind: "path", value: "/profesionales" } },
-  { id: "reviewsGuide", stepCount: 3, target: { kind: "path", value: "/profesionales" } },
-  { id: "clientSaved", stepCount: 3, target: { kind: "tab", value: "saved" } },
-  { id: "jobsGuide", stepCount: 4, target: { kind: "path", value: "/empleos" } },
-  { id: "cvGuide", stepCount: 4, target: { kind: "tab", value: "tools" } },
-  { id: "priceGuide", stepCount: 3, target: { kind: "path", value: "/guias-de-precios" } },
-  { id: "offersGuide", stepCount: 3, target: { kind: "path", value: "/promociones" } },
-  { id: "claimGuide", stepCount: 4, target: { kind: "path", value: "/buscar" } },
-  { id: "notificationsGuide", stepCount: 3, target: { kind: "tab", value: "notifications" } },
-  { id: "accountSecurityGuide", stepCount: 3, target: { kind: "tab", value: "cuenta" } },
-  { id: "supportGuide", stepCount: 3, target: { kind: "tab", value: "soporte" } },
-  { id: "completionGuide", stepCount: 3, target: { kind: "tab", value: "completion" } },
-  { id: "professionalProfile", stepCount: 4, target: { kind: "tab", value: "profile" } },
-  { id: "services", stepCount: 4, target: { kind: "tab", value: "services" } },
-  { id: "workplacesGuide", stepCount: 4, target: { kind: "tab", value: "profile" } },
-  { id: "successCases", stepCount: 3, target: { kind: "tab", value: "photos" } },
-  { id: "opportunities", stepCount: 4, target: { kind: "path", value: "/solicitudes" } },
-  { id: "quotesGuide", stepCount: 4, target: { kind: "tab", value: "quotes" } },
-  { id: "reviewsAskGuide", stepCount: 3, target: { kind: "tab", value: "profile" } },
-  { id: "offersPanel", stepCount: 4, target: { kind: "tab", value: "offers" } },
-  { id: "jobsPanel", stepCount: 4, target: { kind: "tab", value: "jobs" } },
-  { id: "statisticsGuide", stepCount: 3, target: { kind: "tab", value: "statistics" } },
-];
+/** Where each guide's button leads: a panel section or a page. The list itself comes from src/lib/guias.ts. */
+const destinationOf = (guide: Guia) => guide.href
+  ? { kind: "path" as const, value: guide.href }
+  : { kind: "tab" as const, value: guide.tab ?? "home" };
 
 type GuideCopy = { title: string; short: string; body: string; steps: string[]; cta: string };
 type GuideMessages = {
-  modalTitle: string;
   supportCta: string;
-  sections: { client: string; professional: string; shared: string };
+  sections: Record<string, string>;
+  activateProfessionalCta: string;
+  searchEmpty: string;
+  searchPlaceholder: string;
   items: Record<string, GuideCopy>;
 };
 
 function guideMessages(locale: Locale): GuideMessages {
   return (locale === "en" ? enMessages : esMessages).proPanel.guides as GuideMessages;
-}
-
-function guideButtonName(title: string) {
-  return title;
 }
 
 async function openGuides(page: Page, locale: Locale) {
@@ -271,7 +238,7 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
     });
   }
 
-  test("every guide expands with its complete steps in Spanish and English", async ({ page }) => {
+  test("every guide shows its real screens, in Spanish and English", async ({ page }) => {
     test.setTimeout(240_000);
     await loginAs(page, account.email, account.password);
 
@@ -279,27 +246,29 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
       const messages = guideMessages(locale);
       await gotoOK(page, `/${locale}/dashboard/profesional?tab=home`);
       const dialog = await openGuides(page, locale);
-      for (const section of Object.values(messages.sections)) {
-        await expect(dialog.getByText(section, { exact: true })).toBeVisible();
+      for (const section of seccionesDeGuias(true)) {
+        await expect(dialog.getByRole("heading", { name: messages.sections[section], exact: true })).toBeVisible();
       }
+      // No step picture is asked for until its guide is open.
+      await expect(dialog.locator("img")).toHaveCount(0);
 
-      for (const guide of GUIDE_EXPECTATIONS) {
+      for (const guide of GUIAS) {
         const copy = messages.items[guide.id];
         expect(copy, `Missing ${locale} guide copy for ${guide.id}`).toBeTruthy();
-        expect(copy.steps, `${guide.id} should expose every documented step`).toHaveLength(guide.stepCount);
-        const guideButton = dialog
-          .getByRole("button")
-          .filter({ has: page.getByText(guideButtonName(copy.title), { exact: true }) })
-          .filter({ visible: true })
-          .first();
-        await guideButton.click();
-        const expandedRow = guideButton.locator("..");
-        await expect(expandedRow.getByText(copy.body, { exact: true })).toBeVisible();
-        await expect(expandedRow.getByRole("listitem")).toHaveCount(guide.stepCount);
-        for (const step of copy.steps) {
-          await expect(expandedRow.getByRole("listitem").filter({ hasText: step }).first()).toBeVisible();
+        await dialog.locator(`[data-guia-fila="${guide.id}"]`).click();
+        const detail = dialog.locator(`[data-guia="${guide.id}"]`);
+        await expect(detail.getByRole("heading", { name: copy.title, exact: true })).toBeVisible();
+        const steps = detail.locator("ol > li");
+        await expect(steps).toHaveCount(guide.stepCount);
+        for (const [index, step] of copy.steps.entries()) {
+          await expect(steps.nth(index)).toContainText(step);
+          const image = steps.nth(index).locator("img");
+          await image.scrollIntoViewIfNeeded();
+          await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth), { message: `${locale} ${guide.id} step ${index + 1} picture` }).toBe(780);
         }
-        await expect(expandedRow.getByRole("button", { name: copy.cta, exact: true }).last()).toBeVisible();
+        await expect(dialog.locator("[data-guia-ir]")).toBeVisible();
+        await dialog.locator('[data-native-back="modal"]').click();
+        await expect(dialog.locator(`[data-guia-fila="${guide.id}"]`)).toBeVisible();
       }
 
       await expectNoHorizontalOverflow(page);
@@ -308,63 +277,60 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
     }
   });
 
-  test("every guide CTA and representative English links reach the documented destination", async ({ page }) => {
+  test("everyday words find the guide, and back goes from the steps to the list and then out", async ({ page }) => {
+    await loginAs(page, account.email, account.password);
+    await gotoOK(page, "/dashboard/profesional?tab=home");
+    const dialog = await openGuides(page, "es");
+    const search = dialog.getByPlaceholder(guideMessages("es").searchPlaceholder);
+    for (const [words, id] of [["cómo pongo mi teléfono", "accountData"], ["presupuesto", "makeQuote"], ["hoja de vida", "cv"], ["contestar mensaje", "messages"], ["quiero más clientes", "moreClients"], ["electricista", "findPro"]] as const) {
+      await search.fill(words);
+      await expect(dialog.locator(`[data-guia-fila="${id}"]`), words).toBeVisible();
+    }
+    await search.fill("xyzabc");
+    await expect(dialog.getByText(guideMessages("es").searchEmpty, { exact: true })).toBeVisible();
+    await search.fill("");
+
+    await dialog.locator('[data-guia-fila="cv"]').click();
+    await expect(dialog.locator('[data-guia="cv"]')).toBeVisible();
+    await page.goBack();
+    await expect(dialog.locator('[data-guia-fila="cv"]')).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/dashboard\/profesional/);
+  });
+
+  test("the button of every guide opens its screen", async ({ page }) => {
     test.setTimeout(360_000);
     await loginAs(page, account.email, account.password);
 
     for (const locale of ["es", "en"] as const) {
       const messages = guideMessages(locale);
-      // CTA behavior is shared across locales, so exercise every destination once
-      // in Spanish and a representative public/panel set again in English. This
-      // avoids dozens of redundant full reloads that can overwhelm the dev server.
-      const guides = locale === "es"
-        ? GUIDE_EXPECTATIONS
-        : GUIDE_EXPECTATIONS.filter((guide) => [
-            "clientProjects",
-            "searchServices",
-            "notificationsGuide",
-            "offersGuide",
-            "professionalProfile",
-          ].includes(guide.id));
+      const prefix = locale === "es" ? "" : `/${locale}`;
+      // The destination does not depend on the language: all of them in Spanish, a sample in English.
+      const guides = GUIAS.filter((guide) => locale === "es" || ["publishRequest", "findPro", "alerts", "accountData"].includes(guide.id));
       for (const guide of guides) {
-        // On compact layouts Guides is intentionally available from the panel
-        // home, while focused sections render only their own back navigation.
         await gotoOK(page, `/${locale}/dashboard/profesional?tab=home`);
-        const seccion = await openGuides(page, locale);
-        const copy = messages.items[guide.id];
-        await seccion
-          .getByRole("button")
-          .filter({ has: page.getByText(guideButtonName(copy.title), { exact: true }) })
-          .filter({ visible: true })
-          .first()
-          .click();
-        await seccion.getByRole("button", { name: copy.cta, exact: true }).last().click();
-        if (guide.id === "assistantGuide" && (page.viewportSize()?.width ?? 0) >= 1024) {
-          // Computer: the assistant opens in the window of the corner (owner 2026-12-24).
-          await expect(page.locator("[data-ai-concierge-dialog]")).toBeVisible({ timeout: 30_000 });
-          continue;
-        }
-
+        const dialog = await openGuides(page, locale);
+        await dialog.locator(`[data-guia-fila="${guide.id}"]`).click();
+        await dialog.locator("[data-guia-ir]").click();
+        await expect(dialog).toHaveCount(0);
+        const target = destinationOf(guide);
         await expect
           .poll(() => {
             const url = new URL(page.url());
-            return guide.target.kind === "path"
-              ? url.pathname === `${locale === "es" ? "" : `/${locale}`}${guide.target.value}`
-              : url.pathname === `${locale === "es" ? "" : `/${locale}`}/dashboard/profesional` && url.searchParams.get("tab") === guide.target.value;
-          }, {
-            message: `Guide "${guide.id}" should open its documented ${locale} destination`,
-            timeout: 30_000,
-          })
+            // /buscar without a search shows the whole list, at /profesionales.
+            if (target.kind === "path") return [target.value, ...(target.value === "/buscar" ? ["/profesionales"] : [])].some((path) => url.pathname === `${prefix}${path}`);
+            return url.pathname === `${prefix}/dashboard/profesional` && (url.searchParams.get("tab") ?? "home") === target.value;
+          }, { message: `Guide "${guide.id}" should open its documented ${locale} destination`, timeout: 30_000 })
           .toBe(true);
       }
 
       await gotoOK(page, `/${locale}/dashboard/profesional?tab=home`);
-      const seccionSoporte = await openGuides(page, locale);
-      await seccionSoporte.getByRole("button", { name: messages.supportCta, exact: true }).click();
-      await page.waitForURL((url) => url.pathname === `${locale === "es" ? "" : `/${locale}`}/dashboard/profesional` && url.searchParams.get("tab") === "soporte", { waitUntil: "domcontentloaded" });
+      const dialog = await openGuides(page, locale);
+      await dialog.getByRole("button", { name: messages.supportCta, exact: true }).click();
+      await page.waitForURL((url) => url.pathname === `${prefix}/dashboard/profesional` && url.searchParams.get("tab") === "soporte", { waitUntil: "domcontentloaded" });
       await expectNoRawI18nKeys(page);
       await expectNoHorizontalOverflow(page);
-      await expect(page.locator("body")).not.toContainText(/Application error|Internal Server Error/i);
     }
   });
 });

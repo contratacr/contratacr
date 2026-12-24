@@ -100,7 +100,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     await page.unroute('**/rest/v1/rpc/get_my_professional*');
 
     await gotoOK(page,prefix+'/dashboard/profesional?tab=guides&ref=local-panel');
-    const guides = page.getByRole('dialog').filter({has:page.getByPlaceholder(locale==='en'?'Search the guides':'Buscar en las guías')});
+    const guides = page.getByRole('dialog').filter({has:page.getByPlaceholder(locale==='en'?'Type what you want to do':'Escriba qué quiere hacer')});
     await expect(guides).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);

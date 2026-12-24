@@ -36,6 +36,14 @@ Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.m
 - [ ] Apagado: abrir y descargar adjuntos de chat y de soporte, CV, documento de una postulación y logos de negocios, en web y en la app.
 - [ ] Encendido en test: lo mismo; copiar la dirección de un adjunto y abrirla con otra cuenta y sin sesión (no abre); borrar el mensaje y volver a abrirla (no abre); adelantar una nota de voz en iPhone.
 - [ ] Caso de soporte sin cuenta: el adjunto abre desde el enlace del correo y no desde otro navegador.
+## Guías de Mi panel con pantallas reales (2026-12-24)
+
+- [ ] Mi panel > Guías, con una cuenta que ofrece servicios: primero "Conseguir clientes", después "Mensajes y cuenta", "Contratar a alguien" y "Buscar trabajo". Con una cuenta que solo contrata no salen las de conseguir clientes, sino la tarjeta "¿Quiere ofrecer sus servicios?".
+- [ ] Cada guía muestra 3 o 4 pasos con la imagen real de la pantalla y un botón fijo abajo que la abre. En inglés, las imágenes están en inglés. Los nombres de los botones del texto son los de la pantalla.
+- [ ] Atrás (flecha, gesto del teléfono o navegador) va de los pasos a la lista, en el mismo punto, y después cierra. Desde la pantalla que abrió el botón, atrás vuelve al panel.
+- [ ] "Recibir más clientes" dice lo que le falta al perfil y cada renglón abre ese dato; el botón de abajo lleva a Mi panel para compartirlo. "Listo" sale en servicios, trabajos y reseñas cuando ya están.
+- [ ] Buscar "presupuesto", "hoja de vida", "contestar mensaje", "borrar cuenta" y "no me llegan notificaciones" encuentra la guía.
+- Si una de esas pantallas cambia: `node scripts/guias/capturar-guias.mjs <guía>` y subir `VERSION_DE_IMAGENES` en `src/lib/guias.ts`.
 
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 

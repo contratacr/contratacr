@@ -35,8 +35,8 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { isSigningOut, signOutToHome } from "@/lib/auth/sign-out";
 import {useProSearchParams} from "@/components/pro/use-pro-search-params";
 import {
-  User, Award, Wrench, Bot, MapPin, Tag,
-  ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
+  User, Award, Wrench,
+  ShieldCheck, Bell, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Pencil,
   BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
   Send,
@@ -45,6 +45,7 @@ import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
 import { SectionBoundary } from "@/components/dashboard/section-boundary";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { Herramientas } from "@/components/dashboard/herramientas";
+import { VentanaGuias } from "@/components/dashboard/ventana-guias";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
 import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
@@ -110,9 +111,7 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { MenuFicha } from "@/components/ui/menu-ficha";
-import { abrirVentanaDelAsistente } from "@/lib/asistente/eventos";
-import { Modal } from "@/components/ui/modal";
-import { rowIcon, rowIconTono, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import { rowIcon, rowIconTono } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
 
 // ONE unified panel for every account (Airbnb model). A MODE SWITCH flips between
@@ -285,220 +284,6 @@ function agruparPestanas(tabs: Tab[]): Tab[][] {
 }
 
 const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
-
-type GuideItem = {
-  id: string;
-  section: "client" | "shared" | "professional";
-  actionTab?: Tab;
-  targetField?: string;
-  href?: string;
-  targetMode?: Mode;
-  stepCount: number;
-};
-
-const GUIDE_ITEMS: GuideItem[] = ([
-  // Lo que el sitio hace hoy (2026-12-23), con las mismas respuestas de /ayuda: al cambiar una, cambiar la otra.
-  { id: "searchServices", section: "client", href: "/buscar", stepCount: 4 },
-  { id: "assistantGuide", section: "client", href: "/asistente", stepCount: 3 },
-  { id: "clientProjects", section: "client", actionTab: "sent_projects", targetMode: "use", stepCount: 4 },
-  { id: "quoteRequestGuide", section: "client", href: "/profesionales", stepCount: 4 },
-  { id: "messagesGuide", section: "client", href: "/mensajes", stepCount: 3 },
-  { id: "safeHiringGuide", section: "client", href: "/profesionales", stepCount: 4 },
-  { id: "reviewsGuide", section: "client", href: "/profesionales", stepCount: 3 },
-  { id: "clientSaved", section: "client", actionTab: "saved", targetMode: "use", stepCount: 3 },
-  { id: "jobsGuide", section: "shared", href: "/empleos", stepCount: 4 },
-  { id: "cvGuide", section: "shared", actionTab: "tools", stepCount: 4 },
-  { id: "priceGuide", section: "shared", href: "/guias-de-precios", stepCount: 3 },
-  { id: "offersGuide", section: "shared", href: "/promociones", stepCount: 3 },
-  { id: "claimGuide", section: "shared", href: "/buscar", stepCount: 4 },
-  { id: "notificationsGuide", section: "shared", actionTab: "notifications", stepCount: 3 },
-  { id: "accountSecurityGuide", section: "shared", actionTab: "cuenta", stepCount: 3 },
-  { id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 },
-  { id: "completionGuide", section: "professional", actionTab: "completion", targetMode: "offer", stepCount: 3 },
-  { id: "professionalProfile", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 4 },
-  { id: "services", section: "professional", actionTab: "services", targetMode: "offer", stepCount: 4 },
-  { id: "workplacesGuide", section: "professional", actionTab: "profile", targetField: "location", targetMode: "offer", stepCount: 4 },
-  { id: "successCases", section: "professional", actionTab: "photos", targetMode: "offer", stepCount: 3 },
-  { id: "opportunities", section: "professional", href: "/solicitudes", stepCount: 4 },
-  { id: "quotesGuide", section: "professional", actionTab: "quotes", targetMode: "offer", stepCount: 4 },
-  { id: "reviewsAskGuide", section: "professional", actionTab: "profile", targetMode: "offer", stepCount: 3 },
-  { id: "offersPanel", section: "professional", actionTab: "offers", targetMode: "offer", stepCount: 4 },
-  { id: "jobsPanel", section: "professional", actionTab: "jobs", targetMode: "offer", stepCount: 4 },
-  { id: "statisticsGuide", section: "professional", actionTab: "statistics", targetMode: "offer", stepCount: 3 },
-] as GuideItem[]).filter((guide) => EMPLEOS_VISIBLE || !["jobsGuide", "jobsPanel"].includes(guide.id));
-
-const GUIDE_ICONS: Record<string, React.ReactNode> = {
-  searchServices: <Search className="h-4 w-4" />,
-  assistantGuide: <Bot className="h-4 w-4" />,
-  clientProjects: <ClipboardList className="h-4 w-4" />,
-  quoteRequestGuide: <ReceiptText className="h-4 w-4" />,
-  messagesGuide: <MessageSquareMore className="h-4 w-4" />,
-  safeHiringGuide: <ShieldCheck className="h-4 w-4" />,
-  reviewsGuide: <Star className="h-4 w-4" />,
-  clientSaved: <Bookmark className="h-4 w-4" />,
-  jobsGuide: <BriefcaseBusiness className="h-4 w-4" />,
-  jobsPanel: <BriefcaseBusiness className="h-4 w-4" />,
-  cvGuide: <FileUser className="h-4 w-4" />,
-  priceGuide: <Tag className="h-4 w-4" />,
-  offersGuide: <OfferTagPercentIcon className="h-4 w-4" />,
-  offersPanel: <OfferTagPercentIcon className="h-4 w-4" />,
-  claimGuide: <Store className="h-4 w-4" />,
-  notificationsGuide: <Bell className="h-4 w-4" />,
-  accountSecurityGuide: <Settings className="h-4 w-4" />,
-  supportGuide: <Headset className="h-4 w-4" />,
-  completionGuide: <CheckCircle2 className="h-4 w-4" />,
-  professionalProfile: <User className="h-4 w-4" />,
-  services: <Wrench className="h-4 w-4" />,
-  workplacesGuide: <MapPin className="h-4 w-4" />,
-  successCases: <Award className="h-4 w-4" />,
-  opportunities: <Handshake className="h-4 w-4" />,
-  quotesGuide: <FileSignature className="h-4 w-4" />,
-  reviewsAskGuide: <Star className="h-4 w-4" />,
-  statisticsGuide: <ChartNoAxesColumn className="h-4 w-4" />,
-};
-
-// Guías es una PANTALLA del panel, no un modal: llegar por navegación (o por el
-// enlace ?tab=guides) dejaba la sección en blanco porque el contenido solo vivía
-// dentro del modal. Este cuerpo se usa en los dos sitios.
-function GuidesBody({
-  isProvider,
-  onGo,
-  onClose,
-}: {
-  isProvider: boolean;
-  onGo: (guide: GuideItem) => void;
-  onClose?: () => void;
-}) {
-  const t = useTranslations("proPanel.guides");
-  const [busqueda, setBusqueda] = useState("");
-  const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
-
-  // A quien todavía no ofrece servicios, las guías de profesional le van al
-  // final: no son su trabajo de hoy, son la invitación a dar el paso.
-  const orden: GuideItem["section"][] = isProvider
-    ? ["professional", "shared", "client"]
-    : ["client", "shared", "professional"];
-  // Sin tildes y por palabras: «cotizacion», «subir foto». También busca dentro de los pasos.
-  const plano = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
-  const consulta = plano(busqueda).split(/\s+/).filter(Boolean);
-  const coincide = (guide: GuideItem) => {
-    if (consulta.length === 0) return true;
-    const texto = plano([
-      ...["title", "short", "body"].map((campo) => t(`items.${guide.id}.${campo}`)),
-      ...Array.from({ length: guide.stepCount }, (_, i) => t(`items.${guide.id}.steps.${i}`)),
-    ].join(" "));
-    return consulta.every((palabra) => texto.includes(palabra));
-  };
-  const secciones = orden
-    .map((id) => ({ id, title: t(`sections.${id}`), guides: GUIDE_ITEMS.filter((g) => g.section === id && coincide(g)) }))
-    .filter((seccion) => seccion.guides.length > 0);
-
-  const go = (guide: GuideItem) => {
-    onClose?.();
-    // El destino real (registro, enlace o sección) lo resuelve el panel en onGo.
-    if ((!isProvider && guide.section === "professional") || guide.href || guide.actionTab) onGo(guide);
-  };
-
-  return (
-    <div data-guides-section="" className="mx-auto w-full max-w-[620px]">
-      <p className="text-sm leading-relaxed text-[#526277]">
-        {t("noteBody")}
-      </p>
-
-      <div className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3">
-        <Search className="h-4 w-4 shrink-0 text-[#9aa8b9]" />
-        <input
-          value={busqueda}
-          onChange={(event) => setBusqueda(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-          aria-label={t("searchPlaceholder")}
-          className="min-w-0 flex-1 bg-transparent text-sm text-[#162543] outline-none placeholder:text-[#9aa8b9]"
-        />
-      </div>
-
-      {secciones.length === 0 && (
-        <p className="mt-8 text-center text-sm text-[#6b7280]">{t("searchEmpty")}</p>
-      )}
-
-      {secciones.map((seccion) => (
-        <section key={seccion.id} className="mt-6">
-          <h3 className="px-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#8494a8]">{seccion.title}</h3>
-          <div className="mt-2 flex flex-col gap-2">
-            {seccion.guides.map((guide) => {
-              const abierta = selectedGuideId === guide.id;
-              return (
-                <div key={guide.id} className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedGuideId(abierta ? null : guide.id)}
-                    aria-expanded={abierta}
-                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f9fbfd]"
-                  >
-                    <span className={ROW_ICON_SM}>
-                      {GUIDE_ICONS[guide.id]}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-bold leading-snug text-[#162543]">{t(`items.${guide.id}.title`)}</span>
-                      {!abierta && (
-                        <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{t(`items.${guide.id}.short`)}</span>
-                      )}
-                    </span>
-                    <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#9aa8b9] transition-transform", abierta && "rotate-180")} />
-                  </button>
-                  {abierta && (
-                    <div className="ccr-expandir border-t border-[#eef2f6] px-4 pb-4 pt-3">
-                      <p className="text-sm leading-relaxed text-[#526277]">{t(`items.${guide.id}.body`)}</p>
-                      <ol className="mt-3 space-y-2">
-                        {Array.from({ length: guide.stepCount }, (_, stepIndex) => (
-                          <li key={stepIndex} className="flex gap-2 text-sm leading-relaxed text-[#374151]">
-                            <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#EBF5FB] text-[11px] font-extrabold text-[#0089bb]">
-                              {stepIndex + 1}
-                            </span>
-                            <span>{t(`items.${guide.id}.steps.${stepIndex}`)}</span>
-                          </li>
-                        ))}
-                      </ol>
-                      <Button type="button" className="mt-4 w-full rounded-full px-5 sm:w-auto" onClick={() => go(guide)}>
-                        {!isProvider && guide.section === "professional" ? t("activateProfessionalCta") : t(`items.${guide.id}.cta`)}
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      {/* La salida a soporte cierra las guías: era una tarjeta pálida con un
-          botón de contorno, y se leía apagada justo donde alguien pide ayuda.
-          Ahora es una tarjeta como las demás y su botón pesa como los otros. */}
-      <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
-        <div className="flex items-start gap-3">
-          <span className={ROW_ICON}>
-            <Headset className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[15px] font-bold leading-snug text-[#162543]">{t("supportTitle")}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#526277]">{t("supportBody")}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            onClose?.();
-            onGo({ id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 });
-          }}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]"
-        >
-          {t("supportCta")}
-          <ArrowRight className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
-  );
-}
 
 // Computadora (dueño 2026-12-24): un solo botón claro, «Ver perfil», y lo demás en el «···» de toda la app (MenuFicha). Dos
 // pastillas iguales una junto a otra no decían cuál era la principal.
@@ -1933,43 +1718,20 @@ export default function DashboardPage() {
   // sección donde estabas atrás, intacta. Es material de consulta: se lee, se
   // toca «Ir a…» y se sigue trabajando.
   const ventanaGuias = guiasAbiertas ? (
-    <Modal
-      open
-      onClose={cerrarGuias}
+    <VentanaGuias
+      pro={proForCompletion ?? null}
       title={panelTabLabel("guides")}
       subtitle={t("subtitles.guides")}
-      size="lg"
-      // Flecha, como las demás secciones del panel en el teléfono.
       backLabel={pc("back")}
-      bodyClassName="px-5 py-5 sm:px-6"
-    >
-      <GuidesBody
-        isProvider={isProvider}
-        onClose={cerrarGuias}
-        onGo={(guide) => {
-          requestUnsavedAction(() => {
-            if (!isProvider && guide.section === "professional") {
-              router.push(withBar("/registro/profesional"));
-              return;
-            }
-            if (guide.href === "/asistente" && window.matchMedia("(min-width: 1024px)").matches) {
-              // Computer: the assistant is the window of the corner, on every page.
-              abrirVentanaDelAsistente(null);
-              return;
-            }
-            if (guide.href) {
-              router.push(withBar(guide.href));
-              return;
-            }
-            if (guide.targetMode) setMode(guide.targetMode);
-            if (guide.targetField) {
-              clearCompletionFlow();
-              openCompletionTarget(guide.actionTab ?? "profile", guide.targetField, { track: false });
-            } else setTab(guide.actionTab ?? "home");
-          });
-        }}
-      />
-    </Modal>
+      onClose={cerrarGuias}
+      onGo={(destino) => requestUnsavedAction(() => {
+        if (destino.href) { router.push(withBar(destino.href)); return; }
+        if (destino.mode) setMode(destino.mode);
+        setTab(destino.tab ?? "home");
+      })}
+      onCompletar={(tab, field) => requestUnsavedAction(() => openCompletionTarget(tab, field, { track: false }))}
+      onCrearPerfil={() => requestUnsavedAction(() => router.push(withBar("/registro/profesional")))}
+    />
   ) : null;
   // Sin «Inicio» en el menú de computadora: en el teléfono esa fila no existe
   // (la lista misma es el inicio) y aquí abría un área vacía.

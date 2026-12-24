@@ -1266,333 +1266,217 @@
     "panelHeading": "Mi panel",
     "servicesHeading": "Categorías y servicios",
     "guides": {
-      "modalTitle": "Guías de ContrataCR",
-      "close": "Cerrar",
-      "supportTitle": "¿Necesita más ayuda?",
-      "supportBody": "Si todavía tiene dudas, abra soporte y le ayudamos desde ahí.",
+      "noteBody": "¿Qué quiere hacer? Elija un tema y le mostramos los pasos.",
+      "searchPlaceholder": "Escriba qué quiere hacer",
+      "searchEmpty": "No encontramos una guía con esas palabras. Pruebe con otra o escríbanos abajo.",
+      "sections": {
+        "offer": "Conseguir clientes",
+        "hire": "Contratar a alguien",
+        "work": "Buscar trabajo",
+        "account": "Mensajes y cuenta"
+      },
+      "done": "Listo",
+      "example": "Las imágenes son un ejemplo. En su pantalla verá sus propios datos.",
+      "imageAlt": "Pantalla del paso {step}",
+      "missingTitle": "A su perfil le falta esto. Toque para completarlo:",
+      "missingNone": "Su perfil ya tiene lo esencial. Ahora compártalo.",
+      "offerTitle": "¿Quiere ofrecer sus servicios?",
+      "offerBody": "Cree su perfil gratis y reciba solicitudes de clientes.",
+      "supportTitle": "¿No encontró lo que busca?",
+      "supportBody": "Escríbanos y una persona del equipo le responde.",
       "supportCta": "Contactar soporte",
       "activateProfessionalCta": "Crear perfil profesional",
-      "sections": {
-        "client": "Buscar y contratar",
-        "professional": "Para ofrecer sus servicios",
-        "shared": "Empleos, promociones y cuenta"
-      },
       "items": {
-        "searchServices": {
-          "title": "Buscar servicios y negocios",
-          "short": "Por nombre, categoría y ubicación",
-          "body": "Encuentre profesionales, restaurantes, farmacias y otros negocios de Costa Rica.",
+        "moreClients": {
+          "title": "Recibir más clientes",
+          "short": "Complete su perfil y compártalo",
+          "body": "Primero complete su perfil. Después compártalo con sus clientes y conocidos.",
+          "words": "clientes llamadas trabajo vender conseguir perfil completar foto compartir enlace qr visitas verificar",
           "steps": [
-            "Escriba lo que necesita, por ejemplo plomería o farmacias, o entre por Categorías.",
-            "Elija la ubicación o use la suya.",
-            "Use los filtros y el mapa para ver los mejor calificados o los más cercanos.",
-            "Abra un resultado para ver sus fotos, sus reseñas y cómo contactarlo."
+            "En \"Mi panel\", esta barra dice cuántos pasos le faltan. Tóquela para completarlos.",
+            "Cuando esté completo, toque \"Compartir\" en \"Mi panel\".",
+            "Toque \"Compartir por WhatsApp\" y envíe su perfil a sus clientes y conocidos."
           ],
-          "cta": "Buscar"
+          "cta": "Ir a mi panel"
         },
-        "assistantGuide": {
-          "title": "Asistente",
-          "short": "Escriba lo que necesita y le ayuda a encontrarlo",
-          "body": "El asistente busca por usted y le ayuda a publicar, cotizar o hacer su currículum, en español o en inglés.",
+        "sendProposal": {
+          "title": "Enviar una propuesta a un cliente",
+          "short": "Responda a quien pide un servicio",
+          "body": "En Solicitudes están los trabajos que piden los clientes. Responder es gratis.",
+          "words": "propuesta responder solicitud trabajos oferta precio cliente proyecto",
           "steps": [
-            "Escriba lo que necesita, por ejemplo \"electricista en Heredia\".",
-            "Conteste lo que le pregunte para afinar la búsqueda.",
-            "Revise los datos antes de confirmar. No guarda ni publica nada sin que usted lo confirme."
+            "En \"Solicitudes\", toque un trabajo que usted pueda hacer.",
+            "Lea qué necesita la persona y toque \"Enviar propuesta\".",
+            "Escriba cuánto cobra y toque \"Siguiente\". Después indique cuándo puede empezar y un mensaje corto.",
+            "Revise y toque \"Enviar propuesta\". Le avisamos si el cliente le elige."
           ],
-          "cta": "Abrir el asistente"
-        },
-        "clientProjects": {
-          "title": "Publicar una solicitud",
-          "short": "Cuente qué necesita y reciba propuestas",
-          "body": "Publicar es gratis y su teléfono se mantiene privado hasta que usted elija una propuesta.",
-          "steps": [
-            "Elija el servicio que necesita y conteste unas preguntas cortas.",
-            "Agregue fotos si ayudan a explicar el trabajo.",
-            "Compare el precio y la fecha de cada propuesta.",
-            "Elija una para seguir la conversación."
-          ],
-          "cta": "Ir a mis solicitudes"
-        },
-        "quoteRequestGuide": {
-          "title": "Pedir una cotización",
-          "short": "Pida precio a un profesional en particular",
-          "body": "Pida un precio desde el perfil del profesional que le interesa.",
-          "steps": [
-            "Abra el perfil y toque Solicitar cotización.",
-            "Conteste unas preguntas cortas y agregue fotos si ayudan.",
-            "Reciba la respuesta en ContrataCR o por WhatsApp, según cómo atienda.",
-            "Si el perfil no tiene esa opción, use el contacto disponible."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "messagesGuide": {
-          "title": "Mensajes",
-          "short": "Converse sin dar su número",
-          "body": "Escriba a los perfiles y negocios que reciben mensajes en ContrataCR, sin compartir su número.",
-          "steps": [
-            "Abra el perfil o la publicación y toque la opción para enviar un mensaje.",
-            "Siga la conversación en Mensajes.",
-            "Envíe fotos, archivos PDF y notas de voz cuando los necesite."
-          ],
-          "cta": "Ir a mensajes"
-        },
-        "safeHiringGuide": {
-          "title": "Contratar con confianza",
-          "short": "Qué revisar antes de decidir",
-          "body": "ContrataCR facilita el contacto. El precio y el pago se acuerdan directamente con quien usted contrata.",
-          "steps": [
-            "Compare las reseñas y los casos de éxito parecidos a lo que necesita.",
-            "Revise si tiene la identidad verificada. El sello confirma sus datos, no la calidad del servicio.",
-            "Acuerde por escrito el precio, los plazos y las condiciones.",
-            "Desconfíe si le piden pagar todo por adelantado, contraseñas, códigos o datos de su tarjeta."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "reviewsGuide": {
-          "title": "Reseñas",
-          "short": "Cuente cómo le fue",
-          "body": "Su reseña ayuda a otras personas a elegir. Muestra su nombre y la inicial del apellido.",
-          "steps": [
-            "Abra la página de quien le atendió y entre a Reseñas.",
-            "Elija las estrellas y cuente su experiencia.",
-            "Si no ha iniciado sesión, continúe con Google, con Apple o con un código a su correo."
-          ],
-          "cta": "Ver profesionales"
-        },
-        "clientSaved": {
-          "title": "Favoritos",
-          "short": "Guarde lo que quiere volver a ver",
-          "body": "Guarde profesionales, negocios, empleos, promociones y solicitudes para revisarlos después.",
-          "steps": [
-            "Toque el ícono de guardar en un resultado o dentro de su página.",
-            "Abra Favoritos en su panel.",
-            "Use el filtro para ver un solo tipo y abra cada uno para comparar."
-          ],
-          "cta": "Ir a favoritos"
-        },
-        "jobsGuide": {
-          "title": "Empleos",
-          "short": "Busque trabajo y postúlese",
-          "body": "Busque un empleo y siga su postulación en el mismo lugar.",
-          "steps": [
-            "Busque por puesto o profesión y use los filtros.",
-            "Abra el empleo y toque Postularme.",
-            "Elija un currículum que ya tenga o suba un archivo, y agregue una carta si quiere.",
-            "Vuelva al empleo para ver el estado de su postulación o retirarla."
-          ],
-          "cta": "Ver empleos"
-        },
-        "cvGuide": {
-          "title": "CV y carta de presentación",
-          "short": "Hágalos paso a paso y descárguelos en PDF",
-          "body": "Haga su currículum y su carta gratis, desde Herramientas.",
-          "steps": [
-            "Abra Herramientas y elija Crear CV o Crear carta de presentación.",
-            "Cuente su experiencia con sus palabras para recibir un borrador, o llénelo usted.",
-            "Revise y corrija el texto antes de usarlo.",
-            "Descárguelo en PDF o úselo al postularse a un empleo."
-          ],
-          "cta": "Ir a herramientas"
-        },
-        "priceGuide": {
-          "title": "Guías de precios",
-          "short": "Tenga una idea del costo antes de contratar",
-          "body": "Consulte precios de referencia de servicios en Costa Rica.",
-          "steps": [
-            "Busque el servicio que le interesa.",
-            "Revise los precios y de qué depende el costo.",
-            "Pida una cotización para conocer el precio de su caso."
-          ],
-          "cta": "Ver guías de precios"
-        },
-        "offersGuide": {
-          "title": "Promociones",
-          "short": "Descuentos y paquetes",
-          "body": "Vea los descuentos y paquetes que publican profesionales y negocios.",
-          "steps": [
-            "Busque por servicio o producto y use los filtros.",
-            "Revise el precio, la vigencia y las condiciones.",
-            "Contacte a quien la publicó. El pago se acuerda directamente."
-          ],
-          "cta": "Ver promociones"
-        },
-        "claimGuide": {
-          "title": "Mi negocio ya aparece",
-          "short": "Reclame su página gratis",
-          "body": "Si su negocio ya aparece en ContrataCR, puede reclamar su página y administrarla.",
-          "steps": [
-            "Busque su negocio y abra su página.",
-            "Elija la opción para reclamarlo.",
-            "Envíe una prueba de que es suyo, por ejemplo un código al correo del negocio o un documento.",
-            "Cuando lo confirmemos, actualice el horario, las fotos y el contacto, y responda las reseñas."
-          ],
-          "cta": "Buscar mi negocio"
-        },
-        "notificationsGuide": {
-          "title": "Notificaciones",
-          "short": "Avisos de lo que pasa en su cuenta",
-          "body": "Aquí ve las novedades de sus solicitudes, publicaciones, reseñas y casos de soporte.",
-          "steps": [
-            "Abra la campana cuando tenga avisos sin leer.",
-            "Toque un aviso para ir directo a lo que pasó.",
-            "Siga a un profesional para enterarse de lo nuevo que publica."
-          ],
-          "cta": "Ver notificaciones"
-        },
-        "accountSecurityGuide": {
-          "title": "Cuenta y seguridad",
-          "short": "Correo, contraseña y privacidad",
-          "body": "Cambie los datos con los que entra a su cuenta, haga una pausa o elimínela.",
-          "steps": [
-            "Actualice su correo o su contraseña cuando lo necesite.",
-            "Deshabilite la cuenta si solo quiere una pausa.",
-            "Elija Eliminar cuenta si ya no la quiere. Eso no se puede deshacer."
-          ],
-          "cta": "Ir a cuenta y seguridad"
-        },
-        "supportGuide": {
-          "title": "Soporte",
-          "short": "Escríbanos y le ayudamos",
-          "body": "Abra un caso y siga la conversación con nuestro equipo.",
-          "steps": [
-            "Abra Soporte en su panel.",
-            "Elija el tema y cuente qué pasó. Agregue una captura si ayuda.",
-            "Vuelva al caso para leer la respuesta."
-          ],
-          "cta": "Ir a soporte"
-        },
-        "completionGuide": {
-          "title": "Complete su perfil",
-          "short": "Vea qué le falta",
-          "body": "Un perfil completo ayuda a que más personas le escriban.",
-          "steps": [
-            "Abra la lista de lo que falta.",
-            "Toque un paso para completarlo.",
-            "Omita los opcionales que no le sirvan."
-          ],
-          "cta": "Ver qué falta"
-        },
-        "professionalProfile": {
-          "title": "Perfil profesional",
-          "short": "Lo que ven sus clientes",
-          "body": "Su perfil reúne sus datos, sus servicios, sus fotos y sus reseñas.",
-          "steps": [
-            "Agregue una foto clara o su logo, y una descripción corta.",
-            "Elija cómo prefiere que le contacten.",
-            "Abra Verificación de identidad para obtener el sello.",
-            "Use Ver mi perfil para ver la versión pública."
-          ],
-          "cta": "Ir a mi perfil"
+          "cta": "Ver solicitudes"
         },
         "services": {
-          "title": "Categorías y servicios",
-          "short": "Qué es su negocio, qué hace y a qué precio",
-          "body": "Los clientes le encuentran por las categorías que agregue. En cada una indique lo que hace y su precio.",
+          "title": "Poner sus servicios y precios",
+          "short": "Para que le encuentren por lo que hace",
+          "body": "Los clientes buscan por categoría. Una categoría es su oficio o tipo de negocio.",
+          "words": "servicios precio categoria oficio tarifa cobrar cuanto agregar editar cambiar",
           "steps": [
-            "Toque Agregar categoría y elija la que mejor describe su negocio o su oficio.",
-            "Describa los servicios que ofrece en esa categoría y agregue una foto si quiere.",
-            "Indique desde qué precio trabaja o marque Precio a consultar.",
-            "Indique desde cuándo trabaja en esa categoría y guarde los cambios."
+            "Toque \"Agregar categoría\" y elija su oficio o tipo de negocio.",
+            "Describa lo que hace y qué incluye.",
+            "Escriba desde qué precio trabaja, o marque \"Precio a consultar\".",
+            "Indique desde cuándo hace ese trabajo y toque \"Guardar cambios\"."
           ],
-          "cta": "Ir a categorías y servicios"
+          "cta": "Ir a mis servicios"
         },
-        "workplacesGuide": {
-          "title": "Ubicación del servicio",
-          "short": "Dónde atiende",
-          "body": "Indique dónde atiende para aparecer en las búsquedas de esa zona.",
+        "showWork": {
+          "title": "Mostrar trabajos que ya hizo",
+          "short": "Fotos de sus casos de éxito",
+          "body": "Un \"caso de éxito\" es un trabajo que usted ya terminó, con fotos.",
+          "words": "fotos trabajos casos exito portafolio galeria imagenes subir proyectos",
           "steps": [
-            "Abra Mi perfil y entre a Ubicación del servicio.",
-            "Elija cómo atiende: en su local, a domicilio o por videollamada.",
-            "Agregue su local o las zonas a las que va.",
-            "Guarde los cambios."
+            "Toque \"Agregar un caso de éxito\".",
+            "Toque \"Agregar foto\" y elija hasta 5 fotos reales del trabajo.",
+            "Escriba qué trabajo fue y cuente lo que hizo.",
+            "Toque \"Guardar\". Sus clientes lo ven en su perfil."
           ],
-          "cta": "Ir a ubicación del servicio"
+          "cta": "Agregar un trabajo"
         },
-        "successCases": {
-          "title": "Casos de éxito",
-          "short": "Muestre trabajos que ya hizo",
-          "body": "Las fotos reales ayudan a que los clientes confíen en usted.",
+        "askReviews": {
+          "title": "Pedir reseñas a sus clientes",
+          "short": "Con un mensaje ya escrito",
+          "body": "Una reseña de un cliente real ayuda a que otros se decidan.",
+          "words": "reseñas estrellas opinion calificacion comentarios recomendacion pedir",
           "steps": [
-            "Elija el servicio relacionado.",
-            "Suba fotos claras del trabajo.",
-            "Escriba un título corto y cuente qué hizo."
+            "En \"Mi panel\", toque \"Compartir\".",
+            "Toque \"Pedir una reseña\".",
+            "Toque \"Enviar por WhatsApp\" y elija a un cliente que ya atendió. El mensaje va escrito."
           ],
-          "cta": "Ir a casos de éxito"
+          "cta": "Ir a mi panel"
         },
-        "opportunities": {
-          "title": "Solicitudes de clientes",
-          "short": "Encuentre trabajos y envíe propuestas",
-          "body": "En Solicitudes ve lo que piden los clientes y puede enviarles su propuesta.",
+        "makeQuote": {
+          "title": "Hacer una cotización en PDF",
+          "short": "Para enviarla a su cliente",
+          "body": "Un documento con su nombre, los trabajos y el total. Es gratis.",
+          "words": "cotizacion cotizar pdf presupuesto factura proforma precio documento cliente",
           "steps": [
-            "Busque una solicitud de lo que usted ofrece.",
-            "Lea qué necesita la persona y en qué zona.",
-            "Envíe su propuesta con precio y fecha.",
-            "Si le eligen, siga la conversación con el cliente."
-          ],
-          "cta": "Ir a solicitudes"
-        },
-        "quotesGuide": {
-          "title": "Cotizaciones",
-          "short": "Prepare un precio y envíelo",
-          "body": "Haga cotizaciones ordenadas para sus clientes. Los precios los pone usted.",
-          "steps": [
-            "Abra Herramientas y elija Cotizaciones.",
-            "Llénela usted o cuente el trabajo con sus palabras para recibir un borrador.",
-            "Revise los precios y las condiciones.",
-            "Envíela o descárguela en PDF."
+            "En \"Cotizaciones\", toque \"Nueva cotización\".",
+            "Escriba el nombre del cliente y toque \"Siguiente\".",
+            "Anote cada trabajo con su precio. El total se suma solo. Avance con \"Siguiente\".",
+            "Revise y toque \"Crear cotización\". Después toque \"Descargar PDF\" y envíe el archivo a su cliente por WhatsApp o correo."
           ],
           "cta": "Ir a cotizaciones"
         },
-        "reviewsAskGuide": {
-          "title": "Pedir reseñas",
-          "short": "Invite a sus clientes a opinar",
-          "body": "Una reseña de un trabajo real ayuda a que otros se decidan.",
+        "findPro": {
+          "title": "Buscar a alguien y pedirle precio",
+          "short": "Compare perfiles y pida una cotización",
+          "body": "Sirve para profesionales, talleres, tiendas y otros negocios.",
+          "words": "buscar encontrar contratar profesional negocio cotizacion cotizar precio cuanto cuesta electricista plomero comparar",
           "steps": [
-            "Abra la opción de compartir su perfil y elija Pedir una reseña.",
-            "Envíe el enlace a un cliente que ya atendió.",
-            "Responda las reseñas que reciba."
+            "Toque el buscador. Escriba qué necesita y, debajo, en qué lugar.",
+            "Toque un resultado para ver sus fotos, precios y reseñas.",
+            "En su perfil, toque \"Cotizar\" o \"Solicitar cotización\".",
+            "Elija el servicio y conteste unas preguntas cortas. Le responden en Mensajes o por WhatsApp."
+          ],
+          "cta": "Buscar ahora"
+        },
+        "publishRequest": {
+          "title": "Publicar lo que necesita",
+          "short": "Reciba propuestas de varios profesionales",
+          "body": "Cuente el trabajo una sola vez y los profesionales le escriben. Es gratis.",
+          "words": "publicar solicitud proyecto pedir trabajo necesito propuestas cotizaciones varios",
+          "steps": [
+            "En \"Mis solicitudes\", toque \"Publicar solicitud\".",
+            "Elija el servicio que necesita y toque \"Siguiente\".",
+            "Conteste qué necesita, para cuándo y en qué lugar. Avance con \"Siguiente\"; puede agregar fotos.",
+            "Revise los datos y toque \"Publicar solicitud\". Le avisamos con cada propuesta."
+          ],
+          "cta": "Publicar una solicitud"
+        },
+        "chooseProposal": {
+          "title": "Comparar propuestas y elegir",
+          "short": "Después de publicar su solicitud",
+          "body": "Su WhatsApp solo lo recibe el profesional que usted elija.",
+          "words": "propuestas comparar elegir escoger aceptar profesional solicitud recibidas",
+          "steps": [
+            "En \"Mis solicitudes\", toque su solicitud y luego \"Ver solicitud\".",
+            "Compare el precio, la fecha y las reseñas de cada propuesta.",
+            "Toque \"Elegir a este profesional\" y confirme.",
+            "Toque \"Abrir conversación\" para acordar los detalles. Evite pagar todo por adelantado."
+          ],
+          "cta": "Ir a mis solicitudes"
+        },
+        "leaveReview": {
+          "title": "Dejar una reseña",
+          "short": "Cuente cómo le fue con un profesional o negocio",
+          "body": "Su reseña ayuda a otras personas a elegir.",
+          "words": "reseña estrellas opinion calificar comentario queja recomendar",
+          "steps": [
+            "Busque a quien le atendió, abra su perfil y toque \"Reseñas\".",
+            "Elija de 1 a 5 estrellas y cuente cómo le fue.",
+            "Toque \"Publicar reseña\"."
+          ],
+          "cta": "Buscar a quien le atendió"
+        },
+        "cv": {
+          "title": "Hacer su currículum",
+          "short": "Gratis y listo para descargar en PDF",
+          "body": "No necesita saber de diseño: contesta preguntas y el documento se arma solo.",
+          "words": "cv curriculum hoja vida carta presentacion pdf empleo trabajo",
+          "steps": [
+            "En \"CV\", toque \"Nuevo CV\".",
+            "Toque \"Hacerlo con el asistente\" y conteste con sus palabras. También puede llenarlo usted.",
+            "Revise cada parte. Si algo no está bien, toque \"Editar\".",
+            "Toque \"Descargar PDF\"."
+          ],
+          "cta": "Hacer mi currículum"
+        },
+        "applyJob": {
+          "title": "Postularse a un empleo",
+          "short": "Envíe su currículum desde el teléfono",
+          "body": "Postularse es gratis y puede ver la respuesta en su panel.",
+          "words": "empleo trabajo postular postularme vacante aplicar puesto curriculum cv",
+          "steps": [
+            "En \"Empleos\", toque un puesto que le interese.",
+            "Lea los requisitos y toque \"Postularme\".",
+            "Elija su CV o toque \"Subir CV\" para agregar un archivo.",
+            "Toque \"Enviar postulación\"."
+          ],
+          "cta": "Ver empleos"
+        },
+        "messages": {
+          "title": "Responder un mensaje",
+          "short": "Converse sin dar su número",
+          "body": "Aquí le escriben los clientes y los profesionales.",
+          "words": "mensaje mensajes chat responder contestar conversacion escribir foto audio nota voz",
+          "steps": [
+            "En \"Mensajes\", toque la conversación.",
+            "Escriba su respuesta y toque la flecha para enviarla.",
+            "Para enviar fotos o archivos, toque el clip. Para una nota de voz, toque el micrófono."
+          ],
+          "cta": "Ir a mensajes"
+        },
+        "alerts": {
+          "title": "Recibir avisos en el teléfono",
+          "short": "Para no perder un mensaje o una propuesta",
+          "body": "Funciona con la app de ContrataCR instalada en el teléfono.",
+          "words": "avisos notificaciones alertas sonido campana llegan activar encender app",
+          "steps": [
+            "En la app, toque la campana.",
+            "Si dice que las notificaciones están apagadas, toque \"Activar\".",
+            "Solo si el teléfono las tiene bloqueadas: toque \"Abrir Ajustes\" y permita las notificaciones."
+          ],
+          "cta": "Ver mis notificaciones"
+        },
+        "accountData": {
+          "title": "Cambiar su correo o contraseña",
+          "short": "También su foto, nombre o teléfono",
+          "body": "Su foto, su nombre y su teléfono se cambian ahí mismo, en \"Mi perfil\": abra \"Datos básicos\" o \"Contacto\".",
+          "words": "cambiar datos telefono whatsapp numero correo contraseña clave nombre foto cuenta eliminar borrar cerrar",
+          "steps": [
+            "En \"Mi panel\", toque \"Mi perfil\".",
+            "Baje hasta el final y toque \"Cuenta y seguridad\".",
+            "Toque \"Cambiar correo\" o, más abajo, \"Cambiar contraseña\". Siga los pasos."
           ],
           "cta": "Ir a mi perfil"
-        },
-        "offersPanel": {
-          "title": "Publicar una promoción",
-          "short": "Descuentos y paquetes de su negocio",
-          "body": "Publicar es gratis. Use fotos reales y condiciones claras.",
-          "steps": [
-            "Escriba el título y elija el servicio.",
-            "Cuente qué incluye y agregue fotos.",
-            "Indique el precio y hasta cuándo está disponible.",
-            "Revise todo y publíquela."
-          ],
-          "cta": "Ir a promociones"
-        },
-        "jobsPanel": {
-          "title": "Publicar un empleo",
-          "short": "Encuentre a quien necesita",
-          "body": "Publicar un empleo es gratis.",
-          "steps": [
-            "Escriba el puesto y describa el trabajo.",
-            "Indique la ubicación, la modalidad y la experiencia que pide.",
-            "Agregue el salario si quiere mostrarlo.",
-            "Publíquelo y revise las postulaciones en su panel."
-          ],
-          "cta": "Ir a empleos"
-        },
-        "statisticsGuide": {
-          "title": "Estadísticas",
-          "short": "Cuántas personas ven su perfil",
-          "body": "Vea las visitas a su perfil y a sus publicaciones, y cuántas personas tocaron sus botones de contacto.",
-          "steps": [
-            "Elija el período que quiere revisar.",
-            "Compare las visitas con los contactos.",
-            "Mejore las fotos y la descripción si le visitan mucho y le escriben poco."
-          ],
-          "cta": "Ir a estadísticas"
         }
-      },
-      "searchPlaceholder": "Buscar en las guías",
-      "searchEmpty": "No encontramos una guía con esa palabra.",
-      "noteBody": "Elija un tema para ver los pasos."
+      }
     },
     "subtitles": {
       "proposals": "Trabajos que publicaron los clientes y a los que puede postularse.",
