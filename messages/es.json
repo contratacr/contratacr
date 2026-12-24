@@ -1252,7 +1252,7 @@
       }
     },
     "panelHeading": "Mi panel",
-    "servicesHeading": "Servicios",
+    "servicesHeading": "Mis servicios",
     "guides": {
       "modalTitle": "Guías de ContrataCR",
       "close": "Cerrar",
@@ -1740,7 +1740,6 @@
     "caseRecipient": "Para quién",
     "caseRecipientPlaceholder": "Ejemplo: Negocio XYZ",
     "caseDate": "Fecha",
-    "caseDatePlaceholder": "Ejemplo: Mayo 2024",
     "maxPhotosAlert": "Máximo {max} fotos por caso.",
     "edit": "Editar",
     "cancel": "Cancelar",
@@ -3692,6 +3691,8 @@
     "employerNameHelp": "Es el nombre que verán las personas junto al empleo.",
     "employerNameRequired": "Escriba el nombre de la empresa o de la persona que contrata.",
     "reviewNotice": "Antes de publicarse, un administrador revisará su empleo. Le pedimos paciencia: lo verá en «Mis empleos» con el estado «En revisión» y aparecerá en la lista de empleos cuando sea aprobado.",
+    "deadlinePassed": "Plazo vencido",
+    "notPublishedReason": "Por qué no se publicó",
     "statusPendingReview": "En revisión"
   },
   "reviews": {

@@ -354,6 +354,8 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
         <Link data-proposal-first href="/registro/profesional" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.crearPerfil}</Link>
       </div>
     );
+  } else if (own && vista.status === "cancelled") {
+    cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.cerrada}</p>;
   } else if (own?.status === "accepted") {
     cuerpo = <LeEligieron projectId={vista.projectId} t={t} />;
   } else if (own?.status === "declined" || (!abierta && own)) {

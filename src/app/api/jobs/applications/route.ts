@@ -1,3 +1,4 @@
+import { crTodayISO } from "@/lib/time-cr";
 import { NextResponse } from "next/server";
 import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
 import { getProfessionalDisplayName } from "@/lib/display-name";
@@ -96,7 +97,7 @@ export async function GET(req: Request) {
     .eq("applicant_id", user.id).neq("status", "withdrawn")
     .order("created_at", { ascending: false }).limit(50);
   if (error) return json({ error: "No se pudieron cargar sus postulaciones." }, 503);
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = crTodayISO();
   type Empleo = { id: string; title: string | null; status: string; application_deadline: string | null; professionals?: unknown; employer_profiles?: unknown };
   const applications = ((data ?? []) as unknown as Array<{ id: string; status: string; created_at: string; job_posts: Empleo | Empleo[] }>).flatMap((fila) => {
     const empleo = primero(fila.job_posts);
@@ -148,7 +149,7 @@ export async function POST(req: Request) {
   const empleador = (Array.isArray(job?.professionals) ? job?.professionals[0] : job?.professionals) as { id?: string; profile_id?: string } | null | undefined;
   const duenoProfileId = duenoDeEmpleo(job as never).profileId;
   if (!job || job.status !== "published" || !duenoProfileId) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
-  if (job.application_deadline && String(job.application_deadline) < new Date().toISOString().slice(0, 10)) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
+  if (job.application_deadline && String(job.application_deadline) < crTodayISO()) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
   if (duenoProfileId === user.id) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
 
   const { data: previa } = await db.from("job_applications").select("id, status").eq("job_id", jobId).eq("applicant_id", user.id).maybeSingle();
@@ -345,7 +346,7 @@ export async function PATCH(req: Request) {
       destinatarios: [String(app.applicant_id)], eventId: `${id}:${status}`,
       asunto: status === "rejected" ? `Respuesta a su postulación a "${puesto}"` : `${noticia} para "${puesto}"`,
       titular: status === "rejected" ? `Quien publicó "${puesto}" no continuará con su postulación.` : `${noticia} para "${puesto}".`,
-      parrafos: [status === "rejected" ? "Gracias por postularse. Hay más empleos publicados en ContrataCR." : "Quien publicó el empleo puede escribirle por Mensajes en ContrataCR."],
+      parrafos: [status === "rejected" ? "Gracias por postularse. Hay más empleos publicados en ContrataCR." : "Quien publicó el empleo puede comunicarse con usted para seguir el proceso."],
       boton: { texto: "Ver mi postulación", ruta: `/empleos/${empleoId}/postular` },
       porQue: "Le llega porque se postuló a un empleo en ContrataCR.",
       campana: "aviso-postulacion",

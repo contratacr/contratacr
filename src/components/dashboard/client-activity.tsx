@@ -64,6 +64,8 @@ type Project = {
   // Falso solo en los publicados antes del tablero público: se publicaron bajo
   // otra regla y no salen ahí hasta que su dueño lo pida.
   allow_direct_contact?: boolean;
+  /** Asked privately to one professional. */
+  target_professional_id?: string | null;
   for_someone_else?: boolean;
   beneficiary_name?: string | null;
   beneficiary_dob?: string | null;
@@ -489,7 +491,7 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
                             // en los inactivos—.
                             return (
                           <>
-                          {project.status === "open" && project.allow_direct_contact === false && (
+                          {project.status === "open" && project.allow_direct_contact === false && !project.target_professional_id && (
                             // DECIRLO, QUE ES LO HONESTO. Este proyecto se
                             // publicó antes del tablero público: solo lo veían
                             // los profesionales de su oficio. Quedaba «activo»

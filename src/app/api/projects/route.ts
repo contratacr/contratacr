@@ -659,7 +659,14 @@ export async function GET(req: NextRequest) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const cutoff = Date.now() - AUTO_CLOSE_DAYS * 24 * 60 * 60 * 1000;
-  const stale = rows.filter((r) => r.status === "open" && new Date(r.updated_at ?? r.created_at).getTime() < cutoff);
+  const quietas = rows.filter((r) => r.status === "open" && new Date(r.updated_at ?? r.created_at).getTime() < cutoff);
+  if (quietas.length === 0) return rows;
+  // A proposal that arrived in that time is activity too. If it cannot be read, nothing is closed.
+  const { data: recientes, error: errorRecientes } = await admin.from("proposals").select("project_id")
+    .in("project_id", quietas.map((s) => s.id)).gte("created_at", new Date(cutoff).toISOString());
+  if (errorRecientes) return rows;
+  const conPropuesta = new Set(((recientes ?? []) as { project_id: string }[]).map((p) => p.project_id));
+  const stale = quietas.filter((r) => !conPropuesta.has(r.id));
   if (stale.length === 0) return rows;
   const now = new Date().toISOString();
   await admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id));
@@ -678,6 +685,30 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   }
   for (const r of stale) { r.status = "cancelled"; r.updated_at = now; }
   return rows;
+}
+
+/** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function avisarCierreDeSolicitud(admin: any, id: string, title: string) {
+  try {
+    const [{ data: propuestas }, { data: solicitud }] = await Promise.all([
+      admin.from("proposals").select("professional_id").eq("project_id", id).in("status", ["pending", "accepted"]),
+      admin.from("projects").select("target_professional_id").eq("id", id).maybeSingle(),
+    ]);
+    const ids = [...new Set([...(propuestas ?? []).map((p: { professional_id: string }) => p.professional_id), solicitud?.target_professional_id].filter(Boolean))];
+    if (!ids.length) return;
+    const { data: pros } = await admin.from("professionals").select("profile_id").in("id", ids);
+    const filas = ((pros ?? []) as { profile_id: string | null }[]).filter((p) => p.profile_id).map((p) => ({
+      user_id: p.profile_id!, type: "project_cancelled", title: "El cliente cerró la solicitud",
+      message: `El cliente canceló la solicitud "${title}". Ya no está activa.`,
+      data: { link: `/solicitudes/${id}`, project_id: id, project_title: title },
+    }));
+    if (!filas.length) return;
+    await admin.from("notifications").insert(filas);
+    await sendNotificationPushRows(filas);
+  } catch (e) {
+    console.error("[avisarCierreDeSolicitud]", e);
+  }
 }
 
 // Project status transitions:
@@ -754,9 +785,11 @@ export async function PATCH(req: NextRequest) {
   // sin que nadie pudiera verlos, así que el panel lo dice y ofrece este
   // botón. Solo lo enciende quien lo publicó, y solo si sigue abierto.
   if (action === "publicar_en_tablero") {
-    const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
+    const { data: project } = await admin.from("projects").select("client_id, status, title, target_professional_id").eq("id", id).maybeSingle();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "open") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo una solicitud abierta sale al tablero.", en: "Only an open request can show on the board." }) }, { status: 409 });
+    // Asked privately to one professional: it is never shown to everybody.
+    if (project.target_professional_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud es privada para un solo profesional.", en: "This request is private, for one professional only." }) }, { status: 409 });
     const { error } = await admin.from("projects").update({ allow_direct_contact: true }).eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     await auditUserAction(admin, req, {
@@ -820,9 +853,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya está publicada.", en: "This request is already published." }) }, { status: 409 });
   }
   if (status === "open") {
-    // Las propuestas viejas no vuelven con el proyecto: se respondieron en otra
-    // epoca y quien las mando ya no tiene donde verlas.
-    await admin.from("proposals").delete().eq("project_id", id);
+    // The proposals it already had stay, waiting for an answer again: closing and publishing again lost them without warning.
+    await admin.from("proposals").update({ status: "pending" }).eq("project_id", id).in("status", ["accepted", "declined"]);
   }
   const patch: Record<string, unknown> = { status, updated_at: new Date().toISOString() };
   if (status === "open") {
@@ -846,8 +878,7 @@ export async function PATCH(req: NextRequest) {
     beforeData: { status: ownRow.status, title: ownRow.title },
     afterData: { status, title: ownRow.title },
   });
-  if (status === "cancelled") {
-  }
+  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""));
   return NextResponse.json({ success: true });
 }
 

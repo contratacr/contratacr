@@ -7,6 +7,13 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 ## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
 
 - Volver deslizando en el navegador del teléfono: Mi panel → Ver perfil → deslizar vuelve a Mi panel (no a Inicio). El gesto propio queda solo en el app; en el navegador se usa el del teléfono. Revisar en un iPhone real con Safari.
+- "Atrás" (deslizar o botón) sube un paso y no sale de la pantalla: agregar servicio (categoría → categorías → lista), elegir servicio al publicar y al registrarse, caso de éxito, ver documento, soporte, cotizar en un negocio, publicar o editar empleo y promoción, y una conversación abierta desde la lista de Mensajes.
+- Menú: al cambiar de idioma sigue abierto, ya traducido, y las demás pantallas quedan en ese idioma.
+- Caso de éxito: la fecha se elige (mes opcional y año); una escrita antes de otra forma se conserva hasta cambiarla.
+- Empleos: al vencer el plazo sale del tablero y pasa a "Inactivos" con "Plazo vencido"; el último día cuenta completo en hora de Costa Rica; publicarlo otra vez quita la fecha vieja; al cerrarlo se avisa a quien sigue esperando; la revisión de un empleo de cliente avisa el resultado y muestra el motivo; el empleador cliente ve correo y teléfono de quien se postula (el formulario lo dice).
+- Promociones vencidas: pasan a "Inactivos".
+- Solicitudes: publicar otra vez conserva las propuestas; con propuestas recientes no se cierra sola; cerrar avisa a los profesionales; una petición privada no se puede hacer pública; el enlace de una cerrada dice que se cerró.
+- Panel: la sección "Servicios" se llama "Mis servicios".
 - Títulos: en todas las pantallas del teléfono el título empieza en el mismo punto que la marca (42 px), con flecha o con menú, y dentro del menú. Nada centrado (perfiles, negocios, empleos, promociones, solicitudes, publicar, registro, secciones del panel).
 - Datos básicos: vista de la portada con "Cambiar portada" y, encima, la foto de perfil con "Cambiar foto" y "Quitar". La foto de perfil no se ofrece como portada.
 - Currículum: se sube una vez; ver, llenar los datos con él, mostrarlo u ocultarlo, cambiarlo y quitarlo están en una sola tarjeta. Al elegir el archivo se sube de una vez. Los guiones locales tests/cv/*sharing* y *legacy* usan los botones anteriores.

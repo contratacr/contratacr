@@ -1,5 +1,6 @@
 "use client";
 
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { BOTON_DE_EXITO, PantallaDeExito } from "@/components/ui/pantalla-de-exito";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -30,6 +31,7 @@ export function SupportModal({ onClose, onSubmitted }: { onClose: () => void; on
   const t = useTranslations("soporte");
   const { user } = useAuth();
   const [doneEmail, setDoneEmail] = useState<string | null>(null);
+  useCerrarConAtras(true, onClose);
 
   return (
     <Modal onClose={onClose} title={t("headerTitle")} subtitle={t("headerSubtitle")} size="lg" closeLabel={t("close")} mobilePresentation="fullscreen" bodyClassName="bg-white py-5 sm:pb-0">

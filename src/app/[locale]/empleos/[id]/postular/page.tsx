@@ -1,3 +1,4 @@
+import { crTodayISO } from "@/lib/time-cr";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
@@ -57,8 +58,9 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   const empleadorCliente = (Array.isArray(job.employer_profiles) ? job.employer_profiles[0] : job.employer_profiles) as { profile_id?: string; display_name?: string | null } | null;
   const esPropio = duenoDeEmpleo(job as never).profileId === user.id;
   if (esPropio) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
-  const cerrado = job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < new Date().toISOString().slice(0, 10));
-  if (cerrado && !enviada) notFound();
+  const cerrado = job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < crTodayISO());
+  // Closed or past its last day: the job page explains it, instead of "not found".
+  if (cerrado && !enviada) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
 
   const nombreEmpleador = repairVisibleText((empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || "");
   const banderas = empleador?.id ? await contactFlagsFor([empleador.id]) : {};
@@ -83,7 +85,7 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
 
   return (
     <PostularForm
-      job={{ id: job.id, title: repairVisibleText(String(job.title ?? "")), employerId: String(empleador?.id ?? ""), employerName: nombreEmpleador, hasWhatsApp: tieneWhatsApp, cerrado, description: String(job.description ?? ""), requirements: (job.requirements ?? []) as string[], responsibilities: (job.responsibilities ?? []) as string[] }}
+      job={{ id: job.id, title: repairVisibleText(String(job.title ?? "")), employerId: String(empleador?.id ?? ""), employerName: nombreEmpleador, hasWhatsApp: tieneWhatsApp, comparteContacto: !empleador?.id, cerrado, description: String(job.description ?? ""), requirements: (job.requirements ?? []) as string[], responsibilities: (job.responsibilities ?? []) as string[] }}
       preguntas={normalizarPreguntas(job.screening_questions)}
       documentos={documentos}
       borrador={normalizarBorrador(borrador?.datos)}

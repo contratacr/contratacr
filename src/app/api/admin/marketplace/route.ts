@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
 import { avisarVacanteAProfesionales } from "@/lib/jobs/aviso-de-vacante";
 import { primero } from "@/lib/jobs/empleador";
+import { avisarRevisionDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
+import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { rutaEmpleo, rutaPromocion } from "@/lib/marketplace-url";
 import { moderationAccess } from "@/lib/moderation/admin";
@@ -237,6 +239,11 @@ export async function PATCH(request: Request) {
  if(antes?.status==="pending_review"){
   const dueno=primero(antes.employer_profiles??null)?.profile_id??null;
   if(p.status==="closed")await createAdminClient().from("job_posts").update({review_note:p.reason.trim().slice(0,1000)}).eq("id",p.id);
+  if(dueno&&(p.status==="published"||p.status==="closed")){
+   const aprobado=p.status==="published",titulo=String(antes.title??"Su empleo"),motivo=p.reason.trim().slice(0,500);
+   await avisarRevisionDeEmpleo({jobId:p.id,titulo,duenoId:dueno,aprobado,motivo});
+   await avisarPorCorreoSinApp({destinatarios:[dueno],eventId:`${p.id}:${p.status}`,asunto:aprobado?`Su empleo "${titulo}" ya está publicado`:`Su empleo "${titulo}" necesita un cambio`,titular:aprobado?`"${titulo}" ya está publicado.`:`"${titulo}" todavía no se publicó.`,parrafos:[aprobado?"Le avisaremos cuando alguien se postule.":`Motivo: ${motivo}`],boton:{texto:"Ver mi empleo",ruta:`/empleos/mis-empleos?job=${p.id}`},porQue:"Le llega porque publicó un empleo en ContrataCR.",campana:"aviso-postulacion"});
+  }
   if(p.status==="published"&&dueno){
    try{await avisarVacanteAProfesionales({jobId:p.id,serviceCategoryId:antes.service_category_id??null,title:String(antes.title??""),employerProfileId:dueno});}
    catch(avisoError){console.error("[admin/marketplace] aviso de vacante aprobada",avisoError);}

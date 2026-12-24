@@ -1,5 +1,7 @@
 "use client";
 
+import { CaseDateField } from "@/components/dashboard/pro/case-date-field";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useEffect, useRef, useState } from "react";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
 import { useLocale, useTranslations } from "next-intl";
@@ -274,6 +276,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
     if (!conContenido) { closeDraftDirecto(); return; }
     confirmarSalidaSinGuardar(closeDraftDirecto);
   }
+  useCerrarConAtras(draft !== null, closeDraft);
 
   return (
     <div className="flex flex-col gap-5">
@@ -491,7 +494,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t("caseDate")} <span className="font-normal text-[#68778d]">({t("optional")})</span></label>
-              <input value={draft.date ?? ""} onChange={(e) => setDraft((d) => (d ? { ...d, date: e.target.value } : d))} placeholder={t("caseDatePlaceholder")} maxLength={20} className={inputClass} />
+              <CaseDateField value={draft.date ?? ""} onChange={(date) => setDraft((d) => (d ? { ...d, date } : d))} />
             </div>
           </div>
         </Modal>

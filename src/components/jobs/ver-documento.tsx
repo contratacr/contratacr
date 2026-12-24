@@ -1,5 +1,6 @@
 "use client";
 
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/modal";
@@ -22,6 +23,7 @@ const MAX_PAGINAS = 15;
  * se lee en el teléfono, sin enviarlo a ningún lado.
  */
 export function VerDocumento({ documento, en, alCerrar }: { documento: DocumentoAVer; en: boolean; alCerrar: () => void }) {
+  useCerrarConAtras(true, alCerrar);
   return (
     <Modal onClose={alCerrar} title={documento.titulo} size="lg" mobilePresentation="fullscreen" closeLabel={en ? "Close" : "Cerrar"}>
       <div className="min-w-0" data-testid="ver-documento">

@@ -91,6 +91,11 @@ function escribirCookie(valor: string) {
   document.cookie = valor;
 }
 
+/** Changing the language keeps the menu open (owner 2026-12-23): the page of the other language draws its own navbar, which
+ *  opens already in place. Only for the change itself, never for a later visit. */
+let menuTrasIdioma: { alto: number; hasta: number } | null = null;
+const menuPorIdioma = () => (menuTrasIdioma && menuTrasIdioma.hasta > Date.now() ? menuTrasIdioma : null);
+
 export function useSwitchLang() {
   // El router de Next, no el de next-intl: con `{ locale }` next-intl fuerza el
   // prefijo también para el español (/es/servicios) y el middleware responde
@@ -665,7 +670,7 @@ export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz d
 export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false, textoDelMarco }: { textoDelMarco?: { servicio: string; ubicacion: string }; onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
   const [compact, setCompact] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(() => menuPorIdioma() !== null);
   const [mobileHelpOpen, setMobileHelpOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const locale = useLocale();
@@ -1234,6 +1239,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }, []);
   // La pantalla nueva ya está: se quita el menú (sin animación).
   useEffect(() => {
+    menuTrasIdioma = null;
     if (!esperandoPantalla.current) return;
     window.clearTimeout(esperandoPantalla.current);
     esperandoPantalla.current = null;
@@ -1348,7 +1354,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // El menú pone su fila de arriba EXACTAMENTE donde está la cabecera de la
   // página (logo y botón en el mismo píxel), lea el aparato el margen que lea.
-  const [altoSobreCabecera, setAltoSobreCabecera] = useState(0);
+  const [altoSobreCabecera, setAltoSobreCabecera] = useState(() => menuPorIdioma()?.alto ?? 0);
   // Nunca menos que la barra de estado del iPhone (2026-12-21): con la cabecera retirada al desplazar, oculta (asistente,
   // pantallas sin cabecera) o sin medir, la medida daba 0 y el reloj y la batería quedaban encima del logo y de la X.
   // --ccr-app-safe-top solo existe en la app de iPhone (globals.css); en la web vale 0 y nada cambia.
@@ -3236,8 +3242,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000 };
                     switchLang(alternateLocale);
-                    setMobileOpen(false);
                   }}
                   className="order-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pr-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                 >

@@ -1,3 +1,4 @@
+import { crTodayISO } from "@/lib/time-cr";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { notFound } from "next/navigation";
@@ -121,6 +122,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const { data: publicado, error: errorDePublicado } = await supabase
     .from("job_posts")
     .select("id")
+    .or(`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`)
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();

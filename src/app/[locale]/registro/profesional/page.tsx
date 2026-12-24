@@ -39,7 +39,7 @@ import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
 import { cn } from "@/lib/utils";
 import { OtpVerification } from "@/components/auth/otp-verification";
 import { useAuth } from "@/hooks/use-auth";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, usePasosConAtras, useSelectorConAtras } from "@/hooks/use-cerrar-con-atras";
 import { Modal } from "@/components/ui/modal";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
@@ -268,6 +268,7 @@ function ServiceCatalogModal({
     resetPicker();
     onClose();
   }
+  useSelectorConAtras({ abierto: open, grupo: activeGroupId, ponerGrupo: setActiveGroupId, cerrar: closePicker });
 
   return (
     <Modal

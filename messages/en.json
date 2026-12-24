@@ -1252,7 +1252,7 @@
       }
     },
     "panelHeading": "My dashboard",
-    "servicesHeading": "Services",
+    "servicesHeading": "My services",
     "subtitles": {
       "proposals": "Jobs clients posted that you can apply to.",
       "quotes": "The prices you sent a client.",
@@ -1740,7 +1740,6 @@
     "caseRecipient": "For whom",
     "caseRecipientPlaceholder": "Example: XYZ Company",
     "caseDate": "Date",
-    "caseDatePlaceholder": "Example: May 2024",
     "maxPhotosAlert": "Max {max} photos per case.",
     "edit": "Edit",
     "cancel": "Cancel",
@@ -3692,6 +3691,8 @@
     "employerNameHelp": "This is the name people will see next to the job.",
     "employerNameRequired": "Enter the name of the company or person hiring.",
     "reviewNotice": "An administrator will review your job before it is published. You will see it under «My jobs» with the status «Under review», and it will appear in the jobs list once approved.",
+    "deadlinePassed": "Deadline passed",
+    "notPublishedReason": "Why it was not published",
     "statusPendingReview": "Under review"
   },
   "reviews": {

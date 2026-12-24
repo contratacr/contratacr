@@ -13,6 +13,8 @@ export type Postulante = {
   id: string; status: string; created_at: string; applicant_name: string;
   note?: string | null; answers?: RespuestaFiltro[] | null; cv_source?: string | null; letter_source?: string | null; conversation_id?: string | null;
   cover_letter?: string | null;
+  /** Only for a client employer: it has no Mensajes with the applicant. */
+  contacto?: { correo?: string; whatsapp?: string } | null;
 };
 
 function fecha(iso: string, en: boolean) {
@@ -57,7 +59,7 @@ export function Postulantes({ applications, resaltada }: { applications: Postula
       <h3 className="flex items-center gap-2 text-[15px] font-extrabold"><UsersRound className="h-4 w-4 text-[#007fae]" aria-hidden />{en ? "Applicants" : "Postulantes"} <span className="text-[13px] font-semibold text-[#68778d]">{filas.length}</span></h3>
       {error && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
       {filas.length === 0 ? (
-        <p className="mt-2 text-sm text-[#52627a]">{en ? "No applications yet. When someone applies, they appear here and in your messages." : "Todavía no hay postulaciones. Cuando alguien se postule, aparece aquí y en sus mensajes."}</p>
+        <p className="mt-2 text-sm text-[#52627a]">{en ? "No applications yet. When someone applies, they appear here." : "Todavía no hay postulaciones. Cuando alguien se postule, aparece aquí."}</p>
       ) : (
         <ul className="mt-3 grid gap-3">
           {ordenadas.map((a) => {
@@ -86,6 +88,8 @@ export function Postulantes({ applications, resaltada }: { applications: Postula
                   <div className="mt-3 flex flex-wrap gap-2">
                     {a.cv_source && <a href={enlaceDocumento(a.id, "cv")} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-cv"><FileText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Resume" : "Currículum"}</a>}
                     {a.letter_source && a.letter_source !== "none" && <a href={enlaceDocumento(a.id, "carta")} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-carta"><Mail className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Cover letter" : "Carta de presentación"}</a>}
+                    {a.contacto?.whatsapp && <a href={`https://wa.me/${a.contacto.whatsapp}`} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-whatsapp"><MessageSquareText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />WhatsApp</a>}
+                    {a.contacto?.correo && <a href={`mailto:${a.contacto.correo}`} className={ENLACE} data-testid="postulante-correo"><Mail className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "E-mail" : "Correo"}</a>}
                     {a.conversation_id && <Link href={`/mensajes?conversation=${a.conversation_id}`} className={ENLACE} data-testid="postulante-mensaje"><MessageSquareText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Reply" : "Responder"}</Link>}
                   </div>
                 )}

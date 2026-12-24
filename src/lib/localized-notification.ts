@@ -294,6 +294,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   if (["project_completed", "project_cancelled", "project_deleted"].includes(notification.type)) {
     const project = stringData(data, "project_title") || quotedValue(normalizedMessage) || (en ? "the request" : "la solicitud");
     if (notification.type === "project_completed") return { title, message: en ? `The client confirmed completion of "${project}". Great work.` : `El cliente confirmó la finalización de "${project}". Buen trabajo.` };
+    if (stringData(data, "project_action") === "auto_closed") return { title: en ? "We closed your request" : "Cerramos su solicitud", message: en ? `"${project}" had no activity for a while. If you still need it, you can publish it again.` : `"${project}" llevaba tiempo sin movimiento. Si todavía la necesita, puede volver a publicarla.` };
     const deleted = notification.type === "project_deleted";
     return { title, message: en ? `The client ${deleted ? "deleted" : "cancelled"} the request "${project}". It is no longer active.` : `El cliente ${deleted ? "eliminó" : "canceló"} la solicitud "${project}". Ya no está activa.` };
   }

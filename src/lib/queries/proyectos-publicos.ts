@@ -231,6 +231,8 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
     const { data: propuesta } = await db.from("proposals").select("id").eq("project_id", String(fila.id)).eq("professional_id", proId).maybeSingle();
     relacionado = Boolean(propuesta);
   }
+  // Already closed but it was on the board: the link in their e-mail says it is closed instead of "not found".
+  if (!relacionado) relacionado = !fila.target_professional_id && fila.allow_direct_contact === true && fila.status !== "open";
   if (!relacionado) return null;
   const blocked = await perfilesBloqueadosPor(userId);
   if (blocked.has(String(fila.client_id ?? ""))) return null;

@@ -1,4 +1,5 @@
 'use client';
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {useState,type ReactNode} from 'react';
 import {Modal} from '@/components/ui/modal';
 import {GuidedQuestionsField} from '@/components/projects/guided-request-fields';
@@ -14,6 +15,7 @@ import {WhatsAppLogo} from '@/components/ui/whatsapp-logo';
 export function PlaceGuidedQuote({slug,href,locale,className,children}:{slug:string;href:string;locale:string;className?:string;children:ReactNode}){
  const en=locale==='en';
  const [open,setOpen]=useState(false);
+ useCerrarConAtras(open,()=>setOpen(false));
  const [answers,setAnswers]=useState<GuidedAnswers>({});
  const [missing,setMissing]=useState<string[]>([]);
  const [extra,setExtra]=useState('');

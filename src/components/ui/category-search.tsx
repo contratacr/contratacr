@@ -1,5 +1,6 @@
 "use client";
 
+import { useSelectorConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -95,6 +96,9 @@ export function CategorySearch({
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, []);
+
+  function cerrarSelector() { setOpen(false); setQuery(""); setActiveGroupId(null); }
+  useSelectorConAtras({ abierto: open && pantallaChica, grupo: activeGroupId, ponerGrupo: setActiveGroupId, cerrar: cerrarSelector });
 
   function handleSelect(id: string) {
     onChange(id);
