@@ -7,6 +7,7 @@ import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArti
 import { CAMPOS_DE_CUENTA } from "./cv";
 import { conTodo, parrafoDicho, sinRepetir, sostener } from "./afirmaciones";
 import { campoDichos, leerCarta, misHabilidades } from "./lector";
+import { campoCharla, campoSinLeer, cartaEntera, mensajesDe } from "./entero";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -132,9 +133,29 @@ export function cartaDe(d: Datos, cv: CvDocumento): Carta {
   const p = parrafos(txt(d.carta)), medio = p.slice(1, -1);
   return {
     ...cartaInicial(cv, { puesto: txt(d.puesto), empresa: txt(d.empresa) }), ...(txt(d.destinatario) ? { destinatario: txt(d.destinatario) } : {}),
+    ...(d.tipo && d.tipo !== "empleo" ? { puesto: "", asunto: txt(d.asunto), ...(txt(d.destinatario) ? {} : { destinatario: "", saludo: cv.idioma === "en" ? "To whom it may concern:" : "A quien corresponda:" }) } : {}),
     apertura: p[0] ?? "", porQueEncajo: medio.length > 1 ? medio.slice(0, -1).join("\n\n") : medio[0] ?? "", porQueLaEmpresa: medio.length > 1 ? medio.at(-1)! : "", cierre: p.length > 1 ? p.at(-1)! : "",
   };
 }
+
+/**
+ * What `entero` leaves noted: which letter it is, its subject and how to reach the person. A letter that is not for a job asks for no
+ * position, company or job post, only for what it has to say.
+ */
+const oculto = (clave: string): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" });
+const dado = (clave: string, es: string, en: string, max = 120): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max, etiqueta: dicho(es, en), pregunta: dicho(`¿Qué pongo en "${es}"?`, `What should "${en}" say?`) });
+const contenido: Campo = {
+  clave: "contenido", tipo: "texto", extraer: false, max: 1200, etiqueta: dicho("Qué debe decir", "What it should say"), aplica: (d) => !d.carta, mostrar: () => "",
+  pregunta: (d) => d.tipo === "empleo" ? dicho("¿Qué quiere que sepan de usted? Cuénteme su experiencia y lo que sabe hacer, en dos o tres frases.", "What should they know about you? Tell me your experience and what you can do, in two or three sentences.")
+    : d.tipo === "renuncia" ? dicho("Cuénteme su nombre, en qué puesto y lugar trabaja y cuál sería su último día.", "Tell me your name, your position and workplace, and your last day.")
+      : d.tipo === "recomendacion" ? dicho("Cuénteme a quién recomienda, qué trabajo le hizo, por cuánto tiempo y qué quiere decir de esa persona.", "Tell me who you recommend, what work they did for you, for how long and what you want to say about them.")
+        : dicho("¿Para quién es la carta y qué quiere decirle? Cuénteme los datos con sus palabras.", "Who is the letter for and what do you want to say? Tell me the details in your own words."),
+};
+const camposEnteros = (d: Datos): Campo[] => [
+  campoDocumento, campoCharla, campoSinLeer, campoDichos, oculto("tipo"), oculto("idioma"), ...(d.asunto ? [dado("asunto", "Asunto", "Subject", 90)] : []), ...(d.tipo === "empleo" ? [puesto] : d.puesto ? [{ ...puesto, obligatorio: false, extraer: false } as Campo] : []),
+  ...(d.empresa ? [{ ...empresa, extraer: false } as Campo] : []), ...(d.anuncio ? [{ ...anuncio, extraer: false } as Campo] : []), contenido, ...(d.destinatario ? [destinatario] : []), CAMPOS_DE_CUENTA.nombre,
+  ...(d.telefono ? [{ ...dado("telefono", "Teléfono", "Phone", 20), mostrar: (v) => txt(v).replace(/^(\d{4})(\d{4})$/, "$1-$2") } as Campo] : []), ...(d.correo ? [dado("correo", "Correo", "Email")] : []), texto, campoBase,
+];
 
 export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | null {
   const t = plano(t0);
@@ -164,19 +185,28 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
 
 export default definirFlujo({
   id: "hacer_carta",
-  titulo: dicho("Carta de presentación", "Cover letter"),
-  description: "Hacer la carta de presentación de la persona en la conversación, para un puesto o un anuncio pegado. Entrega el PDF ahí mismo.",
+  titulo: dicho("Carta", "Letter"),
+  description: "Hacer una carta en la conversación: de presentación para un puesto, de renuncia, de recomendación, al dueño de la casa, un reclamo. Entrega el PDF ahí mismo.",
   auth: "signed_in",
   pantalla: "carta",
   trabajando: dicho("Redactando su carta...", "Writing your letter..."),
   confirmar: dicho("Crear carta", "Create letter"),
-  empieza: /\b(carta de presentacion|cover letter)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
+  empieza: /\b(carta de presentacion|cover letter)\b|^(?:\w+ ){0,3}(?:quiero|necesito|ocupo|quisiera) recomendar a (?:un|una|mi|la|el)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b(?! de (?:vinos|menu))|\b(?:ayud\w*|escrib\w*|redact\w*|prepar\w*|hac\w*|hag\w*|renunciar|write|writing|draft)\b.{0,30}\b(?:una|la|mi|a|the|my) (?:carta(?! de (?:vinos|menu))|(?:resignation |recommendation )?letter)\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
-  campos: async (d, ctx) => [campoDocumento, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), motivo, ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
+  campos: async (d, ctx) => d.tipo ? camposEnteros(d) : [campoDocumento, campoCharla, campoSinLeer, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), motivo, ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
+  async entero(t, donde, ctx) {
+    // A pasted job post says what they ask for: it is kept apart from what the person tells.
+    const d = donde.datos, pegado = esAnuncio(t) && DE_ANUNCIO.test(t);
+    return cartaEntera(pegado ? di(ctx, "(pegó el anuncio del puesto)", "(pasted the job post)") : t, { ...donde, datos: pegado ? { ...d, anuncio: t.trim().slice(0, MAX_ANUNCIO) } : d }, ctx);
+  },
   lector: leerCarta,
   siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
   async preparar(d, ctx) {
+    // Written already, with the whole conversation. Without the model at that moment: their own sentences.
+    if (d.tipo && txt(d.carta)) return d;
+    if (d.tipo && d.tipo !== "empleo") return { ...d, carta: enOraciones(txt(d.contenido) || mensajesDe(txt(d.charla)).slice(1).join(". ")) };
+    if (d.tipo && !txt(d.destacar)) d = { ...d, destacar: txt(d.contenido) };
     // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
     const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.motivo, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
     return txt(d.carta) && d.base === base ? d : { ...d, carta: await escribir(d, ctx), base };
@@ -185,8 +215,8 @@ export default definirFlujo({
     const en = ctx.locale === "en", [cuenta, propio] = await Promise.all([servidorDeDocumentos.cuenta(ctx), servidorDeDocumentos.ultimoCv(ctx)]);
     if (!cuenta) return { ok: false, error: en ? "Your session expired. Sign in again; your answers are still here." : "Su sesión expiró. Entre de nuevo; lo que contestó sigue aquí." };
     const base = propio ?? prellenar({ correo: cuenta.correo, telefono: cuenta.telefono.replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: cuenta.ubicacion, enlace: cuenta.enlace }, ctx.locale);
-    const cv: CvDocumento = { ...base, idioma: ctx.locale, nombre: txt(d.nombre), titular: txt(d.puesto) }, id = txt(d.documento);
-    const r = await servidorDeDocumentos.guardarDocumento({ id, tipo: "carta", titulo: [txt(d.puesto), txt(d.empresa)].filter(Boolean).join(" · "), cv, carta: cartaDe(d, cv) }, ctx);
+    const cv: CvDocumento = { ...base, idioma: d.idioma === "es" || d.idioma === "en" ? d.idioma : ctx.locale, nombre: txt(d.nombre), titular: d.tipo && d.tipo !== "empleo" ? base.titular : txt(d.puesto), ...(txt(d.telefono) ? { telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2") } : {}), ...(txt(d.correo) ? { correo: txt(d.correo) } : {}) }, id = txt(d.documento);
+    const r = await servidorDeDocumentos.guardarDocumento({ id, tipo: "carta", titulo: [txt(d.asunto) || txt(d.puesto), txt(d.empresa)].filter(Boolean).join(" · ") || di(ctx, "Carta", "Letter"), cv, carta: cartaDe(d, cv) }, ctx);
     if (!r.ok) return r;
     return {
       ok: true, href: `${en ? "/en" : ""}/dashboard/profesional?tab=carta`, ctaLabel: en ? "Open in My panel" : "Abrir en Mi panel",

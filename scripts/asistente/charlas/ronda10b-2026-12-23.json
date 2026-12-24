@@ -1,0 +1,82 @@
+[
+ {"a":"carta","t":[
+  "buenas, ocupo una carta de renuncia",
+  "trabajo en la Panaderia La Espiga Dorada, soy cajera",
+  "mi jefa es doña Marjorie Solano",
+  "entre en marzo del 2022",
+  "mi ultimo dia seria el 15 de enero",
+  "perdon, mejor el 22 de enero",
+  "quiero que suene agradecida, no menciones que me voy por el horario. Me llamo Katherine Mora",
+  "listo, gracias"
+ ]},
+ {"a":"carta","t":[
+  "hola quiero una carta para el dueño de la casa que alquilo",
+  "se llama don Gerardo Chinchilla",
+  "hay una gotera en el cuarto desde hace como 2 meses y ya le avise por whatsapp y nada",
+  "la pared se esta llenando de hongos y tengo un chiquito con asma",
+  "quiero pedirle que lo arregle en 15 dias, pero sin pelear porque me gusta la casa",
+  "yo soy Randall Quesada, mi tel es 8888-4127",
+  "la casa es en San Rafael de Heredia",
+  "así está bien"
+ ]},
+ {"a":"carta","t":[
+  "necesito recomendar a una muchacha que cuidó a mi mamá",
+  "se llama Yorleny Vargas",
+  "estuvo con nosotros 3 años, no perdon casi 4",
+  "es muy puntual, cariñosa, le daba las medicinas a la hora y tambien cocinaba",
+  "se fue porque mi mama se vino a vivir conmigo, no por nada malo",
+  "soy Silvia Rojas, pongan mi numero 8888 9033 para que me llamen",
+  "que sea cortita",
+  "listo"
+ ]},
+ {"a":"carta","l":"en","t":[
+  "hi, I need a letter to my bank here in Costa Rica",
+  "they charged me a card annual fee that the lady at the branch told me would be waived",
+  "its 35,000 colones, charged on December 3",
+  "the bank is Banco del Valle Verde, Escazu branch",
+  "my name is Megan Holloway, I've been living here 2 years",
+  "can you write it in Spanish? they wont read english",
+  "also say if they dont reverse it I want to cancel the card. phone 8888-2765",
+  "that's all"
+ ]},
+ {"a":"cot","t":[
+  "necesito hacer una cotizacion para una clienta",
+  "doña Ana Lucia Brenes, en Curridabat",
+  "pintar sala y 2 cuartos, son 85 metros cuadrados a 3500 el metro",
+  "la pintura va aparte, 3 cubetas a 48000 cada una",
+  "ah no, son 4 cubetas",
+  "mas 25000 de reparar unas grietas. Sin iva",
+  "yo soy Mauricio Araya, pinturas, 8888-6110. Se pide 50% de adelanto y vale por 15 dias",
+  "listo"
+ ]},
+ {"a":"cot","t":[
+  "hagame una proforma porfa",
+  "es para el Restaurante El Fogon de Tita",
+  "mantenimiento de 3 aires acondicionados a 30000 c/u",
+  "y una recarga de gas 22000",
+  "agregue el iva del 13%",
+  "le voy a hacer 10% de descuento solo en el mantenimiento",
+  "garantia de 3 meses en el trabajo. Refrigeracion Jimenez, Esteban Jimenez 8888-3349",
+  "asi esta bien"
+ ]},
+ {"a":"cot","t":[
+  "cotización para don Olman Castro",
+  "es un porton de hierro corredizo de 3 x 2,20 m",
+  "material 185000 y mano de obra 120000",
+  "tambien el motor electrico 145000 instalado",
+  "el motor subio, es 158000",
+  "iva incluido en todo",
+  "entrego en 3 semanas, mitad al inicio y mitad al instalar. Soy Freddy Salas del Taller Salas, 8888-7702",
+  "eso es todo, gracias"
+ ]},
+ {"a":"cot","l":"en","t":[
+  "I need a quote for a customer, Mr. David Keller in Nosara",
+  "garden cleanup, 6 hours at 4500 colones per hour",
+  "plus hauling away the green waste, 2 truck loads at 18000 each",
+  "and trimming 5 palm trees, 7000 per tree",
+  "sorry its 7 palms not 5",
+  "no tax. payment by SINPE or cash when the job is done",
+  "my business is Verde Vivo Gardening, Luis Campos, 8888-5518",
+  "that's all, thanks"
+ ]}
+]

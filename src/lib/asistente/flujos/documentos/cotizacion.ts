@@ -3,6 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, plano, sinPunto, txt, una, CORREO } from "./_comun";
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
 import { leerCotizacion } from "./estado-cotizacion";
+import { campoCharla, campoSinLeer, cotizacionEntera } from "./entero";
 import { QUITA, campoDichos, recordar } from "./lector";
 import { servidorDeDocumentos, suyo } from "./servidor";
 import { colones } from "@/lib/asistente/tools/negocio/_comun";
@@ -47,8 +48,8 @@ const sumaDe = (l: LineaC[]) => l.reduce((n, x) => n + x.cantidad * (x.precio ??
  */
 function rebajadas(l: LineaC[], de: string): LineaC[] | null {
   const n = parseFloat(de); if (!(n > 0) || !l.length || l.some((x) => x.precio === null)) return null;
-  if (de.includes("%")) return n < 100 ? l.map((x) => ({ ...x, precio: Math.round((x.precio ?? 0) * (1 - n / 100)) })) : null;
   const suya = /#(\d+)/.exec(de), propia = suya ? l[Number(suya[1])] : null;
+  if (de.includes("%")) return n < 100 ? l.map((x) => (propia && x !== propia ? x : { ...x, precio: Math.round((x.precio ?? 0) * (1 - n / 100)) })) : null;
   if (propia && propia.cantidad === 1 && (propia.precio ?? 0) > n) return l.map((x) => (x === propia ? { ...x, precio: (x.precio ?? 0) - n } : x));
   const i = l.reduce((m, x, k) => (x.cantidad === 1 && (x.precio ?? 0) > n && (m < 0 || (x.precio ?? 0) > (l[m].precio ?? 0)) ? k : m), -1);
   return i < 0 ? null : l.map((x, k) => (k === i ? { ...x, precio: (x.precio ?? 0) - n } : x));
@@ -378,10 +379,11 @@ export default definirFlujo({
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
   empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto(?! (?:familiar|mensual|personal|semanal|del hogar|de (?:la|mi) casa|de gastos))|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b|^(?:cotizacion|proforma|quote|estimate) .*(?:\d mil|\b\d{4,}|\bcolones|\bcada un[oa]|\beach)\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
-  campos: (d) => [campoDocumento, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), rebaja, cliente, iva, extras],
+  campos: (d) => [campoDocumento, campoCharla, campoSinLeer, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, lineas, ...filas(d).filter((l) => l.precio === null).map(campoDePrecio), rebaja, cliente, iva, extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
+  entero: (t, donde, ctx) => cotizacionEntera(t, donde, ctx, (l) => ({ lineas: l.map(aFila) })),
   lector: leerCambio,
   lectorPara: paraElLector,
   review: (d, ctx) => {

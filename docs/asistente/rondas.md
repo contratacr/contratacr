@@ -99,6 +99,30 @@ Notas de 1 a 5 (promedio de lógica y utilidad) de un lector que no sabía cuál
   conversación, y que el código calcule los totales y quite lo que la persona no dijo.
 - GLM-5.3-Flash sale en la página de precios, pero Cloudflare lo retiró el 2026-11-20.
 
+## Ronda 10: el documento se escribe con toda la conversación (2026-12-23)
+Cartas y cotizaciones (`flujos/documentos/entero.ts`): en cada mensaje el modelo recibe todo lo que la persona escribió y devuelve el documento en una sola llamada.
+El código hace las cuentas, quita lo que la persona no dijo (nombres, lugares, fechas, montos, elogios) y pregunta solo lo que falta. Si el modelo no contesta, sigue la
+lectura de antes, y lo que quedó sin leer se lee antes de terminar. El modelo sigue siendo Gemma. El currículum cambia solo en que "así déjelo" lo termina en vez de borrarlo.
+
+52 conversaciones: las 24 de la comparación, 10 escritas antes de diseñar (`ronda10`), 8 (`ronda10b`) y 10 (`ronda10c`) escritas por otro agente. Dos lectores a ciegas, cada
+uno la mitad, con las dos versiones revueltas. Nota de 1 a 5, promedio de lógica y utilidad. Cada documento se comparó con lo que dijo la persona.
+
+| | Conversaciones | Nota antes / ahora | Terminadas | Con dato no dicho | Total malo | Datos perdidos |
+|---|---|---|---|---|---|---|
+| Cartas | 19 | 1,50 / 4,63 | 4 / 19 | 12 / 0 | 0 / 0 | 21 / 7 |
+| Cotizaciones | 19 | 1,97 / 3,39 | 7 / 13 | 5 / 2 | 1 / 1 | 13 / 28 |
+| Currículum | 8 | 3,06 / 3,12 | 6 / 6 | 3 / 2 | 0 / 0 | 8 / 8 |
+| General | 6 | 3,25 / 3,25 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Todas | 52 | 2,12 / 3,79 | 21 / 42 | 20 / 4 | 1 / 1 | 42 / 43 |
+
+- Solo `ronda10c`, que nadie vio antes de probar: 1,70 / 3,65; cartas 1,60 / 4,70, cotizaciones 1,80 / 2,60. Es el dato más limpio: las fallas de `ronda10` y `ronda10b` se corrigieron antes de la nota.
+- Neuronas por conversación: 96 / 70. Respuesta a la mitad: 3,0 s / 2,5 s; la más lenta, 17,9 s / 13,3 s.
+- Corregido después de las notas, sin volver a calificar: "ya, gracias" se tomaba como "ya lo incluyen" y decidía el IVA; "cotización para Soda La Esquina" mostraba sodas;
+  una carta repetía "De 4to grado"; un mensaje que el modelo no alcanzó a leer se perdía ("quisiera proponerle 270").
+- Sigue fallando: una cotización en dólares no sale (el documento es en colones) y repite la pregunta; "uno de los perros es pequeño" deja mal las cantidades (se ve en el resumen);
+  sin decir el IVA la cotización no termina; el teléfono y el negocio de quien cotiza no quedan en la nota; "me cotiza la pintada de mi casa" pregunta por pisos.
+- El currículum aún lee mensaje por mensaje: es lo siguiente.
+
 ## Abierto
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.

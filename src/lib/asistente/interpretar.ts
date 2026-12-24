@@ -50,6 +50,22 @@ const sinDiminutivos=(t:string)=>t.split(' ').map(w=>{const x=/^([a-z]{2,}?)(c|e
 export function esNegocioPropio(text:string):boolean{const t=sinDiminutivos(fold(text)).replace(/\b(?:averia|bateria|materia|tuberia|caneria|loteria)s?\b/g,'cosa');return esOferente(t)||MIO.test(t)&&QUE_SALGA.test(t)&&!/\b(?:empleo|vacante|puesto|promocion|oferta|descuento|cotizacion|job|vacancy|promotion|quote|cuenta|perfil|horario|foto|fotos)\b/.test(t);}
 
 /** «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: who it is for and what the person charges. */
+const COTIZA=/\b(?:cotiz\w*|cotic\w*|proforma|quote|estimate)\b/,SU_CLIENTE=/\b(?:(?:para|pa|a|al|de|for|to) )?(?:un|una|mi|mis|el|la|otro|otra|a|my|the) (?:client[ea]s?|clients?|customers?)\b/;
+/** «Cotizarle a un señor», «pasarle un precio a una clienta»: to somebody else. */
+const LE_COTIZA=/\b(?:coticele|cotizarle|(?:pasar|dar|mandar|hacer|enviar|preparar)le (?:un |una |el |la )?(?:precio|cotizacion|proforma|presupuesto))\b.{0,30}\b(?:a|al|para|pa) (?:un|una|don|dona|mi|la|el|una|senor|senora)?\b/;
+const ME_COTIZAN=/\b(?:me (?:cotic\w*|cotiz\w*|pas\w* (?:un )?precio)|cotizacion(?:es)? de (?:un|una|algun) (?:profesional|proveedor)|que me|quote me|from (?:a|some) (?:pro|professional|contractor)s?)\b/;
+/** Their own prices for a work: «25 mil por visita», «8 mil cada uno», «mano de obra 180 mil». */
+/** «Cotización para Soda La Esquina»: two words with capitals that are not a place. */
+const PARA_NOMBRE=/\b(?:[Cc]otizaci[oó]n|COTIZACI[OÓ]N|[Pp]roforma|[Qq]uote|[Ee]stimate)\s+(?:para|pa|for)\s+(?:el\s+|la\s+|the\s+)?(?!(?:San|Santa|Santo|Playa|Puerto|Ciudad|Costa|Barrio)\b)\p{Lu}[\p{L}.]+\s+(?:(?:de|del|la|el|los|las)\s+)?\p{Lu}/u;
+const COBRA=/\bcada \w+ (?:a |en )?\d|\d(?:[\d.,]*)(?: mil| colones)? (?:cada|c u|por (?:visita|dia|semana|hora|metro|mes)|el metro|la hora|el dia|each|per|a (?:week|day|visit))\b|\b(?:mano de obra|materiales|instalacion|labor|materials)\b.{0,20}\d|\bhay que cobrar\w*|\bvoy a cobrar\w*|\bcobrarle\b/;
+/** The person makes the quote for a client of theirs; they are not looking for who does the work. */
+export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):boolean{
+ const t=fold(text);if(ME_COTIZAN.test(t))return false;
+ if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
+ if(PARA_NOMBRE.test(text))return true;
+ // «Cotización de jardinería», and then the prices of the work.
+ const antes=fold(anteriores.at(-1)??'');return COTIZA.test(antes)&&!ME_COTIZAN.test(antes)&&COBRA.test(t)&&!/^(?:cuanto|how much)\b/.test(t);
+}
 export const esCotizacionPropia=(text:string):boolean=>/(?:^|\s)(?:para|pa|a nombre de|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mrs?\.?)\s+\p{L}{3}|\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)/iu.test(text)&&/\ba\s+(?:₡\s*)?\d[\d.,]*(?:\s*mil)?\b|\d\s*mil\s+(?:cada|c\/u)/i.test(text)&&!/\bpresupuesto\b/i.test(text);
 
 /** «Alquilo toldos, ¿cómo me anuncio?», «soy electricista y quiero conseguir clientes»: someone who offers, not who needs. */

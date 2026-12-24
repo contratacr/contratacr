@@ -106,6 +106,8 @@ export type Hecho=
 
 /** What an answer said, read knowing the question and everything already noted (see `lector`). */
 export type Lectura={datos:Datos;/** Questions the person has nothing for. */omitidos?:readonly string[];/** Does not know what was asked. */noSabe?:boolean;/** Has finished. */listo?:boolean;/** It is not about this. */otra?:boolean;/** grupo: straight to what is next, without asking for another row. */avanza?:boolean;aviso?:Texto2};
+/** The document as it is after reading everything the person wrote (see `entero`). */
+export type Entero={datos:Datos;/** The last message calls it off. */cancelar?:boolean;/** The last message is about something else. */otra?:boolean;/** The model did not answer: `datos` only remembers the message. */sinLeer?:boolean;aviso?:Texto2};
 export type Flujo={
  /** snake_case, unique: also the name of the tool. */
  id:string;
@@ -122,6 +124,8 @@ export type Flujo={
  siempre?:(texto:string,datos:Datos,ctx:ToolContext,clave:string)=>{datos:Datos;/** What to say instead of «Anotado». */aviso?:Texto2}|null|Promise<{datos:Datos;aviso?:Texto2}|null>;
  /** Reads an open answer with the model, with the question and what is noted. null = the rules read it. */
  lector?:(texto:string,donde:{datos:Datos;pregunta:string;clave?:string},ctx:ToolContext)=>Promise<Lectura|null>;
+ /** Reads the WHOLE conversation at each message and returns every answer of the document. null = the rest of the engine reads the message. */
+ entero?:(texto:string,donde:{datos:Datos;pregunta:string},ctx:ToolContext)=>Promise<Entero|null>;
  /** Which messages `lector` reads, when it is not every open answer. */
  lectorPara?:(texto:string,clave:string,datos:Datos)=>boolean;
  /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */

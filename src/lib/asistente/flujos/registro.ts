@@ -35,7 +35,7 @@ export function esTrabajoPorHacer(texto:string):boolean{
 export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';
 /** «Una carta para este anuncio: … enviar currículum»: the document named first, not the one the ad asks for. */
 export function documentoNombrado(texto:string):'hacer_cv'|'hacer_carta'|null{
- const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:recomendacion|renuncia|despido|vinos))|(?:cover )?letter(?! of| size))\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
+ const t=fold(texto),carta=t.search(/\b(?:carta(?! de (?:vinos|menu))|(?:cover )?letter(?! size))\b/),cv=t.search(/\b(?:curricul\w*|cv|hoja de vida|resume)\b/);
  if(carta<0&&cv<0)return null;
  // «Ya tengo mi cv, ocupo la carta», «algo para mandar con el currículum»: there the résumé only goes along.
  const acompana=/\b(?:ya tengo|tengo|ya hice|con|junto (?:a|con)|adjunt\w*|ademas del?|envi\w*|mand\w*|adapt\w* a|already have|have|with|send|attach\w*|from|along with) (?:\w+ ){0,2}(?:curricul\w*|cv|hoja de vida|resume)\b/.test(t);
