@@ -12,7 +12,7 @@ Fecha: 2026-12-24. Quinto grupo del paso 2 de `salida-de-supabase.md`. **Apagado
 
 **Tablas copiadas** (área `preguntas`): `dir_questions`, `dir_answers`, `dir_place_checkins`, `dir_reports` y `dir_review_flags`. **No salen de Supabase:** quién preguntó, respondió o reportó, el texto y el contacto de un reporte, ni los motivos de moderación.
 
-**Siguen en Supabase, a propósito:** a qué lugar pertenece una pregunta antes de responderla o reportarla (decide una escritura), y las colas del equipo. `dir_qa_flags` y `dir_place_media_flags` no se copian: solo las leen esas colas (grupo 5).
+**Siguen en Supabase, a propósito:** a qué lugar pertenece una pregunta antes de responderla o reportarla (decide una escritura), y las colas del equipo, que tienen su propia área (`colas-d1.md`).
 
 Enviar un reporte no espera a la copia: quien reporta no ve ese dato, y el contador del equipo lo recibe en el minuto siguiente. Cuando el equipo lo resuelve, el contador baja en la misma acción.
 

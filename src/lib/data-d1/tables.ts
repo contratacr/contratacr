@@ -1,7 +1,7 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
 // and supabase/migrations/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
-// 813_business_copies.sql, negocio-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1 and negocio-d1 of tests/direct-chat fail if they differ.
+// 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_copies.sql, colas-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1 and colas-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -60,6 +60,21 @@ export const TABLES:Record<string,Columns>={
  dir_place_checkins:columns('id:id place_id:id user_id:id day:id verified:bool created_at:id'),
  dir_reports:columns('id:id status:text created_at:id'),
  dir_review_flags:columns('id:id review_id:id status:text'),
+ // The queues of the team: views of the source (814), except the log. A report is only here while it is open. The account or device of
+ // whoever reported, and the states of a place before and after a decision, stay in the source.
+ dir_open_reports:columns('id:id place_id:id kind:text message:text contact_email:text signed_in:bool created_at:id'),
+ dir_open_review_flags:columns('id:id review_id:id reason:text message:text created_at:id'),
+ dir_open_photo_flags:columns('id:id media_id:id reason:text message:text created_at:id'),
+ dir_open_qa_flags:columns('id:id target_kind:text target_id:id reason:text message:text created_at:id'),
+ dir_review_decisions:columns('id:id moderated_at:id'),
+ dir_question_details:columns('id:id author_id:id moderation_reason:text'),
+ dir_answer_details:columns('id:id author_id:id moderation_reason:text'),
+ dir_event_details:columns('id:id moderation_reason:text reviewed:bool revision:num updated_at:id'),
+ dir_photo_details:columns('id:id review_id:id width:num height:num revision:num'),
+ dir_brand_details:columns('id:id wikidata:text revision:num name_normalized:text'),
+ dir_place_brand_sources:columns('place_id:id source:text'),
+ dir_place_requests:columns('actor_id:id action_id:id place_id:id created_at:id place_created_at:id'),
+ dir_moderation_log:columns('id:num kind:text decision:text reason:text target_id:id place_id:id actor_id:id at:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

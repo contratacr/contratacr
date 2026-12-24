@@ -2,12 +2,12 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 810, 812 and 813, and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 814, and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { build } from "esbuild";
@@ -16,8 +16,13 @@ const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
-const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql"];
-const VIEW = "dir_place_details";
+const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql",
+  // It moves to supabase/migrations when it is applied.
+  ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_copies.sql`).find((f) => existsSync(root + f))];
+/** Views of 813 and 814 over tables of the directory, and the columns that those tables have besides the ones that are copied. */
+const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "" };
+const MORE = { dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
+  dir_events: "moderation_reason text,reviewed boolean default false,revision integer default 1,updated_at timestamptz default now()", dir_place_media: "review_id uuid,width integer,height integer,revision integer default 1", dir_brands: "wikidata text,revision integer default 1,name_normalized text", dir_place_brands: "source text default 'osm'", dir_places: "created_at timestamptz default now()" };
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
 
@@ -65,7 +70,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
@@ -75,15 +80,22 @@ async function bench() {
   const { hours: _hours, sources: _sources, ...details } = code.TABLES[VIEW]; void _hours; void _sources;
   await pg.exec("create table dir_place_hours(place_id uuid,weekday smallint,seq smallint,opens time,closes time,primary key(place_id,weekday,seq));create table dir_field_provenance(id bigint generated always as identity primary key,place_id uuid,field text,source_id text);create index on dir_field_provenance(place_id)");
   for (const [table, own] of Object.entries(code.TABLES)) {
-    if (table === VIEW) continue;
+    if (table === VIEW || table in VIEWS) continue;
     const key = (await readKeys()).get(table), spec = table === "dir_places" ? { ...own, ...details } : own;
-    await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${clock(c, k)?.[0] ?? (time(c) ? "timestamptz" : kinds[k])}`)},primary key(${key}))`);
+    await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${clock(c, k)?.[0] ?? (time(c) ? "timestamptz" : kinds[k])}`)}${MORE[table] ? `,${MORE[table]}` : ""},primary key(${key}))`);
     const n = ["dir_places", "dir_place_media", "user_action_audit"].includes(table) ? 3000 : table === "client_errors" ? 1200 : 450;
     const value = (c, k) => clock(c, k)?.[1] ?? (key.includes(c) || (required(table, c) && !time(c)) ? (k === "id" ? "gen_random_uuid()" : k === "num" ? "i" : `'clave ''"ñ'||i`) : time(c) ? (required(table, c) ? "now()-i*interval '61.123457 seconds'" : "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end")
       : { id: "case when i%3=0 then null else gen_random_uuid() end", text: "case i%5 when 0 then null when 1 then '' when 2 then E'línea\\n\"dos\" \\\\ 🙂 '||i else repeat('texto ',i%40)||i end", num: "i", bool: "case i%3 when 0 then null else i%3=1 end", json: "case i%5 when 0 then null when 1 then 'null'::jsonb when 2 then '\"solo texto\"'::jsonb when 3 then '[1,2.50,{\"a\":null}]'::jsonb else jsonb_build_object('t',repeat('relleno ',i%600),'n',12345678.125,'b',true) end" }[k]);
-    await pg.exec(`insert into ${table} select ${Object.entries(spec).map(([c, k]) => value(c, k))} from generate_series(1,${n}) i`);
+    await pg.exec(`insert into ${table}(${Object.keys(spec)}) select ${Object.entries(spec).map(([c, k]) => value(c, k))} from generate_series(1,${n}) i`);
   }
   await pg.exec("insert into dir_place_hours select id,d,1,'08:00','17:30' from dir_places,generate_series(0,6) d;insert into dir_field_provenance(place_id,field,source_id) select id,f,'osm' from dir_places,unnest('{name,phone,hours}'::text[]) f");
+  // What only the views of 814 read: the reports still open, the requests of people, and the receipts that are not one of them.
+  await pg.exec(`create function dir_try_uuid(text) returns uuid language sql immutable as 'select $1::uuid';
+   create table dir_place_media_flags(id uuid primary key,media_id uuid,reason text,message text,status text,created_at timestamptz);create table dir_qa_flags(id uuid primary key,target_kind text,target_id uuid,reason text,message text,status text,created_at timestamptz);
+   create table dir_place_actions(actor_id uuid,action_id uuid,input jsonb,result jsonb,created_at timestamptz default now(),primary key(actor_id,action_id));
+   update dir_reports set status='open',kind='other',message='Texto "ñ"',place_id=(select id from dir_places order by id limit 1) where id in(select id from dir_reports order by id limit 300);update dir_review_flags set status='open',reason='spam' where id in(select id from dir_review_flags order by id limit 300);
+   insert into dir_place_media_flags select gen_random_uuid(),id,'other','Texto','open',now() from dir_place_media limit 200;insert into dir_qa_flags select gen_random_uuid(),'question',id,'spam',null,'open',now() from dir_questions limit 200;update dir_reviews set moderated_at=now() where rating%3=0;
+   insert into dir_place_actions select gen_random_uuid(),gen_random_uuid(),jsonb_build_object('action','create','placeId',id,'source',jsonb_build_object('id',case when row_number() over(order by id)<200 then 'owner' else 'osm' end)),'{}' from dir_places`);
   for (const f of SQL) await pg.exec(readFileSync(root + f, "utf8"));
   // No env files, no remote bindings: local only.
   const proxy = await getPlatformProxy({ configPath: root + "cloudflare/d1/datos/wrangler.jsonc", envFiles: [], remoteBindings: false, persist: false }), db = proxy.env.DATOS_D1_TEST;
@@ -94,7 +106,10 @@ async function bench() {
   for (const area of code.AREA_NAMES) { calls = bytes = 0; const minutes = await fill(area); console.log(`${area}: first load in ${minutes} runs, ${calls} calls, ${(bytes / 1e6).toFixed(2)} MB`); }
   // Changes of every kind, then a minute: what an idle minute and these changes cost.
   await pg.exec("update dir_places set phone='2222-0000' where ctid in(select ctid from dir_places limit 130);update dir_place_hours set closes='20:00' where weekday=1 and place_id in(select id from dir_places order by id limit 40)");
-  for (const [table, spec] of Object.entries(code.TABLES)) { if (table === VIEW) continue; const key = (await readKeys()).get(table), c = Object.keys(spec).find((x) => spec[x] === "text" && !key.includes(x)); if (c) await pg.exec(`update ${table} set ${c}='cambio' where ctid in(select ctid from ${table} limit 130)`); await pg.exec(`delete from ${table} where ctid in(select ctid from ${table} order by ctid desc limit 70)`); }
+  await pg.exec("update dir_reports set status='accepted' where ctid in(select ctid from dir_reports where status='open' limit 40);update dir_events set reviewed=true,revision=2 where ctid in(select ctid from dir_events limit 60);delete from dir_place_actions where ctid in(select ctid from dir_place_actions where input->'source'->>'id'='owner' limit 20)");
+  for (const [table, spec] of Object.entries(code.TABLES)) { if (table === VIEW || table in VIEWS) continue; const key = (await readKeys()).get(table), c = Object.keys(spec).find((x) => spec[x] === "text" && !key.includes(x)); if (c) await pg.exec(`update ${table} set ${c}='cambio' where ctid in(select ctid from ${table} limit 130)`); await pg.exec(`delete from ${table} where ctid in(select ctid from ${table} order by ctid desc limit 70)`); }
+  // A place that someone asked for is never deleted: its history refers to it.
+  await pg.exec("delete from dir_place_actions a where not exists(select 1 from dir_places p where p.id=(a.input->>'placeId')::uuid)");
   for (const area of code.AREA_NAMES) { calls = bytes = 0; await fill(area, 30); const changed = [calls, bytes]; calls = bytes = 0; await fill(area, 31); console.log(`${area}: changes ${changed[0]} calls, ${(changed[1] / 1e3).toFixed(0)} KB; idle minute ${calls} call, ${bytes} bytes`); }
   const query = async (sql) => (await db.prepare(sql).all()).results;
   // Every kind of read, on the real engine (the answers are compared in tests/direct-chat/areas-d1.test.mjs).
@@ -109,6 +124,7 @@ async function bench() {
   await benchPlace(pg, db, async () => { await fill("resenas", 34); await fill("ficha", 34); });
   await benchBusiness(pg, db, async () => { for (const a of ["resenas", "ficha", "negocio"]) await fill(a, 35); });
   await benchQuestions(pg, db, async () => { for (const a of ["resenas", "preguntas"]) await fill(a, 36); });
+  await benchQueues(pg, db, async () => { for (const a of ["resenas", "ficha", "negocio", "preguntas", "colas"]) await fill(a, 36.5); });
   // An idle minute of the cron: one question for every area together.
   for (const area of code.AREA_NAMES) await fill(area, 37);
   calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, code.AREA_NAMES, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${code.AREA_NAMES.length} areas: ${calls} call, ${bytes} bytes`);
@@ -184,6 +200,18 @@ async function benchQuestions(pg, db, sync) {
   const app = await benchApp(db, ["resenas", "preguntas"], "export * from './src/lib/directory/d1/questions';"), reader = app.readQuestions({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
   for (const [name, a] of [["dir_place_questions_public", { p_slug: "ficha-1" }], ["dir_place_checkin_state", { p_slug: "ficha-1", p_actor: id(3) }]]) await timed(`questions · ${name}`, () => reader.rpc(name, a));
 }
+/** The queues of the team, over everything that the others left and 40 reports of a place. */
+async function benchQueues(pg, db, sync) {
+  await pg.exec(`insert into dir_reports(id,place_id,kind,message,contact_email,status,created_at) select ('00000000-0000-4000-8000-'||lpad((8000+i)::text,12,'0'))::uuid,'${id(6001)}','other','Mensaje','persona@correo.test','open',now()-i*interval '1 hour' from generate_series(1,40) i;
+   update dir_place_media set origin='user',status=case when sort%2=0 then 'pending' else 'active' end where place_id='${id(6001)}';update dir_brands set name=coalesce(name,'Sin nombre'),name_normalized=lower(coalesce(name,'sin nombre'));
+   insert into dir_place_actions(actor_id,action_id,input,result) select '${id(3)}',gen_random_uuid(),jsonb_build_object('action','create','placeId',id,'source',jsonb_build_object('id','owner')),'{}' from dir_places where slug like 'guardado-%';update dir_places set status='draft' where slug like 'guardado-%';
+   insert into dir_places(id,slug,name,name_normalized,vertical_id,status,claim_status,verification_level,rating_count,attributes) select ('00000000-0000-4000-8000-'||lpad((8100+i)::text,12,'0'))::uuid,'farmacia-'||i,'Farmacia '||i,'farmacia '||i,'pharmacy','published','unclaimed','imported',0,'{}' from generate_series(1,300) i`);
+  await sync();
+  const app = await benchApp(db, ["resenas", "ficha", "negocio", "preguntas", "colas"], "export * from './src/lib/directory/d1/queues';"), team = { id: id(9) }, reader = app.readQueues(team, { rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  for (const [name, a] of [...["flagged", "hidden", "recent"].flatMap((p_filter) => [["dir_admin_review_queue", { p_filter, p_limit: 100 }], ["dir_admin_qa_queue", { p_filter, p_limit: 100 }]]), ...["pending", "flagged", "recent"].map((p_filter) => ["dir_admin_photo_queue", { p_filter, p_limit: 100 }]), ...["new", "hidden", "recent"].map((p_filter) => ["dir_admin_event_queue", { p_filter, p_limit: 100 }]),
+    ["dir_admin_report_queue", { p_limit: 100 }], ["dir_admin_brand_queue", { p_query: null, p_limit: 60 }], ["dir_admin_pharmacy_queue", { p_query: "farmacia 7", p_limit: 20, p_offset: 0 }], ["dir_admin_moderation_log", { p_limit: 30 }]]) await timed(`queues · ${name}${a.p_filter ? `, ${a.p_filter}` : ""}`, () => reader.rpc(name, a));
+  await timed("queues · requests to add a place", () => app.placeRequestsFromCopy(team));
+}
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 let benchRead = 0;
 async function timed(name, work) {
@@ -200,7 +228,7 @@ async function benchApp(db, areas, contents) {
     plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
   return import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`);
 }
-/** The primary keys, as migrations 808 to 813 list them. */
+/** The primary keys, as migrations 808 to 814 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());

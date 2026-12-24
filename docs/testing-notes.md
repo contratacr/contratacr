@@ -92,6 +92,19 @@ Apagado: nada debe cambiar. Se enciende con `BUSINESS_D1_READ` (`docs/infra/nego
 - [ ] Con otra cuenta, sin sesión y con un encargado quitado: no se ve ni se edita la información.
 - [ ] Poner `BUSINESS_D1_READ=0`: todo sigue igual.
 
+## Colas del panel en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende con `QUEUES_D1_READ` (`docs/infra/colas-d1.md`; pasos en `docs/infra/encender-d1-en-test.md`).
+
+- [ ] Panel, directorio: cada cola (reseñas, reportes, fotos, preguntas, eventos, marcas, farmacias, solicitudes y registro) muestra lo mismo que con la variable apagada.
+- [ ] Aprobar u ocultar algo: sale de su cola al instante, aparece en el registro y baja el contador.
+- [ ] Resolver un reporte: desaparece de la lista y no vuelve al recargar.
+- [ ] Enviar un reporte desde una ficha y crear un negocio desde otra cuenta: llegan a su cola en un minuto o dos.
+- [ ] Decidir lo mismo desde dos pestañas: la segunda avisa que ya cambió.
+- [ ] Reclamos y precios siguen igual.
+- [ ] Con una cuenta corriente, el panel no abre.
+- [ ] Poner `QUEUES_D1_READ=0`: todo sigue igual.
+
 ## Preguntas, visitas y contadores en D1 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende con `QUESTIONS_D1_READ` (`docs/infra/preguntas-d1.md`).
