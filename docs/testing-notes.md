@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Catálogo, errores, bajas de correo y auditoría en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por área (`docs/infra/areas-d1.md`).
+
+- [ ] Apagado: los filtros de búsqueda y el perfil profesional muestran las aseguradoras aprobadas en el panel, con y sin sesión, en web y en la app (ahora salen de `/api/aseguradoras`).
+- [ ] Encendido en test, catálogo: en el panel cambiar el nombre de un servicio, crear un grupo, aprobar y rechazar una sugerencia y una aseguradora; cada cambio se ve al recargar el panel y en el sitio.
+- [ ] Encendido, con dos cuentas: cada una ve solo los servicios que ella sugirió.
+- [ ] Encendido, correo: darse de baja con el enlace y comprobar que esa dirección ya no sale entre los pendientes de una campaña.
+- [ ] Encendido, auditoría: editar los datos de una cuenta desde el panel; el cambio sale en su historial al recargar.
+- [ ] Poner `CATALOG_D1_READ=0`: todo sigue igual.
+
 ## Archivos en R2 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.md`).
