@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Notificaciones del teléfono y de la app (2026-12-24)
+
+Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.md`.
+
+- [ ] Mensaje nuevo en el teléfono: el título es quien escribió (el nombre del negocio, nunca el de la persona) y el texto es el mensaje. Solo foto, archivo o nota de voz: "Foto", "2 fotos", "Archivo", "Nota de voz (0:23)".
+- [ ] Android con la app cerrada o en segundo plano: el aviso trae la foto de quien escribe. En iPhone, y en Android con la app abierta, falta la versión nueva de la app.
+- [ ] iPhone: el aviso suena y los de una misma conversación salen agrupados.
+- [ ] Notificaciones: cada chat tiene una sola fila, con foto, nombre y texto; otro mensaje la actualiza. Abrir el chat la marca leída y baja el número; eliminar la conversación la quita. "Eliminar todas" también las borra (los chats siguen en Mensajes).
+- [ ] Tocar el aviso abre exactamente eso, con la app abierta, en segundo plano y cerrada: conversación (también con otra ya abierta), solicitud, propuesta, empleo, postulante, reseña y caso de soporte. La flecha de la conversación vuelve a la lista.
+- [ ] Sin sesión: tocar el aviso pide iniciar sesión y después abre eso mismo, una sola vez. Recargar o volver a la app no lo abre de nuevo.
+- [ ] Avisos cortos (verificación aprobada, sugerencia, cuenta eliminada): el toque abre su tarjeta en Notificaciones.
+- [ ] App en inglés: los avisos de ese teléfono llegan en inglés.
+- [ ] Mensajes y cotizaciones a un negocio: llegan de una vez, con quién escribe y qué dice.
+
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
 - [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.

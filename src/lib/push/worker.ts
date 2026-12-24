@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getFirebaseMessaging } from "@/lib/push/firebase-admin";
+import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { buildFcmMulticastPayload } from "@/lib/push/payload";
 import { classifyFirebaseFailure, isPushDeliveryEnabled, pushRetryAt } from "@/lib/push/retry";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,7 +28,15 @@ export type PushOutboxJob = {
 type PushToken = {
   id: string;
   token: string;
+  /** Language of the app on that phone (migration 807); null = not known, Spanish. */
+  locale?: string | null;
 };
+
+/** What the queue does not carry: the kind of notice, whether it was already read and who it came from. */
+export type PushNotice = { type: string; read: boolean; photo: string | null };
+
+/** Read in the chat before the queue sent it: the phone no longer has to ring. */
+const CHAT_TYPES = new Set(["direct_message", "dir_message_received", "dir_quote_received"]);
 
 type PushDelivery = {
   token_id: string;
@@ -52,6 +61,8 @@ export type PushOutboxRepository = {
   deliveredTokenIds(outboxId: string): Promise<Set<string>>;
   deactivateTokens(tokenIds: string[]): Promise<void>;
   finish(input: FinishPushJobInput): Promise<void>;
+  /** Null when it could not be read: the notice goes out with the stored text. */
+  notice?(job: PushOutboxJob): Promise<PushNotice | null>;
 };
 
 export type PushMulticastSender = (input: {
@@ -60,6 +71,9 @@ export type PushMulticastSender = (input: {
   body: string;
   data: unknown;
   notificationId: string | null;
+  type?: string | null;
+  locale?: string;
+  imageUrl?: string | null;
 }) => Promise<Array<{ success: boolean; messageId?: string; errorCode?: string }>>;
 
 export class PushWorkerError extends Error {
@@ -108,14 +122,17 @@ function defaultRepository(): PushOutboxRepository {
         if (roleError) throw new PushWorkerError("push_admin_role_read_failed");
         if (profile?.role !== "admin" || profile.is_disabled) return [];
       }
-      const { data, error } = await db
+      const leer = (columnas: string) => db
         .from("user_push_tokens")
-        .select("id,token")
+        .select(columnas)
         .eq("user_id", userId)
         .eq("transport", "fcm")
         .eq("is_active", true);
+      let { data, error } = await leer("id,token,locale");
+      // Before migration 807 there is no language per phone.
+      if (error?.code === "42703") ({ data, error } = await leer("id,token"));
       if (error) throw new PushWorkerError("push_tokens_read_failed");
-      return ((data ?? []) as PushToken[]).filter((row) => (
+      return ((data ?? []) as unknown as PushToken[]).filter((row) => (
         typeof row.id === "string" && typeof row.token === "string" && row.token.length > 10
       ));
     },
@@ -154,6 +171,17 @@ function defaultRepository(): PushOutboxRepository {
       if (error) throw new PushWorkerError("push_outbox_finish_failed");
       assertPushOutboxFinished(data);
     },
+
+    async notice(job) {
+      if (!job.notification_id) return null;
+      const { data } = await db.from("notifications").select("type,read").eq("id", job.notification_id).maybeSingle();
+      if (!data) return null;
+      const actor = (job.data as Record<string, unknown> | null)?.actor_profile_id;
+      const { data: person } = typeof actor === "string"
+        ? await db.from("profiles").select("avatar_url").eq("id", actor).maybeSingle()
+        : { data: null };
+      return { type: String(data.type), read: data.read === true, photo: (person?.avatar_url as string | null | undefined) ?? null };
+    },
   };
 }
 
@@ -163,6 +191,9 @@ const defaultSender: PushMulticastSender = async ({
   body,
   data,
   notificationId,
+  type,
+  locale,
+  imageUrl,
 }) => {
   const result = await getFirebaseMessaging().sendEachForMulticast(buildFcmMulticastPayload({
     tokens,
@@ -170,6 +201,9 @@ const defaultSender: PushMulticastSender = async ({
     body,
     data,
     notificationId,
+    type,
+    locale,
+    imageUrl,
   }));
   return result.responses.map((response) => ({
     success: response.success,
@@ -197,20 +231,38 @@ export async function processClaimedPushJob(
       return outcome;
     }
 
+    const notice = await repository.notice?.(job).catch(() => null) ?? null;
+    if (notice?.read && CHAT_TYPES.has(notice.type)) {
+      await repository.finish({ outboxId: job.id, workerId, outcome: "suppressed", deliveries: [] });
+      return "suppressed" as const;
+    }
+    // The same title and text its entry shows in Notificaciones, in the language of each phone.
+    const copyIn = (locale: "es" | "en") => {
+      if (!notice) return { title: job.title, message: job.body };
+      return localizedNotificationCopy({ type: notice.type, title: job.title, message: job.body, data: job.data as Record<string, unknown> | null }, locale);
+    };
+    const byLanguage = (["es", "en"] as const).flatMap((locale) => (
+      chunkPushItems(remainingTokens.filter((row) => (row.locale === "en") === (locale === "en"))).map((tokenChunk) => ({ locale, tokenChunk }))
+    ));
+
     const deliveries: PushDelivery[] = [];
     const invalidTokenIds: string[] = [];
     let successful = alreadyDelivered.size;
     let retryable = 0;
 
-    for (const tokenChunk of chunkPushItems(remainingTokens)) {
+    for (const { locale, tokenChunk } of byLanguage) {
+      const copy = copyIn(locale);
       let responses: Awaited<ReturnType<PushMulticastSender>>;
       try {
         responses = await sender({
           tokens: tokenChunk.map((row) => row.token),
-          title: job.title,
-          body: job.body,
+          title: copy.title,
+          body: copy.message,
           data: job.data,
           notificationId: job.notification_id,
+          type: notice?.type ?? null,
+          locale,
+          imageUrl: notice?.photo ?? null,
         });
       } catch {
         responses = tokenChunk.map(() => ({

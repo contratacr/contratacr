@@ -18,7 +18,7 @@ import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/display-name";
 import { downloadChatAttachment } from "@/lib/chat-download";
@@ -1153,6 +1153,28 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     setNegocioAbierto(null); setMobileThread(false);
     sincronizarUrl("", false);
   }
+
+  // UN AVISO TOCADO CON MENSAJES YA ABIERTO cambia la dirección sin volver a montar la bandeja: se abre esa conversación.
+  // Se compara con la dirección de verdad: la del enrutador llega un instante después de cada cambio hecho aquí.
+  const pedidaPorDireccion = searchParams.get("conversation"), negocioPorDireccion = directorio ? searchParams.get("conversacion") : null;
+  const abrirDesdeDireccion = useEffectEvent(() => {
+    const actual = new URLSearchParams(window.location.search);
+    const chat = actual.get("conversation"), negocio = directorio ? actual.get("conversacion") : null;
+    if (chat && (chat !== activeId || !mobileThread) && chat === pedidaPorDireccion) {
+      if (editando) cancelarEdicion();
+      if (showArchived && actual.get("chatStatus") !== "archived") updateArchiveView(false, chat);
+      else if (!conversations.some((item) => item.id === chat)) void loadConversations();
+      setNegocioAbierto(null); setActiveId(chat); setMobileThread(true); setDesdeLaLista(false); setError("");
+    } else if (negocio && negocio !== negocioAbierto && negocio === negocioPorDireccion) {
+      if (editando) cancelarEdicion();
+      setActiveId(null); setNegocioAbierto(negocio); setMobileThread(true); setDesdeLaLista(false); setError("");
+    }
+  });
+  const primeraDireccion = useRef(true);
+  useEffect(() => {
+    if (primeraDireccion.current) { primeraDireccion.current = false; return; }
+    if (pedidaPorDireccion || negocioPorDireccion) queueMicrotask(() => abrirDesdeDireccion());
+  }, [pedidaPorDireccion, negocioPorDireccion]);
 
   function openActiveProfile() {
     if (!activePerson?.profileHref) return;

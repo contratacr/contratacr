@@ -1,4 +1,6 @@
 import {z} from 'zod';
+import {despuesDeResponder} from '@/lib/after-response';
+import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -74,5 +76,7 @@ export async function POST(req:Request){
  const body=placeMessageReplySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
  const r=await createAdminClient().rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data});
+ // To the phone now, not on the next round of the schedule.
+ if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
