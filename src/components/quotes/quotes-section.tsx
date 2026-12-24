@@ -36,7 +36,7 @@ function borradorDesde(q: Quote): BorradorDeCotizacion {
   return {
     cedula: q.client_cedula ?? "", clientName: q.client_name ?? "", clientPhone: q.client_phone ?? "", clientEmail: q.client_email ?? "", title: q.title ?? "",
     rows: q.items.map((it) => ({ description: it.description, quantity: String(it.quantity), unit_price: String(it.unit_price) })),
-    taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
+    documentLang: q.items.find((it) => it.lang)?.lang, taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
     validDays: [7, 15, 30].reduce((a, b) => (Math.abs(b - dias) < Math.abs(a - dias) ? b : a), 15),
   };
 }

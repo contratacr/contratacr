@@ -2,19 +2,7 @@ import { expect, test } from "playwright/test";
 import { gotoOK, loginAs, resetAuth, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, E2E_USERS } from "./seed";
 
-/**
- * "HACERLA CON IA" en Cotizaciones (22-dic-2026). La respuesta del modelo va
- * simulada: lo que revisa esa respuesta está en scripts/asistente/cotizacion_con_ia.test.mjs.
- * Aquí: que llene el mismo formulario, que un precio que falta se señale y no
- * deje crear, y que sin IA el formulario siga sirviendo.
- */
-const DETALLE = "Cambiar 3 tomas y revisar el tablero, materiales 20 mil, para María";
-
-test("la IA de cotizaciones pide sesión", async ({ request }) => {
-  const res = await request.post("/api/quotes/ai", { data: { detalle: DETALLE } });
-  expect(res.status()).toBe(401);
-});
-
+/** "Nueva cotización": with the assistant or by hand, and the language of the document. */
 test.describe("@seeded cotización con IA", () => {
   test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
 
@@ -44,48 +32,31 @@ test.describe("@seeded cotización con IA", () => {
     await expect(page.getByText(/Qué trabajo va a cotizar/)).toBeVisible({ timeout: 20_000 });
   });
 
-  test("llena el formulario, señala el precio que falta y se puede deshacer", async ({ page }) => {
+  test("the quote starts in the app's language and only the document changes to English", async ({ page }) => {
     await resetAuth(page);
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
-    let responde = false;
-    await page.route("**/api/quotes/ai", (r) => responde
-      ? r.fulfill({ json: { clientName: "María", clientPhone: "", title: "Cambio de 3 tomas", notes: "", rows: [{ description: "Cambiar tomas", quantity: "3", unit_price: "" }, { description: "Materiales", quantity: "1", unit_price: "20000" }], taxMode: null, validDays: null, sinUbicar: [], dolares: false } })
-      : r.fulfill({ status: 503, json: { error: "no_disponible" } }));
-    await gotoOK(page, "/dashboard/profesional?tab=quotes&nueva=1&ia=1");
+    await gotoOK(page, "/dashboard/profesional?tab=quotes&nueva=1");
     await waitForInteractivePage(page);
-    const caja = page.getByTestId("cotizacion-ia");
-    await expect(caja).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByTestId("cotizacion-ia-llenar")).toBeDisabled();
-    await caja.locator("textarea").fill(DETALLE);
-    await page.getByTestId("cotizacion-ia-llenar").click();
-    await expect(caja.getByRole("alert")).toContainText("El asistente no está disponible");
-    await expect(caja.locator("textarea")).toHaveValue(DETALLE);
-
-    responde = true;
-    await page.getByTestId("cotizacion-ia-llenar").click();
-    await expect(page.getByTestId("cotizacion-ia-hecha")).toContainText("Falta el precio de 1 línea");
+    const manual = page.getByTestId("cotizacion-manual");
+    const paso = page.locator("[data-form-paso]");
+    await expect(manual.or(paso).first()).toBeVisible({ timeout: 20_000 });
+    if (await manual.isVisible()) await manual.click();
     const editor = page.getByRole("dialog").filter({ hasText: "Nueva cotización" });
-    // Llena, se puede ir directo a cualquier paso; nada avanza solo.
-    await expect(editor.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "cliente");
-    await expect(editor.getByRole("textbox", { name: "Nombre" })).toHaveValue("María");
-    await editor.getByRole("button", { name: "Trabajo y precios" }).click();
-    await expect(editor.getByLabel("Descripción").first()).toHaveValue("Cambiar tomas");
-    await expect(editor.getByText("Falta el precio", { exact: true })).toHaveCount(1);
-    const enviadas: string[] = [];
-    page.on("request", (r) => { if (r.method() === "POST" && new URL(r.url()).pathname === "/api/quotes") enviadas.push(r.url()); });
-    await editor.getByRole("button", { name: "Revisar y crear" }).click();
-    await editor.getByRole("button", { name: "Crear cotización" }).click();
-    // El error lleva al paso donde está la línea.
-    await expect(editor.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "trabajo");
-    await expect(editor.getByText(/Hay líneas sin precio/)).toBeVisible();
-    expect(enviadas, "nada se crea sin precio ni sin la persona").toEqual([]);
-
-    await editor.getByRole("button", { name: "Deshacer" }).click();
-    await expect(caja.locator("textarea")).toHaveValue(DETALLE);
+    const siguiente = editor.locator("[data-pasos-siguiente]");
+    await expect(editor.getByTestId("cotizacion-ia"), "the free-text box is gone").toHaveCount(0);
     await editor.getByRole("textbox", { name: "Nombre" }).fill("María");
-    await editor.locator("[data-pasos-siguiente]").click();
-    await expect(editor.getByLabel("Descripción").first()).toHaveValue("");
-    // El servidor de verdad (page.request no pasa por la respuesta simulada) rechaza un texto demasiado corto.
-    expect((await page.request.post("/api/quotes/ai", { data: { detalle: "corto" } })).status()).toBe(400);
+    await siguiente.click();
+    await editor.getByLabel("Descripción").first().fill("Cambiar tomas");
+    await editor.getByLabel(/Precio/).first().fill("45000");
+    await siguiente.click();
+    await expect(paso).toHaveAttribute("data-form-paso", "condiciones");
+    await expect(editor.locator('[data-idioma-documento="es"]')).toHaveAttribute("aria-checked", "true");
+    await editor.locator('[data-idioma-documento="en"]').click();
+    let enviado: Record<string, unknown> = {};
+    await page.route("**/api/quotes", (r) => { if (r.request().method() !== "POST") return r.continue(); enviado = r.request().postDataJSON(); return r.fulfill({ status: 503, json: { error: "x" } }); });
+    await siguiente.click();
+    await expect(editor.getByText("English", { exact: true })).toBeVisible();
+    await editor.getByRole("button", { name: "Crear cotización" }).click();
+    await expect.poll(() => enviado.documentLang).toBe("en");
   });
 });
