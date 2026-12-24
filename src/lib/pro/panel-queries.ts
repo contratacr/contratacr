@@ -9,4 +9,4 @@ export function decodeCursor<T>(value:string|null|undefined,schema:z.ZodType<T>)
  return schema.parse(JSON.parse(Buffer.from(value,'base64url').toString('utf8')));
 }
 export function encodeCursor(value:unknown):string|null {return value?Buffer.from(JSON.stringify(value)).toString('base64url'):null;}
-export type ProQuoteRow={id:string;key:string;title:string;client:string;total:number;status:string;at:string;legacy:boolean;clientId:string|null};
+export type ProQuoteRow={id:string;key:string;title:string;client:string;total:number;status:string;at:string;legacy:boolean;clientId:string|null;/** Escrito, si no va en colones. */amount?:string};

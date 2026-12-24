@@ -98,7 +98,7 @@ export function cadaUnaEnSuTrabajo(filas: Fila[], antes: Fila[], texto: string):
   return l;
 }
 /** The jobs as they are left, or what is wrong. */
-function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
+export function trabajosLeidos(v: unknown, antes: Fila[], texto: string, fuente: string, ultima: boolean, en: boolean, dichos: string): Fila[] | string {
   if (!Array.isArray(v)) return antes;
   const nuevos = v.filter((x): x is Leido => !!x && typeof x === "object").slice(0, 12), quita = QUITA.test(plano(texto));
   if (nuevos.length < antes.length && !quita) return ultima ? antes : `faltan trabajos que ya estaban anotados y no pidió quitar.`;
@@ -167,10 +167,10 @@ export function idiomaConNivel(x: string): string[] {
 }
 /** «Soy puntual» is «Puntual» in a list of skills. */
 /** What they are goes with «soy», what they can do goes with the skills: never «mis habilidades están… puntual». */
-const COMO_ES = /^(?:muy )?(?:puntual|responsable|honest[oa]|honrad[oa]|ordenad[oa]|organizad[oa]|amable|trabajador[a]?|proactiv[oa]|dedicad[oa]|comprometid[oa]|paciente|respetuos[oa]|creativ[oa]|sociable|dinamic[oa]|cuidados[oa]|confiable|servicial|seri[oa]|cumplid[oa]|detallista|punctual|responsible|honest|organi[sz]ed|friendly|hard-?working|proactive|dedicated|committed|patient|respectful|creative|reliable|outgoing|careful)$/;
+const COMO_ES = /^(?:muy )?(?:puntual|responsable|honest[oa]|honrad[oa]|ordenad[oa]|organizad[oa]|amable|trabajador[a]?|proactiv[oa]|dedicad[oa]|comprometid[oa]|paciente|respetuos[oa]|creativ[oa]|sociable|dinamic[oa]|cuidados[oa]|confiable|servicial|seri[oa]|cumplid[oa]|detallista|buen[oa] (?:con|para|en) .{3,40}|punctual|responsible|honest|organi[sz]ed|friendly|hard-?working|proactive|dedicated|committed|patient|respectful|creative|reliable|outgoing|careful)$/;
 export function misHabilidades(h: string[], en: boolean, junta: (x: string[]) => string): string {
-  const es = h.filter((x) => COMO_ES.test(plano(x))), sabe = h.filter((x) => !es.includes(x));
-  return [sabe.length ? (en ? `My skills include ${junta(sabe)}.` : `Entre mis habilidades ${sabe.length > 1 ? "están" : "está"} ${junta(sabe)}.`) : "", es.length ? `${en ? "I am" : "Soy"} ${junta(es.map((x) => x.toLowerCase()))}.` : ""].filter(Boolean).join(" ");
+  const es = h.filter((x) => COMO_ES.test(plano(x))), hace = en ? [] : h.filter((x) => !es.includes(x) && /^[a-z]{2,}(?:ar|er|ir)\b/.test(plano(x))), sabe = h.filter((x) => !es.includes(x) && !hace.includes(x));
+  return [hace.length ? `Sé ${junta(hace.map((x) => x.toLowerCase()))}.` : "", sabe.length ? (en ? `My skills include ${junta(sabe)}.` : `Entre mis habilidades ${sabe.length > 1 ? "están" : "está"} ${junta(sabe)}.`) : "", es.length ? `${en ? "I am" : "Soy"} ${junta(es.map((x) => x.toLowerCase()))}.` : ""].filter(Boolean).join(" ");
 }
 export const cualidad = (x: string): string => mayuscula(x.replace(/^\s*(?:(?:yo\s+)?soy|i am|i['’]m)\s+(?:(?:una\s+persona|bien|a)\s+)?/i, ""));
 const GENERICO = /^(?:Disponible para distintos|Open to different)/;

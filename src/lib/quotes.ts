@@ -1,6 +1,20 @@
 import {quoteValidUntil} from './quote-validity';
+import { formatColones } from './pricing';
 /** Cotizaciones: tipos y cálculo compartidos entre la API y la interfaz. */
-export type QuoteItem = { description: string; quantity: number; unit_price: number };
+/**
+ * `currency` y `tax_unspecified` van en cada renglón, y solo cuando hacen falta: sin ellos la cotización es en colones y con el IVA
+ * de `tax_mode`, como siempre. Una cotización va en una sola moneda.
+ */
+export type QuoteItem = { description: string; quantity: number; unit_price: number; currency?: "USD"; tax_unspecified?: true };
+type ConItems = { items?: QuoteItem[] | null };
+export const enDolaresQuote = (q: ConItems): boolean => !!q.items?.some((i) => i.currency === "USD");
+/** Quien cotiza no dijo nada del IVA: el documento lo dice así, en vez de «sin IVA». */
+export const ivaSinEspecificar = (q: ConItems & { tax_mode: string }): boolean => q.tax_mode === "exento" && !!q.items?.some((i) => i.tax_unspecified);
+/** Un monto en la moneda de la cotización. Los dólares llevan centavos solo si los hay. */
+export const totalDeQuote = (q: Quote): string => dineroDeQuote(q, desgloseQuote(q).total);
+export function dineroDeQuote(q: ConItems, monto: number): string {
+  return enDolaresQuote(q) ? `$${monto.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(monto) ? 0 : 2, maximumFractionDigits: 2 })}` : formatColones(Math.round(monto));
+}
 export type QuoteTaxMode = "incluido" | "mas_iva" | "exento";
 type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn";
 
@@ -69,8 +83,10 @@ export function nombreArchivoCotizacion(quote: Pick<Quote, "quote_number" | "pub
  * la base (total menos IVA) para que las tres líneas SUMEN. Antes se mostraba
  * subtotal = total y parecía un error.
  */
-export function desgloseQuote(quote: Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode">) {
-  if (quote.tax_mode === "incluido") return { base: quote.total - quote.tax_amount, iva: quote.tax_amount, total: quote.total };
+export function desgloseQuote(quote: Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode"> & ConItems) {
+  // Las columnas guardan enteros: en dólares los centavos salen de los renglones.
+  if (enDolaresQuote(quote)) quote = { ...quote, ...quoteTotals(quote.items!, quote.tax_mode) };
+  if (quote.tax_mode === "incluido") return { base: Math.round((quote.total - quote.tax_amount) * 100) / 100, iva: quote.tax_amount, total: quote.total };
   if (quote.tax_mode === "mas_iva") return { base: quote.subtotal, iva: quote.tax_amount, total: quote.total };
   return { base: quote.subtotal, iva: 0, total: quote.total };
 }
@@ -87,13 +103,14 @@ export const QUOTE_MAX_ITEMS = 20;
 const QUOTE_MAX_AMOUNT = 222_222_222;
 
 export function quoteTotals(items: QuoteItem[], taxMode: QuoteTaxMode) {
-  const subtotal = Math.round(items.reduce((acc, it) => acc + Math.max(0, it.quantity) * Math.max(0, it.unit_price), 0));
+  const redondo = (n: number) => (enDolaresQuote({ items }) ? Math.round((n + Number.EPSILON) * 100) / 100 : Math.round(n));
+  const subtotal = redondo(items.reduce((acc, it) => acc + Math.max(0, it.quantity) * Math.max(0, it.unit_price), 0));
   if (taxMode === "mas_iva") {
-    const tax = Math.round(subtotal * IVA_RATE);
-    return { subtotal, tax_amount: tax, total: subtotal + tax };
+    const tax = redondo(subtotal * IVA_RATE);
+    return { subtotal, tax_amount: tax, total: redondo(subtotal + tax) };
   }
   if (taxMode === "incluido") {
-    const tax = Math.round(subtotal - subtotal / (1 + IVA_RATE));
+    const tax = redondo(subtotal - subtotal / (1 + IVA_RATE));
     return { subtotal, tax_amount: tax, total: subtotal };
   }
   return { subtotal, tax_amount: 0, total: subtotal };
@@ -102,15 +119,15 @@ export function quoteTotals(items: QuoteItem[], taxMode: QuoteTaxMode) {
 /** Deja solo renglones válidos: texto, cantidad > 0 y precio entero >= 0. */
 export function sanitizeQuoteItems(raw: unknown): QuoteItem[] {
   if (!Array.isArray(raw)) return [];
-  const out: QuoteItem[] = [];
+  const out: QuoteItem[] = [], usd = raw.some((i) => (i as QuoteItem | null)?.currency === "USD"), sinIva = raw.some((i) => (i as QuoteItem | null)?.tax_unspecified === true);
   for (const it of raw.slice(0, QUOTE_MAX_ITEMS)) {
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
     const description = String(r.description ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
     const quantity = Math.min(9999, Math.max(0, Number(r.quantity)));
-    const unit_price = Math.min(QUOTE_MAX_AMOUNT, Math.max(0, Math.round(Number(r.unit_price))));
+    const unit_price = Math.min(QUOTE_MAX_AMOUNT, Math.max(0, usd ? Math.round(Number(r.unit_price) * 100) / 100 : Math.round(Number(r.unit_price))));
     if (!description || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price)) continue;
-    out.push({ description, quantity: Math.round(quantity * 100) / 100, unit_price });
+    out.push({ description, quantity: Math.round(quantity * 100) / 100, unit_price, ...(usd ? { currency: "USD" as const } : {}), ...(sinIva ? { tax_unspecified: true as const } : {}) });
   }
   return out;
 }

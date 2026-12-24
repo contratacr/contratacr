@@ -3494,6 +3494,7 @@
     "share": "Share",
     "emptyFilter": "No quotes in this filter.",
     "imageTitleNumbered": "QUOTE No. {number}",
+    "totalTaxUnspecified": "VAT not specified",
     "totalNoTax": "No VAT",
     "noteLabel": "Note",
     "attachedProject": "It's in a request: the client sees it there and can download it.",

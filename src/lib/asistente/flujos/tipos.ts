@@ -126,6 +126,10 @@ export type Flujo={
  lector?:(texto:string,donde:{datos:Datos;pregunta:string;clave?:string},ctx:ToolContext)=>Promise<Lectura|null>;
  /** Reads the WHOLE conversation at each message and returns every answer of the document. null = the rest of the engine reads the message. */
  entero?:(texto:string,donde:{datos:Datos;pregunta:string},ctx:ToolContext)=>Promise<Entero|null>;
+/** With `entero`: optional fields still worth asking, once each. The others are left out in silence. */
+ pide?:readonly string[];
+ /** A message the rest of the engine would read wrong: if `entero` does not answer, it stays noted and nothing else reads it. */
+ soloEntero?:(texto:string,datos:Datos)=>boolean;
  /** Which messages `lector` reads, when it is not every open answer. */
  lectorPara?:(texto:string,clave:string,datos:Datos)=>boolean;
  /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */

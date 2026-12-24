@@ -10,8 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, Plus, FileSignature, Sparkles } from "lucide-react";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 import { Button } from "@/components/ui/button";
-import { formatColones } from "@/lib/pricing";
-import { isQuoteExpired, type Quote } from "@/lib/quotes";
+import { totalDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
 import { volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
 import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes/quote-editor-modal";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
@@ -204,7 +203,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{formatColones(q.total)}</span>
+                    <span className="block whitespace-nowrap text-[17px] font-extrabold text-[#162543]">{totalDeQuote(q)}</span>
                     <span className="mt-0.5 block whitespace-nowrap text-[12px] text-[#68778d]">{new Date(q.created_at).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "short" })}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#9aa8ba] transition-transform group-hover:translate-x-0.5" />

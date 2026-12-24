@@ -63,6 +63,8 @@ export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):bo
  const t=fold(text);if(ME_COTIZAN.test(t))return false;
  if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
  if(PARA_NOMBRE.test(text))return true;
+ // «Ocupo una cotización en dólares»: the currency is chosen by who charges.
+ if(COTIZA.test(t)&&/\b(?:en|in) (?:dolares|dollars|usd|colones)\b/.test(t)&&t.split(' ').length<=9)return true;
  // «Cotización de jardinería», and then the prices of the work.
  const antes=fold(anteriores.at(-1)??'');return COTIZA.test(antes)&&!ME_COTIZAN.test(antes)&&COBRA.test(t)&&!/^(?:cuanto|how much)\b/.test(t);
 }

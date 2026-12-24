@@ -28,7 +28,7 @@ import {
 import { QuoteEditorLoader } from "./quote-editor-loader";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import type { Business } from "@/lib/pro/business";
-import type { Quote } from "@/lib/quotes";
+import { enDolaresQuote, totalDeQuote, type Quote } from "@/lib/quotes";
 // Loaded through the shared lazy component (pro-workspace-lazy.tsx): a static import here added a second and a third
 // copy of the whole workspace to the Worker (through sales and quotes).
 import { ProWorkspaceInline as ProWorkspace } from "./pro-workspace-lazy";
@@ -156,7 +156,7 @@ export function ConnectedQuotes({
             rows.map((q) => (
               <ProRecordCard key={q.key} icon={FileSignature}
                 title={q.title || q.client} subtitle={q.client || undefined}
-                meta={status(q.status)} amount={money(q.total)}
+                meta={status(q.status)} amount={q.amount ?? money(q.total)}
                 onOpen={() => openDetail(q.id,q.legacy)}
                 openLabel={tr("Ver cotización","View quote")}
               />
@@ -215,7 +215,7 @@ export function ConnectedQuotes({
           }}
           proActions={<div className="flex flex-wrap gap-2">
             <div data-flow-quote className="w-full space-y-2"><FlowSteps step="quote"/>{quote.status==='accepted'&&<p className="text-sm text-[#52627a]">{tr('Siguiente paso: agende el trabajo con su cliente.','Next step: schedule the job with your customer.')}</p>}</div>
-            {owned&&quote.status!=='withdrawn'&&quote.status!=='declined'&&<WhatsAppSend clientId={link?.clientId} phone={quote.client_phone} template="quote" vars={{monto:money(Number(quote.total)),enlace:typeof window==='undefined'?'':window.location.origin+'/cotizacion/'+quote.public_code}}/>}
+            {owned&&quote.status!=='withdrawn'&&quote.status!=='declined'&&<WhatsAppSend clientId={link?.clientId} phone={quote.client_phone} template="quote" vars={{monto:enDolaresQuote(quote)?totalDeQuote(quote):money(Number(quote.total)),enlace:typeof window==='undefined'?'':window.location.origin+'/cotizacion/'+quote.public_code}}/>}
             {owned&&<QuoteChoices quoteId={quote.id} onStateChange={state=>setChoicesBlocked(state.dirty||state.busy)} onChanged={()=>{setDetailRetry(v=>v+1);void load();}}/>}
             {owned&&<InvoiceDraftAction kind="quote" sourceId={quote.id} disabled={quote.status==='withdrawn'||quote.status==='declined'}/>}
             {projectOriginPath(params.get("volverProyecto"))&&params.get("proyectoOrigen")&&<Button disabled={choicesBlocked} onClick={()=>router.push(projectOriginPath(params.get("volverProyecto"))!)}>{projectCopy("backProject")}</Button>}

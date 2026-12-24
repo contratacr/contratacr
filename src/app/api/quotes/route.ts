@@ -24,6 +24,8 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
  * rechaza desde su panel o desde el enlace público. Las escrituras usan la
  * llave de servicio tras verificar quién es quién.
  */
+/** Las columnas son enteras; los centavos de una cotización en dólares salen de sus renglones. */
+const enterosDe = (t: ReturnType<typeof quoteTotals>) => ({ subtotal: Math.round(t.subtotal), tax_amount: Math.round(t.tax_amount), total: Math.round(t.total) });
 const TAX_MODES = new Set<QuoteTaxMode>(["incluido", "mas_iva", "exento"]);
 const SELECT = "id, professional_id, client_id, client_name, client_phone, client_cedula, client_email, public_code, quote_number, project_id, proposal_id, title, items, tax_mode, subtotal, tax_amount, total, notes, valid_until, status, accepted_at, declined_at, created_at, updated_at";
 
@@ -201,7 +203,7 @@ export async function POST(req: NextRequest) {
         const ligada = await isRequestQuote(me.admin, documentId);
         if (ligada.data || (ligada.error && !["42P01", "PGRST205"].includes(ligada.error.code))) return cerrada();
       }
-      const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...quoteTotals(items, taxMode), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
+      const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...enterosDe(quoteTotals(items, taxMode)), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
       const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
       if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });
       if (!nueva) return cerrada();
@@ -219,7 +221,7 @@ export async function POST(req: NextRequest) {
   }
 
   const validUntil = quoteValidUntil(validDays);
-  const totals = quoteTotals(items, taxMode);
+  const totals = enterosDe(quoteTotals(items, taxMode));
   const insert = {
     ...(documentId ? { id: documentId } : {}),
     professional_id: me.proId, client_id: clientId, client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, public_code: codigoPublico(),
@@ -249,7 +251,7 @@ export async function POST(req: NextRequest) {
       professionalId: me.proId,
       viewerUserId: me.user.id,
       source: "api",
-      metadata: { rango: rangoDeMonto(totalCrc), tiene_proyecto: !!projectId },
+      metadata: { rango: items.some((i) => i.currency) ? "en_dolares" : rangoDeMonto(totalCrc), tiene_proyecto: !!projectId },
     });
   }
   if (error || !data) {

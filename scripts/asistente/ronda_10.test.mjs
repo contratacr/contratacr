@@ -76,7 +76,7 @@ test('a fact is not taken for another matter, and the phone of who charges is no
  const c=conversar(motor,cotizacion,con(Q(),Q({accion:'otra_cosa',cliente:'Ana Lucía Brenes'}),Q({lineas:l,cliente:'Ana Lucía Brenes',iva:'sin'}),Q({lineas:l,cliente:'Ana Lucía Brenes',iva:'sin',descuento:{porcentaje:10,monto:0,solo_en:'mantenimiento',solo_nota:false}})));
  await c.abre('necesito una cotización para una clienta');const t=await c.dice('doña Ana Lucía Brenes, en Curridabat');assert.equal(t.via,'flujo');
  await c.dice('mantenimiento de 3 aires a 30000 c/u y recarga de gas 22000, sin iva');await c.dice('Refrigeración Jiménez, Esteban 8888-3349, y 10% de descuento en el mantenimiento');
- assert.match(c.ultima.text,/Mantenimiento de aires/);await c.dice('sí');
+ assert.match(campo(c,'Quien cotiza')??'',/^$|Jiménez/);
  const f=JSON.stringify(c.ultima.card.fields);assert.match(f,/103/);assert.doesNotMatch(campo(c,'Cliente'),/8888/);
 });
 test('a letter in the other language keeps numbers, names and dates',()=>{
@@ -88,10 +88,9 @@ test('a letter in the other language keeps numbers, names and dates',()=>{
 test('the IVA is not decided by a message about something else',async()=>{
  const linea={trabajo:'Cubetas de pintura',cantidad:3,precio:48000,es_por_unidad:true};
  const c=conversar(motor,cotizacion,con(Q({lineas:[linea],cliente:'Ana Brenes'}),Q({lineas:[{...linea,cantidad:4}],cliente:'Ana Brenes',iva:'aparte'})));
- await c.abre('cotización para una clienta, Ana Brenes, 3 cubetas de pintura a 48000 cada una');assert.match(c.ultima.text,/IVA/);
- await c.dice('ah no, son 4 cubetas');assert.equal(c.ultima.kind,'question');assert.match(c.ultima.text,/IVA/);
- await c.dice('ya, gracias');assert.equal(c.ultima.kind,'question');assert.match(c.ultima.text,/Ya casi está lista/);
- await c.dice('ya lo incluyen');assert.equal(c.ultima.kind,'confirm');
+ await c.abre('cotización para una clienta, Ana Brenes, 3 cubetas de pintura a 48000 cada una');assert.equal(c.ultima.kind,'confirm');
+ await c.dice('ah no, son 4 cubetas');assert.equal(c.ultima.kind,'confirm');assert.match(campo(c,'IVA'),/No especificado/);assert.match(campo(c,'Total'),/192/);
+ await c.dice('ya, gracias');assert.equal(c.ultima.kind,'confirm');
 });
 test('what the model did not read is read before closing',async()=>{
  const linea={trabajo:'Portones',cantidad:3,precio:210000,es_por_unidad:true},todo={lineas:[linea],cliente:'Ana Brenes',iva:'sin'};

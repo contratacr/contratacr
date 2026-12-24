@@ -6,6 +6,8 @@ import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDo
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
+import { cvEntero } from "./cv-entero";
+import { aclaracionDe, campoCharla, campoPorAclarar, campoSinLeer } from "./entero";
 import { sostener, valeEnResumen } from "./afirmaciones";
 import { campoDichos, cualidad, idiomaConNivel, leerCv, misHabilidades } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
@@ -98,7 +100,7 @@ export function datosPropios(t0: string, d: Datos, clave: string): Datos | null 
 const puesto: Campo = {
   clave: "puesto", tipo: "texto", max: 120, alias: ["puesto", "position", "titulo"],
   // Asked twice: the last job says it.
-  porDefecto: (d) => trabajosDe(d)[0]?.puesto || null, etiqueta: dicho("Puesto que busca", "Position you want"),
+  porDefecto: (d) => trabajosDe(d)[0]?.puesto || null, etiqueta: dicho("Puesto u oficio", "Position or trade"),
   ayuda: dicho("Ponga el trabajo que quiere conseguir o el que sabe hacer, por ejemplo: cajera, chofer o secretaria.", "Put the job you want or the one you know how to do, for example: cashier, driver or secretary."),
   pregunta: dicho("¿Qué puesto busca o a qué se dedica?", "What position are you looking for, or what do you do?"),
   leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:(?:busco|quiero|soy|para|de|como|un|una|puesto|trabajo|trabajar|empleo|I am|I'm|an?|as|for|looking for|job)\s+)+/i, "")), 120)),
@@ -180,9 +182,13 @@ export function resumenSimple(d: Datos, en: boolean): string {
 }
 const relato = (d: Datos) => [...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", "), lista(d.idiomas).join(", ")].filter(Boolean).join("\n");
 
+/** What of their contact they do not want in it: «correo,telefono». */
+const campoSinContacto: Campo = { ...campoSinLeer, clave: "sin_contacto", max: 20 };
+/** What the summary was written from: with the same, it is not written again. */
+const marcaDe = (d: Datos, ctx: ToolContext) => huella([relato(d), txt(d.puesto), ctx.locale]);
 export function cvDe(d: Datos, idioma: "es" | "en", cuenta: { ubicacion?: string; enlace?: string; nombre?: string; correo?: string } = {}): CvDocumento {
   const base = prellenar({
-    nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.correo) || cuenta.correo, telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: txt(d.ubicacion) || cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
+    nombre: txt(d.nombre) || cuenta.nombre, correo: txt(d.sin_contacto).includes("correo") ? "" : txt(d.correo) || cuenta.correo, telefono: txt(d.sin_contacto).includes("telefono") ? "" : txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: txt(d.ubicacion) || cuenta.ubicacion, enlace: cuenta.enlace, idiomas: lista(d.idiomas),
     cv: { experience: trabajosDe(d).map((t) => ({ title: t.puesto || t.lugar || (idioma === "en" ? "Work experience" : "Experiencia laboral"), organization: t.puesto ? t.lugar : "", period: t.fechas, description: enRenglones(t.funciones) })), education: estudiosDe(d), skills: lista(d.habilidades) },
   }, idioma);
   return { ...base, titular: txt(d.puesto), resumen: txt(d.resumen), habilidades: lista(d.habilidades).slice(0, 10), sugeridas: [], diseno: aplicarPlantilla((txt(d.plantilla) || "clasica") as PlantillaId) };
@@ -219,6 +225,7 @@ export async function corregirCv(texto: string, d: Datos, ctx: ToolContext): Pro
   return diseno && /\b(diseno|plantilla|design|template|estilo|style)\b/.test(t) ? { ...d, plantilla: diseno.id } : null;
 }
 
+const SIN_CEDULA = dicho("No. El currículum va sin número de cédula ni de pasaporte.", "No. The resume goes without any ID or passport number.");
 export default definirFlujo({
   id: "hacer_cv",
   titulo: dicho("Currículum", "Resume"),
@@ -229,12 +236,14 @@ export default definirFlujo({
   confirmar: dicho("Crear currículum", "Create resume"),
   empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| mi| my| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },
-  campos: (d) => [campoDocumento, campoDichos, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, ubicacion, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
+  campos: (d) => [campoDocumento, campoCharla, campoSinLeer, campoDichos, campoSinContacto, campoPorAclarar, puesto, trabajos, aclaracionDe(d), estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, ubicacion, CAMPOS_DE_CUENTA.nombre, CAMPOS_DE_CUENTA.telefono, CAMPOS_DE_CUENTA.correo, plantilla, resumen, campoBase],
   corregir: corregirCv,
+  entero: (t, donde, ctx) => cvEntero(t, donde, ctx, { hechos: relato, simple: (d) => resumenSimple(d, ctx.locale === "en"), marca: (d) => marcaDe(d, ctx) }),
+  pide: ["trabajos", "aclaracion", "estudios", "habilidades", "idiomas"],
   lector: leerCv,
-  siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
+  siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },
   async preparar(d, ctx) {
-    const hechos = relato(d), marca = huella([hechos, txt(d.puesto), ctx.locale]);
+    const hechos = relato(d), marca = marcaDe(d, ctx);
     if (txt(d.resumen) && d.base === marca) return d;
     const en = ctx.locale === "en", simple = resumenSimple(d, en);
     // The position they want is not among the facts, so it cannot come back as experience. Without a job told, the plain text: what they are looking for.

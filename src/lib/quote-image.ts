@@ -1,8 +1,7 @@
 "use client";
 
 import { drawCanvasBrand } from "@/lib/canvas-brand";
-import { formatColones } from "@/lib/pricing";
-import { desgloseQuote, type Quote } from "@/lib/quotes";
+import { desgloseQuote, dineroDeQuote, enDolaresQuote, type Quote } from "@/lib/quotes";
 import { nombreQueCabe } from "@/lib/nombres";
 
 /**
@@ -189,7 +188,7 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
       }
     });
     ctx.textAlign = "right"; ctx.font = `700 30px ${FUENTE}`; ctx.fillStyle = "#162543";
-    ctx.fillText(formatColones(Math.round(f.it.quantity * f.it.unit_price)), W - M, yy);
+    ctx.fillText(dineroDeQuote(quote, enDolaresQuote(quote) ? Math.round(f.it.quantity * f.it.unit_price * 100) / 100 : Math.round(f.it.quantity * f.it.unit_price)), W - M, yy);
     ctx.textAlign = "left";
     y += f.alto;
     ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
@@ -208,9 +207,9 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
     ctx.textAlign = "right"; ctx.fillText(val, W - M, yy); ctx.textAlign = "left";
   };
   // Sin IVA el subtotal es el mismo total, y las dos filas quedaban una encima de la otra.
-  if (conIva) fila(textos.subtotal, formatColones(montos.base), y + 48);
-  if (conIva) fila(textos.iva, formatColones(montos.iva), y + 88);
-  fila(textos.total, formatColones(montos.total), y + altoCuadro - 24 - altoNotaTotal, true);
+  if (conIva) fila(textos.subtotal, dineroDeQuote(quote, montos.base), y + 48);
+  if (conIva) fila(textos.iva, dineroDeQuote(quote, montos.iva), y + 88);
+  fila(textos.total, dineroDeQuote(quote, montos.total), y + altoCuadro - 24 - altoNotaTotal, true);
   if (textos.totalNota) {
     ctx.textAlign = "right"; ctx.font = `600 24px ${FUENTE}`; ctx.fillStyle = "#68778d";
     ctx.fillText(textos.totalNota, W - M, y + altoCuadro - 24); ctx.textAlign = "left";

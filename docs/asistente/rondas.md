@@ -123,6 +123,41 @@ uno la mitad, con las dos versiones revueltas. Nota de 1 a 5, promedio de lógic
   sin decir el IVA la cotización no termina; el teléfono y el negocio de quien cotiza no quedan en la nota; "me cotiza la pintada de mi casa" pregunta por pisos.
 - El currículum aún lee mensaje por mensaje: es lo siguiente.
 
+## Ronda 11: cotizaciones en dólares y currículum con toda la conversación (2026-12-23)
+- Cotizaciones: el documento sale en la moneda que usó la persona, sin convertir. Si no se habló del IVA, termina igual y dice "IVA no especificado". "Uno de los perros es pequeño" reparte las
+  cantidades; si no se sabe cuántos, pregunta una vez, y si no contestan el resumen dice "Falta aclarar" (no impide guardar). Queda "Quien cotiza" con nombre, negocio y teléfono.
+  "Me cotiza la pintada de mi casa" busca pintor. Siguen apagadas de fábrica.
+- Currículum (`flujos/documentos/cv-entero.ts`): igual que cartas y cotizaciones, una lectura de todo lo escrito y el código quita lo no dicho. Nunca pide ni pone la cédula.
+
+Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
+
+| | Conversaciones | Nota | Terminadas | Con dato no dicho | Total malo | Datos perdidos |
+|---|---|---|---|---|---|---|
+| Nuevas 1 (`ronda11`), escritas antes del código | 24 | 2,31 / 3,48 | 10 / 20 | 4 / 5 | 1 / 3 | 17 / 17 |
+| - cotizaciones | 11 | 1,59 / 3,45 | 3 / 9 | | 1 / 3 | 12 / 4 |
+| - currículum | 9 | 2,78 / 3,61 | 5 / 9 | 3 / 4 | 0 / 0 | 4 / 12 |
+| - cartas | 2 | 4,50 / 4,50 | | | | |
+| - general | 2 | 2,00 / 2,00 | | | | |
+| Nuevas 2 (`ronda11b`), escritas después de corregir las fallas de las primeras | 12 | 2,29 / 3,96 | 7 / 12 | 4 / 3 | 1 / 0 | 6 / 1 |
+| - cotizaciones | 6 | 1,58 / 4,67 | 2 / 6 | 2 / 1 | 1 / 0 | 6 / 0 |
+| - currículum | 4 | 3,38 / 3,75 | 3 / 4 | 1 / 1 | 0 / 0 | 0 / 1 |
+| - carta | 1 | 2,00 / 2,00 | 1 / 1 | 1 / 1 | 0 / 0 | 0 / 0 |
+| - general | 1 | 2,50 / 2,50 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Ya vistas (`modelos`, `ronda10`, `10b`, `10c`) | 52 | 3,31 / 4,20 | 42 / 50 | 5 / 3 | 1 / 1 | 38 / 18 |
+| - cotizaciones | 19 | 2,55 / 4,34 | 13 / 18 | 2 / 0 | 1 / 1 | 28 / 4 |
+| - currículum | 8 | 2,69 / 4,06 | 6 / 8 | 3 / 3 | 0 / 0 | 5 / 6 |
+| - cartas | 19 | 4,39 / 4,47 | 18 / 19 | 0 / 0 | 0 / 0 | 5 / 8 |
+
+- Por idioma, nuevas 1: español 2,36 / 3,68, inglés 2,25 / 3,20; nuevas 2: 2,25 / 3,81 y 2,38 / 4,25. Las palabras de cierre nuevas van dentro de estas conversaciones; no tienen nota aparte.
+- Corregido después de las notas, sin volver a calificar: tras las nuevas 1, "2 meseros por 5 horas", un mensaje sin leer que cambiaba el total y "cotización en dólares porfa"; tras las nuevas 2 y
+  las ya vistas, "fueron tres motos" dejaba también "dos motos", "B2, no B1" dejaba las dos, un descuento ya aplicado se perdía con el mensaje siguiente y el nombre de la clienta se tomaba como
+  "cancelar". Estas últimas tienen prueba unitaria; las del descuento, las motos y la clienta se repitieron también con el modelo.
+- PDF real de una carta, una cotización en dólares y un currículum, vistos: cuentas y datos bien. Detalles: dos trabajos con el mismo nombre, una tarea puesta como puesto, "Buen día, Don".
+- Sigue fallando: currículum que pierde detalles (meses, remoto, tipo de tienda, años de experiencia) o pone una fecha no dicha; una carta que al retocarse pierde un dato; el modelo a veces pasa de 10 s y la
+  respuesta sale sin ese dato hasta el mensaje siguiente; corregir lugar o medida cuando alguien busca un servicio ("perdón, Atenas"); currículum en otro idioma que el del chat.
+- En dólares falta: duplicar y editar, y en Pro los contratos, los complementos y el mensaje de aceptación, que siguen en colones. Resolverlo antes de encender las cotizaciones.
+- Sin correr: compilación completa, pruebas en navegador y guardar con cuenta en una base.
+
 ## Abierto
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
