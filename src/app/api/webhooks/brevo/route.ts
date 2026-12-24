@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { campaignFromEvent, COLUMNA_POR_EVENTO } from "@/lib/email/campana";
+import { timingSafeEqualText } from "@/lib/maintenance";
 
 /**
  * LO QUE BREVO CUENTA DE VUELTA SOBRE UN CORREO DE CAMPAÑA.
@@ -26,7 +27,11 @@ import { campaignFromEvent, COLUMNA_POR_EVENTO } from "@/lib/email/campana";
 export async function POST(request: Request) {
   const secreto = process.env.BREVO_WEBHOOK_SECRET;
   if (!secreto) return NextResponse.json({ ok: true, ignorado: "sin secreto configurado" });
-  if (new URL(request.url).searchParams.get("clave") !== secreto) {
+  // The secret may come in the address (what Brevo has always been configured with) or, where the webhook is set up with
+  // a token, in the Authorization header, which stays out of access logs. Compared in constant time.
+  const enCabecera = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1]?.trim();
+  const recibido = enCabecera || new URL(request.url).searchParams.get("clave") || "";
+  if (!recibido || !timingSafeEqualText(recibido, secreto)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 

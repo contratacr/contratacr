@@ -37,16 +37,16 @@ async function context() {
   if (decisionError) throw decisionError;
   return { db, user, pro, profile, cedula, hasAdminDecision: !!decision, legal: pro.verification_provider === "hacienda_api_juridica" || detectIdType(cedula) === "juridica", ticketId: documentCaseId(user.id, cedula, decision?.id ?? null) };
 }
-const unavailable = () => NextResponse.json({ error: "No se pudo guardar. Intente nuevamente." }, { status: 503 });
+const unavailable = (req: Request) => NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar. Intente nuevamente.", en: "It could not be saved. Try again." }) }, { status: 503 });
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
     const ctx = await context();
-    if (!ctx) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    if (!ctx) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const { data, error } = await ctx.db.from("support_ticket_messages").select("id").eq("id", ctx.ticketId).maybeSingle();
-    if (error) return unavailable();
+    if (error) return unavailable(req);
     const { data: ticket, error: ticketError } = await ctx.db.from("support_tickets").select("id, topic, status").eq("id", ctx.ticketId).maybeSingle();
-    if (ticketError) return unavailable();
+    if (ticketError) return unavailable(req);
     const verified = ctx.pro.is_verified || ctx.pro.verification_status === "verified";
     const canReview = canRequestIdentityReview(ctx.pro, ctx.cedula);
     const requiresSupport = ctx.hasAdminDecision && ctx.pro.verification_status === "pending" && !verified && !canReview;
@@ -56,7 +56,7 @@ export async function GET() {
       submitted: !!data, ticketId: ticket ? ctx.ticketId : null, legal: ctx.legal,
       reviewRequested: ticket?.topic === "verification_appeal" && ticket.status !== "resolved",
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch { return unavailable(); }
+  } catch { return unavailable(req); }
 }
 
 // Files remain in the existing private support bucket. No email or push is sent.
@@ -65,12 +65,12 @@ export async function POST(req: Request) {
   if (limit) return limit;
   try {
     const ctx = await context();
-    if (!ctx) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+    if (!ctx) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
     const { db, user, pro, profile, ticketId } = ctx;
-    if (pro.is_verified || pro.verification_status === "verified") return NextResponse.json({ error: "Su identidad ya está verificada." }, { status: 409 });
-    if (!canRequestIdentityReview(pro, ctx.cedula)) return NextResponse.json({ error: "La revisión manual está disponible para identificaciones no encontradas." }, { status: 409 });
+    if (pro.is_verified || pro.verification_status === "verified") return NextResponse.json({ error: mensajeDeError(req, { es: "Su identidad ya está verificada.", en: "Your identity is already verified." }) }, { status: 409 });
+    if (!canRequestIdentityReview(pro, ctx.cedula)) return NextResponse.json({ error: mensajeDeError(req, { es: "La revisión manual está disponible para identificaciones no encontradas.", en: "Manual review is available for IDs that were not found." }) }, { status: 409 });
     const { data: saved, error: readError } = await db.from("support_ticket_messages").select("id").eq("id", ticketId).maybeSingle();
-    if (readError) return unavailable();
+    if (readError) return unavailable(req);
     async function enterReview() {
       const { error } = await db.from("professionals").update({ verification_status: "under_appeal", verification_updated_at: new Date().toISOString() })
         .eq("id", pro.id).neq("verification_status", "verified");
@@ -79,13 +79,13 @@ export async function POST(req: Request) {
     if (saved) { await enterReview(); return NextResponse.json({ ok: true, ticketId }); }
     const form = await req.formData();
     const message = String(form.get("message") ?? "").trim();
-    if (message.length > 2000) return NextResponse.json({ error: "El motivo debe tener 2000 caracteres o menos." }, { status: 400 });
+    if (message.length > 2000) return NextResponse.json({ error: mensajeDeError(req, { es: "El motivo debe tener 2000 caracteres o menos.", en: "The reason must be 2000 characters or fewer." }) }, { status: 400 });
     const required = ctx.legal ? ["identity", "company"] : ["identity"];
     const checked: { key: string; file: File; bytes: Buffer; mime: string }[] = [];
     for (const key of required) {
       const file = form.get(key);
       if (!(file instanceof File) || !file.size || file.size > 4 * 1024 * 1024)
-        return NextResponse.json({ error: "Adjunte los documentos requeridos, de hasta 4 MB cada uno." }, { status: 400 });
+        return NextResponse.json({ error: mensajeDeError(req, { es: "Adjunte los documentos requeridos, de hasta 4 MB cada uno.", en: "Attach the required documents, up to 4 MB each." }) }, { status: 400 });
       const bytes = Buffer.from(await file.arrayBuffer());
       const validation = validateUpload(bytes, { allow: [...IMAGE_KINDS, ...DOC_KINDS], maxBytes: 4 * 1024 * 1024, allowLabel: "Foto o PDF" });
       if (!validation.ok) return NextResponse.json({ error: validation.error }, { status: 400 });
@@ -102,21 +102,21 @@ export async function POST(req: Request) {
       name: profile.full_name, email: profile.email ?? user.email, subject: "Documentos de verificación",
       message: message || "Revisión de identidad solicitada desde el panel.", status: "open", last_reply_role: "user", last_reply_at: new Date().toISOString(),
     }, { onConflict: "id", ignoreDuplicates: true });
-    if (ticketError) return unavailable();
+    if (ticketError) return unavailable(req);
     const attachments: AdjuntoDeSoporte[] = [];
     for (const item of checked) {
       const hash = createHash("sha256").update(item.bytes).digest("hex");
       const path = `${ticketId}/${user.id}/${item.key}-${hash}`;
       const { error } = await db.storage.from(BUCKET_SOPORTE).upload(path, item.bytes, { contentType: item.mime, upsert: false });
-      if (error && String((error as { statusCode?: string }).statusCode) !== "409") return unavailable();
+      if (error && String((error as { statusCode?: string }).statusCode) !== "409") return unavailable(req);
       attachments.push({ path, name: `${item.key === "identity" ? "Identificación" : "Personería o autorización"} · ${item.file.name.replace(/[^\p{L}\p{N}_. -]/gu, "").slice(0, 100) || "documento"}`, type: item.mime, size: item.file.size });
     }
     const { error: messageError } = await db.from("support_ticket_messages").upsert({
       id: ticketId, ticket_id: ticketId, sender_id: user.id, sender_role: "user", sender_name: profile.full_name,
       body: message || "Documentos para revisión de identidad.", attachments,
     }, { onConflict: "id", ignoreDuplicates: true });
-    if (messageError) return unavailable();
+    if (messageError) return unavailable(req);
     await enterReview();
     return NextResponse.json({ ok: true, ticketId });
-  } catch { return unavailable(); }
+  } catch { return unavailable(req); }
 }

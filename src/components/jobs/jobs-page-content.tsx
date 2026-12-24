@@ -13,6 +13,8 @@ import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { cargarCandidato } from "@/lib/jobs/candidato-server";
+import { JOB_COLUMNS } from "@/lib/marketplace/publication-columns";
+import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 
 export async function JobsPageContent({ initialSelectedJobId = null, returnTo = null, detailOnly = false }: { initialSelectedJobId?: string | null; returnTo?: string | null; detailOnly?: boolean } = {}) {
   const supabase = await createClient();
@@ -23,9 +25,11 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   // whole query fail and a shared job link opened an empty screen.
   const clientesListos=await empleosDeClientesDisponibles();
   const empleador=`professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))${await embedEmpleadorCliente()}`;
+  // Named columns: the session cannot read the number of a job (publication-columns.ts).
+  const columnas=clientesListos?`${JOB_COLUMNS}, employer_profile_id`:JOB_COLUMNS;
   let jobQuery=supabase
       .from("job_posts")
-      .select((user?`*, job_applications(count), ${empleador}`:`*, ${empleador}`) as "*")
+      .select((user?`${columnas}, job_applications(count), ${empleador}`:`${columnas}, ${empleador}`) as "*")
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .limit(detailOnly ? 1 : 100);
@@ -50,7 +54,9 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   if (professionalError) console.error("Could not load current professional for jobs", professionalError.message);
 
   const idsEmpleadores = ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.employer_id ?? "")).filter(Boolean);
-  const [banderas, bloqueados, bloqueadosPorMi] = await Promise.all([contactFlagsFor(idsEmpleadores), profesionalesBloqueados(idsEmpleadores), profesionalesQueBloqueo(user?.id, idsEmpleadores)]);
+  const [banderas, bloqueados, bloqueadosPorMi, numeros] = await Promise.all([contactFlagsFor(idsEmpleadores), profesionalesBloqueados(idsEmpleadores), profesionalesQueBloqueo(user?.id, idsEmpleadores),
+    // The number of each job, read by the server: a flag for everybody, the number itself only for its owner.
+    publicationContacts("job_posts", ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.id ?? "")))]);
 
   const jobs = ((data ?? []) as Array<Record<string, unknown>>)
     .filter((row) => !bloqueados.has(String(row.employer_id ?? "")) && !bloqueadosPorMi.has(String(row.employer_id ?? "")))
@@ -61,13 +67,16 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     const applicationCount = Number(applicationCountRow?.count ?? 0);
     // Same rule as the list (feed-server): the number never travels and a hidden salary stays hidden, except to the owner.
     const esMio = !!user && duenoDeEmpleo(row as never).profileId === user.id;
+    // The joined rows of the employer were only needed here (name, photo, owner): the screen receives the fields below.
+    const { professionals: _professionals, employer_profiles: _employerProfiles, ...publico } = row;
+    void _professionals; void _employerProfiles;
     return {
-      ...row,
+      ...publico,
       // Un empleo de cliente no tiene profesional: el id queda vacío y el
       // contacto sale por el WhatsApp de la vacante.
       employer_id: String(row.employer_id ?? ""),
       employer_profile_id: (row.employer_profile_id as string | null | undefined) ?? null,
-      ...(esMio ? {} : { contact_whatsapp: undefined }),
+      contact_whatsapp: esMio ? numeros.get(String(row.id)) ?? null : undefined,
       ...(esMio || row.show_salary ? {} : { salary_min: null, salary_max: null }),
       title: repairVisibleText(String(row.title ?? "")),
       description: repairVisibleText(String(row.description ?? "")),
@@ -83,7 +92,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
       // botón por /api/contact/whatsapp-link y /api/contact/reveal, que tienen
       // tope por hora. Es la misma regla que el listado de /buscar.
       // El WhatsApp propio de la vacante manda sobre el de la cuenta.
-      employer_has_whatsapp: !!String(row.contact_whatsapp ?? "").trim() || !!banderas[String(row.employer_id ?? "")]?.hasWhatsapp,
+      employer_has_whatsapp: numeros.has(String(row.id)) || !!banderas[String(row.employer_id ?? "")]?.hasWhatsapp,
       employer_allow_phone_call: !!banderas[String(row.employer_id ?? "")]?.allowPhoneCall,
       application_count: Number.isFinite(applicationCount) ? applicationCount : 0,
     } as JobPost;

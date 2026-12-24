@@ -3,7 +3,6 @@
 import { useEffect, useMemo } from "react";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { OffersManager } from "@/components/offers/offers-manager";
-import { createClient } from "@/lib/supabase/client";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import type { ProfessionalOffer } from "@/lib/offers";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
@@ -33,11 +32,12 @@ export function OffersPanel({ professionalId, onCount }: { professionalId: strin
 }
 
 async function cargarOfertas(professionalId: string): Promise<ProfessionalOffer[]> {
-  const { data } = await createClient()
-    .from("professional_offers")
-    .select("*")
-    .eq("professional_id", professionalId)
-    .order("created_at", { ascending: false });
+  // By the server (GET /api/offers?mine=1): the browser session reads named columns only, and the number of each
+  // promotion is added there for its owner. Same rows and same order as before.
+  void professionalId;
+  const res = await fetch("/api/offers?mine=1", { cache: "no-store" }).catch(() => null);
+  // A failed read shows the list empty, as the direct query did.
+  const { offers: data } = (res?.ok ? await res.json().catch(() => ({})) : {}) as { offers?: Array<Record<string, unknown>> };
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),

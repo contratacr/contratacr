@@ -10,6 +10,7 @@ import {canonicalWorkFileName} from '@/lib/pro/work-files';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {readBoundedBody} from '@/lib/pro/bounded-body';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {verifyStoredObject} from '@/lib/pro/storage-verify';
 
 /**
  * Round 8: attachments of the job messages (Round 7C) — photos (PNG/WebP become JPG) and PDF up to
@@ -54,7 +55,13 @@ export async function POST(req:Request){
   const name=canonicalWorkFileName(input.name,normalized.mimeType),sha=digest(normalized.bytes);
   // Side check and path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_work_message_file_path',{p_actor:a.user.id,p_request:input.requestId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'El hilo cambió.');
-  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
+  // A path that already has a file is never overwritten: a repeat of the same action must bring the same bytes.
+  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
+  if(stored.error){
+   if(String((stored.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
+   const kept=await verifyStoredObject(a.db.storage.from(bucket),String(path.data),normalized.bytes.length,sha);
+   if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Reintente: no se duplicará.');
+  }
   const r=await a.db.rpc('pro_work_message_attach',{p_actor:a.user.id,p_input:{requestId:input.requestId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});
   if(r.error)return proDbError(r.error,'Los mensajes cambiaron.');
   return Response.json(r.data,{headers});

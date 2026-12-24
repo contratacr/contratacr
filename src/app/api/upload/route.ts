@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordCloudinaryAsset, recordMediaAsset } from "@/lib/cloudinary-ownership";
 import { isR2Configured, uploadR2Object } from "@/lib/r2-storage";
+import { mensajeDeError } from "@/lib/api-errors";
 
 export const runtime = "nodejs";
 
@@ -25,12 +26,12 @@ export async function POST(req: NextRequest) {
   if (rl) return rl;
 
   const user = await safeGetUser(await createClient());
-  if (!user) return NextResponse.json({ error: "Inicie sesión para subir imágenes." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para subir imágenes.", en: "Log in to upload images." }) }, { status: 401 });
 
   try {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    if (!file) return NextResponse.json({ error: mensajeDeError(req, { es: "No se recibió ningún archivo.", en: "No file was received." }) }, { status: 400 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -42,7 +43,16 @@ export async function POST(req: NextRequest) {
       allowLabel: "JPG, PNG, WEBP, AVIF, HEIC/HEIF o GIF",
     });
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
-  try { await scanUpload(buffer); } catch(e) { return NextResponse.json({error:e instanceof Error?e.message:"Análisis no disponible."},{status:422}); }
+  try { await scanUpload(buffer); } catch (e) {
+    // scanUpload explains in Spanish; the same three sentences in English for a request from /en.
+    const es = e instanceof Error ? e.message : "Análisis no disponible.";
+    const en = ({
+      "Análisis de archivos no disponible.": "File scanning is not available.",
+      "No se pudo analizar el archivo; intente más tarde.": "The file could not be scanned; try again later.",
+      "El archivo no superó el análisis de seguridad.": "The file did not pass the security scan.",
+    } as Record<string, string>)[es] ?? "The file could not be scanned.";
+    return NextResponse.json({ error: mensajeDeError(req, { es, en }) }, { status: 422 });
+  }
 
     if (isR2Configured()) {
       const result = await uploadR2Object({
@@ -67,7 +77,7 @@ export async function POST(req: NextRequest) {
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
     if (!cloudName || !apiKey || !apiSecret) {
       return NextResponse.json(
-        { error: "Cloudinary no está configurado. Revise las variables de entorno en Vercel." },
+        { error: mensajeDeError(req, { es: "La subida de imágenes no está disponible en este momento. Inténtelo más tarde.", en: "Image upload is not available right now. Try again later." }) },
         { status: 503 }
       );
     }
@@ -99,6 +109,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ url: result.secure_url, publicId: result.public_id });
   } catch (err) {
     console.error("[POST /api/upload]", err);
-    return NextResponse.json({ error: "Upload failed" }, { status: 500 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo subir la imagen. Inténtelo de nuevo.", en: "The image could not be uploaded. Try again." }) }, { status: 500 });
   }
 }

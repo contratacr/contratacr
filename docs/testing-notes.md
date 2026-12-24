@@ -113,6 +113,27 @@ Regla: «atrás» (flecha del navegador, gesto del teléfono, botón de Android)
 5. Cada área tiene: comportamiento actual, quitado, dispositivos y casos límite. Los chequeos generales están en "Chequeos transversales".
 6. No guardar secretos ni datos personales aquí.
 
+## Datos privados y errores en inglés (2026-12-23, revisión de seguridad)
+
+- [ ] Perfil con "mostrar solo el nombre del negocio": en la búsqueda, en el perfil público, en la tarjeta para compartir y en Mensajes sale el nombre del negocio; el nombre de la persona no aparece en ninguna parte de la página ni en la respuesta de `/api/buscar/results` y `/api/professionals/<slug>`. Un perfil sin esa opción se ve igual que antes.
+- [ ] Buscar por el nombre de la persona no encuentra un perfil que solo muestra el nombre del negocio; por el nombre del negocio sí.
+- [ ] Mi panel → Mis publicaciones: las promociones y los empleos cargan igual (misma lista, mismo orden, postulaciones con su nombre). Al editar una promoción o un empleo, el campo de WhatsApp trae el número guardado en esa publicación; si no tenía uno propio, el de la cuenta.
+- [ ] "Mis promociones" y "Mis empleos" (profesional y cuenta de cliente con empleos): cargan y se editan como antes; el número de la publicación se conserva al guardar sin tocarlo.
+- [ ] Tablero de empleos y detalle de un empleo, sin sesión y con sesión: cargan igual; el botón de WhatsApp aparece cuando la vacante tiene número propio o la cuenta tiene uno; el número solo se obtiene al tocar el botón.
+- [ ] Detalle de una promoción (enlace largo y enlace corto, publicada y cerrada): carga igual; el dueño la edita desde ahí con su número.
+- [ ] Postularse a un empleo: la pantalla carga y el botón de WhatsApp sale cuando corresponde.
+- [ ] Perfil público: el número de seguidores sale igual que antes.
+- [ ] Mensajes: un profesional abre el chat de una solicitud abierta del tablero, de una que le enviaron a él y de una en la que lo eligieron; el cliente abre el chat con el profesional elegido. Con el id de una solicitud privada de otro profesional o ya cerrada y sin relación, responde "Solicitud no encontrada".
+- [ ] Cotizaciones: crear una cotización para una solicitud y "enviar a una solicitud" funcionan con las solicitudes que el profesional atiende (abierta en el tablero, enviada a él, adjudicada, o con conversación, propuesta o cotización previa); con otra solicitud responde "Solicitud no encontrada".
+- [ ] "Olvidé mi contraseña" (producción y test): el enlace del correo abre el mismo sitio desde el que se pidió y permite crear la contraseña. Con un correo con guion bajo (`ana_mora@...`) llega igual.
+- [ ] Registro: el aviso de "correo ya registrado" sigue saliendo con un correo existente, en mayúsculas o minúsculas.
+- [ ] Contactar al cliente de una solicitud por WhatsApp: funciona; al pasar de 20 en una hora con la misma cuenta avisa que hay demasiadas solicitudes.
+- [ ] Pro: adjuntar una foto o un PDF en los mensajes de un trabajo y en los comentarios de una tarea de subcontratista; reintentar el mismo envío no duplica ni falla.
+- [ ] En `/en`: los errores al publicar o cambiar una promoción o un empleo, enviar una propuesta, cotizar, bloquear a alguien, subir una imagen, pedir revisión de identidad, consultar una cédula y activar notificaciones salen en inglés. En español siguen de "usted".
+- [ ] Un fallo del servidor en solicitudes, propuestas, cotizaciones o mensajes muestra "No pudimos completar la acción. Inténtelo de nuevo." (o su versión en inglés), sin texto técnico.
+- [ ] Aviso de vacante nueva: dice "Abra el empleo y escríbale por WhatsApp a quien lo publicó."
+- [ ] Subir una imagen sin servicio de imágenes configurado: "La subida de imágenes no está disponible en este momento. Inténtelo más tarde."
+
 ## Chequeos transversales (repetir en cada área)
 
 Dispositivos y anchos:

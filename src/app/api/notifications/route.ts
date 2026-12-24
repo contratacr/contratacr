@@ -16,7 +16,7 @@ const MAX_IDS = 100;
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const vista = params.get("vista") ?? "lista";
-  const mio = await ownReader();
+  const mio = await ownReader({ req });
   if (mio instanceof Response) return mio;
   const { db, userId } = mio;
   const leer = (columnas: string) => db.from("notifications").select(columnas).eq("user_id", userId);
@@ -27,11 +27,11 @@ export async function GET(req: Request) {
     if (vista === "total") consulta = consulta.neq("type", "direct_message");
     else {
       const fecha = Date.parse(params.get("fecha") ?? "");
-      if (!Number.isFinite(fecha)) return ownFail(400, "Solicitud inválida.");
+      if (!Number.isFinite(fecha)) return ownFail(400, "Solicitud inválida.", req);
       consulta = consulta.gt("created_at", new Date(fecha).toISOString());
     }
     const { count, error } = await consulta;
-    return error || typeof count !== "number" ? ownDbFail(error ?? {}) : ownJson({ count });
+    return error || typeof count !== "number" ? ownDbFail(error ?? {}, req) : ownJson({ count });
   }
 
   // Los mensajes del chat no son avisos de la campana: tienen su propio icono.
@@ -42,9 +42,9 @@ export async function GET(req: Request) {
       : vista === "ultima" ? recientes(1).eq("read", false)
         : vista === "resena" ? leer("id,created_at").eq("type", "resena_google").eq("read", false).limit(1)
           : null;
-  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { data, error } = await consulta;
-  return error ? ownDbFail(error) : ownJson({ items: data });
+  return error ? ownDbFail(error, req) : ownJson({ items: data });
 }
 
 export async function PATCH(req: Request) {
@@ -57,9 +57,9 @@ export async function PATCH(req: Request) {
     : ids ? marcar.in("id", ids)
       : isUuid(body.ticketId) ? marcar.eq("type", "support_reply").eq("read", false).contains("data", { ticketId: body.ticketId })
         : null;
-  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { error } = await consulta;
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
 
 export async function DELETE(req: Request) {
@@ -69,7 +69,7 @@ export async function DELETE(req: Request) {
   const borrar = db.from("notifications").delete().eq("user_id", userId);
   const ids = idList(body.ids, MAX_IDS);
   const consulta = body.todas === true ? borrar.neq("type", "direct_message") : ids ? borrar.in("id", ids) : null;
-  if (!consulta) return ownFail(400, "Solicitud inválida.");
+  if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { error } = await consulta;
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

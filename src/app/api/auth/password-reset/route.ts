@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarEnlaceDeContrasena, requestOrigin } from "@/lib/auth/enlace-de-contrasena";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { escapeLike, hasPatternStar } from "@/lib/text/escape-like";
 
 function isValidEmail(value: string) {
   return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -39,7 +40,10 @@ export async function POST(req: NextRequest) {
   const admin = createAdminClient();
 
   try {
-    const { data: rows } = await admin.from("profiles").select("id").ilike("email", email);
+    // Exact match without regard to case: the wildcards of the pattern are escaped, and a handful of rows is enough.
+    const { data: rows } = await (hasPatternStar(email)
+          ? admin.from("profiles").select("id").eq("email", email.toLowerCase())
+          : admin.from("profiles").select("id").ilike("email", escapeLike(email))).limit(5);
     let foundMatchingAuthUser = false;
 
     for (const row of (rows ?? []) as { id: string }[]) {

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { idiomaDeLaPeticion } from "@/lib/api-errors";
 import { readBoundedBody } from "@/lib/pro/bounded-body";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -12,7 +13,17 @@ import { createClient } from "@/lib/supabase/server";
 
 const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 export const ownJson = (data: unknown, status = 200) => Response.json(data, { status, headers });
-export const ownFail = (status: number, error = "No se pudo completar la operación.") => ownJson({ error }, status);
+// The messages of these routes, in English for a request made from /en (`req` tells the language; without it, Spanish).
+const EN: Record<string, string> = {
+  "No se pudo completar la operación.": "The action could not be completed.",
+  "Inicie sesión.": "Log in.",
+  "Origen no autorizado.": "Origin not allowed.",
+  "Solicitud inválida.": "Invalid request.",
+  "Documento no disponible.": "Document not available.",
+  "Complete la verificación en dos pasos.": "Complete two-step verification.",
+};
+const inLanguage = (error: string, req?: Request) => (req && idiomaDeLaPeticion(req) === "en" ? EN[error] ?? error : error);
+export const ownFail = (status: number, error = "No se pudo completar la operación.", req?: Request) => ownJson({ error: inLanguage(error, req) }, status);
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
@@ -24,32 +35,32 @@ export const idList = (value: unknown, max: number): string[] | null =>
 type Own = { db: SupabaseClient; userId: string };
 
 /** The person who reads. `sensitive: false` only for what may be painted from a locally checked token (gateway.ts). */
-export async function ownReader({ sensitive = true } = {}): Promise<Own | Response> {
+export async function ownReader({ sensitive = true, req }: { sensitive?: boolean; req?: Request } = {}): Promise<Own | Response> {
   const db = await createClient();
   const person = sensitive ? await livePerson(db) : await readingPerson(db);
-  return person ? { db, userId: person.id } : ownFail(401, "Inicie sesión.");
+  return person ? { db, userId: person.id } : ownFail(401, "Inicie sesión.", req);
 }
 
 /** The person who writes, confirmed live, with the JSON object they sent. */
 export async function ownWriter(req: Request, bucket: string, { limit = 120, maxBytes = 16_384 } = {}): Promise<(Own & { body: Record<string, unknown> }) | Response> {
-  if (!isSameOriginRequest(req)) return ownFail(403, "Origen no autorizado.");
+  if (!isSameOriginRequest(req)) return ownFail(403, "Origen no autorizado.", req);
   const db = await createClient();
   const person = await livePerson(db);
-  if (!person) return ownFail(401, "Inicie sesión.");
+  if (!person) return ownFail(401, "Inicie sesión.", req);
   const limited = await enforceRateLimit(req, `${bucket}-${person.id}`, limit, 60_000);
   if (limited) return limited;
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(await readBoundedBody(req, maxBytes)));
   } catch (error) {
-    return ownFail(error instanceof RangeError ? 413 : 400, "Solicitud inválida.");
+    return ownFail(error instanceof RangeError ? 413 : 400, "Solicitud inválida.", req);
   }
-  return isObject(body) ? { db, userId: person.id, body } : ownFail(400, "Solicitud inválida.");
+  return isObject(body) ? { db, userId: person.id, body } : ownFail(400, "Solicitud inválida.", req);
 }
 
 /** The answer to a database error, without its text. */
-export function ownDbFail(error: { code?: string; message?: string }): Response {
-  if (error.message === "MFA_REQUIRED") return ownJson({ error: "Complete la verificación en dos pasos.", code: "MFA_REQUIRED" }, 403);
+export function ownDbFail(error: { code?: string; message?: string }, req?: Request): Response {
+  if (error.message === "MFA_REQUIRED") return ownJson({ error: inLanguage("Complete la verificación en dos pasos.", req), code: "MFA_REQUIRED" }, 403);
   const code = error.code ?? "";
-  return ownFail(code === "42501" ? 403 : code === "23505" ? 409 : /^2[23]/.test(code) ? 400 : 503);
+  return ownFail(code === "42501" ? 403 : code === "23505" ? 409 : /^2[23]/.test(code) ? 400 : 503, undefined, req);
 }

@@ -1,5 +1,6 @@
 import type {D1Database,D1Statement} from '../../directory/d1/read';
 import {sourceHost,supabaseRpc,type DirectorySyncEnv,type SourceRpc} from '../../directory/d1/sync';
+import {businessNameOnly} from '../public-name';
 
 // Keeps the copy of the public professional profiles in Cloudflare D1 up to date (docs/infra/profesionales-d1.md). Same design as
 // the directory (directory/d1/sync.ts), in the same D1 database with its own tables. Every minute, and right after a decision
@@ -22,7 +23,8 @@ const suspicious=(gone:number,total:number)=>gone>Math.max(20,total*0.2);
 const strings=(v:unknown):string[]=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[];
 
 /** The columns of the copy. What the application would drop before answering a visitor is not kept: services that are off
- * leave only their category (it decides which trades are shown), certifications only their number in the card. */
+ * leave only their category (it decides which trades are shown), certifications only their number in the card; a profile
+ * that shows only the business name keeps that name in place of the person's. */
 export function encodeProfile({h,p,x,k}:SourceProfile){
  const {full_name,avatar_url,province,canton,portfolio_items,certifications,cv_profile,social_links,work_hours,coverage_areas,...card}=p;
  const services=Array.isArray(p.services)?(p.services as (Service|null)[]).filter((s):s is Service=>!!s&&typeof s==='object').map(s=>s.active!==false&&(s.category||s.name)?s:{category:s.category,active:false}):p.services;
@@ -30,7 +32,7 @@ export function encodeProfile({h,p,x,k}:SourceProfile){
  const s={...card,services,pricing:priced?null:p.pricing,whatsapp:'',hasWhatsapp:x.hasWhatsapp,hasCallPhone:x.hasCallPhone,followers:x.followers,
   coverage_areas:Array.isArray(coverage_areas)?(coverage_areas as Json[]).map(a=>({level:a?.level??(a?.cantonId?'canton':''),cantonName:a?.cantonName})):null,
   certifications:Array.isArray(certifications)?certifications.map(()=>0):null,
-  profiles:{full_name,avatar_url},provincias:province==null?null:{name:province},cantones:canton==null?null:{name:canton}};
+  profiles:{full_name:businessNameOnly(p)??full_name,avatar_url},provincias:province==null?null:{name:province},cantones:canton==null?null:{name:canton}};
  const d={portfolio_items,certifications,cv_profile,social_links,phone:x.phone,cvFile:x.cvFile,moved:x.moved,reviews:x.reviews,offers:x.offers,jobs:x.jobs};
  const lower=(v:unknown)=>typeof v==='string'?v.toLowerCase():null;
  const tags=([['p',p.professions],['s',Array.isArray(p.services)?(p.services as (Service|null)[]).map(y=>y?.category):[]],['i',p.insurance_networks],['cp',p.coverage_provincias],['sp',k.search_provincias],['sc',k.search_cantones]] as const)

@@ -9,6 +9,7 @@ import { JobsManager } from "@/components/jobs/jobs-manager";
 import { type JobPost } from "@/lib/jobs";
 import { readingPerson } from "@/lib/session/gateway";
 import { createClient } from "@/lib/supabase/server";
+import { ownJobsWithApplications } from "@/lib/marketplace/own-publications-server";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
@@ -24,9 +25,9 @@ export default async function MyJobsPage() {
   // si todavía no publicó ninguno, la lista sale vacía con el botón de publicar.
   const { data: perfil } = professional ? { data: null } : await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
   const clientEmployer = perfil ? { displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" } : null;
-  const { data } = professional || perfil
-    ? await supabase.from("job_posts").select("*, job_applications(id,status,created_at,cover_letter,note,answers,cv_source,letter_source,conversation_id,profiles(full_name))").eq(professional ? "employer_id" : "employer_profile_id", (professional?.id ?? perfil?.id) as string).order("created_at", { ascending: false })
-    : { data: [] };
+  const data = professional || perfil
+    ? await ownJobsWithApplications(supabase, professional ? { employerId: professional.id } : { employerProfileId: perfil!.id }).catch(() => [])
+    : [];
   // A client employer has no Mensajes with the applicant: their e-mail and phone (the form says they are shared), only of these jobs.
   const contactos = new Map<string, { correo?: string; whatsapp?: string }>();
   if (perfil && data?.length) {

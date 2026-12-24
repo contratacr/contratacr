@@ -4,6 +4,9 @@ import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/d
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
+import { respuestaDeFallo } from "@/lib/api-failure";
+import { businessNameOnly } from "@/lib/professionals/public-name";
+import { projectForProfessional } from "@/lib/projects/project-access-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -66,6 +69,8 @@ const ATTACHMENT_BUCKET = "direct-message-attachments";
 const MAX_ATTACHMENTS = 3;
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+const NO_SE_ENVIO = { es: "No se pudo enviar el mensaje. Inténtelo de nuevo.", en: "The message could not be sent. Please try again." };
 
 async function currentUser() {
   const supabase = await createClient();
@@ -142,8 +147,12 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
   const withPush = await usersWithFreshPush(db, rows.flatMap((row) => [row.client_id, row.professional_profile_id]));
   return rows.map((row) => {
     const professionalHasApp = withPush.has(row.professional_profile_id);
-    const joined = row.professionals as { whatsapp?: string | null } | null | undefined;
-    const { whatsapp, ...professionalPublic } = joined ?? {};
+    const joined = row.professionals as { whatsapp?: string | null; business_name?: string | null; public_business_name_only?: boolean | null; profiles?: { full_name?: string | null; avatar_url?: string | null } | null } | null | undefined;
+    const { whatsapp, public_business_name_only: _businessOnly, ...professionalPublic } = joined ?? {};
+    void _businessOnly;
+    // "Show only the business name": the other side of the chat receives that name, not the person's.
+    const onlyBusiness = businessNameOnly(joined);
+    if (onlyBusiness && professionalPublic.profiles) professionalPublic.profiles = { ...professionalPublic.profiles, full_name: onlyBusiness };
     return {
     ...row,
     professionals: joined ? professionalPublic : row.professionals,
@@ -214,7 +223,7 @@ export async function GET(req: Request) {
   const id = searchParams.get("id");
   if (id) {
     const { data } = await db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, whatsapp, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .eq("id", id).maybeSingle();
     const conversation = data as ConversationRow | null;
     const deletedForParticipant = conversation && (conversation.client_id === user.id
@@ -238,7 +247,7 @@ export async function GET(req: Request) {
     if (error && /message_type|voice_duration_ms/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id, card`));
     if (error && /card/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`));
     if (error && /reply_to_id/.test(error.message)) ({ data: messages, error } = await pedirMensajes(COLUMNAS));
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "direct-chat", error);
     // CONFIRMACIONES DE LECTURA, recíprocas (migración 226). Quien las apagó no
     // marca «visto» lo que lee, y quien habla con alguien que las apagó —o las
     // apagó él— no ve el «visto» de sus mensajes. Sin la columna, todos
@@ -270,7 +279,7 @@ export async function GET(req: Request) {
         : { professional_unread_count: 0 }).eq("id", id),
     ]);
     if (readError || unreadError) {
-      return NextResponse.json({ error: readError?.message ?? unreadError?.message }, { status: 500 });
+      return respuestaDeFallo(req, "direct-chat", readError ?? unreadError);
     }
     const [enriched] = await enrichConversations(db, [conversation]);
     const visibles = ((messages ?? []) as unknown as DirectMessageRow[]).map((m) => (
@@ -294,7 +303,7 @@ export async function GET(req: Request) {
   // que la bloquearon. Para ella la conversación simplemente ya no está.
   if (estado === "blocked") {
     const { data, error } = await db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, whatsapp, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .eq("status", "blocked")
       .eq("blocked_by", user.id)
@@ -307,7 +316,7 @@ export async function GET(req: Request) {
 
   const buildConversationsQuery = (filterDeleted: boolean) => {
     let conversationsQuery = db.from("direct_conversations")
-      .select("*, professionals(id, slug, business_name, whatsapp, profiles(full_name, avatar_url))")
+      .select("*, professionals(id, slug, business_name, public_business_name_only, whatsapp, profiles(full_name, avatar_url))")
       .or(`client_id.eq.${user.id},professional_profile_id.eq.${user.id}`)
       .neq("status", "blocked");
     conversationsQuery = archived
@@ -326,7 +335,7 @@ export async function GET(req: Request) {
   if (missingParticipantDeleteColumns(error)) {
     ({ data, error } = await buildConversationsQuery(false));
   }
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "direct-chat", error);
   // RECIBIDO (✓✓): la app de esta persona acaba de cargar sus conversaciones,
   // así que lo que le escribieron ya le llegó, tanto en web como en la app.
   // Solo donde tiene algo sin leer. Va después de responder:
@@ -387,7 +396,15 @@ export async function POST(req: Request) {
     if (!professional) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
     const professionalProfileId = professional.profile_id as string;
     if (clientId === professionalProfileId) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede abrir un chat con usted mismo.", en: "You cannot open a chat with yourself." }) }, { status: 400 });
-    if (user.id !== clientId && user.id !== professionalProfileId) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+    if (user.id !== clientId && user.id !== professionalProfileId) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Not authorized" }) }, { status: 403 });
+    // The client opens the chat of their own request with whoever they want. A professional only on a request they
+    // reach: chosen, sent to them, open on the board, or one the two already talk about (project-access.ts).
+    if (resolvedProjectId && user.id !== clientId) {
+      let reached;
+      try { reached = await projectForProfessional(db, resolvedProjectId, resolvedProfessionalId); }
+      catch (error) { return respuestaDeFallo(req, "direct-chat", error, { status: 503 }); }
+      if (!reached?.allowed) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no encontrada.", en: "Request not found." }) }, { status: 404 });
+    }
 
     const { data: existing } = await db.from("direct_conversations")
       .select("*")
@@ -412,7 +429,7 @@ export async function POST(req: Request) {
           .update({ subject: contextTitle, updated_at: new Date().toISOString() })
           .eq("id", conversation.id));
       }
-      if (subjectError) return NextResponse.json({ error: subjectError.message }, { status: 500 });
+      if (subjectError) return respuestaDeFallo(req, "direct-chat", subjectError);
       conversation.subject = contextTitle;
       conversation.client_deleted_at = null;
       conversation.professional_deleted_at = null;
@@ -421,7 +438,7 @@ export async function POST(req: Request) {
         .update({ client_deleted_at: null, professional_deleted_at: null, updated_at: new Date().toISOString() })
         .eq("id", conversation.id);
       if (reopenDeletedError && !missingParticipantDeleteColumns(reopenDeletedError)) {
-        return NextResponse.json({ error: reopenDeletedError.message }, { status: 500 });
+        return respuestaDeFallo(req, "direct-chat", reopenDeletedError);
       }
       conversation.client_deleted_at = null;
       conversation.professional_deleted_at = null;
@@ -470,7 +487,7 @@ export async function POST(req: Request) {
       if (error && missingContextsColumn(error)) {
         ({ data: inserted, error } = await db.from("direct_conversations").insert(base).select("*").single());
       }
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      if (error) return respuestaDeFallo(req, "direct-chat", error);
       conversation = inserted as ConversationRow;
       conversationCreated = true;
     } else if (nuevoOrigen) {
@@ -490,7 +507,7 @@ export async function POST(req: Request) {
           })
           .eq("id", conversation.id);
         if (ctxError && !missingContextsColumn(ctxError)) {
-          return NextResponse.json({ error: ctxError.message }, { status: 500 });
+          return respuestaDeFallo(req, "direct-chat", ctxError);
         }
         conversation.contexts = siguientes;
         conversation.subject = subject;
@@ -533,7 +550,9 @@ export async function POST(req: Request) {
   if (msgError && voice) {
     await borrarNotasDeVoz([voice.key]);
     const sinMigracion = /send_direct_voice_message_atomic|schema cache/i.test(msgError.message ?? "");
-    return NextResponse.json({ error: sinMigracion ? "Las notas de voz todavía no están disponibles." : msgError.message }, { status: sinMigracion ? 503 : 500 });
+    return respuestaDeFallo(req, "direct-chat", msgError, sinMigracion
+      ? { status: 503, textos: { es: "Las notas de voz todavía no están disponibles.", en: "Voice notes are not available yet." } }
+      : { textos: NO_SE_ENVIO });
   }
   if (msgError && !attachmentUrls.length && msgError.message?.includes("p_attachment_urls")) {
     ({ data: sentMessages, error: msgError } = await db.rpc("send_direct_message_atomic", {
@@ -542,7 +561,7 @@ export async function POST(req: Request) {
       p_body: messageToSend,
     }));
   }
-  if (msgError) return NextResponse.json({ error: msgError.message }, { status: 500 });
+  if (msgError) return respuestaDeFallo(req, "direct-chat", msgError, { textos: NO_SE_ENVIO });
   const msg = Array.isArray(sentMessages) ? sentMessages[0] : sentMessages;
   if (!msg) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar el mensaje.", en: "The message could not be saved." }) }, { status: 500 });
   // RESPONDER CITANDO (migración 228). Solo se acepta citar un mensaje de esta
@@ -668,7 +687,7 @@ export async function PATCH(req: Request) {
     const { error } = await db.from("direct_conversations")
       .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
       .eq("id", conversationId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "direct-chat", error);
     return NextResponse.json({ ok: true, unblocked: true });
   }
 
@@ -702,7 +721,7 @@ export async function PATCH(req: Request) {
       reason: `[Mensaje directo] ${reportReason}`,
       status: "open",
     });
-    if (reportError) return NextResponse.json({ error: reportError.message }, { status: 500 });
+    if (reportError) return respuestaDeFallo(req, "direct-chat", reportError);
     const now = new Date().toISOString();
     // Se guarda QUIÉN bloqueó: es lo que permite ofrecer «Desbloquear» solo a
     // esa persona. Si la columna todavía no existe en la base, el bloqueo no se
@@ -716,7 +735,7 @@ export async function PATCH(req: Request) {
         .update({ status: "blocked", updated_at: now })
         .eq("id", conversationId));
     }
-    if (blockError) return NextResponse.json({ error: blockError.message }, { status: 500 });
+    if (blockError) return respuestaDeFallo(req, "direct-chat", blockError);
     // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
     // la otra persona deja de verse también en búsqueda y tableros.
     const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
@@ -746,12 +765,12 @@ export async function PATCH(req: Request) {
     const { error: errorDeLectura } = await db.from("direct_conversations")
       .update({ [campo]: leido ? 0 : 1, updated_at: now })
       .eq("id", conversationId);
-    if (errorDeLectura) return NextResponse.json({ error: errorDeLectura.message }, { status: 500 });
+    if (errorDeLectura) return respuestaDeFallo(req, "direct-chat", errorDeLectura);
     return NextResponse.json({ ok: true, read: leido });
   }
   const archiveField = conversation.client_id === user.id ? "client_archived_at" : "professional_archived_at";
   const { error } = await db.from("direct_conversations").update({ [archiveField]: archived ? now : null, updated_at: now }).eq("id", conversationId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "direct-chat", error);
   return NextResponse.json({ ok: true });
 }
 
@@ -776,6 +795,6 @@ export async function DELETE(req: Request) {
 
   const now = new Date().toISOString();
   const { error } = await db.from("direct_conversations").update({ [deleteField]: now, updated_at: now }).eq("id", conversationId);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "direct-chat", error);
   return NextResponse.json({ ok: true });
 }

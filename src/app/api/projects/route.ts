@@ -3,6 +3,7 @@ import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { verifiedProfileName } from "@/lib/verification/profile-name";
 import { NextRequest, NextResponse, after } from "next/server";
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -336,7 +337,7 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error("[POST /api/projects] Supabase error:", error.message, error.details);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return respuestaDeFallo(req, "projects", error);
     }
     const projectId = data?.id;
     if (!projectId) {
@@ -544,6 +545,13 @@ async function crearSolicitudDirecta(
   return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
 }
 
+/** What the feed of open requests shows a professional: the public brief (the columns of migration 175) and how to answer it. */
+const FEED_FIELDS = new Set([
+  "id", "client_id", "category_id", "title", "description", "provincia_id", "canton_id", "budget_min", "budget_max", "timeline",
+  "photo_urls", "status", "created_at", "updated_at", "client_identity_status", "for_someone_else", "beneficiary_is_minor",
+  "allow_direct_contact", "allow_phone_contact", "contact_mode", "guided_answers", "target_professional_id", "profiles",
+]);
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const role = searchParams.get("role");
@@ -577,7 +585,7 @@ export async function GET(req: NextRequest) {
 
     if (error) {
       console.error("[GET /api/projects] client error:", error.message);
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return respuestaDeFallo(req, "projects", error);
     }
     const confirmed = await autoCloseStale(admin, data ?? []);
     return NextResponse.json({ projects: await enrichProjects(confirmed.filter((project) => !project.archived_by_client)) });
@@ -636,21 +644,15 @@ export async function GET(req: NextRequest) {
   const data = (respuesta.data ?? []).filter((row: Record<string, unknown>) => !row.target_professional_id || row.target_professional_id === (proRow as { id?: string } | null)?.id);
   if (error) {
     console.error("[GET /api/projects] pro error:", error.message);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return respuestaDeFallo(req, "projects", error);
   }
   // A professional browsing open projects gets the brief, never the client's
   // contact details or the beneficiary's identity: those are shared through
   // the proposal and chat flows once the client chooses to engage.
-  const briefs = (data ?? []).map((row) => {
-    const {
-      client_name_snapshot: _name, client_email_snapshot: _email, client_phone_snapshot: _phone,
-      beneficiary_name: _beneficiary, beneficiary_dob: _dob,
-      created_source_host: _host, created_app_environment: _env, created_supabase_project_ref: _ref,
-      ...brief
-    } = row as Record<string, unknown>;
-    void _name; void _email; void _phone; void _beneficiary; void _dob; void _host; void _env; void _ref;
-    return brief;
-  });
+  // Only the listed fields leave: a column added to the table later stays out until it is added here.
+  const briefs = (data ?? []).map((row) => Object.fromEntries(
+    Object.entries(row as Record<string, unknown>).filter(([key]) => FEED_FIELDS.has(key)),
+  ));
   return NextResponse.json({ projects: await enrichProjects(briefs) });
 }
 
@@ -764,7 +766,7 @@ export async function PATCH(req: NextRequest) {
       updated_at: new Date().toISOString(),
     };
     const { error } = await admin.from("projects").update(cambios).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -791,7 +793,7 @@ export async function PATCH(req: NextRequest) {
     // Asked privately to one professional: it is never shown to everybody.
     if (project.target_professional_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud es privada para un solo profesional.", en: "This request is private, for one professional only." }) }, { status: 409 });
     const { error } = await admin.from("projects").update({ allow_direct_contact: true }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -810,7 +812,7 @@ export async function PATCH(req: NextRequest) {
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
     const { error } = await admin.from("projects").update({ archived_by_client: true }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
       actorRole: "client",
@@ -867,7 +869,7 @@ export async function PATCH(req: NextRequest) {
     .from("projects")
     .update(patch)
     .eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "projects", error);
   await auditUserAction(admin, req, {
     actorUserId: uid,
     actorRole: "client",
@@ -909,7 +911,7 @@ export async function DELETE(req: NextRequest) {
   // ON DELETE CASCADE).
   await admin.from("proposals").delete().eq("project_id", id);
   const { error } = await admin.from("projects").delete().eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "projects", error);
   await auditUserAction(admin, req, {
     actorUserId: user.id,
     actorRole: "client",

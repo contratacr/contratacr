@@ -12,22 +12,22 @@ export const dynamic = "force-dynamic";
  */
 const TIPOS = ["offer", "job", "project"];
 const MAX = 50;
-const invalida = () => ownFail(400, "Solicitud inválida.");
+const invalida = (req: Request) => ownFail(400, "Solicitud inválida.", req);
 type Item = { tipo: string; id: string; snapshot?: unknown };
 const esItem = (v: unknown): v is Item => isObject(v) && TIPOS.includes(String(v.tipo)) && isUuid(v.id);
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  const mio = await ownReader({ sensitive: false });
+  const mio = await ownReader({ sensitive: false, req });
   if (mio instanceof Response) return mio;
   const { db, userId } = mio;
 
   const claves = params.get("claves")?.split(",");
   if (claves) {
     const items = claves.map((clave) => { const [tipo, id] = clave.split(":"); return { tipo, id }; });
-    if (items.length > MAX || !items.every(esItem)) return invalida();
+    if (items.length > MAX || !items.every(esItem)) return invalida(req);
     const { data, error } = await db.from("saved_items").select("item_type,item_id").eq("user_id", userId).in("item_id", items.map((i) => i.id));
-    if (error) return ownDbFail(error);
+    if (error) return ownDbFail(error, req);
     const guardadas = new Set(data.map((f) => `${f.item_type}:${f.item_id}`));
     return ownJson({ claves: claves.filter((clave) => guardadas.has(clave.toLowerCase())) });
   }
@@ -36,9 +36,9 @@ export async function GET(req: Request) {
   const consulta = tipo === "items" ? db.from("saved_items").select("id,item_type,item_id,snapshot").eq("user_id", userId)
     : tipo === "profesionales" ? db.from("saved_professionals").select("professional_id,snapshot").eq("client_id", userId)
       : null;
-  if (!consulta) return invalida();
+  if (!consulta) return invalida(req);
   const { data, error } = await consulta.order("created_at", { ascending: false });
-  return error ? ownDbFail(error) : ownJson({ items: data });
+  return error ? ownDbFail(error, req) : ownJson({ items: data });
 }
 
 export async function POST(req: Request) {
@@ -51,16 +51,16 @@ export async function POST(req: Request) {
       { user_id: userId, item_type: item.tipo, item_id: item.id, snapshot: item.snapshot },
       { onConflict: "user_id,item_type,item_id" },
     );
-    return error ? ownDbFail(error) : ownJson({ ok: true });
+    return error ? ownDbFail(error, req) : ownJson({ ok: true });
   }
   if (!Array.isArray(profesionales) || !profesionales.length || profesionales.length > MAX
-    || !profesionales.every((p) => isObject(p) && isUuid(p.id) && isObject(p.snapshot))) return invalida();
+    || !profesionales.every((p) => isObject(p) && isUuid(p.id) && isObject(p.snapshot))) return invalida(req);
   // Se agrega o se deja como está: la base nunca permitió a la persona cambiar una fila ya guardada.
   const { error } = await db.from("saved_professionals").upsert(
     profesionales.map((p) => ({ client_id: userId, professional_id: p.id, snapshot: p.snapshot })),
     { onConflict: "client_id,professional_id", ignoreDuplicates: true },
   );
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
 
 export async function DELETE(req: Request) {
@@ -70,7 +70,7 @@ export async function DELETE(req: Request) {
   const consulta = esItem(body.item) ? db.from("saved_items").delete().eq("user_id", userId).eq("item_type", body.item.tipo).eq("item_id", body.item.id)
     : isUuid(body.profesional) ? db.from("saved_professionals").delete().eq("client_id", userId).eq("professional_id", body.profesional)
       : null;
-  if (!consulta) return invalida();
+  if (!consulta) return invalida(req);
   const { error } = await consulta;
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

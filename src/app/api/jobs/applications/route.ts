@@ -123,7 +123,7 @@ export async function PUT(req: Request) {
     { user_id: mio.userId, job_id: jobId, datos, updated_at: new Date().toISOString() },
     { onConflict: "user_id,job_id" },
   );
-  return error ? ownDbFail(error) : json({ ok: true });
+  return error ? ownDbFail(error, req) : json({ ok: true });
 }
 
 export async function POST(req: Request) {
