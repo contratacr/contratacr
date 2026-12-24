@@ -96,6 +96,44 @@ async function native(page: Page, baseURL: string) {
   });
 }
 
+// QA 2026-12-23: in the app the swipe did nothing on the open menu nor on the «Filtros» sheet. Both now show a control the
+// gesture (and Android's back button) can use: the X of the menu and the close control of the sheet.
+test('native app: edge swipe closes the open menu', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await native(page, baseURL!);
+  await gotoOK(page, '/');
+  await waitForInteractivePage(page);
+  // Closed, the menu stays mounted and invisible: its X is not a control to go back with.
+  await expect(page.locator('[data-native-back="menu"]').filter({ visible: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Abrir menú' }).filter({ visible: true }).first().click();
+  const menu = page.getByRole('dialog', { name: 'Menú', exact: true });
+  await expect(menu).toBeVisible();
+  await expect.poll(async () => Math.round((await menu.boundingBox())!.x)).toBe(0);
+  await expect(menu.locator('[data-native-back="menu"]')).toBeVisible();
+  await swipe(page, 8, 350, 180, 355, '.ccr-menu-cuerpo');
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await expect.poll(() => page.evaluate(() => Number(history.state?.ccrCapa ?? 0))).toBe(0);
+});
+
+test('native app: edge swipe closes the Filtros sheet and keeps the section', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await native(page, baseURL!);
+  for (const seccion of ['/restaurantes', '/profesionales']) {
+    await gotoOK(page, seccion);
+    await waitForInteractivePage(page);
+    const boton = page.locator('[data-chip="filters"]').filter({ visible: true }).first();
+    const hoja = page.getByRole('dialog', { name: 'Filtros', exact: true });
+    await expect(boton).toBeEnabled();
+    await expect(async () => { if (!(await hoja.count())) await boton.click(); await expect(hoja).toBeVisible({ timeout: 1500 }); }).toPass();
+    await expect(page.locator('[data-native-back="filters"]').filter({ visible: true }).first()).toBeVisible();
+    await swipe(page, 8, 420, 180, 425, '[role="dialog"][aria-label="Filtros"]');
+    await expect(hoja).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe(seccion);
+    await expect.poll(() => page.evaluate(() => Number(history.state?.ccrCapa ?? 0))).toBe(0);
+  }
+});
+
 test('native edge back respects direction, scrolling, controls, overlays and root screens', async ({ page, baseURL }) => {
   await native(page, baseURL!);
   await page.goto('/');

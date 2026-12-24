@@ -147,3 +147,64 @@ for (const native of [false, true]) {
     } finally {await cleanupDisposableAccount(account);}
   });
 }
+
+// QA 2026-12-23: with the menu open, the browser's back left the page with the menu on top. The menu now has one entry of
+// the history while it is open (src/lib/cerrar-con-atras.ts): back closes it, the X takes that entry with it, and the next
+// back leaves the page as always.
+test('the browser back closes the menu, and a menu closed by its X leaves no entry behind', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'The mobile drawer is not rendered on desktop.');
+  await page.addInitScript(() => localStorage.setItem('ccr:native-first-run-onboarding:v12', '1'));
+  const profundidad = () => page.evaluate(() => Number(history.state?.ccrCapa ?? 0));
+  const atras = () => page.evaluate(() => history.back());
+  await gotoOK(page, '/ayuda');
+  await gotoOK(page, '/como-funciona');
+  await waitForInteractivePage(page);
+  const boton = page.getByRole('button', { name: 'Abrir menú' }).filter({ visible: true }).first();
+  const menu = page.getByRole('dialog', { name: 'Menú', exact: true });
+
+  await boton.click(); await expect(menu).toBeVisible(); await expect.poll(profundidad).toBe(1);
+  await atras();
+  await expect(menu).toBeHidden(); await expect.poll(profundidad).toBe(0);
+  expect(new URL(page.url()).pathname).toBe('/como-funciona');
+
+  await boton.click(); await expect(menu).toBeVisible(); await expect.poll(profundidad).toBe(1);
+  await menu.getByRole('button', { name: 'Cerrar menú' }).click();
+  await expect(menu).toBeHidden(); await expect.poll(profundidad).toBe(0);
+  // Escape closes it the same way.
+  await boton.click(); await expect(menu).toBeVisible(); await expect.poll(profundidad).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden(); await expect.poll(profundidad).toBe(0);
+
+  // A menu link opens its page; back from it returns to this page, with the menu closed and nothing left over.
+  await boton.click(); await expect(menu).toBeVisible();
+  await menu.getByRole('link', { name: 'Categorías', exact: true }).click();
+  await expect(page).toHaveURL(/\/servicios(?:\?|$)/); await expect(menu).toBeHidden();
+  await atras();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/como-funciona');
+  await expect.poll(profundidad).toBe(0); await expect(menu).toBeHidden();
+
+  // One more back leaves the page, as always.
+  await atras();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/ayuda');
+});
+
+// Sections mount two navbars (one per width) and both hear the same «open» event: only the one on screen takes an entry.
+test('a section with two navbars adds a single history entry for the menu', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'The mobile drawer is not rendered on desktop.');
+  await page.addInitScript(() => localStorage.setItem('ccr:native-first-run-onboarding:v12', '1'));
+  const profundidad = () => page.evaluate(() => Number(history.state?.ccrCapa ?? 0));
+  await gotoOK(page, '/ayuda');
+  await gotoOK(page, '/servicios');
+  await waitForInteractivePage(page);
+  const menu = page.getByRole('dialog', { name: 'Menú', exact: true }).filter({ visible: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('ccr:open-mobile-menu')));
+  await expect(menu).toHaveCount(1);
+  await expect.poll(profundidad).toBe(1);
+  await page.waitForTimeout(400);
+  expect(await profundidad()).toBe(1);
+  await page.evaluate(() => history.back());
+  await expect(menu).toHaveCount(0); await expect.poll(profundidad).toBe(0);
+  expect(new URL(page.url()).pathname).toBe('/servicios');
+  await page.evaluate(() => history.back());
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/ayuda');
+});
