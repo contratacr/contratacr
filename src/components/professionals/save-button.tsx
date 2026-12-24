@@ -167,18 +167,14 @@ export function syncSavedPros(userId: string, force = false): Promise<SavedPro[]
       if (!uploaded) return local;
     }
 
-    const respuesta = await ownFetch<{ items: { snapshot: SavedPro | null }[] }>("/api/saved?tipo=profesionales", { userId });
+    const respuesta = await ownFetch<{ items: { snapshot: SavedPro | null }[]; current?: { id: string; business_name: string | null; videoconsulta: boolean | null; coverage_country: boolean | null }[] }>("/api/saved?tipo=profesionales", { userId });
     if (!respuesta) return local;
 
     let remote = respuesta.items
       .map((row) => row.snapshot)
       .filter((pro): pro is SavedPro => Boolean(pro?.id && pro?.slug && pro?.fullName));
     if (remote.length > 0) {
-      const { data: currentModes } = await createClient()
-        .from("professionals")
-        .select("id, business_name, videoconsulta, coverage_country")
-        .in("id", remote.map((pro) => pro.id));
-      const modesById = new Map((currentModes ?? []).map((row) => [row.id, row]));
+      const modesById = new Map((respuesta.current ?? []).map((row) => [row.id, row]));
       remote = remote.map((pro) => {
         const current = modesById.get(pro.id);
         if (!current) return pro;

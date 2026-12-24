@@ -38,7 +38,14 @@ export async function GET(req: Request) {
       : null;
   if (!consulta) return invalida(req);
   const { data, error } = await consulta.order("created_at", { ascending: false });
-  return error ? ownDbFail(error, req) : ownJson({ items: data });
+  if (error) return ownDbFail(error, req);
+  if (tipo === "items") return ownJson({ items: data });
+  // With the saved professionals, what their public profile says today (the saved copy may be old).
+  const ids = (data as { snapshot?: { id?: unknown } | null }[]).map((row) => row.snapshot?.id).filter(isUuid);
+  const { data: actuales } = ids.length
+    ? await db.from("professionals").select("id, business_name, videoconsulta, coverage_country").in("id", ids)
+    : { data: null };
+  return ownJson({ items: data, current: actuales ?? [] });
 }
 
 export async function POST(req: Request) {
