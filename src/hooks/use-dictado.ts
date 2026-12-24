@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { VOZ_MAX_MS } from "@/lib/direct-chat/voz";
 import { AUDIO_DE_VOZ, COLA_MS, medidorDe, tipoDeGrabacion } from "@/lib/voz/grabador";
+import { detenerLectura } from "@/lib/voz/leer-en-voz-alta";
 
 /**
  * Dictado compartido por el asistente, la cotización, el CV (VoiceButton) y el chat directo. Graba con el micrófono y
@@ -77,7 +78,7 @@ export function useDictado({ lang, onText, onFalla }: { lang: string; onText: (t
     const tipo = tipoDeGrabacion();
     if (tipo === null || actual.current) return;
     // An answer being read aloud would be heard by the microphone.
-    window.speechSynthesis?.cancel();
+    detenerLectura();
     const s: Sesion = { trozos: [], desde: Date.now(), enviar: false, aborto: new AbortController() };
     actual.current = s;
     try { s.stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO_DE_VOZ }); }

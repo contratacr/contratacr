@@ -2,10 +2,10 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1633,
+    "files": 1634,
     "controls": 7128,
     "pages": 163,
-    "handlers": 486,
+    "handlers": 487,
     "components": 899,
     "hooks": 36,
     "specs": 763
@@ -8424,6 +8424,26 @@
         "tests/e2e/hacienda-verification-runtime.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/asistente/lectura/route.ts",
+      "kind": "API / handler",
+      "group": "Otros: clasificación manual pendiente",
+      "route": "/api/asistente/lectura",
+      "exports": [
+        "POST"
+      ],
+      "methods": [
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -22647,7 +22667,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 47,
+          "line": 31,
           "tag": "button",
           "label": "{copiado ? (en ? \"Copied\" : \"Copiado\") : en ? \"Copy answer\" : \"Copiar respuesta\"}",
           "handler": "{() => void copiar()}",
@@ -22655,15 +22675,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 35,
           "tag": "button",
-          "label": "{leyendo ? (en ? \"Stop reading\" : \"Detener la lectura\") : en ? \"Listen to the answer\" : \"Escuchar respuesta\"}",
-          "handler": "{leer}",
+          "label": "{activo ? (en ? \"Stop reading\" : \"Detener la lectura\") : en ? \"Listen to the answer\" : \"Escuchar respuesta\"}",
+          "handler": "{() => alternarLectura(id, texto, lang)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 76,
+          "line": 60,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22671,7 +22691,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 83,
+          "line": 67,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void copiar(); setAbierto(false); }}",

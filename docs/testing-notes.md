@@ -12,6 +12,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
 - [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
 - [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
+- [ ] Asistente, "Escuchar respuesta": en español suena una voz natural (Celeste) y en inglés otra (Luna). Mientras llega, el botón gira sin cambiar de tamaño ni mover nada; otro toque la detiene.
+- [ ] Escuchar otra respuesta corta la anterior; nunca suenan dos voces. Repetir la misma respuesta empieza de inmediato y no hace otra petición a `/api/asistente/lectura`.
+- [ ] Sin conexión, con el servidor lento (más de 4 segundos) o pasado el tope (6 por minuto, 20 por día por conexión, 40 por día en total), lee la voz del teléfono.
+- [ ] iPhone real, Safari y app: la primera lectura suena, también la de la voz del teléfono; probar con el interruptor de silencio, al bloquear la pantalla y al dictar justo después (la lectura se detiene).
+- [ ] Se oye bien "₡25 000" (colones), una lista (con pausas) y una respuesta larga (termina con "El resto está en la pantalla"); no se leen enlaces ni emojis.
 
 ## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
 
@@ -3899,7 +3904,7 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - **Dictado** (asistente, cotización y CV): se graba el audio y `/api/asistente/voz` lo pasa a texto con Workers AI; el audio no se guarda. Probar en iPhone dos y tres dictados seguidos, cancelar, silencio y sin permiso.
 - **Mensajes**: un solo micrófono, el de la nota de voz. Grabar varias seguidas.
 - **«Cerca de mí»** pide la ubicación, la convierte en cantón en el teléfono y la escribe en el mensaje. Sin permiso quedan las provincias. «Usar mi ubicación» sale cuando el asistente pregunta la zona.
-- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa la voz del teléfono.
+- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa una voz natural y, si no está disponible, la del teléfono.
 - **Teléfono**: el asistente abre a pantalla completa y enviar es una flecha hacia arriba.
 - **Límites**: 60 búsquedas por minuto por conexión (antes 10; varias personas comparten conexión).
 - Pruebas: `tests/e2e/barra-de-voz.spec.ts`, `scripts/asistente/cerca_de_mi.test.mjs`, `tests/direct-chat/barra-de-voz.test.mjs`.
