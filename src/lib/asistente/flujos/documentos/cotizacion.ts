@@ -1,7 +1,7 @@
 import { definirFlujo, type Campo, type Datos, type Fila, type Lectura, type Reglas, type Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, sinGritar, plano, sinPunto, txt, una, CORREO } from "./_comun";
-import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
+import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, enDias, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
 import { telefonosDe } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSobran, campoSinLeer, cotizacionEntera } from "./entero";
@@ -248,7 +248,7 @@ const cliente: Campo = {
   pregunta: dicho("¿Para quién es la cotización? Con el nombre basta. Si quiere, agregue el WhatsApp o el correo.", "Who is the quote for? The name is enough. You can add their WhatsApp or email."),
   leer: (t) => {
     // «…, yo soy Marvin Céspedes» is who charges.
-    const nombre = una(sinPunto(t.replace(/\s*[,;.]\s*(?:y\s+)?(?:yo\s+soy|soy|de parte de|mi nombre es|i['’]?m|i am|my name is|this is)\s[\s\S]*$/iu, "").replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone)\b\s*:?/gi, " ").replace(/\|/g, " ").replace(/^\s*(?:es\s+|it's\s+)?(?:para|pa|for|a nombre de|(?:(?:el|la|the)\s+)?(?:client[ea]|client|customer)(?:\s+(?:es|se llama|is|name is))?\s*:?|(?:(?:la\s+)?(?:mam[aá]|pap[aá]|se[ñn]ora?)\s+)?se llama|(?:her|his|their|the) name is|family name(?: is)?)\s+/i, "")).replace(/\s*[,;]\s*(?=[,;]|$)/g, ""), 80);
+    const nombre = una(sinPunto(t.replace(/\s*[,;.]\s*(?:y\s+)?(?:yo\s+soy|soy|de parte de|mi nombre es|i['’]?m|i am|my name is|this is)\s[\s\S]*$/iu, "").replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone)\b\s*:?/gi, " ").replace(/\|/g, " ").replace(/^\s*(?:es\s+|it['’]?s\s+|it is\s+)?(?:para|pa|for|a nombre de|(?:(?:el|la|the)\s+)?(?:client[ea]|client|customer)(?:\s+(?:es|se llama|is|name is))?\s*:?|(?:(?:la\s+)?(?:mam[aá]|pap[aá]|se[ñn]ora?)\s+)?se llama|(?:her|his|their|the) name is|family name(?: is)?)\s+/i, "")).replace(/\s*[,;]\s*(?=[,;]|$)/g, ""), 80);
     return armarCliente(mayuscula(nombre), telefonoEn(t), correoEn(t));
   },
   extraer: (t) => nombreTras(t, DE_QUIEN) || null,
@@ -358,6 +358,7 @@ function loQueCambio(antes: Datos, ahora: Datos): Texto2 | undefined {
 }
 const EN_COLONES = dicho("La cotización va en una sola moneda. Dígame ese monto en la misma moneda de los demás.", "The quote goes in a single currency. Tell me that amount in the same currency as the others.");
 async function leerCambio(texto: string, { datos: d, pregunta, clave }: { datos: Datos; pregunta: string; clave?: string }, ctx: ToolContext): Promise<Lectura | null> {
+  texto = enDias(texto);
   const hay = lineasDe(d), quien = clienteDe(d), e = extrasEn(d);
   const asiVa = () => dicho(`Así va: ${enUnaLinea(d)}.`, `This is what I have: ${enUnaLinea(d)}.`);
   const queda = (x: Datos, aviso?: Texto2): Lectura => { const datos: Datos = { ...x, dichos: conDichos(d, x, texto) }; if (clave === "pendiente" && (verLineas(x) !== verLineas(d) || x.iva !== d.iva || x.rebaja_de !== d.rebaja_de)) { delete datos.sin_aplicar; delete datos.pendiente; } return { datos, aviso: aviso ?? loQueCambio(d, x) ?? (hay.length ? asiVa() : undefined) }; };
@@ -460,6 +461,7 @@ function vezEnLineas(texto: string, hay: LineaC[], cliente: string): { cliente: 
   const van = hay.flatMap((l, i) => { const x = reemplazo(l.descripcion, v.era, v.es); return x ? [{ i, x }] : []; }); return van.length === 1 ? pone(van[0].i, { ...hay[van[0].i], descripcion: van[0].x.slice(0, QUOTE_MAX_DESCRIPTION) }) : null;
 }
 async function corregirEnColones(texto: string, d: Datos, ctx: ToolContext): Promise<Datos | null> {
+  texto = enDias(texto);
   const t = plano(texto), hay = lineasDe(d), quien = clienteDe(d), montos = montosDe(soloTrabajo(texto, quien.nombre)), e = extrasGuardados(d);
   const poner = (x: Extras): Datos => ({ ...d, extras: JSON.stringify(x) });
   const nota = /\b(nota|note|garantia|warranty|plazo|forma de pago|adelanto|deposit)\b/.test(t), contacto = telefonoEn(texto) || correoEn(texto);
@@ -575,6 +577,7 @@ const SOLO_CUENTA = /^(?:units?|unidad(?:es)?|piezas?|pieces?|metros|meters|hora
 const SIN_DECIR_CUAL = /^(?:(?:entonces|bueno|pongale|ponga|diga|ok|pues|mejor|digamos|put|then|so|well|just|por|per|a|el|la|the|todo|incluido|cada|each|semana|week|quincena|mes|month|dia|day|hora|hour|visita|visit|persona|person|units?|unidad(?:es)?|piezas?|pieces?) ?)+$|^(?:otro trabajo|(?:el |la |the )?(?:trabajo|todo|total|mano de obra|labor|job|work|precio|price|cobro|son|serian|it is|its|i charge|about|como)\b.*)$/;
 /** What the rules read by themselves when the model did not answer: amounts in dollars or without a currency, a discount, a wrong detail. */
 export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolContext, { clave, otra, inicio }: { clave: string | null; otra: boolean; inicio: boolean }): Promise<Reglas | null> {
+  texto = enDias(texto);
   const hay = lineasDe(d), t = plano(texto), c = clienteDe(d), sigue: Reglas["sigue"] = otra ? "igual" : undefined;
   const pone = (dato: string, v: string): Datos => { const e = extrasGuardados(d), x = sinCorregir({ ...d, contacto: "" }); delete x.contacto; const tel = dato === "telefono" ? v : e.telefono, cor = dato === "correo" ? v : e.correo; return { ...x, ...(d.cliente ? { cliente: c.nombre } : {}), extras: JSON.stringify({ ...e, telefono: tel, correo: cor }) }; };
   if (clave === "correccion") { const v = valorCorrecto(txt(d.corrige), texto); return v ? { datos: pone(txt(d.corrige), v) } : null; }

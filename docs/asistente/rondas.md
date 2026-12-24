@@ -299,7 +299,23 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Lectura a ciegas (un lector aparte, A y B al azar): de 151 (las 40 y 111 distintas), mejor la nueva 93, iguales 49, mejor la anterior 9. En las 40, "bien" pasó de 9 a 28 y "mal" de 25 a 2. Las que empeoraron se leyeron y se corrigieron seis causas; esos arreglos son posteriores a la lectura. De las 111 anteriores, 46 siguen "mal" (antes 69).
 - Pruebas: `scripts/asistente/ronda_22.test.mjs`. Sin comprobar: el modelo, la traducción, el navegador, el PDF y la app con sesión.
 
+## Ronda 23: currículums dictados sin puntuación (2026-12-24)
+- neuronas: 0 (ronda de mediodía: el tope del día estaba agotado hasta las 18:00). Nada de lo de abajo pasó por el modelo. Las reglas de currículum solo corren cuando el modelo no contesta.
+- Causa: un mensaje sin puntos ni comas era una sola pieza, y entero quedaba como puesto. `flujos/documentos/corrido.ts` lo corta donde empieza otra cosa (antes, después, "estuve", "tengo mi propio", "worked at", "now at") y lee el nombre y el puesto con que abre. Un tiempo sin trabajo no es un empleo.
+- También: "5 años en…" ya no queda como puesto (la expresión estaba mal escapada); "antes 2 en reparto" es otro trabajo; "antes de eso estuve…" ya no pisa el trabajo que se estaba contando; "ahorita" es actualidad; "bachi por madurez" es un estudio.
+- Cotización: "2 at 15,000 each" y "and there are 3 units" son la cantidad; "plus supplies $15" ya no se pierde; "valid for two weeks" son 14 días; "its for James Cole" deja solo el nombre.
+- Generales: pagó y no llegaron (no puede devolver la plata; qué hacer), "tengo una panadería y quiero que me encuentren" y "I do not speak Spanish".
+- Conversaciones: `charlas/ronda23-2026-12-24.json`, 40 (21 y 19), con lo esperado escrito antes. Al primer intento estaban bien 17; ahora 40. Se ajustó lo esperado después (orden de los trabajos, qué hacer con una respuesta fuera de turno, "waive one", que sigue abierto).
+- Lectura a ciegas (lector aparte, A y B revueltos, 31 casos con diferencias), nota de 1 a 5, antes y después:
+  - Las 22 de la ronda (ya conocidas al corregir): 1,43 y 4,09. Mejor la nueva en las 22.
+  - Las 9 de reserva (24 escritas por otro agente sin ver el código; difirieron 9): 1,39 y 1,78. Mejor 5, igual 3, peor 1. Las 9 siguen con un error serio en las dos versiones. Es la medida honesta: un relato largo dictado todavía no se entiende sin el modelo.
+- Después de la lectura, sin nota: un relato entero ya no queda como puesto del currículum (más de 14 palabras), un "puesto" o "lugar" del largo de una frase no se guarda y se dice, y el nombre dicho en medio del relato ("bueno mire, yo me llamo…") se toma.
+- Comparación con el commit 35a0bf21: 658 conversaciones anteriores, 13 distintas; se leyeron.
+- Pruebas: `scripts/asistente/ronda_23.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
+
 ## Abierto
+- Rondas 15 a 23 sin medir con el modelo: correr primero `charlas/ronda23-2026-12-24.json` y las de la línea siguiente.
+- Currículum sin modelo, relatos largos dictados (30 palabras o más, sin puntuación): quedan trabajos perdidos, "I am 24 just graduated…" como estudio y algún pedazo de frase como lugar o puesto. "Me despidieron por recorte" dentro del relato contesta como consulta legal.
 - Rondas 15 a 22 sin medir con el modelo: correr primero `charlas/ronda22-2026-12-24.json` (la 5 y la 30 traducen), `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Toca otra vez en la ronda 26. Revisar el examen de la vista: un precio publicado de ₡5.000 puede ser menor que el mínimo regulado.

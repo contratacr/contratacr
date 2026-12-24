@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 23: currículum dictado y cotización (2026-12-24)
+
+- [ ] Currículum, un mensaje largo sin puntos ("me llamo Ana Mora cajera estuve en una soda del 2017 al 2021 y después en un hotel 2 años"): con el modelo responde igual que antes. Las reglas nuevas solo entran cuando el modelo no contesta: nombre, puesto y cada trabajo en su lugar.
+- [ ] Cotización: "2 a 15 mil cada uno" después del trabajo son 2; "válida por dos semanas" son 14 días.
+- [ ] "Le pagué la mitad y no llegó", "tengo una panadería y quiero que me encuentren", "I do not speak Spanish": contesta, no hace una búsqueda.
+
 ## Gorro de la ventana de Navidad (2026-12-24)
 
 - En la ventana "¡Feliz Navidad!" el gorro va puesto sobre el símbolo, como en el encabezado; antes salía suelto a la izquierda.
