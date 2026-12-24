@@ -98,13 +98,12 @@ Cabe en el plan actual. Cada escritura de una persona agrega unas cinco idas a D
 
 74 tablas `dir_*` en las migraciones y 262 funciones; el sitio llama 126: 62 solo leen y 64 escriben. Contado en el código y las migraciones, no en la base.
 
-**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas, visitas y contadores de reportes (`preguntas-d1.md`) y las colas del panel (`colas-d1.md`), todo con su escritura doble y apagado.
+**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), las colas del panel (`colas-d1.md`) y las reservas y mensajes al negocio (`contactos-d1.md`), todo con su escritura doble y apagado.
 
-**Falta, en este orden** (del 1 al 5 están hechos; sigue el 6):
+**Falta, en este orden** (del 1 al 6 están hechos; sigue el 7):
 
 | # | Grupo | Tablas | Lee | Escribe | Tamaño y qué lo detiene |
 |---|---|---|---|---|---|
-| 6 | Reservas y mensajes al negocio | `dir_reservations`, `dir_reservation_*`, `dir_place_threads`, `dir_place_thread_messages`, `dir_place_contacts` | cliente y negocio | cliente y negocio | L. Con el chat (paso 7 general): turnos y cupos |
 | 7 | Reclamos y encargados | `dir_place_claims`, `dir_place_claim_events`, `dir_claim_uploads`, `dir_brand_claims`, `dir_brand_managers`, `dir_place_phone_checks`, `dir_place_permits` | quien reclama, administración | los mismos | M. Incluye las dos colas de reclamos del panel. Documentos, correos y códigos: con las cuentas (paso 9) |
 | 8 | Contadores | `dir_place_activity_*`, `dir_listing_activity_*` | dueño, analítica | cada visita | M. No conviene copiarlos: escribir directo en Analytics Engine o un Durable Object |
 | 9 | Anuncios de vehículos e inmuebles | `dir_listing*` | — | — | Apagada en producción, encendida en test; se mueve si se enciende. Ya se copia lo que muestra un anuncio guardado (`guardados-d1.md`) |

@@ -56,7 +56,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
 let app = await bundle(SOURCE);
 const TABLES = app.AREAS.colas.tables, AREAS = ["resenas", "ficha", "negocio", "preguntas", "colas"];
 // It moves to supabase/migrations when it is applied.
-const SQL814 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_copies.sql`).find((f) => existsSync(f));
+const SQL814 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(f));
 
 // ── Supabase: the real migrations; the tables of the other areas only so that 808 can be applied ──
 const base = await (async () => {
@@ -331,7 +331,7 @@ test("with the switches on before 814 or 0007 exist, the other areas keep workin
 test("the browser roles cannot read any of this, and undoing 814 removes it and leaves the other areas working", async () => {
   await on(); for (const role of ["anon", "authenticated"]) { await pg.exec(`reset role;set role ${role}`); for (const t of TABLES) await assert.rejects(pg.query(`select * from ${t}`), /permission denied/, `${role} ${t}`); await assert.rejects(pg.query("select area_sync_rows('dir_open_reports','{}')"), /permission denied/); }
   await pg.exec("reset role;set role service_role"); for (const t of TABLES.filter((x) => x !== "dir_moderation_log")) await assert.rejects(pg.query(`delete from ${t}`), /permission denied|cannot delete/, t);
-  await pg.exec("reset role"); await pg.exec(readFileSync("docs/infra/rollback/814_queue_copies.sql", "utf8"));
+  await pg.exec("reset role"); await pg.exec(readFileSync("docs/infra/rollback/814_queue_contact_copies.sql", "utf8"));
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync_queue%')+(select count(*) from area_sync_tables where area='colas')+(select count(*) from area_sync_state where area='colas')+(select count(*) from pg_class where relname=any($1) and relkind='v')+(select count(*) from pg_class where relname='dir_place_actions_owner_create')+(select count(*) from pg_proc where proname='area_sync_note_view') n", [TABLES])).n), 0);
   await admin(`update dir_reports set message='Otro texto distinto' where id='${REPORT}';update dir_events set title='Otro título' where id='${EVENT}'`); for (const a of ["ficha", "preguntas"]) assert.equal((await app.syncArea(globalThis.__d1, rpc, a, HOST)).reason, undefined); assert.equal(rowsOf("dir_events").find((e) => e.id === EVENT).title, "Otro título");
 });

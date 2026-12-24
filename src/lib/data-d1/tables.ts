@@ -1,7 +1,7 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
 // and supabase/migrations/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
-// 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_copies.sql, colas-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1 and colas-d1 of tests/direct-chat fail if they differ.
+// 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and contactos-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1 and contactos-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -75,6 +75,11 @@ export const TABLES:Record<string,Columns>={
  dir_place_brand_sources:columns('place_id:id source:text'),
  dir_place_requests:columns('actor_id:id action_id:id place_id:id created_at:id place_created_at:id'),
  dir_moderation_log:columns('id:num kind:text decision:text reason:text target_id:id place_id:id actor_id:id at:id'),
+ // Reservations and conversations: views of the source (814). The device of a guest, the fingerprint of a private link and every message but
+ // the last of each conversation stay in the source.
+ dir_reservation_book:columns('id:id place_id:id kind:text reference:text day:id slot_time:id party_size:num name:text phone:text email:text note:text customer_id:id has_link:bool status:text revision:num created_at:id'),
+ dir_reservation_revisions:columns('place_id:id revision:num'),
+ dir_place_inbox:columns('id:id place_id:id customer_id:id kind:text subject:text request_group:id last_message_at:id customer_name:text customer_unread:bool business_unread:bool last_sender:text last_body:text'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

@@ -1,6 +1,8 @@
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
+import {readContacts} from '@/lib/directory/d1/contacts';
 import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -22,7 +24,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const limited=await enforceRateLimit(req,'dir-message-candidates',30,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await signedIn();if(!user)return dirFail(401,'login','Inicie sesión.');
- const r=await createAdminClient().rpc('dir_place_quote_candidates',{p_slug:slug,p_actor:user.id});
+ const r=await readContacts(createAdminClient()).rpc('dir_place_quote_candidates',{p_slug:slug,p_actor:user.id});
  return r.error?dirDbError(r.error):dirOk({candidates:r.data??[]});
 }
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
@@ -35,7 +37,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const body=placeMessageSendSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body,body.data.subject))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
  const db=createAdminClient();
- const r=await db.rpc('dir_place_message_send',{p_actor:user.id,p_input:{...body.data,slug}});
+ const r=await writeArea('contactos',()=>db.rpc('dir_place_message_send',{p_actor:user.id,p_input:{...body.data,slug}}));
  if(r.error)return dirDbError(r.error);
  despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  const data=r.data as {replayed:boolean;threads:{threadId:string;slug:string;name:string}[]};

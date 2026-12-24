@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -20,5 +20,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  preguntas:{sync:'QUESTIONS_D1_SYNC',read:'QUESTIONS_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_questions','dir_answers','dir_place_checkins','dir_reports','dir_review_flags']},
  // The queues of the team (docs/infra/colas-d1.md): only what the four areas above do not carry. Administrators only.
  colas:{sync:'QUEUES_D1_SYNC',read:'QUEUES_D1_READ',compareDays:7,own:true,needs:['resenas','ficha','negocio','preguntas'],tables:['dir_open_reports','dir_open_review_flags','dir_open_photo_flags','dir_open_qa_flags','dir_review_decisions','dir_question_details','dir_answer_details','dir_event_details','dir_photo_details','dir_brand_details','dir_place_brand_sources','dir_place_requests','dir_moderation_log']},
+ // Table reservations and conversations with a business (docs/infra/contactos-d1.md). Its places are in `resenas`, the hours for reservations in `ficha`.
+ contactos:{sync:'CONTACTS_D1_SYNC',read:'CONTACTS_D1_READ',compareDays:1,own:true,needs:['resenas','ficha'],tables:['dir_reservation_book','dir_reservation_revisions','dir_place_inbox']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

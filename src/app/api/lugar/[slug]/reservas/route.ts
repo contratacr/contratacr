@@ -1,4 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
+import {readContacts} from '@/lib/directory/d1/contacts';
 import {readPlace} from '@/lib/directory/d1/place';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -28,7 +30,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  if(config.error)return dirDbError(config.error);if(!config.data)return dirFail(404,'reservations_off');
  if(!day)return dirOk({config:config.data,times:[]});
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return dirFail(400,'invalid');
- const times=await db.rpc('dir_reservation_availability',{p_slug:slug,p_day:day});
+ const times=await readContacts(db).rpc('dir_reservation_availability',{p_slug:slug,p_day:day});
  return times.error?dirDbError(times.error):dirOk({config:config.data,times:times.data??[]});
 }
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
@@ -48,7 +50,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(!accessToken||!accessHash)return dirFail(503,'unavailable');
  const input=JSON.parse(JSON.stringify({...rest,slug,...(visitorHash?{visitorHash}:{}),accessHash}));
  const db=createAdminClient();
- const result=await db.rpc(kind==='booking'?'dir_reservation_request':'dir_waitlist_join',{p_actor:user?.id??null,p_input:input});
+ const result=await writeArea('contactos',()=>db.rpc(kind==='booking'?'dir_reservation_request':'dir_waitlist_join',{p_actor:user?.id??null,p_input:input}));
  if(result.error)return dirDbError(result.error);
  const data=result.data as {reservationId:string;reference:string;status:string;day?:string;time?:string;partySize?:number;position?:number;notice?:{kind:'received';channel:'email'|'sms'}};
  const link=new URL(reservationLink(accessToken,en?'en':'es'),req.url).toString();

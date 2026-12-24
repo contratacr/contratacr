@@ -2,6 +2,8 @@ import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
+import {writeArea} from '@/lib/data-d1';
+import {readContacts} from '@/lib/directory/d1/contacts';
 import {businessContext} from '@/lib/directory/business-access';
 import {MESSAGE_REFUSED,messageTextOk,reviewerMessageSchema} from '@/lib/directory/place-messages';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -16,7 +18,7 @@ export async function GET(req:Request){
  const limited=await enforceRateLimit(req,'dir-business-messages-'+actor,120,60_000);if(limited)return limited;
  const placeId=new URL(req.url).searchParams.get('placeId');
  if(!z.string().uuid().safeParse(placeId).success)return dirFail(400,'invalid');
- const r=await db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'business',p_place:placeId});
+ const r=await readContacts(db).rpc('dir_place_threads_list',{p_actor:actor,p_side:'business',p_place:placeId});
  return r.error?dirDbError(r.error):dirOk({threads:r.data??[]});
 }
 export async function POST(req:Request){
@@ -27,7 +29,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const body=reviewerMessageSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
- const r=await db.rpc('dir_place_message_to_reviewer',{p_actor:actor,p_input:body.data});
+ const r=await writeArea('contactos',()=>db.rpc('dir_place_message_to_reviewer',{p_actor:actor,p_input:body.data}));
  if(!r.error)avisarHilosDeNegocio(db,[(r.data as {threadId?:unknown}|null)?.threadId],actor);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

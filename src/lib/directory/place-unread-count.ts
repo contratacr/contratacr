@@ -1,5 +1,6 @@
 import 'server-only';
 import {businessPlaces,type BusinessDb} from '@/lib/directory/business-access';
+import {unreadThreadsFromCopy} from '@/lib/directory/d1/contacts';
 import type {PlaceThreadSummary} from '@/lib/directory/place-messages';
 
 /**
@@ -14,6 +15,7 @@ import type {PlaceThreadSummary} from '@/lib/directory/place-messages';
  * GET /api/mis-mensajes?conteo=1 exactly. `null` = could not tell (the browser asks, as before).
  */
 export async function contarSinLeerParaElDiseno(db:BusinessDb,actor:string):Promise<number|null>{
+ const copied=await unreadThreadsFromCopy(actor);if(copied!==null)return copied;
  const [cliente,gestion]=await Promise.all([
   db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'customer',p_place:null}).then(r=>r.error?null:(r.data??[]) as PlaceThreadSummary[]),
   db.from('dir_place_managers').select('place_id').eq('user_id',actor).eq('status','active').then(r=>r.error?null:((r.data??[]) as {place_id:string}[]).map(x=>x.place_id)),
@@ -39,6 +41,7 @@ export async function contarSinLeerParaElDiseno(db:BusinessDb,actor:string):Prom
 }
 
 export async function contarConversacionesDeNegocioSinLeer(db:BusinessDb,actor:string):Promise<number|null>{
+ const copied=await unreadThreadsFromCopy(actor);if(copied!==null)return copied;
  const places=await businessPlaces(db,actor);
  const lists=await Promise.all([
   db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'customer',p_place:null}).then(r=>r.error?null:(r.data??[]) as PlaceThreadSummary[]),

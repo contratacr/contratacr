@@ -9,6 +9,8 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema,type PlaceInboxThread,type PlaceThreadSummary} from '@/lib/directory/place-messages';
+import {writeArea} from '@/lib/data-d1';
+import {inboxFromCopy,readContacts} from '@/lib/directory/d1/contacts';
 import {businessPlaces} from '@/lib/directory/business-access';
 import {contarConversacionesDeNegocioSinLeer} from '@/lib/directory/place-unread-count';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -25,6 +27,7 @@ const uuid=z.string().uuid();
 type Db=ReturnType<typeof createAdminClient>;
 /** Every conversation with a business the person is part of: as the customer, and as manager of each claimed place. */
 async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>{
+ const copied=await inboxFromCopy(actor);if(copied)return copied.map(t=>({...t,placeLogo:t.placeLogo===null?null:logoUrl(t.placeLogo)}));
  const places=await businessPlaces(db,actor);
  const lists=await Promise.all([
   db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'customer',p_place:null}).then(r=>r.error?null:((r.data??[]) as PlaceThreadSummary[]).map(t=>({...t,side:'customer' as const}))),
@@ -63,10 +66,11 @@ export async function GET(req:Request){
  }
  if(id){
   if(!uuid.safeParse(id).success)return dirFail(400,'invalid');
-  const r=await db.rpc('dir_place_thread_read',{p_actor:user.id,p_thread:id});
+  // It marks the conversation read: a write.
+  const r=await writeArea('contactos',()=>db.rpc('dir_place_thread_read',{p_actor:user.id,p_thread:id}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
- const r=await db.rpc('dir_place_threads_list',{p_actor:user.id,p_side:'customer',p_place:null});
+ const r=await readContacts(db).rpc('dir_place_threads_list',{p_actor:user.id,p_side:'customer',p_place:null});
  return r.error?dirDbError(r.error):dirOk({threads:r.data??[]});
 }
 export async function POST(req:Request){
@@ -77,7 +81,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const body=placeMessageReplySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
- const r=await createAdminClient().rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data});
+ const r=await writeArea('contactos',()=>createAdminClient().rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
  // To the phone now, not on the next round of the schedule.
  if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  if(!r.error)avisarHilosDeNegocio(createAdminClient(),[(body.data as {threadId?:unknown}).threadId],user.id);
