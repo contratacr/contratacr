@@ -36,7 +36,7 @@ test('the second, the first and the best of the list',async()=>{
 test('the service and the area stay until one of them changes',async()=>{
  const c=await chat();await c.di('ocupo un electricista en barva');
  assert.match((await c.di('mejor un pintor')).text,/^Pintura en Barva/);assert.match((await c.di('y en curridabat?')).text,/^Pintura en Curridabat/);
- assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/^Pintura en Zapote/m);
+ assert.match((await c.di('mas cerca')).text,/Cerca de dónde/);assert.match((await c.di('en zapote')).text,/pintura en Zapote[^]*las mismas que ya le mostré/i);
 });
 test('without a model, a loose word does not start another search',async()=>{
  const c=await chat();await c.di('se me rompio un tubo en aserri');

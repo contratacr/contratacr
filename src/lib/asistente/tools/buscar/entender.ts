@@ -51,6 +51,9 @@ const APODOS:Record<string,string>={chepe:'San José',sabana:'San José','la sab
  'limon centro':'Limón','puerto limon':'Limón','puntarenas centro':'Puntarenas','san jose centro':'San José','el puerto':'Puntarenas',coronado:'Vásquez de Coronado',
  goico:'Goicoechea',curri:'Curridabat','el coco':'Carrillo','playas del coco':'Carrillo','playa del coco':'Carrillo','coco beach':'Carrillo',desampa:'Desamparados',guada:'Goicoechea',escazu:'Escazú',tama:'Santa Cruz','manuel antonio':'Quepos','puerto viejo':'Talamanca',fortuna:'San Carlos',arenal:'San Carlos',
  'zona sur':'Puntarenas','zona norte':'Alajuela',caribe:'Limón'};
+/** Of those, the ones that are places people live in or visit: the answer says the place they wrote, with its canton. */
+const SITIOS:Record<string,string>={sabana:'La Sabana','la sabana':'La Sabana','sabana norte':'Sabana Norte','sabana sur':'Sabana Sur','san isidro del general':'San Isidro de El General','ciudad quesada':'Ciudad Quesada',quesada:'Ciudad Quesada','la fortuna':'La Fortuna',fortuna:'La Fortuna',arenal:'Arenal',
+ 'el coco':'El Coco','playas del coco':'Playas del Coco','playa del coco':'Playas del Coco','coco beach':'Playas del Coco',tama:'Tamarindo','manuel antonio':'Manuel Antonio','puerto viejo':'Puerto Viejo'};
 /** Apodos que nombran el CANTÓN central (no la provincia). */
 const CENTRO=/^(.+) centro$|^centro de (.+)$/;
 
@@ -113,7 +116,7 @@ function parecido(frase:string):LocationSuggestion|null{
 }
 function porApodo(frase:string):LocationSuggestion|null{
  const f=fold(frase);
- const oficial=APODOS[f];if(oficial){const s=exacto(oficial,true);if(s)return s;}
+ const oficial=APODOS[f];if(oficial){const s=exacto(oficial,true);if(!s)return null;const suyo=SITIOS[f]&&s.type==='province'?exacto('La Sabana',false):s;return SITIOS[f]&&suyo?.type==='canton'?{...suyo,label:`${SITIOS[f]}, ${nombreCanton(suyo.id)}`}:s;}
  const m=CENTRO.exec(f);const centro=m?.[1]??m?.[2];
  if(centro){const c=CANTONES.find(x=>fold(x.label)===fold(centro));if(c)return c;}
  return null;
@@ -131,9 +134,13 @@ function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:
 
 /** Un lugar YA aislado (el parámetro «lugar» de la herramienta): apodos, nombre exacto (también distritos y barrios) o error de dedo. */
 export function lugarDe(text:string):Lugar|null{
+ // «El Coco, Carrillo», as the answer says it.
+ const [sitio,...resto]=text.split(','),apodo=porApodo(sitio!),canton=fold(resto.join(' '));
+ if(apodo&&canton&&[nombreCanton(apodo.id),nombreProvincia(apodo.type==='canton'?apodo.provinceId:apodo.id)].some(n=>fold(n??'')===canton))return aLugar(apodo);
  // «La Unión», «La Cruz», «El Guarco»: the article is part of the name.
  const tal=exacto(text,false);if(tal)return aLugar(tal);
  const suyo=enProvincia(text)??enCanton(text);if(suyo)return suyo.lugar;
+ if(apodo&&!canton)return aLugar(apodo);
  const f=fold(text).replace(/^(en|de|por|cerca de|para|zona de|el|la|in|near|around|at)\s+/,'').replace(/\s+(costa rica|cr)$/,'').trim();
  if(!f)return null;
  for(const p of PROVINCIAS){const hit=conCanton(f,aLugar(p),fold(p.label));if(hit?.frase===f)return hit.lugar;}
@@ -142,7 +149,7 @@ export function lugarDe(text:string):Lugar|null{
  // «Heredia, Barva» / «Barva de Heredia»: el más específico que se reconozca.
  const partes=f.split(/\s*,\s*|\s+de\s+/).filter(Boolean);
  if(partes.length>1){const hits=partes.map(p=>porApodo(p)??exacto(p,false)??parecido(p)).filter((x):x is LocationSuggestion=>!!x);
-  const canton=hits.find(h=>h.type==='canton');if(canton||hits[0])return aLugar(canton??hits[0]!);}
+  const cantones=hits.filter(h=>h.type==='canton'),canton=cantones.find(h=>h.label.includes(',')&&cantones.every(x=>x.id===h.id))??cantones.find(h=>!h.label.includes(','))??cantones[0];if(canton||hits[0])return aLugar(canton??hits[0]!);}
  return null;
 }
 

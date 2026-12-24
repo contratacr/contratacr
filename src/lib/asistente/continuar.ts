@@ -186,8 +186,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    const lugar=accion.lugar||m?.input.lugar||'';
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
    if(m?.tool==='buscar_empleos'&&accion.servicio&&!/\b(?:ocupo|necesito|contratar|need|hire)\b/.test(fold(text)))return [await buscar(m.tool,{...m.input,puesto:accion.servicio,lugar})];
-   // Another area with the very same ones: say so, they have already seen them.
-   const mismos=(r:AsistenteReply,antes:Memoria):AsistenteReply=>antes.input.lugar&&r.kind==='answer'&&r.items?.length&&r.items.every(x=>antes.items.some(y=>y.href===x.href))?{...r,text:`${copia(r.items.length===1?'sigueSiendoUno':'siguenSiendo',{lugar})}\n${r.text}`}:r;
+   // Another area with the very same ones: say so, without the list again.
+   const deQue=(x:Memoria)=>{const q=x.input.que||x.input.puesto;return q?`${/^\p{Lu}{2}/u.test(q)?q:q.charAt(0).toLowerCase()+q.slice(1)} ${en?'in':'en'} ${lugar}`:lugar;};
+   const mismos=(r:AsistenteReply,antes:Memoria):AsistenteReply=>antes.input.lugar&&r.kind==='answer'&&r.items?.length&&r.items.every(x=>antes.items.some(y=>y.href===x.href))?{...r,text:copia(r.items.length===1?'sigueSiendoUno':'siguenSiendo',{lugar:deQue(antes)}),items:undefined,href:null,ctaLabel:null,followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(r.followUps??[])].slice(0,3)}:r;
    const mismo=():AsistenteReply[]=>[{kind:'answer',text:copia('mismoLugar',{lugar}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    if(!accion.servicio&&m){const input={...m.input,lugar};
     // «Closer to Manuel Antonio» with a list of Quepos, its canton: there is nothing closer to search.
