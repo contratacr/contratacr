@@ -80,7 +80,7 @@ async function corregirVistaPrevia(
     .select("id").eq("conversation_id", conversacion.id)
     .order("created_at", { ascending: false }).limit(1).maybeSingle();
   if ((ultimo as { id: string } | null)?.id !== mensaje.id) return;
-  const resumen = texto.length > 96 ? `${texto.slice(0, 96)}...` : texto;
+  const resumen = texto.length > 240 ? `${texto.slice(0, 240).trimEnd()}…` : texto;
   const receptor = mensaje.sender_id === conversacion.client_id ? conversacion.professional_profile_id : conversacion.client_id;
   await Promise.all([
     db.from("direct_conversations").update({ last_message: texto }).eq("id", conversacion.id),

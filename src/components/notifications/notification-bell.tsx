@@ -20,6 +20,9 @@ import { avisosRecordados, avisosRecordadosEn, recordarAvisos } from "@/hooks/us
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { useNativeApp } from "@/hooks/use-native-app";
 
+/** Avisos de un mensaje: la fila dice quién escribió además del texto. */
+const DE_UN_CHAT = new Set(["direct_message", "dir_message_received"]);
+
 type Notification = {
   id: string;
   type: string;
@@ -311,7 +314,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
         )}
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[13.5px] leading-snug", item.read ? "font-medium text-[#374151]" : "font-semibold text-[#162543]")}>
-            {copy.message || copy.title}
+            {/* De un mensaje, quién escribió y qué dice: el texto solo no lo dice. */}
+            {DE_UN_CHAT.has(item.type) && copy.message ? <><strong className="font-bold">{copy.title}</strong>: {copy.message}</> : copy.message || copy.title}
           </span>
           <span className={cn("mt-0.5 block text-[12px] font-semibold", item.read ? "text-[#94a3b8]" : "text-[#0089bb]")}>
             {formatRelativeOrDate(item.created_at, locale)}

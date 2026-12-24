@@ -1,7 +1,6 @@
 import { straightDoubleQuotes } from "@/lib/display-quotes";
 import type { MulticastMessage } from "firebase-admin/messaging";
-
-const DEFAULT_NOTIFICATION_URL = "/notificaciones";
+import { notificationPushHref, type NotificationLinkInput } from "@/lib/notification-link";
 
 export function compactPushText(value: string, maxLength: number) {
   const text = straightDoubleQuotes(value).replace(/\s+/g, " ").trim();
@@ -9,29 +8,13 @@ export function compactPushText(value: string, maxLength: number) {
   return `${text.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
 }
 
-export function notificationPushUrl(data: unknown): string {
-  if (!data || typeof data !== "object") return DEFAULT_NOTIFICATION_URL;
-
-  const payload = data as {
-    link?: unknown;
-    project_id?: unknown;
-    conversation_id?: unknown;
-  };
-  const raw = typeof payload.link === "string"
-    && payload.link.startsWith("/")
-    && !payload.link.startsWith("//")
-    ? payload.link
-    : DEFAULT_NOTIFICATION_URL;
-  const target = new URL(raw, "https://contratacr.com");
-
-  if (typeof payload.project_id === "string" && payload.project_id) {
-    target.searchParams.set("project", payload.project_id);
-  }
-  if (typeof payload.conversation_id === "string" && payload.conversation_id) {
-    target.searchParams.set("conversation", payload.conversation_id);
-  }
-
-  return `${target.pathname}${target.search}${target.hash}`;
+/** The place its entry in Notificaciones opens (notification-link.ts): the phone and the list never disagree. */
+export function notificationPushUrl(data: unknown, options: { type?: string | null; locale?: string | null; notificationId?: string | null } = {}): string {
+  return notificationPushHref(
+    { type: options.type ?? "", data: data && typeof data === "object" ? data as NotificationLinkInput["data"] : null },
+    options.locale ?? undefined,
+    options.notificationId,
+  );
 }
 
 type PushPayloadInput = {
@@ -40,7 +23,13 @@ type PushPayloadInput = {
   body: string;
   data?: unknown;
   notificationId?: string | null;
+  type?: string | null;
+  locale?: string | null;
+  /** Photo of who wrote. */
+  imageUrl?: string | null;
 };
+
+const text = (value: unknown) => (typeof value === "string" && value ? value : null);
 
 /** Build the only provider payload supported by the worker: Firebase Cloud
  * Messaging. FCM data values must be strings, so private notification metadata
@@ -51,11 +40,18 @@ export function buildFcmMulticastPayload({
   body,
   data,
   notificationId,
+  type,
+  locale,
+  imageUrl,
 }: PushPayloadInput): MulticastMessage {
   const compactBody = compactPushText(body, 112);
   const fcmData: Record<string, string> = {
-    url: notificationPushUrl(data),
+    url: notificationPushUrl(data, { type, locale, notificationId }),
   };
+  const details = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const conversation = text(details.conversation_id) ?? text(details.thread_id);
+  // Android downloads it by itself: large icon of the closed notice, picture of the open one.
+  const photo = imageUrl && /^https:\/\//.test(imageUrl) ? imageUrl : null;
   if (notificationId) fcmData.notificationId = notificationId;
 
   return {
@@ -74,7 +70,14 @@ export function buildFcmMulticastPayload({
         body: compactBody,
         notificationCount: 1,
         ...(notificationId ? { tag: notificationId } : {}),
+        ...(photo ? { imageUrl: photo } : {}),
       },
+    },
+    // iPhone: with sound, and the notices of one conversation together. The photo needs an extension in the app
+    // (docs/notificaciones.md); mutable-content and the image are already sent for the version that has it.
+    apns: {
+      payload: { aps: { sound: "default", ...(conversation ? { threadId: conversation } : {}), ...(photo ? { mutableContent: true } : {}) } },
+      ...(photo ? { fcmOptions: { imageUrl: photo } } : {}),
     },
   };
 }

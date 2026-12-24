@@ -180,8 +180,7 @@ export default async function LocaleLayout({
           .from("notifications")
           .select("type")
           .eq("user_id", initialUser.id)
-          .eq("read", false)
-          .neq("type", "direct_message"),
+          .eq("read", false),
         supabase
           .from("professionals")
           .select("business_name")

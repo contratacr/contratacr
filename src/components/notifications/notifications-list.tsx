@@ -9,14 +9,14 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { createPortal } from "react-dom";
 import { useTranslations, useLocale } from "next-intl";
 import { Bell, CheckCheck, Check, Trash2, AlertTriangle, MoreHorizontal } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { createClient } from "@/lib/supabase/client";
 import { borrarAvisos, leerAvisos } from "@/lib/notifications/mis-avisos";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
 import { useAuth } from "@/hooks/use-auth";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
-import { notificationActionHref, notificationActionLabel, notificationInMode } from "@/lib/notification-link";
+import { NOTICES_IN_A_CARD, notificationActionHref, notificationActionLabel, notificationInMode } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { useMode } from "@/hooks/use-mode";
 import { canOffer } from "@/lib/auth/capabilities";
@@ -28,14 +28,7 @@ import { ENLACE_RESENA_GOOGLE } from "@/lib/notifications/resena-google-enlace";
 // modales: corto → tarjeta centrada). Son avisos que solo informan o piden un
 // toque: salir a otra pantalla para leer una línea era un viaje de más, y la
 // reseña de Google pasaba por una página con un solo botón.
-const AVISOS_EN_TARJETA = new Set([
-  "resena_google",
-  "verification_approved",
-  "verification_pending",
-  "suggestion_approved",
-  "suggestion_rejected",
-  "counterparty_account_deleted",
-]);
+// La lista de tipos vive en notification-link.ts: el aviso del teléfono abre esa misma tarjeta (?aviso=<id>).
 import { getNotificationProjectCreatedAt, useNotificationProjectTimes } from "@/hooks/use-notification-project-times";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { FilaDeslizable, iconoDeAccion } from "@/components/ui/fila-deslizable";
@@ -161,9 +154,8 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
-    // Los mensajes del chat no son notificaciones, como en Facebook: tienen su
-    // propio icono con su contador. La fila existe igual —es la que dispara el
-    // push—, pero no se lista.
+    // También los mensajes del chat, uno por conversación (dueño, 2026-12-23): todo
+    // aviso que llega al teléfono está aquí, con el mismo título y destino.
     const pedir = () => leerAvisos<Notification>(user.id, "vista=lista&limite=100");
 
     let filas = await pedir();
@@ -386,10 +378,21 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
     setItemMenuOpenId(item.id);
   }
 
+  // Tocar en el teléfono un aviso de los que se leen en una tarjeta: se abre esa, una vez, y la dirección queda limpia.
+  const searchParams = useSearchParams();
+  const avisoPedido = searchParams.get("aviso");
+  useEffect(() => {
+    if (!avisoPedido || busy) return;
+    const pedido = items.find((n) => n.id === avisoPedido);
+    if (!pedido && listaDelServidor !== user?.id) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    if (pedido && NOTICES_IN_A_CARD.has(pedido.type)) queueMicrotask(() => setEnTarjeta(pedido));
+  }, [avisoPedido, busy, items, listaDelServidor, user?.id]);
+
   function open(n: Notification) {
     const href = notificationActionHref(n, role, locale);
     if (!n.read) void markRead({ ids: [n.id] });
-    if (AVISOS_EN_TARJETA.has(n.type)) {
+    if (NOTICES_IN_A_CARD.has(n.type)) {
       setEnTarjeta(n);
       return;
     }

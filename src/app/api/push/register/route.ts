@@ -11,6 +11,8 @@ const bodySchema = z.object({
   platform: z.enum(["android", "ios", "web"]).default("android"),
   deviceId: z.string().trim().max(255).optional(),
   appVersion: z.string().trim().max(64).optional(),
+  /** Language of the app on that phone: its notices arrive in it. */
+  locale: z.enum(["es", "en"]).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -21,7 +23,7 @@ export async function POST(req: NextRequest) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no válida.", en: "Invalid request." }) }, { status: 400 });
 
-  const { token, platform, deviceId, appVersion } = parsed.data;
+  const { token, platform, deviceId, appVersion, locale } = parsed.data;
 
   // Capacitor exposes the native APNs device token on iOS. Firebase Admin
   // cannot send to that token; iOS registration stays disabled until the
@@ -30,13 +32,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Las notificaciones para iPhone no están disponibles en este momento.", en: "Notifications for iPhone are not available right now." }) }, { status: 422 });
   }
 
-  const { error } = await supabase.rpc("register_user_push_token", {
+  const registro = {
     p_token: token,
     p_platform: platform,
     p_device_id: deviceId || null,
     p_app_version: appVersion || null,
     p_transport: "fcm",
-  });
+  };
+  let { error } = await supabase.rpc("register_user_push_token", { ...registro, p_locale: locale ?? null });
+  // Before migration 807 the function does not take the language.
+  if (isMissingPushRpc(error, "register_user_push_token")) ({ error } = await supabase.rpc("register_user_push_token", registro));
 
   if (error && isMissingPushRpc(error, "register_user_push_token")) {
     // Deployment compatibility: Vercel can publish this route moments before

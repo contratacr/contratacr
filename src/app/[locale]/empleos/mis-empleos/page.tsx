@@ -14,12 +14,17 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
 
-export default async function MyJobsPage() {
+export default async function MyJobsPage({ searchParams }: { searchParams: Promise<{ job?: string; postulante?: string }> }) {
   const tSecciones = await getTranslations("sectionTitles");
   const locale = await getLocale();
   const supabase = await createClient();
   const user = await readingPerson(supabase);
-  if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos`)}`);
+  if (!user) {
+    // El aviso de una postulación abre ESA postulación también después de iniciar sesión.
+    const { job, postulante } = await searchParams;
+    const consulta = new URLSearchParams({ ...(typeof job === "string" ? { job } : {}), ...(typeof postulante === "string" ? { postulante } : {}) }).toString();
+    redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos${consulta ? `?${consulta}` : ""}`)}`);
+  }
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   // Una cuenta de cliente también ve y administra sus empleos (migración 775);
   // si todavía no publicó ninguno, la lista sale vacía con el botón de publicar.

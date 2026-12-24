@@ -153,8 +153,8 @@ test("every answer is private and is never stored", async () => {
 });
 test("reading brings only the own rows", async () => {
   for (const path of READS) assert.doesNotMatch(JSON.stringify((await call(path)).body), new RegExp([id(20), id(21), id(31), id(71), id(81), id(41), "Beto", BETO].join("|")), path);
-  assert.deepEqual((await call("/api/notifications?vista=lista")).body.items.map((a) => a.id), [id(13), id(12), id(10)]);
-  assert.equal((await call("/api/notifications?vista=total")).body.count, 2);
+  assert.deepEqual((await call("/api/notifications?vista=lista")).body.items.map((a) => a.id), [id(13), id(12), id(11), id(10)]);
+  assert.equal((await call("/api/notifications?vista=total")).body.count, 3);
   assert.equal((await call("/api/notifications?vista=desde&fecha=2026-12-20T12:00:00Z")).body.count, 2);
   assert.deepEqual((await call("/api/notifications?vista=ultima")).body.items.map((a) => a.id), [id(12)]);
   assert.deepEqual((await call(`/api/saved?claves=job:${id(70)},job:${id(71)},offer:${id(70)}`)).body, { claves: [`job:${id(70)}`] });
@@ -192,7 +192,7 @@ test("own rows change as before", async () => {
   await call("/api/notifications", "PATCH", { todas: true });
   assert.ok(db.notifications.filter((a) => a.user_id === ANA).every((a) => a.read));
   await call("/api/notifications", "DELETE", { todas: true });
-  assert.deepEqual(db.notifications.filter((a) => a.user_id === ANA).map((a) => a.type), ["direct_message"]);
+  assert.deepEqual(db.notifications.filter((a) => a.user_id === ANA), []);
   // A saved professional is added or left as it is (the database never let a person change that row).
   await call("/api/saved", "POST", { profesionales: [{ id: id(80), snapshot: { id: "otro" } }] });
   assert.deepEqual(db.saved_professionals[0].snapshot, { id: id(80) });

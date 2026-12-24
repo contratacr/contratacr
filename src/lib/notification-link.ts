@@ -15,6 +15,7 @@ export type NotificationLinkInput = {
     suggestion_decision?: string | null;
     category_id?: string | null;
     project_id?: string | null;
+    conversation_id?: string | null;
     activity_id?: string | null;
     job_id?: string | null;
     application_id?: string | null;
@@ -69,8 +70,33 @@ function remapClientLink(link: string): string {
     .replace("/dashboard/cliente?tab=soporte", "/dashboard/profesional?tab=soporte");
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const withoutLocale = (link: string) => link.replace(/^\/(?:es|en)(?=\/|$)/, "") || "/";
+
+/**
+ * A stored link to a whole board opens the item the notice is about. The board of requests ignored `?project=`, and the
+ * board of jobs only read `?job=` on its first paint, so an open board stayed where it was. Null = the link is fine.
+ */
+function exactItem(n: NotificationLinkInput): string | null {
+  const [path, query = ""] = withoutLocale(n.data?.link ?? "").split("#")[0].split("?");
+  const id = (value: unknown) => (typeof value === "string" && UUID.test(value) ? value : null);
+  const board = !n.data?.link || path === "/solicitudes" || path === "/proyectos" || path === "/empleos";
+  if (!board) return null;
+  if (n.type === "new_project") {
+    const project = id(n.data?.project_id);
+    return project ? `/solicitudes/${project}` : null;
+  }
+  if (n.type === "new_job") {
+    const job = id(n.data?.job_id) ?? id(new URLSearchParams(query).get("job"));
+    return job ? `/empleos/${job}` : null;
+  }
+  return null;
+}
+
 function withTargetParams(link: string, data?: NotificationLinkInput["data"]): string {
   if (!data?.project_id) return link;
+  // The address already is that request, or a conversation: nothing to add.
+  if (/^\/(?:solicitudes|proyectos)\/[^/?#]+/.test(withoutLocale(link)) || /^\/mensajes(?:[/?#]|$)/.test(withoutLocale(link))) return link;
   const [base, hash = ""] = link.split("#");
   const [path, query = ""] = base.split("?");
   const params = new URLSearchParams(query);
@@ -125,13 +151,20 @@ export function notificationHref(n: NotificationLinkInput, _role?: string, local
   if (n.type === "suggestion_approved" || (n.type === "support_reply" && n.data?.suggestion_decision === "approved")) {
     return withLocale(n.data?.category_id ? serviceSuggestionEditorLink(n.data.category_id) : APPROVED_SUGGESTION_LINK, locale);
   }
-  if (n.data?.link && n.data.link.startsWith("/")) {
+  const exact = exactItem(n);
+  if (exact) return withLocale(exact, locale);
+  // "//host" and "/\host" leave the site: only paths of the app.
+  if (n.data?.link && /^\/(?![/\\])/.test(n.data.link)) {
     const link = n.type === "review_received" ? withReviewTarget(n.data.link) : n.data.link;
     return withLocale(withTargetParams(remapClientLink(link), n.data), locale);
   }
 
   let href: string;
   switch (n.type) {
+    case "direct_message":
+      href = n.data?.conversation_id ? `/mensajes?conversation=${encodeURIComponent(String(n.data.conversation_id))}` : "/mensajes";
+      break;
+
     case "new_job":
       // Abre ESA vacante, no la lista: el aviso dice «Abre el empleo».
       href = n.data?.job_id ? `/empleos?job=${encodeURIComponent(String(n.data.job_id))}` : "/empleos";
@@ -178,6 +211,30 @@ export function notificationActionHref(n: NotificationLinkInput, role?: string, 
 
 export function notificationsCenterHref(locale = "es"): string {
   return withLocale("/notificaciones", locale);
+}
+
+/** Short notices that Notificaciones opens in a card, on the spot, instead of another screen. */
+export const NOTICES_IN_A_CARD: ReadonlySet<string> = new Set([
+  "resena_google",
+  "verification_approved",
+  "verification_pending",
+  "suggestion_approved",
+  "suggestion_rejected",
+  "counterparty_account_deleted",
+]);
+
+/**
+ * Where a tapped push lands: the SAME place its entry in Notificaciones opens. A notice that opens in a card goes to the
+ * list with that card up; one without its own screen, to the list.
+ */
+export function notificationPushHref(n: NotificationLinkInput, locale = "es", notificationId?: string | null): string {
+  const center = notificationsCenterHref(locale);
+  if (NOTICES_IN_A_CARD.has(n.type)) return notificationId ? `${center}?aviso=${encodeURIComponent(notificationId)}` : center;
+  const href = notificationActionHref(n, undefined, locale);
+  if (!href) return center;
+  const url = new URL(href, "https://contratacr.com");
+  if (url.origin !== "https://contratacr.com" || url.searchParams.get("tab") === "notifications") return center;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /** Name the actual destination, including historical notifications. */

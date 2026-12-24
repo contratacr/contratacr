@@ -1,3 +1,5 @@
+import {despuesDeResponder} from '@/lib/after-response';
+import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
@@ -34,6 +36,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const db=createAdminClient();
  const r=await db.rpc('dir_place_message_send',{p_actor:user.id,p_input:{...body.data,slug}});
  if(r.error)return dirDbError(r.error);
+ despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  const data=r.data as {replayed:boolean;threads:{threadId:string;slug:string;name:string}[]};
  const pepper=dirPepper('DIR_VISITOR_PEPPER');
  if(!data.replayed&&pepper){

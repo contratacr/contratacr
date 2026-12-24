@@ -8,10 +8,11 @@ import { PushNotifications, type Token } from "@capacitor/push-notifications";
 import { Capacitor } from "@capacitor/core";
 import { Bell, BellRing, FileText, MessageCircle, Settings, Star } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { abrirAjustesDeAvisos, anotarPermisoDeAvisos, EVENTO_PEDIR_AVISOS } from "@/lib/push-permiso";
 import { EVENTO_MOMENTO_AVISO, type MotivoDeAviso } from "@/lib/push-moment";
 import { useRouter } from "@/i18n/navigation";
+import { atenderToque, destinoPendiente, guardarDestino, normalizePushUrl, numeroDelEnvio, olvidarDestino, pasoDelDestino } from "@/lib/push/destino-del-toque";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import type { AccountSignOutDetail } from "@/lib/auth/sign-out";
@@ -26,6 +27,7 @@ type PushTokenPayload = {
   platform: "android" | "ios";
   deviceId?: string;
   appVersion?: string;
+  locale?: "es" | "en";
 };
 
 const TOKEN_POST_RETRY_DELAYS_MS = [0, 750, 2_500] as const;
@@ -69,11 +71,6 @@ async function safePostToken(payload: PushTokenPayload, signal: AbortSignal) {
     }
   }
   return false;
-}
-
-function normalizePushUrl(rawUrl: unknown) {
-  if (typeof rawUrl !== "string" || !rawUrl.startsWith("/")) return null;
-  return rawUrl.replace(/^\/(es|en)(?=\/|$)/, "") || "/";
 }
 
 function permissionGrantedKey(userId: string) {
@@ -165,6 +162,9 @@ export function PushTokenManager() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // Language of the app on this phone: its notices arrive in it (migration 807).
+  const locale = useLocale() === "en" ? "en" : "es";
+  const [toques, setToques] = useState(0);
   const activeRef = useRef(false);
   const signingOutRef = useRef(false);
   const registeredTokenRef = useRef<string | null>(null);
@@ -195,9 +195,9 @@ export function PushTokenManager() {
       try {
         const actionListener = await PushNotifications.addListener("pushNotificationActionPerformed", (event) => {
           const href = normalizePushUrl(event.notification.data?.url);
-          if (!href) return;
-          window.sessionStorage.setItem("ccr:pending-push-url", href);
-          router.push(href);
+          if (!href || !atenderToque(window.localStorage, numeroDelEnvio(event.notification, Capacitor.getPlatform()))) return;
+          guardarDestino(window.sessionStorage, href);
+          setToques((n) => n + 1);
         });
         if (cancelled) {
           void actionListener.remove();
@@ -215,7 +215,7 @@ export function PushTokenManager() {
       cancelled = true;
       void removeAction?.();
     };
-  }, [router]);
+  }, []);
 
   const registerCurrentDevice = useCallback(async () => {
     if (!user || !isNativeMobile()) return;
@@ -251,6 +251,7 @@ export function PushTokenManager() {
         platform,
         deviceId: Capacitor.getPlatform(),
         appVersion: navigator.userAgent?.slice(0, 64),
+        locale,
       }, controller.signal);
       registrationTaskRef.current = task;
       if (await task) lastRegisteredAtRef.current = Date.now();
@@ -280,7 +281,7 @@ export function PushTokenManager() {
       activeRef.current = false;
       console.error("[push] init failed", error);
     }
-  }, [user]);
+  }, [user, locale]);
 
   const requestNotifications = useCallback(async () => {
     if (!user || !isNativeMobile()) return;
@@ -457,12 +458,15 @@ export function PushTokenManager() {
   }, [abrirPantalla, cleanupListeners, loading, pathname, registerCurrentDevice, user]);
 
   useEffect(() => {
-    if (loading || !user || !isNativeMobile()) return;
-    const pendingHref = normalizePushUrl(window.sessionStorage.getItem("ccr:pending-push-url"));
-    if (!pendingHref) return;
-    window.sessionStorage.removeItem("ccr:pending-push-url");
-    router.push(pendingHref);
-  }, [loading, router, user]);
+    if (loading || !isNativeMobile()) return;
+    const pendiente = destinoPendiente(window.sessionStorage);
+    if (!pendiente) return;
+    const paso = pasoDelDestino(pendiente, !!user, window.location);
+    if (paso === "esperar") return;
+    if (paso === "olvidar" || user) olvidarDestino(window.sessionStorage);
+    else guardarDestino(window.sessionStorage, pendiente.href, true, pendiente.en);
+    if (paso === "abrir") router.push(pendiente.href);
+  }, [loading, router, user, toques]);
 
   useEffect(() => cleanupListeners, [cleanupListeners]);
 

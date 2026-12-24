@@ -5,6 +5,8 @@ import {appointmentNotificationCopy, isAppointmentNotification} from './pro/appo
 import {appointmentReminderCopy, isAppointmentReminder} from './pro/appointment-reminder-notification';
 import {isPaymentPlanClientNotification, paymentPlanClientCopy} from './pro/payment-plan-client-notification';
 import { getAllCategories, getCategoryLabel } from "./data/categories";
+import { formatBusinessName, formatPersonDisplayName } from "./display-name";
+import { vistaPreviaDeMensaje } from "./direct-chat/vista-previa";
 
 // Los avisos nuevos de citas de Pro tienen tipos propios. Las citas antiguas,
 // las propuestas, las postulaciones,
@@ -357,6 +359,8 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   if (["project_completed", "project_cancelled", "project_deleted"].includes(notification.type)) {
     const project = stringData(data, "project_title") || quotedValue(normalizedMessage) || (en ? "the request" : "la solicitud");
     if (notification.type === "project_completed") return { title, message: en ? `The client confirmed completion of "${project}". Great work.` : `El cliente confirmó la finalización de "${project}". Buen trabajo.` };
+    // The client closed it while someone was waiting for the answer (projects/route.ts).
+    if (notification.type === "project_cancelled" && notification.title === "El cliente cerró la solicitud") return { title: en ? "The client closed the request" : notification.title, message: en ? `"${project}" is no longer active.` : `"${project}" ya no está activa.` };
     if (stringData(data, "project_action") === "auto_closed") return { title: en ? "We closed your request" : "Cerramos su solicitud", message: en ? `"${project}" had no activity for a while. If you still need it, you can publish it again.` : `"${project}" llevaba tiempo sin movimiento. Si todavía la necesita, puede volver a publicarla.` };
     const deleted = notification.type === "project_deleted";
     return { title, message: en ? `The client ${deleted ? "deleted" : "cancelled"} the request "${project}". It is no longer active.` : `El cliente ${deleted ? "eliminó" : "canceló"} la solicitud "${project}". Ya no está activa.` };
@@ -374,6 +378,15 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
       return { title: localizedTitle(approved ? "suggestion_approved" : "suggestion_rejected", language, notification.title), message: appendReason(body, reason, language) };
     }
     const subject = stringData(data, "ticket_subject") || quotedValue(normalizedMessage);
+    if (data?.service_clarification === true) {
+      const service = quotedValue(normalizedMessage) || subject.replace(/^Aclaración del servicio: /, "");
+      return { title: en ? "Tell us more about your service" : "Cuéntenos más sobre su servicio", message: en
+        ? `We need a clarification to review${service ? ` "${service}"` : " your service"}. You can reply in the same case.`
+        : `Necesitamos una aclaración para revisar${service ? ` "${service}"` : " su servicio"}. Puede responder en el mismo caso.` };
+    }
+    if (notification.title === "Caso de soporte cerrado") return { title: en ? "Support case closed" : notification.title, message: en
+      ? `Support closed your case${subject ? ` "${subject}"` : ""}. You can reply if the problem continues.`
+      : `Soporte cerró su caso${subject ? ` "${subject}"` : ""}. Puede responder si el problema continúa.` };
     return { title, message: en ? `Support replied to your ticket${subject ? ` "${subject}"` : ""}.` : `Soporte respondió a su ticket${subject ? ` "${subject}"` : ""}.` };
   }
 
@@ -475,6 +488,10 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
       if (data?.waitlist === true) return { title: en ? "New person on the waitlist" : "Nueva persona en la lista de espera", message: en ? `"${place}": party of ${party ?? ""} on the waitlist.` : `"${place}": ${people} en la lista de espera.` };
       return { title: en ? "New table reservation" : "Nueva reserva de mesa", message: endSentence(en ? `"${place}": reservation for ${party ?? ""}${when ? ` on ${when}` : ""}` : `"${place}": reserva para ${people}${when ? ` el ${when}` : ""}`) };
     }
+    // Migration 806: who wrote and what. Entries saved before it only have the place.
+    const sender = stringData(data, "sender_name");
+    if (sender && notification.type === "dir_quote_received") return { title, message: en ? `${sender} asked "${place}" for a quote: ${normalizedMessage}` : `${sender} le pidió una cotización a "${place}": ${normalizedMessage}` };
+    if (sender) return { title: stringData(data, "audience") === "business" ? `${formatPersonDisplayName(sender)} · ${formatBusinessName(place)}` : formatBusinessName(sender), message: vistaPreviaDeMensaje(normalizedMessage, en) };
     if (notification.type === "dir_quote_received") return { title, message: en ? `"${place}" received a quote request.` : `"${place}" recibió una solicitud de cotización.` };
     const toBusiness = stringData(data, "audience") === "business";
     return {
@@ -495,7 +512,12 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
 
   // Recordatorios por inactividad. El aviso guardado ya trae el texto en
   // español; los datos (hito, título, cuántas) permiten rehacerlo en inglés.
-  if (notification.type === "direct_message") return { title, message: normalizedMessage };
+  if (notification.type === "direct_message") {
+    // Migration 806: the title is who wrote. Entries saved before it keep "Nuevo mensaje".
+    const sender = stringData(data, "sender_name");
+    const name = data?.sender_business === true ? formatBusinessName(sender) : formatPersonDisplayName(sender);
+    return { title: name || title, message: vistaPreviaDeMensaje(normalizedMessage, en) };
+  }
 
   // «Estudio Delta agregó un nuevo servicio: Sistemas de audio.» La base lo
   // guarda en español (migración 161); en inglés se rearma con el nombre, lo

@@ -26,5 +26,10 @@ export function vistaPreviaDeMensaje(texto: string, en: boolean): string {
   if (solicitud) return `Quote request: ${solicitud[1]}`;
   const voz = /^Nota de voz \((\d+):(\d{2})\)$/u.exec(texto);
   if (voz) return vistaPreviaVoz((Number(voz[1]) * 60 + Number(voz[2])) * 1000, true);
+  // Sin texto, solo archivos (migración 806).
+  const archivos = /^(?:(\d) )?(Foto|fotos|Archivo|archivos)$/u.exec(texto);
+  if (archivos) return `${archivos[1] ? `${archivos[1]} ` : ""}${{ Foto: "Photo", fotos: "photos", Archivo: "File", archivos: "files" }[archivos[2]]}`;
+  if (texto === "Archivo adjunto") return "Attached file";
+  if (texto === "Se eliminó este mensaje") return "This message was deleted";
   return texto;
 }

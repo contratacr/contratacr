@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { notificationActionHref, notificationInMode, notificationsCenterHref } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { NotificationBadge } from "@/components/notifications/notification-source-icon";
+import { notificationActorInitials } from "@/lib/notifications/use-actor-photos";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { prefetchDashboardDataForNotification } from "@/lib/dashboard-notification-prefetch";
 
@@ -435,9 +436,12 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
     <div data-notification-toast className={LUGAR_DEL_AVISO}>
       <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
         <button type="button" onClick={openToast} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
-          <NotificationBadge type={latest.type} />
+          <NotificationBadge type={latest.type} initials={grouped ? null : notificationActorInitials(latest)} />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-[#162543]">{title}</span>
+            <span className="block text-sm font-semibold text-[#162543] [overflow-wrap:anywhere]">{title}</span>
+            {!grouped && latest.type === "direct_message" && latestCopy.message && (
+              <span className="mt-0.5 block text-xs font-medium text-[#526277] [overflow-wrap:anywhere]">{latestCopy.message.length > 112 ? `${latestCopy.message.slice(0, 111).trimEnd()}…` : latestCopy.message}</span>
+            )}
             <span className="mt-0.5 inline-flex items-center text-xs font-bold text-[#009FD9]">
               {detailLabel}
             </span>

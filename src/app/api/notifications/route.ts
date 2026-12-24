@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
  *
  * GET ?vista=lista[&limite=100] | sin-leer | total | desde&fecha=ISO | ultima | resena
  * PATCH  {todas:true} | {ids:[…]} | {ticketId}
- * DELETE {todas:true} (deja los del chat) | {ids:[…]}
+ * DELETE {todas:true} | {ids:[…]}
+ *
+ * Los mensajes del chat también están: un aviso por conversación, que se lee al abrir el chat (migración 806).
  */
 const COLUMNAS = "id,type,title,message,data,read,created_at";
 const MAX_IDS = 100;
@@ -24,8 +26,7 @@ export async function GET(req: Request) {
 
   if (vista === "total" || vista === "desde") {
     let consulta = contar();
-    if (vista === "total") consulta = consulta.neq("type", "direct_message");
-    else {
+    if (vista === "desde") {
       const fecha = Date.parse(params.get("fecha") ?? "");
       if (!Number.isFinite(fecha)) return ownFail(400, "Solicitud inválida.", req);
       consulta = consulta.gt("created_at", new Date(fecha).toISOString());
@@ -34,11 +35,10 @@ export async function GET(req: Request) {
     return error || typeof count !== "number" ? ownDbFail(error ?? {}, req) : ownJson({ count });
   }
 
-  // Los mensajes del chat no son avisos de la campana: tienen su propio icono.
   const recientes = (n: number) => leer(COLUMNAS).order("created_at", { ascending: false }).limit(n);
   const limite = Math.min(100, Math.max(1, Math.trunc(Number(params.get("limite"))) || 20));
-  const consulta = vista === "lista" ? recientes(limite).neq("type", "direct_message")
-    : vista === "sin-leer" ? leer("id,type,data").eq("read", false).neq("type", "direct_message")
+  const consulta = vista === "lista" ? recientes(limite)
+    : vista === "sin-leer" ? leer("id,type,data").eq("read", false)
       : vista === "ultima" ? recientes(1).eq("read", false)
         : vista === "resena" ? leer("id,created_at").eq("type", "resena_google").eq("read", false).limit(1)
           : null;
@@ -68,7 +68,7 @@ export async function DELETE(req: Request) {
   const { db, userId, body } = mio;
   const borrar = db.from("notifications").delete().eq("user_id", userId);
   const ids = idList(body.ids, MAX_IDS);
-  const consulta = body.todas === true ? borrar.neq("type", "direct_message") : ids ? borrar.in("id", ids) : null;
+  const consulta = body.todas === true ? borrar : ids ? borrar.in("id", ids) : null;
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { error } = await consulta;
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
