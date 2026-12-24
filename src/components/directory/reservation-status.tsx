@@ -76,7 +76,7 @@ export function ReservationStatus({token,locale,initial}:{token:string;locale:st
     {r.kind==='booking'?t('Cancelar reserva','Cancel reservation'):t('Salir de la lista','Leave the waitlist')}</button>
    :<div className="space-y-3" role="group" aria-label={t('Confirmar cancelación','Confirm cancellation')}>
     <p className="font-semibold">{r.kind==='booking'?t('¿Seguro que desea cancelar esta reserva?','Are you sure you want to cancel this reservation?'):t('¿Seguro que desea salir de la lista de espera?','Are you sure you want to leave the waitlist?')}</p>
-    <div className="flex flex-wrap gap-2">
+    <div className="ccr-par-botones flex flex-wrap gap-2">
      <button type="button" data-reservation-cancel-confirm disabled={busy} onClick={()=>void cancel()} className={`inline-flex min-h-11 items-center rounded-full bg-red-800 px-5 font-semibold text-white disabled:opacity-60 ${ring}`}>
       {busy?t('Cancelando…','Cancelling…'):t('Sí, cancelar','Yes, cancel')}</button>
      <button type="button" disabled={busy} onClick={()=>setAsking(false)} className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 px-5 font-semibold ${ring}`}>{t('No, mantener','No, keep it')}</button>

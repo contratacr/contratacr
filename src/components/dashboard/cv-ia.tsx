@@ -251,7 +251,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
                   <span>{en ? "Change this resume" : "Cambiar este CV"}</span>
                 </label>
               </fieldset>
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="ccr-par-botones flex flex-wrap justify-end gap-2">
                 <button type="button" onClick={() => { setResultado(null); setFallo(null); }} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}><RotateCcw className="h-4 w-4" />{en ? "Another post" : "Otra oferta"}</button>
                 <button type="button" disabled={!aceptadas.length} onClick={aplicar} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")} data-testid="cv-ia-aplicar">
                   <Check className="h-4 w-4" />{aceptadas.length ? (en ? `Apply ${aceptadas.length} change${aceptadas.length === 1 ? "" : "s"}` : `Aplicar ${aceptadas.length} ${aceptadas.length === 1 ? "cambio" : "cambios"}`) : (en ? "Accept something to apply" : "Acepte algo para aplicar")}
@@ -339,7 +339,7 @@ export function CartaConIa({ cv, carta, en, alEscribir, ofertaInicial }: { cv: C
         </div>
       </div>
       <textarea rows={5} maxLength={MAX_OFERTA} value={oferta} onChange={(e) => setOferta(e.target.value)} disabled={cargando} aria-label={en ? "Job post" : "Anuncio de la oferta"} placeholder={en ? "Paste the job post here" : "Pegue aquí el anuncio"} className={campo} />
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="ccr-par-botones flex flex-wrap items-center justify-end gap-2">
         {anterior && !cargando && (
           <button type="button" onClick={() => { alEscribir(anterior); setAnterior(null); }} className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}><Undo2 className="h-4 w-4" />{en ? "Undo" : "Deshacer"}</button>
         )}

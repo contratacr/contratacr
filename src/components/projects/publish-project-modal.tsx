@@ -18,7 +18,8 @@ import { CategorySearch } from "@/components/ui/category-search";
 import { ServicioPicker } from "@/components/projects/servicio-picker";
 import { SugerenciaDeServicio } from "@/components/ui/sugerencia-de-servicio";
 import { SelectMenu } from "@/components/ui/select-menu";
-import { AlertCircle, ArrowLeft, X } from "lucide-react";
+import { AlertCircle, ArrowLeft, CalendarDays, Camera, ClipboardCheck, MapPin, MessageCircleQuestion, Wrench, X } from "lucide-react";
+import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { CedulaInput } from "@/components/ui/cedula-input";
@@ -555,17 +556,13 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
             </PantallaDeExito>
           ) : conPreguntas ? (
             <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
-              <div>
-                <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{t("pasoDe", { n: pasoActual + 1, total })}</p>
-                {/* C17: una barra por paso; cada una se llena con scaleX desde la izquierda. */}
-                <div data-publicar-progreso className="mt-2 flex gap-1" aria-hidden>
-                  {Array.from({ length: total }, (_, i) => (
-                    <div key={i} className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#eef2f6]">
-                      <div className={cn("h-full w-full origin-left rounded-full bg-[#009FD9] transition-transform duration-300 ease-ccr motion-reduce:transition-none", i <= pasoActual ? "scale-x-100" : "scale-x-0")} />
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ProgresoDePasos en={idiomaDeRespuestas === "en"} paso={pasoActual + 1} pasos={[
+                { icono: Wrench, nombre: t("filaServicio") },
+                ...preguntas.map((q) => ({ icono: q.id === "when" ? CalendarDays : MessageCircleQuestion, nombre: q.label[idiomaDeRespuestas] })),
+                { icono: MapPin, nombre: t("filaDonde") },
+                { icono: Camera, nombre: t("filaDetalles") },
+                { icono: ClipboardCheck, nombre: t("pasoRevisar") },
+              ]} />
 
               <div ref={pasoRef} className="flex flex-col gap-5">
               {pasoActual === 0 && avisoEmpleoArriba}

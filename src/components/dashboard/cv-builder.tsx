@@ -2,15 +2,15 @@
 
 import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ElementType, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { AlertCircle, ArrowDown, ArrowUp, Bold, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, Lightbulb, Link2, List, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, UserRound } from "lucide-react";
+import { AlertCircle, AlignLeft, ArrowDown, ArrowUp, Bold, Briefcase, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, GraduationCap, Lightbulb, Link2, List, ListPlus, Mail, Palette, Pencil, Plus, RefreshCw, RotateCcw, Search, Star, Trash2, User, UserRound } from "lucide-react";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Button } from "@/components/ui/button";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { OptionRows } from "@/components/projects/guided-request-fields";
-import { ProgresoDePasos, ResumenDePasos, SaltoDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { PanelListSkeleton, Skeleton } from "@/components/ui/content-loading";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -33,7 +33,7 @@ import { FirmaDibujada } from "./cv-firma";
 import { Manija, moverEnLista, useArrastrar } from "./cv-arrastrar";
 import { PanelDiseno } from "./cv-diseno";
 import { AdaptarConIa, CartaConIa, MejorarConIa } from "./cv-ia";
-import { EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
+import { volvioALaEleccion, EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
 import { textoPlano } from "@/lib/cv/texto-rico";
@@ -610,7 +610,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     }
     // 14-dic-2026: sin documentos ya no se abre el editor solo; sale «¿Cómo quiere empezar?».
     if (pedidoInicial && docs.some((d) => d.id === pedidoInicial && d.tipo === tipo)) return { docs, abierto: pedidoInicial };
-    return { docs, abierto: null, empezando: pidioIa };
+    return { docs, abierto: null, empezando: pidioIa || volvioALaEleccion(tipo) };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   const [renombrar, setRenombrar] = useState<{ id: string; nombre: string } | null>(null);
@@ -981,6 +981,10 @@ const NOMBRE_PASO: Record<PasoCv | PasoCarta, { es: string; en: string }> = {
   contenido: { es: "Contenido", en: "Content" },
   diseno: { es: "Idioma y diseño", en: "Language and design" },
 };
+const ICONO_PASO: Record<PasoCv | PasoCarta, ElementType> = {
+  contacto: User, perfil: AlignLeft, experiencia: Briefcase, educacion: GraduationCap, habilidades: Star, extras: ListPlus, diseno: Palette, revisar: ClipboardCheck,
+  puesto: Briefcase, contenido: FileText,
+};
 /** Una línea bajo el título del paso, solo donde ayuda. */
 const AYUDA_PASO: Partial<Record<PasoCv | PasoCarta, { es: string; en: string }>> = {
   perfil: { es: "2 o 3 líneas que van arriba en su CV: qué hace, su experiencia y en qué es fuerte.", en: "2–3 lines at the top of your CV: what you do, your experience and your strengths." },
@@ -1284,7 +1288,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
           <label className="text-sm font-semibold text-[#344054]" htmlFor="cv-texto-pegado">{en ? "Your CV text" : "El texto de su CV"}</label>
           <textarea id="cv-texto-pegado" rows={7} maxLength={30000} value={pegado} onChange={(e) => setPegado(e.target.value)} className={campo}
             placeholder={en ? "Copy everything from your CV (Word, Google Docs, LinkedIn…) and paste it here." : "Copie todo su CV (Word, Google Docs, LinkedIn…) y péguelo aquí."} />
-          <div className="flex flex-wrap gap-2">
+          <div className="ccr-par-botones flex flex-wrap gap-2">
             <button type="button" disabled={leyendo || !pegado.trim()} onClick={() => void usarPegado()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>{en ? "Fill in with this text" : "Llenar con este texto"}</button>
             <button type="button" onClick={() => { setPegando(false); setPegado(""); }} className={cn(pastilla, "text-[#475467] hover:bg-[#f2f4f7]")}>{en ? "Cancel" : "Cancelar"}</button>
           </div>
@@ -1796,11 +1800,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           {/* La misma tarjeta de «Publicar empleo»: progreso, título, campos y Atrás / Siguiente. */}
           <div className="flex min-w-0 flex-col gap-5 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm" data-form-pasos={pestana === "cv" ? "curriculum" : "carta"} data-form-paso={indice + 1} data-testid={`cv-paso-${paso}`}>
             <div className="flex flex-col gap-3">
-              <ProgresoDePasos paso={indice + 1} total={pasos.length} en={en} />
-              {conSalto && (
-                <SaltoDePasos en={en} nombres={pasos.map((p) => NOMBRE_PASO[p as PasoCv | PasoCarta][idiomaApp])} actual={indice + 1} onElegir={irAlPaso}
-                  hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
-              )}
+              <ProgresoDePasos en={en} paso={indice + 1} pasos={pasos.map((p) => ({ icono: ICONO_PASO[p as PasoCv | PasoCarta], nombre: NOMBRE_PASO[p as PasoCv | PasoCarta][idiomaApp] }))} onElegir={conSalto ? irAlPaso : undefined}
+                hechos={new Set(pasos.flatMap((p, i) => ((pestana === "cv" ? hechosCv : hechosCarta) as Set<string>).has(p) ? [i + 1] : []))} />
               <div>
                 <h2 ref={tituloDelPaso} tabIndex={-1} className={cn(TITULO_PASO, "outline-none")}>{NOMBRE_PASO[paso][idiomaApp]}</h2>
                 {ayuda && <p className="mt-1 text-[13px] leading-5 text-[#68778d]">{ayuda}</p>}

@@ -9,6 +9,17 @@ import { cartaInicial, sumarDesdeArchivo, type Carta, type CvDocumento } from "@
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { AsistenteCv } from "./cv-asistente";
 
+// On a phone this choice is one step of the panel (its own history entry). Going to the assistant from it notes that on
+// the entry: coming back shows the choice again. The list was shown instead, over an entry that then did nothing, so one
+// more swipe back was lost (owner 2026-12-23).
+const ELECCION = "ccrEmpezarDocumento";
+function recordarEleccion(tipo: string) {
+  if (window.history.state?.ccrPasoInterno) window.history.replaceState({ ...window.history.state, [ELECCION]: tipo }, "", window.location.href);
+}
+export function volvioALaEleccion(tipo: string): boolean {
+  return typeof window !== "undefined" && window.history.state?.[ELECCION] === tipo && !!window.history.state?.ccrPasoInterno;
+}
+
 /**
  * «¿CÓMO QUIERE HACERLO?» (2026-12-23). Dos caminos y nada más: con el asistente (pregunta en el chat, por
  * escrito o hablando, entrega el PDF y guarda el documento aquí) o por su cuenta, paso a paso. Eran cuatro
@@ -78,7 +89,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
     <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 lg:mx-0" data-testid="cv-empezar" data-tipo={tipo}>
       <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "How would you like to make your resume?" : "¿Cómo quiere hacer su currículum?") : (en ? "How would you like to make your letter?" : "¿Cómo quiere hacer su carta?")}</h2>
       <div className="grid gap-3">
-        <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente}
+        <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente} onClick={() => recordarEleccion(tipo)}
           titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
           texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
         {tipo === "cv"
@@ -92,7 +103,7 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
       {tipo === "cv" && (
         <div className="grid gap-2">
           <p className="text-[14px] font-semibold text-[#344054]">{en ? "Already have a resume?" : "¿Ya tiene un currículum?"}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="ccr-par-botones flex flex-wrap gap-2">
             <button type="button" disabled={leyendo !== null} onClick={() => archivo.current?.click()} data-testid="cv-empezar-archivo" className={cn(pastilla, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f8fafc]")}>
               {leyendo !== null ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <FileUp className="h-4 w-4" aria-hidden />}
               {leyendo !== null ? `${en ? "Reading" : "Leyendo"}${leyendo ? ` ${leyendo}%` : "..."}` : (en ? "Upload it" : "Subirlo")}

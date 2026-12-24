@@ -81,7 +81,7 @@ export function useThemes(locale: string): Theme[] {
 /** Footer row of the Categorías menu with the directory on. */
 export function CategoriesMenuFooter({ locale, onNavigate }: { locale: string; onNavigate: () => void }) {
   return (
-    <div className="mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3">
+    <div className="ccr-par-botones mt-4 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-100 pt-3">
       <Link href="/categorias" onClick={onNavigate} className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-bold text-[#009FD9] hover:underline">
         <Compass className="h-4 w-4" aria-hidden />{pick(TXT.allCategories, locale)}
       </Link>

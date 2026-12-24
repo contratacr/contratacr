@@ -345,8 +345,8 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
 test("Solicitar cotización por WhatsApp: el texto sale prellenado, sin datos privados", async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const { data: proRow } = await db.from("professionals").select("slug").eq("id", proB.professionalId!).single().throwOnError();
-  await signIn(page, baseURL!, client);
-  await page.route("**/api/direct-chat?conApp=*", (route) => route.fulfill({ json: { conApp: { [proB.professionalId!]: false } } }));
+  // Signed in, a request always arrives inside ContrataCR; without a session, WhatsApp.
+  await page.context().clearCookies();
   await page.addInitScript(() => { (window as unknown as { __abiertos: string[] }).__abiertos = []; window.open = ((url?: string | URL) => { (window as unknown as { __abiertos: string[] }).__abiertos.push(String(url)); return null; }) as typeof window.open; });
   await page.goto(`/profesionales/${proRow!.slug}`);
   await page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first().click();

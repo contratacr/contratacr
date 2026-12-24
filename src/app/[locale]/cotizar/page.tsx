@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,7 +24,8 @@ export default async function CotizarPage({ searchParams }: { searchParams: Prom
   const locale = await getLocale();
   const query = await searchParams;
   const conBorrador = query.borrador === "1";
-  const conIa = query.ia === "1";
+  // «Hacerla con el asistente»: the conversation asks step by step, like the résumé (owner 2026-12-23).
+  if (query.ia === "1") redirect(`${prefijoDeIdioma(locale)}/asistente?q=${encodeURIComponent((await getTranslations("quotes"))("aiRequest"))}&desde=cotizaciones`);
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   // La flecha vuelve a la página de la que se vino.
@@ -35,8 +36,8 @@ export default async function CotizarPage({ searchParams }: { searchParams: Prom
   // sí lo ve) la devolvía aquí y esta página al registro, en bucle.
   const { data: professional } = await createAdminClient().from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) {
-    const volver = `${prefijoDeIdioma(locale)}/cotizar${conBorrador ? "?borrador=1" : conIa ? "?ia=1" : ""}`;
+    const volver = `${prefijoDeIdioma(locale)}/cotizar${conBorrador ? "?borrador=1" : ""}`;
     redirect(`${prefijoDeIdioma(locale)}/registro/profesional?redirect=${encodeURIComponent(volver)}`);
   }
-  redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer&tab=quotes&nueva=1${conBorrador ? "&borrador=1" : ""}${conIa ? "&ia=1" : ""}`);
+  redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer&tab=quotes&nueva=1${conBorrador ? "&borrador=1" : ""}`);
 }

@@ -149,9 +149,9 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
     professionals: joined ? professionalPublic : row.professionals,
     client_has_app: withPush.has(row.client_id),
     professional_has_app: professionalHasApp,
-    // Exposed only as the last-resort contact when the professional cannot be
-    // reached inside the app; the web already shows this number publicly.
-    professional_whatsapp: professionalHasApp ? null : (whatsapp ?? null),
+    // The client can always follow up on WhatsApp (owner 2026-12-23); the web already gives this number to whoever asks.
+    // Never in a blocked conversation.
+    professional_whatsapp: row.status === "blocked" ? null : (whatsapp ?? null),
     client_profile: clients.get(row.client_id) ?? null,
     context: row.project_id
       ? { type: row.proposal_id ? "proposal" : "project", ...(projects.get(row.project_id) ?? {}), proposal_status: row.proposal_id ? proposals.get(row.proposal_id)?.status : null }

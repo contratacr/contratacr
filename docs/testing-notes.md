@@ -8,6 +8,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
 - [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
+- [ ] "Solicitar cotización" con sesión: llega siempre a Mensajes, tenga o no la app el profesional (que recibe push o correo). Sin sesión abre WhatsApp, como antes.
+- [ ] En el chat, el cliente ve siempre el ícono de WhatsApp en la cabecera (no el profesional, ni con la conversación bloqueada). Recién enviada la solicitud sale el aviso "Seguir en WhatsApp"; desaparece cuando el profesional contesta.
+- [ ] Cotizaciones → "Hacerla con el asistente" abre el asistente y pregunta paso a paso, como el currículum. Atrás vuelve a Cotizaciones.
+- [ ] Dos botones juntos: siempre en una fila y del mismo ancho en el teléfono (archivo del asistente, borrador, currículum, reserva, soporte, cerrar cuenta).
 - [ ] Solicitud: un solo botón "Enviar propuesta" (el fijo). Sin nada escrito lleva al formulario; con el formulario a la vista envía o dice qué falta. Ya enviada dice "Cambiar propuesta" y, al editar, "Guardar cambios".
 - [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
 - [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
@@ -4100,3 +4104,6 @@ Medido en test antes del cambio (app emulada con "ContrataCRMic/1", iPhone WebKi
 - [ ] Mensajes con el teclado abierto: tocar el micrófono no cierra el teclado ni mueve la fila; lo que se teclee mientras la barra está encima no se escribe.
 - [ ] Dictado en el asistente: decir una sola palabra ("probando", "pintor", "sí") y una frase; revisar que no falten letras al inicio ni al final. Si "probando" vuelve a salir como "proando", anotar el teléfono, si fue con audífonos o altavoz y qué tan cerca estaba el micrófono: en las pruebas con voces sintéticas el modelo escribió bien "probando" (con ruido y a 32 y 96 kbps), y escribió "proando" solo cuando el audio decía "proando".
 - [ ] Dictado: quedarse callado dos segundos y detener: dice "No se escuchó ninguna voz" y no escribe "Gracias." ni otra frase.
+- [ ] Pasos con íconos (cotización, currículum, carta, currículum guiado, solicitud, pedir cotización, empleo, promoción, reclamar y registrar un negocio): un ícono por paso, el actual en azul, y al tocar "Siguiente" el paso que quedó atrás recibe su check verde. Al volver atrás los checks se conservan. En la cotización, si se borra un dato obligatorio, ese paso pierde el check.
+- [ ] Los pasos caben en un teléfono de 320 px de ancho, también con 8 o 9 pasos, en español y en inglés.
+- [ ] Currículum o carta con el asistente: tocar "Nuevo", entrar al asistente y deslizar hacia atrás una vez vuelve a "¿Cómo quiere hacer su currículum?"; otra vez, a la lista. Sin un paso muerto. Falta revisar en iPhone el parpadeo al volver.

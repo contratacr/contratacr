@@ -35,7 +35,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
         <div data-form-loading-card aria-busy="true" className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
           <div className="ccr-delayed-loading">
             <Skeleton immediate className="my-1 h-3 w-20 rounded-full" />
-            <Skeleton immediate className="mt-2 h-1.5 w-full rounded-full" />
+            <div className="mt-3 flex justify-around">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} immediate className="h-8 w-8 rounded-full" />)}</div>
             <Skeleton immediate className="mt-4 h-5 w-44 max-w-full rounded-full" />
             <Skeleton immediate className="mt-7 h-3 w-16 rounded-full" />
             <Skeleton immediate className="mt-2 h-11 w-full rounded-xl" />

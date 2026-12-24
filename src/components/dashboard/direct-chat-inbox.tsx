@@ -12,6 +12,8 @@ import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-cha
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 
+import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
+import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
@@ -1784,19 +1786,30 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const otherHasApp = active
     ? (activePerson?.role === "professional" ? conversacionAbierta?.professional_has_app : conversacionAbierta?.client_has_app)
     : undefined;
-  // Last resort after a full day without an answer from a professional who is
-  // not in the app: let the client continue on WhatsApp instead of losing them.
-  const whatsappEscape = (() => {
-    if (!conversacionAbierta || !user?.id || activePerson?.role !== "professional" || otherHasApp || !conversacionAbierta.professional_whatsapp) return null;
-    const last = messages[messages.length - 1];
-    if (!last || last.sender_id !== user.id) return null;
-    if (currentTime - new Date(last.created_at).getTime() < 24 * 60 * 60 * 1000) return null;
+  // FOLLOW UP ON WHATSAPP (owner 2026-12-23): requests and messages arrive here for every professional, with or without the
+  // app, and the client can always continue on WhatsApp from the header of the conversation.
+  const whatsappSeguimiento = (() => {
+    if (!conversacionAbierta || !user?.id || activePerson?.role !== "professional" || conversacionAbierta.status === "blocked" || !conversacionAbierta.professional_whatsapp) return null;
     const digits = conversacionAbierta.professional_whatsapp.replace(/\D/g, "");
-    const number = digits.length === 8 ? `506${digits}` : digits;
-    const text = isEn
-      ? "Hi, I wrote to you on ContrataCR and wanted to follow up."
-      : "Hola, le escribí por ContrataCR y quería dar seguimiento.";
-    return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+    if (digits.length < 8) return null;
+    const last = messages[messages.length - 1];
+    const sinRespuesta = !!last && last.sender_id === user.id;
+    const pidioCotizacion = sinRespuesta && !messages.some((m) => m.sender_id !== user.id) && messages.some((m) => m.card?.type === "quote_request");
+    const text = pidioCotizacion
+      ? tChat("whatsappRequestText")
+      : tChat("whatsappFollowText");
+    return {
+      href: `https://wa.me/${digits.length === 8 ? `506${digits}` : digits}?text=${encodeURIComponent(text)}`,
+      // The strip above the composer: right after a request, or after a full day without an answer.
+      aviso: pidioCotizacion ? "solicitud" as const : sinRespuesta && !otherHasApp && currentTime - new Date(last.created_at).getTime() >= 24 * 60 * 60 * 1000 ? "un-dia" as const : null,
+      // Same record as every WhatsApp button (the "¿Cómo le fue?" question later). The link opens by itself, without waiting.
+      registrar: () => {
+        void fetch("/api/contact/whatsapp-link", {
+          method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ professionalId: conversacionAbierta.professional_id, contextTitle: conversacionAbierta.context?.title ?? undefined, initialMessage: text, locale }),
+        }).then((r) => (r.ok ? r.json() : null)).then((data) => { if (data?.metaConversion) trackMetaConversion(data.metaConversion); }).catch(() => {});
+      },
+    };
   })();
   return (
     <div data-realtime={realtimeState} className={cn(
@@ -1929,7 +1942,12 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             )}
 
           </div>
-
+          {whatsappSeguimiento && (
+            <a href={whatsappSeguimiento.href} onClick={whatsappSeguimiento.registrar} target="_blank" rel="noopener noreferrer" data-chat-whatsapp
+              aria-label={tChat("whatsappFollow")} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#1a9e4b] transition hover:bg-[#eefaf2]">
+              <WhatsAppLogo className="h-6 w-6" />
+            </a>
+          )}
         </header>
         {/* Orígenes del hilo: la conversación es de la persona y cada solicitud,
             proyecto o propuesta se va anclando aquí. Se muestra el más reciente
@@ -2120,11 +2138,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             return <p className="-mt-1 pr-1 text-right text-[11px] font-semibold text-[#8996a8]" aria-live="polite">{texto}</p>;
           })()}
         </div>
-        {nativeApp && whatsappEscape && (
-          <div className="border-t border-[#e5e7eb] bg-[#fffbeb] px-4 py-2.5 text-xs font-semibold text-[#8a6d1f]">
-            <p>{isEn ? "No reply in the app for over a day." : "Más de un día sin respuesta en la app."}</p>
-            <a href={whatsappEscape} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#25D366] px-3 text-[13px] font-extrabold text-white">
-              {isEn ? "Continue on WhatsApp" : "Continuar por WhatsApp"}
+        {whatsappSeguimiento?.aviso && (
+          <div data-seguir-whatsapp={whatsappSeguimiento.aviso} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[#e5e7eb] bg-white px-4 py-2.5 text-[13px] text-[#52627a] sm:px-6">
+            <p className="min-w-0 flex-1 basis-44">{whatsappSeguimiento.aviso === "solicitud"
+              ? tChat("whatsappAfterRequest")
+              : tChat("whatsappNoReply")}</p>
+            <a href={whatsappSeguimiento.href} onClick={whatsappSeguimiento.registrar} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[13px] font-bold text-white">
+              <WhatsAppLogo className="h-4 w-4" />{tChat("whatsappFollow")}
             </a>
           </div>
         )}

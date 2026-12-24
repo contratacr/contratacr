@@ -20,5 +20,5 @@ export function OpcionDeInicio({ icono, titulo, texto, etiqueta, onClick, href, 
       <ChevronRight className="h-5 w-5 shrink-0 text-[#94a3b8]" aria-hidden />
     </>
   );
-  return href ? <Link href={href} data-testid={testid} className={clase}>{cuerpo}</Link> : <button type="button" onClick={onClick} data-testid={testid} className={clase}>{cuerpo}</button>;
+  return href ? <Link href={href} onClick={onClick} data-testid={testid} className={clase}>{cuerpo}</Link> : <button type="button" onClick={onClick} data-testid={testid} className={clase}>{cuerpo}</button>;
 }

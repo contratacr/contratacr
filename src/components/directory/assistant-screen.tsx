@@ -63,7 +63,7 @@ const T = {
 
 type Guardada = ConversacionGuardada<ChatMessage>;
 /** Opened by a tool to make a document: a conversation of its own, without the service-search offer («Solicitar cotización»). */
-const DESDE_DOCUMENTOS = new Set(["curriculum", "carta"]);
+const DESDE_DOCUMENTOS = new Set(["curriculum", "carta", "cotizaciones"]);
 const leerHistorial = () => leerConversaciones<ChatMessage>();
 
 
