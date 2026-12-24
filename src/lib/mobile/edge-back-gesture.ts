@@ -1,9 +1,14 @@
 // Reuse the visible back control: it knows about nested steps, return routes
 // and unsaved edits. Never infer a destination from a URL or leave a root screen.
-export function visibleNativeBackControl(): HTMLElement | undefined {
-  return [...document.querySelectorAll<HTMLElement>(
-    '[data-native-back], [data-ccr-section-back], header :is(button, a)[aria-label^="Volver"], header :is(button, a)[aria-label^="Back"], header :is(button, a)[aria-label^="Atrás"]',
-  )].find((element) => {
+const BACK_CONTROLS = '[data-native-back], [data-ccr-section-back], header :is(button, a)[aria-label^="Volver"], header :is(button, a)[aria-label^="Back"], header :is(button, a)[aria-label^="Atrás"]';
+
+/**
+ * The back control the person can see and tap right now: on screen, enabled and with nothing drawn over it. A window opened
+ * on top of a screen covers the screen's own arrow, so the window's control is the one found. `selector` narrows the
+ * search (the hardware back first asks only for the controls an open window or step declares).
+ */
+export function visibleNativeBackControl(selector: string = BACK_CONTROLS): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(selector)].find((element) => {
     const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0 || rect.bottom <= 0 || rect.top >= innerHeight) return false;
     if (element.matches(':disabled, [aria-disabled="true"]')) return false;
