@@ -78,4 +78,12 @@ export function pedirAvisos(userId: string): Promise<Aviso[] | null> {
 }
 
 /** Cuántos hay sin leer cuando la página de 20 vino llena. */
-export const pedirTotalSinLeer = (userId: string): Promise<number | null> => contarAvisos(userId, "vista=total");
+const totalEnVuelo = new Map<string, Promise<number | null>>();
+/** The bells on screen and the counter hook asking at the same moment share ONE request (it went out up to four times on Mi panel). */
+export function pedirTotalSinLeer(userId: string): Promise<number | null> {
+  const pendiente = totalEnVuelo.get(userId);
+  if (pendiente) return pendiente;
+  const promesa = contarAvisos(userId, "vista=total").finally(() => { totalEnVuelo.delete(userId); });
+  totalEnVuelo.set(userId, promesa);
+  return promesa;
+}

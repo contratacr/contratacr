@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
-import { useContactSkeleton, useProfesionalConApp } from "@/hooks/use-profesional-con-app";
+import { useProfesionalConApp } from "@/hooks/use-profesional-con-app";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { useContactGate } from "@/components/professionals/contact-gate";
 
@@ -83,25 +83,14 @@ export function DirectChatLauncher({
 
   // Web y app usan la misma conversación cuando el destinatario recibe mensajes.
   const conApp = useProfesionalConApp(professionalId, true);
-  const skeleton = useContactSkeleton();
-  if (professionalId && conApp === null && skeleton) {
-    // Same box as the button (its own classes, invisible label) with the shimmer on top: nothing moves when it resolves.
+  if (professionalId && conApp === null) {
+    // The ONLY pending state (2026-12-23; it used to be a spinner with "Cargando..." outside search results): the same
+    // box as the button (its own classes, invisible label) with the shimmer on top, so nothing moves when it resolves.
     return (
       <span aria-hidden data-contact-skeleton className={cn(rowContent ? cn(className, "flex-row") : className || "w-full rounded-full py-2.5 text-[13px] font-semibold", "relative pointer-events-none overflow-hidden !border-transparent !bg-transparent !shadow-none")}>
         <span className="invisible inline-flex items-center gap-1.5">{rowContent ?? <><WhatsAppLogo className="h-4 w-4" />{buttonLabel ?? whatsappLabel}</>}</span>
         <Skeleton immediate className="absolute inset-0 rounded-[inherit]" />
       </span>
-    );
-  }
-  if (professionalId && conApp === null) {
-    if (rowContent) return <button type="button" disabled aria-busy="true" data-contact-pending className={cn(className, "flex-row")}>{rowContent}</button>;
-    return (
-      <button type="button" disabled aria-busy="true" data-contact-pending
-        className={cn(buttonVariants({ variant: "outline", size: "md" }), "gap-1.5", className || "w-full rounded-full py-2.5 text-[13px] font-semibold")}
-      >
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-        {t("contactPending")}
-      </button>
     );
   }
   const usaChat = conApp === true || (nativeApp && !professionalId);
