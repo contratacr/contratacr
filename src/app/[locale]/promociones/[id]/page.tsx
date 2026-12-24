@@ -6,6 +6,7 @@ import { PromotionHistory } from "@/components/pro/promotion-history";
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { OFFER_COLUMNS } from "@/lib/marketplace/publication-columns";
+import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
 import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 import { notFound } from "next/navigation";
@@ -109,7 +110,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const base = supabase
     .from("professional_offers")
     .select("id, status, valid_until, title, description");
-  const { data, error } = porPrefijo
+  const copia = await publicationFromCopy("promociones", id);
+  const { data, error } = copia ? { data: copia.row, error: null } : porPrefijo
     ? await (() => {
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
         return base.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
@@ -155,7 +157,11 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const consulta = supabase
     .from("professional_offers")
     .select(`${OFFER_COLUMNS}, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
-  const { data: publicada, error: offerError } = clave.id
+  // On its board now, from its copy (docs/infra/tableros-d1.md); anything else is decided by the database, as always.
+  const copia = await publicationFromCopy("promociones", id);
+  // Same as below: which account it is, only for a session.
+  if (copia && !user) delete (copia.row.professionals as { profile_id?: string }).profile_id;
+  const { data: publicada, error: offerError } = copia ? { data: copia.row as unknown as Record<string, never>, error: null } : clave.id
     ? await consulta.eq("id", clave.id).maybeSingle()
     : await (() => {
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
@@ -186,7 +192,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   // undefined = could not read it (null = there is no such promotion).
   if (ofertaVisible === undefined) return <LoadFailedScreen />;
   if (!ofertaVisible) notFound();
-  const retenida = await contentIsHeld("offer",ofertaVisible.id).catch(() => undefined);
+  const retenida = copia ? false : await contentIsHeld("offer",ofertaVisible.id).catch(() => undefined);
   if (retenida === undefined) return <LoadFailedScreen />;
   if (retenida) notFound();
   const offerOwnerProfileId = (ofertaVisible.professionals as { profile_id?: string | null } | null)?.profile_id ?? null;
@@ -203,8 +209,8 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const idProfesional = String((ofertaVisible as { professional_id?: string }).professional_id ?? "");
   // La ficha de una cuenta bloqueada no se abre: su dueño tampoco sale en la
   // búsqueda y no hay a quién escribirle.
-  if ((await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
-  const banderas = (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
+  if (!copia && (await profesionalesBloqueados([idProfesional])).has(idProfesional)) notFound();
+  const banderas = copia ? { hasWhatsapp: copia.contact.whatsapp, allowPhoneCall: copia.contact.calls } : (await contactFlagsFor([idProfesional]))[String((ofertaVisible as { professional_id?: string }).professional_id ?? "")] ?? { hasWhatsapp: false, allowPhoneCall: false, hasEmail: false };
   const offer = {
     ...ofertaVisible,
     title: repairVisibleText(ofertaVisible.title),

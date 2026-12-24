@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
 import { NextResponse } from "next/server";
 import { getModerationAdmin as getApiAdmin } from "@/lib/moderation/admin";
@@ -252,7 +253,7 @@ export async function PATCH(req: Request) {
   if (proyecto.target_professional_id) return NextResponse.json({ error: "Esta solicitud es para un solo profesional: no sale al tablero." }, { status: 409 });
   if (proyecto.status !== "open") return NextResponse.json({ error: "Solo un proyecto abierto sale al tablero." }, { status: 409 });
 
-  const { error } = await db.from("projects").update({ allow_direct_contact: true }).eq("id", id);
+  const { error } = await writeArea("tableros", () => db.from("projects").update({ allow_direct_contact: true }).eq("id", id));
   if (error) {
     console.error("[admin/projects] publicar", error.message);
     return NextResponse.json({ error: "No se pudo publicar en el tablero." }, { status: 500 });

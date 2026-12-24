@@ -22,6 +22,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Ficha pública de un negocio propio: aparece el bloque para administrarla; con otra cuenta, no.
 - [ ] Pro, información de la marca: guardar y volver a guardar sin recargar no da error de versión.
 
+## Empleos, promociones y solicitudes desde la copia (2026-12-24, apagado; `BOARDS_D1_*`)
+
+- [ ] Las tres listas, sin sesión y con sesión: mismos resultados, orden, filtros y "ver más" que antes. Buscar con tilde y sin tilde.
+- [ ] Abrir una de cada una por el enlace compartido y revisar su vista previa. Un enlace a un empleo cerrado sigue diciendo que se cerró.
+- [ ] Publicar, editar, pausar y volver a publicar un empleo y una promoción; cerrar una solicitud: se ve de una vez en su lista.
+- [ ] Un empleo con salario oculto: nadie más lo ve; quien lo publicó, sí.
+- [ ] Desde el panel, retirar una publicación y bloquear a un profesional: lo suyo sale de las listas de una vez.
+
 ## Anuncios de vehículos e inmuebles desde la copia (2026-12-24, apagado; `LISTINGS_D1_*`)
 
 - [ ] Abrir un vehículo y un inmueble, con sus fotos y el financiamiento de una agencia: igual que antes. También el bloque de anuncios en la ficha del negocio y las marcas en Vehículos.

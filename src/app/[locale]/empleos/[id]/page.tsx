@@ -19,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readingPerson } from "@/lib/session/gateway";
 import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
+import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 
 // UN EMPLEO CERRADO NO DESAPARECE: DICE QUE SE CERRÓ.
@@ -84,12 +85,13 @@ async function empleoCerrado(id: string) {
 export async function generateMetadata({ params }: Props) {
   const { id: tramo } = await params;
   if (!hasSupabaseServerConfig()) return {};
-  const id = await idDelTramo(tramo).catch(() => undefined);
+  const copia = await publicationFromCopy("empleos", tramo);
+  const id = copia ? String(copia.row.id) : await idDelTramo(tramo).catch(() => undefined);
   // undefined = could not read it: no noindex for a passing failure.
   if (id === undefined) return {};
   if (!id) return { robots: { index: false, follow: true } };
   const supabase = await createClient();
-  const { data, error } = await supabase.from("job_posts").select("id, title, location_label, description").eq("id", id).eq("status", "published").maybeSingle();
+  const { data, error } = copia ? { data: copia.row, error: null } : await supabase.from("job_posts").select("id, title, location_label, description").eq("id", id).eq("status", "published").maybeSingle();
   if (error) return {};
   // Solo la vacante viva se indexa. La cerrada se marca para que salga del
   // buscador: dejarla indexada manda gente a una puerta que ya está cerrada.
@@ -113,14 +115,16 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const { id: tramo } = await params;
   const from = (await searchParams)?.from;
   if (!hasSupabaseServerConfig()) notFound();
-  const id = await idDelTramo(tramo).catch(() => undefined);
+  // On its board now, from its copy (docs/infra/tableros-d1.md); anything else is decided by the database below.
+  const copia = await publicationFromCopy("empleos", tramo);
+  const id = copia ? String(copia.row.id) : await idDelTramo(tramo).catch(() => undefined);
   if (id === undefined) return <LoadFailedScreen />;
   if (!id) notFound();
-  const retenido = await contentIsHeld("job",id).catch(() => undefined);
+  const retenido = copia ? false : await contentIsHeld("job",id).catch(() => undefined);
   if (retenido === undefined) return <LoadFailedScreen />;
   if (retenido) notFound();
   const supabase = await createClient();
-  const { data: publicado, error: errorDePublicado } = await supabase
+  const { data: publicado, error: errorDePublicado } = copia ? { data: { id }, error: null } : await supabase
     .from("job_posts")
     .select("id")
     .or(`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`)
@@ -131,10 +135,9 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   if (errorDePublicado) return <LoadFailedScreen />;
   if (publicado) {
     // JobPosting: el esquema que Google for Jobs necesita para listar la vacante.
-    const embedCliente = await embedEmpleadorCliente();
-    const { data: vacante } = await createAdminClient()
+    const { data: vacante } = copia ? { data: copia.row } : await createAdminClient()
       .from("job_posts")
-      .select(`title, description, employment_type, created_at, location_label, professionals!job_posts_employer_id_fkey(business_name,profiles(full_name))${embedCliente}` as "*")
+      .select(`title, description, employment_type, created_at, location_label, professionals!job_posts_employer_id_fkey(business_name,profiles(full_name))${await embedEmpleadorCliente()}` as "*")
       .eq("id", id)
       .maybeSingle();
     const empleadorDeVacante = vacante?.professionals as { business_name?: string | null; profiles?: { full_name?: string | null } | null } | null | undefined;
@@ -152,7 +155,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
     return (
       <>
         <DatosEstructurados datos={jobPosting} />
-        <JobsPageContent initialSelectedJobId={id} returnTo={from} detailOnly />
+        <JobsPageContent initialSelectedJobId={id} returnTo={from} detailOnly copied={copia} />
       </>
     );
   }

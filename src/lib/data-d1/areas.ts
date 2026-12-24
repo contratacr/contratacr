@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -26,5 +26,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  reclamos:{sync:'CLAIMS_D1_SYNC',read:'CLAIMS_D1_READ',compareDays:1,own:true,needs:['resenas','ficha'],tables:['dir_claim_states','dir_brand_claims_waiting','dir_brand_managers','dir_claimed_brands']},
  // Vehicles and properties that are public now, as anyone sees them (docs/infra/anuncios-d1.md). Drafts, sellers, requests and views, never.
  anuncios:{sync:'LISTINGS_D1_SYNC',read:'LISTINGS_D1_READ',compareDays:1,own:true,tables:['dir_listing_pages','dir_listing_photo_files']},
+ // Jobs, promotions and requests that are on their boards now, as anyone sees them (docs/infra/tableros-d1.md). Numbers, applications and proposals, never.
+ tableros:{sync:'BOARDS_D1_SYNC',read:'BOARDS_D1_READ',compareDays:1,own:true,tables:['board_jobs','board_offers','board_requests']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

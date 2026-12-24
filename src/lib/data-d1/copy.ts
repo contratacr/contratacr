@@ -29,9 +29,9 @@ async function wroteApart(area:Area,set=false):Promise<boolean>{
  }catch{return false;/* outside a request */}
 }
 
-async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOptions)=>Promise<T|null>):Promise<T|null>{
+async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOptions)=>Promise<T|null>,shared=false):Promise<T|null>{
  if(Date.now()<(restUntil.get(area)??0))return null;
- const db=await database();if(!db||await wroteApart(area))return null;
+ const db=await database();if(!db||(!shared&&await wroteApart(area)))return null;
  try{return await withPromiseTimeout(read(db,{source:sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),maxAgeMs:MAX_AGE_MS}),READ_TIMEOUT_MS,'area copy: read timeout');}
  catch(e){
   if(e instanceof NotInCopy)return null;
@@ -42,7 +42,7 @@ async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOption
 }
 
 export const fromCopy=(area:Area,table:string,calls:readonly Call[])=>guarded(area,table,(db,o)=>answerFromCopy(db,area,table,calls,o));
-export const rowsOfArea=(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[])=>guarded(area,what,(db,o)=>rowsFromCopy(db,area,queries,o));
+export const rowsOfArea=(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>guarded(area,what,(db,o)=>rowsFromCopy(db,area,queries,o),shared);
 
 /** From now until a run that began later has copied everything, the database answers. False: it could not be written. */
 const holdArea=(db:D1Database,area:Area,since=Date.now())=>withPromiseTimeout(db.prepare("update copy_state set v=?1 where area=?2 and k='hold'").bind(String(since),area).run(),READ_TIMEOUT_MS).then(()=>true,()=>false);

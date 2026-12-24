@@ -2,6 +2,7 @@ import { dibujarTarjeta } from "@/lib/seo/tarjeta";
 import { OG_TAMANO, OG_TIPO } from "@/lib/seo/tarjeta-de-ficha";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { publicationFromCopy } from "@/lib/marketplace/d1/boards";
 import { getTranslations } from "next-intl/server";
 
 export const size = OG_TAMANO;
@@ -14,6 +15,8 @@ type Fila = { id: string; title?: string | null; location_label?: string | null;
 async function cargar(tramo: string): Promise<Fila | null> {
   const clave = claveDeTramo(tramo);
   if (!clave.id && !clave.prefijo) return null;
+  const copia = await publicationFromCopy("empleos", tramo, { shared: true });
+  if (copia) return copia.row as Fila;
   let consulta = createAdminClient().from("job_posts").select("id, title, location_label, salary_min, salary_max, currency, show_salary").eq("status", "published");
   if (clave.id) consulta = consulta.eq("id", clave.id);
   else { const { desde, hasta } = rangoDePrefijo(clave.prefijo!); consulta = consulta.gte("id", desde).lte("id", hasta); }

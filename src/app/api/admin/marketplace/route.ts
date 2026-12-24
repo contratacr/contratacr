@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
 import { revalidatePath } from "next/cache";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -232,7 +233,7 @@ export async function PATCH(request: Request) {
  const p=await request.json().catch(()=>({}));
  if(!["jobs","offers"].includes(p.kind)||!p.id||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique publicación, estado y motivo."},{status:400});
  const antes=p.kind==="jobs"?(await access.db.from("job_posts").select(`status, title, service_category_id${await embedEmpleadorCliente()}` as "*").eq("id",p.id).maybeSingle()).data as {status?:string;title?:string|null;service_category_id?:string|null;employer_profiles?:{profile_id?:string}|{profile_id?:string}[]|null}|null:null;
- const {error}=await access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason});
+ const {error}=await writeArea("tableros", () => access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason}));
  if(error)return NextResponse.json({error:"No se guardó el estado y su auditoría; comprueba si existe un retiro de moderación."},{status:409});
  // Empleo de cliente en revisión (migración 775): al APROBARLO sale el aviso a los
  // profesionales del servicio; al rechazarlo queda el motivo para el dueño.

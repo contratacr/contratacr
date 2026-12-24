@@ -10,8 +10,9 @@ const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
 
 /** Whether the pages may ask the copy of this area at all. */
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
-/** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them. */
-export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[])=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries)).catch(()=>null):null;
+/** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them.
+ * `shared`: for an answer that is kept for everybody; the mark of whoever asks (writeArea) is not looked at. */
+export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries,shared)).catch(()=>null):null;
 
 type Client={from(table:string):unknown};
 /** `db` for reading the tables of an area: the same `db` while the area is off. Only for reads that the caller has already

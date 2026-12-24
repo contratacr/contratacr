@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { moderationAccess } from "@/lib/moderation/admin";
 import { NextResponse } from "next/server";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -14,7 +15,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  if(typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indique un motivo de al menos cinco caracteres."},{status:400});
  const result=["remove_photo","restore_photo"].includes(p.action)
  ?await access.db.rpc("admin_portfolio_action",{p_id:id,p_url:p.url,p_restore:p.action==="restore_photo",p_reason:p.reason})
- :["ban","unban"].includes(p.action)?await access.db.rpc("moderate_content",{p_kind:"professional",p_id:id,p_action:p.action==="ban"?"hide":"restore",p_reason:p.reason,p_report:null,p_days:7})
+ :["ban","unban"].includes(p.action)?await writeArea("tableros", () => access.db.rpc("moderate_content",{p_kind:"professional",p_id:id,p_action:p.action==="ban"?"hide":"restore",p_reason:p.reason,p_report:null,p_days:7}))
  :{error:true};
  if(result.error)return NextResponse.json({error:"No se guardó la acción y su auditoría."},{status:409});
  await invalidateProfessionalCache();
