@@ -19,7 +19,6 @@ import { useSiteFeatures } from "@/components/site-features";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { anyVideoConsultCategory, getAllCategories, getCategoryLabel, normalizeText } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { TAX_INCLUDED_SUFFIX, formatServicePrice, splitPricingLabel, unidadParaCategoria, unidadesDeTarifa, type PricingType } from "@/lib/pricing";
@@ -38,6 +37,7 @@ import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { MAX_PROFILE_CATEGORIES, canAddCategory, categoriesChangeAllowed } from "@/lib/profile-categories-limit";
+import { saveMyProfessional } from "@/lib/session/my-account";
 
 export type ProService = {
   id: string;
@@ -318,7 +318,6 @@ export function ServicesEditor({
     }
     setFormError(null);
     setSaving(true);
-    const supabase = createClient();
     const supportsVideoConsult = anyVideoConsultCategory(nextProfessions);
     const update: Record<string, unknown> = {
       professions: nextProfessions,
@@ -332,10 +331,7 @@ export function ServicesEditor({
       update.coverage_country = false;
     }
     try {
-      const { error } = await supabase
-        .from("professionals")
-        .update(update)
-        .eq("id", professionalId);
+      const { error } = await saveMyProfessional(professionalId, update);
       if (error) throw error;
       savedProfessionsRef.current = nextProfessions;
 

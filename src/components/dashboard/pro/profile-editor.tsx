@@ -42,7 +42,7 @@ import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-l
 import { AttentionModalities, focusBaseField } from "./attention-modalities";
 import { columnasDeLugares, lugaresDeLaFicha, needsBaseField } from "@/lib/professionals/zonas-de-atencion";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
-import { readMyProfile } from "@/lib/session/my-account";
+import { readMyProfile, saveMyProfessional, saveMyProfile } from "@/lib/session/my-account";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -513,7 +513,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         }
         const { url } = upload.data;
         const supabase = createClient();
-        const { error: upErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", profileId);
+        const { error: upErr } = await saveMyProfile({ avatar_url: url }, profileId);
         if (upErr) throw new Error(t("photoError"));
         const { error: authErr } = await supabase.auth.updateUser({ data: { avatar_url: url } });
         if (authErr) throw new Error(t("photoError"));
@@ -530,7 +530,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       setPhotoUploading(true);
       try {
         const supabase = createClient();
-        const { error: removeError } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", profileId);
+        const { error: removeError } = await saveMyProfile({ avatar_url: null }, profileId);
         if (removeError) throw new Error(t("photoError"));
         await supabase.auth.updateUser({ data: { avatar_url: null } });
       } finally {
@@ -577,7 +577,6 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
     const seq = ++saveSeq.current;
     setSaving(true);
     setError(null);
-    const supabase = createClient();
 
     try {
       // Price is set per-service in the Servicios tab now (single source of truth).
@@ -631,10 +630,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       };
 
       // 1) Core fields — guaranteed columns; a failure here is a real error.
-      const { error: baseError } = await supabase
-        .from("professionals")
-        .update(baseUpdate)
-        .eq("id", professionalId);
+      const { error: baseError } = await saveMyProfessional(professionalId, baseUpdate);
       if (baseError) throw baseError;
 
       await savePendingPhoto();
@@ -647,49 +643,36 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       // aren't migrated we retry with just `workplaces` — the essential bit — so the
       // locations always persist. A genuine failure (e.g. RLS) is surfaced, never
       // swallowed into a false confirmation.
-      let { error: locError } = await supabase
-        .from("professionals")
-        .update(ubicacion.lugares)
-        .eq("id", professionalId);
+      let { error: locError } = await saveMyProfessional(professionalId, ubicacion.lugares);
       if (locError && /search_provincias|search_cantones|could not find|PGRST204|schema cache/i.test(locError.message)) {
-        ({ error: locError } = await supabase.from("professionals").update({ workplaces: ubicacion.lugares.workplaces }).eq("id", professionalId));
+        ({ error: locError } = await saveMyProfessional(professionalId, { workplaces: ubicacion.lugares.workplaces }));
       }
       if (locError) throw locError;
 
-      const { error: businessError } = await supabase
-        .from("professionals")
-        .update(businessIdentityFields)
-        .eq("id", professionalId);
+      const { error: businessError } = await saveMyProfessional(professionalId, businessIdentityFields);
       if (businessError) throw businessError;
 
       // 3) Other optional identity columns — best-effort, NEVER fatal. A not-yet-migrated
       // column (or any error here) must not abort the save: the core + locations already
       // persisted, and throwing would leave the whole form `dirty` (which kept firing the
       // "unsaved changes" beforeunload warning even though the zones saved). Log only.
-      const { error: idError } = await supabase
-        .from("professionals")
-        .update(identityFields)
-        .eq("id", professionalId);
+      const { error: idError } = await saveMyProfessional(professionalId, identityFields);
       if (idError) console.warn("[profile-editor] optional identity columns not saved:", idError.message);
 
       // Videoconsulta is a visible client-facing capability, so save it independently
       // from the best-effort optional identity bundle above.
-      const { error: videoError } = await supabase
-        .from("professionals")
-        .update({ videoconsulta: effectiveVideoConsult })
-        .eq("id", professionalId);
+      const { error: videoError } = await saveMyProfessional(professionalId, { videoconsulta: effectiveVideoConsult });
       if (videoError) throw videoError;
 
       // Persist certifications in their OWN update so an unrelated optional column
       // can never drop them (that was the "not saving" bug). Each keeps its
       // profession tag. Surface errors instead of confirming an incomplete save.
-      const { error: certSaveError } = await supabase.from("professionals").update({ certifications: cleanCerts }).eq("id", professionalId);
+      const { error: certSaveError } = await saveMyProfessional(professionalId, { certifications: cleanCerts });
       if (certSaveError) throw certSaveError;
       const cleanCv = normalizeCv(cvProfile);
       if (JSON.stringify(cleanCv) !== savedCvRef.current) {
-        const { error: cvError } = await supabase.from("professionals")
-          .update({ cv_profile: cleanCv }).eq("id", professionalId).select("id").single();
-        if (cvError) throw cvError;
+        const { data: cvRows, error: cvError } = await saveMyProfessional(professionalId, { cv_profile: cleanCv });
+        if (cvError || !cvRows?.length) throw cvError ?? new Error("no row");
         savedCvRef.current = JSON.stringify(cleanCv);
       }
 
@@ -719,10 +702,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       let socialWarning: string | null = null;
       const socialChanged = stableJson(social_links) !== stableJson(savedSocialLinksRef.current);
       if (socialChanged) {
-        const { error: socialError } = await supabase
-          .from("professionals")
-          .update({ social_links })
-          .eq("id", professionalId);
+        const { error: socialError } = await saveMyProfessional(professionalId, { social_links });
         if (socialError) {
           console.error("[profile-editor] social_links save failed:", socialError.message);
           if (!/social_links|could not find|PGRST204|schema cache/i.test(socialError.message)) {
@@ -737,12 +717,12 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       // official name (it's locked; corrections go through admin review).
       const cleanFullName = limitText(fullName.trim(), NAME_MAX_LENGTH);
       if (cleanFullName && !nameLocked) {
-        const { error: nameError } = await supabase.from("profiles").update({ full_name: cleanFullName }).eq("id", profileId);
+        const { error: nameError } = await saveMyProfile({ full_name: cleanFullName }, profileId);
         if (nameError) throw nameError;
         // Mirror into auth metadata so the header/menu (which read
         // user_metadata.full_name) update IMMEDIATELY — updateUser fires
         // onAuthStateChange (USER_UPDATED), which useAuth subscribes to. No reload.
-        const { error: authError } = await supabase.auth.updateUser({ data: { full_name: cleanFullName } });
+        const { error: authError } = await createClient().auth.updateUser({ data: { full_name: cleanFullName } });
         if (authError) console.warn("[profile-editor] auth metadata sync failed:", authError.message);
       }
 
