@@ -6,6 +6,7 @@ import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance, isMaintenanceExemptPath } from "./src/lib/maintenance";
 import { runDirectoryCopySync } from "./src/lib/directory/d1/sync";
 import { runProfessionalsCopySync } from "./src/lib/professionals/d1/sync";
+import { runAreaCopySync } from "./src/lib/data-d1/sync";
 import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 import { brakeRobot } from "./src/lib/robot-brake";
@@ -134,6 +135,7 @@ const worker = {
       await runScheduledPushDrain(handler.fetch, env, ctx);
     } finally {
       await runProfessionalsCopySync(env).catch(() => {});
+      await runAreaCopySync(env).catch(() => {}); // catalogue, events, e-mail and audit (docs/infra/areas-d1.md)
       await runDirectoryCopySync(env).catch(() => {});
     }
   },
