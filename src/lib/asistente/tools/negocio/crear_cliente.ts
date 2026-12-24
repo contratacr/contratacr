@@ -30,14 +30,14 @@ export default defineTool({
    if(!ctx.user?.isAdminPro||!ctx.req)return SIN_ACCESO;
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
-   if(input.correo&&!correoValido(input.correo))return {kind:'question',text:`El correo «${input.correo}» no parece válido. ¿Me lo puede escribir de nuevo?`};
+   if(input.correo&&!correoValido(input.correo))return {kind:'question',text:`El correo "${input.correo}" no parece válido. ¿Me lo puede escribir de nuevo?`};
    const {similarClients}=await import('@/lib/pro/assistant/core');
    const dup=similarClients(input.nombre,await s.clientes(a.db,a.owner))[0];
    return tarjeta('crear_cliente','Registrar cliente',[
     {label:'Nombre',value:input.nombre},
     {label:'Teléfono',value:input.telefono},
     {label:'Correo',value:input.correo},
-    dup&&{label:'Aviso',value:`Ya tiene un cliente llamado «${dup.name}». Confirme solo si es otra persona.`},
+    dup&&{label:'Aviso',value:`Ya tiene un cliente llamado "${dup.name}". Confirme solo si es otra persona.`},
    ],{nombre:input.nombre,telefono:input.telefono,correo:input.correo,id:crypto.randomUUID(),actionId:crypto.randomUUID()});
   }catch{return FALLO_LECTURA;}
  },

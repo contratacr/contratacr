@@ -130,7 +130,7 @@ test.describe("private support case in regression", () => {
       await page.locator('main input[type="password"]').fill(account.password);
       const terms = page.locator("main").getByRole("checkbox");
       if (await terms.isVisible()) await terms.check();
-      await page.locator("main").getByRole("button", { name: /Ingresar|Sign in/i }).first().click();
+      await page.locator("main").getByRole("button", { name: /Ingresar|Log in/i }).first().click();
       await expect(page).toHaveURL(new RegExp(`dashboard/profesional.*ticket=${id}`), { timeout: 30_000 });
       await expect(page.getByText("Podemos ayudarte a recuperar el acceso.")).toBeVisible({ timeout: 30_000 });
       const { data } = await db.from("support_tickets").select("user_id").eq("id", id).single();

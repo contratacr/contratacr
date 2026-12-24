@@ -15,7 +15,7 @@ async function grabarAviso(page: Page) {
   await page.addInitScript(() => {
     let antes = false;
     const mirar = () => {
-      const ahora = [...document.querySelectorAll("[role=status]")].some((e) => /Cerrando sesi|Signing out/.test(e.textContent ?? ""));
+      const ahora = [...document.querySelectorAll("[role=status]")].some((e) => /Cerrando sesi|Logging out/.test(e.textContent ?? ""));
       if (ahora && !antes) (window as unknown as { __avisoCerrando?: (r: string) => void }).__avisoCerrando?.(location.pathname);
       antes = ahora;
       requestAnimationFrame(mirar);

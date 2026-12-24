@@ -173,6 +173,58 @@ const TITULOS_EN: Record<string, string> = {
   job_application: "New application", job_application_status: "Update on your job or application",
 };
 
+/**
+ * Job notices in English. The row keeps the Spanish text written by the database (migrations 660 and 775) or by
+ * aviso-de-cierre.ts; here it is rebuilt from the data and, when the data has no job title, from that text.
+ * Returns null for a text it does not recognise: the stored one is shown then.
+ */
+function jobNoticeEn(type: string, message: string, data?: Record<string, unknown> | null): { title: string; message: string } | null {
+  const text = message.trim();
+  const dataTitle = stringData(data, "job_title");
+  const job = (found?: string) => {
+    const name = dataTitle || (found ?? "").trim().replace(/^["“]|["”]$/g, "");
+    return name && !/^(?:su|este) empleo$/i.test(name) ? `"${name}"` : "";
+  };
+  const person = (found: string) => (/^una persona$/i.test(found.trim()) ? "Someone" : found.trim());
+
+  if (type === "job_application") {
+    const applied = text.match(/^(.+?) se postuló a ([\s\S]+)\.$/);
+    if (!applied) return null;
+    return { title: "New application", message: `${person(applied[1])} applied to ${job(applied[2]) || "your job"}.` };
+  }
+
+  const withdrew = text.match(/^(.+?) retiró su postulación a ([\s\S]+)\.$/);
+  if (withdrew) return { title: "Application withdrawn", message: `${person(withdrew[1])} withdrew their application to ${job(withdrew[2]) || "your job"}.` };
+
+  const sent = text.match(/^(?:Su|Tu) postulación a ([\s\S]+) fue enviada\. Le avisaremos cuando cambie de estado\.$/);
+  if (sent) return { title: "Application sent", message: `Your application to ${job(sent[1]) || "this job"} was sent. We will let you know when its status changes.` };
+
+  const STATUS_ES: Record<string, string> = {
+    "volvió a Recibida": "submitted", "está en revisión": "reviewing", "fue preseleccionada": "shortlisted",
+    "fue descartada": "rejected", "fue aceptada para el puesto": "hired", "fue actualizada": "",
+  };
+  const STATUS_EN: Record<string, string> = {
+    submitted: "is back to Received", reviewing: "is in review", shortlisted: "was shortlisted",
+    rejected: "was not selected", hired: "was accepted for the position",
+  };
+  const changed = text.match(new RegExp(`^(?:Su|Tu) postulación a ([\\s\\S]+) (${Object.keys(STATUS_ES).join("|")})\\.$`));
+  if (changed) {
+    const status = STATUS_ES[changed[2]] || stringData(data, "status");
+    return { title: "Update on your application", message: `Your application to ${job(changed[1]) || "this job"} ${STATUS_EN[status] ?? "was updated"}.` };
+  }
+
+  const closed = text.match(/^(["“][\s\S]+["”]) ya no recibe postulaciones\. La suya sigue guardada\.$/);
+  if (closed) return { title: "The job has closed", message: `${job(closed[1])} is no longer accepting applications. Yours is still saved.` };
+
+  const published = text.match(/^(["“][\s\S]+["”]) ya se puede ver en Empleos\.$/);
+  if (published) return { title: "Your job is published", message: `${job(published[1])} is now visible in Jobs.` };
+
+  const needsChange = text.match(/^(["“][\s\S]+?["”]) necesita un cambio\. Motivo: ([\s\S]*)$/);
+  if (needsChange) return { title: "Your job was not published", message: `${job(needsChange[1])} needs a change. Reason: ${needsChange[2].trim()}` };
+
+  return null;
+}
+
 function localizedTitle(type: string, locale: NotificationLocale, fallback: string) {
   return TITLES[type]?.[locale] ?? ({ en: TITULOS_EN[type], es: undefined })[locale] ?? normalizeLegacyNotificationText(fallback);
 }
@@ -212,7 +264,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   }
   if (notification.type === "pide_resenas") {
     return { title, message: en
-      ? "Ask clients you have worked with for a review. Your dashboard has a message ready to share on WhatsApp."
+      ? "Ask clients you have worked with for a review. Your panel has a message ready to share on WhatsApp."
       : "Pida una reseña a clientes con los que ya trabajó. En su panel tiene un mensaje listo para compartir por WhatsApp." };
   }
   if (notification.type === "agrega_precio") {
@@ -270,6 +322,11 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     };
   }
 
+  if (en && (notification.type === "job_application" || notification.type === "job_application_status")) {
+    const jobNotice = jobNoticeEn(notification.type, normalizedMessage, data);
+    if (jobNotice) return jobNotice;
+  }
+
   if (notification.type === "new_job") {
     const job = stringData(data, "job_title") || quotedValue(normalizedMessage) || (en ? "a new job" : "una vacante");
     const categoryId = stringData(data, "category_id");
@@ -278,7 +335,7 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
       title,
       message: en
         ? `A job was posted: "${job}"${category ? ` in ${category}` : ""}. Open it and message whoever published it on WhatsApp.`
-        : `Publicaron "${job}"${category ? ` en ${category}` : ""}. Abre el empleo y escríbale por WhatsApp a quien lo publicó.`,
+        : `Publicaron "${job}"${category ? ` en ${category}` : ""}. Abra el empleo y escríbale por WhatsApp a quien lo publicó.`,
     };
   }
 

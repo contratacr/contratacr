@@ -67,7 +67,7 @@ async function typeCode(page:Page){
 async function publishProfile(page:Page,email:string){
  const main=page.locator('main');
  await main.getByRole('button',{name:'Busque su categoría'}).click();
- await page.getByRole('dialog').getByRole('textbox',{name:'Buscar categoría...',exact:true}).fill('Desarrollo web');
+ await page.getByRole('dialog').getByRole('textbox',{name:'Buscar categoría…',exact:true}).fill('Desarrollo web');
  await page.getByRole('button',{name:/^Desarrollo web/}).or(page.getByRole('option',{name:/^Desarrollo web/})).first().click();
  const location=main.locator('[data-field="location"]');
  await location.getByRole('switch',{name:/Atiendo a domicilio/}).click();

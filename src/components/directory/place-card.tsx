@@ -158,7 +158,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    {level==='claimed'&&<li className={`${resultChip('brand')}`} data-place-claimed>{VERIFICATION_LABELS.claimed[en?'en':'es']}</li>}
   </ul>}
   {item.price&&<PlacePriceLine price={item.price} en={en}/>}
-  {snippet&&<p className="hidden break-words text-[13px] leading-snug text-[#374151] lg:block" data-place-snippet>“{snippet.text}”
+  {snippet&&<p className="hidden break-words text-[13px] leading-snug text-[#374151] lg:block" data-place-snippet>&quot;{snippet.text}&quot;
    {snippet.cut&&<>{' '}<a href={`${href}#resenas`} className="relative z-10 font-semibold text-[#007fae] hover:underline">{t('más','more')}</a></>}</p>}
   {/* Same buttons row as the professional cards in production (owner 2026-12-09): the way to contact (WhatsApp in its
       green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. Computers: the section

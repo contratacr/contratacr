@@ -55,7 +55,7 @@ test('claim signed out: one sign-in, then straight to the verification step of t
   await main.locator('input[type="email"]').fill(user.email);
   await main.locator('input[type="password"]').fill(user.password);
   const terms=main.getByRole('checkbox');if(await terms.isVisible())await terms.check();
-  await main.getByRole('button',{name:/Ingresar|Sign in/i}).first().click();
+  await main.getByRole('button',{name:/Ingresar|Log in/i}).first().click();
   // Lands directly on the claim step: no place page in between, no second «Inicie sesión».
   await page.waitForURL(new RegExp(`/negocios/${slug}/reclamar$`),{timeout:45000});
   await finishByEmailCode(page,slug,db);

@@ -24,7 +24,7 @@ async function buscarFuente(s:Server,a:{db:Parameters<Server['trabajos']>[0];own
   if(!links.error&&ids.length){
    const quotes=await a.db.from('quotes').select('id,title,quote_number').in('id',ids).eq('status','accepted').is('deleted_at',null).limit(10);
    if(!quotes.error&&quotes.data?.length===1){const q=quotes.data[0]!;return {kind:'quote',sourceId:String(q.id),label:`Cotización #${q.quote_number} · ${q.title||clients[0]!.name}`};}
-   if(!quotes.error&&(quotes.data?.length??0)>1)return {question:{kind:'question',text:`${clients[0]!.name} tiene varias cotizaciones aceptadas: ${quotes.data!.map(q=>'#'+q.quote_number+(q.title?' '+q.title:'')).join('; ')}. ¿Cuál desea facturar? Ábrala en Mi negocio y toque «Preparar factura».`}};
+   if(!quotes.error&&(quotes.data?.length??0)>1)return {question:{kind:'question',text:`${clients[0]!.name} tiene varias cotizaciones aceptadas: ${quotes.data!.map(q=>'#'+q.quote_number+(q.title?' '+q.title:'')).join('; ')}. ¿Cuál desea facturar? Ábrala en Mi negocio y toque "Preparar factura".`}};
   }
  }
  return r;
@@ -40,7 +40,7 @@ export default defineTool({
  name:'crear_factura',
  group:'negocio',
  description:'Preparar un BORRADOR de factura de un trabajo terminado o una cotización aceptada de un cliente. No se envía a Hacienda.',
- parameters:params({cliente:'Cliente o trabajo a facturar, por ejemplo «Juan Pérez» o «baño de Ana».',concepto:'Concepto o título de la factura; texto vacío si no lo dijo.',monto:'Monto en colones si lo dijo (por ejemplo «45 mil»); texto vacío si no.'},['concepto','monto']),
+ parameters:params({cliente:'Cliente o trabajo a facturar, por ejemplo "Juan Pérez" o "baño de Ana".',concepto:'Concepto o título de la factura; texto vacío si no lo dijo.',monto:'Monto en colones si lo dijo (por ejemplo "45 mil"); texto vacío si no.'},['concepto','monto']),
  input:z.object({
   cliente:textoObligatorio(160),
   concepto:texto(160),
@@ -65,7 +65,7 @@ export default defineTool({
    const href=enlace(s,f,source,id=>assistantLinks.client(ctx.locale,id));
    if(!source)return {kind:'answer',text:'Ese trabajo no está disponible para facturar.'};
    if(source.existingId)return {kind:'answer',text:`Ya tiene un borrador de factura para ${f.label}. Ábralo para revisarlo.`,href,ctaLabel:'Abrir'};
-   if(source.multipleWorks||!source.clientId)return {kind:'answer',text:'Ese origen necesita que elija el cliente o el trabajo en Mi negocio. Ábralo y toque «Preparar factura».',href,ctaLabel:'Abrir'};
+   if(source.multipleWorks||!source.clientId)return {kind:'answer',text:'Ese origen necesita que elija el cliente o el trabajo en Mi negocio. Ábralo y toque "Preparar factura".',href,ctaLabel:'Abrir'};
    const monto=parseMonto(input.monto);
    if(source.totalCents===null&&!monto)return {kind:'question',text:`¿Por cuánto es la factura de ${f.label}?`};
    const total=source.totalCents!==null?source.totalCents/100:monto!;

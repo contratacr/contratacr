@@ -83,7 +83,7 @@ test('nombres de cliente: uno resuelve, varios preguntan, ninguno ofrece registr
  assert.deepEqual(c.clientesQueCoinciden('doña Ana Solís',clients,core.matchScore).map(x=>x.id),['3']);
  assert.deepEqual(c.clientesQueCoinciden('Ana María',clients,core.matchScore).map(x=>x.id),[],'archivado no cuenta');
  assert.match(c.preguntaCliente('Juan',[clients[0],clients[1]]).text,/Juan Pérez Mora; Juan Carlos Solís/);
- assert.match(c.preguntaCliente('Pedro',[]).text,/No encontré a «Pedro»/);
+ assert.match(c.preguntaCliente('Pedro',[]).text,/No encontré a "Pedro"/);
  const card=c.tarjeta('crear_cita','Agendar cita',[{label:'Cliente',value:'Juan'},{label:'Motivo',value:''},false],{a:1});
  assert.deepEqual(card.card.fields,[{label:'Cliente',value:'Juan'}],'los campos vacíos no se muestran');
  assert.equal(card.card.confirmLabel,'Confirmar');

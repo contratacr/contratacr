@@ -17,7 +17,7 @@ const origin=(req:Request)=>`${new URL(req.url).protocol}//${req.headers.get('ho
 export default defineTool({
  name:'actualizar_trabajo',
  group:'negocio',
- description:'Cambiar el estado de seguimiento de un trabajo (por ejemplo «en proceso», «listo», «entregado»), con una nota opcional para el cliente, solo cuando el profesional pide cambiar el estado. Un avance o trabajo hecho se anota con anotar_en_proyecto.',
+ description:'Cambiar el estado de seguimiento de un trabajo (por ejemplo "en proceso", "listo", "entregado"), con una nota opcional para el cliente, solo cuando el profesional pide cambiar el estado. Un avance o trabajo hecho se anota con anotar_en_proyecto.',
  parameters:params({referencia:'Cliente o trabajo.',estado:'Nuevo estado con las palabras del profesional.',nota:'Nota corta sobre el avance que verá el cliente en el seguimiento; texto vacío si no la dijo.'},['nota']),
  input:z.object({
   referencia:textoObligatorio(160),
@@ -53,7 +53,7 @@ export default defineTool({
     {label:'Estado actual',value:active?active.status:'Sin enlace de seguimiento: se activará al confirmar.'},
     {label:'Estado nuevo',value:estado},
     {label:'Nota para el cliente (se ve en el enlace de seguimiento)',value:input.nota},
-    {label:'Avisar por WhatsApp',value:client?.phone?`Al confirmar le dejo listo este mensaje; usted lo envía: «${mensaje}»`:`El cliente no tiene teléfono guardado. Mensaje para copiar: «${mensaje}»`},
+    {label:'Avisar por WhatsApp',value:client?.phone?`Al confirmar le dejo listo este mensaje; usted lo envía: "${mensaje}"`:`El cliente no tiene teléfono guardado. Mensaje para copiar: "${mensaje}"`},
    ],{referencia:input.referencia,estado,nota:input.nota,workId:r.workId});
   }catch{return FALLO_LECTURA;}
  },
@@ -99,8 +99,8 @@ export default defineTool({
    const mensaje=aviso(prefs,{cliente:client?.name??work.client,negocio:business.name,estado:input.estado,enlace:origin(ctx.req)+'/seguimiento/'+token});
    const wa=whatsappUrl(client?.phone,mensaje);
    return wa
-    ?{ok:true,text:`Estado actualizado: ${input.estado}. Para avisar al cliente, toque «Abrir»: se abre WhatsApp con el mensaje y usted lo envía.`,href:wa}
-    :{ok:true,text:`Estado actualizado: ${input.estado}. El cliente no tiene un teléfono de WhatsApp guardado. Mensaje para copiar: «${mensaje}»`,href:s.enlaces.trabajo(workId)};
+    ?{ok:true,text:`Estado actualizado: ${input.estado}. Para avisar al cliente, toque "Abrir": se abre WhatsApp con el mensaje y usted lo envía.`,href:wa}
+    :{ok:true,text:`Estado actualizado: ${input.estado}. El cliente no tiene un teléfono de WhatsApp guardado. Mensaje para copiar: "${mensaje}"`,href:s.enlaces.trabajo(workId)};
   }catch{return FALLO_GUARDADO;}
  },
 });
