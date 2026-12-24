@@ -22,6 +22,7 @@ import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/li
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
+import {conCondiciones} from '@/lib/asistente/condiciones';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
@@ -331,7 +332,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
      if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};
      return proposeCall({tool:getTool(name)!,input},ctx);}};
-    const replies=await continuar(accion,memoria,text,e);
+    const replies=(await continuar(accion,memoria,text,e))?.map(r=>conCondiciones(r,text,locale))??null;
     console.log('[asistente] propose',JSON.stringify({path:'hilo',accion:accion.a,ok:!!replies,surface:apertura.surface}));
     if(replies)return Response.json({replies:replies.map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r),group:'buscar'},{headers});
    }
@@ -400,6 +401,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const suelto=await proposeCall({tool,input:decision.input},ctx);
     let result=esBusqueda(decision.tool)?conBusqueda(suelto,busquedaDe(decision.tool,decision.input)):suelto;
     if(decision.tool==='buscar_opciones')result=conSegunda(result as AsistenteReply,segundaNecesidad(text,locale),decision.input.lugar??'',{ctx,copia:copia as Entorno['copia'],dichos:[],usar:async()=>result}) as ToolResult;
+    if(decision.tool==='buscar_opciones')result=conCondiciones(result as AsistenteReply,text,locale) as ToolResult;
     console.log('[asistente] propose',JSON.stringify({path:'plan',tool:decision.tool,kind:result.kind,surface:apertura.surface}));
     return Response.json({replies:[result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
    }
@@ -421,7 +423,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   const busquedaLibre=decision?.via==='herramienta'?decision.input:null;
   const buscarLibre=async()=>{
    const tool=getTool('buscar_opciones')!,limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
-   return Response.json({replies:[conBusqueda(await proposeCall({tool,input:busquedaLibre!},ctx),busquedaDe('buscar_opciones',busquedaLibre!))],group:'buscar'},{headers});
+   return Response.json({replies:[conCondiciones(conBusqueda(await proposeCall({tool,input:busquedaLibre!},ctx),busquedaDe('buscar_opciones',busquedaLibre!)) as AsistenteReply,text,locale)],group:'buscar'},{headers});
   };
   if(!busquedaLibre&&(decision?.via==='guiada'||deterministicFirst||!herramientas.length)){
    fallback=await guiada(req,legacyBody,locale);

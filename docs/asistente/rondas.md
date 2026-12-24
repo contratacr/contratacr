@@ -196,12 +196,27 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - `conversar.mjs` con `CACHE_IA=<carpeta>` guarda cada respuesta del modelo: repetir la misma petición no gasta.
 - Unas 2 820 neuronas. Con lo anterior, el día UTC 2026-12-24 va por unas 58 700 de 60 000: no queda para otra ronda hasta las 18:00 de Costa Rica.
 
+## Ronda 15: causas de fondo corregidas por código (2026-12-24)
+- neuronas: 0. No se llamó al modelo, así que no hay nota ni antes y después: los documentos se probaron con lecturas simuladas del modelo y las preguntas con la ruta real sin modelo.
+- Currículum (`documentos/fechas.ts`, `historia.ts`, `cv-entero.ts`):
+  - Las fechas dichas desde hoy ("since last october", "desde el año pasado en junio", "desde hace 5 meses") se escriben con mes y año antes de que alguien lea el mensaje. "Disponible desde enero" y "de junio a agosto" sin año se dejan como están.
+  - "Me fui en 2021" es "hasta 2021", aunque el modelo lo lea como entrada; si después dice cuándo entró, se juntan. Salir del colegio no es salir de un trabajo.
+  - Un año que no recuerda cierra las fechas de ese trabajo o estudio y no se vuelve a preguntar.
+- Cotización (`documentos/de-quien.ts`):
+  - Lo regalado va con precio 0 y el resumen dice "sin costo"; solo si la persona lo dijo de ese trabajo. "No le cobro el IVA" y "free estimate" no cuentan.
+  - Cada teléfono es de quien se nombró justo antes, número por número, y no por mensaje completo.
+- Generales (`limites.ts`, `decidir.ts`, `condiciones.ts`): crear una cuenta, dejar una reseña y factura tienen su respuesta, con lo que dicen el centro de ayuda y los términos. ContrataCR no emite facturas por los trabajos: se le pregunta a quien lo hace.
+  La silla de ruedas, las muletas o la andadera de una persona ya no se buscan como producto: se busca el lugar y se avisa que la lista no se puede filtrar por eso. Comprarlas, alquilarlas o repararlas sigue siendo una búsqueda. Igual con "que dé factura". "Dentista con buenas reseñas" es una búsqueda.
+- Pruebas: `scripts/asistente/ronda_15.test.mjs`, con frases nuevas en español e inglés.
+- Precios: no se agregó ninguno. La ronda fue de madrugada y las fuentes solo se leen de 8:00 a 17:00. Cuatro búsquedas (veterinaria, corte de zacate, pisos, alineado) dejaron un solo candidato por leer: la consulta de Fisiovet en [El Financiero](https://www.elfinancierocr.com/estilo-de-vida/el-auge-del-pet-health-en-costa-rica-familias/6UYBUOP5VZFJHIW2EJS5BDUUUU/story/). Falta abrir la página y ver su fecha.
+
 ## Abierto
-- "El humo regáleselos", "el diseño se lo regalo": pregunta el precio y después lo deja como "Precio por confirmar"; tendría que ir sin costo.
+- Ronda 15 sin medir con el modelo: repetir currículum, cotización y generales con conversaciones nuevas cuando haya neuronas.
+- Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
 - "No IVA line, it's included" muestra igual el desglose del IVA.
-- Currículum, lo más flojo: "since last november" no se guarda y se repregunta; "salí en 2022" se leyó como que entró ese año; "no recuerdo el año" vuelve a preguntarlo; lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
-- Cotización: el teléfono de quien cobra a veces queda como el del cliente, y se pierde el nombre de la persona si también dio el del negocio.
-- Generales: cómo crear una cuenta, cómo dejar una reseña y si dan factura salen con otra respuesta; un detalle importante (silla de ruedas, si son termitas) se ignora; el precio por hora en inglés a veces no se entiende.
+- Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
+- Cotización: se pierde el nombre de la persona si también dio el del negocio.
+- Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).

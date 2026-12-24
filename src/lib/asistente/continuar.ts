@@ -1,3 +1,4 @@
+import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
@@ -34,7 +35,7 @@ function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
 /** Whether the rules are not enough: a loose match, or words that only make sense with what came before. */
 export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boolean{
  if(!d)return false;
- const palabras=fold(text).split(' ').length;
+ const palabras=fold(sinCondiciones(text)).split(' ').length;
  if(d.via==='fija')return d.tema==='sin_ficha'&&!!m;
  if(d.via==='pregunta')return !!m&&!d.que||palabras>=3&&!d.que;
  if(d.via==='modelo')return palabras>=3;

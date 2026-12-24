@@ -57,7 +57,11 @@ const PRODUCTO=[
 ];
 const SOPORTE_TECNICO=/\bsoporte (tecnico|de (computadoras|sistemas))\b/;
 /** Creating an account or getting in: the sign-up help already has every step. */
-const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer) (una |mi )?cuenta|(create|open|make) (an |my )?account|sign ?up|how do i register)\b/;
+const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer|hago|tener|sacar)(me)? (una |mi |la |un )?(cuenta|usuario)|me (hago|creo|abro|saco|registro|inscribo) (con|en (esto|la app|la pagina|contratacr)|(la|una|mi|un) (cuenta|usuario))|me (?:puedo|quiero|gustaria) (?:registrar|inscribir)|(create|open|make|get|set up|start) (an |my |a )?account|sign(ing)? ?up|how (do|can) i (register|join)|darme de alta)\b|\b(?:inscribirme|unirme|join)(?: (?:aqui|aca|a contratacr|en contratacr|contratacr|en la (?:app|pagina)|a la (?:app|pagina)|here|this|the app|the site|the page))?(?= (?:que hago|como hago|como|please|por favor)|$)/;
+/** «Un dentista con buenas reseñas» is a search, not a review to write. */
+const CON_RESENAS=/\b(?:con|with|de|buen[ao]s?|mejor(?:es)?|good|great|best|top)\b(?: \w+){0,2} (?:resenas?|reviews?|calificacion(?:es)?|ratings?)\b/;
+/** An account of something else: «abrir una cuenta en el banco», «crear una cuenta de Instagram». */
+const OTRA_CUENTA=/\b(?:cuenta|account)\b.{0,14}\b(?:banc\w*|bank|ahorros?|savings|corriente|checking|instagram|facebook|tiktok|netflix|gmail|paypal|sinpe|empresarial|dolares)\b|\b(?:bank|savings|checking|instagram|facebook|tiktok|netflix|gmail|paypal) account\b/;
 /** One's own profile or account («cambiar mi foto», «change my opening hours»), which is never a search. */
 const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b|\b(mi|my) (telefono|numero|correo|nombre|phone|number|email|name)( \w+){0,2} (mal|wrong|equivocado|incorrecto|incorrectly)\b/;
 const TEMA_DE_PERFIL:[string,RegExp][]=[['horario',/\b(horarios?|hours)\b/],['zonas',/\b(zonas?|areas?)\b/],['verificar_cedula',/\b(verific\w*|verify)\b/],['fotos',/\b(fotos|photos|pictures)\b/],['descripcion',/\b(descripcion|description)\b/],['nombre_negocio',/\b(nombre|name)\b.{0,12}\b(negocio|empresa|business|company)\b/]];
@@ -136,7 +140,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(pantalla&&!(o.user&&text.length>140&&['cv','carta','empleo'].includes(pantalla)))
   return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla,servicio:'',lugar:''},confianza:'alta',plan:null};
  if(pantalla)return {idioma,via:'modelo',grupo:'crear'};
- if(REGISTRO.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
+ if(REGISTRO.test(t)&&!OTRA_CUENTA.test(t))return {idioma,via:'herramienta',tool:'ayuda_registro',input:{tema:'elegir',negocio:''},confianza:'alta',plan:null};
  if(RESENA.test(t))return o.user?{idioma,via:'modelo',grupo:'crear'}:{idioma,via:'guiada'};
  if(PROPIO.test(t)){
   // A professional who already wrote the new text gets the card to confirm; a short request, the editor of that part.
@@ -148,7 +152,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  }
  if(PRODUCTO.some(r=>r.test(t)||r.test(sinSaludo(t)))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
 
- if(classifyIntent(text,{user:null})==='crear'){
+ if(classifyIntent(text,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
   // «Quiero pedir una mudanza»: a known service is a request, not something for the model.
   const pide=/\bquiero pedir\b/.test(t)?planBusqueda(text,idioma,{soloServicio:true}):null;
   if(pide?.categoria)return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{servicio:pide.categoria.id,...(pide.lugar?{zona:zonaDe(pide.lugar)}:{})}};

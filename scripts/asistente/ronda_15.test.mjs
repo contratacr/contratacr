@@ -82,3 +82,29 @@ test('the phone of who charges is not put as the client\'s, in any order',async(
  const d=conversar(motor,cotizacion,con([q]));await d.abre('soy de Pisos Barva, 8888 1202, hágame una cotización de pulido de piso 90 mil, la clienta es Marcela Ugalde, 8888 1201');
  assert.match(campo(d,'Cliente'),/Marcela Ugalde\n8888[ -]1201/);assert.match(campo(d,'Quien cotiza'),/8888-1202/);
 });
+
+const {decidir}=await import(src+'decidir.ts'),{temaDeContratacr,respuestaFija}=await import(src+'limites.ts'),{objetivoDe,certezaDe}=await import(src+'objetivo.ts'),{sinCondiciones,conCondiciones}=await import(src+'condiciones.ts');
+const o={pagina:'es',user:null,anterior:null},en={...o,pagina:'en'};
+test('general: an account here, and not one of something else',()=>{
+ for(const t of ['cómo hago para sacar una cuenta','quiero crearme un usuario','me inscribo con google?','quiero unirme a contratacr','me gustaria registrar mi correo, cómo me registro'])assert.equal(decidir(t,o).tool,'ayuda_registro',t);
+ for(const t of ['how can i join this','can i set up an account','how do i get an account'])assert.equal(decidir(t,en).tool,'ayuda_registro',t);
+ for(const t of ['quiero abrir una cuenta en el banco','crear una cuenta de Instagram para mi soda','quiero inscribirme en un gimnasio en Heredia','i want to join a yoga class in Escazú'])assert.notEqual(decidir(t,t.startsWith('i ')?en:o).tool,'ayuda_registro',t);
+});
+test('general: leaving a review and the invoice have their answer; the searches stay searches',()=>{
+ for(const t of ['cómo le doy estrellas a la muchacha que limpió','dónde escribo una reseña del cerrajero','quiero calificar al jardinero','where do i post a review of the electrician','how can i rate my cleaner'])assert.equal(temaDeContratacr(t),'ccr_dejar_resena',t);
+ for(const t of ['los profesionales dan factura?','puedo pedirle factura al cerrajero','ustedes facturan el trabajo?','will i get a receipt from them','do you guys send invoices'])assert.equal(temaDeContratacr(t),'ccr_factura',t);
+ for(const t of ['busco dentista con buenas reseñas','quién es el mejor calificado','ocupo un contador para las facturas','se me perdió la factura del agua','rate for a plumber per hour','quiero poner cerámica en el baño','busco pintor, quiero pintar la sala'])assert.equal(temaDeContratacr(t),null,t);
+ assert.equal(temaDeContratacr('mis clientes pueden dejarme reseñas?'),'ccr_resenas');assert.equal(temaDeContratacr('puedo quitar una reseña mala'),'ccr_resenas');
+ assert.equal(decidir('busco dentista con buenas reseñas en Cartago',o).tool,'buscar_opciones');
+ // Only what is true: no invoice is promised, and no price is said.
+ for(const l of ['es','en']){const r=respuestaFija('ccr_factura',l).text;assert.match(r,/ni emite facturas|or issue invoices/);assert.doesNotMatch(r,/[₡$]|\d/);}
+});
+test('general: the wheelchair of a person is a condition, not the thing looked for; and it is said',()=>{
+ for(const [t,s] of [['busco un café en Grecia, mi papá usa silla de ruedas','busco un café en Grecia, mi papá'],['ocupo un salón de belleza accesible para silla de ruedas','ocupo un salón de belleza'],['i need a vet, i get around in a wheelchair','i need a vet, i'],['pool that is wheelchair accessible','pool that is'],['electricista que dé factura electrónica','electricista']])assert.equal(sinCondiciones(t),s);
+ for(const t of ['quién vende sillas de ruedas','reparación de sillas de ruedas','where can i buy crutches','ocupo una andadera','repuestos para silla de ruedas']){assert.equal(sinCondiciones(t),t);assert.equal(objetivoDe(t)?.servicio,'venta_equipo_medico_dental',t);}
+ assert.equal(objetivoDe('un veterinario, ando en muletas')?.servicio===objetivoDe('un veterinario')?.servicio,true);assert.equal(certezaDe('busco electricista, uso silla de ruedas'),'segura');
+ const r={kind:'answer',text:'Cafeterías en Grecia:',items:[{title:'Uno'}]};
+ assert.match(conCondiciones(r,'busco un café, mi papá usa silla de ruedas','es').text,/^No puedo filtrar.*silla de ruedas.*Cafeterías en Grecia:$/);assert.match(conCondiciones(r,'a plumber who gives an invoice','en').text,/invoice/);
+ for(const t of ['quién vende sillas de ruedas','busco un café','necesito construir una rampa para silla de ruedas','un contador que me haga las facturas'])assert.equal(conCondiciones(r,t,'es').text,r.text,t);
+ assert.equal(conCondiciones({kind:'answer',text:'Nada',items:[]},'café con silla de ruedas','es').text,'Nada');
+});

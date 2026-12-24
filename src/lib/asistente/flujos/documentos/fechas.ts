@@ -8,7 +8,7 @@ import { plano } from "./_comun";
 const ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const M = String.raw`(${ES.join("|")}|setiembre|${EN.join("|")})(?![\p{L}])`, ANIO = String.raw`(?:19|20)\d{2}`;
-const DIA = String.raw`(?:(?:el\s+)?(?:d[ií]a\s+)?\d{1,2}(?:ro)?\s+de\s+)?`, SIN_ANIO = String.raw`(?!\s+(?:del?\s+)?(?:19|20)\d{2})(?!\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?:19|20)\d{2})`;
+const DIA = String.raw`(?:(?:el\s+)?(?:d[ií]a\s+)?\d{1,2}(?:ro)?\s+de\s+)?`, SIN_ANIO = String.raw`(?!\s+(?:(?:de|del)\s+)?(?:19|20)\d{2})(?!\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(?:19|20)\d{2})`;
 const ANTES = String.raw`(?<![\p{L}\d])`;
 const N = String.raw`(\d{1,2}|un|una|a|one|dos|two|tres|three|cuatro|four|cinco|five|seis|six|siete|seven|ocho|eight|nueve|nine|diez|ten|once|eleven)`;
 const NUM: Record<string, number> = { un: 1, una: 1, a: 1, one: 1, dos: 2, two: 2, tres: 3, three: 3, cuatro: 4, four: 4, cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, ocho: 8, eight: 8, nueve: 9, nine: 9, diez: 10, ten: 10, once: 11, eleven: 11 };
