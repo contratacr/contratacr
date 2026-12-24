@@ -3,7 +3,7 @@
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
-export type Area='catalogo'|'eventos'|'correo'|'auditoria';
+export {AREAS,AREA_NAMES,type Area} from './areas';
 type Columns=Record<string,ColumnKind>;
 const columns=(spec:string):Columns=>Object.fromEntries(spec.trim().split(/\s+/).map(x=>x.split(':') as [string,ColumnKind]));
 
@@ -20,16 +20,6 @@ export const TABLES:Record<string,Columns>={
  user_action_audit:columns(`id:id created_at:id actor_user_id:id actor_role:text action:text entity_table:text entity_id:text entity_owner_user_id:id request_method:text request_path:text
   request_host:text request_ip:text user_agent:text referer:text app_environment:text supabase_project_ref:text source:text before_data:json after_data:json metadata:json`),
 };
-/** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared. */
-export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number}>={
- catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
- eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
- correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},
- // The largest table of the database: once a week.
- auditoria:{sync:'AUDIT_D1_SYNC',read:'AUDIT_D1_READ',compareDays:7,tables:['user_action_audit']},
-};
-export const AREA_NAMES=Object.keys(AREAS) as Area[];
-
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{
  const spec=TABLES[table]!;
