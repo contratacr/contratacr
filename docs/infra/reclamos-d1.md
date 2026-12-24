@@ -103,7 +103,7 @@ Una marca sin encargado activo también vuelve a sin reclamar. El historial sigu
 
 **Cuenta cerrada con la sesión abierta.** Hasta que se borra, recibe 403 en `/api/mis-reservas` y `/api/lugar/[slug]/mensajes`; las páginas de "Mi negocio" la mandan a iniciar sesión y el globo sale sin número. El layout y las páginas usan la respuesta que ya pide el segundo factor (`sessionClosed`, `src/lib/auth/session-mfa.ts`): al abrir una página no hay consultas nuevas; al pasar de una pantalla de "Mi negocio" a otra, sin layout, es una lectura de `profiles`. Las dos rutas hacen una lectura propia, solo cuando se llaman.
 
-Sin decidir: los reportes de reseñas que escribió la persona, las fotos que subió a la ficha de un negocio, los motivos que escribió el equipo, los borradores de negocio nunca publicados (siguen como borradores) y los anuncios de vehículos e inmuebles.
+Los reportes, las fotos, los borradores de negocio y los anuncios de vehículos e inmuebles: `cuenta-eliminada.md` (819).
 
 Cuántos datos viejos hay (solo cuenta; no muestra a nadie):
 

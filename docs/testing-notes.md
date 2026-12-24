@@ -27,6 +27,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Abrir un vehículo y un inmueble, con sus fotos y el financiamiento de una agencia: igual que antes. También el bloque de anuncios en la ficha del negocio y las marcas en Vehículos.
 - [ ] Como vendedor, cambiar el precio, quitar una foto y marcar vendido: se ve de una vez, y el anuncio vendido ya no abre.
 
+## Anuncios, reportes, fotos y borradores de una cuenta eliminada (2026-12-24, SQL 819 por aplicar)
+
+- [ ] Con una cuenta de prueba: publicar un vehículo, pedir una visita en un inmueble de otra cuenta, subir una foto a un negocio ajeno y crear un negocio sin publicarlo. Eliminar la cuenta: el vehículo ya no abre ni sale en la lista, la foto no se ve, el negocio no aparece en el panel y el otro vendedor ve la solicitud cerrada con "Cuenta eliminada", sin teléfono, correo ni texto.
+- [ ] Si esa cuenta administraba un negocio con otra persona: el negocio y las fotos que subió como encargada siguen; sus anuncios se cierran.
+- [ ] Panel: un reporte abierto de esa cuenta sigue con su texto; al resolverlo, el texto se va.
+
 ## Negocios, reseñas y preguntas de una cuenta eliminada (2026-12-24, SQL 817 por aplicar)
 - [ ] Con la 817 aplicada, eliminar una cuenta de prueba que es la única que administra un negocio: el negocio queda sin reclamar con su ficha igual, otra cuenta puede reclamarlo, y las reseñas, preguntas y respuestas de esa persona ya no se ven. Lo que contestó como negocio sigue.
 - [ ] Cerrar una cuenta de prueba con la sesión abierta en otra pestaña: en esa pestaña, "Mi negocio" lleva a iniciar sesión y el globo de Mensajes sale sin número al recargar.

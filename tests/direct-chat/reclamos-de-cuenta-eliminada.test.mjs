@@ -107,7 +107,7 @@ function client(s, { removeFails = false } = {}) {
     return q;
   };
   return { from, storage: { from: (bucket) => ({ remove: async (names) => { if (removeFails) return { error: { message: "storage is down" } }; await s.pg.query("delete from storage.objects where bucket_id=$1 and name=any($2)", [bucket, names]); return { error: null }; } }) },
-    rpc: async (name, { p_request_id }) => { try { const { rows } = await s.pg.query(`select * from ${name}($1)`, [p_request_id]); return { data: rows, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; } } };
+    rpc: async (name, { p_request_id }) => { try { const { rows } = await s.pg.query(`select * from ${name}($1)`, [p_request_id]); return { data: rows, error: null }; } catch (e) { return { data: null, error: { message: e.message, code: e.code } }; } } };
 }
 async function close(s, who, options) { await s.pg.exec(`set app.who='${who}'`); const id = await s.rpc("request_my_account_deletion"); globalThis.__copied = 0; globalThis.__db = client(s, options); return app.processAccountDeletion(id); }
 const HISTORY = [["dir_place_claims"], ["dir_place_managers"], ["dir_brand_claims"], ["dir_brand_managers"], ["dir_reviews"], ["dir_questions"], ["dir_answers"], ["dir_place_actions", "action_id"], ["dir_claim_uploads", "path"], ["dir_place_phone_checks", "place_id"], ["dir_places"], ["dir_brands"], ["dir_place_history"], ["dir_brand_history"], ["dir_moderation_log"], ["dir_place_claim_events"]];
