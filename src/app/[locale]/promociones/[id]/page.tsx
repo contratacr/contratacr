@@ -5,6 +5,8 @@ import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 import { PromotionHistory } from "@/components/pro/promotion-history";
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 import { getProfessionalDisplayName } from "@/lib/display-name";
+import { OFFER_COLUMNS } from "@/lib/marketplace/publication-columns";
+import { publicationContacts } from "@/lib/marketplace/publication-contact-server";
 import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 import { notFound } from "next/navigation";
 import { contentIsHeld } from "@/lib/moderation/visibility";
@@ -151,7 +153,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   if (!clave.id && !clave.prefijo) notFound();
   const consulta = supabase
     .from("professional_offers")
-    .select(`*, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
+    .select(`${OFFER_COLUMNS}, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
   const { data: publicada, error: offerError } = clave.id
     ? await consulta.eq("id", clave.id).maybeSingle()
     : await (() => {
@@ -171,7 +173,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     const admin = createAdminClient();
     const consultaAdmin = admin
       .from("professional_offers")
-      .select(`*, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
+      .select(`${OFFER_COLUMNS}, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
     const { data: cerrada, error: errorDeCerrada } = clave.id
       ? await consultaAdmin.eq("id", clave.id).maybeSingle()
       : await (() => {
@@ -218,6 +220,8 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     professional_allow_phone_call: !!banderas.allowPhoneCall,
   } as ProfessionalOffer;
   const isOwner = !!user && professional?.profile_id === user.id;
+  // The promotion's own WhatsApp only travels to its owner, who edits it from here (publication-contact-server.ts).
+  if (isOwner) offer.contact_whatsapp = (await publicationContacts("professional_offers", [offer.id])).get(offer.id) ?? null;
   const before = formatOfferBeforePrice(offer, locale);
   const filasDeDatos: Array<[string, string]> = ([
     [copy.rowType, offerTypeLabel(offer.offer_type, locale)] as [string, string],
