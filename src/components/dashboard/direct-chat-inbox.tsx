@@ -56,6 +56,7 @@ import { vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { vistaPreviaDeMensaje } from "@/lib/direct-chat/vista-previa";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { PlaceThreadView } from "@/components/directory/place-threads";
+import { VISOR_BOTON } from "@/lib/ui/visor";
 import type { PlaceInboxThread } from "@/lib/directory/place-messages";
 
 type Person = { id?: string; full_name?: string | null; avatar_url?: string | null };
@@ -2315,7 +2316,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <button
               type="button"
               onClick={() => setImagePreview(null)}
-              className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/10"
+              data-visor-cerrar=""
+              className={VISOR_BOTON}
               aria-label={isEn ? "Close image" : "Cerrar imagen"}
             >
               <X className="h-6 w-6" />
@@ -2329,7 +2331,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 type="button"
                 disabled={downloadingFile}
                 onClick={() => void downloadAttachment(imagePreview)}
-                className="grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/10"
+                className={VISOR_BOTON}
                 aria-label={isEn ? "Download image" : "Descargar imagen"}
               >
                 {downloadingFile ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}

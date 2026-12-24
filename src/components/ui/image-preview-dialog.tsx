@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VISOR_ANTERIOR, VISOR_CERRAR, VISOR_CONTADOR, VISOR_SIGUIENTE } from "@/lib/ui/visor";
 import { DarkStatusBar } from "@/lib/native-status-bar";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
@@ -126,7 +127,8 @@ export function ImagePreviewDialog({
           />
           <Dialog.Close
             aria-label={closeLabel}
-            className="absolute right-3 top-[calc(env(safe-area-inset-top)+12px)] grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            data-visor-cerrar=""
+            className={VISOR_CERRAR}
           >
             <X className="h-6 w-6" />
           </Dialog.Close>
@@ -136,7 +138,8 @@ export function ImagePreviewDialog({
                 type="button"
                 aria-label={prevLabel}
                 onClick={onPrev}
-                className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
+                data-visor-flecha="anterior"
+                className={VISOR_ANTERIOR}
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
@@ -144,12 +147,13 @@ export function ImagePreviewDialog({
                 type="button"
                 aria-label={nextLabel}
                 onClick={onNext}
-                className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
+                data-visor-flecha="siguiente"
+                className={VISOR_SIGUIENTE}
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
               {counter && (
-                <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+16px)] left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-extrabold text-white">
+                <span className={cn(VISOR_CONTADOR, "absolute bottom-[calc(env(safe-area-inset-bottom)+16px)] left-1/2 -translate-x-1/2")}>
                   {counter}
                 </span>
               )}

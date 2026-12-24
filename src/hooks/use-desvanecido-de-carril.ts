@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useState, type RefObject } from "react";
 
 // El degradado ancho, el que hace de señal cuando no asoma pastilla.
-const BORDE_MAX = 30;
-// Y el velo fino, cuando la pastilla que asoma ya es señal suficiente.
-const BORDE_SUAVE = 10;
-// Píxeles de la pastilla que asoma que NUNCA se desvanecen. Es la señal de
-// «hay más» en el teléfono —lo que se ve cortado invita a arrastrar—, así que
-// el degradado nunca se la come: solo difumina lo que sobra por detrás.
+const BORDE_MAX = 44;
+// Y el más corto, cuando asoma media opción. Eran 10 px y no se notaba que la
+// fila seguía (dueño, 2026-12-24: «que se corte y haga efecto»).
+const BORDE_SUAVE = 28;
+// Desde cuánto asoma una opción para que su corte ya sea señal de «hay más» y
+// baste el desvanecido corto.
 const SOLIDO_MIN = 40;
 
 function asomo(carril: HTMLElement, lado: "izquierda" | "derecha") {
@@ -30,8 +30,8 @@ function asomo(carril: HTMLElement, lado: "izquierda" | "derecha") {
 
 // DOS SEÑALES, Y SIEMPRE HAY UNA.
 //
-// Si asoma media pastilla, esa media pastilla ya dice «hay más» y el degradado
-// se aparta: apenas un velo para que el corte no sea una línea dura.
+// Si asoma media pastilla, esa media pastilla ya dice «hay más» y basta un
+// desvanecido corto en su borde.
 //
 // Si asoma un hilito —o nada, porque el corte cayó justo en el hueco entre dos
 // pastillas—, el degradado se ABRE y toma el relevo. Antes era al revés: se
@@ -52,13 +52,14 @@ function anchoDeBorde(asomado: number) {
  * justo en el borde y se leía como un error de dibujo ("los filtros salen
  * cortados"), no como "hay más". Después el degradado se comía justo el trocito
  * de filtro que asomaba, y entonces no se notaba que quedaban filtros a la
- * derecha. Por eso el degradado se MIDE contra lo que asoma: nunca borra los
- * primeros 22 px de la pastilla siguiente, y si lo que asoma es menos que eso,
- * no hay degradado del todo.
+ * derecha. Por eso el degradado se MIDE contra lo que asoma, y se quita del todo
+ * al llegar a cada extremo. Se mide antes de pintar: no aparece un cuadro tarde.
  *
- * Devuelve la máscara lista para `mask-image` (o `undefined` cuando todo cabe).
+ * Devuelve la máscara lista para `mask-image` (o `undefined` cuando todo cabe) y
+ * por qué lados hay más. `clave`: cambia cuando la fila aparece o se reemplaza
+ * después de montar.
  */
-export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>) {
+export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>, clave?: unknown) {
   const [bordes, setBordes] = useState({ izquierda: 0, derecha: 0, hayIzquierda: false, hayDerecha: false });
 
   const medir = useCallback(() => {
@@ -85,7 +86,7 @@ export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>) {
     ));
   }, [ref]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const carril = ref.current;
     if (!carril) return;
     medir();
@@ -97,11 +98,11 @@ export function useDesvanecidoDeCarril(ref: RefObject<HTMLElement | null>) {
       carril.removeEventListener("scroll", medir);
       observador.disconnect();
     };
-  }, [medir, ref]);
+  }, [medir, ref, clave]);
 
   const mascara = (bordes.izquierda <= 0 && bordes.derecha <= 0)
     ? undefined
     : `linear-gradient(to right, ${bordes.izquierda > 0 ? `transparent 0, #000 ${bordes.izquierda}px` : "#000 0"}, ${bordes.derecha > 0 ? `#000 calc(100% - ${bordes.derecha}px), transparent 100%` : "#000 100%"})`;
 
-  return { mascara };
+  return { mascara, hayIzquierda: bordes.hayIzquierda, hayDerecha: bordes.hayDerecha };
 }

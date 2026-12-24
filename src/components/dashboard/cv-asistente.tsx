@@ -16,7 +16,7 @@ import { MejorarConIa } from "./cv-ia";
  * tiene que contestar. Al terminar se abre la vista previa, lista para
  * descargar; el editor completo sigue ahí para ajustar lo que quiera.
  *
- * Nada se guarda hasta tocar «Ver mi currículum»: salir a medio camino no deja
+ * Nada se guarda hasta tocar «Ver mi CV»: salir a medio camino no deja
  * un documento vacío en la cuenta.
  */
 
@@ -253,7 +253,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
       <div className="sticky bottom-0 -mx-1 flex gap-3 border-t border-[#eef2f6] bg-white px-1 py-3 sm:justify-end">
         <Button key="atras" type="button" variant="outline" size="lg" onClick={retroceder} className="h-12 flex-1 sm:flex-none sm:px-6">{en ? "Back" : "Atrás"}</Button>
         {ultimo
-          ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi currículum"}</Button>
+          ? <Button key="terminar" type="button" size="lg" onClick={() => alTerminar(cv)} className="h-auto min-h-12 flex-1 whitespace-normal px-4 leading-tight sm:flex-none sm:px-8" data-testid="cv-asistente-terminar">{en ? "See my resume" : "Ver mi CV"}</Button>
           : (paso === "experiencia" || paso === "estudios") && entradas.length === 0
             ? <Button key="saltar" type="button" variant="secondary" size="lg" onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-saltar">{en ? "Skip" : "Saltar"}</Button>
             : <Button key="siguiente" type="button" size="lg" disabled={!puedeSeguir} onClick={() => ir(PASOS[i + 1])} className="h-12 flex-1 sm:flex-none sm:px-8" data-testid="cv-asistente-siguiente">{en ? "Next" : "Siguiente"}</Button>}

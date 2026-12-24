@@ -6,6 +6,7 @@ import {Camera,ChevronLeft,ChevronRight,Flag,Maximize2,X} from 'lucide-react';
 import {PHOTO_FLAG_REASONS,photoAlt,photoReasonText,placePhotoId,placePhotoSrc} from '@/lib/directory/place-photos';
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import {enPantalla,sinMovimiento} from "@/lib/motion/animar";
+import {VISOR_ANTERIOR,VISOR_BOTON,VISOR_SIGUIENTE} from '@/lib/ui/visor';
 import {useCerrarConAtras} from '@/hooks/use-cerrar-con-atras';
 
 /**
@@ -140,14 +141,14 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
    className="ccr-tope-seguro fixed inset-0 z-[120] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm" aria-live="polite">{open+1} / {photos.length}</p>
-    <button type="button" onClick={close} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-place-lightbox-close className={`grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 ${ring}`}><X aria-hidden className="h-5 w-5"/></button>
+    <button type="button" onClick={close} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-place-lightbox-close data-visor-cerrar="" className={VISOR_BOTON}><X aria-hidden className="h-6 w-6"/></button>
    </div>
    <div className="relative flex min-h-0 flex-1 items-center justify-center px-2" onClick={e=>{if(e.target===e.currentTarget)close();}}>
     {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
     <img draggable={false} src={placePhotoSrc(cur.url,1600)} alt={alt(open)} className="max-h-full max-w-full rounded-lg object-contain"/>
     {photos.length>1&&<>
-     <button type="button" onClick={()=>step(-1)} aria-label={t('Foto anterior','Previous photo')} className={`absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25 ${ring}`}><ChevronLeft aria-hidden className="h-6 w-6"/></button>
-     <button type="button" onClick={()=>step(1)} aria-label={t('Foto siguiente','Next photo')} data-place-lightbox-next className={`absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white/15 hover:bg-white/25 ${ring}`}><ChevronRight aria-hidden className="h-6 w-6"/></button>
+     <button type="button" onClick={()=>step(-1)} aria-label={t('Foto anterior','Previous photo')} data-visor-flecha="anterior" className={VISOR_ANTERIOR}><ChevronLeft aria-hidden className="h-6 w-6"/></button>
+     <button type="button" onClick={()=>step(1)} aria-label={t('Foto siguiente','Next photo')} data-place-lightbox-next data-visor-flecha="siguiente" className={VISOR_SIGUIENTE}><ChevronRight aria-hidden className="h-6 w-6"/></button>
     </>}
    </div>
    <div className="mx-auto w-full max-w-3xl space-y-2 p-4 text-sm">

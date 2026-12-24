@@ -1,4 +1,5 @@
 'use client';
+import {VISOR_BOTON} from '@/lib/ui/visor';
 import {useEffect,useRef,useState} from 'react';
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
@@ -81,7 +82,7 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
    onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm font-semibold">{streetViewLabel(en)}</p>
-    <button ref={closeBtn} type="button" onClick={()=>setOpen(false)} aria-label={t('Cerrar (Esc)','Close (Esc)')} className={`grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 ${ring}`}><X aria-hidden className="h-5 w-5"/></button>
+    <button ref={closeBtn} type="button" onClick={()=>setOpen(false)} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-visor-cerrar="" className={VISOR_BOTON}><X aria-hidden className="h-6 w-6"/></button>
    </div>
    <div className="flex min-h-0 flex-1 items-center justify-center px-2" onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
     {/* eslint-disable-next-line @next/next/no-img-element -- same-origin redirect to Mapillary's CDN (CC BY-SA 4.0) */}

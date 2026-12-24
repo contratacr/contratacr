@@ -173,7 +173,7 @@ export async function POST(req: Request) {
 
   // ── El CV: obligatorio ──
   const fuenteCv = String(form.get("cvSource") ?? "");
-  let etiquetaCv = en ? "Resume" : "Currículum";
+  let etiquetaCv = en ? "Resume" : "CV";
   if (fuenteCv === "builder") {
     const id = String(form.get("cvDocumentId") ?? "");
     // Con el cliente de la sesión: RLS asegura que el documento es de quien se postula.

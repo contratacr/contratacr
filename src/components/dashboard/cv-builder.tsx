@@ -521,7 +521,7 @@ function EstadoGuardado({ estado, en, className, enLista = false }: { estado: Es
 }
 
 const tituloDe = (d: Documento, en: boolean) => d.tipo === "cv"
-  ? d.borrador.etiqueta?.trim() || d.borrador.cv.titular.trim() || d.borrador.cv.nombre.trim() || (en ? "Resume" : "Currículum")
+  ? d.borrador.etiqueta?.trim() || d.borrador.cv.titular.trim() || d.borrador.cv.nombre.trim() || (en ? "Resume" : "CV")
   : [d.borrador.carta.puesto.trim(), d.borrador.carta.empresa.trim()].filter(Boolean).join(" · ") || (en ? "Letter without a position" : "Carta sin puesto");
 
 /** El PDF de un currículum o carta, entregado al sistema (guardar o compartir). */
@@ -889,7 +889,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       {/* La misma fila de acciones que Solicitudes, Empleos, Promociones y Cotizaciones: a todo el ancho en el teléfono,
           a la derecha en computadora (2026-12-23). El título ya lo dice la cabecera. */}
       <SectionHeadline subtitulo={tipo === "cv" ? (en ? "One per job type, if you like." : "Puede tener uno para cada tipo de puesto.") : (en ? "One for each job you apply to." : "Una para cada puesto al que se postula.")}>
-        <Button type="button" disabled={lleno} onClick={crear} className="min-h-11 w-full sm:w-auto max-sm:[&>svg]:hidden" data-testid="cv-nuevo"><Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo currículum") : (en ? "New letter" : "Nueva carta")}</Button>
+        <Button type="button" disabled={lleno} onClick={crear} className="min-h-11 w-full sm:w-auto max-sm:[&>svg]:hidden" data-testid="cv-nuevo"><Plus className="h-4 w-4" />{tipo === "cv" ? (en ? "New resume" : "Nuevo CV") : (en ? "New letter" : "Nueva carta")}</Button>
       </SectionHeadline>
       <EstadoGuardado estado={nube} en={en} enLista />
       {errorPdf && <p role="alert" className="rounded-xl bg-[#fef3f2] px-3 py-2.5 text-[13px] text-[#912018]">{en ? "The PDF couldn't be created. Try again." : "No se pudo crear el PDF. Pruebe de nuevo."}</p>}
@@ -938,7 +938,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                   if (nombre) setEstado((s) => ({ ...s, docs: s.docs.map((x) => (x.id === d.id ? { ...x, actualizado: Date.now(), borrador: { ...x.borrador, etiqueta: nombre } } : x)) }));
                   setRenombrar(null);
                 }}>
-                  <input autoFocus value={renombrar.nombre} maxLength={120} onChange={(e) => setRenombrar({ id: d.id, nombre: e.target.value })} aria-label={en ? "Name of the resume" : "Nombre del currículum"} className={cn(campo, "min-w-0 flex-1 basis-52")} />
+                  <input autoFocus value={renombrar.nombre} maxLength={120} onChange={(e) => setRenombrar({ id: d.id, nombre: e.target.value })} aria-label={en ? "Name of the resume" : "Nombre del CV"} className={cn(campo, "min-w-0 flex-1 basis-52")} />
                   <span className="ml-auto flex gap-2">
                   <button type="button" onClick={() => setRenombrar(null)} className="h-11 rounded-full px-3 text-[13px] font-semibold text-[#52627a] hover:bg-[#f2f4f7]">{en ? "Cancel" : "Cancelar"}</button>
                   <button type="submit" disabled={!renombrar.nombre.trim()} className="h-11 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white disabled:opacity-50">{en ? "Save" : "Guardar"}</button>
@@ -1323,7 +1323,7 @@ function RevisarVacante({ cv, en, textoInicial }: { cv: CvDocumento; en: boolean
         {resultado && (
           <div className="grid gap-2" role="status">
             <p className="text-[13px] font-black text-[#162543]">{en ? `${resultado.puntaje}% of the keywords match` : `Coincide el ${resultado.puntaje} % de las palabras clave`}</p>
-            {resultado.estan.length > 0 && <div><p className="text-xs font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su currículum"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
+            {resultado.estan.length > 0 && <div><p className="text-xs font-semibold text-[#067647]">{en ? "Already in your resume" : "Ya están en su CV"}</p>{chips(resultado.estan, "bg-[#ecfdf3] text-[#067647]")}</div>}
             {resultado.faltan.length > 0 && (
               <div>
                 <p className="text-xs font-semibold text-[#93370d]">{en ? "Not in your resume" : "No aparecen"}</p>
@@ -1749,7 +1749,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         {pestana === "cv" && pro?.id && <UsarEnMiPerfil professionalId={String(pro.id)} cv={cv} en={en} avisar={avisar} />}
         <p role="status" aria-live="polite" className="min-h-4 text-center text-xs font-semibold text-[#067647]">{aviso}</p>
         <Link href={pestana === "cv" ? "/dashboard/profesional?tab=carta" : "/dashboard/profesional?tab=cv"} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb]">
-          {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi currículum")}<ChevronRight className="h-4 w-4" />
+          {pestana === "cv" ? (en ? "Next: your cover letter" : "Siguiente: su carta de presentación") : (en ? "See my resume" : "Ver mi CV")}<ChevronRight className="h-4 w-4" />
         </Link>
       </div>
     </>
@@ -1775,7 +1775,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       )}
       {/* Debajo de lg la barra ya tiene la flecha que vuelve a la lista. */}
       <button type="button" onClick={alVolver} className="hidden min-h-11 items-center gap-1 justify-self-start rounded-full pr-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb] lg:inline-flex" data-testid="cv-volver-lista">
-        <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}
+        <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis CV") : (en ? "My cover letters" : "Mis cartas")}
       </button>
       <div role="tablist" aria-label="Editor" className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-[#eef3f7] p-1 @[980px]:hidden">
         {VISTAS.map(([id, Icono, es, eng]) => (

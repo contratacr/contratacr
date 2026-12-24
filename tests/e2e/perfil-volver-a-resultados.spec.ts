@@ -5,7 +5,7 @@ import { waitForInteractivePage } from './helpers';
 // pantalla de la que se vino (resultados con sus filtros y su altura, o el perfil anterior), por el historial, sin
 // abrir una lista nueva ni crecer el historial. Antes, volver desde un segundo perfil (o tras volver una vez) empujaba
 // /profesionales o una lista nueva, y el siguiente «volver» caía en una página vieja o en el inicio.
-// También: pestañas «Información»/«Currículum» completas a 360 px y la portada del perfil (con y sin fotos).
+// También: las pestañas del perfil (una fila que se desliza) y la portada, con su foto de perfil y su visor.
 
 const RESULTADOS = '/profesionales/electricidad';
 const TARJETA = 'a[href*="/profesionales/"][href*="from="]:not([href*="#"])';
@@ -167,40 +167,87 @@ test.describe('perfil: pestañas y portada', () => {
     return hrefs.filter(Boolean).slice(0, 10);
   }
 
-  test('360 px: «Información» y «Currículum» completas, ninguna pestaña cortada', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 780 });
-    for (const href of await perfiles(page)) {
-      await page.goto(href);
-      const barra = page.locator('[data-spy-tabs]');
-      if (!(await barra.count())) continue;
-      const pestanas = barra.locator('[data-spy-tab]');
-      const textos = (await pestanas.allInnerTexts()).map((t) => t.trim());
-      expect(textos).toContain('Información');
-      expect(textos).not.toContain('Info');
-      expect(textos).not.toContain('CV');
-      const cortadas = await pestanas.evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > window.innerWidth + 0.5).map((b) => b.textContent));
-      expect(cortadas).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      return;
-    }
-    test.skip(true, 'Ningún perfil con la barra de secciones.');
-  });
-
-  // QA prod 2026-12-21: on 390 and 412 px «Reseñas» wrapped alone to a second row. The tabs fit one row there.
-  for (const width of [390, 412]) test(`${width} px: las pestañas del perfil caben en una fila, ninguna cortada`, async ({ page }) => {
+  // Owner 2026-12-24: one line that slides, "Reseñas" before "CV", a soft fade only on the side with more tabs.
+  for (const width of [360, 390, 412]) test(`${width} px: las pestañas van en una fila que se desliza y dice por dónde hay más`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
+    let revisadas = 0;
     for (const href of await perfiles(page)) {
       await page.goto(href);
       const barra = page.locator('[data-spy-tabs]');
       if (!(await barra.count())) continue;
       await waitForInteractivePage(page);
+      revisadas++;
       const pestanas = barra.locator('[data-spy-tab]:visible');
+      const textos = await pestanas.evaluateAll((bs) => bs.map((b) => b.querySelector('span > span:last-child')?.textContent?.trim() ?? ''));
+      expect(textos[0]).toBe('Información');
+      expect(textos).not.toContain('Currículum');
+      if (textos.includes('CV')) expect(textos.indexOf('CV')).toBe(textos.indexOf('Reseñas') + 1);
       const filas = await pestanas.evaluateAll((bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
-      expect(filas, `${href}: ${(await pestanas.allInnerTexts()).join(' · ')}`).toBe(1);
-      const cortadas = await pestanas.evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > window.innerWidth + 0.5).map((b) => b.textContent));
-      expect(cortadas).toEqual([]);
-      if ((await pestanas.count()) >= 5) return;
+      expect(filas, `${href}: ${textos.join(' · ')}`).toBe(1);
+      // Whole labels: no button narrower than its text; the page itself never scrolls sideways.
+      expect(await pestanas.evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent))).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const carril = barra.locator('.ccr-carril');
+      const sombra = (lado: string) => barra.locator(`[data-carril-sombra="${lado}"][data-hay]`);
+      const sobra = await carril.evaluate((c) => c.scrollWidth - c.clientWidth);
+      await expect(sombra('izquierda')).toHaveCount(0);
+      await expect(sombra('derecha')).toHaveCount(sobra > 2 ? 1 : 0);
+      if (sobra <= 2) continue;
+      await expect(carril).toHaveAttribute('data-ccr-degradado', '');
+      await carril.evaluate((c) => c.scrollTo({ left: c.scrollWidth, behavior: 'instant' }));
+      await expect(sombra('derecha')).toHaveCount(0);
+      await expect(sombra('izquierda')).toHaveCount(1);
+      // The active tab comes into view: the last one, then the first.
+      for (const cual of [pestanas.last(), pestanas.first()]) {
+        await cual.evaluate((b) => (b as HTMLElement).click());
+        await expect(cual).toHaveAttribute('aria-current', 'true');
+        await expect.poll(() => cual.evaluate((b) => { const r = b.getBoundingClientRect(); return r.left >= -1 && r.right <= window.innerWidth + 1; })).toBe(true);
+      }
+      return;
     }
+    test.skip(!revisadas, 'Ningún perfil con la barra de secciones.');
+  });
+
+  // Owner 2026-12-24: the profile photo opened the cover. And the X and the arrows were lost over a light photo.
+  test('la foto de perfil abre la foto de perfil, la portada abre la portada, y sus botones se ven', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let conFoto = false, sinFoto = false;
+    for (const href of await perfiles(page)) {
+      if (conFoto && sinFoto) break;
+      await page.goto(href);
+      await waitForInteractivePage(page);
+      const portada = page.locator('[data-cover-hero]');
+      if (!(await portada.count())) continue;
+      const avatar = portada.locator('[data-cover-avatar]');
+      const visor = page.getByRole('dialog');
+      const caja = (await avatar.boundingBox())!;
+      const tocarAvatar = () => page.mouse.click(caja.x + caja.width / 2, caja.y + caja.height / 2);
+      if (await portada.locator('[data-cover-avatar-sin-foto]').count()) {
+        if (sinFoto) continue;
+        await tocarAvatar();
+        await page.waitForTimeout(300);
+        await expect(visor).toHaveCount(0);
+        sinFoto = true;
+        continue;
+      }
+      if (conFoto || !(await portada.locator('[data-cover-photos]').count())) continue;
+      await tocarAvatar();
+      const foto = await visor.locator('img').getAttribute('src');
+      await expect(visor.locator('[data-visor-flecha]')).toHaveCount(0);
+      const cerrar = visor.locator('[data-visor-cerrar]');
+      await expect(cerrar).toHaveCSS('background-color', 'rgb(11, 18, 32)');
+      const x = (await cerrar.boundingBox())!;
+      expect(Math.min(x.width, x.height)).toBeGreaterThanOrEqual(44);
+      await cerrar.click();
+      await expect(visor).toHaveCount(0);
+      await portada.locator('[data-cover-photos]').click({ position: { x: 300, y: 120 } });
+      expect(await visor.locator('img').getAttribute('src')).not.toBe(foto);
+      for (const flecha of await visor.locator('[data-visor-flecha]').all()) await expect(flecha).toHaveCSS('background-color', 'rgb(11, 18, 32)');
+      await visor.locator('[data-visor-cerrar]').click();
+      await expect(visor).toHaveCount(0);
+      conFoto = true;
+    }
+    test.skip(!conFoto && !sinFoto, 'Sin portadas (directorio apagado).');
   });
 
   test('portada: el mismo diseño con y sin fotos; sin fotos, los colores de marca', async ({ page }) => {
