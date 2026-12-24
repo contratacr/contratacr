@@ -135,7 +135,7 @@ test('@contract verification uploads never save a file or case after a scanner r
   '@/lib/verification/review-scope':{identityReviewBoundary:async()=>null},'@/lib/verification/review-eligibility':{canRequestIdentityReview:()=>true},
   '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'qa',email:'qa@example.test'}}})}})},'@/lib/supabase/admin':{createAdminClient:()=>db},
   '@/lib/rate-limit':{enforceRateLimit:()=>null},'@/lib/cedula':{cleanId:(v:string)=>v,detectIdType:()=> 'fisica'},'@/lib/upload-validation':{DOC_KINDS:[],IMAGE_KINDS:['png'],MIME_FOR:{png:'image/png'},validateUpload:()=>({ok:true,kind:'png'})},
-  '@/lib/support/adjuntos':{BUCKET_SOPORTE:'support-attachments'},'@/lib/verification/documents':{documentCaseId:()=> 'case'},'@/lib/moderation/files':{scanUpload:async()=>{scans++;throw Error('Scanner rejected file');}}
+  '@/lib/files':{fileBucket:()=>{throw Error('unused');}},'@/lib/support/adjuntos':{BUCKET_SOPORTE:'support-attachments'},'@/lib/verification/documents':{documentCaseId:()=> 'case'},'@/lib/moderation/files':{scanUpload:async()=>{scans++;throw Error('Scanner rejected file');}}
  },{File,Buffer});
  const form=new FormData();form.set('identity',new File([new Uint8Array([1,2,3])],'synthetic.png',{type:'image/png'}));
  const response=await route.POST(new Request('https://example.test/api/verification/documents',{method:'POST',body:form}));

@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteR2Object } from "@/lib/r2-storage";
@@ -49,7 +50,7 @@ export async function processAccountDeletion(requestId: string) {
     }
     for (const [bucket, names] of byBucket) {
       for (const batch of chunks([...new Set(names)], 100)) {
-        const { error } = await db.storage.from(bucket).remove(batch);
+        const { error } = await fileBucket(db, bucket).remove(batch, { strict: true });
         if (error) throw new Error(`Storage ${bucket}: ${error.message}`);
       }
     }

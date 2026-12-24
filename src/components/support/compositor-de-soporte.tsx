@@ -7,6 +7,7 @@ import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
 import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib/client-image-upload";
+import { EnlaceDeAdjunto } from "@/components/support/enlace-de-adjunto";
 import { MAX_ADJUNTOS_SOPORTE, type AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { SUPPORT_MESSAGE_MAX_LENGTH } from "@/lib/text-limits";
 
@@ -201,18 +202,18 @@ export function AdjuntosDelMensaje({ adjuntos, propio }: { adjuntos?: AdjuntoDeS
     <div className="mb-1.5 flex flex-wrap gap-1.5">
       {adjuntos.map((a) => (
         esImagen(a) && a.url ? (
-          <a key={a.path} href={a.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl">
+          <EnlaceDeAdjunto key={a.path} adjunto={a} className="block overflow-hidden rounded-xl">
             {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado de un bucket privado */}
             <img src={a.url} alt={a.name} className="h-40 w-40 max-w-full object-cover" />
-          </a>
+          </EnlaceDeAdjunto>
         ) : (
-          <a key={a.path} href={a.url ?? undefined} target="_blank" rel="noopener noreferrer" className={`flex max-w-full items-center gap-2 rounded-xl px-3 py-2 ${propio ? "bg-white/15 text-white" : "bg-white text-[#162543]"}`}>
+          <EnlaceDeAdjunto key={a.path} adjunto={a} className={`flex max-w-full items-center gap-2 rounded-xl px-3 py-2 ${propio ? "bg-white/15 text-white" : "bg-white text-[#162543]"}`}>
             <FileText className="h-5 w-5 shrink-0" />
             <span className="min-w-0">
               <span className="block break-words text-[13px] font-bold">{a.name}</span>
               <span className={`block text-[11px] ${propio ? "text-white/70" : "text-[#6b7a90]"}`}>{tamano(a.size)}</span>
             </span>
-          </a>
+          </EnlaceDeAdjunto>
         )
       ))}
     </div>

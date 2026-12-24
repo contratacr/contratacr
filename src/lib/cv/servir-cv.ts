@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import { createClient } from '@/lib/supabase/server';
 import { safeGetUser } from '@/lib/supabase/get-user';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -41,7 +42,7 @@ export async function servirCv(req: Request, opciones: { id?: string; descargar?
     if (new URL(req.url).searchParams.get('metadata') === '1') return json({ file: metadata(row) });
     if (!row) return fail('CV no disponible.', 404);
     if ((await quarantinedPaths(db, CV_BUCKET, [row.path])).has(row.path)) return fail('CV no disponible.', 404);
-    const { data, error } = await db.storage.from(CV_BUCKET).download(row.path);
+    const { data, error } = await fileBucket(db, CV_BUCKET).download(row.path);
     if (error || !data || data.size > CV_FILE_MAX) return fail('CV no disponible.', 404);
     // Check again after retrieval: withdrawing or replacing the CV invalidates in-flight reads.
     const latest = await db.from('professional_cv_files').select('version, visible').eq('professional_id', c.id).maybeSingle();

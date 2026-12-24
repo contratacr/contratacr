@@ -1,3 +1,4 @@
+import {logoUrl} from '@/lib/files/logos';
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
 import {BusinessNav} from '@/components/directory/business-nav';
@@ -51,7 +52,7 @@ export default async function BusinessPhotosRoute({params,searchParams}:{params:
   </div>
   {!place?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego podrá subir y ordenar sus fotos aquí.',en:'First claim your business. Then you can upload and manage its photos here.'}}/></div>:<>
    <BusinessPlaceSwitch locale={locale} places={places} current={place.slug} base={prefix+'/dashboard/negocio/fotos'}/>
-   {!failed&&<BusinessLogoEditor key={'logo-'+place.id} slug={place.slug} name={place.name} vertical={place.vertical} logo={logos[0]?.url??null} ownLogoId={logos[0]?.origin==='owner'?logos[0].id:null} locale={locale}/>}
+   {!failed&&<BusinessLogoEditor key={'logo-'+place.id} slug={place.slug} name={place.name} vertical={place.vertical} logo={logos[0]?logoUrl(logos[0].url):null} ownLogoId={logos[0]?.origin==='owner'?logos[0].id:null} locale={locale}/>}
    <PlacePhotoUpload slug={place.slug} locale={locale} signedIn loginHref={null} isManager vertical={menuSectionOf(place.vertical,kind)??place.vertical}/>
    {failed&&<p role="alert" className="text-sm font-semibold text-red-700">{t('No se pudieron cargar las fotos. Recargue la página.','Could not load the photos. Please reload.')}</p>}
    <section aria-labelledby="business-photos-own" className="space-y-3">

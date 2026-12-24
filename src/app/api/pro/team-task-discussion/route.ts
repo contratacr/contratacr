@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
@@ -61,7 +62,7 @@ export async function GET(req:Request){
   if(!binary)return Response.json(access.data,{headers});
   const metadata=binarySchema.parse(access.data),extension=metadata.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(metadata.objectPath.split('/')[1]!==q.fileId+extension||canonicalTeamTaskFileName(metadata.name,metadata.mimeType)!==metadata.name)return fail(503,'No se pudo comprobar el archivo.');
-  const download=await a.db.storage.from(bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
+  const download=await fileBucket(a.db, bucketName).download(metadata.objectPath);if(download.error||!download.data||download.data.size!==metadata.sizeBytes)return fail(503,'No se pudo abrir el archivo.');
   const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==metadata.sha256)return fail(503,'No se pudo comprobar el archivo.');
   // Permissions may change while storage is read: never deliver bytes on stale access.
   const rechecked=await a.db.rpc('pro_team_task_file_read',args);if(rechecked.error)return dbError(rechecked.error);if(!rechecked.data||JSON.stringify(binarySchema.parse(rechecked.data))!==JSON.stringify(metadata))return fail(403,'El acceso cambió.');
@@ -87,7 +88,7 @@ export async function POST(req:Request){
   const reservation=z.object({file:teamTaskFileSchema,objectPath:pathSchema}).strict().parse(reserved.data),file=reservation.file;
   const extension=canonical.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(reservation.objectPath.split('/')[1]!==input.fileId+extension||file.id!==input.fileId||file.taskId!==input.taskId||file.actorId!==a.user.id||file.name!==name||file.mimeType!==canonical.mimeType||file.sha256!==sha256||file.sizeBytes!==canonical.bytes.length)return fail(503,'No se pudo comprobar la reserva.');
-  const bucket=a.db.storage.from(bucketName),uploaded=await bucket.upload(reservation.objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
+  const bucket=fileBucket(a.db, bucketName),uploaded=await bucket.upload(reservation.objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
   // A twin request with the same file id loses the upload race while the winner is still writing the object. Storage
   // does not always answer 409 for that race (CI run 46251486366: the twin got a 503 within 190 ms), so ANY upload
   // error waits for the object instead of failing an exact retry; the sha256 check below still refuses other bytes,

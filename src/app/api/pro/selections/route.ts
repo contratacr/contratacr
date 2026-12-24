@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {proCustomerReader} from '@/lib/pro/route-common';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
@@ -12,7 +13,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 // Family 62: owner selections per job, the linked customer's view and decisions,
 // and option images served from the existing private job files bucket.
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'};
-const fileBucket='pro-work-files';
+const fileBucketName='pro-work-files';
 // Round 9: private copies of catalog images used by catalog options; source: the catalog image bucket.
 const catalogCopyBucket='pro-selection-catalog-images',catalogBucket='pro-catalog-images';
 const catalogOptionSchema=z.object({action:z.literal('option_from_catalog'),actionId:z.string().uuid(),workId:z.string().trim().min(1).max(160),id:z.string().uuid(),revision:z.number().int().positive().max(2147483646),productId:z.string().min(1).max(160),quantity:z.number().positive().max(1000000)}).strict();
@@ -42,12 +43,12 @@ export async function GET(req:Request){
   if(q.has('image')){
    const option=z.string().uuid().safeParse(q.get('image'));if(!option.success)return fail(400,'Consulta inválida.');
    // Reauthorized on every request (owner, or linked customer of a published item); never a public or signed URL.
-   let access=await a.db.rpc('pro_work_selection_image',{p_actor:a.user.id,p_option:option.data}),bucket=fileBucket;
+   let access=await a.db.rpc('pro_work_selection_image',{p_actor:a.user.id,p_option:option.data}),bucket=fileBucketName;
    // Round 9: options added from the catalog carry a private copy of the catalog image (same authorisation).
    if(!access.error&&!access.data){access=await a.db.rpc('pro_work_selection_catalog_image',{p_actor:a.user.id,p_option:option.data});bucket=catalogCopyBucket;}
    if(access.error)return dbError(access.error);if(!access.data)return fail(404,'Imagen no disponible.');
    const meta=imageSchema.parse(access.data);
-   const download=await a.db.storage.from(bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return fail(503,'No se pudo abrir la imagen.');
+   const download=await fileBucket(a.db, bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return fail(503,'No se pudo abrir la imagen.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return fail(503,'No se pudo comprobar la imagen.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",'Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer'}});
   }
@@ -86,9 +87,9 @@ export async function POST(req:Request){
    if(prepared.error)return dbError(prepared.error);
    let image:{path:string;sha256:string;sizeBytes:number}|null=null;
    if(prepared.data){const prep=prepareSchema.parse(prepared.data);
-    if(prep.image&&prep.targetPath){const source=await a.db.storage.from(catalogBucket).download(prep.image.objectPath);
+    if(prep.image&&prep.targetPath){const source=await fileBucket(a.db, catalogBucket).download(prep.image.objectPath);
      if(!source.error&&source.data){const bytes=new Uint8Array(await source.data.arrayBuffer());const sha=createHash('sha256').update(bytes).digest('hex');
-      if(sha===prep.image.sha256&&bytes.length===prep.image.sizeBytes){const stored=await a.db.storage.from(catalogCopyBucket).upload(prep.targetPath,bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return fail(503,'No se pudo copiar la imagen del catálogo. Reintente: no se duplicará.');image={path:prep.targetPath,sha256:sha,sizeBytes:bytes.length};}}}}
+      if(sha===prep.image.sha256&&bytes.length===prep.image.sizeBytes){const stored=await fileBucket(a.db, catalogCopyBucket).upload(prep.targetPath,bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return fail(503,'No se pudo copiar la imagen del catálogo. Reintente: no se duplicará.');image={path:prep.targetPath,sha256:sha,sizeBytes:bytes.length};}}}}
    const result=await a.db.rpc('pro_work_selection_option_from_catalog',{p_actor:a.user.id,p_input:{...input.data,action:undefined,image}});
    if(result.error)return dbError(result.error);return Response.json(result.data,{headers});
   }

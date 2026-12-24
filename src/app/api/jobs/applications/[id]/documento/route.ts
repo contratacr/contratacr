@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,7 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (!path) return fail(404);
     const db = createAdminClient();
     if ((await quarantinedPaths(db, CV_BUCKET, [path])).has(path)) return fail(404);
-    const { data, error } = await db.storage.from(CV_BUCKET).download(path);
+    const { data, error } = await fileBucket(db, CV_BUCKET).download(path);
     if (error || !data || data.size > CV_FILE_MAX) return fail(404);
     const pdf = mime === "application/pdf";
     return new Response(data, { headers: { ...seguro, "Content-Type": mime, "Content-Length": String(data.size), "Content-Disposition": pdf ? disposicion("pdf") : `attachment; filename="${nombre}.docx"` } });

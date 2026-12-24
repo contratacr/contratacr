@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { NextResponse } from "next/server";
@@ -157,7 +158,7 @@ export async function DELETE(req: Request) {
   const rutas = Array.isArray(mensaje.attachment_urls)
     ? mensaje.attachment_urls.flatMap((item) => (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string" ? [(item as { path: string }).path] : []))
     : [];
-  if (rutas.length) await db.storage.from(ATTACHMENT_BUCKET).remove(rutas);
+  if (rutas.length) await fileBucket(db, ATTACHMENT_BUCKET).remove(rutas);
   // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);

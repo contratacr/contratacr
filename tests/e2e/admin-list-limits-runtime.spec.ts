@@ -84,7 +84,7 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/moderation/reviews":{validateReviewText:()=>({ok:true})},
     "@/lib/cache/professional-revision":{invalidateProfessionalCache:async()=>{}},
     "@/lib/support/current-names":{withCurrentSupportNames:async(_db:any,tickets:any,messages:any=[])=>({tickets,messages})},
-    "@/lib/support/adjuntos":{firmarAdjuntos:async(_db:any,rows:any)=>rows},
+    "@/lib/support/firmar-adjuntos":{firmarAdjuntos:async(_db:any,rows:any)=>rows},
     "@/lib/profiles/current-names":{getCurrentProfileNames:async()=>new Map()},
     "@/lib/display-name":load("src/lib/display-name.ts"),
   };

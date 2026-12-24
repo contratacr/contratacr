@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -25,7 +26,7 @@ export async function GET(req:Request){
    const access=await a.db.rpc('pro_mood_board_image',{p_actor:a.user.id,p_file:file?.data??null,p_publication:publication?.data??null,p_page:pageId?.data??null,p_element:element?.data??null});
    if(access.error)return proDbError(access.error,conflict);if(!access.data)return proFail(404,'Imagen no disponible.');
    const meta=storedSchema.parse(access.data);
-   const download=await a.db.storage.from(bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir la imagen.');
+   const download=await fileBucket(a.db, bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir la imagen.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return proFail(503,'No se pudo comprobar la imagen.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",'Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer'}});
   }

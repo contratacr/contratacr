@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -26,7 +27,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  let owner=false;
  if(!isPublic){const user=await safeGetUser(await createClient());owner=!!user&&user.id===l.seller_profile_id;if(!owner)return none(404);}
  const path=(media.data as Record<string,string>)['path_'+size]!;
- const file=await db.storage.from(PHOTO_BUCKET).download(path);
+ const file=await fileBucket(db, PHOTO_BUCKET).download(path);
  if(file.error||!file.data)return none(404);
  return new Response(await file.data.arrayBuffer(),{headers:{'Content-Type':path.endsWith('.jpg')?'image/jpeg':path.endsWith('.avif')?'image/avif':'image/webp',
   'X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'",

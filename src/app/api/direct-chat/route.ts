@@ -1,3 +1,5 @@
+import { fileBucket } from "@/lib/files";
+import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/access";
 import { contactAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
 import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
@@ -65,7 +67,6 @@ type DirectMessageRow = {
   voice_duration_ms?: number | null;
 };
 
-const ATTACHMENT_BUCKET = "direct-message-attachments";
 const MAX_ATTACHMENTS = 3;
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 const ALLOWED_ATTACHMENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
@@ -104,7 +105,9 @@ async function signMessageAttachments(db: ReturnType<typeof createAdminClient>, 
     const quarantined = await quarantinedPaths(db,ATTACHMENT_BUCKET,refs.map(a=>a.path));
     const signed = await Promise.all(refs.map(async (attachment) => {
       if(quarantined.has(attachment.path)) return { ...attachment,url:null };
-      const { data } = await db.storage.from(ATTACHMENT_BUCKET).createSignedUrl(attachment.path, 60 * 60);
+      const own = attachmentUrl(ATTACHMENT_BUCKET, attachment.path);
+      if (own) return { ...attachment, url: own };
+      const { data } = await fileBucket(db, ATTACHMENT_BUCKET).createSignedUrl(attachment.path, 60 * 60);
       return { ...attachment, url: data?.signedUrl ?? null };
     }));
     return { ...row, attachment_urls: signed };

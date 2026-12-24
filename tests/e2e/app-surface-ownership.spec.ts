@@ -111,6 +111,10 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/direct-chat\/voz(?:\/|$)/, owner: "chat-notas-de-voz.spec.ts" },
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
+  // Files in R2 (docs/infra/archivos-r2.md): who may read each one is covered by tests/direct-chat/archivos-r2.test.mjs.
+  { match: /^\/api\/archivos\/chat$/, owner: "direct-chat.spec.ts" },
+  { match: /^\/api\/(?:archivos\/soporte|support\/guest\/\[id\]\/archivo)$/, owner: "support-guest-access.spec.ts" },
+  { match: /^\/logos-negocio\/\[\.\.\.ruta\]$/, owner: "pro-dir-photos.spec.ts" },
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
   { match: /^\/api\/(?:fotos-lugar\/\[id\]|lugar\/\[slug\]\/fotos)$/, owner: "pro-dir-photos.spec.ts" },
   // «Vista de la calle» (Mapillary, 2026-11-27; off in the UI since the owner's «fotos de los negocios o nada»): the image redirect

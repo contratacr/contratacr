@@ -12,7 +12,8 @@ import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } fr
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
-import { adjuntosValidos, firmarAdjuntos } from "@/lib/support/adjuntos";
+import { adjuntosValidos } from "@/lib/support/adjuntos";
+import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 
 // Guest→account linking: when a user with a VERIFIED email views/uses support,
 // attach any prior GUEST tickets (user_id null) with the same email to their

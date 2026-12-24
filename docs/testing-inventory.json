@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1642,
-    "controls": 7136,
+    "files": 1647,
+    "controls": 7134,
     "pages": 163,
-    "handlers": 487,
-    "components": 904,
+    "handlers": 491,
+    "components": 905,
     "hooks": 39,
     "specs": 765
   },
@@ -4125,7 +4125,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 56,
+          "line": 57,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -8424,6 +8424,57 @@
         "tests/e2e/hacienda-verification-runtime.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/archivos/chat/route.ts",
+      "kind": "API / handler",
+      "group": "Mensajes y adjuntos",
+      "route": "/api/archivos/chat",
+      "exports": [
+        "GET"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/direct-chat.spec.ts",
+        "tests/e2e/mensajes-sin-parpadeo.spec.ts",
+        "tests/e2e/mobile-native-shell.spec.ts",
+        "tests/e2e/web-chat-parity.spec.ts",
+        "tests/e2e/contact-channel-stability.spec.ts",
+        "tests/e2e/search-progressive-loading.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
+      "file": "src/app/api/archivos/soporte/route.ts",
+      "kind": "API / handler",
+      "group": "Soporte",
+      "route": "/api/archivos/soporte",
+      "exports": [
+        "GET"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/support-guest-access.spec.ts",
+        "tests/e2e/soporte-cierre-automatico.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -17871,6 +17922,30 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/api/support/guest/[id]/archivo/route.ts",
+      "kind": "API / handler",
+      "group": "Soporte",
+      "route": "/api/support/guest/[id]/archivo",
+      "exports": [
+        "GET"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/support-guest-access.spec.ts",
+        "tests/e2e/soporte-cierre-automatico.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/api/support/guest/[id]/route.ts",
       "kind": "API / handler",
       "group": "Soporte",
@@ -18258,6 +18333,26 @@
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/logos-negocio/[...ruta]/route.ts",
+      "kind": "API / handler",
+      "group": "Otros: clasificación manual pendiente",
+      "route": "/logos-negocio/[...ruta]",
+      "exports": [
+        "GET"
+      ],
+      "methods": [
+        "GET"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
     },
@@ -19269,7 +19364,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 138,
+          "line": 139,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -19277,7 +19372,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 176,
+          "line": 177,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -19285,15 +19380,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 264,
-          "tag": "a",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{attachment.url}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 303,
+          "line": 304,
           "tag": "button",
           "label": "\"Eliminar foto\"",
           "handler": "{() => confirmRemovePhoto(url)}",
@@ -19301,7 +19388,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 326,
+          "line": 327,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => moderate(\"unban\")}",
@@ -19309,7 +19396,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 349,
+          "line": 350,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => decide(\"verify\")}",
@@ -19317,7 +19404,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 362,
+          "line": 363,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setReasonAction(\"reject\")}",
@@ -19325,7 +19412,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 374,
+          "line": 375,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setReasonAction(\"revert_pending\")}",
@@ -19333,7 +19420,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 385,
+          "line": 386,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => decide(\"revert_pending\")}",
@@ -19341,7 +19428,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 402,
+          "line": 403,
           "tag": "textarea",
           "label": "{\n                    reasonAction === \"reject\"\n                      ? \"Explique por qué no pasa la verificación. El proveedor verá este motivo y podrá apelar.\"\n                      : \"Explique por qué se quita la verificación. El profesional verá este motivo en su panel.\"\n                  }",
           "handler": "{(e) => setReason(e.target.value)}",
@@ -19349,7 +19436,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 414,
+          "line": 415,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => decide(reasonAction, reason)}",
@@ -19357,7 +19444,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 421,
+          "line": 422,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setReasonAction(null); setReason(\"\"); }}",
@@ -19365,7 +19452,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 433,
+          "line": 434,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32112,7 +32199,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 210,
+          "line": 211,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32120,7 +32207,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 213,
+          "line": 214,
           "tag": "a",
           "label": "{t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}",
           "handler": "",
@@ -32128,7 +32215,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 234,
+          "line": 235,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32136,7 +32223,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 235,
+          "line": 236,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32144,7 +32231,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 322,
+          "line": 323,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32152,7 +32239,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 323,
+          "line": 324,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32160,7 +32247,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 428,
+          "line": 429,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32168,7 +32255,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 429,
+          "line": 430,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -32176,7 +32263,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 463,
+          "line": 464,
           "tag": "a",
           "label": "{ratingAria}",
           "handler": "",
@@ -32184,7 +32271,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 470,
+          "line": 471,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -90901,7 +90988,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 145,
+          "line": 146,
           "tag": "button",
           "label": "{en ? \"Remove attachment\" : \"Quitar adjunto\"}",
           "handler": "{() => quitar(e.id)}",
@@ -90909,7 +90996,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 160,
+          "line": 161,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => void agregar(e.target.files)}",
@@ -90917,7 +91004,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 161,
+          "line": 162,
           "tag": "button",
           "label": "{en ? \"Attach file\" : \"Adjuntar archivo\"}",
           "handler": "{() => abrirArchivos(archivoRef.current)}",
@@ -90925,7 +91012,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 170,
+          "line": 171,
           "tag": "textarea",
           "label": "{placeholder}",
           "handler": "{(e) => { setTexto(e.target.value); ajustarAlto(e.currentTarget); }}",
@@ -90933,27 +91020,42 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 183,
+          "line": 184,
           "tag": "button",
           "label": "{en ? \"Send\" : \"Enviar\"}",
           "handler": "{() => void enviar()}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/support-guest-access.spec.ts",
+        "tests/e2e/soporte-cierre-automatico.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/support/enlace-de-adjunto.tsx",
+      "kind": "Componente",
+      "group": "Soporte",
+      "route": null,
+      "exports": [
+        "EnlaceDeAdjunto"
+      ],
+      "methods": [],
+      "controls": [
         {
-          "line": 204,
+          "line": 18,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{a.url}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 209,
-          "tag": "a",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{a.url ?? undefined}",
+          "handler": "{(event) => {\n        if (!adjunto.url?.startsWith(\"/api/\") || !isNativeAppRuntime()) return;\n        event.preventDefault();\n        setError(\"\");\n        downloadChatAttachment(adjunto).catch((fallo) => {\n          if (fallo instanceof Error && /cancel/i.test(fallo.message)) return;\n          setError(fallo instanceof Error && fallo.message === \"native-update-required\" ? t(\"downloadUpdateRequired\") : t(\"downloadFailed\"));\n        });\n      }}",
+          "destination": "{adjunto.url ?? undefined}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -96093,23 +96195,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 466,
+          "line": 470,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 473,
+          "line": 477,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 480,
+          "line": 484,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 500,
+          "line": 504,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 513,
+          "line": 517,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]

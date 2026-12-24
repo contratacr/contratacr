@@ -47,7 +47,7 @@ function setup(options: { authorized?: boolean; profileError?: boolean } = {}) {
     "@/lib/supabase/admin": { createAdminClient: () => db },
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: options.authorized === false ? null : { id: "owner", email: "shared@example.test" } } }) } }) },
     "@/lib/support-notify": {}, "@/lib/text-limits": {}, "@/lib/push/notify": {}, "@/lib/support/close-reasons": {}, "@/lib/rate-limit": {}, "@/lib/audit/user-action": {}, "@/lib/after-response": {},
-    "@/lib/support/adjuntos": { firmarAdjuntos: async (_db: unknown, rows: unknown) => rows },
+    "@/lib/support/firmar-adjuntos":{firmarAdjuntos: async (_db: unknown, rows: unknown) => rows },
   };
   const admin = load("src/app/api/admin/support/route.ts", mocks);
   const user = load("src/app/api/support/route.ts", mocks);

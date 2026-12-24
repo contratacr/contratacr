@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { identityReviewBoundary } from "@/lib/verification/review-scope";
 import { canRequestIdentityReview } from "@/lib/verification/review-eligibility";
 import { createHash } from "node:crypto";
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
     for (const item of checked) {
       const hash = createHash("sha256").update(item.bytes).digest("hex");
       const path = `${ticketId}/${user.id}/${item.key}-${hash}`;
-      const { error } = await db.storage.from(BUCKET_SOPORTE).upload(path, item.bytes, { contentType: item.mime, upsert: false });
+      const { error } = await fileBucket(db, BUCKET_SOPORTE).upload(path, item.bytes, { contentType: item.mime, upsert: false });
       if (error && String((error as { statusCode?: string }).statusCode) !== "409") return unavailable(req);
       attachments.push({ path, name: `${item.key === "identity" ? "Identificación" : "Personería o autorización"} · ${item.file.name.replace(/[^\p{L}\p{N}_. -]/gu, "").slice(0, 100) || "documento"}`, type: item.mime, size: item.file.size });
     }

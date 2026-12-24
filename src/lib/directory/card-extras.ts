@@ -1,3 +1,4 @@
+import {logoUrl} from '@/lib/files/logos';
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 
@@ -26,7 +27,7 @@ export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<
  // The D1 copy first (docs/infra/directorio-d1.md; off by default); whatever it does not have is read below.
  const copy=STREET_VIEW_ENABLED?null:(await readDirectoryCopy('card_extras',{slugs:asked}))?.data as Record<string,CardExtra|null>|undefined;
  const list=copy?asked.filter(s=>!Object.hasOwn(copy,s)):asked;
- if(copy)for(const s of asked)if(copy[s])out[s]=copy[s];
+ if(copy)for(const s of asked){const c=copy[s];if(c)out[s]=c.logo?{...c,logo:logoUrl(c.logo)}:c;}
  if(!list.length)return out;
  try{
   const db=createAdminClient();
@@ -52,7 +53,7 @@ export async function placeCardExtras(slugs:string[],gone?:Set<string>):Promise<
   for(const h of hours.data??[]){const s=bySlug.get(h.place_id as string);if(!s)continue;const e=ensure(s);(e.hours??=[]).push({weekday:Number(h.weekday),opens:String(h.opens).slice(0,5),closes:String(h.closes).slice(0,5)});}
   for(const r of reservations.data??[]){const s=bySlug.get(r.place_id as string);if(s)ensure(s).reservation=true;}
   for(const o of orders.data??[]){const s=bySlug.get(o.place_id as string);if(s)ensure(s).whatsapp=String(o.value);}
-  for(const l of logos.data??[]){const s=bySlug.get(l.place_id as string);if(!s)continue;const e=ensure(s);e.logo??=String(l.url);}
+  for(const l of logos.data??[]){const s=bySlug.get(l.place_id as string);if(!s)continue;const e=ensure(s);e.logo??=logoUrl(String(l.url));}
   // 547: a customer's menu photo goes after the place's other photos, so it is the cover only when nothing else exists.
   const ordered=(media.data??[]).filter(m=>!NOT_A_PHOTO.some(id=>String(m.url).includes(id))).map((m,i)=>({m,i})).sort((a,b)=>Number(a.m.category==='menu')-Number(b.m.category==='menu')||a.i-b.i).map(x=>x.m);
   for(const m of ordered){const s=bySlug.get(m.place_id as string);if(!s)continue;out[s]??={photo:null,photos:[],snippet:null};if(out[s].photos.length>=MAX_PHOTOS)continue;out[s].photos.push(String(m.url));out[s].photo??=String(m.url);}

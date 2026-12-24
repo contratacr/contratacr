@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Archivos en R2 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.md`).
+
+- [ ] Apagado: abrir y descargar adjuntos de chat y de soporte, CV, documento de una postulación y logos de negocios, en web y en la app.
+- [ ] Encendido en test: lo mismo; copiar la dirección de un adjunto y abrirla con otra cuenta y sin sesión (no abre); borrar el mensaje y volver a abrirla (no abre); adelantar una nota de voz en iPhone.
+- [ ] Caso de soporte sin cuenta: el adjunto abre desde el enlace del correo y no desde otro navegador.
+
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
 - "¿Contrató a …?", "Gracias por avisarnos" y la pregunta al volver de WhatsApp, una llamada o un sitio web: ventana en el centro, con el fondo oscuro. No se quita sola ni al tocar afuera; la X y atrás valen "Pregúnteme después". "Ver otros profesionales" y "Publicar solicitud" abren su página y atrás vuelve bien.

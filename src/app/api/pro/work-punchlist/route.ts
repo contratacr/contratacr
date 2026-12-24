@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -7,7 +8,7 @@ import {PRO_FILE_MAX_BYTES} from '@/lib/pro/file-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 // Family 15: owner punch list, the linked customer's opt-in list, and item photos
 // served from the existing private job files bucket (reauthorized per request).
-const conflict='El pendiente cambió. Actualice antes de guardar.',fileBucket='pro-work-files',uuid=z.string().uuid();
+const conflict='El pendiente cambió. Actualice antes de guardar.',fileBucketName='pro-work-files',uuid=z.string().uuid();
 const imageSchema=z.object({objectPath:z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/),mimeType:z.literal('image/jpeg'),sizeBytes:z.number().int().positive().max(PRO_FILE_MAX_BYTES),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
@@ -18,7 +19,7 @@ export async function GET(req:Request){
    const access=await a.db.rpc('pro_work_punch_image',{p_actor:await proCustomerReader(a.db,a.user.id,request?.data??null),p_task:task.data,p_request:request?.data??null});
    if(access.error)return proDbError(access.error,conflict);if(!access.data)return proFail(404,'Imagen no disponible.');
    const meta=imageSchema.parse(access.data);
-   const download=await a.db.storage.from(fileBucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir la imagen.');
+   const download=await fileBucket(a.db, fileBucketName).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir la imagen.');
    const bytes=new Uint8Array(await download.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return proFail(503,'No se pudo comprobar la imagen.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Disposition':'inline','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'",'Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer'}});
   }

@@ -1,3 +1,4 @@
+import {logoUrl} from '@/lib/files/logos';
 import {z} from 'zod';
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
@@ -38,7 +39,7 @@ async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>
   const ids=[...meta.values()].map(m=>m.id);
   // Same rule as the result cards: the owner's upload (lowest sort) wins over an imported logo.
   const ls=ids.length?(await db.from('dir_place_media').select('place_id,url').in('place_id',ids).eq('kind','logo').eq('status','active').order('sort',{ascending:true}).order('created_at',{ascending:false})).data??[]:[];
-  for(const l of ls)if(!logos.has(l.place_id as string))logos.set(l.place_id as string,String(l.url));
+  for(const l of ls)if(!logos.has(l.place_id as string))logos.set(l.place_id as string,logoUrl(String(l.url)));
  }
  return rows.map(r=>{const m=meta.get(r.placeSlug);return {...r,placeVertical:m?.vertical??'',placeLogo:m?logos.get(m.id)??null:null};})
   .sort((a,b)=>b.lastMessageAt.localeCompare(a.lastMessageAt));

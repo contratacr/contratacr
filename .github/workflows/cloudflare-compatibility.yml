@@ -84,6 +84,9 @@ jobs:
       # Public professional profiles, in the same database (docs/infra/profesionales-d1.md): their own switches.
       PROFESSIONALS_D1_SYNC: ${{ vars.PROFESSIONALS_D1_SYNC }}
       PROFESSIONALS_D1_READ: ${{ vars.PROFESSIONALS_D1_READ }}
+      # Private R2 bucket of the site's files (docs/infra/archivos-r2.md). Without it files-r2-binding.mjs changes nothing;
+      # what is copied and read is decided by the FILES_R2_WRITE and FILES_R2_READ secrets of each Worker.
+      FILES_R2_BUCKET: ${{ vars.FILES_R2_BUCKET }}
       # The assistant's directory answers have their own switch per GitHub Environment (they read the D1 copy, never a new
       # search in the database); without it they follow the listings.
       ASSISTANT_TOOLS_VAR: ${{ vars.DIR_ASSISTANT_TOOLS_ENABLED }}
@@ -452,6 +455,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
 
@@ -473,6 +477,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
@@ -510,6 +515,7 @@ jobs:
         run: |
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/directory-d1-binding.mjs wrangler.jsonc; fi
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets

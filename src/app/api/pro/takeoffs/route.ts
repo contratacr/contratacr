@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {photoSize} from '@/lib/pro/photo-canonical';
@@ -13,7 +14,7 @@ const storedSchema=z.object({objectPath:z.string().regex(/^[a-f0-9-]{36}\/[a-f0-
 type Db=NonNullable<Awaited<ReturnType<typeof proActor>>['db']>;
 /** Downloads a stored job file and checks its size and digest before using it. */
 async function storedBytes(db:Db,meta:z.infer<typeof storedSchema>){
- const download=await db.storage.from(bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return null;
+ const download=await fileBucket(db, bucket).download(meta.objectPath);if(download.error||!download.data||download.data.size!==meta.sizeBytes)return null;
  const bytes=new Uint8Array(await download.data.arrayBuffer());return createHash('sha256').update(bytes).digest('hex')===meta.sha256?bytes:null;
 }
 export async function GET(req:Request){

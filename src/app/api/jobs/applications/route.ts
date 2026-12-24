@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { crTodayISO } from "@/lib/time-cr";
 import { NextResponse } from "next/server";
 import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
@@ -169,7 +170,7 @@ export async function POST(req: Request) {
     id: applicationId, job_id: jobId, applicant_id: user.id, status: "submitted",
     note: nota, answers: validadas.respuestas, cover_letter: null, letter_source: "none",
   };
-  const limpiar = async () => { if (subidos.length) await db.storage.from(CV_BUCKET).remove(subidos); };
+  const limpiar = async () => { if (subidos.length) await fileBucket(db, CV_BUCKET).remove(subidos); };
 
   // ── El CV: obligatorio ──
   const fuenteCv = String(form.get("cvSource") ?? "");
@@ -186,7 +187,7 @@ export async function POST(req: Request) {
     if (!archivo) return json({ error: en ? "Attach your resume (PDF or DOCX)." : "Adjunte su currículum (PDF o DOCX).", field: "cv" }, 400);
     if ("error" in archivo) return json({ error: archivo.error, field: "cv" }, 400);
     const path = `${user.id}/postulaciones/${applicationId}/cv-${crypto.randomUUID()}.${archivo.extension}`;
-    const subida = await db.storage.from(CV_BUCKET).upload(path, archivo.bytes, { contentType: archivo.mime, upsert: false, cacheControl: "0" });
+    const subida = await fileBucket(db, CV_BUCKET).upload(path, archivo.bytes, { contentType: archivo.mime, upsert: false, cacheControl: "0" });
     if (subida.error) return json({ error: en ? "The file could not be saved." : "No se pudo guardar el archivo." }, 503);
     subidos.push(path);
     Object.assign(fila, { cv_source: "upload", cv_file_path: path, cv_file_mime: archivo.mime });
@@ -208,7 +209,7 @@ export async function POST(req: Request) {
     const archivo = await leerArchivo(form.get("letterFile"), en);
     if (!archivo || "error" in archivo) { await limpiar(); return json({ error: archivo && "error" in archivo ? archivo.error : (en ? "Attach your letter (PDF or DOCX)." : "Adjunte su carta (PDF o DOCX)."), field: "carta" }, 400); }
     const path = `${user.id}/postulaciones/${applicationId}/carta-${crypto.randomUUID()}.${archivo.extension}`;
-    const subida = await db.storage.from(CV_BUCKET).upload(path, archivo.bytes, { contentType: archivo.mime, upsert: false, cacheControl: "0" });
+    const subida = await fileBucket(db, CV_BUCKET).upload(path, archivo.bytes, { contentType: archivo.mime, upsert: false, cacheControl: "0" });
     if (subida.error) { await limpiar(); return json({ error: en ? "The file could not be saved." : "No se pudo guardar el archivo." }, 503); }
     subidos.push(path);
     Object.assign(fila, { letter_source: "upload", letter_file_path: path, letter_file_mime: archivo.mime });
@@ -326,7 +327,7 @@ export async function PATCH(req: Request) {
       letter_source: "none", letter_snapshot: null, letter_file_path: null, letter_file_mime: null,
     }).eq("id", id).eq("applicant_id", user.id);
     if (error) return json({ error: en ? "We could not withdraw it. Try again." : "No se pudo retirar. Inténtelo nuevamente." }, 500);
-    if (archivos.length) await db.storage.from(CV_BUCKET).remove(archivos);
+    if (archivos.length) await fileBucket(db, CV_BUCKET).remove(archivos);
     despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
     return json({ ok: true, status: "withdrawn" });
   }
