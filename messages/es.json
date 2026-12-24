@@ -3877,7 +3877,8 @@
   },
   "saludoNavideno": {
     "titulo": "¡Feliz Navidad!",
-    "texto": "Gracias por ser parte de ContrataCR. Le deseamos unas felices fiestas junto a los suyos.",
+    "texto": "Gracias por ser parte de ContrataCR. Les deseamos unas felices fiestas, llenas de alegría y momentos especiales junto a sus seres queridos.",
+    "boton": "¡Felices fiestas!",
     "cerrar": "Cerrar"
   },
   "sessionRecovery": {

@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1637,
-    "controls": 7135,
+    "files": 1638,
+    "controls": 7137,
     "pages": 163,
     "handlers": 487,
-    "components": 900,
+    "components": 901,
     "hooks": 38,
     "specs": 764
   },
@@ -37785,6 +37785,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/landing/escena-navidena.tsx",
+      "kind": "Componente",
+      "group": "Marca, portada y footer",
+      "route": null,
+      "exports": [
+        "EscenaNavidena"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/public-smoke.spec.ts",
+        "tests/e2e/navbar-brand-consistency.spec.ts",
+        "tests/e2e/portada-y-menu.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/landing/fade-in-up.tsx",
       "kind": "Componente",
       "group": "Marca, portada y footer",
@@ -39395,10 +39417,26 @@
       "methods": [],
       "controls": [
         {
-          "line": 45,
+          "line": 62,
+          "tag": "div",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(e) => { if (e.target === e.currentTarget) onCerrar(); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 65,
           "tag": "button",
-          "label": "{t(\"cerrar\")}",
-          "handler": "{() => setListo(false)}",
+          "label": "{cerrar}",
+          "handler": "{onCerrar}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 69,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onCerrar}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -107539,8 +107577,12 @@
           "title": "\"sale el 24, se cierra y no vuelve\""
         },
         {
-          "line": 26,
+          "line": 27,
           "title": "`no sale fuera de esos días (${fecha})`"
+        },
+        {
+          "line": 33,
+          "title": "\"atrás cierra la ventana y se queda en la portada\""
         }
       ]
     },

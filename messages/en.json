@@ -3877,7 +3877,8 @@
   },
   "saludoNavideno": {
     "titulo": "Merry Christmas!",
-    "texto": "Thank you for being part of ContrataCR. We wish you and your loved ones happy holidays.",
+    "texto": "Thank you for being part of ContrataCR. We wish you happy holidays, full of joy and special moments with your loved ones.",
+    "boton": "Happy holidays!",
     "cerrar": "Close"
   },
   "sessionRecovery": {

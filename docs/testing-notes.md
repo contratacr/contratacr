@@ -6,6 +6,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
+- Portada, 24 y 25 de diciembre: ventana de Navidad con árbol, luces y nieve, una vez por persona. Se cierra con la X, el botón, tocando afuera, Escape o atrás; no sale encima de las cookies ni de la bienvenida del app; con "reducir movimiento" queda quieta.
 - Portada en computadora, "Así funciona": teléfono en el centro, dos pasos a cada lado, sin fondos, y "ContrataCR" con la letra del logo. En el teléfono no cambia, salvo esa letra.
 - Búsqueda en el teléfono: el contenedor de resultados sale de una vez a media pantalla, sin animación ni cambio de tamaño, también en el app; el título es una sola frase ("46 electricistas en Costa Rica") y mientras llega el número hay una línea gris; menos espacio arriba de "Filtros".
 - Cuando una pantalla tiene dos filtros (Mi panel > Empleos; Pro > Gastos y Ventas), el de arriba cambia de sección y va con línea debajo; el de abajo filtra la lista y sigue en pastilla.
