@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudfla
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
 ```
 
-La primera aplica `0001` a `0003`; la segunda, `0001` a `0011`.
+La primera aplica `0001` a `0003`; la segunda, `0001` a `0012`.
 
 ## 3. SQL de Supabase
 
@@ -40,6 +40,8 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 818 | anuncios de vehículos e inmuebles (`anuncios-d1.md`). En `supabase/migrations`; va después de la 814 y no depende de la 815, la 816 ni la 817 |
 | 819 | anuncios, solicitudes de compradores, reportes, fotos y borradores de una cuenta eliminada (`cuenta-eliminada.md`). En `docs/infra/por-aplicar`; no enciende nada, va después de la 817 y del código que la usa |
 | 820 | empleos, promociones y solicitudes que están en su tablero (`tableros-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 y no depende de la 815 a la 819 |
+
+| 821 | las funciones que cuentan visitas contestan cuál ficha o anuncio (`contadores-do.md`). En `docs/infra/por-aplicar`; no enciende nada |
 
 La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817 y la 819), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

@@ -6,6 +6,7 @@ import { getProvinceById } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { formatFullPersonName } from "@/lib/display-name";
 import { BUSINESS_CONTACT_METRICS } from "@/lib/admin/business-analytics";
+import { placeActivitySummary } from "@/lib/counters/server";
 
 // ── Server-side aggregation for the admin "Resumen" (overview) dashboard. ──
 // Real counts + daily series derived from professionals / profiles / contacts.
@@ -214,9 +215,11 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
 async function businessContactsKpi(admin: ReturnType<typeof createAdminClient>, now: number): Promise<Kpi | null> {
   try {
     const crDay = (ms: number) => new Date(ms - 6 * 3600000).toISOString().slice(0, 10);
-    const res = await readAllAdminRows<{ place_id: string; day: string; metric: string; count: number }>((from, to) => admin.from("dir_place_activity_daily")
-      .select("place_id, day, metric, count").in("metric", [...BUSINESS_CONTACT_METRICS]).gte("day", crDay(now - 59 * DAY))
-      .order("day").order("place_id").order("metric").range(from, to));
+    const copied = await placeActivitySummary(crDay(now - 59 * DAY));
+    const res = copied ? { data: copied.filter(r => (BUSINESS_CONTACT_METRICS as readonly string[]).includes(r.metric)), error: null }
+      : await readAllAdminRows<{ place_id: string; day: string; metric: string; count: number }>((from, to) => admin.from("dir_place_activity_daily")
+        .select("place_id, day, metric, count").in("metric", [...BUSINESS_CONTACT_METRICS]).gte("day", crDay(now - 59 * DAY))
+        .order("day").order("place_id").order("metric").range(from, to));
     if (res.error) return null;
     const byDay = new Map<string, number>();
     for (const r of res.data ?? []) byDay.set(r.day, (byDay.get(r.day) ?? 0) + r.count);

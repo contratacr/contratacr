@@ -122,6 +122,9 @@ jobs:
       # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
       TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}
       TIEMPO_REAL_CHAT: ${{ vars.TIEMPO_REAL_CHAT }}
+      # Visit and click counters in Durable Objects (docs/infra/contadores-do.md), off unless 1: write to both, then read.
+      COUNTERS_DO_WRITE: ${{ vars.COUNTERS_DO_WRITE }}
+      COUNTERS_DO_READ: ${{ vars.COUNTERS_DO_READ }}
       # The assistant's directory answers have their own switch per GitHub Environment (they read the D1 copy, never a new
       # search in the database); without it they follow the listings.
       ASSISTANT_TOOLS_VAR: ${{ vars.DIR_ASSISTANT_TOOLS_ENABLED }}
@@ -457,18 +460,21 @@ jobs:
       # RATE_LIMIT_DO=on. Before the other three, which bind to it with scripts/cloudflare/rate-limit-binding.mjs. If it fails
       # none of them is bound and all keep counting in Postgres, never half and half.
       - name: "Rate limits: deploy the Durable Object Worker"
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && vars.RATE_LIMIT_DO == 'on' }}
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.RATE_LIMIT_DO == 'on' || vars.COUNTERS_DO_WRITE == '1') }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LIMITES_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-limites' || 'contratacr-limites-preview' }}
+          RATE_LIMIT_DO: ${{ vars.RATE_LIMIT_DO }}
         run: |
           # Deployed only when its code changed: a deploy restarts the objects and cuts the calls in flight.
           tag="v-$(cat cloudflare-worker-limites.js wrangler.limites.jsonc | sha256sum | cut -c1-16)"
           live=$(npx wrangler versions list --name "$LIMITES_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
           if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.limites.jsonc --name "$LIMITES_WORKER" --tag "$tag"; then
-            echo "RATE_LIMIT_DO_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"
+            # The same Worker holds two things, each with its own switch (docs/infra/contadores-do.md).
+            if [ "$RATE_LIMIT_DO" = "on" ]; then echo "RATE_LIMIT_DO_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"; fi
+            if [ "$COUNTERS_DO_WRITE" = "1" ]; then echo "COUNTERS_WORKER=$LIMITES_WORKER" >> "$GITHUB_ENV"; fi
           else
-            echo "::warning::$LIMITES_WORKER was not deployed: rate limits stay in Postgres."
+            echo "::warning::$LIMITES_WORKER was not deployed: rate limits and visit counters stay in Postgres."
           fi
 
       # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): OFF until the GitHub environment has TIEMPO_REAL_AVISOS=1 or
@@ -507,6 +513,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/counters-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
@@ -531,6 +538,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/counters-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
@@ -571,6 +579,7 @@ jobs:
         run: |
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/directory-d1-binding.mjs wrangler.jsonc; fi
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/counters-binding.mjs wrangler.jsonc
           node scripts/cloudflare/realtime-binding.mjs wrangler.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi

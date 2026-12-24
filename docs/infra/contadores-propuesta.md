@@ -1,4 +1,6 @@
-# Contadores de visitas: propuesta (sin decidir)
+# Contadores de visitas: propuesta
+
+**Actualización 2026-12-24:** se hizo la opción del Durable Object, apagada. Ver `contadores-do.md`.
 
 Fecha: 2026-12-24. Grupo 8 de `resenas-d1.md`. Hoy cada visita o clic en una ficha o un anuncio escribe hasta dos filas en Supabase (`dir_place_activity_*`, `dir_listing_activity_*`): una para no contar dos veces el mismo aparato el mismo día y otra con el total del día. Las leen el dueño ("Estadísticas") y el panel. No hay código escrito.
 

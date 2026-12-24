@@ -4,6 +4,7 @@ import { PLACE_ACTIVITY_LABELS, PLACE_ACTIVITY_METRICS, type PlaceActivityMetric
 import { readArea } from "@/lib/data-d1";
 import { claimsSinceFromCopy } from "@/lib/directory/d1/claims";
 import { placeSectionById } from "@/lib/directory/place-verticals";
+import { placeActivitySummary } from "@/lib/counters/server";
 
 // ── Analítica › Negocios (2026-12-21). ──
 // Reads only EXISTING data of the business directory: the per-day aggregate counters of dir_place_activity_daily
@@ -54,8 +55,9 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const places = () => readArea("resenas", db).from("dir_places").select("id", { count: "exact", head: true });
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
-      readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
-        .order("day").order("place_id").order("metric").range(a, b), { wave: 1 }),
+      placeActivitySummary(prevFrom).then(copied => copied ? { data: copied, error: null }
+        : readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
+          .order("day").order("place_id").order("metric").range(a, b), { wave: 1 })),
       places().eq("status", "published"),
       places().eq("claim_status", "claimed"),
       places().in("claim_status", ["claim_pending", "disputed"]),

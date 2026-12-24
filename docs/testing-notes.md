@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Contadores de visitas y clics en Cloudflare (2026-12-24, apagado; `COUNTERS_DO_*`, `docs/infra/contadores-do.md`)
+
+- [ ] Con todo apagado: abrir una ficha y un anuncio, tocar "Llamar" y WhatsApp; "Estadísticas" suma como antes.
+- [ ] Con la escritura encendida: la misma persona no suma dos veces el mismo día; el negocio propio no suma. Una semana con `"differences":0`.
+- [ ] Con la lectura encendida: "Estadísticas" (7, 30 y 90 días), visitas de anuncios y Analítica › Negocios muestran las mismas cifras que antes.
+- [ ] Otra cuenta no ve las estadísticas de un negocio o anuncio ajeno.
+
 ## Gorro de la ventana de Navidad (2026-12-24)
 
 - En la ventana "¡Feliz Navidad!" el gorro va puesto sobre el símbolo, como en el encabezado; antes salía suelto a la izquierda.
