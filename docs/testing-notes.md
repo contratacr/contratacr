@@ -4613,3 +4613,14 @@ Nada debe verse distinto. Usar una cuenta que ya tenga datos (ficha completa) y 
 - [ ] Con un cambio sin aplicar ("la sala mejor a 85"), cambiar el IVA o quitar un trabajo: lo pendiente se sigue mostrando y no deja crear la cotización. Se cierra diciendo "la sala a 85 mil" o "dejarlo como está".
 - [ ] "Los viáticos 8mil" o "la novia va gratis" después del cliente: queda pendiente, no en la nota.
 - [ ] En inglés, un monto sin moneda como "1200": pregunta si son dólares o colones.
+
+## Avisos con copia en D1 (2026-12-24)
+
+Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/infra/avisos-d1.md`):
+
+- [ ] Campana, `/notificaciones`, aviso flotante y contador: mismos avisos y números que antes, con dos cuentas.
+- [ ] Un mensaje, una postulación y "seguir": el aviso aparece al instante, sin desaparecer a los pocos segundos; llega un solo push.
+- [ ] Marcar uno, marcar todos, borrar: en otro aparato queda igual en menos de un minuto.
+- [ ] Administrador: ve los avisos del panel; una cuenta que dejó de administrar, no.
+- [ ] Dejar la pestaña quieta más de dos minutos: el sondeo no hace volver avisos ya leídos ni borrados.
+
