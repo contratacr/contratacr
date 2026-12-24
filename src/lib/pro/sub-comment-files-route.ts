@@ -11,6 +11,7 @@ import {canonicalWorkFileName} from '@/lib/pro/work-files';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {readBoundedBody} from '@/lib/pro/bounded-body';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {verifyStoredObject} from '@/lib/pro/storage-verify';
 
 /**
  * Round 9: attachments of subcontractor task comments, shared by the owner route
@@ -56,7 +57,13 @@ export async function subCommentFilesPost(req:Request,ownerSide=false){
   const name=canonicalWorkFileName(input.name,normalized.mimeType),sha=digest(normalized.bytes);
   // Scope and object path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_sub_comment_file_path',{p_actor:a.user.id,p_owner:input.ownerId,p_access:input.accessId,p_task:input.taskId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'La tarea cambió.');
-  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Intente de nuevo.');
+  // A path that already has a file is never overwritten: a repeat of the same action must bring the same bytes.
+  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:false});
+  if(stored.error){
+   if(String((stored.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo guardar el archivo. Intente de nuevo.');
+   const kept=await verifyStoredObject(a.db.storage.from(bucket),String(path.data),normalized.bytes.length,sha);
+   if(kept!=='ok')return proFail(kept==='mismatch'?409:503,kept==='mismatch'?'Ese adjunto ya se guardó con otro archivo. Adjunte el archivo de nuevo.':'No se pudo guardar el archivo. Intente de nuevo.');
+  }
   const r=await a.db.rpc('pro_sub_comment_attach',{p_actor:a.user.id,p_input:{ownerId:input.ownerId,accessId:input.accessId,taskId:input.taskId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});
   if(r.error)return proDbError(r.error,'Los comentarios cambiaron.');
   return Response.json(r.data,{headers});
