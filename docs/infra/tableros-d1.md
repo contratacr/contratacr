@@ -24,7 +24,7 @@ Los filtros y el orden no cambiaron: los hace el mismo código de siempre sobre 
 
 ## 2. Piezas
 
-Puerta: `src/lib/marketplace/d1/boards.ts`. Lecturas: `boards-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0011_boards.sql`. SQL: `docs/infra/por-aplicar/820_board_copies.sql`, después de la 814 y la 775; no depende de la 815 a la 819. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 820 o la 0011, esta área no copia y contesta Supabase.
+Puerta: `src/lib/marketplace/d1/boards.ts`. Lecturas: `boards-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0011_boards.sql`. SQL: `supabase/migrations/820_board_copies.sql`, después de la 814 y la 775; no depende de la 815 a la 819. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 820 o la 0011, esta área no copia y contesta Supabase.
 
 La imagen de un enlace se guarda para todos, así que su lectura no mira la marca de quien acaba de escribir (`shared` en `queryArea`).
 

@@ -1,6 +1,6 @@
 # Lo que queda de una cuenta eliminada: anuncios, reportes, fotos y borradores (819)
 
-Fecha: 2026-12-24. Completa la 811 (listas), la 815 (`contactos-d1.md`, sección 7) y la 817 (`reclamos-d1.md`, sección 7). SQL: `docs/infra/por-aplicar/819_what_is_left_of_an_account.sql`, después de la 817. No enciende nada y no depende de las copias.
+Fecha: 2026-12-24. Completa la 811 (listas), la 815 (`contactos-d1.md`, sección 7) y la 817 (`reclamos-d1.md`, sección 7). SQL: `supabase/migrations/819_what_is_left_of_an_account.sql`, después de la 817. No enciende nada y no depende de las copias.
 
 ## 1. Qué pasa
 

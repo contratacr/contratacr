@@ -2690,7 +2690,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 191,
+          "line": 194,
           "tag": "Link",
           "label": "{volverTexto}",
           "handler": "",
@@ -5159,7 +5159,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 263,
+          "line": 269,
           "tag": "Link",
           "label": "{copy.back}",
           "handler": "",
@@ -5167,7 +5167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 399,
+          "line": 405,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
