@@ -16,6 +16,7 @@ import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { FiltersColumn } from "@/components/directory/result-chips";
+import { TituloEnUnaLinea } from "@/components/search/titulo-en-una-linea";
 import { Skeleton } from "@/components/ui/content-loading";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
@@ -354,6 +355,15 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   // sync when rotation or DevTools changes the available height.
   const [currentSnapPoints, setCurrentSnapPoints] = useState<readonly number[]>(SSR_SNAP_POINTS);
   const draggingRef = useRef(false);
+  // Nothing glides until the person touches the screen: in the app the header height changes just after the results arrive and
+  // the correction was animated, so the sheet appeared lower and rose (owner 2026-12-24: it must simply be there).
+  const [tocada, setTocada] = useState(false);
+  useEffect(() => {
+    const alTocar = () => setTocada(true);
+    window.addEventListener("pointerdown", alTocar, { capture: true, once: true });
+    window.addEventListener("keydown", alTocar, { capture: true, once: true });
+    return () => { window.removeEventListener("pointerdown", alTocar, true); window.removeEventListener("keydown", alTocar, true); };
+  }, []);
   const startRef = useRef({ y: 0, h: CARD_PEEK });
   const muestrasRef = useRef<Muestra[]>([]);
   const curRef = useRef<number>(alturaInicial);
@@ -823,7 +833,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             // Never negative: the sheet only ever moves down from its laid-out place, so it never rises under the
             // floating search card (the settle has no overshoot either).
             transform: transformDeHoja(heightFr),
-            transition: dragging ? "none" : SHEET_TRANSITION,
+            transition: dragging || !tocada ? "none" : SHEET_TRANSITION,
             // Promoted only while the finger moves it (the settle is a plain transform transition).
             willChange: dragging ? "transform" : undefined,
           }}
@@ -875,7 +885,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
             {(quickFilters || countLabel || contando) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{countLabel}</p>}
+                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]"><TituloEnUnaLinea texto={countLabel} /></p>}
                 {countLabel && limpiar && <EnlaceDeFiltro href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</EnlaceDeFiltro>}
                 {contando && <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
                 {quickFilters && <div className={countLabel || contando ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}

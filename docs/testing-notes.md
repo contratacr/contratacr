@@ -6,7 +6,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
+- "¿Contrató a …?", "Gracias por avisarnos" y la pregunta al volver de WhatsApp, una llamada o un sitio web: ventana en el centro, con el fondo oscuro. No se quita sola ni al tocar afuera; la X y atrás valen "Pregúnteme después". "Ver otros profesionales" y "Publicar solicitud" abren su página y atrás vuelve bien.
+- Portada, 24 y 25 de diciembre: ventana de Navidad con árbol, luces y nieve, una vez por persona. Se cierra con la X, el botón, tocando afuera, Escape o atrás; no sale encima de las cookies ni de la bienvenida del app; con "reducir movimiento" queda quieta.
 - Portada en computadora, "Así funciona": teléfono en el centro, dos pasos a cada lado, sin fondos, y "ContrataCR" con la letra del logo. En el teléfono no cambia, salvo esa letra.
+- Perfil abierto desde las reseñas de un resultado (?tab=resenas): queda marcada la pestaña "Reseñas" aunque la página termine ahí; al deslizar vuelve a seguir la sección.
+- Cotizar desde la búsqueda de un servicio (tarjeta, mapa o perfil abierto desde ahí): ya no pregunta "¿Qué servicio necesita?"; arriba dice "Servicio: Electricidad" con "Cambiar". Si se entra al perfil por otro lado y ofrece varios, sí pregunta.
+- El título de los resultados en el teléfono ocupa siempre una línea: "46 electricistas en Costa Rica"; si no cabe, "46 electricistas"; si tampoco, "46 resultados". Nunca con puntos suspensivos.
 - Búsqueda en el teléfono: el contenedor de resultados sale de una vez a media pantalla, sin animación ni cambio de tamaño, también en el app; el título es una sola frase ("46 electricistas en Costa Rica") y mientras llega el número hay una línea gris; menos espacio arriba de "Filtros".
 - Cuando una pantalla tiene dos filtros (Mi panel > Empleos; Pro > Gastos y Ventas), el de arriba cambia de sección y va con línea debajo; el de abajo filtra la lista y sigue en pastilla.
 - Mi panel, Empleos y Promociones: si todo está en Inactivos, la pestaña Activos lo dice en vez de quedar en blanco (y al revés).
@@ -4261,3 +4266,7 @@ Antes: 29 servicios, 34 trabajos y 15 con precio típico. Ahora: 33 servicios, 5
 - [ ] Buscar "aceite", "cerradura" y "destaqueo" en el índice: aparece el trabajo correcto y abre la guía en ese trabajo.
 - [ ] Búsqueda de mecánica, mudanzas, aire acondicionado, fumigación y reparación de computadoras: la fila de la guía muestra el precio típico; en electricidad solo el nombre de la guía.
 - [ ] Asistente: "cuánto cobra un plomero" dice de ₡25.000 a ₡42.500 y "cuánto cobra un cerrajero" lleva a la guía sin inventar un monto.
+- [ ] Ventanas en iPhone (Safari, app en la pantalla de inicio y app nativa): con cualquier ventana u hoja abierta (reportar, filtros, compartir, más categorías, mapa, fotos, menú de la ficha, hojas de Mensajes), arrastrar sobre el fondo, el encabezado o el final de la lista no mueve la página de atrás. Adentro sí se desplaza lo que no cabe. Al abrir la página no salta y al cerrar sigue en el mismo punto. Con una ventana sobre otra, el fondo sigue quieto hasta cerrar la última.
+- [ ] Mensajes en iPhone: deslizar hacia atrás desde un chat vuelve un solo paso. Desde la lista: chat, lista, pantalla anterior. Desde un aviso: chat, lista, pantalla anterior. Desde el chat a un perfil: perfil, chat, lista. Desde un perfil al chat: vuelve al perfil. También después de recargar la página dentro del chat.
+- [ ] Mensajes en iPhone, caso sin arreglo posible: abrir el chat desde un enlace y deslizar sin haber tocado nada lleva a la pantalla anterior, no a la lista (el iPhone ignora los pasos agregados sin un toque).
+- [ ] Asistente abierto desde Currículum en iPhone: esperar a que el teléfono recargue la app (o recargar) y deslizar hacia atrás. Currículum aparece una sola vez, con su pantalla de carga si hace falta; el asistente no vuelve a verse.

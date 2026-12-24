@@ -1,8 +1,10 @@
 import { test, expect, type Page } from "playwright/test";
 import { waitForInteractivePage } from "./helpers";
 
-// Saludo de Navidad (dueño, 2026-12-23): tarjeta pequeña en la portada, solo el 24 y el 25 (hora de Costa Rica) y una sola vez.
+// Saludo de Navidad (dueño, 2026-12-23): ventana con el árbol en la portada, solo el 24 y el 25 (hora de Costa Rica) y una sola vez.
 async function portada(page: Page, fecha: string) {
+  // The greeting stays away from automated browsers so it does not cover other tests; here it is what is being tested.
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
   await page.clock.install({ time: new Date(fecha) });
   await page.goto("/");
   await waitForInteractivePage(page);
@@ -15,9 +17,10 @@ test("sale el 24, se cierra y no vuelve", async ({ page }) => {
   await portada(page, "2026-12-24T15:00:00Z");
   await page.clock.runFor(8_000);
   await expect(saludo(page)).toBeVisible();
-  const caja = (await saludo(page).boundingBox())!;
-  expect(caja.height).toBeLessThan(130);
-  await saludo(page).getByRole("button").click();
+  const caja = (await saludo(page).boundingBox())!, alto = page.viewportSize()!.height;
+  expect(caja.y).toBeGreaterThanOrEqual(0);
+  expect(caja.y + caja.height).toBeLessThanOrEqual(alto);
+  await saludo(page).getByRole("button", { name: "¡Felices fiestas!" }).click();
   await expect(saludo(page)).toHaveCount(0);
   await page.reload(); await waitForInteractivePage(page); await page.clock.runFor(8_000);
   await expect(saludo(page)).toHaveCount(0);
@@ -27,4 +30,13 @@ for (const fecha of ["2026-12-24T05:00:00Z", "2026-12-26T07:00:00Z"]) test(`no s
   await portada(page, fecha);
   await page.clock.runFor(8_000);
   await expect(saludo(page)).toHaveCount(0);
+});
+
+test("atrás cierra la ventana y se queda en la portada", async ({ page }) => {
+  await portada(page, "2026-12-24T15:00:00Z");
+  await page.clock.runFor(8_000);
+  await expect(saludo(page)).toBeVisible();
+  await page.goBack();
+  await expect(saludo(page)).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/");
 });

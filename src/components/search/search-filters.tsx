@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { withPendingResults } from "@/lib/search/results-pending";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { resolveSearchSort } from "@/lib/search/sort";
@@ -104,14 +105,11 @@ function FilterSheet({
   useCerrarConAtras(open, onClose, { sigueDireccion: true });
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose, open]);
@@ -120,6 +118,7 @@ function FilterSheet({
 
   return (
     <ViewportPortal>
+    <CandadoDeFondo />
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
       <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section
@@ -214,20 +213,18 @@ function MultiFilterSheetContent({
   useCerrarConAtras(true, onClose, { sigueDireccion: true });
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [onClose]);
 
   return (
     <ViewportPortal>
+    <CandadoDeFondo />
     <div className={cn("fixed inset-0 z-[220] flex items-end justify-center", ancla ? "lg:block" : "lg:items-center lg:p-6")} role="presentation">
       <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section role="dialog" aria-modal="true" aria-label={title} style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}

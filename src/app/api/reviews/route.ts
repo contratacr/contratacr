@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { NextRequest, NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
@@ -233,7 +234,7 @@ export async function POST(req: NextRequest) {
       .update({ rating: r, comment: cleanComment, edited_at: new Date().toISOString() })
       .eq("id", existing.id)
       .eq("client_id", user.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "reviews", error);
     await refrescarFicha(targetPro.slug);
 
     await auditUserAction(createAdminClient(), req, {
@@ -267,7 +268,7 @@ export async function POST(req: NextRequest) {
   if (jobTitle) row.job_title = jobTitle;
 
   const { data: insertedReview, error } = await writer.from("reviews").insert(row).select("id").single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "reviews", error);
   await refrescarFicha(targetPro.slug);
 
   if (reviewContactId) {

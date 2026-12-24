@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 
 /** Menos que esto fuera de la página es un toque sin querer: no se intentó contactar a nadie. */
 const FUERA_MS = 3_000;
-/** El aviso se quita solo. */
-const VISIBLE_MS = 30_000;
 
 /**
  * «¿Quiere comparar más opciones?» al volver de WhatsApp, de una llamada o de un sitio web. Sale una vez por visita y solo si la
- * persona de verdad salió de la página un rato (dueño, 2026-12-23: salía de más y tapaba la ficha).
+ * persona de verdad salió de la página un rato (dueño, 2026-12-23: salía de más y tapaba la ficha). Es una ventana y se queda hasta que la persona decide (dueño, 2026-12-24).
  * Si salió a WhatsApp se guarda el enlace, con su mensaje: a veces WhatsApp se abre sin conexión («Couldn't look up phone number»)
  * y no llega al chat; así se vuelve a abrir sin llenar la cotización otra vez.
  * `escuchar` avisa cuando se abre un contacto; devuelve cómo dejar de escuchar. Debe ser estable.
@@ -32,11 +30,6 @@ export function useVolverDeContacto(escuchar: (alAbrir: (whatsapp?: string) => v
     document.addEventListener("visibilitychange", alCambiar);
     return () => { soltar(); document.removeEventListener("visibilitychange", alCambiar); };
   }, [escuchar]);
-  useEffect(() => {
-    if (!visible) return;
-    const quitar = window.setTimeout(() => setVisible(false), VISIBLE_MS);
-    return () => window.clearTimeout(quitar);
-  }, [visible]);
   return { visible, whatsapp, cerrar: () => setVisible(false) };
 }
 

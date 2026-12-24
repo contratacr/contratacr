@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     .select("id, business_name, profiles(full_name)")
     .eq("id", professionalId)
     .maybeSingle();
-  if (professionalError) return NextResponse.json({ error: professionalError.message }, { status: 500 });
+  if (professionalError) return respuestaDeFallo(request, "contact/follow-up/record", professionalError);
   if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
 
   const profile = Array.isArray(professional.profiles) ? professional.profiles[0] : professional.profiles;
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
     : recentQuery.eq("anonymous_token_hash", tokenHash).is("client_id", null);
 
   const { data: recent, error: recentError } = await recentQuery.maybeSingle();
-  if (recentError) return NextResponse.json({ error: recentError.message }, { status: 500 });
+  if (recentError) return respuestaDeFallo(request, "contact/follow-up/record", recentError);
 
   let contactId: string | null = null;
   if (recent?.id) {
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", recent.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up/record", error);
   } else {
     const { data: inserted, error } = await db
       .from("whatsapp_contact_followups")
@@ -84,7 +85,7 @@ export async function POST(request: NextRequest) {
       })
       .select("id")
       .single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up/record", error);
     contactId = inserted?.id ?? null;
   }
 

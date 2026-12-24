@@ -60,8 +60,8 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
  useEffect(()=>{
   if(!open)return;closeBtn.current?.focus();const back=trigger.current;
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};
-  document.addEventListener('keydown',onKey);const prev=document.body.style.overflow;document.body.style.overflow='hidden';
-  return()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=prev;back?.focus();};
+  document.addEventListener('keydown',onKey);
+  return()=>{document.removeEventListener('keydown',onKey);back?.focus();};
  },[open]);
  const when=monthYear(view.capturedAt,en);
  const alt=t(`Vista de la calle cerca de ${placeName} (Mapillary)`,`Street view near ${placeName} (Mapillary)`);

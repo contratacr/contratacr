@@ -39,11 +39,10 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
  useEffect(()=>{
   if(open===null)return;
   dialog.current?.focus();
-  const prev=document.body.style.overflow;document.body.style.overflow='hidden';
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();close();}else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
    else if(e.key==='Tab'&&dialog.current){const f=[...dialog.current.querySelectorAll<HTMLElement>('button,select,textarea,[tabindex="0"]')].filter(x=>!x.hasAttribute('disabled'));
     if(!f.length)return;const first=f[0]!,last=f[f.length-1]!;if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};
-  document.addEventListener('keydown',onKey);return()=>{document.removeEventListener('keydown',onKey);document.body.style.overflow=prev;};
+  document.addEventListener('keydown',onKey);return()=>{document.removeEventListener('keydown',onKey);};
  },[open,close,step]);
  const alt=(i:number)=>photoAlt(photos[i]?.caption,placeName,i+1,en);
  const cur=open===null?null:photos[open]!;

@@ -1,48 +1,60 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { hayAlguienEnTurno, alCambiarElTurno } from "@/lib/turno-en-pantalla";
+import { ContrataCRLogo } from "@/components/brand/brand-logo";
+import { EscenaNavidena } from "@/components/landing/escena-navidena";
+import { VentanaDeDecision } from "@/components/ui/ventana-de-decision";
+import { hayAlguienEnTurno, tomarElTurno } from "@/lib/turno-en-pantalla";
+import "./saludo-navideno.css";
 
 /** 24 y 25 de diciembre de 2026, hora de Costa Rica. */
 const DESDE = Date.UTC(2026, 11, 24, 6), HASTA = Date.UTC(2026, 11, 26, 6);
-const VISTO = "ccr:saludo-navidad-2026";
+const VISTO = "ccr:saludo-navidad-2026:ventana";
 
 /** El menú cerrado también está en la página, escondido. */
 const seVe = (el: Element) => (el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? el.getClientRects().length > 0) && !el.closest("[inert],[aria-hidden=true]");
 
 /**
- * SALUDO DE NAVIDAD (dueño, 2026-12-23): una tarjeta pequeña en la portada, una sola vez por persona. No tapa la página ni pide
- * nada. Espera a que la portada esté quieta y cede el lugar a la bienvenida de la app, las cookies y los demás avisos.
+ * CHRISTMAS GREETING (owner, 2026-12-24): a window on the home with a lit tree, once per person. It waits until the home is
+ * quiet and gives way to the app's welcome, the cookies and the other notices. It closes with the X, the button, a tap
+ * outside, Escape or the phone's back gesture.
  */
 export function SaludoNavideno() {
   const t = useTranslations("saludoNavideno");
   const [listo, setListo] = useState(false);
-  const turnoAjeno = useSyncExternalStore(alCambiarElTurno, hayAlguienEnTurno, () => false);
   useEffect(() => {
     const ahora = Date.now();
-    if (ahora < DESDE || ahora >= HASTA) return;
+    // Automated browsers: it would cover every test of these two days (its own spec turns this off).
+    if (ahora < DESDE || ahora >= HASTA || navigator.webdriver) return;
     try { if (localStorage.getItem(VISTO)) return; } catch { return; }
-    const ocupada = () => document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || [...document.querySelectorAll('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio')].some(seVe);
+    const ocupada = () => hayAlguienEnTurno() || document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || [...document.querySelectorAll('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio')].some(seVe);
     const id = window.setInterval(() => {
       if (ocupada()) return;
       window.clearInterval(id);
+      // It keeps the turn for the rest of this visit: closing it must not bring up "¿Contrató a …?" right after.
+      tomarElTurno();
       setListo(true);
-    }, 2_500);
+    }, 1_500);
     return () => window.clearInterval(id);
   }, []);
-  const visible = listo && !turnoAjeno;
-  useEffect(() => { if (visible) try { localStorage.setItem(VISTO, "1"); } catch { /* sin almacenamiento */ } }, [visible]);
-  if (!visible) return null;
+  useEffect(() => { if (listo) try { localStorage.setItem(VISTO, "1"); } catch { /* sin almacenamiento */ } }, [listo]);
+  if (!listo) return null;
+  const salir = () => setListo(false);
   return (
-    <div role="status" data-saludo-navideno="" className="ccr-entrada fixed inset-x-4 z-40 mx-auto flex max-w-md items-start gap-2 rounded-2xl border border-[#e5e7eb] bg-white py-3 pl-4 pr-1 shadow-lg"
-      style={{ bottom: "calc(max(var(--ccr-native-live-bottom-nav-height, 0px), max(env(safe-area-inset-bottom), 1rem)) + 12px)" }}>
-      <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-bold leading-snug text-[#162543]">{t("titulo")}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-[#5b6b82]">{t("texto")}</p>
-      </div>
-      <button type="button" aria-label={t("cerrar")} onClick={() => setListo(false)} className="-my-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#68778d]"><X className="h-4 w-4" aria-hidden /></button>
-    </div>
+    <VentanaDeDecision etiqueta={t("titulo")} cerrar={t("cerrar")} onCerrar={salir} tocarAfuera atributos={{ "data-saludo-navideno": "" }}
+      claseFondo="ccr-navidad-fondo bg-[#050d20]/70" className="ccr-navidad-tarjeta overflow-hidden rounded-[28px] p-0" claseX="bg-[#07142f]/70 text-white hover:bg-[#07142f]">
+      {() => (
+        <>
+          <EscenaNavidena />
+          <div className="px-6 pb-6 pt-5 text-center">
+            <h2 className="text-[28px] font-extrabold leading-tight text-[#162543]">{t("titulo")}</h2>
+            <p className="mx-auto mt-2.5 max-w-[320px] text-[15.5px] leading-relaxed text-[#43536b]">{t("texto")}</p>
+            <button type="button" onClick={salir} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-6 text-[16px] font-bold text-white">{t("boton")}</button>
+            <ContrataCRLogo className="mt-5 justify-center" />
+          </div>
+        </>
+      )}
+    </VentanaDeDecision>
   );
 }

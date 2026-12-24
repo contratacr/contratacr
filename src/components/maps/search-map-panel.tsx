@@ -31,6 +31,7 @@ import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, desbordeDeFicha
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { ContactButton } from "@/components/professionals/contact-button";
+import { servicioDeLaBusqueda } from "@/lib/search/servicio-buscado";
 import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useSiteFeatures } from "@/components/site-features";
@@ -608,7 +609,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const quote = directoryOn && pro.categoryId && acceptsRequests(pro.categoryId) ? pro.categoryId : null;
     const call = directoryOn && pro.canCall;
     const main = quote
-      ? <SolicitarCotizacion professionalId={proId} professionalName={name} categoryId={quote} categoryName={getCategoryLabel(quote, locale) || name} services={services} corto={call} className="!min-h-10 !text-[14px] !font-extrabold" />
+      ? <SolicitarCotizacion professionalId={proId} professionalName={name} categoryId={quote} categoryName={getCategoryLabel(quote, locale) || name} services={services} servicioBuscado={servicioDeLaBusqueda(window.location.pathname + window.location.search)} corto={call} className="!min-h-10 !text-[14px] !font-extrabold" />
       : pro.hasWhatsapp
         ? <DirectChatLauncher professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} analyticsSource="search" className="h-10 w-full rounded-full text-[14px] font-extrabold" />
         : null;

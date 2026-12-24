@@ -37,6 +37,52 @@ function getState(): BodyScrollLockState {
   return globalThis.__CONTRATACR_BODY_SCROLL_LOCK__;
 }
 
+/**
+ * THE FINGER, TOO. A fixed <body> stops the window, but not the other scrollers behind an open window (<main> in the app, a
+ * results list), and iPhone hands them the drag that starts on a backdrop, on a header or on a list already at its end. While
+ * anything is locked, a drag only moves what can scroll INSIDE the window it started on; any other drag is cancelled.
+ */
+const RAIZ_DE_VENTANA = '[aria-modal="true"], [role="dialog"], [role="alertdialog"], .app-modal-screen';
+let dedo: { id: number; x: number; y: number } | null = null;
+
+/** Whether something between `desde` and the window it belongs to can still scroll towards where the finger goes. */
+function algoSeMueve(desde: Element, dy: number): boolean {
+  for (let el: Element | null = desde; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    const estilo = getComputedStyle(el);
+    // The page itself. A window drawn inside it (not in a portal) must not hand it the drag.
+    const esPagina = el.tagName === "MAIN" && !el.closest(RAIZ_DE_VENTANA);
+    if (!esPagina && (/auto|scroll/.test(estilo.overflowY) || el.tagName === "TEXTAREA") && el.scrollHeight > el.clientHeight + 1) {
+      if (dy > 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+    }
+    if (esPagina || estilo.position === "fixed" || el.matches(RAIZ_DE_VENTANA)) return false;
+  }
+  return false;
+}
+function alPosarDedo(evento: TouchEvent) {
+  const t = evento.touches[0];
+  dedo = evento.touches.length === 1 && t ? { id: t.identifier, x: t.clientX, y: t.clientY } : null;
+}
+function alMoverDedo(evento: TouchEvent) {
+  // Two fingers are a zoom (the photo viewers); a scroll that already started can no longer be cancelled.
+  if (!dedo || evento.touches.length !== 1 || !evento.cancelable) return;
+  const t = evento.touches[0], objetivo = evento.target;
+  if (t.identifier !== dedo.id || !(objetivo instanceof Element)) return;
+  // A slider is dragged with the browser's own gesture.
+  if (objetivo.matches('input[type="range"]')) return;
+  // Sideways is never cancelled: it is the iPhone's own back swipe (cancelled, it does nothing) or a row of photos.
+  const dx = t.clientX - dedo.x, dy = t.clientY - dedo.y;
+  if (Math.abs(dx) > Math.abs(dy)) return;
+  if (!algoSeMueve(objetivo, dy)) evento.preventDefault();
+}
+function vigilarDedo(si: boolean) {
+  document.removeEventListener("touchstart", alPosarDedo, { capture: true });
+  document.removeEventListener("touchmove", alMoverDedo, { capture: true });
+  dedo = null;
+  if (!si) return;
+  document.addEventListener("touchstart", alPosarDedo, { capture: true, passive: true });
+  document.addEventListener("touchmove", alMoverDedo, { capture: true, passive: false });
+}
+
 export function lockBodyScroll(): () => void {
   if (typeof document === "undefined" || !document.body) return () => {};
 
@@ -55,6 +101,7 @@ export function lockBodyScroll(): () => void {
     document.body.style.position = "fixed";
     document.body.style.top = `-${state.scrollY}px`;
     document.body.style.width = "100%";
+    vigilarDedo(true);
   }
 
   state.locks.add(token);
@@ -63,6 +110,7 @@ export function lockBodyScroll(): () => void {
     if (!state.locks.delete(token)) return;
 
     if (state.locks.size === 0 && document.body) {
+      vigilarDedo(false);
       document.body.style.overflow = state.previousOverflow;
       document.body.style.position = state.previousPosition;
       document.body.style.top = state.previousTop;
@@ -112,7 +160,7 @@ export function recoverBodyScrollLock(): void {
   // The navigation drawer stays mounted, translated outside the viewport.
   // Its presence alone must not keep an orphaned body lock after resuming.
   const hasVisibleModal = [...document.querySelectorAll<HTMLElement>(
-    '[role="dialog"][aria-modal="true"], [data-ai-concierge-dialog], .app-bottom-sheet',
+    '[role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-ai-concierge-dialog], [data-candado-de-fondo], .app-bottom-sheet',
   )].some((element) => {
     if (element.closest('[hidden], [aria-hidden="true"], [inert]')) return false;
     const style = getComputedStyle(element);
@@ -125,6 +173,7 @@ export function recoverBodyScrollLock(): void {
   if (hasVisibleModal) return;
 
   state.locks.clear();
+  vigilarDedo(false);
   document.body.style.overflow = state.previousOverflow;
   document.body.style.position = state.previousPosition;
   document.body.style.top = state.previousTop;

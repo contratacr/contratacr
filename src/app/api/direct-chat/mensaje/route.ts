@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
@@ -121,7 +122,7 @@ export async function PATCH(req: Request) {
   const { error } = await db.from("direct_messages")
     .update({ body: moderacion.message, edited_at: editadoEn })
     .eq("id", mensaje.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
   await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
@@ -136,7 +137,7 @@ export async function DELETE(req: Request) {
     const ocultos = new Set(mensaje.hidden_for ?? []);
     ocultos.add(userId);
     const { error } = await db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
     return NextResponse.json({ ok: true, scope: "me" });
   }
 
@@ -164,7 +165,7 @@ export async function DELETE(req: Request) {
   const { error } = await db.from("direct_messages")
     .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
     .eq("id", mensaje.id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
 
   // Si la otra persona todavía no lo leía, deja de contar como pendiente.
   if (!mensaje.read_at) {

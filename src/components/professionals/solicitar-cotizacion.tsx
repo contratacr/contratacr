@@ -50,6 +50,8 @@ const COPY = {
     error: "No pudimos enviar la solicitud. Intente de nuevo.",
     cancelar: "Cancelar",
     servicio: "¿Qué servicio necesita?",
+    servicioSabido: "Servicio:",
+    cambiar: "Cambiar",
     siguiente: "Siguiente",
     atras: "Atrás",
     detalles: "Detalles (opcional)",
@@ -70,6 +72,8 @@ const COPY = {
     error: "We could not send the request. Try again.",
     cancelar: "Cancel",
     servicio: "Which service do you need?",
+    servicioSabido: "Service:",
+    cambiar: "Change",
     siguiente: "Next",
     atras: "Back",
     detalles: "Details (optional)",
@@ -89,10 +93,10 @@ let pedidoTomado = false;
  * Lo contestado a cada profesional, solo en la memoria de esta página: «atrás» desde el primer paso, un clic fuera, Escape
  * o la equis cierran la ventana y al volver a abrirla sigue donde iba. Se olvida al enviar, con «Cancelar» y al recargar.
  */
-type EnCurso = { categoryId: string; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
+type EnCurso = { categoryId: string; conServicio: boolean; paso: number; respuestas: GuidedAnswers; fotos: string[]; extra: string };
 const enCurso = new Map<string, EnCurso>();
 
-export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, isOwn = false, onSelfAction, className, corto = false }: {
+export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, servicioBuscado, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
   /** Nombre para saludar en WhatsApp (de pila, o el del negocio). */
@@ -101,6 +105,8 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   categoryName: string;
   /** The profile's services that take requests (2+ → the form asks which one first). */
   services?: { id: string; label: string }[];
+  /** The service of the search the person comes from: it is not asked again (owner 2026-12-24), only shown with «Cambiar». */
+  servicioBuscado?: string | null;
   isOwn?: boolean;
   onSelfAction?: () => void;
   className?: string;
@@ -148,13 +154,14 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
           categoryId={categoryId}
           categoryName={categoryName}
           services={services}
+          servicioBuscado={servicioBuscado}
         />
       )}
     </>
   );
 }
 
-function Formulario({ onClose, professionalId, professionalName, saludo, categoryId: categoriaDelPerfil, categoryName: nombreInicial, services: serviciosDelPerfil = [] }: {
+function Formulario({ onClose, professionalId, professionalName, saludo, categoryId: categoriaDelPerfil, categoryName: nombreInicial, services: serviciosDelPerfil = [], servicioBuscado }: {
   onClose: () => void;
   professionalId: string;
   professionalName: string;
@@ -162,6 +169,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   categoryId: string;
   categoryName: string;
   services?: { id: string; label: string }[];
+  servicioBuscado?: string | null;
 }) {
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
@@ -192,12 +200,16 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       return true;
     });
   }, [serviciosDelPerfil]);
-  const categoriaInicial = canonicalServiceId(categoriaDelPerfil);
-  const elegirServicio = services.length > 1;
+  const buscado = servicioBuscado ? services.find((s) => s.id === canonicalServiceId(servicioBuscado))?.id : undefined;
+  const categoriaInicial = buscado ?? canonicalServiceId(categoriaDelPerfil);
   const [previo] = useState(() => {
     const guardado = enCurso.get(professionalId);
-    return guardado && (guardado.categoryId === categoriaInicial || services.some((s) => s.id === guardado.categoryId)) ? guardado : null;
+    if (!guardado || (guardado.categoryId !== categoriaInicial && !services.some((s) => s.id === guardado.categoryId))) return null;
+    // Now it comes from the search of another service: what was answered for the first one does not apply.
+    return buscado && !guardado.conServicio && guardado.categoryId !== buscado ? null : guardado;
   });
+  // Coming from the search of a service, the service is known: the first question is about the job. «Cambiar» brings the list.
+  const [elegirServicio, setElegirServicio] = useState(services.length > 1 && (previo?.conServicio ?? !buscado));
   const [categoryId, setCategoryId] = useState(previo?.categoryId ?? categoriaInicial);
   const categoryName = services.find((x) => x.id === categoryId)?.label ?? nombreInicial;
   const preguntas = guidedSetFor(categoryId).questions;
@@ -223,8 +235,8 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const olvidar = () => { enviado.current = true; enCurso.delete(professionalId); };
   useEffect(() => {
     if (enviado.current) return;
-    if (paso > 0 || Object.keys(respuestas).length > 0 || extra.trim() || fotos.length > 0) enCurso.set(professionalId, { categoryId, paso, respuestas, fotos, extra });
-  }, [professionalId, categoryId, paso, respuestas, fotos, extra]);
+    if (paso > 0 || Object.keys(respuestas).length > 0 || extra.trim() || fotos.length > 0) enCurso.set(professionalId, { categoryId, conServicio: elegirServicio, paso, respuestas, fotos, extra });
+  }, [professionalId, categoryId, elegirServicio, paso, respuestas, fotos, extra]);
 
   const avanzar = () => {
     setError(null);
@@ -309,6 +321,12 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
           ...preguntas.map((q) => ({ icono: q.id === "when" ? CalendarDays : MessageCircleQuestion, nombre: q.label[locale] })),
           { icono: porMensajes === false ? PenLine : Camera, nombre: t.detalles },
         ]} />
+        {services.length > 1 && !elegirServicio && (
+          <p data-cotizacion-servicio-sabido className="flex flex-wrap items-center gap-x-3 text-[15px] text-[#52627a]">
+            <span>{t.servicioSabido} <strong className="font-bold text-[#162543]">{categoryName}</strong></span>
+            <button type="button" onClick={() => { setError(null); setElegirServicio(true); setPaso(0); }} className="inline-flex min-h-11 items-center font-bold text-[#0083b0] hover:underline">{t.cambiar}</button>
+          </p>
+        )}
         {esServicio && (
           <div data-cotizacion-servicios>
             <p id="cotizacion-servicio" className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{t.servicio}</p>

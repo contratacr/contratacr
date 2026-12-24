@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useState } from "react";
 import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
@@ -121,7 +122,7 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
   if (sent) {
     // Enviado: tarjeta centrada (6-oct-2026). El aviso corto no es una hoja.
     return createPortal(
-      <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={cerrar}>
+      <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center bg-black/50 p-4" onClick={cerrar}><CandadoDeFondo />
         <div className="app-centered-modal relative w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reporte-enviado-titulo">
           <SuccessIcon size={56} className="mx-auto" />
           <p id="reporte-enviado-titulo" className="mt-4 text-lg font-semibold text-[#162543]">{t("sentTitle")}</p>
@@ -139,7 +140,7 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
   }
 
   return createPortal(
-    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[1500] flex items-end justify-center bg-black/50 sm:items-center sm:px-4" onClick={cerrar}>
+    <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[1500] flex items-end justify-center bg-black/50 sm:items-center sm:px-4" onClick={cerrar}><CandadoDeFondo />
       <div
         className="app-bottom-sheet app-sheet-compact relative max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white shadow-2xl sm:max-w-[440px] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}

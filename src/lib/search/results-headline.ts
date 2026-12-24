@@ -140,3 +140,15 @@ export function sectionWhat(section: string, label: string): HeadlineWhat {
   const noun = SECTION_NOUNS[section];
   return noun ? { kind: "noun", noun } : { kind: "label", label };
 }
+
+/**
+ * The same sentence, shorter each time, for a phone where it must take one line (owner 2026-12-24): whole; without the place,
+ * which the search card above already says; only the number. "Ninguno en esta zona · los más cercanos…" keeps its first part.
+ */
+export function headlineVersions(text: string): string[] {
+  const [, num] = /^(\d[\d.,]*)\s/.exec(text) ?? [];
+  if (!num) return [...new Set([text, text.split(" · ")[0]])];
+  const en = /\sin (?!.*\sin )/.test(text) && !/\sen (?!.*\sen )/.test(text);
+  const sinLugar = text.replace(en ? /\sin (?!.*\sin ).*$/ : /\sen (?!.*\sen ).*$/, "");
+  return [...new Set([text, sinLugar, `${num} ${en ? (num === "1" ? "result" : "results") : (num === "1" ? "resultado" : "resultados")}`])];
+}

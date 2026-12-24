@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
@@ -42,7 +43,7 @@ export function DirectionsSheet({ id, name, maps, en, withMap, onClose, optionsA
   if (desktop && anchor) return <DirectionsMenu id={id} name={name} maps={maps} en={en} withMap={withMap} onClose={onClose} optionsAttr={optionsAttr} anchor={anchor} />;
   const row = "flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-[#162543] hover:bg-[#f1f7fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
   return createPortal(
-    <div className="fixed inset-0 z-[10080]" role="dialog" aria-modal="true" aria-label={en ? `Directions to ${name}` : `Cómo llegar a ${name}`} data-card-directions>
+    <div className="fixed inset-0 z-[10080]" role="dialog" aria-modal="true" aria-label={en ? `Directions to ${name}` : `Cómo llegar a ${name}`} data-card-directions><CandadoDeFondo />
       <button type="button" aria-label={en ? "Close" : "Cerrar"} className="absolute inset-0 bg-black/35" onClick={onClose} />
       <div className="absolute inset-x-0 bottom-0 mx-auto max-w-md rounded-t-2xl bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3 shadow-2xl sm:bottom-6 sm:rounded-2xl">
         <div className="mb-2 flex items-center justify-between gap-3">

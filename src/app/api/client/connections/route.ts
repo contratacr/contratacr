@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ type Connection = {
   count: number;
 };
 
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -95,7 +96,7 @@ export async function GET() {
     .in("id", professionalIds);
   if (professionalsError) {
     console.error("[GET /api/client/connections] professionals:", professionalsError.message);
-    return NextResponse.json({ error: professionalsError.message, connections: [] }, { status: 500 });
+    return respuestaDeFallo(req, "client/connections", professionalsError);
   }
 
   const professionalMap = new Map((professionals ?? []).map((pro) => [String(pro.id), pro as Record<string, unknown>]));

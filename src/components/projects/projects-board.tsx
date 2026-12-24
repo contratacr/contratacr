@@ -1,4 +1,5 @@
 "use client";
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
 import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
@@ -183,7 +184,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   // Ícono de Proyectos, para qué hace falta la cuenta, entrar o crear la
   // cuenta profesional, y la X para salir. Al entrar vuelve a este proyecto.
   const ventanaCuenta = pideCuenta && typeof document !== "undefined" ? createPortal(
-    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-[#071426]/45 px-5" role="dialog" aria-modal="true" aria-labelledby="pide-cuenta-titulo" onClick={() => setPideCuenta(false)}>
+    <div className="fixed inset-0 z-[1400] flex items-center justify-center bg-[#071426]/45 px-5" role="dialog" aria-modal="true" aria-labelledby="pide-cuenta-titulo" onClick={() => setPideCuenta(false)}><CandadoDeFondo />
       <div className="relative w-full max-w-sm rounded-[28px] bg-white px-6 pb-6 pt-8 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => setPideCuenta(false)} aria-label={copy.cerrar} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[#526277] hover:bg-[#f1f5f9]">
           <X className="h-5 w-5" />

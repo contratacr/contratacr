@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { recordServiceContact } from "@/lib/analytics/growth-server";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { qualifiesServiceContact } from "@/lib/analytics/growth-contract";
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
       .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
 
     const proposalRow = proposal as ProposalContactRow | null;
     const professional = firstRelated(proposalRow?.professionals);
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
       .select("id, profile_id, whatsapp, business_name, profiles(full_name)")
       .eq("id", professionalId)
       .maybeSingle();
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "contact/whatsapp-link", error);
     if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
 
     const professionalRow = professional as ProfessionalContact;

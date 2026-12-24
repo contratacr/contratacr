@@ -1,4 +1,5 @@
 "use client";
+import { servicioDeLaBusqueda } from "@/lib/search/servicio-buscado";
 import { getCantonById, getProvinceById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
@@ -25,7 +26,7 @@ import { esRutaDeBusqueda } from "@/lib/buscar-url";
 import { rutaEmpleo, rutaPromocion } from "@/lib/marketplace-url";
 import { FichaVacio } from "@/components/professionals/ficha-vacio";
 import { enlacePerfil } from "@/lib/profile-url";
-import { useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNode } from "react";
+import { useState, useEffect, useLayoutEffect, useCallback, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -100,6 +101,7 @@ function escucharWhatsapp(alAbrir: (whatsapp?: string) => void) {
   return () => window.removeEventListener("ccr:whatsapp-abierto", alSalir);
 }
 
+const SIN_CAMBIOS = () => () => {};
 function searchParamFromUrl(key: string): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get(key);
@@ -360,7 +362,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // The profession the client searched/filtered by (?categoria=): the contact
   // buttons carry it as context.
   // The service of interest: from the search (?categoria=) or, directory on, the one chosen in the «Contactar» card.
-  const [activeCategory] = useState<string | undefined>(() => searchParamFromUrl("categoria") ?? undefined);
+  // Results link here with their own address in ?from=, so the searched service is read from it too (owner 2026-12-24).
+  const activeCategory = useSyncExternalStore(SIN_CAMBIOS, () => searchParamFromUrl("categoria") ?? servicioDeLaBusqueda(searchParamFromUrl("from")), () => undefined);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
   // Quién visita se pregunta de una vez, sin esperar a la ficha: de eso depende que las acciones de la ficha propia queden
@@ -981,6 +984,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const serviciosDeLaTarjeta = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
     .filter((id, i, all): id is string => !!id && all.findIndex((other) => !!other && canonicalServiceId(other) === canonicalServiceId(id)) === i && acceptsRequests(id))
     .map((id) => ({ id, label: catLabel(id) || id }));
+  const servicioDeLaTarjeta = servicioElegido || (activeCategory && serviciosDeLaTarjeta.find((sv) => canonicalServiceId(sv.id) === canonicalServiceId(activeCategory))?.id) || serviciosDeLaTarjeta[0]?.id || "";
   const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
   const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;
   /** A contact button drawn as a row of the list. */
@@ -1847,14 +1851,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         <legend className="mb-1 text-[15px] font-bold text-[#162543]">{enLocale ? "What type of service do you need?" : "¿Qué tipo de servicio necesita?"}</legend>
                         {serviciosDeLaTarjeta.map((sv) => (
                           <label key={sv.id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1.5 text-[15px] text-[#162543]">
-                            <input type="radio" name="side-service" className="h-4 w-4 shrink-0 accent-[#009FD9]" checked={(servicioElegido || serviciosDeLaTarjeta[0]!.id) === sv.id} onChange={() => setServicioElegido(sv.id)} />
+                            <input type="radio" name="side-service" className="h-4 w-4 shrink-0 accent-[#009FD9]" checked={servicioDeLaTarjeta === sv.id} onChange={() => setServicioElegido(sv.id)} />
                             <span className="min-w-0 [overflow-wrap:anywhere]">{sv.label}</span>
                           </label>
                         ))}
                       </fieldset>
                     )}
                     <div className="mt-4">
-                      <ProfessionalSchedule stacked soloFranja servicioFijo={serviciosDeLaTarjeta.length > 1} pinBar={false} professional={professional} activeCategory={serviciosDeLaTarjeta.length > 1 ? (servicioElegido || serviciosDeLaTarjeta[0]!.id) : activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+                      <ProfessionalSchedule stacked soloFranja servicioFijo={serviciosDeLaTarjeta.length > 1} pinBar={false} professional={professional} activeCategory={serviciosDeLaTarjeta.length > 1 ? servicioDeLaTarjeta : activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
                     </div>
                   </SideCard>
                   {(() => {

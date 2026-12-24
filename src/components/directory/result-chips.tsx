@@ -1,4 +1,5 @@
 'use client';
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { Contador } from "@/components/ui/contador";
 import { withPendingResults } from "@/lib/search/results-pending";
 import {Children,cloneElement,createContext,isValidElement,useContext,useEffect,useRef,useState,type ReactElement,type ReactNode} from 'react';
@@ -67,7 +68,7 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
  // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
- return createPortal(<SheetClose.Provider value={close}><div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[100] flex items-end outline-none lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
+ return createPortal(<SheetClose.Provider value={close}><div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[100] flex items-end outline-none lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}><CandadoDeFondo />
   {/* The dimmer is its own layer (2026-12-21): it fades by opacity on the compositor, the panel never fades with it. */}
   <div className="ccr-sheet-dim absolute inset-0 bg-black/45" aria-hidden="true"/>
   <div onClick={e=>e.stopPropagation()} onPointerDown={arrastrar} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
