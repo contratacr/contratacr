@@ -12,10 +12,10 @@ begin
   -- 802: nobody reads the number of a publication with a browser role; everything else stays readable and writable.
   foreach v_table in array array['public.job_posts', 'public.professional_offers'] loop
     foreach v_role in array array['anon', 'authenticated'] loop
-      assert not has_column_privilege(v_role, v_table, 'contact_whatsapp', 'SELECT'), format('%s reads contact_whatsapp of %s', v_role, v_table);
-      assert not has_table_privilege(v_role, v_table, 'SELECT'), format('%s still has the table-level read of %s', v_role, v_table);
-      assert has_column_privilege(v_role, v_table, 'title', 'SELECT'), format('%s cannot read title of %s', v_role, v_table);
-      assert has_column_privilege(v_role, v_table, 'status', 'SELECT'), format('%s cannot read status of %s', v_role, v_table);
+      assert not has_column_privilege(v_role::name, v_table, 'contact_whatsapp', 'SELECT'), format('%s reads contact_whatsapp of %s', v_role, v_table);
+      assert not has_table_privilege(v_role::name, v_table, 'SELECT'), format('%s still has the table-level read of %s', v_role, v_table);
+      assert has_column_privilege(v_role::name, v_table, 'title', 'SELECT'), format('%s cannot read title of %s', v_role, v_table);
+      assert has_column_privilege(v_role::name, v_table, 'status', 'SELECT'), format('%s cannot read status of %s', v_role, v_table);
     end loop;
     assert has_column_privilege('authenticated', v_table, 'contact_whatsapp', 'UPDATE'), format('the owner cannot save the number of %s', v_table);
     assert has_column_privilege('authenticated', v_table, 'contact_whatsapp', 'INSERT'), format('the owner cannot publish with a number in %s', v_table);

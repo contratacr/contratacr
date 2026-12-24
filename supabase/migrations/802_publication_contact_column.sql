@@ -38,10 +38,10 @@ begin
       raise exception 'Unexpected columns in public.%; nothing was changed.', v_table;
     end if;
     v_readers := array(select r from unnest(array['anon', 'authenticated']) r
-                        where has_table_privilege(r, format('public.%I', v_table), 'SELECT'));
+                        where has_table_privilege(r::name, format('public.%I', v_table), 'SELECT'));
     -- A role that already reads this table column by column is not what this migration expects: stop and look.
     if exists (select 1 from unnest(array['anon', 'authenticated']) r
-                where r <> all (v_readers) and has_any_column_privilege(r, format('public.%I', v_table), 'SELECT')) then
+                where r <> all (v_readers) and has_any_column_privilege(r::name, format('public.%I', v_table), 'SELECT')) then
       raise exception 'public.% already has column-level read grants; nothing was changed.', v_table;
     end if;
     execute format('revoke select on table public.%I from public, anon, authenticated', v_table);
@@ -58,7 +58,7 @@ declare
 begin
   foreach v_table in array array['public.job_posts', 'public.professional_offers'] loop
     foreach v_role in array array['anon', 'authenticated'] loop
-      if has_column_privilege(v_role, v_table, 'contact_whatsapp', 'SELECT') then
+      if has_column_privilege(v_role::name, v_table, 'contact_whatsapp', 'SELECT') then
         raise exception 'Unexpected effective permissions on %; nothing was changed.', v_table;
       end if;
     end loop;
