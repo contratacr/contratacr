@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {reservationCancelSchema,type CustomerReservation} from '@/lib/directory/place-features';
@@ -30,7 +31,7 @@ export async function POST(req:Request,{params}:{params:Promise<{token:string}>}
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const body=reservationCancelSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const db=createAdminClient();
- const r=await db.rpc('dir_reservation_customer_cancel',{p_input:{...body.data,accessHash:hash}});
+ const r=await writeArea('contactos',()=>db.rpc('dir_reservation_customer_cancel',{p_input:{...body.data,accessHash:hash}}));
  if(r.error)return dirDbError(r.error);
  const {ownerNotice,...view}=r.data as CancelResult;
  const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',ownerNotice.placeId).eq('status','active').limit(5);

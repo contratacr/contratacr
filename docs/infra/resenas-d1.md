@@ -98,18 +98,16 @@ Cabe en el plan actual. Cada escritura de una persona agrega unas cinco idas a D
 
 74 tablas `dir_*` en las migraciones y 262 funciones; el sitio llama 126: 62 solo leen y 64 escriben. Contado en el código y las migraciones, no en la base.
 
-**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`) y las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), todo con su escritura doble y apagado.
+**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), las colas del panel (`colas-d1.md`) y las reservas y mensajes al negocio (`contactos-d1.md`), todo con su escritura doble y apagado.
 
-**Falta, en este orden** (del 1 al 4 están hechos; sigue el 5):
+**Falta, en este orden** (del 1 al 6 están hechos; sigue el 7):
 
 | # | Grupo | Tablas | Lee | Escribe | Tamaño y qué lo detiene |
 |---|---|---|---|---|---|
-| 5 | Colas del panel | `dir_moderation_log`, `dir_place_actions`, `dir_qa_flags`, `dir_place_media_flags`, lo que falta de `dir_reports` y `dir_review_flags` (textos y quién reporta) | administración | administración | M. Unas diez funciones `dir_admin_*_queue` por reescribir, después de los grupos que leen |
-| 6 | Reservas y mensajes al negocio | `dir_reservations`, `dir_reservation_*`, `dir_place_threads`, `dir_place_thread_messages`, `dir_place_contacts` | cliente y negocio | cliente y negocio | L. Con el chat (paso 7 general): turnos y cupos |
-| 7 | Reclamos y encargados | `dir_place_claims`, `dir_place_claim_events`, `dir_claim_uploads`, `dir_brand_claims`, `dir_brand_managers`, `dir_place_phone_checks`, `dir_place_permits` | quien reclama, administración | los mismos | M. Documentos, correos y códigos: con las cuentas (paso 9) |
+| 7 | Reclamos y encargados | `dir_place_claims`, `dir_place_claim_events`, `dir_claim_uploads`, `dir_brand_claims`, `dir_brand_managers`, `dir_place_phone_checks`, `dir_place_permits` | quien reclama, administración | los mismos | M. Incluye las dos colas de reclamos del panel. Documentos, correos y códigos: con las cuentas (paso 9) |
 | 8 | Contadores | `dir_place_activity_*`, `dir_listing_activity_*` | dueño, analítica | cada visita | M. No conviene copiarlos: escribir directo en Analytics Engine o un Durable Object |
 | 9 | Anuncios de vehículos e inmuebles | `dir_listing*` | — | — | Apagada en producción, encendida en test; se mueve si se enciende. Ya se copia lo que muestra un anuncio guardado (`guardados-d1.md`) |
 | 10 | Recolector e importaciones | `dir_import_*`, `dir_place_history` y las referencias de `dir_field_provenance` | scripts | scripts | Siguen en Supabase hasta la noche del cambio |
-| 11 | Precios de la ficha | `price_items`, `price_observations` | todos (`public_price_current`) | recolección, administración | S. Son del comparador, no del directorio: se mueven con él |
+| 11 | Precios de la ficha | `price_items`, `price_observations` | todos (`public_price_current`) | recolección, administración | S. Incluye la cola de precios del panel. Son del comparador, no del directorio: se mueven con él |
 
 Que D1 **mande** (y no Supabase) queda para el final: hay que reescribir en TypeScript los topes, recibos y candados de las 64 funciones que escriben.

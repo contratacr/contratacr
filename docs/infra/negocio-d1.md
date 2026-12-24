@@ -20,7 +20,7 @@ Fecha: 2026-12-24. Cuarto grupo del paso 2 de `salida-de-supabase.md`: nombre, c
 | Equipo: crear, publicar, corregir, cambiar de sección, cerrar, ocultar, permisos, fotos | `/api/admin/directorio` | `dir_admin_*`, `dir_place_mutate` |
 | Recolector y SQL directo | — | entra en el minuto siguiente |
 
-**Siguen en Supabase, a propósito:** lo que decide una escritura (duplicados al crear, topes, permisos), la lista de negocios de una cuenta, los reclamos, las colas del panel y el logo que sale junto a cada resultado de "buscar mi negocio". `dir_place_history` y `dir_place_actions` no se copian: el sitio no lee la primera, y la segunda alimenta una cola (grupo 5).
+**Siguen en Supabase, a propósito:** lo que decide una escritura (duplicados al crear, topes, permisos), la lista de negocios de una cuenta, los reclamos, las colas del panel (`colas-d1.md`) y el logo que sale junto a cada resultado de "buscar mi negocio". `dir_place_history` y `dir_place_actions` no se copian: el sitio no lee la primera, y de la segunda solo se copian las solicitudes de los dueños, con las colas.
 
 **Tablas copiadas** (área `negocio`):
 

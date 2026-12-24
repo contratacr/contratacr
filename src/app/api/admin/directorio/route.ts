@@ -10,6 +10,7 @@ import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from 
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
 import {readArea,writeArea} from '@/lib/data-d1';
 import {staffSearchFromCopy} from '@/lib/directory/d1/business';
+import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -29,17 +30,18 @@ export async function GET(req:Request){
  const admin=await getApiAdmin();if(!admin)return dirFail(403,'forbidden','Se requiere acceso administrativo verificado.');
  const sp=new URL(req.url).searchParams;
  // 2026-11-27: places that people asked to add at sign-up («Empresa o local»), still drafts → place-request.ts.
- if(sp.get('queue')==='place_requests'){const r=await placeRequestQueue(createAdminClient());return 'error' in r&&r.error?dirDbError(r.error):dirOk({items:'items' in r?r.items:[]});}
+ if(sp.get('queue')==='place_requests'){const r=await placeRequestQueue(createAdminClient(),await placeRequestsFromCopy(admin));return 'error' in r&&r.error?dirDbError(r.error):dirOk({items:'items' in r?r.items:[]});}
  // 2026-12-21: find a business by name (admin search): name, section, status, claim, verification, active managers.
  if(sp.get('queue')==='places')return placeSearch(sp.get('q')??'');
  // Launch round (2026-11-18): place photos (pending approval / reported / recent) → dir_admin_photo_queue.
  if(sp.get('queue')==='photos'){
   const filter=z.enum(['pending','flagged','recent']).catch('pending').parse(sp.get('filter')??'pending');
-  const r=await createAdminClient().rpc('dir_admin_photo_queue',{p_filter:filter,p_limit:100});return r.error?photoDbError(r.error):dirOk({items:r.data});
+  const r=await readQueues(admin,createAdminClient()).rpc('dir_admin_photo_queue',{p_filter:filter,p_limit:100});return r.error?photoDbError(r.error):dirOk({items:r.data});
  }
  const queue=z.enum([...STAFF_QUEUES,...FEATURE_STAFF_QUEUES]).safeParse(sp.get('queue'));
  if(!queue.success)return dirFail(400,'invalid');
- const db=createAdminClient();
+ // `queues`: the same `db` while their copy is off (docs/infra/colas-d1.md). Claims and prices are always asked to the database.
+ const db=createAdminClient(),queues=readQueues(admin,db);
  switch(queue.data){
   case 'claims':{
    const r=await db.rpc('dir_claim_queue',{p_limit:100});if(r.error)return dirDbError(r.error);
@@ -52,29 +54,29 @@ export async function GET(req:Request){
   }
   case 'reviews':{
    const filter=z.enum(['flagged','hidden','recent']).catch('flagged').parse(sp.get('filter')??'flagged');
-   const r=await db.rpc('dir_admin_review_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await queues.rpc('dir_admin_review_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
   case 'prices':{
    const status=z.enum(['pending','published']).catch('pending').parse(sp.get('status')??'pending');
    const r=await db.rpc('dir_admin_price_queue',{p_status:status,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
-  case 'reports':{const r=await db.rpc('dir_admin_report_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
+  case 'reports':{const r=await queues.rpc('dir_admin_report_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
   case 'pharmacies':{
    const q=(sp.get('q')??'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,80),offset=Math.max(0,Math.min(100000,Number(sp.get('offset'))||0));
-   const r=await db.rpc('dir_admin_pharmacy_queue',{p_query:q||null,p_limit:20,p_offset:offset});return r.error?dirDbError(r.error):dirOk(r.data);
+   const r=await queues.rpc('dir_admin_pharmacy_queue',{p_query:q||null,p_limit:20,p_offset:offset});return r.error?dirDbError(r.error):dirOk(r.data);
   }
-  case 'log':{const r=await db.rpc('dir_admin_moderation_log',{p_limit:30});return r.error?dirDbError(r.error):dirOk({items:r.data});}
+  case 'log':{const r=await queues.rpc('dir_admin_moderation_log',{p_limit:30});return r.error?dirDbError(r.error):dirOk({items:r.data});}
   case 'questions':{
    const filter=z.enum(['flagged','hidden','recent']).catch('flagged').parse(sp.get('filter')??'flagged');
-   const r=await db.rpc('dir_admin_qa_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await queues.rpc('dir_admin_qa_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
   case 'events':{
    const filter=z.enum(['new','hidden','recent']).catch('new').parse(sp.get('filter')??'new');
-   const r=await db.rpc('dir_admin_event_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await queues.rpc('dir_admin_event_queue',{p_filter:filter,p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
   case 'brands':{
    const q=(sp.get('q')??'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,80);
-   const r=await db.rpc('dir_admin_brand_queue',{p_query:q||null,p_limit:60});return r.error?dirDbError(r.error):dirOk({items:r.data});
+   const r=await queues.rpc('dir_admin_brand_queue',{p_query:q||null,p_limit:60});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
   case 'brand_claims':{const r=await db.rpc('dir_admin_brand_claim_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
  }
@@ -91,13 +93,13 @@ export async function POST(req:Request){
   const built=buildPlaceCreateInput(raw);
   if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
   if(!DIR_HEALTH_ENABLED&&built.input.place.vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
-  const r=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))}));
+  const r=await writeArea(['resenas','negocio','colas'],()=>createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  // 2026-11-27: publish or reject a requested place (draft → published / removed) with the ordinary status action.
  if(rawKind==='place_request'){
   const f=placeRequestDecisionSchema.safeParse(raw);if(!f.success)return dirFail(400,'invalid','Revise los datos.');
-  const r=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
+  const r=await writeArea(['resenas','negocio','colas'],()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
    source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}}));
   if(r.error)return dirDbError(r.error);
   await hideFromDirectoryCopy(r.data);
@@ -109,20 +111,20 @@ export async function POST(req:Request){
   const f=photoStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:_k,...input}=f.data;void _k;
-  const r=await writeArea(['ficha','negocio'],()=>createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+  const r=await writeArea(['ficha','negocio','colas'],()=>createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?photoDbError(r.error):dirOk(r.data);
  }
  if(typeof rawKind==='string'&&rawKind in FEATURE_STAFF_RPC){
   const f=featureStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:k,...input}=f.data;
-  const r=await writeArea(['ficha','preguntas'],()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+  const r=await writeArea(['ficha','preguntas','colas'],()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await writeArea(['resenas','negocio','preguntas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio','preguntas','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);
