@@ -38,6 +38,7 @@ const enVuelo = new Map<string, Promise<Aviso[] | null>>();
 const canal = sharedChannel<Cambio>({
   topic: (userId) => `notifications-${userId}`,
   reopened: { tipo: "resync" },
+  own: { area: "avisos", heard: (s, userId, avisar) => { if (s.que === "nuevo") traerNuevo(userId, avisar); else avisar({ tipo: "resync" }); } },
   listen: (channel, userId, avisar) => channel
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
       (payload) => { avisar({ tipo: "insert", aviso: payload.new as Aviso }); anunciarCambioDeAvisos(); })
@@ -46,6 +47,25 @@ const canal = sharedChannel<Cambio>({
     .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
       (payload) => { avisar({ tipo: "delete", id: (payload.old as { id: string }).id }); anunciarCambioDeAvisos(); }),
 });
+
+/**
+ * The site's own channel says "there is a new one" without its text (docs/infra/tiempo-real-do.md): the newest unread one is
+ * asked for and told like the Supabase channel tells it. `ultimoVisto` keeps one from being told twice.
+ */
+const ultimoVisto = new Map<string, number>();
+const porTraer = new Map<string, ReturnType<typeof setTimeout>>();
+function traerNuevo(userId: string, avisar: (cambio: Cambio) => void) {
+  clearTimeout(porTraer.get(userId));
+  porTraer.set(userId, setTimeout(() => {
+    porTraer.delete(userId);
+    void leerAvisos<Aviso>(userId, "vista=ultima").then((filas) => {
+      const aviso = filas?.[0], fecha = aviso ? Date.parse(aviso.created_at) : 0;
+      const conocido = ultimoVisto.get(userId) ?? Date.now() - 2 * 60_000;
+      if (aviso && fecha > conocido) { ultimoVisto.set(userId, fecha); avisar({ tipo: "insert", aviso }); anunciarCambioDeAvisos(); }
+      else avisar({ tipo: "resync" });
+    });
+  }, 250));
+}
 
 let anuncio: ReturnType<typeof setTimeout> | null = null;
 /**
@@ -65,8 +85,11 @@ export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) =
   });
 }
 
+/** The notices that only SQL writes (Pro reminders, following) send no signal through the site's own channel: the poll finds them within a minute. */
+const PROPIO_FRESH_MS = 55_000;
+
 /** Cuánto vale lo ya pedido: con el canal abierto los cambios llegan solos. */
-export const frescuraDeAvisos = (userId: string | null | undefined) => (userId && canal.live(userId) ? LIVE_FRESH_MS : POLL_FRESH_MS);
+export const frescuraDeAvisos = (userId: string | null | undefined) => (userId && canal.live(userId) ? (canal.own(userId) ? PROPIO_FRESH_MS : LIVE_FRESH_MS) : POLL_FRESH_MS);
 
 /** Los últimos 20 avisos (null si no se pudo preguntar con la sesión de ESA cuenta). Dos campanas pidiendo a la vez comparten la lectura. */
 export function pedirAvisos(userId: string): Promise<Aviso[] | null> {

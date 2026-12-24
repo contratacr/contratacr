@@ -15,6 +15,7 @@ import { revalidarPronto, useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 const canal = sharedChannel<null>({
   topic: (userId) => `navbar-direct-message-unread-${userId}`,
   reopened: null,
+  own: { area: "chat", heard: (s, _userId, avisar) => { if (s.que === "mensaje" || s.que === "bandeja" || s.que === "hilo") avisar(null); } },
   listen: (channel, userId, avisar) => channel
     .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, () => avisar(null))
     .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, () => avisar(null)),
