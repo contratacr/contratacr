@@ -1944,8 +1944,8 @@ function urgentSafetyAnswer(message: string, locale: Locale): AssistantPayload |
   return {
     action: "answer",
     answer: locale === "en"
-      ? "This may be an emergency. Call Costa Rica emergency services at 9-1-1 now. Do not wait for a marketplace professional or an AI response."
-      : "Esto puede ser una emergencia. Llame ahora al 9-1-1 de Costa Rica. No espere a un profesional de la plataforma ni a una respuesta de la IA.",
+      ? "This may be an emergency. Call Costa Rica emergency services at 9-1-1 now. Do not wait for a marketplace professional or an answer from the assistant."
+      : "Esto puede ser una emergencia. Llame ahora al 9-1-1 de Costa Rica. No espere a un profesional de la plataforma ni a una respuesta del asistente.",
   };
 }
 

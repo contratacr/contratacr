@@ -2804,6 +2804,10 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   .ccr-marco-hoja { --ccr-marco-alto: calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
     height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - 56dvh)), 0); }
   .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { transform: none; }
+  /* In the app the header height depends on the route class, which still belongs to the screen left behind while the frame is up:
+     the first search of a session drew a sheet of another height than its results. The frame uses the destination's value. */
+  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { --ccr-native-header-height: 124px; }
+  .ccr-native-app [data-marco-busqueda][data-marco-seccion] ~ .ccr-marco-hoja { --ccr-native-header-height: 0px; }
   .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) { --ccr-card-p: 1; }
   .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); } /* el alto no se anima (reglas 2026-12-16); los íconos sí se funden */
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }

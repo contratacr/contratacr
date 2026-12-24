@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1632,
+    "files": 1633,
     "controls": 7133,
     "pages": 163,
     "handlers": 486,
-    "components": 898,
+    "components": 899,
     "hooks": 36,
     "specs": 763
   },
@@ -25213,39 +25213,23 @@
       "methods": [],
       "controls": [
         {
-          "line": 45,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{href}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 45,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{onClick}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 103,
-          "tag": "Opcion",
+          "line": 85,
+          "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setPreguntas(true)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 106,
-          "tag": "Opcion",
+          "line": 88,
+          "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: \"puesto\", intacto: true })}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 114,
+          "line": 96,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => archivo.current?.click()}",
@@ -25253,7 +25237,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 118,
+          "line": 100,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setPegando(true); setError(\"\"); }}",
@@ -25261,7 +25245,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 123,
+          "line": 105,
           "tag": "textarea",
           "label": "{en ? \"Your resume text\" : \"El texto de su currículum\"}",
           "handler": "{(e) => setPegado(e.target.value)}",
@@ -25269,7 +25253,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 124,
+          "line": 106,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void usarPegado()}",
@@ -25277,7 +25261,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 127,
+          "line": 109,
           "tag": "input",
           "label": "{en ? \"Choose resume file\" : \"Elegir archivo del currículum\"}",
           "handler": "{(e) => { const f = e.target.files?.[0]; e.target.value = \"\"; if (f) void subir(f); }}",
@@ -25286,8 +25270,6 @@
         }
       ],
       "testIds": [
-        "{testid}",
-        "{testid}",
         "cv-empezar",
         "cv-empezar-archivo",
         "cv-empezar-pegar"
@@ -89257,23 +89239,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 153,
+          "line": 157,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => abrirEditor(true)}",
+          "handler": "{() => setEligiendo(true)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 154,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => abrirEditor(false)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 166,
+          "line": 168,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{descartarPendiente}",
@@ -89281,7 +89255,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 167,
+          "line": 169,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setInicial(pendiente.datos); setEsCopia(true); abrirEditor(false); }}",
@@ -89289,23 +89263,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 187,
-          "tag": "Button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => abrirEditor(false)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
           "line": 188,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => abrirEditor(true)}",
+          "handler": "{() => setEligiendo(true)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 198,
+          "line": 197,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setDetalle({ quote: q, recien: false })}",
@@ -89313,7 +89279,23 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 226,
+          "line": 222,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => abrirEditor(true)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 223,
+          "tag": "OpcionDeInicio",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => abrirEditor(false)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 234,
           "tag": "QuoteDetailModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89322,15 +89304,17 @@
         }
       ],
       "testIds": [
-        "cotizacion-con-ia",
+        "cotizacion-nueva",
         "cotizacion-sin-terminar",
         "cotizacion-continuar",
-        "cotizacion-con-ia"
+        "cotizacion-nueva",
+        "cotizacion-como"
       ],
       "relatedSpecs": [
         "tests/e2e/cotizaciones.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/cotizacion-con-ia.spec.ts",
         "tests/e2e/herramientas-faciles.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -92799,6 +92783,48 @@
       "methods": [],
       "controls": [],
       "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/interaction-surfaces.spec.ts",
+        "tests/e2e/calidad-general.spec.ts",
+        "tests/e2e/recent-visual-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/ui/opcion-de-inicio.tsx",
+      "kind": "Componente",
+      "group": "UI compartida",
+      "route": null,
+      "exports": [
+        "OpcionDeInicio"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 23,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{href}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 23,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onClick}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [
+        "{testid}",
+        "{testid}"
+      ],
       "relatedSpecs": [
         "tests/e2e/interaction-surfaces.spec.ts",
         "tests/e2e/calidad-general.spec.ts",
@@ -97033,6 +97059,10 @@
         },
         {
           "line": 21,
+          "title": "\"«Nueva cotización» pregunta cómo hacerla y atrás vuelve a esa pregunta\""
+        },
+        {
+          "line": 39,
           "title": "\"llena el formulario, señala el precio que falta y se puede deshacer\""
         }
       ]
@@ -107358,15 +107388,19 @@
           "title": "\"the frame and the results share the card, the sheet and the filters button\""
         },
         {
-          "line": 36,
+          "line": 34,
+          "title": "\"in the app the loading sheet and the results have the same height, from any screen\""
+        },
+        {
+          "line": 59,
           "title": "`the skeleton cards and the results are the same size (${nombre})`"
         },
         {
-          "line": 69,
+          "line": 92,
           "title": "\"a search from the home shows the loading frame at once\""
         },
         {
-          "line": 80,
+          "line": 103,
           "title": "\"the small copy of an older photo, and the way back to the original\""
         }
       ]
