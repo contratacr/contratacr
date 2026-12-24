@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1659,
-    "controls": 7136,
+    "controls": 7137,
     "pages": 163,
     "handlers": 493,
     "components": 906,
@@ -2302,7 +2302,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1780,
+          "line": 1782,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.\n          requestUnsavedAction(() => conTransicion(\"fila\", null, () => openPanelDestination(tab)));\n        }}",
@@ -2310,7 +2310,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1909,
+          "line": 1911,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2318,7 +2318,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1936,
+          "line": 1938,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2326,7 +2326,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1956,
+          "line": 1958,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => {\n          if (tab === \"home\") {\n            setMobilePanelOpen(true);\n            scrollDashboardToPageTop();\n            return;\n          }\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.\n          const fila = e.currentTarget;\n          requestUnsavedAction(() => conTransicion(\"fila\", fila, () => openPanelDestination(tab)));\n        }}",
@@ -2334,7 +2334,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2046,
+          "line": 2048,
           "tag": "button",
           "label": "{pc(\"editProfile\")}",
           "handler": "{() => openPanelDestination(\"profile\")}",
@@ -2342,7 +2342,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2088,
+          "line": 2090,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2350,7 +2350,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2117,
+          "line": 2119,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openInNewTabOnDesktop}",
@@ -2358,7 +2358,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2131,
+          "line": 2133,
           "tag": "Link",
           "label": "{pc(\"viewPublicProfile\")}",
           "handler": "{openInNewTabOnDesktop}",
@@ -2366,7 +2366,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2140,
+          "line": 2142,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -2374,7 +2374,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2194,
+          "line": 2196,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fetchPro()}",
@@ -2382,7 +2382,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2206,
+          "line": 2208,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(withBar(\"/registro/profesional\"))}",
@@ -2390,7 +2390,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2220,
+          "line": 2222,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => requestUnsavedAction(volverDeSeccion)}",
@@ -2398,7 +2398,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2261,
+          "line": 2263,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=soporte`)}",
@@ -2406,7 +2406,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2298,
+          "line": 2300,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => requestUnsavedAction(volverDeSeccion)}",
@@ -2414,7 +2414,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2345,
+          "line": 2347,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2422,7 +2422,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2354,
+          "line": 2356,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => signOutToHome(locale)}",
@@ -2430,7 +2430,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2518,
+          "line": 2515,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
@@ -2438,7 +2438,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2556,
+          "line": 2527,
+          "tag": "StatusFilterTabs",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 2565,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => setPublicacionTipo(id as Publicacion)}",
@@ -98063,71 +98071,71 @@
           "title": "\"panel tabs navigate without reloading the document\""
         },
         {
-          "line": 294,
+          "line": 295,
           "title": "\"dashboard landing keeps core sections in the panel and shared tools in the navbar\""
         },
         {
-          "line": 323,
+          "line": 324,
           "title": "\"review email link opens the professional's ready-to-share review message\""
         },
         {
-          "line": 333,
+          "line": 334,
           "title": "\"review email link survives sign-in\""
         },
         {
-          "line": 340,
+          "line": 341,
           "title": "\"navbar hides professional registration for providers\""
         },
         {
-          "line": 356,
+          "line": 357,
           "title": "\"guides open in a window over the panel, without losing the section behind\""
         },
         {
-          "line": 375,
+          "line": 376,
           "title": "\"the old guides address still opens them\""
         },
         {
-          "line": 384,
+          "line": 385,
           "title": "\"favorites keep every saveable filter and connections show verification\""
         },
         {
-          "line": 395,
+          "line": 396,
           "title": "\"every populated dashboard filter works without clipping at 320, 390 and desktop widths\""
         },
         {
-          "line": 428,
+          "line": 429,
           "title": "\"guides open first what a professional wants to do, in both languages\""
         },
         {
-          "line": 447,
+          "line": 448,
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 489,
+          "line": 490,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 501,
+          "line": 502,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 520,
+          "line": 521,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 562,
+          "line": 563,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 585,
+          "line": 586,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 615,
+          "line": 616,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 616,
+          "line": 617,
           "title": "!canRunSeededRegression()"
         }
       ]

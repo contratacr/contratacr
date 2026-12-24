@@ -235,8 +235,8 @@ const USE_ONLY = new Set<Tab>([]);
 // Seis secciones para el profesional y cuatro para el cliente. «Mis trabajos» y
 // «Servicios» vive dentro de «Mi perfil», que es donde se ven; empleos y
 // promociones comparten «Mis publicaciones», que es lo mismo: algo que publico.
-// WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are two sections (owner 2026-12-24): «Solicitudes de clientes» first, «Mis
-// solicitudes» next to Favoritos. The applications a person sent are the second tab of «Empleos»; who offers no services has
+// WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are apart (owner 2026-12-24), as the two tabs of one «Solicitudes» row for
+// who offers services; who only hires has the row «Mis solicitudes». The applications a person sent are the second tab of «Empleos»; who offers no services has
 // no vacancies there, so «Mis postulaciones» is a row of its own.
 const OFFER_TABS: Tab[] = ([
   "received_requests", "jobs", "offers", "tools", "photos", "services", "statistics", "profile", "saved", "sent_projects", "soporte", "guides",
@@ -275,7 +275,7 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
 function agruparPestanas(tabs: Tab[]): Tab[][] {
   const deProfesional = tabs.includes("received_requests");
   const grupos = PANEL_GROUPS
-    .map((g) => !deProfesional ? g : { ...g, tabs: g.grupo === "saved" ? ["saved", "sent_projects", "mis_reservas"] as Tab[] : g.tabs.filter((tab) => tab !== "sent_projects") })
+    .map((g) => !deProfesional ? g : { ...g, tabs: g.tabs.filter((tab) => tab !== "sent_projects") })
     // El orden dentro de cada bloque es el del bloque, no el de la lista de pestañas.
     .map((g) => g.tabs.filter((tab) => tabs.includes(tab)))
     .filter((g) => g.length > 0);
@@ -1752,6 +1752,8 @@ export default function DashboardPage() {
     const labels:Partial<Record<Tab,string>>={home:"day",pro_agenda:"work",pro_inventory:"catalog",quotes:"quotes",pro_billing:"advanced",pro_payments:"payments"};
     // Tool titles stay stable while access loads; this grants no feature access.
     if(labels[tab]&&(proEnabled||tab.startsWith("pro_")))return simpleCopy(labels[tab]);
+    // Quien ofrece servicios tiene una sola sección «Solicitudes» con dos pestañas (dueño, 2026-12-24: «como Empleos»).
+    if(tab==="received_requests"||(tab==="sent_projects"&&esProfesional))return t("solicitudes");
     return PANEL_TAB_LABELS[tab]?.[idiomaDe(locale)] ?? t(`tabs.${tab}`);
   }
 
@@ -1764,7 +1766,7 @@ export default function DashboardPage() {
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
   // «Mi negocio» stays marked on its groups and sections.
-  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "received_requests" && activeTab === "sent_projects" && esProfesional) || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
   // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
@@ -2508,6 +2510,13 @@ export default function DashboardPage() {
                           />:<p className="p-4">{t("salesProRequired")}</p>:<PanelListSkeleton rows={3} compacto/>
                         )}
                         {/* "Usar servicios", the seek capability. */}
+                        {esProfesional && (activeTab === "received_requests" || activeTab === "sent_projects") && (
+                          <div className="mb-4" data-solicitudes-vistas>
+                            <StatusFilterTabs variant="vistas" tabs={[{ id: "received_requests" }, { id: "sent_projects" }]} value={activeTab}
+                              onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
+                              labelFor={(id) => id === "received_requests" ? t("solicitudesDeClientes") : PANEL_TAB_LABELS.sent_projects![idiomaDe(locale)]} />
+                          </div>
+                        )}
                         {activeTab === "received_requests" && user && <ReceivedRequests userId={user.id} />}
                         {activeTab === "sent_projects" && <ClientActivity section="projects" />}
                         {activeTab === "appointments" && LOCAL_APPOINTMENT_TABS.length>0 && <AppointmentRequestsWorkspace side="client"/>}
@@ -2558,7 +2567,7 @@ export default function DashboardPage() {
                                 value={publicacionTipo}
                                 onChange={(id) => setPublicacionTipo(id as Publicacion)}
                                 counts={conteoPublicaciones}
-                                labelFor={(id) => (id === "proyectos" ? panelTabLabel("sent_projects") : id === "empleos" ? panelTabLabel("jobs") : panelTabLabel("offers"))}
+                                labelFor={(id) => (id === "proyectos" ? PANEL_TAB_LABELS.sent_projects![idiomaDe(locale)] : id === "empleos" ? panelTabLabel("jobs") : panelTabLabel("offers"))}
                                 variant="chips"
                                 limpiable={false}
                               />

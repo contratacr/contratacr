@@ -264,9 +264,10 @@ test.describe("@seeded dashboard surfaces", () => {
       await page.getByRole("button", { name: /^Volver(?: al panel)?$|^Back(?: to panel)?$/i }).filter({ visible: true }).first().click();
     }
 
-    const proyectosTab = page.getByTestId("panel-tab-sent_projects").filter({ visible: true });
+    const proyectosTab = page.getByTestId("panel-tab-received_requests").filter({ visible: true });
     await expect(proyectosTab).toHaveCount(1);
     await proyectosTab.click();
+    await page.locator("[data-solicitudes-vistas]").getByRole("button", { name: /^(Mis solicitudes|My requests)$/ }).click();
     await expect(page).toHaveURL(/tab=sent_projects/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.
@@ -301,9 +302,9 @@ test.describe("@seeded dashboard surfaces", () => {
     await expect(page.locator("[data-panel-mode-selector], [data-testid='panel-mode-switch']").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-bookings").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-proposals").filter({ visible: true })).toHaveCount(0);
-    // Lo que piden los clientes y lo que uno pidió son dos filas; las postulaciones van dentro de Empleos.
+    // Lo que piden los clientes y lo que uno pidió son dos pestañas de «Solicitudes»; las postulaciones van dentro de Empleos.
     await expect(page.getByTestId("panel-tab-received_requests").filter({ visible: true })).toHaveCount(1);
-    await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-applications").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-chat").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-notifications").filter({ visible: true })).toHaveCount(0);
