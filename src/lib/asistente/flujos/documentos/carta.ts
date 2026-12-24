@@ -5,8 +5,8 @@ import { MAX_OFERTA, cvParaIa, promptCarta, textoFuente, validarCarta } from "@/
 import { empresaProbable, puestoProbable } from "@/lib/cv/datos-de-vacante";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArticulo, dicho, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { CAMPOS_DE_CUENTA } from "./cv";
-import { conTodo, parrafoDicho, sostener } from "./afirmaciones";
-import { campoDichos, leerCarta } from "./lector";
+import { conTodo, parrafoDicho, sinRepetir, sostener } from "./afirmaciones";
+import { campoDichos, leerCarta, misHabilidades } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -95,7 +95,7 @@ export function cartaSimple(d: Datos, cv: CvDocumento | null, en: boolean): Pick
     porQueEncajo: [
       txt(d.destacar) ? enOraciones(txt(d.destacar)) : "",
       t ? (en ? `I have worked as ${conArticulo(minus(t.title))}${donde}.` : `Tengo experiencia como ${minus(t.title)}${donde}.`) : "",
-      h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
+      misHabilidades(h, en, junta),
     ].filter(Boolean).join(" ").slice(0, 900),
     porQueLaEmpresa: "",
     cierre: en ? "I would welcome the chance to talk about how I can help your team. Thank you for your time." : "Me gustaría conversar sobre cómo puedo aportar a su equipo. Muchas gracias por su tiempo.",
@@ -125,7 +125,7 @@ async function escribir(d0: Datos, ctx: ToolContext): Promise<string> {
   if (r) [p.encajo, p.empresa] = conTodo([p.encajo, p.empresa], enOraciones(txt(d.destacar)), Object.values(p).join(" "));
   p.encajo ||= simple.porQueEncajo;
   if (/\b(?:mas (?:corta|breve|pequena)|shorter|briefer|resum\w*)\b/.test(plano(txt(d.ajuste)))) { p.empresa = ""; p.cierre = en ? "Thank you for your time." : "Muchas gracias por su tiempo."; }
-  return [p.apertura, p.encajo, p.empresa, p.cierre].map((x) => x.trim()).filter(Boolean).join("\n\n");
+  return sinRepetir([p.apertura, p.encajo, p.empresa, p.cierre]).map((x) => x.trim()).filter(Boolean).join("\n\n");
 }
 /** Los párrafos, en las cuatro partes del editor de la carta. */
 export function cartaDe(d: Datos, cv: CvDocumento): Carta {

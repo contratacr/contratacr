@@ -7,7 +7,7 @@ import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
 import { enRenglones, estudioDicho, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
 import { sostener, valeEnResumen } from "./afirmaciones";
-import { campoDichos, cualidad, idiomaConNivel, leerCv } from "./lector";
+import { campoDichos, cualidad, idiomaConNivel, leerCv, misHabilidades } from "./lector";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -175,7 +175,7 @@ export function resumenSimple(d: Datos, en: boolean): string {
   const junta = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} ${y} ${x.at(-1)}` : x[0] ?? "");
   return [
     t ? (en ? `I have worked as ${conArticulo(minus(t.puesto))}${t.lugar && t.lugar !== "Self-employed" ? ` at ${t.lugar}` : ""}.` : `Tengo experiencia como ${minus(t.puesto)}${t.lugar && t.lugar !== "Por cuenta propia" ? ` en ${t.lugar}` : ""}.`) : txt(d.puesto) && !trabajosDe(d).length && !/^(?:Disponible para|Open to)/.test(txt(d.puesto)) ? (en ? `I am looking for a job as ${conArticulo(minus(txt(d.puesto)))}.` : `Busco trabajo como ${minus(txt(d.puesto))}.`) : "",
-    h.length ? (en ? `My skills include ${junta(h)}.` : `Entre mis habilidades están ${junta(h)}.`) : "",
+    misHabilidades(h, en, junta),
   ].filter(Boolean).join(" ");
 }
 const relato = (d: Datos) => [...trabajosDe(d).map((t) => [t.puesto, t.lugar, t.fechas, t.funciones].filter(Boolean).join(", ")), ...estudiosDe(d).map((e) => [e.title, e.organization, e.period].filter(Boolean).join(", ")), lista(d.habilidades).join(", "), lista(d.idiomas).join(", ")].filter(Boolean).join("\n");

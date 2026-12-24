@@ -89,6 +89,6 @@ export function estudioDicho(texto: string): CvEntry {
 /** Lo que hacía, en renglones. */
 export const enRenglones = (t: string) => (t.length > 90 || /[;\n.]\s*\S/.test(t) ? t.split(/[;\n]|\.\s+/) : [t]).map((x) => mayuscula(sinPunto(x))).filter(Boolean).slice(0, 6).map((x) => `- ${x}`).join("\n");
 export const listaDicha = (t: string, max = 10) => {
-  const limpio = t.replace(CORREO, " ").replace(/^\s*(?:s[eé]\s+(?:usar\s+|hacer\s+|hablar\s+)?|manejo\s+|hablo\s+|mis habilidades son\s*:?|tengo\s+|I (?:speak|know|can)\s+|my skills are\s*:?)/i, "");
+  const limpio = t.replace(CORREO, " ").replace(/^\s*(?:s[eé]\s+(?:usar\s+|hacer\s+|hablar\s+)?|manejo\s+(?!del?\s)|hablo\s+|mis habilidades son\s*:?|tengo\s+|I (?:speak|know|can)\s+|my skills are\s*:?)/i, "");
   return [...new Map(partes(limpio).map((x) => [plano(x), x.slice(0, 80)])).values()].slice(0, max);
 };

@@ -58,6 +58,14 @@ export function conTodo(parrafos: string[], hechos: string, todo: string): strin
   const quedan = parrafos.map((p) => oraciones(p).filter((x) => !faltan.some((h) => raicesPropias(x) > 0 && estaDicho(x, h))).join(" "));
   return faltan.length ? [[quedan[0], ...faltan].filter(Boolean).join(" "), ...quedan.slice(1)] : parrafos;
 }
+/** One fact, one sentence: of two that say the same («Atendí clientes durante dos años…», «Atendí clientes dos años…») the first stays. */
+export function sinRepetir(parrafos: string[]): string[] {
+  const dichas: string[] = [];
+  return parrafos.map((p) => oraciones(p).filter((x) => {
+    if (raicesPropias(x) > 1 && dichas.some((y) => estaDicho(x, y, 1))) return false;
+    dichas.push(x); return true;
+  }).join(" "));
+}
 /** Each sentence that does not hold is written again once, only with their facts; if it still does not hold, it goes. */
 export async function sostener(parrafos: string[], vale: (oracion: string) => boolean, hechos: string, ctx: ToolContext): Promise<string[]> {
   const partes = parrafos.map(oraciones), malas = [...new Set(partes.flat().filter((x) => !vale(x)))].slice(0, 6), otra = new Map<string, string>();

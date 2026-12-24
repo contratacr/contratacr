@@ -4004,3 +4004,4 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, currículum con varios trabajos: lo que la persona hace hoy queda en el trabajo actual y no se repite en los anteriores, salvo que diga "en los dos".
 - [ ] Asistente, carta: lo que piden los otros ("buscan a alguien que hable inglés") no queda como dicho por la persona y el chat lo avisa; un comentario como "no quiero mentir" no entra; "no mencione dónde trabajo" se respeta también después de otros cambios.
 - [ ] Asistente, resumen antes de confirmar: dice "Revise que todo sea cierto. No se guarda nada hasta que usted confirme." (es y en).
+- [ ] Asistente, currículum: "no, solo ese" pasa a los estudios; "manejo de caja" queda completo; lo que la persona es va con "Soy puntual". Carta: no repite el mismo dato.

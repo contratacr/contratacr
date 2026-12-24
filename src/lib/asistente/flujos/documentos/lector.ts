@@ -166,6 +166,12 @@ export function idiomaConNivel(x: string): string[] {
   return [nivel ? `${nombre} (${nivel.toLowerCase()})` : mayuscula(una(sinPunto(x.replace(/^\s*(?:hablo|s[eé]|i speak|i know)\s+/i, "")), 80)).replace(/^\p{L}+/u, (w) => (plano(w) === m[0] ? nombre : w))];
 }
 /** «Soy puntual» is «Puntual» in a list of skills. */
+/** What they are goes with «soy», what they can do goes with the skills: never «mis habilidades están… puntual». */
+const COMO_ES = /^(?:muy )?(?:puntual|responsable|honest[oa]|honrad[oa]|ordenad[oa]|organizad[oa]|amable|trabajador[a]?|proactiv[oa]|dedicad[oa]|comprometid[oa]|paciente|respetuos[oa]|creativ[oa]|sociable|dinamic[oa]|cuidados[oa]|confiable|servicial|seri[oa]|cumplid[oa]|detallista|punctual|responsible|honest|organi[sz]ed|friendly|hard-?working|proactive|dedicated|committed|patient|respectful|creative|reliable|outgoing|careful)$/;
+export function misHabilidades(h: string[], en: boolean, junta: (x: string[]) => string): string {
+  const es = h.filter((x) => COMO_ES.test(plano(x))), sabe = h.filter((x) => !es.includes(x));
+  return [sabe.length ? (en ? `My skills include ${junta(sabe)}.` : `Entre mis habilidades ${sabe.length > 1 ? "están" : "está"} ${junta(sabe)}.`) : "", es.length ? `${en ? "I am" : "Soy"} ${junta(es.map((x) => x.toLowerCase()))}.` : ""].filter(Boolean).join(" ");
+}
 export const cualidad = (x: string): string => mayuscula(x.replace(/^\s*(?:(?:yo\s+)?soy|i am|i['’]m)\s+(?:(?:una\s+persona|bien|a)\s+)?/i, ""));
 const GENERICO = /^(?:Disponible para distintos|Open to different)/;
 export async function leerCv(texto: string, { datos, pregunta, clave }: Donde, ctx: ToolContext): Promise<Lectura | null> {
