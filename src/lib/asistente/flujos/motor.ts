@@ -576,6 +576,10 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  const {anterior,...sin}=previo,vista=!previo.campo&&!previo.pausa,t=fold(texto);
  // «No, mejor déjelo como estaba»: the document goes back to what it was before the last change.
  const vuelve=vista&&!!anterior&&!!f.documento&&(DESHACER.test(t)||ATRAS.test(t)),r:Turno=vuelve||!vista&&!!anterior&&!!f.documento&&!previo.pausa&&DESHACER.test(t)?{via:'flujo',result:await seguir(f,{...sin,...(sin.hecho?{hecho:undefined,clave:crypto.randomUUID()}:{}),datos:anterior as Datos,preparado:undefined},ctx,di(ctx,{es:'Listo, quedó como estaba.',en:'Done, it is back to how it was.'}))}:await turnoSolo(f,sin,texto,ctx,o);
+ const queda=!vuelve&&f.conserva&&r.via==='flujo'?r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined:undefined;
+ const repuesto=queda?f.conserva!(sin.datos,queda.datos,texto):null;
+ // Something this turn lost is put back, and the flow asks again with it.
+ if(queda&&repuesto&&r.via==='flujo')r.result=await seguir(f,{...sin,...queda,datos:repuesto,campo:null,preparado:undefined,veces:{...queda.veces,pendiente:0}},ctx);
  if(!f.documento||r.via!=='flujo')return r;
  const nuevo=r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined;if(!nuevo)return r;
  const de=vista&&Object.keys(sin.datos).length&&JSON.stringify(sin.datos)!==JSON.stringify(nuevo.datos)?sin.datos:vista&&nuevo.campo&&!anterior?sin.datos:anterior;

@@ -231,6 +231,9 @@ test('cotización: lo que el modelo inventa o deja por fuera no cambia nada, y s
  await c.abre('hacer una cotización');await c.dice('2 puertas a 80 mil cada una');
  for(const t of ['mejor 85 las puertas','la instalación 20 mil','agregue flete 10 mil']){const r=await c.dice(t);assert.match(r.result.text,/No apliqué este cambio/,t);assert.deepEqual(lineasEn(c),['2 Puertas 80000'],t);}
  await c.dice('y la instalacion 20 mil');assert.deepEqual(lineasEn(c),['2 Puertas 80000','1 Instalacion 20000']);
+ // What was not applied is still pending after other changes, until it is left as it is.
+ assert.match(c.estado.datos.sin_aplicar,/85 las puertas.*flete 10 mil/);
+ await c.dice('dejarlo como está');
  const r=await c.dice('para don Beto, mas iva');assert.equal(c.estado.datos.cliente,'Don Beto');assert.equal(c.estado.datos.iva,'mas_iva');assert.match(r.result.text,/Don Beto; IVA aparte/);
 });
 test('cotización: cada mensaje deja la lista completa, y un monto por varias unidades se pregunta',async()=>{

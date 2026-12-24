@@ -3,6 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, sinGritar, plano, sinPunto, txt, una, CORREO } from "./_comun";
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, enDias, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC, conUnidadesGratis } from "./lineas";
 import { condicionesDe, notaDeAdelanto, type Condiciones } from "./condiciones";
+import { conPendiente } from "./pendiente";
 import { esRegalo, telefonosDe, unidadesRegaladas } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSobran, campoSinLeer, cotizacionEntera } from "./entero";
@@ -316,7 +317,7 @@ const cliente: Campo = {
  * A change that was not applied stays here until the person says it another way or leaves it: the quote cannot be confirmed with
  * an old amount behind a «no me quedó claro».
  */
-const campoSinAplicar: Campo = { clave: "sin_aplicar", tipo: "texto", generado: true, extraer: false, max: 240, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
+const campoSinAplicar: Campo = { clave: "sin_aplicar", tipo: "texto", generado: true, extraer: false, max: 600, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
 const pendiente: Campo = {
   clave: "pendiente", tipo: "opcion", extraer: false, etiqueta: dicho("Cambio sin aplicar", "Change not applied"),
   aplica: (d) => !!d.sin_aplicar || !!dudosa(d),
@@ -817,6 +818,7 @@ export default definirFlujo({
   alCerrar,
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
+  conserva: (antes, despues, texto) => conPendiente(antes, despues, texto, lineasDe),
   directa: dictadoDeCotizacion,
   chipsDeResumen: chipsDeIdioma,
   preparar: async (d, ctx) => { const desde = lenguaDe(d, ctx), a = idiomaDe(d, ctx); return conTraduccion({ ...d, lengua: desde }, piezasDeCotizacion(d), a, desde, ctx); },

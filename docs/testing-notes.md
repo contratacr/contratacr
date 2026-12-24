@@ -4593,5 +4593,6 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] "Adelanto de cincuenta mil" y "vigencia un mes": no son renglón ni cliente; la vigencia queda en 30 días.
 - [ ] "Cuatro aires a 25 mil y el cuarto se lo regalo": tres cobrados y uno en cero.
 - [ ] Decir el cliente cuando pregunta si agrega otro trabajo ("para Ana Mora").
-- [ ] Con un cambio sin aplicar, cambiar solo el IVA o una cantidad y revisar el resumen: hoy lo pendiente puede darse por resuelto (falla anterior a la ronda, abierta).
+- [ ] Con un cambio sin aplicar ("la sala mejor a 85"), cambiar el IVA o quitar un trabajo: lo pendiente se sigue mostrando y no deja crear la cotización. Se cierra diciendo "la sala a 85 mil" o "dejarlo como está".
+- [ ] "Los viáticos 8mil" o "la novia va gratis" después del cliente: queda pendiente, no en la nota.
 - [ ] En inglés, un monto sin moneda como "1200": pregunta si son dólares o colones.
