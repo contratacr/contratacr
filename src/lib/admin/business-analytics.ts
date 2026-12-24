@@ -2,6 +2,7 @@ import { readAdminRowsByIds, readAllAdminRows } from "@/lib/admin/read-all-rows"
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLACE_ACTIVITY_LABELS, PLACE_ACTIVITY_METRICS, type PlaceActivityMetric } from "@/lib/directory/place-activity";
 import { readArea } from "@/lib/data-d1";
+import { claimsSinceFromCopy } from "@/lib/directory/d1/claims";
 import { placeSectionById } from "@/lib/directory/place-verticals";
 
 // ── Analítica › Negocios (2026-12-21). ──
@@ -62,7 +63,10 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
       places().eq("status", "closed_permanently"),
       places().eq("status", "draft"),
       readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
-      db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso),
+      (async () => {
+        const copied = await claimsSinceFromCopy(sinceIso);
+        return copied !== null ? { count: copied, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso);
+      })(),
     ]);
     if (activity.error) throw activity.error;
     for (const r of [published, claimed, pendingClaim, hidden, closed, draft, reviews, claims]) if (r.error) throw r.error;

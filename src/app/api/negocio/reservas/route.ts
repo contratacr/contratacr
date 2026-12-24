@@ -4,7 +4,7 @@ import {writeArea} from '@/lib/data-d1';
 import {readContacts} from '@/lib/directory/d1/contacts';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {proReservationPostSchema} from '@/lib/directory/place-features';
-import {DINING_VERTICALS,businessContext,businessPlaces} from '@/lib/directory/business-access';
+import {DINING_VERTICALS,businessContext,shownPlaces} from '@/lib/directory/business-access';
 import {sendReservationNoticeMock,type ReservationNotice} from '@/lib/directory/reservation-notify';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -18,7 +18,7 @@ export async function GET(req:Request){
  const limited=await enforceRateLimit(req,'dir-business-res-read',120,60_000);if(limited)return limited;
  const c=await businessContext(req);if(c.error)return c.error;const {db,actor}=c.ctx;
  const q=new URL(req.url).searchParams,placeId=q.get('placeId'),day=q.get('day');
- if(!placeId)return dirOk({places:await businessPlaces(db,actor,DINING_VERTICALS)});
+ if(!placeId)return dirOk({places:await shownPlaces(db,actor,DINING_VERTICALS)});
  if(!z.string().uuid().safeParse(placeId).success||(day&&!/^\d{4}-\d{2}-\d{2}$/.test(day)))return dirFail(400,'invalid');
  const r=await readContacts(db).rpc('dir_reservation_owner_read',{p_actor:actor,p_member:null,p_place:placeId,p_day:day||null});
  return r.error?dirDbError(r.error):dirOk(r.data);

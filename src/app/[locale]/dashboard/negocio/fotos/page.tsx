@@ -24,7 +24,7 @@ type Logo={id:string;url:string;origin:string};
 const CAT:Record<string,[string,string]>={menu:['Menú','Menu'],food:['Comida y bebida','Food and drinks'],interior:['Interior','Inside'],exterior:['Exterior','Outside'],other:['Otro','Other']};
 export default async function BusinessPhotosRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{lugar?:string}>}){
  const {locale}=await params,{lugar}=await searchParams;
- const {db,places,sections,prefix,en}=await businessPage(locale,'/fotos');
+ const {db,places,sections,prefix,en}=await businessPage(locale,'/fotos',true);
  const t=(es:string,english:string)=>en?english:es;
  const place=places.find(p=>p.slug===lugar)??places[0];
  let rows:Row[]=[],logos:Logo[]=[],failed=false,kind:unknown=undefined;

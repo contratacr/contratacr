@@ -4,7 +4,7 @@ import {writeArea} from '@/lib/data-d1';
 import {readBusiness} from '@/lib/directory/d1/business';
 import {renewDirectoryPlace} from '@/lib/directory/d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
-import {businessContext,businessPlaces} from '@/lib/directory/business-access';
+import {businessContext,shownPlaces} from '@/lib/directory/business-access';
 import {overlappingWeekday} from '@/lib/directory/hours-overlap';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -37,7 +37,7 @@ export async function GET(req:Request){
  const limited=await enforceRateLimit(req,'dir-business-profile-read',60,60_000);if(limited)return limited;
  const c=await businessContext(req);if(c.error)return c.error;const {db,actor}=c.ctx;
  const placeId=new URL(req.url).searchParams.get('placeId');
- if(!placeId)return dirOk({places:await businessPlaces(db,actor)});
+ if(!placeId)return dirOk({places:await shownPlaces(db,actor)});
  if(!uuid.safeParse(placeId).success)return dirFail(400,'invalid');
  if(new URL(req.url).searchParams.get('parte')==='atributos'){
   const a=await readBusiness(db).rpc('dir_owner_place_attributes_read',{p_actor:actor,p_member:null,p_place:placeId});

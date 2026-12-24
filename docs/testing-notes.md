@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Reclamos y encargados desde la copia (2026-12-24, apagado; `CLAIMS_D1_*`)
+
+- [ ] Reclamar un negocio con código: "Mi negocio" dice que falta el código; al ponerlo bien, el negocio aparece de una vez en la lista y en el menú de la cuenta. Con un código equivocado no aparece.
+- [ ] Reclamar con documentos: "Mi negocio" dice "en revisión". En el panel sube el número, la cola muestra los documentos y la nota; al aprobar, la persona lo ve sin esperar.
+- [ ] Panel, colas de reclamos vacías: dicen que no hay nada, igual que antes.
+- [ ] Encargado de varios negocios: los ve todos y en el mismo orden en "Mi negocio", reservas, eventos y menú. Una persona sin negocios no ve ninguno.
+- [ ] Ficha pública de un negocio propio: aparece el bloque para administrarla; con otra cuenta, no.
+- [ ] Pro, información de la marca: guardar y volver a guardar sin recargar no da error de versión.
+
 ## Reservas y reportes de una cuenta eliminada (2026-12-24, SQL 815 por aplicar)
 
 - [ ] Con una cuenta de prueba: reservar una mesa para otro día, tener una reserva pasada y mandar un reporte de un negocio. Eliminar la cuenta. El negocio ve la futura cancelada y en las dos "Cuenta eliminada", sin teléfono, correo ni nota; la hora y la cantidad siguen.

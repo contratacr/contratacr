@@ -6,6 +6,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {MenuEditor} from '@/components/pro/menu-editor';
 import {proHasModule} from '@/lib/pro/api-access-module';
 import type {EditorMenu} from '@/lib/directory/menu-schemas';
+import {managedPlaces} from '@/lib/directory/pro-place-route';
 import {memberCan,proPlaceHubState} from '@/lib/directory/pro-place-hub';
 import {PlaceModuleNav} from '@/components/pro/place-module-nav';
 import {ClaimPlaceNextStep,EditionNextStep} from '@/components/pro/place-next-step';
@@ -29,11 +30,7 @@ export default async function MenuRoute({params,searchParams}:{params:Promise<{l
  const box=(children:ReactNode)=><main id="contenido" className="mx-auto max-w-4xl space-y-4 px-4 py-6 text-[#162543] sm:py-10"><PlaceModuleNav locale={locale} current="menu" hub={hub}/>{children}</main>;
  if(!await proHasModule(db,actor,'menu'))return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>
   <div data-menu-module-off><EditionNextStep locale={locale} feature={{es:'el menú',en:'the menu'}} text={{es:'El menú está en la edición "Restaurantes" de ContrataCR Pro.',en:'The menu belongs to the "Restaurants" edition of ContrataCR Pro.'}}/></div></>);
- const managed=await db.from('dir_place_managers').select('place_id').eq('user_id',actor).eq('status','active');
- const ids=(managed.data??[]).map(r=>r.place_id as string);
- const rows=ids.length?(await db.from('dir_places').select('id,slug,name,vertical_id,claim_status').in('id',ids)).data??[]:[];
- const places=(rows as {id:string;slug:string;name:string;vertical_id:string;claim_status:string}[])
-  .filter(p=>(p.vertical_id==='restaurant'||p.vertical_id==='cafe_bar')&&p.claim_status==='claimed').sort((a,b)=>a.name.localeCompare(b.name,'es'));
+ const places=await managedPlaces(db,actor,['restaurant','cafe_bar']);
  if(!places.length)return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>
   <div data-menu-no-place><ClaimPlaceNextStep locale={locale} sections={['restaurantes','cafes']} edition="restaurantes" intro={{es:'Primero reclame su restaurante o café. Luego podrá administrar el menú aquí.',en:'First claim your restaurant or café. Then you can manage the menu here.'}}/></div></>);
  if(ws.member&&!await memberCan(db,ws.member,actor,'menu.write'))return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>

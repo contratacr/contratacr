@@ -45,7 +45,7 @@ import {PlacePhotoUpload} from '@/components/directory/place-photo-upload';
 import type {PhotoCategory} from '@/lib/directory/place-photos';
 import {menuSectionOf} from '@/lib/directory/place-menu-link';
 import {nextAttrQuestion,type AttrState} from '@/lib/directory/place-questions';
-import {businessPlaces} from '@/lib/directory/business-access';
+import {shownPlaces} from '@/lib/directory/business-access';
 import type {OrderLink,PlaceBrand,PlaceEvent,PublicBrand,ReservationConfig} from '@/lib/directory/place-features';
 import {LoadFailed} from '@/components/error/load-failed';
 import {tarjetaSocial} from '@/lib/seo/imagen-social';
@@ -196,7 +196,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const aboutP=copy?have(copy.about):block('about',()=>db.rpc('dir_place_about_public',{p_slug:slug}));
  const offersP=copy?have(copy.offers):block('offers',()=>db.rpc('dir_place_offers_public',{p_slug:slug}));
  const manageReadP=viewer.then(u=>u?replyTargets(db,u.id,slug):null);
- const businessP=viewer.then(u=>u?businessPlaces(db,u.id):[] as {slug:string}[]);
+ const businessP=viewer.then(u=>u?shownPlaces(db,u.id):[] as {slug:string}[]);
  const placeIdP=claimP.then(c=>c.data?.id as string|undefined);
  const photoMetaP=copy&&!live!.photoMeta?Promise.resolve(copy.photoMeta??undefined):placeIdP.then(async id=>id?placePhotoMeta(db,id,(await parts)?.photos):undefined);
  const reviewDataP=reviewsP.then(r=>r.data&&!r.error?r.data as PublicPlaceReviews:null);
