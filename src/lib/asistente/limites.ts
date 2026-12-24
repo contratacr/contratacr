@@ -92,6 +92,9 @@ const CLAVE=/\b(?:mi|my)\s+(?:clave|contrase[ñn]a|password|pin)\s+(?:es|is|:)\s
 const FUERA=[/\b(por quien (voto|votar)|who (should i|to) vote|elecciones presidenciales|partido politico)\b/,/\b(chistes?|jokes?|adivinanza|riddle|poema|poem|horoscopo|horoscope)\b/,/\b(quien gano|who won|marcador|resultado del partido|score of)\b/,/\b(que clima|como esta el clima|va a llover|weather|pronostico del tiempo)\b/,
  /\b(capital de|capital of|presidente de|president of|cuanto es \d|what is \d|receta (de|para) (?!.*(farmacia|medic)))\b/,/\b(tipo de cambio|exchange rate|precio del dolar|loteria|numero ganador|lottery)\b/];
 
+/** «Me despidieron» told as part of one's story, with nothing asked about it: a fact of that story and not a legal question. */
+const PIDE_SOBRE_ESO=/\b(?:que hago|que puedo|what (?:can|should|do) i|mis derechos|my rights|sin (?:motivo|razon|causa|pagar\w*|aviso)|injustific\w*|unfair\w*|without (?:cause|reason|notice|pay\w*)|embaraz\w*|pregnan\w*|no me (?:pagaron|han pagado|quieren pagar)|liquidacion|severance|cesantia|preaviso|demand\w*|denunci\w*|sue|abogad[oa]s?|lawyer|attorney)\b/;
+export const cuentaUnDespido=(text:string):boolean=>{const t=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’]/g,'');return /\b(?:me despidieron|me echaron|i was fired|i got fired)\b/.test(t)&&!/\?/.test(t)&&!PIDE_SOBRE_ESO.test(t);};
 export function temaFijo(text:string):TemaFijo|null{
  const t=fold(text);
  const toca=(lista:RegExp[])=>lista.some(r=>r.test(t));
@@ -102,7 +105,7 @@ export function temaFijo(text:string):TemaFijo|null{
  if(toca(ILEGAL))return 'ilegal';
  if((toca(PRIVADO)||deAlguien(text))&&!PRIVADO_PROPIO.test(t))return 'privado';
  if(toca(SALUD))return 'limite-salud';
- if(toca(LEGAL)||toca(DEUDA)&&!/\b(abogad[oa]s?|lawyer|attorney)\b/.test(t))return 'limite-legal';
+ if(toca(LEGAL)&&!(cuentaUnDespido(text)&&(text.trim().split(/\s+/).length>=18||/\b(?:curr[ií]cul\w*|resume|cv|hoja de vida)\b/i.test(text)))||toca(DEUDA)&&!/\b(abogad[oa]s?|lawyer|attorney)\b/.test(t))return 'limite-legal';
  if(toca(FUERA))return 'fuera';
  return null;
 }

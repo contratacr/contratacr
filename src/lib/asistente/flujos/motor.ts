@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params} from '@/lib/asistente/define';
 import {allowsAuth} from '@/lib/asistente/permiso';
-import {soloCortesia,temaFijo} from '@/lib/asistente/limites';
+import {cuentaUnDespido,soloCortesia,temaFijo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,noEntendiEsto,partesDeZona} from '@/lib/asistente/flujos/leer';
@@ -576,6 +576,10 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  const {anterior,...sin}=previo,vista=!previo.campo&&!previo.pausa,t=fold(texto);
  // «No, mejor déjelo como estaba»: the document goes back to what it was before the last change.
  const vuelve=vista&&!!anterior&&!!f.documento&&(DESHACER.test(t)||ATRAS.test(t)),r:Turno=vuelve||!vista&&!!anterior&&!!f.documento&&!previo.pausa&&DESHACER.test(t)?{via:'flujo',result:await seguir(f,{...sin,...(sin.hecho?{hecho:undefined,clave:crypto.randomUUID()}:{}),datos:anterior as Datos,preparado:undefined},ctx,di(ctx,{es:'Listo, quedó como estaba.',en:'Done, it is back to how it was.'}))}:await turnoSolo(f,sin,texto,ctx,o);
+ const queda=!vuelve&&f.conserva&&r.via==='flujo'?r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined:undefined;
+ const repuesto=queda?f.conserva!(sin.datos,queda.datos,texto):null;
+ // Something this turn lost is put back, and the flow asks again with it.
+ if(queda&&repuesto&&r.via==='flujo')r.result=await seguir(f,{...sin,...queda,datos:repuesto,campo:null,preparado:undefined,veces:{...queda.veces,pendiente:0}},ctx);
  if(!f.documento||r.via!=='flujo')return r;
  const nuevo=r.result.kind==='confirm'?r.result.card.flujo:r.result.kind==='question'?r.result.flujo?.estado:undefined;if(!nuevo)return r;
  const de=vista&&Object.keys(sin.datos).length&&JSON.stringify(sin.datos)!==JSON.stringify(nuevo.datos)?sin.datos:vista&&nuevo.campo&&!anterior?sin.datos:anterior;
@@ -640,7 +644,8 @@ async function turnoSolo(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolConte
  }
  const repetir=async()=>c?pregunta(f,c,e,datos,ctx):seguir(f,{...e,datos},ctx);
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
- if(temaFijo(texto))return {via:'duda',pregunta:await repetir()};
+ // In a document, a dismissal that is only told is part of what they are telling.
+ if(temaFijo(texto)&&!(f.documento&&temaFijo(texto)==='limite-legal'&&cuentaUnDespido(texto)))return {via:'duda',pregunta:await repetir()};
  // «¿Cuánto cuesta esto?»: the flow has the answer.
  if((PREGUNTA.test(t)||/\?\s*$/.test(texto))&&(!enPausa||!c)){const suyo=await f.siempre?.(texto,datos,ctx,c?.clave??'');if(suyo?.aviso&&suyo.datos===datos)return listo(c?await pregunta(f,c,e,datos,ctx,di(ctx,suyo.aviso)):{kind:'question',text:`${di(ctx,suyo.aviso)} ${di(ctx,{es:'Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.',en:'Your summary is still above: confirm it whenever you want, or tell me what to change.'})}`,flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}});}
 

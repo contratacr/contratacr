@@ -1,5 +1,6 @@
 import { CORREO, mayuscula, plano, sinPunto } from "./_comun";
-import { regaladas, sinRegalo, vaGratis } from "./de-quien";
+import { esRegalo, regaladas, sinRegalo, unidadesRegaladas, vaGratis } from "./de-quien";
+import type { Adelanto } from "./condiciones";
 import type { ToolContext } from "@/lib/asistente/types";
 import { montosEn, numeroCR, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
 import { DOLARES, MIN_DETALLE, TELEFONO, juntarMonto, numerosEnteros, paraElMotor, promptCotizacion, validarCotizacion } from "@/lib/quote-ai";
@@ -21,7 +22,7 @@ export const enDias = (t: string) => t.replace(/\b((?:v[aá]lid[ao]?|vigencia|vi
 export const CADA_RE = /\b(?:cada\s+un[oa]|cada|c\/u|por\s+unidad|la\s+unidad|unitario|each|apiece|per unit)\b/i;
 const HAY_TRABAJO = /\p{L}{3,}/u;
 const NO_ES_TRABAJO = /\b(garant[ií]a|plazo|adelanto|warranty|deposit)\b/i;
-const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
+const SIN_NOMBRE = /^(Otro|Otro trabajo|Trabajo)$/;
 
 const TRIBUTO = String.raw`(?:iva|impuestos?|tax(?:es)?|vat)`, SIN_NEGAR = String.raw`(?:(?!no |not |[a-z]+nt |nunca |sin |mas |menos |plus |aparte|extra|excepto |except |but |pero |without |excluding |y |and )[a-z]+ )`;
 const NO_ANTES = String.raw`(?<!\b(?:no|sin|not|nt|without|never|dont|doesnt)(?: [a-z]+){0,3} )`, VA = String.raw`(?:inclu(?:id[oa]s?|ded|sive)|(?:a)?dentro|(?:already )?in (?:the|that|those|these|my|it))\b`;
@@ -67,6 +68,8 @@ function montoAntes(t: string): string {
 export function soloTrabajo(texto0: string, cliente = ""): string {
   // «Translation of 14 pages at $18 a page», «traducción de 14 páginas a 5 mil la página»: fourteen of them.
   let texto = juntarMonto(numerosEnteros(texto0)).replace(/(?:(\p{L}{3,})\s+(of|de)\s+)?(?<![\d.,])(\d{1,4})\s+(\p{L}{3,}?)(e?s)\s+(?:a|at|for|por)\s+([$₡]?\s*\d+(?:[.,]\d+)*(?:\s*mil)?)(?:\s+colones)?\s*(?:\/|\s(?:an?|per|each|la|el|por|cada)\s)\s*(\p{L}{3,})(?!\p{L})/giu, (x, que: string | undefined, de: string, n: string, cosa: string, fin: string, monto: string, una: string) => (plano(una) === plano(cosa) || plano(una) === plano(`${cosa}e`) ? `${n} ${cosa}${fin}${que ? ` ${de} ${que.toLowerCase()}` : ""} a ${monto} cada uno` : x));
+  // «Llantas delanteras, dos a 42 mil cada una»: how many, said in a word before the price.
+  texto = texto.replace(/^\s*(\p{L}[\p{L} ]{2,60}?)\s+(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,3})\s+(?=a\s+₡?\s*\d+(?:[.,]\d+)*(?:\s*mil)?(?:\s+colones)?\s+cada\s+un[oa](?!\p{L}))/iu, (x, que: string, n: string) => (/(?:^|\s)(?:cuarto|piso|casa|apartamento|local|n[uú]mero|son|de|x|a|y)$/i.test(que) || /^\d/.test(que) ? x : `${UNIDADES[n.toLowerCase()] ?? n} ${que} `));
   // «AC maintenance 25,000 per unit and there are 3 units», «remote control 2 at 15 thousand each»: how many, said after.
   const contadas = texto.replace(/^(\p{L}[^\d,;]{2,60}?)\s+((?:(?:a|at)\s+)?[₡$]?\s*\d+(?:[.,]\d+)*(?:\s*(?:mil|thousand))?(?:\s+colones)?\s+(?:per unit|each|apiece|cada\s+un[oa]|por unidad))\s*(?:,|\s(?:and|y))?\s+(?:there\s+are|son|hay)\s+(\d{1,3})(?:\s+\p{L}+)?\s*$/iu, (_x, que: string, monto: string, n: string) => `${n} ${que} ${/^(?:a|at)\s/i.test(monto) ? monto : `a ${monto}`}`)
     .replace(/(^|[,;]|\d(?:\s*(?:mil|thousand)(?!\p{L}))?(?:\s+colones)?)\s+(\p{L}[\p{L} ]{2,60}?)\s+(\d{1,3})\s+(?=(?:a|at)\s+[₡$]?\s*\d+(?:[.,]\d+)*(?:\s*(?:mil|thousand))?(?:\s+colones)?\s+(?:each|apiece|cada\s+un[oa])(?!\p{L}))/giu, (x, antes: string, que: string, n: string) => (/\b(?:room|floor|bay|unit|apartment|number|cuarto|piso|casa|apartamento|local|n[uú]mero|son|de|x)$/i.test(que) || /^(?:y|and)$/i.test(que) ? x : `${antes}${antes && antes !== "," && antes !== ";" ? "," : ""} ${n} ${que} `));
@@ -92,7 +95,7 @@ export function soloTrabajo(texto0: string, cliente = ""): string {
   t = t.replace(/(\d|\bmil|\bthousand|\beach|\bcolones)\s+and\s+/gi, "$1 y ").replace(/(?<=\p{L})\s+and\s+(?=₡?\s*\d)/giu, " y ").replace(/\s+(?:at|for|is|es)\s+(?=[₡\d])/gi, " a ").replace(/(₡\d+|\d{4,}|\bmil)\s+for\s+(?=\p{L})/giu, "$1 por ");
   // «200 metros de zacate a 1500 el metro», «tarjetas 100 unidades a 150»: el precio es de cada uno.
   t = t.replace(/(\d|\bmil)\s+(?:colones\s+)?(?:el|la|por|per|an?)\s+(?:metro(?:\s+(?:cuadrado|lineal))?|m2|m²|kilo|hora|d[ií]a|pieza|litro|saco|meter|hour|day|piece)\b/gi, "$1 cada uno")
-    .replace(/(cada uno)\s+(?:and\s+)?(?:plus|m[aá]s)\s+(?!(?:el\s+)?(?:iva|impuestos?|tax|vat))(?=\p{L})/giu, "$1, ")
+    .replace(/(cada un[oa])\s+(?:and\s+)?(?:plus|m[aá]s)\s+(?!(?:el\s+)?(?:iva|impuestos?|tax|vat))(?=\p{L})/giu, "$1, ")
     .replace(/(\p{L}{3,})\s+(\d+)\s+(?:unidades|units)\b/giu, "$2 $1").replace(/\ba\s+(\d{3})(?=\s+(?:cada|c\/u|each))/gi, "a ₡$1");
   return sinPunto(paraElMotor(t.replace(/\s+([,.;])/g, "$1").replace(/([,;])\s*(?=[,;])/g, "")).replace(/^\s*(?:de|por|for|of)\s+/i, ""));
 }
@@ -124,7 +127,9 @@ export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolC
     // Un monto que el modelo dejó por fuera es peor que una descripción larga: ahí manda el motor.
     if (r && !r.sinUbicar.length) return conRegalos(r.rows.map((x) => ({ descripcion: x.description.slice(0, QUOTE_MAX_DESCRIPTION), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) })), texto);
   }
-  return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
+  // An amount without a name, next to works that have one, stays: dropping it would make a total that is not what they said.
+  const conNombre = solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
+  return conNombre.length ? solo.lineas : conNombre;
 }
 
 const TIEMPOS = String.raw`(?:semanas|meses|visitas|d[ií]as|horas|veces|sesiones|unidades|weeks|months|visits|days|hours|times|sessions|units)`;
@@ -213,7 +218,7 @@ export const cantidadDicha = (texto: string): number | null => {
   return n && Number(n) > 0 ? Number(n) : null;
 };
 
-export type Extras = { telefono: string; correo: string; dias: number; notas: string };
+export type Extras = { telefono: string; correo: string; dias: number; notas: string; /** Money paid ahead: its note is written with the total of the moment. */ adelanto?: Adelanto };
 /** What the message says as a note or a condition («con garantía de 3 meses», «nota: el cliente pone los materiales»), and the rest. */
 const NOTA_MARCADA = /(?:^|[,;.\n]|\s(?:y|and))\s*(?:con\s+|with\s+)?(?:una?\s+|a\s+)?(?:nota|note)\b\s*(?:que\s+diga|de\s+que|that\s+says)?\s*:?\s*(\S.{3,})$/iu;
 const CONDICION = /(?:^|[,;.\n]|\s(?:y|and)(?=\s)|(?=\s(?:con|with)\s))\s*(?:(?:con|with)\s+)?((?:una?\s+|a\s+)?(?:garant[ií]a|warranty|adelanto|forma\s+de\s+pago|plazo\s+de|se\s+paga|pago\s+(?:contra|al|por|de|del)|payment)(?![\p{L}])[^,;.\n]*|(?:an?\s+)?\d{1,2}[\s-](?:meses|mes|a[ñn]os?|d[ií]as|months?|years?|days)\s+(?:de\s+|of\s+)?(?:garant[ií]a|warranty)(?![\p{L}]))/giu;
@@ -232,5 +237,23 @@ export function extrasDe(texto: string, d: Extras = SIN_EXTRAS): Extras {
     .replace(/\b(?:(?:su|el|la|his|her|their|the)\s+)?(?:whats?app|tel[eé]fono|n[uú]mero|celular|correo|email|phone(?: number)?|number)\b(?:\s+(?:del cliente|es|is))*\s*:?/gi, " ")
     .replace(/^\s*(?:y\s+|and\s+)?(?:que\s+)?(?:una\s+|a\s+)?(?:nota|note)\b\s*(?:que\s+diga|that\s+says)?\s*:?\s*/i, "").replace(/\s+/g, " ").replace(/\s+([,.;])/g, "$1").replace(/([,;.])\s*(?=[,;.])/g, "").replace(/^\s*[,;.]?\s*(?:y|que|and)\s+/i, "").replace(/\s+(?:y|que|and)\s*$/i, ""));
   const nota = /\p{L}{4}/u.test(resto) ? `${mayuscula(resto)}.` : "";
-  return { telefono: telefono || d.telefono, correo: correo || d.correo, dias: dias >= 1 && dias <= 90 ? dias : d.dias, notas: [d.notas, nota].filter(Boolean).join("\n").slice(0, 1000) };
+  return { telefono: telefono || d.telefono, correo: correo || d.correo, dias: dias >= 1 && dias <= 90 ? dias : d.dias, ...(d.adelanto ? { adelanto: d.adelanto } : {}), notas: [d.notas, nota].filter(Boolean).join("\n").slice(0, 1000) };
+}
+
+const TROZOS = /(\s+(?=(?:the\s+)?first\s+(?:one|lesson|class|visit)(?!\p{L}))|\s*(?:[,;]|\.(?!\d))\s*|\s+(?:(?:y|and)\s+(?:aparte\s+|adem[aá]s\s+)?|pero\s+|but\s+|plus\s+|aparte\s+|adem[aá]s\s+)|\s+(?=(?:with|con)\s+(?:the|el|la)\s+(?:first|primer|[uú]ltim|last)))/iu;
+const EL_ULTIMO = /\b(?:el|la|the|with the|con el|con la) (?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|first|second|third|fourth|fifth|last)\b/;
+/**
+ * «Cuatro aires a 25 mil y el cuarto se lo regalo y aparte una recarga de 30 mil»: the works, and which units of one of them go free.
+ * null = no unit is given away, or it cannot be told of which work: nothing is taken from here.
+ */
+export function conUnidadesGratis(texto: string, cliente = ""): LineaC[] | null {
+  const partes = texto.split(TROZOS).filter((_, i) => i % 2 === 0).map((x) => x.trim()).filter(Boolean);
+  const regalos = partes.flatMap((x, i) => (esRegalo(x) && montosDe(x).length === 0 ? [i] : []));
+  if (regalos.length !== 1 || !regalos[0]) return null;
+  const i = regalos[0], antes = lineasDichas(partes.slice(0, i).join(", "), cliente).lineas, despues = i + 1 < partes.length ? lineasDichas(partes.slice(i + 1).join(", "), cliente).lineas : [];
+  if (!antes.length || [...antes, ...despues].some((l) => !l.precio || SIN_NOMBRE.test(l.descripcion))) return null;
+  const dicho = plano(partes[i]), orden = EL_ULTIMO.test(dicho);
+  const u = unidadesRegaladas(orden ? "uno gratis" : partes[i], antes, orden ? -1 : lineaNombrada(partes[i], antes));
+  if (!u) return null;
+  return [...antes.flatMap((l, k) => (k === u.i ? [{ ...l, cantidad: l.cantidad - u.n }, { ...l, cantidad: u.n, precio: 0 }] : [l])), ...despues];
 }

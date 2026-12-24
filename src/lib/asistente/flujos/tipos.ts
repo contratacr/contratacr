@@ -151,6 +151,8 @@ export type Flujo={
  deReglas?:readonly string[];
  /** Which messages `lector` reads, when it is not every open answer. */
  lectorPara?:(texto:string,clave:string,datos:Datos)=>boolean;
+ /** After every turn: what must not be lost from the data of before. null = the new data is fine. */
+ conserva?:(antes:Datos,despues:Datos,texto:string)=>Datos|null;
  /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */
  notas?:string;
  /** Once nothing is missing, before the summary (writes the letter). Runs again only if the answers changed; the fields it

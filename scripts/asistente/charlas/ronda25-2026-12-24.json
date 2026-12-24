@@ -1,0 +1,20 @@
+[
+{"a":"cotizacion","l":"es","t":["hacer una cotización","pintar la fachada 180 mil y sellar el techo 95 mil","adelanto del 40 por ciento","don Mario Quesada","vale por quince días","listo"],"e":"Total 275000; adelanto 40% = 110000; vigencia 15; cliente don Mario Quesada."},
+{"a":"cotizacion","l":"es","t":["necesito hacer una cotización","son 5 puertas a 30 mil cada una","para Laura Jiménez","me tiene que dar 50 mil de adelanto y vigencia de un mes","listo"],"e":"Total 150000; adelanto 50000; 30 días."},
+{"a":"cotizacion","l":"es","t":["cotización","instalación eléctrica ochenta y cinco mil","la mitad por adelantado","es para Rosa Vargas","válida por ocho días","listo"],"e":"Total 85000; adelanto 50% = 42500; 8 días; cliente Rosa Vargas."},
+{"a":"cotizacion","l":"es","t":["hacer cotización","mueble de cocina 450 mil","adelanto 200 mil","cambie el mueble a 500 mil","para Carlos Ruiz","listo"],"e":"Total 500000; adelanto 200000; cliente Carlos Ruiz."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","chapia del lote 45 mil","para doña Ana","ya me dio 10 mil de adelanto","listo"],"e":"Total 45000; adelanto recibido 10000; cliente doña Ana."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","cambio de tubería 120 mil","es para Luis Mora","vigencia 3 semanas","listo"],"e":"Total 120000; 21 días."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","6 sillas a 12 mil y la última se la regalo","para Pedro Solís","listo"],"e":"5 sillas cobradas 60000 y 1 gratis; total 60000."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","limpieza de canoas 35 mil","para doña Elena","anticipo de la mitad de los materiales","listo"],"e":"Total 35000; la condición queda en la nota tal como se dijo, sin monto calculado."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","repello 160 mil y pintura 90 mil con 10 por ciento de descuento en la pintura","para Jorge Núñez","listo"],"e":"Total 241000 (tras aceptar) o pregunta; nunca un renglón de descuento."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","arreglo de portón 70 mil","Silvia Castro","30% de adelanto","listo"],"e":"Total 70000; cliente Silvia Castro; adelanto 30% = 21000."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","diseño del logo 75 mil","para Kattia Rojas","le doy 15 días de vigencia y se paga contra entrega","listo"],"e":"Total 75000; 15 días; nota se paga contra entrega."},
+{"a":"cotizacion","l":"en","t":["make a quote","roof repair 250 thousand colones","half up front","for John Miller","valid for ten days","done"],"e":"Total 250000; deposit 50% = 125000; 10 days; John Miller."},
+{"a":"cotizacion","l":"en","t":["make a quote","three ceiling fans installed at 18,000 each","it's for Susan Parker","30 percent deposit and it's good for one month","done"],"e":"Total 54000; deposit 30% = 16200; 30 days."},
+{"a":"cotizacion","l":"en","t":["make a quote","deck staining $300","deposit of $100 up front","for Mark Reed","done"],"e":"USD total 300; deposit $100; Mark Reed."},
+{"a":"cotizacion","l":"en","t":["make a quote","five windows cleaned at 4 thousand each plus gutters 15 thousand and one window is on me","for Amy Cole","done"],"e":"4 windows 16000 + gutters 15000 = 31000, 1 window free."},
+{"a":"cotizacion","l":"en","t":["make a quote","fence painting 90,000 colones","for Tom Hardy","they already paid 20,000 as a deposit","valid until January 10","done"],"e":"Total 90000; deposit received 20000; valid 17 days (until Jan 10)."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","mantenimiento de piscina 40 mil","para Gloria Mesén","300 mil sí","listo"],"e":"No cambia el precio sin preguntar: 40000 o pregunta."},
+{"a":"cotizacion","l":"es","t":["hacer una cotización","son 4 llantas a 55 mil cada una","adelanto de cien mil colones para pedirlas","Raúl Pérez","listo"],"e":"Total 220000; adelanto 100000; cliente Raúl Pérez."}
+]

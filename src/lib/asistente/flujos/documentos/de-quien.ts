@@ -5,7 +5,7 @@ import { plano, sinPunto } from "./_comun";
  * goes free has a price, zero; and a phone belongs to whoever was being talked about right before it, number by number. Pure.
  */
 const NO_IMPUESTO = String.raw`(?! (?:el |la |los |the |any )?(?:iva|impuesto|tax|vat|por adelantado|adelanto|antes|hasta|upfront|until|extra por))`;
-const REGALO = new RegExp(String.raw`\b(?:regalad[oa]s?|de regalo|regalo|(?:se |le |les |te )?(?:lo |la |los |las )?regal(?:o|amos|e|aria)|(?:de |como |por )?cortesia|gratis|gratuit[oa]s?|sin (?:ningun )?(?:costo|cobro|cargo|cobrar\w*)|(?:no|tampoco) (?:se |le |les |te |lo |la |los |las )*(?:voy a |vamos a )?cobr\w*${NO_IMPUESTO}|(?:va|van|corre|corren|eso|esa|ese|queda|quedan) por mi cuenta|(?:por|de) cuenta de la casa|(?:va|van|es|son|corre|corren|invita|queda|quedan|cortesia) (?:por|de) la casa|(?:va|van|es|son|queda|quedan|llev\w*|doy|damos|dejo|pong\w*|inclu\w*) de (?:feria|ñapa|napa)|(?:for|is|are|its|goes|go) free|free (?:of charge|with)|(?:at )?no (?:extra |additional )?(?:charge|cost)|free|complimentary|on (?:the house|me)|(?:ill |i will |we will |well )?throw(?:ing)? (?:in|it in|that in|them in)|(?:thrown|tossed) in|as a gift|(?:wont|will not|not going to|dont|do not|not|im not|never) (?:charge|charging)${NO_IMPUESTO})\b`, "g");
+const REGALO = new RegExp(String.raw`\b(?:regalad[oa]s?|de regalo|regalo|(?:se |le |les |te )?(?:lo |la |los |las )?regal(?:o|amos|e|aria)|(?:de |como |por )?cortesia|de regalia|gratis|gratuit[oa]s?|sin (?:ningun )?(?:costo|cobro|cargo|cobrar\w*)|(?:no|tampoco) (?:se |le |les |te |lo |la |los |las )*(?:voy a |vamos a )?cobr\w*${NO_IMPUESTO}|(?:va|van|corre|corren|eso|esa|ese|queda|quedan) por mi cuenta|(?:por|de) cuenta de la casa|(?:va|van|es|son|corre|corren|invita|queda|quedan|cortesia) (?:por|de) la casa|(?:va|van|es|son|queda|quedan|llev\w*|doy|damos|dejo|pong\w*|inclu\w*) de (?:feria|ñapa|napa)|(?:for|is|are|its|goes|go) free|free (?:of charge|with)|(?:at )?no (?:extra |additional )?(?:charge|cost)|free|complimentary|on (?:the house|me)|(?:ill |i will |we will |well )?throw(?:ing)? (?:in|it in|that in|them in)|(?:thrown|tossed) in|as a gift|(?:wont|will not|not going to|dont|do not|not|im not|never) (?:charge|charging)${NO_IMPUESTO})\b`, "g");
 /** «Tax free», «free estimate», «visita gratis si acepta» are not a line that goes free. */
 const NO_ES = /\b(?:tax|duty|hands|lead|oil|rust|stress|sugar|toll|gluten|dairy|lactose|nut|fat|smoke|pet|wire|hassle|worry|risk|maintenance|odou?r|chemical|debt|interest|fee|mold|bug|pest|feel) free\b|\bfree (?:estimate|quote|time|shipping zone|standing|range|from|to|hand)\b|\b(?:cotizacion|presupuesto|proforma|estimado|app|pagina|consulta|quote|estimate) (?:es |va |is )?(?:gratis|gratuit[oa]|free)\b|\b(?:canastas?|tarjetas?|cajas?|bolsas?|papel|envolturas?|empaques?|vales?|certificados?|cestas?|paquetes?|tiendas?|articulos|sets?|kits?|arreglos?|cupon(?:es)?|lazos?|desayunos?)(?: \w+)? (?:de|para) regalos?\b|\bno (?:trabaj\w*|hag\w*|hac\w*) (?:nada )?(?:gratis|regalad[oa])\b|\bregalo (?:corporativ\w*|empresarial\w*|navid\w*|personaliz\w*|sorpresa|de (?!l[ao]s? )|para)\b|\bya no (?:es|va|sera) (?:gratis|regalad[oa]|cortesia)\b|\b(?:not|isnt|no) (?:es |va )?(?:for )?(?:free|gratis|regalad[oa])\b/g;
 const SI_COBRA = /\b(?:ya no (?:es|va|sera) (?:gratis|regalad[oa]|cortesia)|mejor (?:si )?(?:se |le |les )?(?:lo |la )?(?:cobr\w*|cotiz\w*)|si (?:se )?(?:la|lo|las|los)? ?cobro|(?:not|isnt) (?:for )?free|ill charge|no (?:es|va) (?:gratis|regalad[oa]))\b/;
@@ -46,6 +46,21 @@ export function regaladas(descripciones: string[], trozos: string[]): boolean[] 
     });
   }
   return libre;
+}
+
+const SOLTAR = /\b(?:waive[sd]?|regal\w*|no (?:le |les |se |te )?(?:voy a )?cobr\w*|sin (?:costo|cobrar\w*|cargo)|gratis|(?:va|corre) por (?:mi )?cuenta(?: mia)?|de cortesia|free|no charge|on (?:me|the house)|throw(?:ing)? in)\b/;
+const CUANTAS: Record<string, number> = { un: 1, una: 1, uno: 1, one: 1, dos: 2, two: 2, tres: 3, three: 3 };
+/** «La tercera va por cuenta mía», «waive one»: some units of a work go free. Which work, only when it cannot be another one. */
+export function unidadesRegaladas(texto: string, lineas: { descripcion: string; cantidad: number; precio: number | null }[], nombrada: number): { i: number; n: number } | null {
+  const t = limpio(texto);
+  if (!SOLTAR.test(t) || DEPENDE.test(t) || SI_COBRA.test(t) || /\?\s*$/.test(t) || /\d{3}|[$₡%]/.test(t) || t.split(/\s+/).length > 14) return null;
+  const ordinal = /\b(?:el|la|the) (?:segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|second|third|fourth|fifth|last)\b/.test(t);
+  const dicho = /\b(un[ao]?|one|dos|two|tres|three|[1-9])\b(?! (?:mas|more)\b)/.exec(t)?.[1];
+  const n = ordinal ? 1 : dicho ? CUANTAS[dicho] ?? Number(dicho) : 0;
+  if (!n) return null;
+  const varias = lineas.flatMap((l, k) => (l.cantidad > n && l.precio ? [k] : []));
+  const i = nombrada >= 0 ? nombrada : varias.length === 1 ? varias[0]! : -1;
+  return i >= 0 && varias.includes(i) ? { i, n } : null;
 }
 
 const PERSONA = /(?<!\p{L})(?:(?:[Yy]o\s+)?[Ss]oy|YO SOY|SOY|[Mm]e llamo|[Mm]i nombre es|[Ii]['’]?m|I am|[Mm]y name is|[Mm]y name['’]s|[Tt]his is)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3}(?:\s+(?:del Carmen|del Rosario|del Socorro|de los [AÁ]ngeles|de Jes[uú]s|de la O)(?:\s+\p{Lu}\p{L}+){0,2})?)(?!\p{L})/gu;
