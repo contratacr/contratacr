@@ -61,7 +61,7 @@ function pieza(s: string, d: Datos, trasNombre: boolean, ctx: ToolContext): Piez
   const donde = dondeVive(s); if (donde) return txt(d.ubicacion) ? null : { va: "ubicacion", valor: donde };
   if (DESPIDO.test(s)) {
     const fin = /\b((?:19|20)\d\d)\b/.exec(s)?.[1], l = filas(d, "trabajos"), ultimo = l.at(-1);
-    if (fin && ultimo && !/–|hasta|until/.test(ultimo.fechas ?? "")) d.trabajos = [...l.slice(0, -1), { ...ultimo, fechas: /^(?:\d\d\/)?\d{4}$/.test(ultimo.fechas ?? "") ? `${ultimo.fechas} – ${fin}` : ctx.locale === "en" ? `until ${fin}` : `hasta ${fin}` }];
+    if (fin && ultimo && !/–|hasta|until/.test(ultimo.fechas ?? "")) d.trabajos = [...l.slice(0, -1), { ...ultimo, fechas: /^(?:\d\d\/)?\d{4}$/.test(ultimo.fechas ?? "") ? `${ultimo.fechas} – ${fin}` : `${dicho("hasta", "until")[ctx.locale]} ${fin}` }];
     return { va: "habilidades", valor: [] };
   }
   // «En pandemia estuve sin trabajo»: said, and in no part of the résumé.
@@ -162,12 +162,12 @@ const SIN_ESTUDIOS = /^(?:(?:yo )?(?:no tengo|sin|no|i have no|i have not|i dont
 const NIVEL_O_VERBO = /\b(?:hablo|se|i|speak|know|mi|my|idiomas?|languages?|is|es|nativ[oa]|native|basic[oa]?|intermedi[oa]|intermediate|avanzad[oa]|advanced|fluid[oa]|fluent(?:ly)?|bilingue|bilingual|conversacional|conversational|conversation|matern[oa]|mother|tongue|lengua|un|a|muy|very|poco|poquito|algo|little|bit|some|bien|good|well|de|of|en|in|perfect[oa]?|perfecto|nivel|level|regular|alto|bajo|high|low|medio|[abc][12])\b/g;
 const soloIdiomas = (s: string): string[] => { const l = listaDicha(s, 6); return l.length && l.every((x) => { const p = plano(x), m = IDIOMA_DICHO.exec(p); return !!m && !p.replace(m[0], " ").replace(NIVEL_O_VERBO, " ").replace(/[^a-z]+/g, ""); }) ? l.flatMap(idiomaConNivel) : []; };
 /** «Tengo colorimetría», «hago repostería», «I have CPR training»: something they know how to do, never a position or a place. */
-const LO_TIENE = /^(?:(?:y|and|tambien|also|ademas)\s+)?(?:(?:yo\s+)?(tengo(?!\s+(?:\d|un\s|una\s|mi\s|que\s|como\s|hij|trabajo|\S+\s+(?:años|meses)))(?:\s+(?:experiencia|conocimientos?)\s+(?:en|de))?|hago|s[eé](?:\s+hacer)?)|(i\s+(?:do|can(?:\s+do)?|know(?:\s+how\s+to)?|have(?!\s+(?:\d|a\s|an\s|my\s|been\s|worked\s|no\s|\S+\s+(?:years|months)|(?:one|two|three|four|five)\s)))))\s+(?=\p{L})/iu;
+const LO_TIENE = /^(?:(?:y|and|tambien|also|ademas)\s+)?(?:(?:yo\s+)?(tengo(?!\s+(?:\d|un\s|una\s|mi\s|que\s|como\s|hij|trabajo|\S+\s+(?:años|meses)))(?:\s+(?:experiencia|conocimientos?)\s+(?:en|de))?|hago|s[eé]\s+hacer|sé|se(?=\s+\p{L}+(?:ar|er|ir)(?!\p{L})))|(i\s+(?:do|can(?:\s+do)?|know(?:\s+how\s+to)?|have(?!\s+(?:\d|a\s|an\s|my\s|been\s|worked\s|no\s|\S+\s+(?:years|months)|(?:one|two|three|four|five)\s)))))\s+(?=\p{L})/iu;
 const NO_ES_HABILIDAD = /\b(?:(?:19|20)\d\d|desde|since|(?:\d+|un|dos|tres|cuatro|cinco|one|two|three|four|five) (?:años|meses|years|months)|por mi cuenta|cuenta propia|propi[oa]|clientes?|trabajos?|on my own|freelance|for a living|estudi\w*|bachiller\w*|noveno|secundaria|universidad|high school|college|degree)\b|\b(?:en (?:una?|el|la)|at (?:a|the))\s/iu;
 function habilidadesDichas(texto: string): { cosas: string[]; verbo: string } | null {
   const s = sinPunto(texto), m = LO_TIENE.exec(s);
-  if (!m || s.split(/\s+/).length > 16 || /\?/.test(texto) || NO_ES_HABILIDAD.test(s)) return null;
-  const cosas = s.slice(m[0].length).split(/\s*(?:,|(?<!\p{L})(?:y|and)(?!\p{L}))\s*/u).map((x) => x.replace(/^(?:(?:tambi[eé]n|also)\s+)?(?:(?:yo\s+)?(?:tengo|hago|s[eé](?:\s+hacer)?|manejo)|i\s+(?:do|have|can|know))\s+/iu, "").trim()).filter((x) => x.length > 2);
+  if (!m || s.split(/\s+/).length > 16 || /\?/.test(texto) || NO_ES_HABILIDAD.test(s) || ENREDADO.test(plano(s).replace(/['’]/g, "")) || /\b(?:please|say|diga|mencione)\b/i.test(s)) return null;
+  const cosas = s.slice(m[0].length).split(/\s*(?:,|(?<!\p{L})(?:y|and)(?!\p{L}))\s*/u).map((x) => x.replace(/^(?:(?:tambi[eé]n|also)\s+)?(?:(?:yo\s+)?(?:tengo|hago|s[eé](?:\s+hacer)?|manejo)|i\s+(?:do|have|can|know))\s+/iu, "").replace(/^(?:usar|use|soy|i am|im)\s+/iu, "").trim()).filter((x) => x.length > 2 && !/^(?:todo|eso|everything|that)\b/iu.test(x));
   return cosas.length && cosas.every((x) => x.split(/\s+/).length <= 6) ? { cosas: cosas.map(mayuscula), verbo: (m[1] ?? m[2])!.toLowerCase() } : null;
 }
 /** «High school», «two years of college»: a study, wherever it is said. */
@@ -238,6 +238,9 @@ export async function reglasDeCv(texto: string, d: Datos, ctx: ToolContext, { cl
   if (clave === "estudios" && !fila && SIN_ESTUDIOS.test(t)) return { datos: d, omite: ["estudios"] };
   // A name by itself, where they were asked what they can do or with the summary in view: whose résumé it is.
   if ((clave === "habilidades" || clave === "idiomas" || clave === "estudios" && !fila || clave === null && !inicio) && (clave === null || !txt(d.nombre)) && clasificarNombre(limpio) === "nombre") return { datos: { ...d, nombre: sinGritar(limpio) }, aviso: dicho("Es el nombre que llevará el currículum.", "That is the name the resume will carry.") };
+  // «No ponga que me despidieron»: an instruction, and nothing to note.
+  if (!inicio && /\b(?:no (?:me )?(?:ponga\w*|incluya\w*|mencione\w*|diga\w*)|(?:dont|do not) (?:put|include|mention|say))\b.*\b(?:despid\w*|echaron|fired|let go|laid off)/.test(t)) return { datos: d, aviso: dicho("El currículum no dice por qué salió de un trabajo.", "The resume does not say why you left a job."), sigue: "igual" };
+  if (clave === "habilidades" && /^(?:thats (?:everything|all|it)|eso es todo|es todo|nada mas)\b/.test(t)) return { datos: d, omite: ["habilidades"] };
   if (!inicio && SIN_ESE_DATO.test(t)) return { datos: d, aviso: dicho("El currículum no lleva ese dato.", "The resume does not include that."), sigue: "igual" };
   // «I teach yoga, freelance, for about 6 years» where the position was asked: it is a job they have.
   if (clave === "puesto" && !fila && /^(?:yo|i|desde|since|actualmente|ahora|currently|now) /.test(t) && cortarCorrido(limpio).length < 2) { const r = trabajosDichos(limpio).map(sinVerbo); if (r.length === 1 && r[0].lugar && r[0].fechas) return { datos: { ...d, trabajos: [...trabajos, filaDe(r[0])].slice(0, 12) } }; }
@@ -256,12 +259,17 @@ export async function reglasDeCv(texto: string, d: Datos, ctx: ToolContext, { cl
     if (f && /\d{4}/.test(f.fechas) && !/\p{L}{3}/u.test(f.resto)) return { datos: conUltimo({ fechas: f.fechas }) };
   }
   const c = corregido(texto, d); if (c) return { datos: c, sigue: "igual" };
-  if (clave !== "estudios" && NIVEL_SOLO_ESTUDIO.test(t)) return { datos: { ...d, estudios: [...filas(d, "estudios"), { estudio: mayuscula(limpio.replace(/^i (?:have|did|finished)\s+/i, "")), lugar: "-", fechas: "-", leido: "1" }].slice(0, 12) }, sigue: "igual" };
+  // «Antes estuve en una constructora», with the studies being asked: a job, never a study.
+  if (clave === "estudios" && !fila && HISTORIA.test(limpio) && !ESTUDIO.test(t)) { const r = trabajosDichos(limpio).map(sinVerbo).filter((x) => x.lugar).map((x) => (/(?<!\p{L})(?:pero|but)(?!\p{L})/iu.test(x.funciones) ? { ...x, funciones: "" } : x)); if (r.length) return { datos: { ...d, trabajos: [...filas(d, "trabajos"), ...r.map(filaDe)].slice(0, 12) }, sigue: "igual" }; }
+  if (clave !== "estudios" && NIVEL_SOLO_ESTUDIO.test(t)) return { datos: { ...d, estudios: [...filas(d, "estudios"), { estudio: mayuscula(limpio.replace(/^i (?:have|did|finished)\s+/i, "")) }].slice(0, 12) }, sigue: "igual" };
   if (!fila && /^(?:(?:un|una|el|a) )?(?:curso|diplomado) (?:de|en) |^(?:[a-z]+ )?(?:[a-z]+ (?:certificate|course)) (?:19|20)\d\d$/.test(t)) { const e = estudiosDichos(limpio, Number(ctx.today.date.slice(0, 4)), ctx.locale === "en"); if (e.length) return { datos: { ...d, estudios: [...filas(d, "estudios"), ...e.map((f) => ({ lugar: "-", fechas: "-", ...f, leido: "1" }))].slice(0, 12) }, sigue: "igual" }; }
   // At «what did you do there», «hago…» answers that; «tengo…» is still something they have.
   const sabe = inicio ? null : habilidadesDichas(texto), contando = !!fila && fila.funciones === undefined && (fila.puesto !== undefined && fila.lugar !== undefined);
   if (sabe && !(contando && !/^(?:tengo|i have)/.test(sabe.verbo))) return { datos: { ...d, habilidades: [...new Set([...lista(d.habilidades), ...sabe.cosas])].slice(0, 10) }, aviso: dicho("Lo puse en habilidades.", "I put it under skills."), sigue: "igual" };
   const ajeno = clave === "trabajos" ? ajenoAlTrabajo(texto, d, fila, indice, otra, ctx) : null; if (ajeno) return ajeno;
+  // «Ahí era ayudante eléctrico» where the position was asked: the position, without the words around it.
+  const era = clave === "trabajos" && fila && fila.lugar && !fila.puesto ? /^(?:(?:ah[ií]|all[ií])\s+)?(?:yo\s+)?(?:era|fui|i\s+was(?:\s+an?)?)\s+(?:(?:el|la|un|una)\s+)?(.{3,60})$/iu.exec(limpio)?.[1] : "";
+  if (era && pareceCargo(era)) { const k = indice !== undefined && trabajos[indice] ? indice : -1, f = { ...fila!, puesto: mayuscula(era) }; return { datos: { ...d, trabajos: k >= 0 ? trabajos.map((y, n) => (n === k ? f : y)) : [...trabajos, f] }, sigue: { otra: "trabajos" } }; }
   // «Desde el 95» where the position was asked: its years, and the position is asked again.
   if (clave === "trabajos" && fila && fila.lugar && !fila.puesto && !/\d{4}/.test(fila.fechas ?? "") && /^(?:(?:yo |i |im |ive been )?(?:estoy |estuve |sigo |trabaj\w+ |am |was |worked )?(?:(?:ahi|alli|there) )?)?(?:desde|del?|entre|since|from)\s/i.test(t)) { const p = periodoEn(limpio.replace(/^.*?(?=(?:desde|del?|entre|since|from)\s)/iu, "").replace(/\s+(?:y\s+(?:ah[ií]\s+)?sigo|and\s+still\s+there)(?:\s+(?:ah[ií]|there))?$/iu, "")); if (/\d{4}/.test(p.fechas) && !/\p{L}{3}/u.test(p.resto)) { const k = indice !== undefined && trabajos[indice] ? indice : -1, f = { ...fila, fechas: p.fechas }; return { datos: { ...d, trabajos: k >= 0 ? trabajos.map((y, n) => (n === k ? f : y)) : [...trabajos, f] }, sigue: { otra: "trabajos" } }; } }
   // «Excel, inglés básico» where the school of a study was asked: neither is the school.
