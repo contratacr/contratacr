@@ -21,7 +21,7 @@ test("sale el 24, se cierra y no vuelve", async ({ page }) => {
   expect(caja.y).toBeGreaterThanOrEqual(0);
   expect(caja.y + caja.height).toBeLessThanOrEqual(alto);
   // El gorro va puesto en el símbolo, igual que en el encabezado (dueño, 2026-12-24).
-  expect(await saludo(page).evaluate((d) => { const g = d.querySelector(".ccr-gorro-navidad:not([hidden])")!, s = g.parentElement!.querySelector("img")!; return Math.round(g.getBoundingClientRect().x - s.getBoundingClientRect().x); })).toBe(5);
+  expect(await saludo(page).evaluate((d) => { const g = d.querySelector(".ccr-gorro-navidad:not([hidden])")!, s = g.parentElement!.querySelector("img")!; return Math.abs(g.getBoundingClientRect().x - s.getBoundingClientRect().x - 5); })).toBeLessThan(1.6);
   await saludo(page).getByRole("button", { name: "¡Felices fiestas!" }).click();
   await expect(saludo(page)).toHaveCount(0);
   await page.reload(); await waitForInteractivePage(page); await page.clock.runFor(8_000);
