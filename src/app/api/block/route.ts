@@ -4,6 +4,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { formatPersonDisplayName } from "@/lib/display-name";
+import { mensajeDeError } from "@/lib/api-errors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,10 +20,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * La persona bloqueada nunca se entera: para ella simplemente ya no hay
  * contacto. Quien bloquea deja de ver su perfil y sus publicaciones al instante.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const { data } = await supabase.from("user_blocks").select("blocked_id, created_at").eq("blocker_id", user.id).order("created_at", { ascending: false });
   const ids = (data ?? []).map((f) => (f as { blocked_id: string }).blocked_id);
   // Los nombres, para la lista de «Usuarios bloqueados» del panel.
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   if (limitado) return limitado;
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const body = await req.json().catch(() => ({})) as { profileId?: string; professionalId?: string; slug?: string; projectId?: string; reason?: string };
   const admin = createAdminClient();
   let profileId = typeof body.profileId === "string" && UUID.test(body.profileId) ? body.profileId : null;
@@ -59,12 +60,12 @@ export async function POST(req: Request) {
     const { data } = await admin.from("projects").select("client_id").eq("id", body.projectId).maybeSingle();
     profileId = (data as { client_id?: string } | null)?.client_id ?? null;
   }
-  if (!profileId) return NextResponse.json({ error: "Usuario no encontrado." }, { status: 404 });
-  if (profileId === user.id) return NextResponse.json({ error: "No puede bloquearse a sí mismo." }, { status: 400 });
+  if (!profileId) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 404 });
+  if (profileId === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede bloquearse a sí mismo.", en: "You cannot block yourself." }) }, { status: 400 });
   const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
 
   const { error } = await admin.from("user_blocks").upsert({ blocker_id: user.id, blocked_id: profileId, reason: reason || null }, { onConflict: "blocker_id,blocked_id" });
-  if (error) return NextResponse.json({ error: "No se pudo bloquear." }, { status: 500 });
+  if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo bloquear.", en: "The user could not be blocked." }) }, { status: 500 });
 
   // La conversación entre los dos, si existe, queda bloqueada por quien bloquea.
   await admin.from("direct_conversations")
@@ -96,9 +97,9 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const id = new URL(req.url).searchParams.get("profileId") ?? "";
-  if (!UUID.test(id)) return NextResponse.json({ error: "Usuario no encontrado." }, { status: 400 });
+  if (!UUID.test(id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Usuario no encontrado.", en: "User not found." }) }, { status: 400 });
   const admin = createAdminClient();
   await admin.from("user_blocks").delete().eq("blocker_id", user.id).eq("blocked_id", id);
   await admin.from("direct_conversations").update({ status: "open", blocked_by: null })

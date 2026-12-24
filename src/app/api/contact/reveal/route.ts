@@ -4,6 +4,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { NextResponse } from "next/server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { mensajeDeError } from "@/lib/api-errors";
 
 // El teléfono y el correo de un profesional, para quien lo pide desde una ficha.
 //
@@ -17,7 +18,7 @@ export async function GET(req: Request) {
   if (limited) return limited;
   const professionalId = new URL(req.url).searchParams.get("professionalId") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(professionalId)) {
-    return NextResponse.json({ error: "Profesional inválido." }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional inválido.", en: "Invalid professional." }) }, { status: 400 });
   }
   const db = createAdminClient();
   const { data, error } = await db
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
     .maybeSingle();
   // A banned profile is out of search AND out of reach: no contact reveal.
   if (error || !data || (data as { is_banned?: boolean | null }).is_banned) {
-    return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   }
 
   const row = data as { whatsapp?: string | null; call_phone?: string | null; contact_email?: string | null; allow_phone_call?: boolean | null };
