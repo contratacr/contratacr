@@ -8,3 +8,8 @@ export function servicioDeLaBusqueda(address: string | null | undefined): string
   const id = new URLSearchParams(query).get("categoria") || filtrosDeRuta(path, esServicioDelCatalogo)?.categoria;
   return id && id !== "todas" && esServicioDelCatalogo(id) ? id : undefined;
 }
+
+/** The service of the results on screen. The first drawing happens on the server, where there is no address to read. */
+export function servicioEnPantalla(): string | undefined {
+  return typeof window === "undefined" ? undefined : servicioDeLaBusqueda(window.location.pathname + window.location.search);
+}
