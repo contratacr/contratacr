@@ -61,3 +61,10 @@ test('what the comparison with the old conversations showed',async()=>{
  const chapia=await cobra('es','hacer una cotización','chapia de un lote cobro doscientos cincuenta colones el metro y botar la basura son tres viajes a veinte mil','no, eso es todo','Luis Mora','listo');
  assert.deepEqual(lineas(chapia).at(-1),[3,20000]);assert.equal(chapia.items[0].unit_price,250);
 });
+
+test('«proforma» and «estimate» are the request, never what is searched for',async()=>{
+ for(const [l,t] of [['es','ocupo una proforma'],['en','I need an estimate']]){
+  const r=await ruta.pedir({action:'propose',text:t,locale:l,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]}),j=await r.json();
+  assert.doesNotMatch(j.replies.map(x=>x.text).join(' '),/proforma|estimate/i,t);
+ }
+});
