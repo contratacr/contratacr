@@ -160,7 +160,10 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       await editor.getByRole("button", { name: "Trabajo y precios" }).click();
       await expect(page.getByRole("textbox", { name: "Descripción" }).nth(1)).toHaveValue("Tomacorriente doble");
       await editor.locator("[data-pasos-siguiente]").click();
-      await page.getByRole("button", { name: "Crear cotización" }).last().click();
+      // From an opened step it goes on through the conditions to the review.
+      const crear = page.getByRole("button", { name: "Crear cotización" }).last();
+      if (!(await crear.isVisible())) await editor.locator("[data-pasos-siguiente]").click();
+      await crear.click();
       await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
 
       const lista = await apiJson<{ quotes: Quote[] }>(page, "/api/quotes");

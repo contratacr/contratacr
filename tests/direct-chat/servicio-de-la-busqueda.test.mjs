@@ -13,6 +13,6 @@ test("a quote opened from the search of a service does not ask for it again", ()
   assert.match(leer("src/components/maps/search-map-panel.tsx"), /servicioBuscado=\{servicioEnPantalla\(\)\}/);
   // The results are drawn on the server first: reading the address there answered with an error page.
   assert.match(leer("src/lib/search/servicio-buscado.ts"), /typeof window === "undefined" \? undefined/);
-  // The profile reads the service of the results it was opened from.
-  assert.match(leer("src/app/[locale]/profesionales/[slug]/profile-client.tsx"), /servicioDeLaBusqueda\(searchParamFromUrl\("from"\)\)/);
+  // The profile reads the service of the results it was opened from, from the return address it keeps: the bar loses ?from=.
+  assert.match(leer("src/app/[locale]/profesionales/[slug]/profile-client.tsx"), /servicioDeLaBusqueda\(profileReturnHref\)/);
 });
