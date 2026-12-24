@@ -1451,9 +1451,9 @@ input::-ms-clear {
 * { scrollbar-color: #94a3b8 transparent; }
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 
-/* Horizontal chip rows (marketplace filters) hint overflow by clipping the last
-   chip at the edge — never with a scrollbar and never with a fade (the owner
-   wants full-colour chips; the cut itself says "there is more"). Older Android
+/* Horizontal chip and tab rows hint overflow by clipping the last option at the
+   edge with a soft fade (ScrollRail / Carril, owner 2026-12-24) — never with a
+   scrollbar. Older Android
    WebViews ignore scrollbar-width once a ::-webkit-scrollbar rule exists, so
    both forms are required. */
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }

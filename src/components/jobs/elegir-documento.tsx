@@ -31,7 +31,7 @@ export function ElegirDocumento({ tipo, documentos, valor, alElegir, archivo, al
   const [error, setError] = useState("");
   const esCv = tipo === "cv";
   const Icono = esCv ? FileText : Mail;
-  const nombre = esCv ? (en ? "Resume" : "Currículum") : (en ? "Letter" : "Carta");
+  const nombre = esCv ? (en ? "Resume" : "CV") : (en ? "Letter" : "Carta");
   const visibles = todos ? documentos : documentos.filter((d, i) => i < VISIBLES || valor === `doc:${d.id}`);
   const ocultos = documentos.length - visibles.length;
   const fila = (activa: boolean) => cn(FILA, activa ? "border-[#009fd9] bg-[#f2fafd]" : "border-[#d7e1ea] bg-white hover:bg-[#f8fbfd]");
@@ -87,7 +87,7 @@ export function ElegirDocumento({ tipo, documentos, valor, alElegir, archivo, al
         <input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-testid={`${tipo}-archivo`}
           onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ""; }} />
         <Upload className="h-5 w-5 shrink-0 text-[#007fae]" aria-hidden />
-        <span className="min-w-0"><span className="block text-sm font-bold text-[#007fae]">{archivo ? (en ? "Upload a different file" : "Subir otro archivo") : esCv ? (en ? "Upload resume" : "Subir currículum") : (en ? "Upload letter" : "Subir carta")}</span><span className="block text-xs text-[#68778d]">{en ? "PDF or Word, up to 5 MB" : "PDF o Word, hasta 5 MB"}</span></span>
+        <span className="min-w-0"><span className="block text-sm font-bold text-[#007fae]">{archivo ? (en ? "Upload a different file" : "Subir otro archivo") : esCv ? (en ? "Upload resume" : "Subir CV") : (en ? "Upload letter" : "Subir carta")}</span><span className="block text-xs text-[#68778d]">{en ? "PDF or Word, up to 5 MB" : "PDF o Word, hasta 5 MB"}</span></span>
       </label>
       {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
     </>

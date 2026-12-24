@@ -14,6 +14,7 @@ import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { VISOR_ANTERIOR, VISOR_CERRAR, VISOR_CONTADOR, VISOR_SIGUIENTE } from "@/lib/ui/visor";
 
 export type ShowcaseCase = {
   id: string;
@@ -273,9 +274,9 @@ export function CaseShowcase({
                   ))}
                 </div>
                   {/* Arrows too, not only the swipe (owner 2026-12-10). */}
-                  {photos.length > 1 && ([[-1, ChevronLeft, "left-2"], [1, ChevronRight, "right-2"]] as const).map(([paso, Flecha, lado]) => (
+                  {photos.length > 1 && ([[-1, ChevronLeft, VISOR_ANTERIOR], [1, ChevronRight, VISOR_SIGUIENTE]] as const).map(([paso, Flecha, clase]) => (
                     <button key={paso} type="button" onClick={() => irAFoto((pi + paso + photos.length) % photos.length)} aria-label={tg("workAlt", { n: ((pi + paso + photos.length) % photos.length) + 1 })}
-                      className={cn("absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white", lado)}>
+                      data-visor-flecha={paso < 0 ? "anterior" : "siguiente"} className={clase}>
                       <Flecha className="h-6 w-6" />
                     </button>
                   ))}
@@ -315,9 +316,10 @@ export function CaseShowcase({
               <button
                 onClick={close}
                 aria-label={tg("close")}
-                className="absolute right-4 top-[max(env(safe-area-inset-top),0.875rem)] z-30 grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/60 text-white shadow-lg transition-colors hover:bg-black/75 sm:right-3 sm:top-3 sm:h-9 sm:w-9 sm:bg-white/90 sm:text-[#374151] sm:hover:bg-white"
+                data-visor-cerrar=""
+                className={VISOR_CERRAR}
               >
-                <X className="h-5 w-5" />
+                <X className="h-6 w-6" />
               </button>
 
               {/* PHOTO viewer — larger, browsable (arrows + thumbnails). */}
@@ -329,13 +331,13 @@ export function CaseShowcase({
                   <ProgressiveImage key={cur} src={r2Large(cur, 1280)} alt={tg("workAlt", { n: pi + 1 })} fit="contain" priority wrapperClassName="relative z-10 h-full w-full bg-transparent" />
                   {photos.length > 1 && (
                     <>
-                      <button onClick={prev} aria-label={tg("prev")} className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg transition-colors hover:bg-[#111827] sm:left-4 sm:grid sm:h-11 sm:w-11">
+                      <button onClick={prev} aria-label={tg("prev")} data-visor-flecha="anterior" className={VISOR_ANTERIOR}>
                         <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" />
                       </button>
-                      <button onClick={next} aria-label={tg("next")} className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg transition-colors hover:bg-[#111827] sm:right-4 sm:grid sm:h-11 sm:w-11">
+                      <button onClick={next} aria-label={tg("next")} data-visor-flecha="siguiente" className={VISOR_SIGUIENTE}>
                         <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
                       </button>
-                      <span className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/25 bg-[#111827]/85 px-3 py-1.5 text-[12px] font-bold text-white shadow-lg sm:bottom-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                      <span className={cn(VISOR_CONTADOR, "absolute bottom-3 left-1/2 z-20 -translate-x-1/2")}>
                         {pi + 1} / {photos.length}
                       </span>
                     </>
@@ -347,7 +349,7 @@ export function CaseShowcase({
               <div className="relative z-10 flex max-h-[46dvh] min-h-0 shrink-0 flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_-18px_40px_rgba(15,23,42,0.22)] sm:max-h-none sm:mt-0 sm:flex-1 sm:rounded-none sm:shadow-none">
                 <div className="mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-[#dbe5ee] sm:hidden" />
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-4 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-h-9 items-start justify-between gap-3 pr-12">
                     <span className="inline-flex min-w-0 max-w-full rounded-full bg-[#EBF5FB] px-3 py-1.5 text-[12px] font-bold text-[#0089bb]">
                       <span className="break-words">{profLabel(c.profession)}</span>
                     </span>

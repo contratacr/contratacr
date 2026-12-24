@@ -1,7 +1,8 @@
 "use client";
 
 import { FlechasDeCarril } from "@/components/ui/flechas-de-carril";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useActivaALaVista } from "@/hooks/use-activa-a-la-vista";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
 import { useArrastreHorizontal } from "@/hooks/use-arrastre-horizontal";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,10 @@ import { cn } from "@/lib/utils";
 // Un carril horizontal (filtros, pestañas, nombres de sección) que dice "hay
 // más" dejando asomar el siguiente filtro y desvaneciéndolo apenas en el borde
 // por donde se puede seguir. La opción activa siempre se trae a la vista.
+//
+// ES LA FILA DE PESTAÑAS O FILTROS DE TODO EL APP (2026-12-24): una sola línea,
+// rótulos enteros, y deslizar en vez de bajar a un segundo renglón. `Carril` es
+// lo mismo sin contenedor propio, para filas que ya tienen su caja.
 export function ScrollRail({
   className,
   children,
@@ -16,6 +21,8 @@ export function ScrollRail({
   role,
   conFlechas = false,
   asomoMinimo = 0,
+  sombra = false,
+  carrilRef,
 }: {
   className?: string;
   children: ReactNode;
@@ -35,9 +42,19 @@ export function ScrollRail({
    * asomo de 6 px nadie notaba que había más opciones.
    */
   asomoMinimo?: number;
+  /**
+   * Para pestañas de solo texto sobre blanco: si el corte cae justo en el hueco
+   * entre dos rótulos, el desvanecido no se ve (blanco sobre blanco). Una sombra
+   * tenue en el borde lo dice igual, sin mover ni tapar nada.
+   */
+  sombra?: boolean;
+  /** Si quien lo usa también necesita la fila (p. ej. el subrayado que se desliza). */
+  carrilRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const { mascara } = useDesvanecidoDeCarril(ref);
+  const propio = useRef<HTMLDivElement | null>(null);
+  const ref = carrilRef ?? propio;
+  const { mascara, hayIzquierda, hayDerecha } = useDesvanecidoDeCarril(ref);
+  useActivaALaVista(ref);
   useArrastreHorizontal(ref);
   // Lo que asoma por el borde tiene que NOTARSE: si la opción cortada se ve
   // menos que `asomoMinimo`, se aprieta un poco el espaciado para que asome
@@ -61,28 +78,7 @@ export function ScrollRail({
     const observador = new ResizeObserver(ajustar);
     observador.observe(rail);
     return () => observador.disconnect();
-  }, [asomoMinimo, children]);
-
-  // La opción activa nunca puede quedar cortada en el borde: al cambiar, el
-  // rail la trae a la vista. Sin esto, con cuatro etapas la seleccionada se veía
-  // a medias contra el filo de la pantalla.
-  useEffect(() => {
-    const rail = ref.current;
-    if (!rail) return;
-    const traer = () => {
-      const activa = rail.querySelector<HTMLElement>('[aria-selected="true"], [data-active="true"], [aria-pressed="true"]');
-      if (!activa) return;
-      const r = activa.getBoundingClientRect();
-      const c = rail.getBoundingClientRect();
-      if (r.left < c.left + 4 || r.right > c.right - 4) {
-        rail.scrollTo({ left: rail.scrollLeft + (r.left - c.left) - (c.width - r.width) / 2, behavior: "smooth" });
-      }
-    };
-    traer();
-    const observador = new MutationObserver(traer);
-    observador.observe(rail, { attributes: true, subtree: true, attributeFilter: ["aria-selected", "data-active", "aria-pressed"] });
-    return () => observador.disconnect();
-  }, []);
+  }, [ref, asomoMinimo, children]);
 
   return (
     // Con flechas, el carril se mete hacia adentro en computadora para que las
@@ -98,6 +94,18 @@ export function ScrollRail({
       >
         {children}
       </div>
+      {sombra && ([["izquierda", hayIzquierda], ["derecha", hayDerecha]] as const).map(([lado, hay]) => (
+        <span
+          key={lado}
+          aria-hidden="true"
+          data-carril-sombra={lado}
+          data-hay={hay ? "" : undefined}
+          className={cn(
+            "pointer-events-none absolute inset-y-0 w-6 from-[#162543]/[0.14] to-transparent opacity-0 transition-opacity duration-150 data-[hay]:opacity-100",
+            lado === "derecha" ? "right-0 bg-gradient-to-l" : "left-0 bg-gradient-to-r",
+          )}
+        />
+      ))}
       <FlechasDeCarril carril={ref} enMargen={conFlechas} />
     </div>
   );

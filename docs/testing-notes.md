@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
+
+- [ ] Foto en grande sobre una foto blanca y sobre una negra: la X, las flechas y el contador se ven siempre (círculo oscuro sólido con aro claro, 44 px) y no quedan debajo del reloj. Probar en perfil, negocio (portada, Fotos, menú, vista de la calle), casos de éxito (teléfono y computadora), promociones y chat.
+- [ ] Perfil con portada: tocar la foto redonda abre la foto de perfil; tocar el resto abre las fotos de la portada. Con iniciales, tocar el círculo no hace nada. Igual en computadora.
+- [ ] Negocio sin portada: tocar el logo (o la foto que lo reemplaza) lo abre en grande; el monograma no hace nada.
+- [ ] Perfil: pestañas en una sola línea; "Reseñas" antes de "CV" (en inglés "Resume"), y las secciones en ese mismo orden. La última se ve cortada con un desvanecido; al llegar al final desaparece a la derecha y aparece a la izquierda. Al bajar por la página, la pestaña activa se corre sola a la vista.
+- [ ] El mismo desvanecido en los filtros de Mensajes, Favoritos, Empleos, Promociones, Solicitudes, /servicios y provincias. Una fila que cabe entera no lleva desvanecido ni se mueve al cargar.
+- [ ] Fila con varios filtros marcados: marcar uno del final no devuelve la fila al principio.
+- [ ] En español, menú, botones, pestañas y títulos dicen "CV"; los textos largos pueden decir "currículum". El asistente no cambia.
+
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
 - [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.

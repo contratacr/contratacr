@@ -173,7 +173,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
     <form onSubmit={enviar} noValidate className="space-y-4 max-sm:pb-2" data-testid="postular-form">
       {/* ── 1. El CV: obligatorio ── */}
       <section className={TARJETA} data-testid="postular-cv">
-        <h2 className="font-bold">{en ? "Your resume" : "Su currículum"} <span className="text-red-500">*</span></h2>
+        <h2 className="font-bold">{en ? "Your resume" : "Su CV"} <span className="text-red-500">*</span></h2>
         <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Choose the one you want to send. Tap the eye to see it first." : "Elija el que quiere enviar. Toque el ojo para verlo antes."}</p>
         <ElegirDocumento tipo="cv" documentos={cvs} valor={cv} alElegir={setCv} archivo={archivoCv} alVer={setViendo} en={en}
           alSubir={(f) => { setArchivoCv(f); setCv(f ? "archivo" : cv !== "archivo" ? cv : cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : ""); setError(null); }} />
@@ -286,7 +286,7 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
         <p className="mt-3 inline-flex rounded-full bg-[#eef7fb] px-3 py-1 text-sm font-bold text-[#007fae]" data-testid="postulacion-estado">{etiquetaDeEstado(enviada.status, en)}</p>
         {!retirada && (
           <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-            {enviada.cv_source && <a href={enlaceDocumento(enviada.id, "cv")} target="_blank" rel="noopener noreferrer" className={ENLACE}><FileText className="h-4 w-4" aria-hidden />{en ? "My resume" : "Mi currículum"}</a>}
+            {enviada.cv_source && <a href={enlaceDocumento(enviada.id, "cv")} target="_blank" rel="noopener noreferrer" className={ENLACE}><FileText className="h-4 w-4" aria-hidden />{en ? "My resume" : "Mi CV"}</a>}
             {enviada.letter_source !== "none" && <a href={enlaceDocumento(enviada.id, "carta")} target="_blank" rel="noopener noreferrer" className={ENLACE}><Mail className="h-4 w-4" aria-hidden />{en ? "My letter" : "Mi carta"}</a>}
             {enviada.conversation_id && <Link href={`/mensajes?conversation=${enviada.conversation_id}`} className={ENLACE}><MessageSquareText className="h-4 w-4" aria-hidden />{en ? "Open the conversation" : "Abrir la conversación"}</Link>}
           </div>

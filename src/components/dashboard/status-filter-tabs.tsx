@@ -1,7 +1,8 @@
 "use client";
 
 import { FlechasDeCarril } from "@/components/ui/flechas-de-carril";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useActivaALaVista } from "@/hooks/use-activa-a-la-vista";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
 import { usePantallaAngosta } from "@/hooks/use-pantalla-angosta";
 import { useTranslations } from "next-intl";
@@ -137,20 +138,10 @@ export function StatusFilterTabs({
   const [todosLosChips, setTodosLosChips] = useState(false);
   // Mismo degradado que el resto de los carriles del app: la etapa que asoma se
   // desvanece en el borde en vez de quedar cortada contra el filo.
-  const { mascara: mascaraCarril } = useDesvanecidoDeCarril(carrilRef);
-  useEffect(() => {
-    const carril = carrilRef.current;
-    if (!carril || carril.scrollWidth <= carril.clientWidth + 1) return;
-    const activa = carril.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!activa) return;
-    const caja = carril.getBoundingClientRect();
-    const pastilla = activa.getBoundingClientRect();
-    const margen = 40;
-    const sobraDerecha = pastilla.right - (caja.right - margen);
-    const faltaIzquierda = (caja.left + margen) - pastilla.left;
-    if (sobraDerecha > 0) carril.scrollTo({ left: carril.scrollLeft + sobraDerecha, behavior: "smooth" });
-    else if (faltaIzquierda > 0) carril.scrollTo({ left: Math.max(0, carril.scrollLeft - faltaIzquierda), behavior: "smooth" });
-  }, [value]);
+  // La fila puede no existir al montar (pocos elementos) o pasar a carril después.
+  const clave = `${pocos}|${tabs.length}|${pantallaAngosta}`;
+  const { mascara: mascaraCarril } = useDesvanecidoDeCarril(carrilRef, clave);
+  useActivaALaVista(carrilRef, clave);
   // Con pocos elementos no hay nada que filtrar: la lista entera es más corta
   // que las pestañas que la ordenan.
   if (pocos && variant === "underline") return null;

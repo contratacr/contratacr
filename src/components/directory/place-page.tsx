@@ -36,7 +36,8 @@ import {ShareButton} from './share-button';
 import {PlaceFichaMenu} from './place-ficha-menu';
 import {mapLinks,placeSideActions,resolvePlaceAction,type PlaceAction,type PlaceActionInput} from '@/lib/directory/place-actions';
 import {ActionButton,actionIcon} from './place-action-buttons';
-import {PlaceChipRail} from './place-chip-rail';
+import {Carril} from '@/components/ui/carril';
+import {ImagePreviewDialog} from '@/components/ui/image-preview-dialog';
 import {WhatsAppLogo} from '@/components/ui/whatsapp-logo';
 import {placeSocialLinks,socialOfUrl} from '@/lib/directory/place-social';
 import {joinPlaceParts} from '@/lib/directory/place-address';
@@ -370,11 +371,16 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const coverPhoto=published?photos[0]??null:null;
  // With a cover the photo is already on top: no avatar below it, phones and computers (the same as the professional profile).
  const avatarPhone=coverPhoto?'!hidden':'';
+ const avatarPlace=cn(avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1');
+ // Tapping the logo (or the photo standing in for it) opens that same picture large, like the profile photo of a
+ // professional (owner 2026-12-24); the monogram does nothing.
+ const verAvatar=(url:string,label:string,picture:ReactNode,className?:string)=><ImagePreviewDialog src={placePhotoSrc(url,1600)} alt={place.name} openLabel={label} closeLabel={t('Cerrar','Close')} className={cn(avatarPlace,className)}>{picture}</ImagePreviewDialog>;
  const avatar=hasPhotos&&!logo
-  ?<a href="#fotos" data-place-avatar="photo" aria-label={t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)} className={cn(avatarClass,ring,avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}>
+  ?verAvatar(photos[0]!.url,t('Ver la foto en grande','View the photo large'),<span data-place-avatar="photo" className={avatarClass}>
    {/* eslint-disable-next-line @next/next/no-img-element -- approved place photo (R2), painted by the server like the professional avatar */}
-   <img src={placePhotoSrc(photos[0]!.url,320)} alt={photos[0]!.caption??place.name} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full bg-white object-cover"/></a>
-  :<PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={logo} className={cn(avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}/>;
+   <img src={placePhotoSrc(photos[0]!.url,320)} alt={photos[0]!.caption??place.name} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full bg-white object-cover"/></span>)
+  :logo?verAvatar(logo,t('Ver el logo en grande','View the logo large'),<PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={logo}/>,'!rounded-[22%] [&>span:last-child]:!rounded-[22%]')
+  :<PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={null} className={avatarPlace}/>;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);
  // Owner 2026-11-27, «como en prod con los perfiles»: on phones the contact buttons sit in the fixed bar at the bottom
  // (the same AccionesAlPie strip as the professional profile): WhatsApp, Llamar and Cómo llegar, only those that exist.
@@ -398,14 +404,14 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   </div>
  </AccionesAlPie>;
  // Computers: Reservar, Pedir, Guardar, Compartir, Agregar fotos in the card. Phones use the quick actions below.
- const extras=<PlaceChipRail className={cn(CHIP_ROW,'max-lg:hidden')} data-place-quick-actions={[reserve?.id,orderAction?.id].filter(Boolean).join(' ')}>
+ const extras=<Carril className={cn(CHIP_ROW,'max-lg:hidden')} data-place-quick-actions={[reserve?.id,orderAction?.id].filter(Boolean).join(' ')}>
   {reserve&&!sideActions.some(x=>x.id==='reserve')&&<ActionButton action={reserve} slug={place.slug} locale={locale} className={PAGE_CHIP}><CalendarCheck aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Reservar','Reserve')}</ActionButton>}
   {/* «Reseñar» lives only inside Reseñas (owner 2026-11-26), like the professional profile. */}
   {orderAction&&!sideActions.some(x=>x.id==='order')&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={PAGE_CHIP}>{actionIcon('order','h-4 w-4 shrink-0')}{orderAction.label}</ActionButton>}
   {/* Guardar, Compartir, Agregar fotos: inline on computers; on phones in the bar's «…» (PlaceFichaMenu, MenuFicha like the
       professional profile). */}
   <div className="hidden lg:contents">{saveSlot}{published&&<ShareButton title={place.name} locale={locale} suggest sheet className={PAGE_CHIP}/>}{photoSlot}</div>
- </PlaceChipRail>;
+ </Carril>;
  // Phones (owner 2026-12-10): equal-width icon + label buttons under the header, only what exists. Never an action the
  // bottom bar already has (owner 2026-12-09, «no repetir»); the website and the social networks are rows of «Contacto».
  // Guardar and Compartir live only in the «…» (owner 2026-12-10).

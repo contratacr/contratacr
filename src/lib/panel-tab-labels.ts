@@ -39,7 +39,7 @@ export const PANEL_TAB_LABELS: Record<string, { es: string; en: string }> = {
   completion: { es: "Complete su perfil", en: "Complete your profile" },
   guides: { es: "Guías", en: "Guides" },
   // El CV y la carta de presentación: para postularse a un empleo, con o sin ficha.
-  cv: { es: "Currículum", en: "Resume" },
+  cv: { es: "CV", en: "Resume" },
   carta: { es: "Carta de presentación", en: "Cover letter" },
   tools: { es: "Herramientas", en: "Tools" },
 };

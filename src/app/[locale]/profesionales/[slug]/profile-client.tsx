@@ -86,9 +86,7 @@ import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { PerfilSkeleton } from "@/components/ui/section-skeletons";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
-import { useArrastreHorizontal } from "@/hooks/use-arrastre-horizontal";
-import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
-import { FlechasDeCarril } from "@/components/ui/flechas-de-carril";
+import { ScrollRail } from "@/components/ui/scroll-rail";
 import { BloquearUsuarioModal } from "@/components/moderation/bloquear-usuario-modal";
 
 // ─── WhatsApp icon ────────────────────────────────────────────────────────────
@@ -279,24 +277,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     setChosenTab(next);
   };
   const previousActiveTabRef = useRef<Tab | null>(null);
-  // En computadora las pestañas se arrastran con el mouse (ver el hook).
-  const carrilPestanasRef = useRef<HTMLDivElement | null>(null);
   // The tab bar sits flush under the app bar also when the app scrolls `main` (lib/ui/pegado-al-ras.ts).
   const barraPestanasRef = useRef<HTMLDivElement | null>(null);
   usePegadoAlRas(barraPestanasRef);
-  useArrastreHorizontal(carrilPestanasRef);
-  // LAS PESTAÑAS QUE NO CABEN TIENEN QUE DECIRLO. Con siete secciones, en el
-  // teléfono «Formación» e «Información» quedaban fuera y la fila se cortaba
-  // contra el filo: parecía que esas secciones no existían. El mismo degradado
-  // que el resto de los carriles del app, y flechas en computadora.
-  const { mascara: mascaraPestanas } = useDesvanecidoDeCarril(carrilPestanasRef);
   // Opening another section starts from its top: if the previous section was
   // scrolled past the pinned tab strip, bring the sections card back up.
   useEffect(() => {
     const previous = previousActiveTabRef.current;
     previousActiveTabRef.current = activeTab;
-    // La tira de pestañas se desplaza para mostrar la activa: al volver desde un
-    // empleo, "Empleos" quedaba fuera de la vista y parecía que no había pestaña.
     if (previous === null || previous === activeTab) return;
     const strip = document.querySelector("[data-profile-tabs]");
     const card = document.getElementById("resenas");
@@ -305,23 +293,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       card.scrollIntoView({ block: "start", behavior: "instant" });
     }
   }, [activeTab]);
-  const cantidadPestanas = publicOffers.length + publicJobs.length;
-  // En computadora la disponibilidad no es una pestaña sino la columna de la
-  // derecha, así que ahí esa pestaña no existe y se cae a la siguiente.
-  useEffect(() => {
-    const seleccionada = document.querySelector<HTMLElement>('[data-profile-tabs] [aria-selected="true"]');
-    const carril = seleccionada?.parentElement;
-    if (!seleccionada || !carril) return;
-    // Solo se mueve la tira si la pestaña activa no se ve entera. Antes usaba
-    // offsetLeft, que se mide contra la tarjeta y no contra la tira: la primera
-    // pestaña quedaba cortada por la izquierda sin necesidad.
-    const tab = seleccionada.getBoundingClientRect();
-    const tira = carril.getBoundingClientRect();
-    if (tab.left >= tira.left - 1 && tab.right <= tira.right + 1) return;
-    const izquierda = tab.left - tira.left + carril.scrollLeft;
-    carril.scrollLeft = Math.max(0, izquierda - (carril.clientWidth - tab.width) / 2);
-  }, [activeTab, cantidadPestanas]);
-
   // El destino de "volver" depende de la URL, y la primera pintura ocurre en el
   // servidor, donde no hay URL: calcularlo ahí dejaba el botón clavado en
   // "Volver a resultados" aunque vinieras del panel. Se resuelve en el cliente,
@@ -774,10 +745,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // ONE DESIGN FOR EVERY PROFILE (owner 2026-12-23): the first real work photo (cases, portfolio) is the cover; without one, the
   // same cover on the brand colours, never a stretched picture. Decided from the server data, so the first paint has it.
   const portada = yelpOn && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
-  // With no work photos to open, tapping the profile photo opens it large.
-  const avatarDeLaPortada = (avatar: ReactNode) => portada || !professional.avatarUrl ? avatar : (
-    <ImagePreviewDialog src={professional.avatarUrl} alt={professional.fullName} openLabel={t("openProfilePhoto")} closeLabel={t("close")} className="w-fit">{avatar}</ImagePreviewDialog>
-  );
+  // Tapping the profile photo opens the profile photo; the rest of the cover opens the cover photos. It sits above the
+  // button that covers the whole cover (z-10, CoverPhotoViewer); initials take the tap too and do nothing (owner 2026-12-24).
+  const avatarDeLaPortada = (avatar: ReactNode) => professional.avatarUrl
+    ? <ImagePreviewDialog src={professional.avatarUrl} alt={professional.fullName} openLabel={t("openProfilePhoto")} closeLabel={t("close")} className="z-20 w-fit">{avatar}</ImagePreviewDialog>
+    : <span data-cover-avatar-sin-foto="" className="relative z-20 inline-flex w-fit">{avatar}</span>;
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
 
@@ -819,8 +791,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   ];
   // Directory on (owner 2026-12-10): one page like the business pages — every section one under the other, in this
   // order, and a sticky bar (SpyTabs) that follows the scroll. The order is the DOM order of the sections below.
-  // Información first, like the business pages (owner 2026-12-10).
-  const ORDEN_PAGINA: Tab[] = ["sobre", "servicios", "promociones", "empleos", "casos", "certificaciones", "resenas"];
+  // Información first, like the business pages (owner 2026-12-10); the CV last, after the reviews (owner 2026-12-24).
+  const ORDEN_PAGINA: Tab[] = ["sobre", "servicios", "promociones", "empleos", "casos", "resenas", "certificaciones"];
   const TABS = unaPagina ? ORDEN_PAGINA.map((id) => TABS_CLASICAS.find((x) => x.id === id)).filter((x): x is { id: Tab; label: string } => !!x) : TABS_CLASICAS;
 
   // Precio, horarios, contacto y redes. En el teléfono es la pestaña
@@ -1397,17 +1369,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div ref={barraPestanasRef} data-profile-tabs="" className={directoryOn
-                  ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]"
-                  : "group/carril relative sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)] lg:static lg:rounded-t-2xl"}>
-                  <FlechasDeCarril carril={carrilPestanasRef} />
-                  <div
-                    role="tablist"
-                    aria-label={t("profileSections")}
-                    ref={carrilPestanasRef}
-                    style={{ maskImage: mascaraPestanas, WebkitMaskImage: mascaraPestanas }}
-                    data-ccr-degradado={mascaraPestanas ? "" : undefined}
-                    className="ccr-carril scrollbar-none flex overflow-x-auto scroll-smooth"
-                  >
+                  ? "sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]"
+                  : "sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)] lg:static lg:rounded-t-2xl"}>
+                  <ScrollRail role="tablist" aria-label={t("profileSections")} sombra={!directoryOn} className="flex">
                     {TABS.map(tab => (
                       <button
                         key={tab.id}
@@ -1427,7 +1391,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         )}
                       </button>
                     ))}
-                  </div>
+                  </ScrollRail>
                 </div>
                 </>)}
 
@@ -1825,19 +1789,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     </div>
                   )}</div>}
 
-                  {/* ── TAB: Currículum (texto, sin imágenes) ── */}
-                  {montada("certificaciones") && <div id="perfil-certificaciones" data-profile-section="certificaciones" hidden={!unaPagina && tabEfectiva !== "certificaciones"} className={unaPagina ? "scroll-mt-36" : undefined}>{hasCerts && (
-                    <CvProfileDetails
-                      professionalId={professional.id}
-                      slug={professional.slug ?? slug}
-                      hasFile={professional.hasCvFile}
-                      value={cvProfile}
-                      english={locale === "en"}
-                      title={<h2 className="text-lg font-semibold text-[#162543]">{t("tabs.certificaciones")}</h2>}
-                      legacyEducation={certificationsList.map(c => ({ title: c.name ?? "", organization: c.institution ?? "", period: c.year ?? "", description: "" }))}
-                    />
-                  )}</div>}
-
                   {/* ── TAB: Reseñas ── */}
                   {montada("resenas") && <div id="perfil-resenas" data-profile-section="resenas" hidden={!unaPagina && tabEfectiva !== "resenas"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div>
@@ -1854,6 +1805,19 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         movimiento
                       />
                     </div>
+                  )}</div>}
+
+                  {/* ── TAB: CV (texto, sin imágenes) ── */}
+                  {montada("certificaciones") && <div id="perfil-certificaciones" data-profile-section="certificaciones" hidden={!unaPagina && tabEfectiva !== "certificaciones"} className={unaPagina ? "scroll-mt-36" : undefined}>{hasCerts && (
+                    <CvProfileDetails
+                      professionalId={professional.id}
+                      slug={professional.slug ?? slug}
+                      hasFile={professional.hasCvFile}
+                      value={cvProfile}
+                      english={locale === "en"}
+                      title={<h2 className="text-lg font-semibold text-[#162543]">{t("tabs.certificaciones")}</h2>}
+                      legacyEducation={certificationsList.map(c => ({ title: c.name ?? "", organization: c.institution ?? "", period: c.year ?? "", description: "" }))}
+                    />
                   )}</div>}
 
 

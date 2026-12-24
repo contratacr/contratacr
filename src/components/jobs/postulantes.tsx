@@ -86,7 +86,7 @@ export function Postulantes({ applications, resaltada }: { applications: Postula
                 </div>
                 {!retirada && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {a.cv_source && <a href={enlaceDocumento(a.id, "cv")} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-cv"><FileText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Resume" : "Currículum"}</a>}
+                    {a.cv_source && <a href={enlaceDocumento(a.id, "cv")} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-cv"><FileText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Resume" : "CV"}</a>}
                     {a.letter_source && a.letter_source !== "none" && <a href={enlaceDocumento(a.id, "carta")} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-carta"><Mail className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Cover letter" : "Carta de presentación"}</a>}
                     {a.contacto?.whatsapp && <a href={`https://wa.me/${a.contacto.whatsapp}`} target="_blank" rel="noopener noreferrer" className={ENLACE} data-testid="postulante-whatsapp"><MessageSquareText className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />WhatsApp</a>}
                     {a.contacto?.correo && <a href={`mailto:${a.contacto.correo}`} className={ENLACE} data-testid="postulante-correo"><Mail className="h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />{en ? "Email" : "Correo"}</a>}
