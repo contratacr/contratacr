@@ -336,6 +336,8 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_25.test.mjs`. Se cambió lo esperado en la 18 de la ronda 20 (mayúscula de "Garantía"). Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
 ## Abierto
+
+- Cotización (anterior a la ronda 25, visto al comparar 189 charlas): un cambio sin aplicar se olvida cuando después se aplica otro cambio de IVA o de renglones ("el inodoro mejor a 38" y luego "más IVA"; "las sillas son 8"; "déjelos en mil quinientos"). Ahora que menos charlas se traban, más de estas llegan al resumen.
 - Rondas 15 a 25 sin medir con el modelo: correr primero `charlas/ronda24b-2026-12-24.json`, `ronda25b`, `ronda25`, `ronda24` y `ronda23`, y las de las líneas siguientes.
 - Currículum sin modelo, relatos largos dictados: siguen perdiendo trabajos y dejando frases como puesto o lugar (reserva de la 24: 1,89 de 5). Lo que las arregla es el modelo; las reglas quedan como respaldo.
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.

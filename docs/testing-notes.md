@@ -4586,3 +4586,12 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "Me piden trabajo" y "Yo pedí ayuda". La fila queda marcada en las dos.
 - "Mis solicitudes" desde la pantalla pública de Solicitudes abre la pestaña "Yo pedí ayuda". Lo ya publicado y las propuestas enviadas siguen ahí: no cambió ningún dato. Atrás sale de la sección en un solo paso.
 - Con una cuenta que solo contrata: sigue la fila "Mis solicitudes", sin pestañas.
+
+## Asistente, ronda 25: montos de cotizaciones (2026-12-24)
+
+- [ ] "Haga una cotización", un trabajo, "me adelantan el 50%": la nota trae el porcentaje y el monto; si cambia un precio, el monto se recalcula. El adelanto nunca es un renglón.
+- [ ] "Adelanto de cincuenta mil" y "vigencia un mes": no son renglón ni cliente; la vigencia queda en 30 días.
+- [ ] "Cuatro aires a 25 mil y el cuarto se lo regalo": tres cobrados y uno en cero.
+- [ ] Decir el cliente cuando pregunta si agrega otro trabajo ("para Ana Mora").
+- [ ] Con un cambio sin aplicar, cambiar solo el IVA o una cantidad y revisar el resumen: hoy lo pendiente puede darse por resuelto (falla anterior a la ronda, abierta).
+- [ ] En inglés, un monto sin moneda como "1200": pregunta si son dólares o colones.

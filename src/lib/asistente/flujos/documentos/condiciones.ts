@@ -39,7 +39,7 @@ const re = (s: string) => new RegExp(ANTES + s + FIN, "iu");
 const ADELANTOS: [Adelanto["tipo"], RegExp][] = [
   ["recibido", re(String.raw`${QUIEN}${PAGADO}\s+(?:(?:un|a)\s+)?(?:${PALABRA_ADELANTO}\s+(?:de\s+|of\s+)?)?${VALOR}(?:${DE_MAS})?${DE_UNA_PARTE}?${PARA}?`)],
   ["monto", re(String.raw`(?:(?:pido|ocupo|necesito|i\s+need|i\s+require|need)\s+)?(?:(?:el|un|a|an|the)\s+)?${PALABRA_ADELANTO}(?:\s+inicial)?(?:\s*(?::|=)|\s+(?:de|del|of|es\s+de|es|is|son|a|to))?\s*${VALOR}(?:\s+(?:del\s+total|of\s+the\s+total|up[\s-]?front|in\s+advance|por\s+adelantado))?${DE_UNA_PARTE}?${PARA}?`)],
-  ["monto", re(String.raw`${QUIEN}(?:${DAR}\s+)?${VALOR}(?:${DE_MAS}){1,2}${DE_UNA_PARTE}?${PARA}?`)],
+  ["monto", re(String.raw`${QUIEN}(?:${DAR}\s+(?:(?:el|un|a|an|the)\s+)?)?${VALOR}(?:${DE_MAS}){1,2}${DE_UNA_PARTE}?${PARA}?`)],
   ["monto", re(String.raw`${QUIEN}${DAR}\s+${VALOR}${DE_UNA_PARTE}?${PARA}`)],
   ["monto", re(String.raw`(?<v>${PARTE})${DE_UNA_PARTE}?${PARA}`)],
   ["monto", re(String.raw`${QUIEN}(?:me|nos)\s+(?:(?:tiene[n]?|debe[n]?)\s+(?:que\s+)?)?adelanta(?:r|n)?\s+${VALOR}${DE_UNA_PARTE}?${PARA}?`)],
@@ -75,6 +75,7 @@ const GARANTIA = [
   re(String.raw`(?:garant[ií]a|warranty)\s+(?:de\s+|por\s+|of\s+|for\s+)?(?<n>${N})\s+(?<u>mes(?:es)?|a[ñn]os?|d[ií]as?|months?|years?|days?)`),
 ];
 const PAGO = re(String.raw`(?:(?:el\s+resto|el\s+saldo|(?:the\s+)?rest|(?:the\s+)?balance)(?:\s+(?:se\s+paga|is\s+due|due))?\s+(?:al|contra|cuando|en|on|upon|when|at)(?!\p{L})[^,;.\d]{2,40}|(?:se\s+)?paga(?:n)?\s+(?:al|contra|cuando)\s[^,;.\d]{2,40}|pago\s+contra\s+entrega|(?:payment|due|pay)\s+(?:on|upon)\s+(?:delivery|completion))(?<![\s])`);
+const PLAZO = re(String.raw`(?:(?:lo\s+)?entrego|(?:se\s+)?entrega(?:mos)?|el\s+trabajo\s+(?:dura|tarda|toma)|(?:the\s+)?(?:job|work)\s+takes|delivery\s+in)\s+(?:(?:en|in)\s+)?(?<n>${N})\s+${UNIDAD}`);
 const QUITA_ADELANTO = /^(?:(?:no|mejor|por favor|please|ya no) )*(?:quit\w*|elimin\w*|borr\w*|saqu\w*|remove|delete|drop) (?:(?:el|ese|the) )?(?:adelanto|anticipo|deposit)\b|^ya no (?:hay|va) (?:el )?(?:adelanto|anticipo)$/;
 const SIN_ADELANTO = /(?<![\p{L}])(?:sin|no)\s+(?:(?:hay|pido|need)\s+)?(?:adelanto|anticipo|deposit)(?:\s+(?:needed|required))?(?![\p{L}])/iu;
 
@@ -117,7 +118,7 @@ export function condicionesDe(texto: string, hoy: string): Condiciones | null {
   }
   // A warranty or a way of paying is cut only when the message says nothing else: with works, they are read as always.
   const antes = t, notas: string[] = []; let suyas = false;
-  for (const r of [...GARANTIA, PAGO]) { const m = r.exec(t); if (m) { notas.push(`${mayuscula(sinPunto(m[0].replace(/^\s*(?:(?:y|and|con|with|pero|but)\s+)+/i, "").trim()))}.`); t = `${t.slice(0, m.index)}, ${t.slice(m.index + m[0].length)}`; suyas = true; } }
+  for (const r of [...GARANTIA, PAGO, PLAZO]) { const m = r.exec(t); if (m) { notas.push(`${mayuscula(sinPunto(m[0].replace(/^\s*(?:(?:y|and|con|with|pero|but)\s+)+/i, "").trim()))}.`); t = `${t.slice(0, m.index)}, ${t.slice(m.index + m[0].length)}`; suyas = true; } }
   if (suyas && !limpio(t)) { salida.notas.push(...notas); hubo = true; } else t = antes;
   if (!hubo) return null;
   salida.resto = limpio(t);

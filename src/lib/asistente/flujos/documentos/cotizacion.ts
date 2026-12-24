@@ -656,10 +656,16 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
   if (cond) {
     const con = conCondiciones(cond, d), sinModelo = { ...ctx, ia: undefined };
     if (!cond.resto) return { datos: con, sigue: lineasDe(d).length && clave?.startsWith("lineas") ? { otra: "lineas" } : "igual" };
+    const modo = cond.resto.split(" ").length <= 4 && !/\d/.test(cond.resto) ? ivaDicho(cond.resto) : null;
+    if (modo) return { datos: { ...con, iva: modo }, sigue: "igual" };
     const r = await reglasDeCotizacion(cond.resto, con, sinModelo, donde); if (r) return r;
     const suelto = aparte(cond.resto, con, { campo: clave }); if (suelto) return suelto;
-    const l = lineasDichas(cond.resto).lineas.filter((x) => x.precio);
-    return l.length ? { datos: conLineas(loDemas(cond.resto, con), [...filas(con), ...l]), sigue: { otra: "lineas" } } : { datos: /\p{L}{3}|\d/u.test(cond.resto) && lineasDe(con).length ? { ...con, sin_aplicar: una(cond.resto, 200) } : con };
+    // At the first message, «cotización para Marta Solano:» is the request and the client, never part of a work.
+    const para = donde.inicio ? nombreTras(cond.resto, DE_QUIEN) : "", pedido = donde.inicio ? cond.resto.replace(ORDEN, "") : cond.resto;
+    const obras = para ? pedido.replace(new RegExp(String.raw`^\s*(?:(?:para|for)\s+)?${para.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\s*[,:]?\s*`, "iu"), "") : pedido;
+    const l = lineasDichas(obras, para || undefined).lineas.filter((x) => x.precio);
+    const { pendiente: _p, ...libre } = con; void _p;
+    return l.length ? { datos: conLineas(loDemas(cond.resto, para && !con.cliente ? { ...con, cliente: para } : con), [...filas(con), ...l]), sigue: { otra: "lineas" } } : { datos: /\p{L}{3}|\d/u.test(cond.resto) && lineasDe(con).length ? { ...libre, sin_aplicar: una(cond.resto, 200) } : con };
   }
   const suelto = aparte(texto, d, { campo: clave }); if (suelto) return { datos: suelto.datos, ...(suelto.datos === d ? { aviso: suelto.aviso } : {}), sigue: "igual" };
   texto = enDias(texto);
