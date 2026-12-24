@@ -170,6 +170,8 @@ export function PushTokenManager() {
   const registeredTokenRef = useRef<string | null>(null);
   const registrationAbortRef = useRef<AbortController | null>(null);
   const registrationTaskRef = useRef<Promise<boolean> | null>(null);
+  /** Last time the server recorded this phone (`last_seen_at`): an app left open in the background is recorded again, once a day. */
+  const lastRegisteredAtRef = useRef(0);
   const removersRef = useRef<Array<() => Promise<void> | void>>([]);
   const promptTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla | null>(null);
@@ -216,7 +218,15 @@ export function PushTokenManager() {
   }, [router]);
 
   const registerCurrentDevice = useCallback(async () => {
-    if (!user || !isNativeMobile() || activeRef.current) return;
+    if (!user || !isNativeMobile()) return;
+    if (activeRef.current) {
+      // Already listening: opening the app again asks the phone for its token (the listener records it), at most once a day.
+      if (lastRegisteredAtRef.current && Date.now() - lastRegisteredAtRef.current > DAY_MS) {
+        lastRegisteredAtRef.current = Date.now();
+        await PushNotifications.register().catch(() => undefined);
+      }
+      return;
+    }
     activeRef.current = true;
 
     const platform = Capacitor.getPlatform() === "ios" ? "ios" : "android";
@@ -243,7 +253,7 @@ export function PushTokenManager() {
         appVersion: navigator.userAgent?.slice(0, 64),
       }, controller.signal);
       registrationTaskRef.current = task;
-      await task;
+      if (await task) lastRegisteredAtRef.current = Date.now();
       if (registrationTaskRef.current === task) registrationTaskRef.current = null;
       if (registrationAbortRef.current === controller) registrationAbortRef.current = null;
     };

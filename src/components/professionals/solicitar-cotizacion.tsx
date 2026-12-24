@@ -5,7 +5,7 @@ import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { CalendarDays, Camera, FileText, MessageCircleQuestion, Wrench } from "lucide-react";
+import { CalendarDays, Camera, FileText, MessageCircleQuestion, PenLine, Wrench } from "lucide-react";
 import { ProgresoDePasos } from "@/components/ui/formulario-por-pasos";
 import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
+import { Skeleton } from "@/components/ui/content-loading";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
@@ -25,12 +26,13 @@ import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
  *
  * Las mismas preguntas guiadas del servicio que la solicitud pública, más fotos opcionales y "algo más". No se
  * publica: va SOLO a este profesional.
- *  - Con sesión, llega siempre a su bandeja de /mensajes como una tarjeta con
- *    "Enviar propuesta" (POST /api/projects con targetProfessionalId).
- *  - Sin sesión, las respuestas prellenan el mensaje (wa.me con texto) y la persona lo envía ella
- *    misma desde WhatsApp. No se envía nada solo, y el texto lleva solo lo que la persona eligió aquí (nunca cédula).
+ *  - Con sesión y un profesional que de verdad usa la app (o que no tiene WhatsApp), llega a su bandeja de /mensajes como
+ *    una tarjeta con "Enviar propuesta" (POST /api/projects con targetProfessionalId).
+ *  - En los demás casos, las respuestas prellenan el mensaje (wa.me con texto) y la persona lo envía ella misma desde
+ *    WhatsApp: ahí no se piden fotos, porque un enlace de WhatsApp no las lleva. El texto nunca lleva cédula.
+ * La regla la decide el servidor (`requestArrivesInMessages`) y aquí llega solo un sí o un no.
  *
- * El botón se dibuja al instante, sin consultar nada.
+ * El botón se dibuja al instante; el destino se pregunta al abrir el formulario, mientras se contestan las preguntas.
  */
 const COPY = {
   es: {
@@ -42,12 +44,10 @@ const COPY = {
     opcional: "(opcional)",
     placeholder: "Medidas, marca del equipo, horario que le sirve...",
     enviar: "Enviar solicitud",
-    whatsapp: "Seguir en WhatsApp",
+    whatsapp: "Abrir WhatsApp",
     enviando: "Enviando",
     faltan: "Conteste las preguntas sobre el trabajo.",
     error: "No pudimos enviar la solicitud. Intente de nuevo.",
-    notaApp: "Le llega a sus mensajes en ContrataCR y le avisamos. Su teléfono queda privado. Después puede seguir en WhatsApp si lo prefiere.",
-    notaWhatsapp: "Abrimos WhatsApp con el mensaje listo. Usted decide si lo envía.",
     cancelar: "Cancelar",
     servicio: "¿Qué servicio necesita?",
     siguiente: "Siguiente",
@@ -64,12 +64,10 @@ const COPY = {
     opcional: "(optional)",
     placeholder: "Measurements, appliance brand, times that suit you...",
     enviar: "Send request",
-    whatsapp: "Continue on WhatsApp",
+    whatsapp: "Open WhatsApp",
     enviando: "Sending",
     faltan: "Answer the questions about the job.",
     error: "We could not send the request. Try again.",
-    notaApp: "It arrives in their ContrataCR messages and we let them know. Your phone stays private. You can continue on WhatsApp afterwards if you prefer.",
-    notaWhatsapp: "We open WhatsApp with the message ready. You decide whether to send it.",
     cancelar: "Cancel",
     servicio: "Which service do you need?",
     siguiente: "Next",
@@ -80,6 +78,8 @@ const COPY = {
 } as const;
 
 const EXTRA_MAX = 300;
+/** The two buttons of the footer, equal width in every step. */
+const BOTON = "h-12 flex-1 max-sm:px-2 sm:min-w-[190px] sm:flex-none sm:px-6";
 
 /** El asistente («Pedir cotización a este profesional») abre este formulario: con ?cotizar=1 al llegar al perfil, o con
  *  el evento PEDIR_COTIZACION si ya está en él. Solo lo abre la primera copia del botón (la página puede tener dos). */
@@ -166,7 +166,21 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: sesionPendiente } = useAuth();
+  // null: todavía no se sabe. Sin sesión no hay bandeja: WhatsApp. Si la consulta falla, Mensajes: nada se pierde y al
+  // profesional le llega un correo.
+  const [recibeEnMensajes, setRecibeEnMensajes] = useState<boolean | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const control = new AbortController();
+    fetch(`/api/direct-chat?cotizar=${encodeURIComponent(professionalId)}`, { cache: "no-store", signal: AbortSignal.any?.([control.signal, AbortSignal.timeout(8_000)]) ?? control.signal })
+      .then(async (res) => (res.ok ? ((await res.json()) as { mensajes?: boolean }).mensajes !== false : true))
+      .catch(() => true)
+      .then((valor) => { if (!control.signal.aborted) setRecibeEnMensajes(valor); });
+    return () => control.abort();
+  }, [professionalId, userId]);
+  const porMensajes = userId ? recibeEnMensajes : sesionPendiente ? null : false;
   // 2026-12-10 (owner: «ordenarse mejor»): one question per screen (Thumbtack/Houzz), options as full-width rows,
   // «Paso N de M» and a progress bar; the service first when the profile has several, the details last.
   // Un perfil puede traer el mismo servicio con su id viejo y el vigente («Cámaras de seguridad» dos veces): queda uno.
@@ -227,11 +241,12 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
     setError(null);
     const sin = missingGuidedAnswers(categoryId, respuestas);
     if (sin.length > 0) { setError(t.faltan); return; }
+    if (porMensajes === null) return;
     setEnviando(true);
     try {
-      // Signed in: always inside ContrataCR, whether or not the professional has the app (owner 2026-12-23). The notice reaches
-      // them by push or e-mail, and the conversation offers WhatsApp to follow up. Without a session there is no inbox: WhatsApp.
-      if (user) {
+      // Owner 2026-12-24: Mensajes only when the professional really uses the app (or has no WhatsApp); the conversation then
+      // offers WhatsApp to follow up. Otherwise WhatsApp opens with the message ready.
+      if (porMensajes) {
         const res = await fetch("/api/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -280,11 +295,11 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       footer={(
         <div className="flex w-full gap-2 sm:justify-end">
           {paso > 0
-            ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 max-sm:px-2 sm:flex-none sm:px-6" data-cotizacion-atras>{t.atras}</Button>
-            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className="h-12 flex-1 sm:flex-none sm:px-6">{t.cancelar}</Button>}
+            ? <Button type="button" variant="outline" size="lg" onClick={atras} className={BOTON} data-cotizacion-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={() => { olvidar(); onClose(); }} className={BOTON}>{t.cancelar}</Button>}
           {esFinal
-            ? <Button type="button" size="lg" className="h-12 flex-1 max-sm:px-2 sm:flex-none sm:px-8" loading={enviando} disabled={enviando} onClick={() => void enviar()} data-cotizacion-enviar>{enviando ? t.enviando : t.enviar}</Button>
-            : <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" disabled={!respondido} onClick={avanzar} data-cotizacion-siguiente>{t.siguiente}</Button>}
+            ? <Button type="button" size="lg" className={BOTON} loading={enviando} disabled={enviando || porMensajes === null} onClick={() => void enviar()} data-cotizacion-enviar={porMensajes === null ? "" : porMensajes ? "mensajes" : "whatsapp"}>{enviando ? t.enviando : porMensajes === false ? t.whatsapp : t.enviar}</Button>
+            : <Button type="button" size="lg" className={BOTON} disabled={!respondido} onClick={avanzar} data-cotizacion-siguiente>{t.siguiente}</Button>}
         </div>
       )}
     >
@@ -292,7 +307,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         <ProgresoDePasos en={locale === "en"} paso={paso + 1} pasos={[
           ...(elegirServicio ? [{ icono: Wrench, nombre: t.servicio }] : []),
           ...preguntas.map((q) => ({ icono: q.id === "when" ? CalendarDays : MessageCircleQuestion, nombre: q.label[locale] })),
-          { icono: Camera, nombre: t.detalles },
+          { icono: porMensajes === false ? PenLine : Camera, nombre: t.detalles },
         ]} />
         {esServicio && (
           <div data-cotizacion-servicios>
@@ -312,7 +327,8 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         {esFinal && (
           <>
             <p className="text-[19px] font-extrabold leading-snug text-[#162543]">{t.detalles}</p>
-            {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
+            {porMensajes === null && <Skeleton immediate className="h-24 w-full rounded-xl" />}
+            {porMensajes && <RequestPhotosField value={fotos} onChange={setFotos} />}
             <label className="block">
               <span className="mb-1.5 block text-[15px] font-semibold text-[#162543]">{t.algoMas} <span className="font-normal text-[#68778d]">{t.opcional}</span></span>
               <textarea
@@ -323,7 +339,6 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
                 className="min-h-[96px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
               />
             </label>
-            <p className="text-[13px] leading-relaxed text-[#52627a]">{user ? t.notaApp : t.notaWhatsapp}</p>
           </>
         )}
         {/* A quick question does not need the form (owner 2026-12-10): one discreet way out, on the first screen only. */}

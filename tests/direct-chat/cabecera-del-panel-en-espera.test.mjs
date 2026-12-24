@@ -21,7 +21,7 @@ test('a section opened by its address: arrow and the section name, in both langu
 test('old addresses are titled as the section they open',()=>{
  assert.equal(cabeceraDelPanelEnEspera(con('tab=pro_quotes'),false,traducir).title,'Cotizaciones');
  assert.equal(cabeceraDelPanelEnEspera(con('tab=verificacion'),false,traducir).title,'Mi perfil');
- assert.equal(cabeceraDelPanelEnEspera(con('tab=proposals'),false,traducir).title,'Mis solicitudes');
+ assert.equal(cabeceraDelPanelEnEspera(con('tab=proposals'),false,traducir).title,'Solicitudes de clientes');
  assert.equal(cabeceraDelPanelEnEspera(con('tab=cv&doc=carta'),false,traducir).title,'Carta de presentación');
 });
 test('a fixed section wins over the address, and a business title over the plain name',()=>{

@@ -118,19 +118,21 @@ export async function POST(req: NextRequest) {
   const title = String((titleRow as { title?: string } | null)?.title ?? "");
   const resumen = `${proposalPriceLabel({ price, price_max: priceMax, needs_visit: mode === "visit" }, "es")} · Puede empezar: ${startWhenLabel(startWhen, "es")}`;
 
-  if (project.targetProfessionalId) {
-    // Solicitud directa: la propuesta va a la MISMA conversación donde llegó el pedido. El aviso al cliente es el
-    // "Nuevo mensaje" de esa conversación, así no le llegan dos por lo mismo.
-    const conversation = await ensureProjectConversation(admin, { clientId: project.clientId, professionalId: pro.id, professionalProfileId: user.id, projectId, title, proposalId });
-    if (conversation && !conversation.blocked) {
-      await postCardMessage(admin, {
+  // Toda propuesta llega a Mensajes del cliente (dueño 2026-12-24): en una solicitud directa, a la MISMA conversación del
+  // pedido; en una publicada, a la que tienen los dos. El aviso es el "Nuevo mensaje" de esa conversación, así no le llegan
+  // dos por lo mismo; el de propuesta queda solo para cuando el mensaje no se pudo dejar.
+  const conversation = await ensureProjectConversation(admin, { clientId: project.clientId, professionalId: pro.id, professionalProfileId: user.id, projectId, title, proposalId });
+  const messageId = conversation && !conversation.blocked
+    ? await postCardMessage(admin, {
         conversationId: conversation.id,
         senderId: user.id,
         body: `${previous ? "Propuesta actualizada" : "Propuesta"}: ${resumen}\n${message}`,
         card: { type: "proposal", projectId, proposalId, price, priceMax, needsVisit: mode === "visit", startWhen, message, updated: Boolean(previous) },
-      });
-    }
-  } else {
+      })
+    : null;
+  // Si el cliente bloqueó a este profesional, nada le avisa.
+  const bloqueado = conversation?.blocked === true;
+  if (!messageId && !bloqueado) {
     await notify([{
       user_id: project.clientId,
       type: previous ? "proposal_updated" : "proposal_received",
@@ -141,7 +143,7 @@ export async function POST(req: NextRequest) {
       data: { link: rutaProyecto({ id: projectId, title }), project_id: projectId, project_title: title, proposal_id: proposalId, professional_name: proName },
     }]);
   }
-  if (!previous) after(() => avisarPorCorreoSinApp({
+  if (!previous && !bloqueado) after(() => avisarPorCorreoSinApp({
     destinatarios: [project.clientId], eventId: proposalId,
     asunto: `${proName} le envió una propuesta`,
     titular: `${proName} le envió una propuesta para "${title}".`,
@@ -150,7 +152,7 @@ export async function POST(req: NextRequest) {
     porQue: "Le llega porque pidió una cotización en ContrataCR.",
     campana: "aviso-propuesta",
   }));
-  return NextResponse.json({ ok: true, proposalId, updated: Boolean(previous) });
+  return NextResponse.json({ ok: true, proposalId, updated: Boolean(previous), conversationId: messageId ? conversation?.id ?? null : null });
 }
 
 export async function PATCH(req: NextRequest) {

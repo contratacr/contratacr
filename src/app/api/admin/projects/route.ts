@@ -247,8 +247,9 @@ export async function PATCH(req: Request) {
   if (action !== "publicar_en_tablero") return NextResponse.json({ error: "Acción no soportada." }, { status: 400 });
 
   const db = createAdminClient();
-  const { data: proyecto } = await db.from("projects").select("id, status, title, client_id").eq("id", id).maybeSingle();
+  const { data: proyecto } = await db.from("projects").select("id, status, title, client_id, target_professional_id").eq("id", id).maybeSingle();
   if (!proyecto) return NextResponse.json({ error: "Proyecto no encontrado." }, { status: 404 });
+  if (proyecto.target_professional_id) return NextResponse.json({ error: "Esta solicitud es para un solo profesional: no sale al tablero." }, { status: 409 });
   if (proyecto.status !== "open") return NextResponse.json({ error: "Solo un proyecto abierto sale al tablero." }, { status: 409 });
 
   const { error } = await db.from("projects").update({ allow_direct_contact: true }).eq("id", id);

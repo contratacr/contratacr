@@ -1,4 +1,4 @@
-import { contactAvailability } from "@/lib/direct-chat/availability";
+import { contactAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
 import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
@@ -216,6 +216,16 @@ export async function GET(req: Request) {
       if (error) throw error;
       const recipients = ids.map(id => ({ id, profileId: filas?.find(row => row.id === id)?.profile_id }));
       return NextResponse.json({ conApp: await contactAvailability(user.id, recipients) }, { headers: { "Cache-Control": "private, no-store" } });
+    } catch {
+      return NextResponse.json({ error: "contact-availability-unavailable" }, { status: 503 });
+    }
+  }
+  // «Solicitar cotización»: ¿llega a Mensajes o se abre WhatsApp? Solo un sí o un no.
+  const cotizar = searchParams.get("cotizar");
+  if (cotizar) {
+    if (!/^[0-9a-f-]{36}$/i.test(cotizar)) return NextResponse.json({ error: "invalid-professional" }, { status: 400 });
+    try {
+      return NextResponse.json({ mensajes: await requestArrivesInMessages(user.id, cotizar) }, { headers: { "Cache-Control": "private, no-store" } });
     } catch {
       return NextResponse.json({ error: "contact-availability-unavailable" }, { status: 503 });
     }

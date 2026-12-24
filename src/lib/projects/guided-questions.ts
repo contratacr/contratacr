@@ -65,7 +65,7 @@ const URGENT = q("when", "¿Qué tan urgente es?", "How urgent is it?", [
   o("this_week", "Esta semana", "This week"),
   o("scheduled", "Para una fecha programada", "For a scheduled date"),
 ]);
-const PLACE = q("place", "¿Dónde es el trabajo?", "Where is the job?", [
+const PLACE = q("place", "¿Dónde necesita el trabajo?", "Where do you need the work done?", [
   o("house", "Casa", "House"),
   o("apartment", "Apartamento", "Apartment"),
   o("business", "Oficina o local comercial", "Office or shop"),
@@ -247,7 +247,7 @@ const SETS: Record<string, GuidedSet> = {
       o("permit", "Revisión para permisos de Bomberos", "Inspection for fire permits"),
       o("other", "Otro", "Other"),
     ]),
-    q("place", "¿Dónde es?", "Where is it?", [
+    q("place", "¿Dónde lo necesita?", "Where do you need it?", [
       o("house", "Casa o condominio", "House or condo"),
       o("business", "Oficina o local comercial", "Office or shop"),
       o("industrial", "Bodega o planta industrial", "Warehouse or plant"),
@@ -773,7 +773,7 @@ const SETS: Record<string, GuidedSet> = {
       o("swap", "Cambiar llanta por repuesto", "Put on the spare"),
     ]),
     VEHICLE,
-    q("where", "¿Dónde?", "Where?", [
+    q("where", "¿Dónde lo prefiere?", "Where would you like it?", [
       o("shop", "Lo llevo al taller", "I take it to the shop"),
       o("home", "A domicilio", "At my place"),
       o("road", "Estoy varado en carretera", "I'm stranded on the road"),
@@ -790,7 +790,7 @@ const SETS: Record<string, GuidedSet> = {
       o("other", "Otro", "Other"),
     ]),
     VEHICLE,
-    q("where", "¿Dónde?", "Where?", [
+    q("where", "¿Dónde lo prefiere?", "Where would you like it?", [
       o("shop", "Lo llevo al local", "I take it to them"),
       o("home", "A domicilio", "At my place"),
       o("any", "Me da igual", "Either works"),
@@ -848,7 +848,7 @@ const SETS: Record<string, GuidedSet> = {
       o("down", "No hay internet", "There is no internet"),
       o("other", "Otro", "Other"),
     ]),
-    q("place", "¿Dónde es?", "Where is it?", [
+    q("place", "¿Dónde lo necesita?", "Where do you need it?", [
       o("home", "Casa o apartamento", "House or apartment"),
       o("office", "Oficina o local", "Office or shop"),
       o("building", "Edificio o condominio", "Building or condominium"),
@@ -1081,7 +1081,7 @@ const SETS: Record<string, GuidedSet> = {
       o("2", "2 (pareja)", "2 (couple)"),
       o("group", "Grupo", "Group"),
     ]),
-    q("mode", "¿Dónde?", "Where?", [
+    q("mode", "¿Dónde lo prefiere?", "Where would you like it?", [
       o("venue", "En el local", "At their place"),
       o("home", "A domicilio", "At my place"),
       o("hotel", "En un hotel o evento", "At a hotel or event"),
@@ -1100,7 +1100,7 @@ const SETS: Record<string, GuidedSet> = {
       o("2_3", "2 o 3", "2 or 3"),
       o("4_plus", "4 o más", "4 or more"),
     ]),
-    q("mode", "¿Dónde?", "Where?", [
+    q("mode", "¿Dónde lo prefiere?", "Where would you like it?", [
       o("venue", "En el salón", "At the salon"),
       o("home", "A domicilio", "At my place"),
       o("any", "Me da igual", "Either works"),
@@ -1117,7 +1117,7 @@ const SETS: Record<string, GuidedSet> = {
       o("medicated", "Baño medicado o antipulgas", "Medicated or flea bath"),
     ]),
     PET,
-    q("mode", "¿Dónde?", "Where?", [
+    q("mode", "¿Dónde lo prefiere?", "Where would you like it?", [
       o("venue", "Lo llevo al local", "I take it to them"),
       o("home", "A domicilio o unidad móvil", "At my place or mobile unit"),
       o("pickup", "Que lo recojan y lo traigan", "Pick-up and drop-off"),
@@ -1444,7 +1444,7 @@ const SETS: Record<string, GuidedSet> = {
       o("advice", "Consulta o asesoría", "Consultation or advice"),
       o("other", "Otro", "Other"),
     ]),
-    q("place", "¿Dónde es?", "Where is it?", [
+    q("place", "¿Dónde lo necesita?", "Where do you need it?", [
       o("house", "Casa", "House"),
       o("apartment", "Apartamento", "Apartment"),
       o("business", "Oficina o local comercial", "Office or shop"),

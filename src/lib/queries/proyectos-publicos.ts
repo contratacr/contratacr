@@ -39,6 +39,9 @@ export async function cargarProyectosPublicosConAutor(limite: number, locale: st
     const selection: string=columnas+extra;
     let base=db.from("projects").select(selection).eq("status","open");
     base=porPermiso?base.eq("allow_direct_contact",true):base.gte("created_at",TABLERO_PUBLICO_DESDE);
+    // Asked to ONE professional: never on the board, whatever its permission says. One with both was listed for everybody and
+    // answered «Solicitud no encontrada» to every proposal (2026-12-24). The column came with contact_mode (650).
+    if(extra.includes("contact_mode"))base=base.is("target_professional_id",null);
     if(clave?.id)base=base.eq("id",clave.id);
     else if(clave?.prefijo){const rango=rangoDePrefijo(clave.prefijo);base=base.gte("id",rango.desde).lte("id",rango.hasta);}
     return base.order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+limite-1);

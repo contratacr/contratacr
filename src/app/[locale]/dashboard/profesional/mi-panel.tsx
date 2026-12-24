@@ -38,6 +38,7 @@ import {
   ShieldCheck, Bell, Handshake, ClipboardList, Bookmark, Settings, Headset, ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Sparkles, AlertCircle, MessageSquareMore, Home, LogOut, Users, CheckCircle2, FileText, Search, Pencil,
   BriefcaseBusiness, Store, Star, ReceiptText, FileSignature, ExternalLink, Share2, BookOpen, ChartNoAxesColumn, FileUser, Mail,
   CalendarCheck,
+  Send,
   } from "lucide-react";
 import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
 import { SectionBoundary } from "@/components/dashboard/section-boundary";
@@ -65,6 +66,8 @@ import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { OffersPanel } from "@/components/dashboard/pro/offers-panel";
 import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { VerificationPanel } from "@/components/dashboard/pro/verification-panel";
+import { MisPostulaciones } from "@/components/jobs/mis-postulaciones";
+import { ReceivedRequests } from "@/components/dashboard/received-requests";
 import { ClientActivity, fetchClientProjects } from "@/components/dashboard/client-activity";
 import { ClientConnections } from "@/components/dashboard/client-connections";
 import {PRO_UI_ENABLED,PRO_UI_GATED} from '@/lib/pro/enabled-client';
@@ -116,7 +119,7 @@ import { TONO_ENFASIS } from "@/lib/iconos-tonos";
 type Tab =
   | "pro_tools" | "pro_payments" | "pro_billing" | "pro_expenses" | "pro_agenda" | "pro_clients" | "pro_quotes" | "pro_inventory" | "pro_social" | "pro" | "home" | "profile" | "services" | "photos" | "quotes" | "verificacion"
   | "jobs" | "offers" | "publicaciones" | "completion"
-  | "sent_projects" | "applications" | "saved" | "connections" | "appointments"
+  | "received_requests" | "sent_projects" | "applications" | "saved" | "connections" | "appointments"
   | "chat" | "notifications" | "soporte" | "cuenta" | "guides" | "statistics" | "cv" | "carta" | "tools"
   // Directory on only (owner, 2026-11-27): the old /mis-reservas page as a section of the panel.
   | "mis_reservas"
@@ -132,7 +135,7 @@ type ProData = Record<string, any>;
 // usa appointments, sin reinterpretar ni reactivar las reservas históricas.
 const ALL_TABS = new Set<Tab>([
   "pro_tools", "pro_payments", "pro_expenses", "pro_billing", "pro_agenda", "pro_clients", "pro_inventory", "pro_social", "pro", "home", "profile", "services", "photos", "quotes", "verificacion",
-  "jobs", "offers", "publicaciones", "completion", "sent_projects", "applications", "saved", "connections", "appointments",
+  "jobs", "offers", "publicaciones", "completion", "received_requests", "sent_projects", "applications", "saved", "connections", "appointments",
   "chat", "notifications", "soporte", "cuenta", "guides", "statistics", "cv", "carta", "tools", "mis_reservas",
   "pro_company", "pro_projects", "pro_files", "pro_tasks", "pro_hours", "pro_notifications", "pro_leads", "pro_team", "pro_editions", "pro_estimates",
 ]);
@@ -163,7 +166,8 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   photos: <Award className="h-4 w-4" />,
   quotes: <FileSignature className="h-4 w-4" />,
   verificacion: <ShieldCheck className="h-4 w-4" />,
-  sent_projects: <ClipboardList className="h-4 w-4" />,
+  received_requests: <ClipboardList className="h-4 w-4" />,
+  sent_projects: <Send className="h-4 w-4" />,
   appointments: <ClipboardList className="h-4 w-4" />,
   applications: <BriefcaseBusiness className="h-4 w-4" />,
   saved: <Bookmark className="h-4 w-4" />,
@@ -198,7 +202,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
 // 1024px para arriba y a media pantalla el subtítulo desaparecía.
 const TABS_WITH_SUBTITLE = new Set<Tab>([
   "verificacion", "completion",
-  "applications", "saved", "connections", "notifications", "cuenta", "guides", "cv", "carta",
+  "saved", "connections", "notifications", "cuenta", "guides", "cv", "carta",
 ]);
 
 // Las que faltan —sent_projects, soporte, photos, offers, jobs, quotes y
@@ -208,7 +212,7 @@ const TABS_WITH_SUBTITLE = new Set<Tab>([
 // Mode membership. The first three render only in "offer" mode, the next three
 // only in "use" mode; "profile" + the shared tabs are valid in both, so the mode
 // for those is taken from the URL (?mode=) or defaults to the account's capability.
-const OFFER_ONLY = new Set<Tab>(["services", "photos", "quotes", "verificacion", "jobs", "offers", "completion"]);
+const OFFER_ONLY = new Set<Tab>(["received_requests", "services", "photos", "quotes", "verificacion", "jobs", "offers", "completion"]);
 // Ya no hay dos paneles: «Mis proyectos» es del profesional tanto como del
 // cliente —publicar un proyecto es publicar, tenga o no ficha—, así que ninguna
 // sección fuerza el panel de cliente. Se conserva el conjunto vacío porque el
@@ -229,10 +233,13 @@ const USE_ONLY = new Set<Tab>([]);
 // Seis secciones para el profesional y cuatro para el cliente. «Mis trabajos» y
 // «Servicios» vive dentro de «Mi perfil», que es donde se ven; empleos y
 // promociones comparten «Mis publicaciones», que es lo mismo: algo que publico.
+// WHAT CLIENTS ASK OF ME and WHAT I ASKED FOR are two sections (owner 2026-12-24): «Solicitudes de clientes» first, «Mis
+// solicitudes» next to Favoritos. The applications a person sent are the second tab of «Empleos»; who offers no services has
+// no vacancies there, so «Mis postulaciones» is a row of its own.
 const OFFER_TABS: Tab[] = ([
-  "sent_projects", "jobs", "offers", "tools", "photos", "services", "statistics", "profile", "saved", "soporte", "guides",
+  "received_requests", "jobs", "offers", "tools", "photos", "services", "statistics", "profile", "saved", "sent_projects", "soporte", "guides",
 ] as Tab[]).filter((tab) => EMPLEOS_VISIBLE || tab !== "jobs");
-const USE_TABS: Tab[] = ["sent_projects", "tools", "statistics", "saved", "profile", "soporte", "guides"] as Tab[];
+const USE_TABS: Tab[] = (["sent_projects", "applications", "tools", "statistics", "saved", "profile", "soporte", "guides"] as Tab[]).filter((tab) => EMPLEOS_VISIBLE || tab !== "applications");
 // «Mis publicaciones» reúne TODO lo que uno saca a un tablero público: el
 // proyecto que pide un trabajo, el empleo que ofrece uno y la promoción. Son el
 // mismo acto —publicar— y antes vivían en dos paneles distintos, con un
@@ -255,7 +262,7 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
   // Tres entradas, no un interruptor: «Mis publicaciones» juntaba proyectos,
   // empleos y promociones en una sola puerta, y una puerta con un interruptor
   // adentro hay que descubrirla. En el menú se leen de una.
-  { grupo: "business", tabs: ["sent_projects", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses"] },
+  { grupo: "business", tabs: ["received_requests", "sent_projects", "applications", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses"] },
   // Herramientas: documentos que uno arma y descarga, cada una en su pantalla.
   // «Mi negocio» (ContrataCR Pro) right after Herramientas, which lists it too (owner 2026-12-12).
   { grupo: "tools", tabs: ["tools", "pro_tools"] },
@@ -264,7 +271,9 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
   { grupo: "account", tabs: ["soporte", "guides"] },
 ];
 function agruparPestanas(tabs: Tab[]): Tab[][] {
+  const deProfesional = tabs.includes("received_requests");
   const grupos = PANEL_GROUPS
+    .map((g) => !deProfesional ? g : { ...g, tabs: g.grupo === "saved" ? ["saved", "sent_projects", "mis_reservas"] as Tab[] : g.tabs.filter((tab) => tab !== "sent_projects") })
     // El orden dentro de cada bloque es el del bloque, no el de la lista de pestañas.
     .map((g) => g.tabs.filter((tab) => tabs.includes(tab)))
     .filter((g) => g.length > 0);
@@ -641,7 +650,7 @@ export default function DashboardPage() {
   // Antes el currículum y la carta eran una sola sección: ?tab=cv&doc=carta abre la carta.
   // «Mensajes con negocios» (?tab=mis_mensajes) is now part of the single inbox /mensajes (owner 2026-12-11): it opens
   // like ?tab=chat. With the directory off it stays an unknown tab, as before.
-  const normalizedTab = rawRequestedTab === "guides" ? null : rawRequestedTab === "mis_mensajes" ? (directoryOn ? "chat" : null) : rawRequestedTab === "appointments"&&!LOCAL_APPOINTMENT_TABS.length?"sent_projects":rawRequestedTab === "pro_social" ? "home" : legacyVerificationTab ? "profile" : rawRequestedTab === "proposals" ? "sent_projects" : rawRequestedTab === "cv" && searchParams.get("doc") === "carta" ? "carta" : rawRequestedTab;
+  const normalizedTab = rawRequestedTab === "guides" ? null : rawRequestedTab === "mis_mensajes" ? (directoryOn ? "chat" : null) : rawRequestedTab === "appointments"&&!LOCAL_APPOINTMENT_TABS.length?"sent_projects":rawRequestedTab === "pro_social" ? "home" : legacyVerificationTab ? "profile" : rawRequestedTab === "proposals" ? "received_requests" : rawRequestedTab === "cv" && searchParams.get("doc") === "carta" ? "carta" : rawRequestedTab;
   // Un ?tab= desconocido mostraba una sección vacía titulada con el id crudo:
   // se ignora y cae al inicio del panel.
   const requestedTab = (normalizedTab && ALL_TABS.has(normalizedTab as Tab) && (directoryOn || !DIRECTORY_TABS.has(normalizedTab as Tab)) && (PRO_UI_GATED || !PRO_PANEL_ONLY_TABS.has(normalizedTab as Tab)) ? normalizedTab : null) as Tab | null;
@@ -806,7 +815,7 @@ export default function DashboardPage() {
   // En computadora no existe «Inicio»: la portada del panel ES el menú de la
   // izquierda, y «home» abría un área vacía (Isaac, 2026-12-11: «¿por qué mi
   // perfil profesional tiene Inicio?»). Se abre la primera sección de verdad.
-  const defaultTab: Tab = "sent_projects";
+  const defaultTab: Tab = mode === "offer" ? "received_requests" : "sent_projects";
   const activeTab: Tab = allowedRequestedTab ?? (preferMobileMenuDefault ? "home" : defaultTab);
   useEffect(() => {
     if (reviewShareLinkHandled.current || searchParams.get("share") !== "reviews" || !pro?.slug || mode !== "offer") return;
@@ -1987,7 +1996,7 @@ export default function DashboardPage() {
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
   // «Mi negocio» stays marked on its groups and sections.
-  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+  const tabActiva = (tab: Tab) => activeTab === tab || (tab === "jobs" && activeTab === "applications") || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
   // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
   // The admin panel opens from here only, not from the header menus (owner 2026-12-22). The page checks the role itself.
@@ -2073,7 +2082,7 @@ export default function DashboardPage() {
     }
     if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
     const volverA = externalReturnTo ?? returnToRef.current;
-    if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
+    if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "applications" || activeTab === "received_requests" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
       router.push(withBar(volverA));
       return;
     }
@@ -2732,12 +2741,19 @@ export default function DashboardPage() {
                           />:<p className="p-4">{t("salesProRequired")}</p>:<PanelListSkeleton rows={3} compacto/>
                         )}
                         {/* "Usar servicios", the seek capability. */}
+                        {activeTab === "received_requests" && user && <ReceivedRequests userId={user.id} />}
                         {activeTab === "sent_projects" && <ClientActivity section="projects" />}
                         {activeTab === "appointments" && LOCAL_APPOINTMENT_TABS.length>0 && <AppointmentRequestsWorkspace side="client"/>}
-                        {/* «Mis postulaciones» se retiró con el formulario: se
-                            aplica por WhatsApp y no hay nada que seguir aquí.
-                            La dirección sigue existiendo y muestra el aviso de
-                            sección vacía, para no romper enlaces viejos. */}
+                        {/* «Empleos» de quien ofrece servicios: lo que publica y aquello a lo que se postuló, en dos pestañas.
+                            Cambiar de una a otra no deja una entrada más en el historial. */}
+                        {EMPLEOS_VISIBLE && esProfesional && (activeTab === "jobs" || activeTab === "applications") && (
+                          <div className="mb-4" data-empleos-vistas>
+                            <StatusFilterTabs variant="pills" limpiable={false} tabs={[{ id: "jobs" }, { id: "applications" }]} value={activeTab}
+                              onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
+                              labelFor={(id) => id === "jobs" ? t("misVacantes") : panelTabLabel("applications")} />
+                          </div>
+                        )}
+                        {activeTab === "applications" && user && <MisPostulaciones userId={user.id} />}
                         {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
                         {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(() => navigatePro("pro_tools"))} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}

@@ -93,7 +93,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     await expect.poll(()=>heldReads).toBeGreaterThan(0);
     // A cache without a professional row must not turn a provider into a client.
     await expect(page.locator('[aria-busy="true"]').filter({visible:true}).first()).toBeVisible();
-    await expect(page.getByTestId('panel-tab-sent_projects').filter({visible:true})).toHaveCount(0);
+    await expect(page.getByTestId('panel-tab-applications').filter({visible:true})).toHaveCount(0);
     release();expect((await missingProfessional).status()).toBe(200);
     await expectEmptyDay();
     await finishReads();

@@ -46,7 +46,7 @@ PROFESSIONAL PANEL
 - Verification checks the number, ID type and official name returned by Hacienda for national, corporate, DIMEX and NITE IDs. A found record does not prove who operates the account or legal company representation. Missing records or IDs can request manual review; profile activity is separate from verification.
 
 PANEL (one panel for everyone; there is no separate client panel)
-- Main sections: My requests (Mis solicitudes), Jobs (Empleos), Promotions (Promociones), Quotes (Cotizaciones), Messages (Mensajes), Saved (Guardados), Profile, Support and Guides.
+- Main sections: Client requests (Solicitudes de clientes: what clients ask of a professional and the proposals they sent; only accounts that offer services), My requests (Mis solicitudes: what the person asked for as a client), Jobs (Empleos: My vacancies and My applications; accounts that only hire see My applications as its own section), Promotions (Promociones), Quotes (Cotizaciones), Messages (Mensajes), Saved (Guardados), Profile, Support and Guides.
 - A user who also offers services can switch between client and professional panels; actions and records remain separated by their role/context.
 
 NOTIFICATIONS

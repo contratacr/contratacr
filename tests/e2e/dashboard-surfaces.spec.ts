@@ -35,6 +35,7 @@ const clientTabs = [
   { tab: "home&mode=use", marker: /Mis solicitudes|My requests/i },
   { tab: "profile&mode=use", marker: /Perfil|Profile/i },
   { tab: "sent_projects", marker: /Mis solicitudes|My requests/i },
+  { tab: "applications", marker: /Mis postulaciones|My applications/i },
   { tab: "connections", marker: /Volver a contratar|Hire again/i },
   { tab: "saved", marker: /Favoritos|Favorites/i },
   { tab: "notifications&mode=use", marker: /Notificaciones|Notifications/i },
@@ -299,7 +300,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await expect(page.locator("[data-panel-mode-selector], [data-testid='panel-mode-switch']").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-bookings").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-proposals").filter({ visible: true })).toHaveCount(0);
+    // Lo que piden los clientes y lo que uno pidió son dos filas; las postulaciones van dentro de Empleos.
+    await expect(page.getByTestId("panel-tab-received_requests").filter({ visible: true })).toHaveCount(1);
     await expect(page.getByTestId("panel-tab-sent_projects").filter({ visible: true })).toHaveCount(1);
+    await expect(page.getByTestId("panel-tab-applications").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-chat").filter({ visible: true })).toHaveCount(0);
     await expect(page.getByTestId("panel-tab-notifications").filter({ visible: true })).toHaveCount(0);
     if (isMobileProject(testInfo)) {
