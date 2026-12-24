@@ -7,6 +7,7 @@ import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
 import type { ProfessionalOffer } from "@/lib/offers";
 import type { SelectMenuOption } from "@/components/ui/select-menu";
+import MarcoDeCarga from "@/app/[locale]/promociones/publicar/loading";
 
 /** El formulario de promoción, lleno (fotos incluidas) con lo escrito antes de entrar. */
 export function OfferFormConBorrador({ professionalId, serviceOptions, backHref, conBorrador }: { professionalId: string | null; serviceOptions: SelectMenuOption[]; backHref: string; conBorrador: boolean }) {
@@ -23,7 +24,8 @@ export function OfferFormConBorrador({ professionalId, serviceOptions, backHref,
     });
     return () => { vivo = false; };
   }, [conBorrador]);
-  if (!listo) return <div className="min-h-dvh bg-white" />;
+  // While the draft is read: the form's own frame (header, card, bottom bar), the same one the route shows, not a blank screen.
+  if (!listo) return <MarcoDeCarga />;
   return (
     <>
       {borrador && professionalId && <AvisoDeBorrador texto={tBorrador("promocion")} />}
