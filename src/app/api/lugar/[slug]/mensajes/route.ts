@@ -12,6 +12,7 @@ import {closedAccount} from '@/lib/directory/closed-account';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {MESSAGE_REFUSED,messageTextOk,placeMessageSendSchema} from '@/lib/directory/place-messages';
 import {dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
+import {recordVisit} from '@/lib/counters/server';
 
 // Yelp parity Y20/Y21 (migration 581): a signed-in person writes to a claimed business, or asks it for a quote and
 // optionally sends the same request to up to 4 more businesses THEY pick from the candidates (same section, nearest
@@ -48,7 +49,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const pepper=dirPepper('DIR_VISITOR_PEPPER');
  if(!data.replayed&&pepper){
   const visitor=await hmacHex(pepper,'activity:'+(await dirDeviceId(true))!);
-  await Promise.all(data.threads.map(t=>db.rpc('dir_place_activity_record',{p_slug:t.slug,p_metric:body.data.kind,p_visitor:visitor,p_actor:user.id}))).catch(()=>{});
+  await Promise.all(data.threads.map(async t=>{const c=await db.rpc('dir_place_activity_record',{p_slug:t.slug,p_metric:body.data.kind,p_visitor:visitor,p_actor:user.id});await recordVisit('lugar',c.data,body.data.kind,visitor);})).catch(()=>{});
  }
  return dirOk(data);
 }

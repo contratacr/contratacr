@@ -15,17 +15,9 @@ Las reseñas del directorio usan esta misma base y sincronización, con sus vari
 
 **Siguen leyéndose de Supabase, a propósito:** lo que decide una escritura (¿ya existe?, ¿está pendiente?), la revisión de "solicitud ya convertida en empleo", los nombres que otras consultas traen unidos (`categories(name)`, `provincias(name)`) y las funciones SQL.
 
-**Faltan, y por qué:**
+La actividad, los envíos de correo y los costos tienen sus propias áreas, con `ACTIVITY_D1_*`, `SENDS_D1_*` y `COSTS_D1_*`: `actividad-d1.md`. Ahí se explica por qué la cola de envío no se escribe dos veces.
 
-| Tabla | Qué la detiene |
-|---|---|
-| `interaction_events` | 11 lecturas, pero también 8 funciones SQL y dos triggers que excluyen interacciones propias. Una nota por cada visita duplicaría escrituras: conviene escribir directo a D1 o Analytics Engine |
-| `app_journey_events` | solo la lee la función `admin_activity_journey`: hay que reescribirla |
-| `growth_conversion_events` | cola con reserva de turnos en SQL (`claim_growth_conversions`) |
-| `email_deliveries`, `email_cuota_diaria`, `admin_campaign_sends` | la cola de envío y el cupo se reservan en SQL (`claim_email_delivery`, `claim_outreach_email`): se mueven juntas, con esas funciones |
-| `admin_cost_entries`, `admin_cost_services` | nada: es agregarlas a la lista (sección 7) |
-| `admin_staff_permissions` | es permiso: va con las cuentas (paso 9) |
-| `price_*` | van con el directorio |
+**Faltan:** `admin_staff_permissions` es permiso y va con las cuentas (paso 9); `price_*` van con el directorio.
 
 ## 2. Piezas
 

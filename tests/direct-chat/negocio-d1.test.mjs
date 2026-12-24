@@ -166,7 +166,9 @@ insert into dir_place_managers(id,place_id,user_id,role,granted_by,status,revoke
 insert into dir_place_managers(id,place_id,user_id,role,granted_by) values('${uid(302)}','${uid(109)}','${EVA}','manager','${ADMIN}');
 update dir_places set rating_avg=4.35,rating_count=3 where slug='soda-uno';${FULL.map(full).join(";")};`;
 const jar = () => { const m = new Map(); return { set: (k, v) => m.set(k, v), has: (k) => m.has(k), get: (k) => (m.has(k) ? { name: k, value: m.get(k) } : undefined), getAll: () => [...m].map(([name, value]) => ({ name, value })) }; };
-const KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("BUSINESS_D1_READ"), EVERY = app.AREA_NAMES.flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
+// The areas of 822 keep their own tables (actividad-d1.test.mjs).
+const APART = ["actividad", "envios", "costos"], HERE_AREAS = app.AREA_NAMES.filter((a) => !APART.includes(a));
+const KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("BUSINESS_D1_READ"), EVERY = app.AREA_NAMES.filter((a) => !APART.includes(a)).flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
 beforeEach(async () => {
   EVERY.forEach((k) => delete process.env[k]);
   await pg?.close(); pg = new PGlite({ loadDataDir: base }); await pg.exec("set timezone='UTC'"); await pg.exec(`set session_replication_role=replica;${SEED};set session_replication_role=origin`); await pg.exec("set role service_role");
@@ -397,15 +399,15 @@ test("none of them can write, and the copy stays as it was; without an administr
 const cron = () => app.runAreaCopySync({ ...process.env, DATOS_D1: globalThis.__d1, SUPABASE_SERVICE_ROLE_KEY: "x" });
 /** The cron asks over HTTP: the same functions, written down. */
 const overHttp = async (work, broken = () => null) => { const real = globalThis.fetch; globalThis.fetch = async (url, init) => { const name = String(url).split("/").at(-1), bad = broken(name); if (bad) { asked.push(name); return bad; } const r = await client().rpc(name, JSON.parse(init.body)); return r.error ? new Response(JSON.stringify(r.error), { status: r.error.code === "PGRST202" ? 404 : 500 }) : Response.json(r.data); }; asked.length = 0; try { await work(); } finally { globalThis.fetch = real; } return asked.filter((x) => x.startsWith("area_sync")); };
-const allOn = async () => { EVERY.forEach((k) => { process.env[k] = "1"; }); await fill(app.AREA_NAMES); for (const a of app.AREA_NAMES) setState("walk_done_at", Date.now(), a); };
+const allOn = async () => { EVERY.forEach((k) => { process.env[k] = "1"; }); await fill(HERE_AREAS); for (const a of HERE_AREAS) setState("walk_done_at", Date.now(), a); };
 test("a minute without changes is one question for every area, and leaves them up to date", async () => {
-  await allOn(); for (const a of app.AREA_NAMES) setState("fresh_at", Date.now() - 300_000, a); setState("hold", Date.now() - 60_000, "ficha");
-  assert.deepEqual(await overHttp(cron), ["area_sync_pending"]); for (const a of app.AREA_NAMES) assert.ok(Number(state("fresh_at", a)) > Date.now() - 60_000, a); assert.equal(state("hold", "ficha"), "0");
+  await allOn(); for (const a of HERE_AREAS) setState("fresh_at", Date.now() - 300_000, a); setState("hold", Date.now() - 60_000, "ficha");
+  assert.deepEqual(await overHttp(cron), ["area_sync_pending"]); for (const a of HERE_AREAS) assert.ok(Number(state("fresh_at", a)) > Date.now() - 60_000, a); assert.equal(state("hold", "ficha"), "0");
   // Only the area that changed is asked for its rows.
   await admin(`update dir_places set phone='2222-1212' where id='${PLACE}'`); const work = await overHttp(cron); assert.equal(work[0], "area_sync_pending"); assert.ok(work.length <= 3 && work.slice(1).every((x) => x === "area_sync_changes"), String(work)); assert.equal((await shown()).phone, "2222-1212");
 });
 test("a database without 813 is asked area by area, as before; one that does not answer, only once", async () => {
-  await allOn(); const missing = (n) => (n === "area_sync_pending" ? new Response("{}", { status: 404 }) : null); const work = await overHttp(cron, missing); assert.equal(work.filter((x) => x === "area_sync_changes").length, app.AREA_NAMES.length);
+  await allOn(); const missing = (n) => (n === "area_sync_pending" ? new Response("{}", { status: 404 }) : null); const work = await overHttp(cron, missing); assert.equal(work.filter((x) => x === "area_sync_changes").length, HERE_AREAS.length);
   const old = state("fresh_at", "negocio"); assert.deepEqual(await overHttp(cron, () => new Response("", { status: 503 })), ["area_sync_pending"]); assert.equal(state("fresh_at", "negocio"), old);
 });
 test("a quiet answer never clears a hold that is newer than the question, nor revives a copy that is off", async () => {
