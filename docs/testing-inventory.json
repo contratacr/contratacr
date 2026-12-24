@@ -87718,7 +87718,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 112,
+          "line": 124,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>go(tab.id)}",

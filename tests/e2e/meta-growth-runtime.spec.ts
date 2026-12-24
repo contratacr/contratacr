@@ -223,5 +223,5 @@ test("follow-up records a hire only on the client's explicit confirmation", asyn
  const route=load<typeof import("../../src/app/api/client/connections/route")>("src/app/api/client/connections/route.ts",{
  "next/server":{NextResponse},"@/lib/supabase/admin":{createAdminClient:()=>db},"@/lib/supabase/server":{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:"client"}}})}})},"@/lib/display-name":{getProfessionalDisplayName:(name:string)=>({primaryDesktop:name})},"@/lib/data/categories":{getCategoryLabel:()=>null},"@/lib/text/repair-visible-text":{repairVisibleText:(s:string)=>s}
  });
- const result=await (await route.GET()).json();expect(result.connections).toHaveLength(1);expect(result.connections[0]).toMatchObject({professionalId:"pro",source:"contact",count:1});
+ const result=await (await route.GET(new Request("https://contratacr.com/api/client/connections"))).json();expect(result.connections).toHaveLength(1);expect(result.connections[0]).toMatchObject({professionalId:"pro",source:"contact",count:1});
  });
