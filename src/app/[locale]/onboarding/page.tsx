@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isSigningOut } from "@/lib/auth/sign-out";
 import { CabeceraDeTramite } from "@/components/layout/focused-header";
 import { PanelSkeleton } from "@/components/ui/section-skeletons";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 export default function OnboardingPage() {
   const { user, avatarUrl, loading: authLoading } = useAuth();
@@ -62,7 +63,7 @@ export default function OnboardingPage() {
       const supabase = createClient();
       {
         try {
-          const { data: prof } = await supabase.rpc("get_my_profile");
+          const { data: prof } = await readMyProfile(user.id);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const p = prof as any;
           if (p) {
@@ -73,11 +74,7 @@ export default function OnboardingPage() {
       }
       if (role === "professional" || user.user_metadata?.intended_role === "professional" || user.user_metadata?.is_provider === true) {
         try {
-          const { data: proRow } = await supabase
-            .from("professionals")
-            .select("id")
-            .eq("profile_id", user.id)
-            .maybeSingle();
+          const { data: proRow } = await readMyProfessionalSummary(user.id);
           hasProfessionalProfile = !!proRow;
         } catch { /* let the normal flow continue */ }
       }
@@ -128,25 +125,6 @@ export default function OnboardingPage() {
       await supabase.auth.updateUser({ data: nextMetadata });
     } catch (err) {
       console.error("[onboarding] updateUser failed:", err);
-    }
-    try {
-      await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          email: user.email ?? "",
-          full_name:
-            providerDisplayName(user.user_metadata, user.email),
-          avatar_url:
-            (user.user_metadata?.avatar_url as string) ??
-            (user.user_metadata?.picture as string) ??
-            null,
-          role: role === "professional" ? "client" : role,
-          onboarding_completed: false,
-        },
-        { onConflict: "id" }
-      );
-    } catch (err) {
-      console.error("[onboarding] profile upsert failed:", err);
     }
 
     // Google and Apple verify identity, not a contact number. Both roles finish

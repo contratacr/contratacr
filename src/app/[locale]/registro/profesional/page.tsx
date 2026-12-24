@@ -72,6 +72,7 @@ import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
 import { MAX_PROFILE_CATEGORIES, canAddCategory } from "@/lib/profile-categories-limit";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 /** The e-mail code screen in the history: on top of the first step, not one of the numbered ones. */
 const PASO_CODIGO = 9;
@@ -700,10 +701,8 @@ export default function RegisterProfessionalPage() {
         );
         // Reuse a cédula already on the account (e.g. a client converting to pro).
         (async () => {
-          const supabase = createClient();
-          // Own cédula/name via the SECURITY DEFINER RPC (sensitive columns are
-          // no longer directly selectable — see migration 047).
-          const { data: prof } = await supabase.rpc("get_my_profile");
+          // Own cédula/name (sensitive columns, only through the server).
+          const { data: prof } = await readMyProfile(currentUser.id);
           const existing = (prof?.cedula as string) || (currentUser.user_metadata?.cedula as string) || "";
           setAccountCedula(existing);
           if (existing) setOauthCedula(existing);
@@ -796,7 +795,7 @@ export default function RegisterProfessionalPage() {
         if (wait) await new Promise((r) => window.setTimeout(r, wait));
         if (cancelled) return;
         const answer = await withPromiseTimeout(
-          supabase.from("professionals").select("id").eq("profile_id", currentUser.id).maybeSingle(),
+          readMyProfessionalSummary(currentUser.id),
           6_000,
           "registration-professional-timeout",
         ).catch(() => null);

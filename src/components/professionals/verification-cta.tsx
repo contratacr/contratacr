@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
-import { createClient } from "@/lib/supabase/client";
+import { readMyProfessionalSummary } from "@/lib/session/my-account";
 
 // "Solicitar mi verificación" CTA. Resolves the destination from the session so
 // an EXISTING professional goes to the verification section inside Mi perfil:
@@ -25,13 +25,7 @@ export function VerificationCta({ className }: { className?: string }) {
       queueMicrotask(() => setHasPro(false));
       return;
     }
-    const supabase = createClient();
-    supabase
-      .from("professionals")
-      .select("id")
-      .eq("profile_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => setHasPro(!!data));
+    void readMyProfessionalSummary(user.id).then(({ data }) => setHasPro(!!data));
   }, [user, loading]);
 
   function go() {

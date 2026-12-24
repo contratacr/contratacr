@@ -58,7 +58,6 @@ import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
 import { lockBodyScroll, olvidarDesplazamientoGuardado } from "@/lib/body-scroll-lock";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-indicator";
-import { createClient } from "@/lib/supabase/client";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { nuevaEleccion, valorTrasEleccion, type Eleccion } from "@/lib/search/eleccion-de-sugerencia";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
@@ -74,6 +73,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIconTono, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { type TonoIcono } from "@/lib/iconos-tonos";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -1105,10 +1105,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
     const loadAccountCapability = async () => {
       try {
-        const supabase = createClient();
         const [profileResult, professionalResult] = await Promise.all([
-          supabase.rpc("get_my_profile"),
-          supabase.from("professionals").select("id,business_name").eq("profile_id", user.id).maybeSingle(),
+          readMyProfile(user.id),
+          readMyProfessionalSummary(user.id),
         ]);
         if (!cancelled) {
           const businessName = String(professionalResult.data?.business_name || "").trim();

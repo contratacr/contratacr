@@ -5,8 +5,8 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { canOffer } from "@/lib/auth/capabilities";
-import { createClient } from "@/lib/supabase/client";
 import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { readMyProfessionalSummary } from "@/lib/session/my-account";
 
 // A professional-entry link that respects the account's real capability.
 // Clients see the registration action; existing providers see their panel and
@@ -46,11 +46,7 @@ export function SmartRegisterLink({
 
     const loadCapability = async (attempt: number) => {
       try {
-        const { data, error } = await createClient()
-          .from("professionals")
-          .select("id")
-          .eq("profile_id", user.id)
-          .maybeSingle();
+        const { data, error } = await readMyProfessionalSummary(user.id);
         if (cancelled) return;
         if (!error) {
           setCanonicalCapability({

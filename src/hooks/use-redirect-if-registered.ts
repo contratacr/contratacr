@@ -7,6 +7,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useLocale } from "next-intl";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { readMyProfessionalSummary, readMyProfile } from "@/lib/session/my-account";
 
 // Guard for the PUBLIC registration entry points (`/registro` chooser +
 // `/registro/cliente`). A user who is ALREADY logged in with a COMPLETE account
@@ -60,7 +61,7 @@ export function useRedirectIfRegistered(): { checking: boolean } {
 
       {
         try {
-          const { data: prof } = await supabase.rpc("get_my_profile");
+          const { data: prof } = await readMyProfile(user.id);
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const p = prof as any;
           if (p) {
@@ -71,11 +72,7 @@ export function useRedirectIfRegistered(): { checking: boolean } {
       }
       if (role === "professional" || user.user_metadata?.intended_role === "professional" || user.user_metadata?.is_provider === true) {
         try {
-          const { data: proRow } = await supabase
-            .from("professionals")
-            .select("id")
-            .eq("profile_id", user.id)
-            .maybeSingle();
+          const { data: proRow } = await readMyProfessionalSummary(user.id);
           hasProfessionalProfile = !!proRow;
         } catch { /* let the normal flow continue */ }
       }

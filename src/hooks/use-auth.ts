@@ -10,6 +10,7 @@ import { clearDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { clearConversationsCache } from "@/lib/direct-chat/conversations-cache";
 import { clearProBrowserStorage, sweepProBrowserStorage } from "@/lib/pro/browser-storage-cleanup";
 import { headerHasSessionCookie } from "@/lib/session/cookie";
+import { readMyAvatar } from "@/lib/session/my-account";
 
 // Resolve once the image is decoded (or fails / times out — never hangs). Used to keep
 // the avatar skeleton up until the photo can paint INSTANTLY, so the navbar never shows
@@ -203,13 +204,9 @@ function useAuthState(
     // Reconcile with the canonical profile record (Cloudinary uploads) — authoritative —
     // and refresh the cache so the next load is instant. The social photo is used ONLY if
     // there is no app photo. After this we know the true state, so ready flips true.
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("profiles")
-      .select("avatar_url")
-      .eq("id", u.id)
-      .single();
-    const finalUrl = (data?.avatar_url as string | undefined) || social || null;
+    const { data, error } = await readMyAvatar(u.id);
+    // A failed read says nothing about the photo: the one already on screen stays.
+    const finalUrl = (error ? cached : (data?.avatar_url as string | undefined)) || social || null;
     // On a FIRST login (no cache seed yet), hold the skeleton until the image is decoded,
     // so the navbar paints the photo directly — never an initials/empty circle during the
     // image download. Warm reloads (cache already shown + image in HTTP cache) skip this.
