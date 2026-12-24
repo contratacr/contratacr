@@ -149,7 +149,7 @@ export function cartaDe(d: Datos, cv: CvDocumento): Carta {
 const oculto = (clave: string): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" });
 const dado = (clave: string, es: string, en: string, max = 120): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max, etiqueta: dicho(es, en), pregunta: dicho(`¿Qué pongo en "${es}"?`, `What should "${en}" say?`) });
 const contenido: Campo = {
-  clave: "contenido", tipo: "texto", extraer: false, max: 1200, etiqueta: dicho("Qué debe decir", "What it should say"), aplica: (d) => !d.carta, mostrar: () => "",
+  clave: "contenido", tipo: "texto", extraer: false, max: 1200, etiqueta: dicho("Qué debe decir", "What it should say"), aplica: (d) => !d.carta && !(d.tipo === "renuncia" && (d.empresa || d.ultimo_dia)), mostrar: () => "",
   pregunta: (d) => d.tipo === "empleo" ? dicho("¿Qué quiere que sepan de usted? Cuénteme su experiencia y lo que sabe hacer, en dos o tres frases.", "What should they know about you? Tell me your experience and what you can do, in two or three sentences.")
     : d.tipo === "renuncia" ? dicho("Cuénteme su nombre, en qué puesto y lugar trabaja y cuál sería su último día.", "Tell me your name, your position and workplace, and your last day.")
       : d.tipo === "recomendacion" ? dicho("Cuénteme a quién recomienda, qué trabajo le hizo, por cuánto tiempo y qué quiere decir de esa persona.", "Tell me who you recommend, what work they did for you, for how long and what you want to say about them.")
@@ -188,7 +188,7 @@ const ultimoDia: Campo = {
   clave: "ultimo_dia", tipo: "texto", obligatorio: false, extraer: false, max: 200, etiqueta: dicho("Último día", "Last day"), mostrar: () => "",
   pregunta: dicho("¿Cuál sería su último día de trabajo?", "What would your last day of work be?"),
 };
-const faltaElDia = (d: Datos) => !!d.ultimo_dia || d.tipo === "renuncia" && (!!d.carta || !!d.sin_leer && !!d.contenido) && !DIA.test(plano(mensajesDe(txt(d.charla)).join(" ")));
+const faltaElDia = (d: Datos) => !!d.ultimo_dia || d.tipo === "renuncia" && (!!d.carta || !!d.sin_leer && !!d.contenido || !!d.empresa) && !DIA.test(plano(mensajesDe(txt(d.charla)).join(" ")));
 const lugarQueFalta: Campo = { ...empresa, obligatorio: false, desvio: undefined, extraer: false, pregunta: (d) => (d.tipo === "renuncia" ? dicho("¿En qué empresa o lugar trabaja?", "Which company or place do you work at?") : dicho("¿En qué empresa es?", "At which company?")) };
 const aQuien: Campo = { ...destinatario, obligatorio: false, pregunta: dicho("¿A quién va dirigida la carta?", "Who is the letter addressed to?") };
 const camposEnteros = (d: Datos): Campo[] => [
@@ -227,7 +227,7 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
 async function escrita(d: Datos, ctx: ToolContext): Promise<Datos> {
   // Written already, with the whole conversation. Without the model at that moment: their own sentences.
   if (d.tipo && txt(d.carta)) return d;
-  if (d.tipo && d.tipo !== "empleo") return { ...d, carta: cartaPropia({ ...d, contenido: txt(d.contenido) || mensajesDe(txt(d.charla)).slice(1).join(". ") }, ctx.locale === "en"), carta_idioma: ctx.locale };
+  if (d.tipo && d.tipo !== "empleo") return { ...d, carta: cartaPropia({ ...d, contenido: txt(d.contenido) || (d.tipo === "renuncia" && (d.empresa || d.ultimo_dia)) ? txt(d.contenido) : mensajesDe(txt(d.charla)).slice(1).join(". ") }, ctx.locale === "en"), carta_idioma: ctx.locale };
   if (d.tipo && !txt(d.destacar)) d = { ...d, destacar: txt(d.contenido) };
   // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
   const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.motivo, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);

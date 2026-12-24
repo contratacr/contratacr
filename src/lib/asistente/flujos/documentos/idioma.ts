@@ -33,14 +33,19 @@ export const enLengua = (ctx: ToolContext, l: Idioma): ToolContext => (l === ctx
 
 const LENGUA = "(ingles|english|espanol|spanish|castellano)";
 const DOCUMENTO = "(?:curriculum|curriculo|cv|hoja de vida|resume|carta|cover letter|letter|cotizacion|proforma|quote|estimate|pdf|documento|document|version|copia|copy)";
-const RELLENO = `(?:y|e|ahora|mejor|no|si|ok|bueno|pero|por favor|porfa|please|and|now|also|too|as well|tambien|but|instead|actually|perdon|sorry|can you|could you|puede|podria|me|lo|la|le|it|that|quiero|quisiera|necesito|ocupo|i want|i need|i would like|id like|haga(?:me|lo|la|melo|mela)?|haz(?:me|lo|la|melo|mela)?|hacer(?:lo|la|melo|mela)?|ponga(?:lo|la|melo|mela)?|pase(?:lo|la|melo|mela)|pasar(?:lo|la)?|traduzca(?:lo|la|melo|mela)?|traducir(?:lo|la)?|cambie(?:lo|la)?|redacte(?:lo|la)?|escriba(?:lo|la)?|de(?:me|melo|mela)|make|do|write|have|get|give|can i|could i|may i|translate|switch|change|put|turn|el|la|un|una|otr[oa]|mi|mis|the|my|an?|another|one|uno|${DOCUMENTO}|todo|all|everything|sea|salga|vaya|que|be|to be|want|need|entero|completo|same|mism[oa]|igual)`;
+const RELLENO = `(?:y|e|ahora|mejor|no|si|ok|bueno|pero|por favor|porfa|please|and|now|also|too|as well|tambien|but|instead|actually|perdon|sorry|can you|could you|puede|podria|me|lo|la|le|it|that|quiero|quisiera|necesito|ocupo|i want|i need|i would like|id like|haga(?:me|lo|la|melo|mela)?|haz(?:me|lo|la|melo|mela)?|hacer(?:lo|la|melo|mela)?|ponga(?:lo|la|melo|mela)?|pase(?:lo|la|melo|mela)|pasar(?:lo|la)?|traduzca(?:lo|la|melo|mela)?|traducir(?:lo|la)?|cambie(?:lo|la)?|redacte(?:lo|la)?|escriba(?:lo|la)?|de(?:me|melo|mela)|pone|hace|traduce|manda|make|do|write|have|get|give|can i|could i|may i|translate|switch|change|put|turn|el|la|un|una|otr[oa]|mi|mis|the|my|an?|another|one|uno|${DOCUMENTO}|todo|all|everything|sea|salga|vaya|que|be|to be|want|need|entero|completo|same|mism[oa]|igual)`;
 const SOLO = new RegExp(`^(?:${RELLENO} )*(?:(?:en|in|al|to|into) )?(?:el )?(?:idioma )?${LENGUA}(?: (?:${RELLENO}|gracias|thanks|thank you|version))*$`);
 const CON_EN = new RegExp(`(?:^| )(?:en|in|al|to|into) (?:el )?${LENGUA}(?: |$)`);
 /** Inside a longer message: the order or the document, right before the language. «Hago traducciones en inglés» is a fact. */
 const AJENO = "(?:clases?|leccion\\w*|cursos?|traduccion\\w*|textos?|menus?|rotulos?|call|llamadas?|calls|agente|agent|atencion|ventas|sales|soporte|support|teacher|lessons?|classes|translations?|clientes|customers|habl\\w*|speak\\w*|atiend\\w*|atend\\w*)";
-const ORDEN = String.raw`(?:haga(?:me|lo|la|melo|mela)?|haz(?:me|lo|la|melo|mela)?|hacer(?:me|lo|la|melo|mela)|ponga(?:lo|la|melo|mela)|escriba(?:me|lo|la|melo|mela)?|redacte(?:me|lo|la|melo|mela)?|pase(?:lo|la|melo|mela)|traduzca(?:lo|la|melo|mela)?|prepare(?:me|lo|la|melo|mela)?|write (?:it|me|the|this)|make (?:it|me|the|this|a|an|my)|do it|translate(?: (?:it|this))?|have it|que (?:sea|salga|vaya|este))`;
-const DENTRO = new RegExp(String.raw`(?:,\s*|\s+(?:y|and|pero|but)\s+|\s+|^)?((?:\b${ORDEN}|\b${DOCUMENTO})((?:\s+(?!${AJENO}\b)[\p{L}\d]+){0,6}?))\s+(?:en|in|al|to|into)\s+${LENGUA}(?!\p{L})(?:\s+(?:por favor|porfa|please))?`, "giu");
+const ORDEN = String.raw`(?:haga(?:me|lo|la|melo|mela)?|haz(?:me|lo|la|melo|mela)?|hacer(?:me|lo|la|melo|mela)|ponga(?:lo|la|melo|mela)|escriba(?:me|lo|la|melo|mela)?|redacte(?:me|lo|la|melo|mela)?|pase(?:lo|la|melo|mela)|traduzca(?:lo|la|melo|mela)?|prepare(?:me|lo|la|melo|mela)?|write (?:it|me|the|this)|make (?:it|me|the|this|a|an|my)|do it|(?:put|change|switch|turn) (?:it|this)|translate(?: (?:it|this))?|have it|que (?:sea|salga|vaya|este)|(?:(?:me|se) )?(?:lo|la) (?:puede (?:poner|hacer|pasar|escribir|traducir)|pone|pasa|hace|escribe|traduce|manda))`;
+/** «El señor no habla español, me la pone en inglés»: why they want it, never something of the document. */
+const RAZON = /(?:^|[,.;]\s*|\s+(?:porque|pues|because|since)\s+)[^,.;]*\b(?:no\s+(?:habla|entiende|lee)|s[oó]lo\s+(?:habla|entiende|lee)|(?:does\s?n['’]?t|don['’]?t|does\s+not|do\s+not|can['’]?t)\s+(?:speak|read|understand)|only\s+(?:speaks?|reads?|understands?)|es\s+(?:gring[oa]|extranjer[oa]|american[oa]|canadiense|tic[oa]))\b[^,.;]*/giu;
+const SOLO_RELLENO = new RegExp(`^(?:(?:${RELLENO}|${ORDEN}) )*$`);
+const DENTRO = new RegExp(String.raw`(?:,\s*|\s+(?:y|and|pero|but)\s+|\s+|^)?((?:\b${ORDEN}|\b${DOCUMENTO})((?:\s+(?!${AJENO}\b)[\p{L}\d]+){0,6}?))\s+(?:en|in|al?|to|into)\s+${LENGUA}(?!\p{L})(?:\s+(?:por favor|porfa|please))?`, "giu");
 
+/** Nothing of the document is left once the reason and the order go out. */
+const sinRazon = (resto: string): string => { const r = resto.replace(RAZON, " ").trim(); return r !== resto && SOLO_RELLENO.test(`${plano(r).replace(/[^a-z ]+/g, " ").trim()} `.replace(/\s+/g, " ").trimStart()) ? "" : resto; };
 const aIdioma = (x: string): Idioma => (/^(?:ing|eng)/.test(x) ? "en" : "es");
 /** What a message says of the language of the document, and the message without it. `suelto`: a bare «inglés» counts too. */
 export function idiomaDicho(texto: string, suelto = false): { idioma: Idioma; ademas: boolean; resto: string } | null {
@@ -50,8 +55,8 @@ export function idiomaDicho(texto: string, suelto = false): { idioma: Idioma; ad
   const igual = texto.normalize("NFC"), f = [...igual].map((c) => c.normalize("NFD")[0]!.toLowerCase()).join(""); if (f.length !== igual.length) return null;
   const x = [...f.matchAll(DENTRO)].at(-1); if (!x) return null;
   // The rest of the order stays («hágame el currículum de cajera»); only the language goes out.
-  const corte = f.slice(x.index).search(new RegExp(String.raw`\s+(?:en|in|al|to|into)\s+${LENGUA}(?!\p{L})`, "iu")), desde = x.index + corte, hasta = x.index + x[0].length;
-  return { idioma: aIdioma(x.at(-1)!.toLowerCase()), ademas: false, resto: `${igual.slice(0, desde)}${igual.slice(hasta)}`.replace(/\s+([,.;])/g, "$1").replace(/\s+/g, " ").trim() };
+  const corte = f.slice(x.index).search(new RegExp(String.raw`\s+(?:en|in|al?|to|into)\s+${LENGUA}(?!\p{L})`, "iu")), desde = x.index + corte, hasta = x.index + x[0].length;
+  return { idioma: aIdioma(x.at(-1)!.toLowerCase()), ademas: false, resto: sinRazon(`${igual.slice(0, desde)}${igual.slice(hasta)}`.replace(/\s+([,.;])/g, "$1").replace(/\s+/g, " ").trim()) };
 }
 
 /** E-mails as they are dictated: «ana punto mora arroba gmail punto com», "ana at gmail dot com". */
@@ -107,7 +112,7 @@ export function directaDe(o: { conCedula?: boolean; /** Dates said from today, w
       }
       if (/[\p{L}\d]{3}/u.test(i.resto)) t = i.resto;
       // The message that starts it («currículum en inglés»): the rest is read as always.
-      else if (donde.campo === "") return { datos: d, texto: t.replace(new RegExp(`\\s*(?:en|in|al|to|into)\\s+(?:el\\s+)?(?:ingl[eé]s|english|espa[ñn]ol|spanish|castellano)(?!\\p{L})`, "iu"), "").trim() || t };
+      else if (donde.campo === "") return { datos: d, texto: t.replace(new RegExp(`\\s*(?:en|in|al?|to|into)\\s+(?:el\\s+)?(?:ingl[eé]s|english|espa[ñn]ol|spanish|castellano)(?!\\p{L})`, "iu"), "").trim() || t };
       else return { datos: d, aviso: en === ya && d0.idioma ? dicho(`Ya va en ${NOMBRE_DE[en].es}.`, `It is already in ${NOMBRE_DE[en].en}.`) : donde.hecho ? dicho(`Esta es una copia en ${NOMBRE_DE[en].es}; la otra queda como estaba.`, `This is a copy in ${NOMBRE_DE[en].en}; the other one stays as it was.`) : dicho(`El documento sale en ${NOMBRE_DE[en].es}.`, `The document will be in ${NOMBRE_DE[en].en}.`) };
     }
     if (c.cedula && !/[\p{L}\d]{3}/u.test(t)) return { datos: d, aviso: o.conCedula ? dicho("Anotado. La cédula va solo en los datos del cliente.", "Noted. The ID number goes only with the client's details.") : dicho("El documento va sin número de cédula.", "The document goes without any ID number.") };

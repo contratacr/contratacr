@@ -34,7 +34,7 @@ export function esTrabajoPorHacer(texto:string):boolean{
 }
 /** The name of a document as people write it: «curiculo», «oja de vida», «resme», «cotizasion», «qoute», «carta pa pedir». Only the name is mended, never what they tell. */
 export const conBuenaLetra=(t:string)=>t.replace(/\bcurr?[iu]c?[uo]l(?!ar)\w*/g,'curriculum').replace(/\bh?oja (?:de|d) [vb]ida\b/g,'hoja de vida').replace(/\b(?:resme|resumme|rezume|resumee|reusme)\b/g,'resume')
- .replace(/\b(?:cotisacion|cotizasion|cotisasion|cotizacio|cotizaicon)\b/g,'cotizacion').replace(/\b(?:qoute|quoute|qute)\b/g,'quote').replace(/\b(?:refrence|referance|refernce)(?= letter\b)/g,'reference').replace(/\b(?:aser|acer|haser)(?= (?:un|una|el|la|mi)\b)/g,'hacer').replace(/\bhaceme\b/g,'hagame').replace(/\barmame\b/g,'armeme').replace(/\bescribime\b/g,'escribame').replace(/\b(carta|cotizacion|curriculum) pa\b/g,'$1 para');
+ .replace(/\b(?:cotisacion|cotizasion|cotisasion|cotizacio|cotizaicon|cotisazion|cotizazion)\b/g,'cotizacion').replace(/\b(?:nesesito|nececito|nesecito|necesit|nesecsito)\b/g,'necesito').replace(/\b(?:qoute|quoute|qute)\b/g,'quote').replace(/\b(?:refrence|referance|refernce)(?= letter\b)/g,'reference').replace(/\b(?:aser|acer|haser)(?= (?:un|una|el|la|mi)\b)/g,'hacer').replace(/\bhaceme\b/g,'hagame').replace(/\barmame\b/g,'armeme').replace(/\bescribime\b/g,'escribame').replace(/\b(carta|cotizacion|curriculum) pa\b/g,'$1 para');
 /** «Quote: airport shuttle $95 one way»: with its price it is the one they make, not one they ask for. */
 const CON_DOLARES=/^\s*(?:cotizaci[oó]n|proforma|quote|estimate)\b(?!.*\b(?:under|less than|below|budget|max\w*|menos de|presupuesto)\b).*(?:\$\s?\d|\d\s?\$)/i;
 export const esDocumento=(id:string)=>id==='hacer_cv'||id==='hacer_carta';

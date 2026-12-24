@@ -67,6 +67,7 @@ const aFila = (p: Partes): Fila => ({ ...(p.titulo ? { estudio: p.titulo } : {})
 
 /** Every study of a message: «bachillerato en el liceo 2010, administración en la ulacit 2015 a 2019 y un curso de Excel en el INA». */
 export function estudiosDichos(texto: string, hoy: number, en = false): Fila[] {
+  texto = texto.replace(/^\s*(?:(?:yo|i|solo|s[oó]lo|only|just)\s+)*(?:llegu[eé]\s+(?:a|hasta)|(?:estudi[eé]|hice|fui)\s+hasta|(?:went|got|studied|made\s+it)\s+(?:up\s+)?to)\s+(?:(?:el|la|the)\s+)?/iu, "").replace(/(?:\s*,)?\s+(?:nada\s+m[aá]s|no\s+m[aá]s|nom[aá]s|solamente|[uú]nicamente|only|that['’]?s\s+(?:it|all))\s*[.!]*$/iu, "");
   const lineas = texto.split(/\n+|;\s*|\.\s+(?=\p{L})/u).map((x) => x.trim()).filter((x) => /[\p{L}\d]{2}/u.test(x)), filas: Fila[] = [];
   for (const linea of lineas) {
     // A comma separates parts or studies; «y» separates studies only after a place or a year.
@@ -108,9 +109,11 @@ export const comoEntrada = (f: Fila): CvEntry[] => {
   const t = hay(f.estudio) ? f.estudio! : "", l = hay(f.lugar) ? f.lugar! : "", p = hay(f.fechas) ? f.fechas! : "";
   return t || l ? [{ title: t || l, organization: t ? l : "", period: p, description: "" }] : [];
 };
+/** With no school told («high school», «no»), its years say nothing. */
+const SECUNDARIA = /^(?:(?:el|la|a|my) )?(?:colegio|bachiller(?:ato)?|secundaria|high school)(?: (?:diploma|completo|completa|graduate))?$/;
 /** Which part is worth asking. */
 export const pideLugar = (f: Fila) => (!viejo(f) || !estudioDicho(f.estudio ?? "").organization) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || !!f.cuales || !!f.fechas);
-export const pideFechas = (f: Fila) => (!viejo(f) || !estudioDicho(f.estudio ?? "").period) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || hay(f.lugar));
+export const pideFechas = (f: Fila) => !(hay(f.estudio) && f.lugar === NADA && SECUNDARIA.test(plano(f.estudio!))) && (!viejo(f) || !estudioDicho(f.estudio ?? "").period) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || hay(f.lugar));
 const parteQueFalta = (f: Fila) => (!f.estudio ? "estudio" : !f.lugar && pideLugar(f) ? "lugar" : !f.fechas && pideFechas(f) ? "fechas" : null);
 export const incompleta = (f: Fila) => !!parteQueFalta(f);
 const COLEGIO = /^(?:liceo|colegio|cindea|escuela|ctp)\b|high school$/;

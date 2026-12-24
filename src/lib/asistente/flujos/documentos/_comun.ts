@@ -49,9 +49,16 @@ export const sinGritar = (t: string): string => {
   if (w.length < 2 || !/^[\p{Lu}'’. -]+$/u.test(t) || w.some((x) => x.length <= 3 && !/^(?:DE|DEL|LA|LAS|LOS|Y|DON|SR\.?|SRA|MR\.?|MRS|MS\.?|ANA|EVA|LUZ|PAZ|SOL|MAR|NOÉ|LEO|MAX|KIM|LEE|JOE|AMY|SUE|TOM|JIM|BOB|BEN|SAM|DAN|RON|RAY|ROY|IAN|MÍA|MIA|ZOE|GIL)$/u.test(x)) || /\b(?:LTDA|INC|LLC)\b|(?:^|\s)S\.?\s?(?:A|R\.?\s?L)\.?$/.test(t)) return t;
   return t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y)(?= )/g, (x) => x.toLowerCase());
 };
+/** «RECEPCIONISTA», «GUARDA DE SEGURIDAD» → «Recepcionista», «Guarda de seguridad»: a position typed with the capitals on. Letters that are a name («CEO», «DJ», «RR.HH.») stay. */
+const SIGLA = /^(?:CEO|CFO|CTO|COO|DJ|VJ|MC|TI|IT|HR|RR|HH|RRHH|QA|UX|UI|UX\/UI|SEO|SEM|POS|PLC|CNC|GPS|BI|SAP|SQL|AWS|EMT|RN|LPN|CPA|II|III|IV|B1|B2|B3|C1|C2|INA|CCSS|KFC|ICE|TV|AC|PC|PCS|AI|IA|3D|2D|HVAC)$/;
+export const cargoSinGritar = (t: string): string => {
+  if (!/^[\p{Lu}\d'’./, -]+$/u.test(t) || t.replace(/[^\p{L}]/gu, "").length < 5) return t;
+  const w = t.trim().split(/\s+/).map((x) => (SIGLA.test(x.replace(/[.,]/g, "")) ? x : x.toLowerCase())).join(" ");
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
 /** «Me llamo Laura Jiménez», «soy Karla Mora»: the person's name, never a position. */
 export function nombrePropio(t: string): string {
-  const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre(?: completo)? es|my (?:full )?name is)\s+([\p{L}'. -]{3,60}?)\s*[.!]?\s*$/iu.exec(t) ?? /^\s*(?:(?:[Hh]ola|[Bb]uenas|[Hh]i|[Hh]ello)[,.\s]+)?(?:[Ss]oy|[Ii] am|[Ii]['’]m)\s+(\p{Lu}\p{Ll}+(?:\s+(?:de |del |la )?\p{Lu}\p{Ll}+){1,3})\s*[.!]?\s*$/u.exec(t);
+  const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre(?: completo)? es|my (?:full )?name is)\s+([\p{L}'. -]{3,60}?)\s*[.!]?\s*$/iu.exec(t) ?? /^\s*(?:(?:[Hh]ola|[Bb]uenas|[Hh]i|[Hh]ello)[,.\s]+)?(?:[Ss]oy|[Ii] am|[Ii]['’]?m)\s+(\p{Lu}\p{Ll}+(?:\s+(?:de |del |la )?\p{Lu}\p{Ll}+){1,3})\s*[.!]?\s*$/u.exec(t);
   return m ? sinGritar(m[1].trim()).replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => (/^(?:de|del|la|las|los|y)$/.test(x) ? x : a + b.toUpperCase())) : "";
 }
 /** «a, b y c» → [A, B, C]. */

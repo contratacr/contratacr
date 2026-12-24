@@ -278,7 +278,10 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
 const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|clogged|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
 const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empty\\w*)',TANQUE='(?:tanques?(?! de agua caliente| de gas| de gasolina)|(?:water|storage) tanks?)';
 const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
+const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
 const HECHOS:[RegExp,string][]=[
+ // «El doctor me mandó unas pastillas, dónde las consigo»: who sells them, not another doctor.
+ [new RegExp(`\\b${MEDICINA}\\b.{0,30}\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b|\\b(?:donde|where)\\b.{0,20}\\b${CONSEGUIR}\\b.{0,20}\\b${MEDICINA}\\b|\\b${CONSEGUIR}\\b.{0,14}\\b${MEDICINA}\\b`),'@farmacias'],
  [new RegExp(`\\b${TAPADO}\\b.{0,25}\\b${DESAGUE}\\b|\\b${DESAGUE}\\b.{0,25}\\b${TAPADO}\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b${TANQUE}\\b|\\bwater tank cleaning\\b`),'plomeria'],
  [new RegExp(`\\b${LAVAR}\\b.{0,14}\\b(?:sillon(?:es)?|sofas?|muebles|colchon(?:es)?|couch(?:es)?|mattress(?:es)?)\\b`),'lavado_muebles'],

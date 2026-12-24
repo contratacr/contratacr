@@ -4,7 +4,7 @@ import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
-import {flujoDe,esDocumento,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {conBuenaLetra,flujoDe,esDocumento,flujoDePantalla} from '@/lib/asistente/flujos/registro';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
@@ -155,11 +155,12 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  }
  if(PRODUCTO.some(r=>r.test(t)||r.test(sinSaludo(t)))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
 
- if(classifyIntent(text,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
+ const bien=conBuenaLetra(t);
+ if(classifyIntent(bien===t?text:bien,{user:null})==='crear'&&!(CON_RESENAS.test(t)&&objetivoDe(text,idioma))){
   // «Quiero pedir una mudanza»: a known service is a request, not something for the model.
   const pide=/\bquiero pedir\b/.test(t)?planBusqueda(text,idioma,{soloServicio:true}):null;
   if(pide?.categoria)return {idioma,via:'flujo',flujo:'crear_solicitud',datos:{servicio:pide.categoria.id,...(pide.lugar?{zona:zonaDe(pide.lugar)}:{})}};
-  if(!CLIENTE_PIDE.test(t))return {idioma,via:'modelo',grupo:'crear'};
+  if(!CLIENTE_PIDE.test(bien))return {idioma,via:'modelo',grupo:'crear'};
   const solo=planBusqueda(text,idioma,{soloServicio:true});
   // «Quiero una cotización» after «plomero en Heredia»: the request opens with that service and zone.
   const hilo=solo.categoria?null:hiloDe(antes,idioma);

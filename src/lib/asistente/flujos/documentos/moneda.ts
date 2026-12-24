@@ -29,6 +29,8 @@ export function enCentavos(texto0: string, sueltos = false): EnCentavos {
     if (a && !dicho && n >= MUCHO && !/usd?/i.test(todo)) duda.push(Math.round(n * 100));
     return pone(n);
   });
+  // «$40 each and 25 for the brushes»: the second one is in dollars too.
+  if (usd.length && !hablaDeColones(texto0)) texto = texto.replace(/(?<=₡\d+(?:\s+(?:each|cada\s+un[oa]|per\s+\p{L}+|por\s+\p{L}+))?\s*(?:,\s*)?(?:y|and|plus|m[aá]s)\s+)(\d{2,4}(?:\.\d{1,2})?)(?=\s+(?:for|por)\s+(?:the|my|el|la|los|las)\s+\p{L}{3})/giu, (x) => pone(Number(x)));
   if (sueltos) texto = texto.replace(new RegExp(TELEFONO.source, "g"), (x) => (/^(?:19|20)/.test(x) ? x : " ".repeat(1))).replace(SUELTO, (_t, n: string) => pone(cifra(n)));
   return { texto, usd, duda };
 }

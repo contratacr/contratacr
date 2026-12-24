@@ -32,3 +32,23 @@ export function valorCorrecto(dato: string, texto: string): string {
   return /^\p{L}[\p{L}'’. -]{2,}$/u.test(n) && n.split(" ").length <= 6 ? mayuscula(n) : "";
 }
 export const sinCorregir = (d: Datos): Datos => { const { corrige: _, correccion: __, ...x } = d; void _; void __; return x; };
+
+const INICIO = String.raw`^\s*(?:(?:no|ay|uy|perd[oó]n|disculpe|me\s+equivoqu[eé]|en\s+realidad|sorry|actually|wait|oops|pero|but)[\s,.:;]+)*?(?:(?:el|la|the)\s+(?:precio|monto|cantidad|fecha|nombre|cliente|clienta|price|amount|quantity|date|name|client|customer)\s+(?=(?:no\s+)?(?:es|era|fue|is|was)(?!\p{L})))?`;
+const NO_ERA = String.raw`(?:no\s+(?:es|era|fue|son|eran|fueron)|(?:it\s+|that\s+|they\s+)?(?:is|was|were|are)(?:\s+not|n['’]?t)|it['’]?s\s+not|not)`, ES = String.raw`(?:es|era|fue|son|eran|fueron|sino|(?:it\s+|they\s+)?(?:is|was|were|are)|it['’]?s)`;
+const PRIMERO_NO = new RegExp(String.raw`${INICIO}${NO_ERA}\s+(?:(?:el|la|los|las|en|the|in|on)\s+)*((?:[^,;.]|[.,](?=\d)){1,40}?)\s*(?:[,;.]\s*(?:(?:pero|sino(?:\s+que)?|but)\s+)?|\s+(?:(?:pero|but)\s+)?)${ES}\s+(?:(?:el|la|los|las|en|the|in|on)\s+)*((?:[^,;]|,(?=\d)){1,60}?)\s*[.!]*\s*$`, "iu");
+const DESPUES_NO = new RegExp(String.raw`${INICIO}${ES}\s+(?:(?:el|la|los|las|en|the|in|on)\s+)*((?:[^,;.]|[.,](?=\d)){1,60}?)\s*[,;]?\s+(?:y\s+|and\s+)?(?:no|not)\s+(?:(?:el|la|los|las|en|the|in|on)\s+)*((?:[^,;.]|[.,](?=\d)){1,40}?)\s*[.!]*\s*$`, "iu");
+const CAMBIE = /^\s*(?:(?:por\s+favor|please|mejor|no|y|and|can\s+you|puede)[\s,]+)*(?:cambi\p{L}*|reemplac\p{L}*|sustituy\p{L}*|change|replace)\s+(?:(?:lo\s+de|donde\s+dice|where\s+it\s+says)\s+)?(?:(?:el|la|los|las|the)\s+)?["“]?(.{2,60}?)["”]?\s+(?:por|a|to|with|for)\s+["“]?(.{1,80}?)["”]?\s*[.!]*\s*$/iu;
+/** «No era octubre, fue noviembre», «it was 4, not 3», «cambie bodeguero por chofer»: what was there and what goes instead. */
+export function enVezDe(texto: string): { era: string; es: string } | null {
+  const a = PRIMERO_NO.exec(texto); if (a) return { era: a[1].trim(), es: a[2].trim() };
+  const b = DESPUES_NO.exec(texto); if (b) return { era: b[2].trim(), es: b[1].trim() };
+  const c = CAMBIE.exec(texto); return c && !/^(?:it|that|this|them|lo|la|los|las|eso|esto)$/i.test(c[1].trim()) ? { era: c[1].trim(), es: c[2].trim() } : null;
+}
+const LETRA = String.raw`\p{L}\p{N}`;
+/** `era` for `es` inside a value: the whole of it, or those words. null = it is not there. */
+export function reemplazo(valor: string, era: string, es: string): string | null {
+  if (plano(valor) === plano(era)) return mayuscula(es);
+  // The same length letter by letter: found without accents, replaced in the original.
+  const liso = [...valor.normalize("NFC")].map((c) => c.normalize("NFD")[0]!.toLowerCase()).join(""), busca = plano(era).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), m = new RegExp(`(?<![${LETRA}])${busca}(?![${LETRA}])`, "u").exec(liso);
+  if (!m) return null; const v = valor.normalize("NFC"); return `${v.slice(0, m.index)}${m.index ? es : mayuscula(es)}${v.slice(m.index + m[0].length)}`;
+}

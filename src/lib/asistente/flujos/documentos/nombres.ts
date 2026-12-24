@@ -1,6 +1,6 @@
 import { certezaDe } from "@/lib/asistente/objetivo";
 import { lugarDe } from "@/lib/asistente/tools/buscar/entender";
-import { plano, sinGritar, sinPunto } from "./_comun";
+import { mayuscula, plano, sinGritar, sinPunto } from "./_comun";
 
 /** A NAME, A POSITION OR A PLACE, by how it is written (24-Dec-2026). When it can be two of them, it says so and it is asked. Pure. */
 const CAPITALES = /^\p{Lu}[\p{L}'’.-]+(?:\s+(?:(?:de|del|la|las|los|y|da|von|van)\s+)*\p{Lu}[\p{L}'’.-]*){1,4}$/u;
@@ -17,9 +17,9 @@ export const pareceLugar = (t: string): boolean => { const o = sinPunto(t), x = 
 /** «Soda la esquina», «un supermercado», «Palí»: a place of work, with or without capitals. */
 export const empleador = (t: string): boolean => { const o = sinPunto(t), x = plano(o).replace(/^(?:una?|an?) /, ""); return MARCA.test(x) || LUGAR.test(x) && !/^(?:casas?|centro|estudio|banco|bar) (?:y|and)\b/.test(x) || pareceLugar(o) && !lugarDe(o) || /mercad|\b(?:oficina|office|bakery|company|warehouse|factory|fabrica|school)\b/.test(x); };
 /** «Yorleny Vargas» is a name; «Head Chef», a position; «Javier Rivera» or «Yoga Teacher» on their own can be either. null = it is not written as a name. */
-export function clasificarNombre(t0: string): "nombre" | "cargo" | "duda" | null {
+export function clasificarNombre(t0: string, /** «Soy Warner Jiménez»: they said it is who they are, so «Warner» is not a verb. */ presentado = false): "nombre" | "cargo" | "duda" | null {
   const t = sinPunto(t0); if (!CAPITALES.test(t)) return null;
-  const x = plano(t); if (LUGAR.test(x) || NEGOCIO.test(x) || /^[a-z]{3,}(?:ar|er|ir)\s/.test(x) && !/^(?:javier|walter|roger|oscar|omar|cesar|esther|edgar|jennifer|oliver|heather|tyler|carter|parker|hunter|cooper|spencer|peter|alexander|christopher|skyler|amir|samir|vladimir|pilar|baltazar)\b/.test(x)) return null;
+  const x = plano(t); if (LUGAR.test(x) || NEGOCIO.test(x) || !presentado && !/ [a-z]+(?:ez|az|iz)$/.test(x) && /^[a-z]{3,}(?:ar|er|ir)\s/.test(x) && !/^(?:javier|walter|roger|oscar|omar|cesar|esther|edgar|jennifer|oliver|heather|tyler|carter|parker|hunter|cooper|spencer|peter|alexander|christopher|skyler|amir|samir|vladimir|pilar|baltazar)\b/.test(x)) return null;
   if (CARGO.test(x)) return "cargo";
   if (x.split(" ").some((w) => TERMINA_COMO_CARGO.test(w))) return "duda";
   return certezaDe(t) === "segura" ? "duda" : "nombre";
@@ -28,7 +28,7 @@ export function clasificarNombre(t0: string): "nombre" | "cargo" | "duda" | null
 const DE_PILA = /^(?:flor|rosa|pilar|luz|marina|sol|mar|paz|estrella|jazmin|violeta|margarita|azucena|iris|dalia|perla|gema|celeste|aurora|gloria|victoria|esperanza|angel|leon|rose|lily|daisy|ruby|jade|amber|grace|hope|joy|mark|bill|rob|chip|cliff|dean|grant|reed|will)\s/;
 const TRATO = /^(?:do[ñn]a|don|se[ñn]ora?|sra?\.?|licda?\.?|ing\.?|mrs?\.?|ms\.?|miss)\s+(?=\p{L}{2,}(?:\s+(?:(?:de|del|la|los)\s+)*\p{L}{2,}){0,3}$)/iu;
 /** «Me llamo KAREN BLAKE» → «KAREN BLAKE». */
-export const sinPresentar = (t: string): string => t.replace(/^\s*(?:me llamo|mi nombre es|(?:yo )?soy|my name is|i am|i['’]m)\s+/i, "");
+export const sinPresentar = (t: string): string => t.replace(/^\s*(?:me llamo|mi nombre es|(?:yo )?soy|my name is|i am|i['’]?m)\s+/i, "");
 /** Who a paper is for, alone in the message: «doña Flor Arias», «FLOR ARIAS», «Mark Reed». "" = it is not a person. */
 export function personaSola(t0: string): string {
   const t = sinPunto(t0), n = clasificarNombre(t);
@@ -44,7 +44,11 @@ export function presentacionSola(t0: string): "oficio" | "negocio" | null {
   return OFICIO_SOLO.test(x) && !/^(?:server|host|guard|sales|customer|head|crew|director|guest|agent|assistant)\b/.test(x) ? "oficio" : RUBRO_CON_NOMBRE.test(t) && /\s\p{Lu}/u.test(t) || / (?:s\.?a\.?|s\.?r\.?l\.?|ltda|inc|llc)$/.test(plano(t0.trim())) ? "negocio" : null;
 }
 /** «Brandon Hill, bartender»: the name and what comes after it. */
+const DE_CORRIDO = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre es|my name is|name['’]?s|yo soy|soy|i am|i['’]?m)\s+(\p{L}[\p{L}'’-]+(?:\s+(?:\p{L}{1,2}\.|\p{L}[\p{L}'’-]*)){1,4}?)\s+(?:(?:y|e|and|pero|but)\s+)?(?=(?:yo\s+)?(?:trabaj[eéoa]|he\s+trabajado|tengo|vivo|busco|quiero|ocupo|necesito|soy|estudi[eéo]|s[eé]|hablo|fui|estuve|limpi|cocin|cuid|manej|i\s+(?:worked|work|live|am|have|studied|speak|want|need|was|clean|cook|used)|i['’]?(?:m|ve)|worked)(?!\p{L}))/iu;
 export function nombreYResto(t: string): { nombre: string; resto: string } | null {
-  const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:(?:me llamo|mi nombre es|my name is|name['’]?s|name is|nombre\s*:?|name\s*:?|yo soy|soy|i am|i['’]m|this is)\s+)?([^,.;:\n\d|–—]{4,60}?)\s*[,;|–—\n]\s*(\S[\s\S]*)$/iu.exec(t); if (!m) return null;
-  const n = clasificarNombre(m[1]); return (n === "nombre" || n === "duda") && !/^\p{Lu}\p{Ll}+ \p{Lu}/u.test(m[2]) ? { nombre: sinGritar(sinPunto(m[1])).replace(/^(?:do[ñn]a|don|lic(?:da)?\.?|sra?\.?|mrs?\.?|ms\.?)\s+(?=\p{Lu}\S+\s)/iu, ""), resto: m[2] } : null;
+  // By voice, with no comma: «me llamo Zaida Mora y yo trabajé cuidando…».
+  const v = DE_CORRIDO.exec(t);
+  if (v && !CARGO.test(plano(v[1])) && !/^(?:una?|an?|the|de|del|from|muy|very|la|el)\s/i.test(v[1])) return { nombre: v[1].split(/\s+/).map((w, i) => (i && /^(?:de|del|la|las|los|y)$/i.test(w) ? w.toLowerCase() : /^\p{Lu}{2,}$/u.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : mayuscula(w))).join(" "), resto: t.slice(v[0].length) };
+  const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:(?:me llamo|mi nombre es|my name is|name['’]?s|name is|nombre\s*:?|name\s*:?|yo soy|soy|i am|i['’]?m|this is)\s+)?([^,.;:\n\d|–—]{4,60}?)\s*[,;|–—\n]\s*(\S[\s\S]*)$/iu.exec(t); if (!m) return null;
+  const n = clasificarNombre(m[1], /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre|my name|yo soy|soy|i am|i['’]?m)\s/i.test(t)); return (n === "nombre" || n === "duda") && !/^\p{Lu}\p{Ll}+ \p{Lu}/u.test(m[2]) ? { nombre: sinGritar(sinPunto(m[1])).replace(/^(?:do[ñn]a|don|lic(?:da)?\.?|sra?\.?|mrs?\.?|ms\.?)\s+(?=\p{Lu}\S+\s)/iu, ""), resto: m[2] } : null;
 }

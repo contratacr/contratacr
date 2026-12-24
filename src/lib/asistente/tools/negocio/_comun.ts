@@ -43,7 +43,8 @@ function montoDe(m:RegExpExecArray):number|null{
 }
 /** «cuarenta y cinco mil» → «45 mil»; «medio millón» → «0.5 millon»; «un millón» → «1 millon». */
 function sumaPalabras(text:string){
- return text.replace(new RegExp(`\\b(${PALABRA_RE})\\s+y\\s+(${PALABRA_RE})\\b`,'gi'),(all,a:string,b:string)=>{
+ // «Veintidós», «veintiún», «veintitrés».
+ return text.replace(/(?<!\p{L})veinti(un[oa]?|[uú]n|d[oó]s|tr[eé]s|cuatro|cinco|s[eé]is|siete|ocho|nueve)(?!\p{L})/giu,(_,u:string)=>{const f=fold(u);return String(20+(f.startsWith('un')?1:PALABRAS[f]!));}).replace(new RegExp(`\\b(${PALABRA_RE})\\s+y\\s+(${PALABRA_RE})\\b`,'gi'),(all,a:string,b:string)=>{
   const x=PALABRAS[fold(a)],y=PALABRAS[fold(b)];
   return x!==undefined&&y!==undefined&&x>=20&&x%10===0&&y<10&&y>=1?String(x+y):all;
  }).replace(/\bmill[oó]n\s+y\s+medio\b/gi,'1.5 millones');
@@ -74,7 +75,7 @@ const quitarNombre=(text:string,cliente:string)=>{
  return text.replace(new RegExp(`\\s*\\b(?:a|para|de|donde|con)\\s+(?:don\\s+|doña\\s+|dona\\s+)?${escaped}\\b`,'gi'),' ').replace(new RegExp(`\\b${escaped}\\b`,'gi'),' ');
 };
 const limpiar=(t:string)=>{
- const s=t.replace(/\b(?:cada\s+un[oa]|c\/u|por\s+unidad)\b/gi,' ').replace(/^[\s,.;:y+-]+|[\s,.;:+-]+$/g,'').replace(/^(?:y|e|mas|más|aparte|ademas|además)\s+/i,'').replace(/\s+(?:a|en|por|de)$/i,'').replace(/\s{2,}/g,' ').trim();
+ const s=t.replace(/\b(?:cada\s+un[oa]|c\/u|por\s+unidad)\b/gi,' ').replace(/^(?:[\s,.;:+-]|y(?!\p{L}))+|[\s,.;:+-]+$/gu,'').replace(/^(?:y|e|mas|más|aparte|ademas|además)\s+/i,'').replace(/\s+(?:a|en|por|de)$/i,'').replace(/\s{2,}/g,' ').trim();
  return s?s.charAt(0).toUpperCase()+s.slice(1):'';
 };
 /**
