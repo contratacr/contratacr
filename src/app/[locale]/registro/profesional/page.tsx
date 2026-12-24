@@ -273,6 +273,7 @@ function ServiceCatalogModal({
 
   return (
     <Modal
+      historial={false}
       open={open}
       onClose={closePicker}
       onBack={activeGroupId ? () => setActiveGroupId(null) : undefined}

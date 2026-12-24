@@ -25,7 +25,7 @@ const MAX_PAGINAS = 15;
 export function VerDocumento({ documento, en, alCerrar }: { documento: DocumentoAVer; en: boolean; alCerrar: () => void }) {
   useCerrarConAtras(true, alCerrar);
   return (
-    <Modal onClose={alCerrar} title={documento.titulo} size="lg" mobilePresentation="fullscreen" closeLabel={en ? "Close" : "Cerrar"}>
+    <Modal historial={false} onClose={alCerrar} title={documento.titulo} size="lg" mobilePresentation="fullscreen" closeLabel={en ? "Close" : "Cerrar"}>
       <div className="min-w-0" data-testid="ver-documento">
         {"archivo" in documento
           ? <PaginasDelPdf archivo={documento.archivo} en={en} />
