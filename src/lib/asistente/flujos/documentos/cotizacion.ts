@@ -601,11 +601,9 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
     const { sin_aplicar: _, pendiente: __, ...x } = d; void _; void __;
     return { datos: conLineas(x, con), aviso: dicho(`Dejé ${libres.n} sin costo y cobro ${l.cantidad - libres.n} de "${l.descripcion}".`, `I left ${libres.n} at no charge and I am charging ${l.cantidad - libres.n} of "${l.descripcion}".`), sigue };
   }
-  // The client's name, said while a change is still pending, is the client and not one more change.
-  if (clave === "pendiente" && !c.nombre && personaSola(texto)) return { datos: { ...d, cliente: personaSola(texto) } };
-  // «Marielos Vindas», «it is for Carol Jensen», after the works: who the quote is for.
-  const paraQuien = !inicio && hay.length && !c.nombre && !/\d/.test(texto) && (clave?.startsWith("lineas") || clave === "cliente") ? paraEse(texto.replace(/^\s*(?:(?:it['’]?s|it is|this is|es)\s+)?(?:para|for)\s+/i, "")) : "";
-  if (paraQuien) return { datos: { ...d, cliente: paraQuien }, aviso: dicho(`Cliente: ${paraQuien}.`, `Client: ${paraQuien}.`) };
+  // «Marielos Vindas», «it is for Carol Jensen», where another work was asked: who the quote is for. Only after a unit went free: elsewhere a name not taken keeps an unread work from being confirmed.
+  const paraQuien = !inicio && hay.some((l) => l.precio === 0) && !c.nombre && !/\d/.test(texto) && clave?.startsWith("lineas") ? paraEse(texto.replace(/^\s*(?:(?:it['’]?s|it is|this is|es)\s+)?(?:para|for)\s+/i, "")) : "";
+  if (paraQuien) return { datos: { ...d, cliente: paraQuien } };
   if (d.monto_suelto) {
     const { monto_suelto: suelto, ...x } = d;
     if (hay.length || clave !== "lineas") return reglasDeCotizacion(texto, x, ctx, { clave, otra, inicio });
