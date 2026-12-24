@@ -9,6 +9,7 @@ import { RegistrationRecovery } from "@/components/auth/registration-recovery";
 import type { Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import localFont from "next/font/local";
+import { appSinMicrofonoSegun } from "@/lib/voz/grabador";
 import { NativeDebugLogger } from "@/components/mobile/native-debug-logger";
 import { CatalogoDelServidor } from "@/components/util/catalogo-del-servidor";
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from "@/lib/mobile-onboarding";
@@ -92,8 +93,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // El idioma lo pone el middleware en la petición (`x-ccr-locale`). Con la
   // cookie no bastaba: un buscador llega sin cookies y habría leído toda la
   // versión en inglés marcada como española.
-  const idioma = (await headers()).get("x-ccr-locale") === "en" ? "en" : "es";
-  const clasesNativas = esApp ? " ccr-native-app ccr-native-bottom-nav-visible" : "";
+  const cabeceras = await headers();
+  const idioma = cabeceras.get("x-ccr-locale") === "en" ? "en" : "es";
+  // The microphone is painted by the server. The store app that cannot record (before 1.0.14) is known here too, by its
+  // user agent: marked on <html>, the button never shows there, not even before hydration.
+  const clasesNativas = esApp ? ` ccr-native-app ccr-native-bottom-nav-visible${appSinMicrofonoSegun(true, cabeceras.get("user-agent")) ? " ccr-sin-mic" : ""}` : "";
   // Con tope de 3 s y caché de 20 s por instancia: casi siempre es gratis, y si
   // la base tarda, la página sale igual (sin catálogo, como antes).
   // Las dos consultas EN PARALELO y la de oferta con tope corto. Iban en

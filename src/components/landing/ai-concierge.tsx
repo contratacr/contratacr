@@ -997,7 +997,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 {/* La cara del asistente vive en el saludo: se ve una vez, grande,
                     y el encabezado queda para ubicarte. */}
                 <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
-                <h3 className="mt-1 text-[19px] font-black leading-tight text-[#102746]">{copy.emptyTitle}</h3>
+                {/* Weight 800, already on screen in every header: 900 is a separate font file that arrived one frame late (measured in WebKit: the greeting went from 182 to 171 px wide). */}
+                <h3 className="mt-1 text-[19px] font-extrabold leading-tight text-[#102746]">{copy.emptyTitle}</h3>
               </div>
               {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);

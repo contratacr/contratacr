@@ -2213,8 +2213,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 </span>
               </div>
             )}
+            {/* The row stays mounted while a voice note is recorded or reviewed: the bar is painted over it (chat-voz), so
+                nothing changes height and the messages above do not move. */}
             <div className="relative flex items-center gap-2">
-            {!vozActiva && <>
             <input
               ref={fileInputRef}
               type="file"
@@ -2251,6 +2252,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               rows={1}
               value={draft}
               onChange={(e) => {
+                // Covered by the voice bar: what a keyboard left open types is not taken.
+                if (vozActiva) return;
                 setDraft(e.target.value.slice(0, 2000));
                 resizeMessageTextarea(e.currentTarget);
                 keepComposerVisible();
@@ -2265,7 +2268,6 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
-            </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
               <NotaDeVozComposer key={activeId ?? "sin-chat"} disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
             ) : (

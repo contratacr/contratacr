@@ -4044,3 +4044,18 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Guías de Mi panel: la guía se llama "Categorías y servicios" y sus pasos hablan de "Agregar categoría". Casos de éxito sin categorías: "Primero agregue sus categorías en Categorías y servicios."
 - [ ] Asistente: "agregar un servicio" con 5 categorías contesta el aviso del límite y no guarda; "abrir mis servicios" lleva a "Categorías y servicios". Cambiar el precio de una categoría que ya tiene sigue funcionando.
 - [ ] No cambió: la pestaña "Servicios" del perfil público, "Servicios" y "Categorías" del menú, "Elija el servicio" al publicar una solicitud y "Solicitar servicio" para sugerir uno nuevo.
+
+## Micrófono sin parpadeos y dictado (2026-12-23)
+
+Medido en test antes del cambio (app emulada con "ContrataCRMic/1", iPhone WebKit y Chromium): en `/asistente` el micrófono aparecía 130–230 ms después del primer cuadro y la caja de texto se encogía de 288 a 244 px; en la ventana del asistente el saludo cambiaba de 182 a 171 px de ancho un cuadro después (letra de peso 900 que llegaba tarde); en Mensajes, al tocar el micrófono, la caja y el clip desaparecían, el micrófono saltaba a la izquierda en gris con un círculo girando y la fila perdía 8 px durante unos 250 ms (y un cuadro igual al cancelar o descartar); la vista previa medía 62,5 px contra 48 px de la fila.
+
+- [ ] Asistente (pantalla `/asistente` y ventana desde la barra de la app), en el iPhone con la app 1.0.14: al abrirlo por primera vez, el micrófono ya está junto a la flecha desde el primer momento; la caja de texto no cambia de ancho y el saludo "¿En qué le ayudo?" no cambia de letra ni de tamaño.
+- [ ] Asistente en la app 1.0.13 o anterior: el micrófono no aparece en ningún momento (tampoco un instante al abrir).
+- [ ] Asistente en Safari y Chrome del teléfono (web): el micrófono está desde el primer momento.
+- [ ] Mensajes: al tocar el micrófono, la fila de escribir no se mueve; el micrófono sigue azul y en su lugar mientras el teléfono responde (sin círculo girando) y la barra de grabación aparece encima, del mismo alto. Los mensajes de arriba no suben ni bajan.
+- [ ] Mensajes: la X de la barra deja la fila como estaba, sin salto. El cuadro abre la vista previa del mismo alto que la fila (basurero, reproducir, barra, tiempo, velocidad, enviar en una sola línea); descartar la quita sin salto.
+- [ ] Mensajes, primera vez (el teléfono pregunta por el permiso): mientras la pregunta está abierta, la fila no cambia. Si se niega, aparece el aviso de cómo dar el permiso y el micrófono sigue ahí.
+- [ ] Mensajes: enviar una nota con la flecha y otra desde la vista previa; ambas llegan y se escuchan completas, incluida la última sílaba (la grabación sigue 0,2 s después de tocar).
+- [ ] Mensajes con el teclado abierto: tocar el micrófono no cierra el teclado ni mueve la fila; lo que se teclee mientras la barra está encima no se escribe.
+- [ ] Dictado en el asistente: decir una sola palabra ("probando", "pintor", "sí") y una frase; revisar que no falten letras al inicio ni al final. Si "probando" vuelve a salir como "proando", anotar el teléfono, si fue con audífonos o altavoz y qué tan cerca estaba el micrófono: en las pruebas con voces sintéticas el modelo escribió bien "probando" (con ruido y a 32 y 96 kbps), y escribió "proando" solo cuando el audio decía "proando".
+- [ ] Dictado: quedarse callado dos segundos y detener: dice "No se escuchó ninguna voz" y no escribe "Gracias." ni otra frase.

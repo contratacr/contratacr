@@ -182,6 +182,9 @@ html.ccr-native-app { --ccr-app-safe-top: 0px; }
 html.ccr-native-app.ccr-ios-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
 body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
 html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
+/* The store app that cannot record (before 1.0.14; the server knows it by the user agent, layout.tsx): the microphone the
+   server paints is hidden before the first frame, and hydration then removes it. */
+.ccr-sin-mic [data-voice-button] { display: none; }
 /* A bar that is itself the 64px row: with border-box the clock area was taken OUT of those 64px and the title sat on
    the line (owner 2026-12-22, «Postularme»). The row keeps its 64px under the clock. */
 /* Categorías: its light canvas continues behind the floating tab bar (the app paints every main white; owner 2026-12-22). */
