@@ -1,6 +1,6 @@
 import 'server-only';
 import {queryArea} from '@/lib/data-d1';
-import {value} from '@/lib/data-d1/read';
+import {ACTIVE_MANAGER,Ask,PUBLIC,answer,person,slugOf,uuid} from './private-copy';
 
 // The reviews of the directory from their private copy in Cloudflare D1 (docs/infra/resenas-d1.md): the same answers as the SQL
 // functions of migrations 274, 277, 604 and 720. Off unless REVIEWS_D1_SYNC and REVIEWS_D1_READ are 1. The copy has no RLS and no
@@ -9,16 +9,7 @@ import {value} from '@/lib/data-d1/read';
 
 type Row=Record<string,unknown>;
 type Args=Record<string,unknown>;
-const PAGE=20,SLUG=/^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])$/;
-class Ask extends Error{}
-const uuid=(v:unknown):string=>{try{return value('id',v,'id') as string;}catch{throw new Ask();}};
-/** Null is a visitor without an account: it matches no row. */
-const person=(v:unknown):string|null=>v==null?null:uuid(v);
-const slugOf=(v:unknown):string=>typeof v==='string'&&SLUG.test(v)?v:(()=>{throw new Ask();})();
-
-/** dir_place_public(slug) is not null. */
-const PUBLIC="p.status in('published','closed_permanently') and exists(select 1 from dir_verticals v where v.id=p.vertical_id and v.active=1 and(v.requires_license=0 or p.verification_level='license_verified'))";
-const ACTIVE_MANAGER=(place:string,who:string)=>`exists(select 1 from dir_place_managers m where m.place_id=${place} and m.user_id=${who} and m.status='active')`;
+const PAGE=20;
 const EDITED_AT="case when coalesce(r.owner_reply_revision,1)>1 then (select h.at from dir_review_reply_history h where h.review_id=r.id and h.revision=r.owner_reply_revision) end edited_at";
 
 const review=(r:Row)=>({id:r.id,name:r.author_name_snapshot,rating:r.rating,comment:r.comment,guest:r.author_id===null,createdAt:r.created_at,edited:Number(r.revision)>1,
@@ -81,9 +72,6 @@ async function reactions(a:Args){
 }
 
 const READERS:Record<string,(a:Args)=>Promise<unknown>>={dir_place_reviews_sorted:sorted,dir_place_reviews_public:publicList,dir_review_mine:mine,dir_review_reply_targets:replyTargets,review_reaction_counts:reactions};
-/** The answer, or undefined: ask the database. */
-const answer=async(work:()=>Promise<unknown>)=>{try{return await work();}catch(e){if(e instanceof Ask)return undefined;throw e;}};
-
 /** The answer to one of those functions, or undefined: ask the database. */
 export const reviewsFromCopy=async(name:string,args:Args):Promise<unknown>=>Object.hasOwn(READERS,name)?answer(()=>READERS[name]!(args)):undefined;
 

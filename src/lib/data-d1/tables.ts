@@ -1,6 +1,6 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
-// and docs/infra/por-aplicar/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md); tests/direct-chat/areas-d1.test.mjs and
-// resenas-d1.test.mjs fail if they differ.
+// and docs/infra/por-aplicar/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
+// 810_saved_copies.sql, guardados-d1.md); tests/direct-chat/areas-d1, resenas-d1 and guardados-d1.test.mjs fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -27,8 +27,13 @@ export const TABLES:Record<string,Columns>={
  dir_review_reply_history:columns('id:num review_id:id revision:num at:id'),
  review_reactions:columns('review_kind:text review_id:id user_id:id reaction:text'),
  dir_place_managers:columns('id:id place_id:id user_id:id status:text'),
- dir_places:columns('id:id slug:text name:text vertical_id:text status:text verification_level:text rating_avg:num rating_count:num'),
- dir_verticals:columns('id:text active:bool requires_license:bool'),
+ dir_places:columns('id:id slug:text name:text vertical_id:text status:text verification_level:text rating_avg:num rating_count:num locality:text admin_area_1:text'),
+ dir_verticals:columns('id:text active:bool requires_license:bool name_es:text name_en:text'),
+ // What people save. The log of changes, and the seller and the exact place of a listing, stay in the source.
+ dir_saved_lists:columns('id:id owner_id:id name:text status:text share_token:text revision:num created_at:id'),
+ dir_saved_list_items:columns('list_id:id place_id:id added_at:id removed_at:id'),
+ dir_listing_saves:columns('listing_id:id profile_id:id created_at:id'),
+ dir_listings:columns('id:id public_code:text vertical:text status:text moderation_status:text title:text price_minor:num currency:text expires_at:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

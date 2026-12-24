@@ -52,7 +52,8 @@ export async function writeBoth<T>(area:Area,write:()=>PromiseLike<T>):Promise<T
  const db=await database();if(!db)return write();
  await holdArea(db,area,Date.now()-1);// before any question that follows the write, also within the same millisecond
  try{return await write();}
- finally{if(!await refreshCopies([area]))await wroteApart(area,true);}
+ // With the areas it needs: a place that was published a moment ago and saved now is seen in the list too.
+ finally{if(!await refreshCopies([area,...AREAS[area].needs??[]]))await wroteApart(area,true);}
 }
 
 /** See refreshAreas (index.ts). */

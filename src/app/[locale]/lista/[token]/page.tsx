@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readSaved} from '@/lib/directory/d1/saved';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {SHARE_TOKEN_RE} from '@/lib/directory/place-features';
@@ -13,7 +14,7 @@ export const dynamic='force-dynamic';
 type Shared={name:string;places:{slug:string;name:string;vertical:string;verticalNameEs:string;verticalNameEn:string;area:string;rating:number|null;ratingCount:number}[]};
 async function load(token:string){
  if(!SHARE_TOKEN_RE.test(token))return null;
- const r=await createAdminClient().rpc('dir_saved_list_public',{p_token:token});
+ const r=await readSaved(createAdminClient()).rpc('dir_saved_list_public',{p_token:token});
  return r.error||!r.data?null:r.data as Shared;
 }
 export async function generateMetadata({params}:{params:Promise<{locale:string;token:string}>}):Promise<Metadata>{

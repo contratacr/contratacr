@@ -41,8 +41,8 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as insurers from './src/app/api/admin/insurers/route';export * as approved from './src/app/api/aseguradoras/route';
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
-// The reviews of the directory (809) have their own test: resenas-d1.test.mjs.
-const NAMES = Object.keys(app.AREAS).filter((a) => a !== "resenas"), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+// The reviews (809) and the saved lists (810) have their own tests: resenas-d1.test.mjs and guardados-d1.test.mjs.
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {

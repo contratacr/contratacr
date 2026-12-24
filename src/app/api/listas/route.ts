@@ -7,6 +7,8 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {savedListMutationSchema} from '@/lib/directory/place-features';
 import {listSuggestions} from '@/lib/directory/list-suggestions';
+import {writeArea} from '@/lib/data-d1';
+import {readSaved} from '@/lib/directory/d1/saved';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // LOCAL PRO ONLY (place features round, development only): saved lists of the signed-in person.
@@ -20,7 +22,7 @@ export async function GET(req:Request){
  const slug=new URL(req.url).searchParams.get('slug');if(slug&&!placeSlugSchema.safeParse(slug).success)return dirFail(400,'invalid');
  // ?sugerencias=es|en: «Mi panel» (Mis listas) also needs the «¿Ya ha estado aquí?» suggestions of the old page.
  const sugerencias=new URL(req.url).searchParams.get('sugerencias');
- const [r,suggestions]=await Promise.all([createAdminClient().rpc('dir_saved_lists_mine',{p_actor:user.id,p_slug:slug}),sugerencias?listSuggestions(sugerencias==='en'):Promise.resolve(undefined)]);
+ const [r,suggestions]=await Promise.all([readSaved(createAdminClient()).rpc('dir_saved_lists_mine',{p_actor:user.id,p_slug:slug}),sugerencias?listSuggestions(sugerencias==='en'):Promise.resolve(undefined)]);
  return r.error?dirDbError(r.error):dirOk(suggestions?{items:r.data,suggestions}:{items:r.data});
 }
 export async function POST(req:Request){
@@ -30,6 +32,6 @@ export async function POST(req:Request){
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return dirFail(400,'invalid');}
  const body=savedListMutationSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await createAdminClient().rpc('dir_saved_list_mutate',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(body.data))});
+ const r=await writeArea('guardados',()=>createAdminClient().rpc('dir_saved_list_mutate',{p_actor:user.id,p_input:JSON.parse(JSON.stringify(body.data))}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

@@ -2,7 +2,7 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 and 809 and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 810 and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
@@ -16,7 +16,7 @@ const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
-const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql"];
+const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql", "docs/infra/por-aplicar/810_saved_copies.sql"];
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
 
@@ -64,7 +64,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && c !== "name_en" && c !== "label_en";
@@ -96,33 +96,54 @@ async function bench() {
     if (!r || r.error) throw new Error(`read ${table}`);
   }
   await benchReviews(pg, db, async () => { await fill("resenas", 32); });
+  await benchSaved(pg, db, async () => { await fill("resenas", 33); await fill("guardados", 33); });
   if (args.spoil) await db.prepare("update insurers set label='alterada' where _k=(select min(_k) from insurers)").run();
   return { areas: code.AREA_NAMES, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
 }
 /** The reads of the reviews on the real engine, with a place that has 60 of them, and the rows that each one reads. */
 async function benchReviews(pg, db, sync) {
-  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
   await pg.exec(`insert into dir_verticals(id,active,requires_license) values('prueba',true,false);insert into dir_places(id,slug,name,vertical_id,status,rating_count) values('${id(1)}','lugar-de-prueba','Lugar','prueba','published',60);
    insert into dir_place_managers(id,place_id,user_id,status) values('${id(2)}','${id(1)}','${id(3)}','active');
    insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment,moderation_status,revision,created_at) select ('00000000-0000-4000-8000-'||lpad((100+i)::text,12,'0'))::uuid,'${id(1)}',('00000000-0000-4000-8000-'||lpad((200+i)::text,12,'0'))::uuid,'Persona',4,'Comentario','published',1,now()-i*interval '1 hour' from generate_series(1,60) i;
    insert into dir_review_helpful_votes(review_id,voter_id,active) select r.id,gen_random_uuid(),true from dir_reviews r,generate_series(1,3) where r.place_id='${id(1)}';insert into review_reactions(review_kind,review_id,user_id,reaction) select 'place',r.id,gen_random_uuid(),'gracias' from dir_reviews r where r.place_id='${id(1)}'`);
   await sync();
-  Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://bench", REVIEWS_D1_SYNC: "1", REVIEWS_D1_READ: "1" });
-  await db.prepare("update copy_state set v=?1 where area='resenas' and k='fresh_at'").bind(String(Date.now())).run();
-  let read = 0; globalThis.__benchD1 = { prepare: (q) => db.prepare(q), batch: async (l) => { const r = await db.batch(l); read += r.reduce((n, x) => n + (x.meta.rows_read ?? 0), 0); return r; } };
-  const stub = { "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__benchD1}});", "@/lib/supabase/admin": "export const createAdminClient=()=>{throw new Error('no database')};", "next/headers": "export const cookies=async()=>{throw new Error('no request')};" };
-  const page = await build({ stdin: { contents: "export * from './src/lib/directory/d1/reviews';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022", tsconfig: root + "tsconfig.json",
-    plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
-  const app = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`), slug = "lugar-de-prueba", ids = Array.from({ length: 20 }, (_, i) => id(101 + i));
+  const app = await benchApp(db, ["resenas"], "export * from './src/lib/directory/d1/reviews';"), slug = "lugar-de-prueba", ids = Array.from({ length: 20 }, (_, i) => id(101 + i));
   const reader = app.readReviews({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
   for (const [name, work] of [...["recientes", "mejor", "peor", "utiles"].map((sort) => [`list, ${sort}`, () => reader.rpc("dir_place_reviews_sorted", { p_slug: slug, p_sort: sort, p_after: null, p_actor: id(201) })]),
-    ["public list, second page", async () => { const one = await reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: null }); read = 0; return reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: one.data.nextCursor }); }], ["own review", () => reader.rpc("dir_review_mine", { p_actor: id(201), p_slug: slug })],
+    ["public list, second page", async () => { const one = await reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: null }); benchRead = 0; return reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: one.data.nextCursor }); }], ["own review", () => reader.rpc("dir_review_mine", { p_actor: id(201), p_slug: slug })],
     ["reply targets", () => reader.rpc("dir_review_reply_targets", { p_actor: id(3), p_slug: slug })], ["reactions of 20", () => reader.rpc("review_reaction_counts", { p_kind: "place", p_ids: ids, p_actor: id(201) })], ["stars", () => app.reviewStarsFromCopy(id(1))], ["my reviews", () => app.reviewsByFromCopy(id(201), 50)]]) {
-    read = 0; const begun = performance.now(), r = await work(); if (!r || ("data" in r && !r.data)) throw new Error(name);
-    console.log(`reviews · ${name}: ${read} rows read, ${(performance.now() - begun).toFixed(0)} ms`);
+    await timed(`reviews · ${name}`, work);
   }
 }
-/** The primary keys, as migrations 808 and 809 list them. */
+/** The same for a person with 6 lists of 20 places and 30 saved listings. */
+async function benchSaved(pg, db, sync) {
+  await pg.exec(`insert into dir_places(id,slug,name,vertical_id,status,locality,admin_area_1) select ('00000000-0000-4000-8000-'||lpad((3000+i)::text,12,'0'))::uuid,'guardado-'||i,'Lugar '||i,'prueba','published','Escazú','San José' from generate_series(1,20) i;
+   insert into dir_saved_lists(id,owner_id,name,status,share_token,revision,created_at) select ('00000000-0000-4000-8000-'||lpad((4000+i)::text,12,'0'))::uuid,'${id(3)}','Lista '||i,'active',case when i=1 then repeat('ab',16) end,1,now() from generate_series(1,6) i;
+   insert into dir_saved_list_items(list_id,place_id,added_at) select l.id,p.id,now() from dir_saved_lists l,dir_places p where l.owner_id='${id(3)}' and p.slug like 'guardado-%';
+   insert into dir_listings(id,public_code,vertical,status,moderation_status,title,price_minor,currency) select ('00000000-0000-4000-8000-'||lpad((5000+i)::text,12,'0'))::uuid,'abc'||i,'vehiculos','published','clear','Carro',1000,'CRC' from generate_series(1,30) i;
+   insert into dir_listing_saves(listing_id,profile_id,created_at) select id,'${id(3)}',now() from dir_listings where public_code like 'abc%'`);
+  await sync();
+  const app = await benchApp(db, ["resenas", "guardados"], "export * from './src/lib/directory/d1/saved';"), reader = app.readSaved({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  for (const [name, work] of [["my lists", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(3), p_slug: "guardado-1" })], ["my lists, a person without any", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(4), p_slug: "guardado-1" })], ["shared list", () => reader.rpc("dir_saved_list_public", { p_token: "ab".repeat(16) })],
+    ["is this listing saved", () => reader.rpc("dir_listing_saved_mine", { p_actor: id(3), p_code: "abc1" })], ["saved listings", () => app.savedListingsFromCopy(id(3))]]) await timed(`saved · ${name}`, work);
+}
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+let benchRead = 0;
+async function timed(name, work) {
+  benchRead = 0; const begun = performance.now(), r = await work(); if (!r || ("data" in r && !r.data)) throw new Error(name);
+  console.log(`${name}: ${benchRead} rows read, ${(performance.now() - begun).toFixed(0)} ms`);
+}
+/** A door of the application (src/lib/directory/d1) with these areas on, over the local D1. */
+async function benchApp(db, areas, contents) {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://bench";
+  for (const area of areas) { process.env[code.AREAS[area].sync] = process.env[code.AREAS[area].read] = "1"; await db.prepare("update copy_state set v=?1 where area=?2 and k='fresh_at'").bind(String(Date.now()), area).run(); }
+  globalThis.__benchD1 = { prepare: (q) => db.prepare(q), batch: async (l) => { const r = await db.batch(l); benchRead += r.reduce((n, x) => n + (x.meta.rows_read ?? 0), 0); return r; } };
+  const stub = { "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__benchD1}});", "@/lib/supabase/admin": "export const createAdminClient=()=>{throw new Error('no database')};", "next/headers": "export const cookies=async()=>{throw new Error('no request')};" };
+  const page = await build({ stdin: { contents, resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022", tsconfig: root + "tsconfig.json",
+    plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
+  return import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`);
+}
+/** The primary keys, as migrations 808 to 810 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());

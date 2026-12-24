@@ -95,11 +95,13 @@ export function translate(table:string,calls:readonly Call[]){
  }};
 }
 
-/** The rows of each query, all of one moment, or null: the copy is not complete, recent and of this database. One round trip. */
+/** The rows of each query, all of one moment, or null: the copy (or that of an area it needs) is not complete, recent and of this
+ * database. One round trip. */
 export async function rowsFromCopy(db:D1Database,area:Area,queries:readonly {sql:string;args:readonly unknown[]}[],o:AreaOptions):Promise<Record<string,unknown>[][]|null>{
- const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select k,v from copy_state where area=?1 and k in('schema','source','complete','fresh_at','hold')").bind(area),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
- const st=new Map(state!.results.map(r=>[String(r.k),String(r.v)]));
- if(st.get('schema')!==COPY_SCHEMA||st.get('complete')!=='1'||st.get('source')!==o.source||st.get('hold')!=='0'||!(Number(st.get('fresh_at'))>=(o.now??Date.now())-o.maxAgeMs))return null;
+ const areas=[area,...AREAS[area].needs??[]];
+ const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select area,k,v from copy_state where area in(select value from json_each(?1)) and k in('schema','source','complete','fresh_at','hold')").bind(JSON.stringify(areas)),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
+ const st=new Map(state!.results.map(r=>[`${r.area} ${r.k}`,String(r.v)]));
+ for(const a of areas)if(st.get(`${a} schema`)!==COPY_SCHEMA||st.get(`${a} complete`)!=='1'||st.get(`${a} source`)!==o.source||st.get(`${a} hold`)!=='0'||!(Number(st.get(`${a} fresh_at`))>=(o.now??Date.now())-o.maxAgeMs))return null;
  return rows.map(r=>r.results);
 }
 /** The answer to one query, or null as above. */

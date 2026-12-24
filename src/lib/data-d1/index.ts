@@ -1,7 +1,7 @@
 import type {Call} from './read';
 import {AREAS,AREA_NAMES,type Area} from './areas';
 
-// The copies of the catalogue, events, e-mail, audit and reviews in Cloudflare D1 for the server (docs/infra/areas-d1.md). Each
+// The copies of the catalogue, events, e-mail, audit, reviews and saved lists in Cloudflare D1 for the server (docs/infra/areas-d1.md). Each
 // area has its own switch, off by default. Off, `readArea` hands back the same client it was given. On, whatever the copy does not
 // answer, or when it is old, slow or fails, the same query goes to the database. Server only, like supabase/admin.ts, and like
 // it without the "server-only" marker: the e-mail modules are also loaded by plain Node tests.
@@ -9,7 +9,7 @@ import {AREAS,AREA_NAMES,type Area} from './areas';
 const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
 
 /** Whether the pages may ask the copy of this area at all. */
-export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1';
+export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
 /** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them. */
 export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[])=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries)).catch(()=>null):null;
 
