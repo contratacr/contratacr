@@ -1,4 +1,4 @@
-import { regaladas, sinRegalo, telefonosDe } from "./de-quien";
+import { quienDijoSer, regaladas, sinRegalo, telefonosDe } from "./de-quien";
 import type { Campo, Datos, Entero } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
@@ -148,11 +148,14 @@ export async function cartaEntera(texto: string, donde: { datos: Datos; pregunta
   nuevo.carta = conMayusculas(listos.map((p) => oraciones(p).join(" ")).join("\n\n"), en).slice(0, 3800);
   return { datos: nuevo };
 }
+const PARIENTE = String.raw`(?:jef[ea]|patron\w*|herman\w*|espos\w*|marido|mama|papa|madre|padre|hij[oa]|prim[oa]|ti[oa]|amig\w*|compañer\w*|companer\w*|vecin\w*|supervisor\w*|referencias?|boss|manager|brother|sister|wife|husband|mom|dad|mother|father|son|daughter|cousin|friend|neighbor|coworker|references?)`;
+/** Said right before a number: it belongs to somebody else («mi referencia es Ana, 8888 1111», «llame a doña Ana al…»), unless they name themselves after. */
+const DE_OTRO = new RegExp(String.raw`\b(?:${PARIENTE}|(?:llam\w*|habl\w*|contact\w*|comuni\w*) (?:a|con) (?!mi (?:tel|cel|num|whats))\w+|(?:call|contact|talk to) (?!me\b|my (?:phone|cell|number|whats)|us\b|at\b)\w+)\b(?!.*\b(?:soy|me llamo|mi nombre|i ?.?m|i am|my name|mio|mine|(?:mi|my) (?:tel\w*|cel\w*|num\w*|whats\w*|phone|number))\b)`);
 /** «His phone is 8888 6029 and mine is 8888 6030»: the second one signs. */
 export const telefonoPropio = (t: string): string => {
   const l = [...t.matchAll(/(?<!\d)(?:\+?506[ -]?)?[2-8]\d{3}[ -]?\d{4}(?!\d)/g)].map((m, i, v) => ({ n: telefonoEn(m[0]), antes: plano(t.slice(i ? v[i - 1].index + v[i - 1][0].length : 0, m.index)).split(/[.\n;]/).at(-1)! }));
-  const mio = l.findLast((x) => /\b(?:mi|mio|mine|my|yo)\b(?!.*\b(?:his|her|su|vecin\w*|neighbor)\b)/.test(x.antes));
-  return (mio ?? l.find((x) => !/\b(?:his|her|their|su|el de|la de|cel de|tel\w* de(?:l)?|numero de(?:l)?) ?(?:\w+ ){0,4}(?:es|is)?\s*$/.test(x.antes)))?.n ?? "";
+  const mio = l.findLast((x) => /\b(?:mi|mio|mine|my|yo)\b(?!.*\b(?:his|her|su|vecin\w*|neighbor)\b)/.test(x.antes) && !DE_OTRO.test(x.antes));
+  return (mio ?? l.find((x) => !DE_OTRO.test(x.antes) && !/\b(?:his|her|their|su|el de|la de|cel de|tel\w* de(?:l)?|numero de(?:l)?) ?(?:\w+ ){0,4}(?:es|is)?\s*$/.test(x.antes)))?.n ?? "";
 };
 /** «january 10», «whatsapp», copied as they were typed. */
 const conMayusculas = (t: string, en: boolean) => { const x = t.replace(/\bwhats ?app\b/gi, "WhatsApp"); return en ? x.replace(/\b(?:january|february|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, mayuscula).replace(/(^|\s)i(?=[\s'’])/g, "$1I") : x; };
@@ -265,13 +268,18 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   }
   // In the currency the person used, never converted. With both, the one of the first price; the others are asked again.
   const con = (p: number) => mensajes.filter((x) => cifrasDe(x).has(p)), hablanUsd = mensajes.some(dolares), hablanCrc = mensajes.some(enColones);
-  const enUsd = (p: number) => { const m = con(p); return hablanUsd && (!hablanCrc || m.length > 0 && m.some(dolares) && !m.every(enColones)); };
+  // «3 puertas a 35 mil y pintar $100»: the currency written next to the amount rules over the rest of the message.
+  const junto = (p: number) => mensajes.flatMap((x) => [...x.matchAll(/(₡|(?:us)?\$)?\s*(?<![\d.,])(\d[\d.,]*\d|\d)\s*(mil\b|k\b)?\s*(?:de\s+)?(colones\b|crc\b|d[oó]lares\b|dollars?\b|usd\b|bucks\b|\$(?!\s*\d))?/giu)]).flatMap((m) => {
+    if (!cifrasDe(`${m[2]}${m[3] ? ` ${m[3]}` : ""}`).has(p)) return [];
+    return /\$/.test(m[1] ?? "") || /^(?:d|usd|bucks|\$)/i.test(m[4] ?? "") ? ["USD"] : m[1] || m[4] || /mil/i.test(m[3] ?? "") ? ["CRC"] : [];
+  }).at(-1);
+  const enUsd = (p: number) => { const m = con(p), s = hablanUsd && hablanCrc ? junto(p) : undefined; return s ? s === "USD" : hablanUsd && (!hablanCrc || m.length > 0 && m.some(dolares) && !m.every(enColones)); };
   const leidas = repartir(anotadas, lineasLeidas(r.lineas, mensajes, anotadas.map((l) => l.cantidad), charla.split(SEPARA).filter(Boolean)), texto).map((l) => {
     // «Each one or all together?», still not answered: the amount they gave is not forgotten.
     const a = l.precio === null && !l.duda ? anotadas.find((x) => x.duda && x.cantidad === l.cantidad && plano(x.descripcion) === plano(l.descripcion)) : undefined;
     return a ? { ...l, duda: a.duda } : l;
   }), conPrecio = leidas.filter((l) => l.precio || l.duda), moneda = conPrecio.length ? (enUsd(conPrecio[0].precio ?? conPrecio[0].duda!) ? "USD" : "CRC") : hablanUsd ? "USD" : "CRC";
-  const deOtra = (l: LineaLeida) => { const p = l.precio ?? l.duda, m = p ? con(p) : []; return m.length > 0 && hablanUsd && hablanCrc && (moneda === "USD" ? m.every((x) => enColones(x) && !dolares(x)) : m.every((x) => dolares(x) && !enColones(x))); };
+  const deOtra = (l: LineaLeida) => { const p = l.precio ?? l.duda, m = p ? con(p) : [], s = p && hablanUsd && hablanCrc ? junto(p) : undefined; return s ? s !== moneda : m.length > 0 && hablanUsd && hablanCrc && (moneda === "USD" ? m.every((x) => enColones(x) && !dolares(x)) : m.every((x) => dolares(x) && !enColones(x))); };
   const mezcla = leidas.some(deOtra), completas = anotadas.length > 0 && anotadas.every((l) => l.precio !== null);
   // Only when nothing was left unread: «2 more fans, $65» may still be waiting.
   const igualQueAntes = completas && !d.sin_leer && !hablaDeLineas(texto, anotadas), lineas = igualQueAntes ? anotadas : leidas.map((l) => (deOtra(l) ? { ...l, precio: null, duda: undefined } : l));
@@ -289,6 +297,8 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
     && !/^(?:(?:la )?(?:cotizacion |quote )?(?:es |is )?(?:valid[oa]?|vale|vigencia)\b.{0,30}(?:dias|semanas?|mes|days|weeks?|month)|(?:tel\w*|cel\w*|phone|whatsapp)?[ .:]*[\d -]{8,})\.?$/.test(plano(n))
     // «4 semanas»: it is the quantity of a line.
     && !lineas.some((l) => l.cantidad > 1 && new RegExp(`^${l.cantidad} \\p{L}+(?: \\p{L}+)?\\.?$`, "u").test(n)));
+  // «Soy Luis Mora, de Pisos Barva»: the reading may keep only the business.
+  const persona = quienDijoSer(mensajes, [...suyos, txt(nuevo.cliente).split("|")[0]]); if (persona) suyos.unshift(persona);
   // The phone in «de parte de Taller Zúñiga, tel…» is the one of who charges.
   const suNombre = plano(txt(nuevo.cliente).split("|")[0]).split(" ").filter((w) => w.length > 3);
   const contacto = charla.split(SEPARA).filter((m) => /Para quién es la cotización|Who is the quote for/.test(m) || /\b(?:client\w*|customer|(?:su|her|his|their) (?:tel\w*|num\w*|cel\w*|whats\w*|correo|phone|email))\b/.test(plano(m)) || suNombre.some((w) => plano(m).includes(w))).map((m) => mensajesDe(m)[0] ?? "").filter((m) => !/\b(?:de parte de|soy|mi (?:telefono|numero|cel\w*|correo|negocio|empresa)|my (?:phone|number|email|company|business))\b/.test(plano(m))).join("\n");

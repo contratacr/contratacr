@@ -66,13 +66,15 @@ export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):bo
  if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
  if(PARA_NOMBRE.test(text))return true;
  // «Ocupo una cotización, hago rótulos»: who does the work is who quotes it.
- if(COTIZA.test(t)&&/\b(?:(?:hago|hacemos|me dedico a|nos dedicamos a|trabajo (?:en|con|de)|i do|we do)(?! (?:una? |the |my |mi )?(?:fiesta|evento|boda|party|wedding|event|not|no)\b)|mi negocio (?:es|se llama|de)|tengo un negocio|my (?:business|company) (?:is|does))\b/.test(t))return true;
+ if(COTIZA.test(t)&&/\b(?:(?:hago|hacemos|me dedico a|nos dedicamos a|trabajo (?:en|con|de)|i do|we do)(?! (?:una? |the |my |mi )?(?:fiesta|evento|boda|party|wedding|event|not|no)\b)|mi negocio (?:es|se llama|de)|tengo un negocio|my (?:business|company) (?:is|does))\b/.test(t)
+  // «Tengo un negocio y ocupo una cotización de aire acondicionado»: that is what they need.
+  &&!/\b(?:cotizacion(?:es)?|cotiza\w*|proforma|quotes?|estimates?) (?:de|para|pa|por|for|on|of) (?!(?:un|una|mi|mis|el|la|otro|otra|a|my|the) (?:client[ea]s?|clients?|customers?)\b)/.test(t))return true;
  // «Ocupo una cotización en dólares»: the currency is chosen by who charges.
  if(COTIZA.test(t)&&/\b(?:en|in) (?:dolares|dollars|usd|colones)\b/.test(t)&&t.split(' ').length<=9)return true;
  // «Cotización de jardinería», and then the prices of the work.
  const antes=fold(anteriores.at(-1)??'');return COTIZA.test(antes)&&!ME_COTIZAN.test(antes)&&COBRA.test(t)&&!/^(?:cuanto|how much)\b/.test(t);
 }
-export const esCotizacionPropia=(text:string):boolean=>/\b(?:(?:el|mi|la) client[ea] es|(?:the|my) (?:client|customer) is)\b/i.test(text)||/(?:^|\s)(?:para|pa|a nombre de|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mrs?\.?)\s+\p{L}{3}|\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)/iu.test(text)&&/\ba\s+(?:₡\s*)?\d[\d.,]*(?:\s*mil)?\b|\d\s*mil\s+(?:cada|c\/u)/i.test(text)&&!/\bpresupuesto\b/i.test(text);
+export const esCotizacionPropia=(text:string):boolean=>/\b(?:(?:el|mi|la) client[ea] es|(?:the|my) (?:client|customer) is)\s+(?!(?:muy|bien|bastante|algo|super|exigente|quien|el que|la que|de los|very|quite|really|so|too|picky|not|who|\p{L}+ing)(?!\p{L}))\p{L}/iu.test(text)||/(?:^|\s)(?:para|pa|a nombre de|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mrs?\.?)\s+\p{L}{3}|\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)/iu.test(text)&&/\ba\s+(?:₡\s*)?\d[\d.,]*(?:\s*mil)?\b|\d\s*mil\s+(?:cada|c\/u)/i.test(text)&&!/\bpresupuesto\b/i.test(text);
 
 /** «Alquilo toldos, ¿cómo me anuncio?», «soy electricista y quiero conseguir clientes»: someone who offers, not who needs. */
 const OFREZCO=/\b(?:alquilo|hago|hacemos|vendo|vendemos|ofrezco|ofrecemos|doy|damos|soy|somos|arreglo|reparo|instalo|trabajo|corto|pinto|limpio|cuido|i (?:do|sell|rent|am|offer|make|run|fix|clean|teach)|im an?|we (?:do|sell|rent|offer|make))\b/,ANUNCIARME=/\b(?:(?:me|nos|lo|la) (?:anuncio|anunciamos|anoto|anotamos|registro|inscribo|apunto|publicito)|(?:get|have) (?:it|us|me|myself|my \w+(?: \w+)?) (?:listed|on here|on this (?:site|app|page))|anunciarme|anunciarnos|publicitarme|darme a conocer|(?:ofrecer|anunciar|publicar|promocionar) (?:mis?|nuestros?|el) (?:servicios?|trabajos?|productos?)|(?:conseguir|tener|buscar|busco|quiero|ocupo|get|find|more|mas) (?:mas |more )?(?:clientes|clients|customers)|(?:salir|aparecer|estar|vender|be|appear|get listed|list) (?:en|por|on|in|aqui|here) ?(?:la |esta |the |this )?(?:pagina|app|contratacr|contrata cr|aqui|here|site|platform)?|advertise|offer my services)\b/;

@@ -139,10 +139,13 @@ const campoContacto: Campo = { clave: "contacto", tipo: "texto", generado: true,
 /** Never asked. If the person gives it, it goes only where the document has a place for it. */
 const campoCedula: Campo = { clave: "cedula", tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("Cédula del cliente", "Client's ID"), pregunta: dicho("¿Cuál es la cédula?", "What is the ID number?"), mostrar: (v) => txt(v).replace(/^(\d)(\d{4})(\d{4})$/, "$1-$2-$3").replace(/^(\d)(\d{3})(\d{6})$/, "$1-$2-$3"), validar: (v) => (/^\d{8,15}$/.test(txt(v)) ? null : dicho("Revise el número de cédula.", "Check the ID number.")) };
 const NUMEROS: Record<string, number> = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const HAGO = /^[\s,.]*(?:(?:yo\s+)?(?:hago|hacemos|me\s+dedico\s+a|nos\s+dedicamos\s+a)|(?:i|we)\s+do)\s+(?=\p{L}{3})(\p{L})/iu, MAYOR = (_x: string, l: string) => l.toUpperCase();
 /** «Necesito cambiar tres somas»: the work is «Cambiar 3 tomas». */
 export const trabajoDictado = (t: string) => t.replace(/\bsomas\b/gi, "tomas")
   .replace(new RegExp(`(?<![\\p{L}])(${Object.keys(NUMEROS).join("|")})(?=\\s+(?!mil(?:es)?\\b|cient|millon|thousand|hundred|de\\b|of\\b|y\\b|and\\b|por\\b|o\\b|or\\b|punto|dot)\\p{L}{3,}s\\b)`, "giu"), (x) => String(NUMEROS[x.toLowerCase()]))
-  .replace(/^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:yo\s+)?(?:necesito|ocupo|quiero|hay que|tengo que|voy a|i need to|i have to|i want to|i'm going to|we need to)\s+(?!cotiz|hacer|un[ao]?\b|quote|make|a\b|an\b)(\p{L})(?=\p{L}{2})/iu, (_x, l: string) => l.toUpperCase());
+  .replace(/^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:yo\s+)?(?:necesito|ocupo|quiero|hay que|tengo que|voy a|i need to|i have to|i want to|i'm going to|we need to)\s+(?!cotiz|hacer|un[ao]?\b|quote|make|a\b|an\b)(\p{L})(?=\p{L}{2})/iu, (_x, l: string) => l.toUpperCase())
+  // «Hago rótulos»: the work is «Rótulos».
+  .replace(HAGO, MAYOR);
 /** Who charges talking about themselves: nothing there is the client's. */
 const DE_SI = /(?<!\p{L})(?:soy|somos|me llamo|de parte de|mi (?:negocio|empresa|taller|nombre|tel[eé]fono|n[uú]mero|celular|cel|whats?app|correo)|my (?:business|company|shop|name|phone|number|cell|whats?app|e-?mail)|i am|i['’]m|we are)(?!\p{L})/iu;
 const INICIO = String.raw`(?:^|[,;.]\s*|\s+(?:y|and)\s+|\s+)`, FIN = String.raw`(?=\s*(?:[,;.\n]|$|\s(?:y|and|con|with|whats{0,1}app|tel|cel|correo|su|her|his|the|phone|e-{0,1}mail)(?!\p{L})))`;
@@ -210,7 +213,7 @@ const lineas: Campo = {
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
     if (!PEDIDO.test(t)) return null;
-    const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, "").replace(/^\s*(?:una?|an?|este|this|the)?\s*(?:trabajo|job|brete|proyecto|project)\s*[,:]\s*/i, ""), trabajo = soloTrabajo(pedido, cliente);
+    const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, "").replace(HAGO, MAYOR).replace(/^\s*(?:una?|an?|este|this|the)?\s*(?:trabajo|job|brete|proyecto|project)\s*[,:]\s*/i, ""), trabajo = soloTrabajo(pedido, cliente);
     if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |pa |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
@@ -494,8 +497,10 @@ export default definirFlujo({
   review: (d, ctx) => {
     const t = totalesDe(d), e = extrasEn(d), en = ctx.locale === "en", sinDecir = sinIvaDicho(d), sin = d.iva === "exento" || sinDecir;
     return [
-      ...(sin ? [] : [{ label: "Subtotal", value: dineroDe(d, t.base) }, { label: en ? "VAT (13%)" : "IVA (13 %)", value: dineroDe(d, t.iva) }]),
+      ...(sin || modoDe(d) === "incluido" ? [] : [{ label: "Subtotal", value: dineroDe(d, t.base) }, { label: en ? "VAT (13%)" : "IVA (13 %)", value: dineroDe(d, t.iva) }]),
       { label: sin && !sinDecir ? (en ? "Total, no VAT" : "Total, sin IVA") : "Total", value: dineroDe(d, t.total) },
+      // The lines already add up to the total: a Subtotal below them would be a second price.
+      ...(modoDe(d) === "incluido" ? [{ label: en ? "VAT" : "IVA", value: en ? "Already included in the prices." : "Ya va incluido en los precios." }] : []),
       ...(sinDecir ? [{ label: en ? "VAT" : "IVA", value: en ? "Not specified. The document says so." : "No especificado. El documento lo dice así." }] : []),
       ...(supuestos(d, en) ? [{ label: en ? "Please check" : "Revise esto", value: supuestos(d, en) }] : []),
       { label: en ? "Valid for" : "Vale por", value: en ? `${e.dias} ${e.dias === 1 ? "day" : "days"}` : `${e.dias} ${e.dias === 1 ? "día" : "días"}` },

@@ -32,15 +32,17 @@ export function conFechas(texto: string, hoy: string): string {
   cambia(String.raw`${ANTES}(?:el\s+)?\d{1,2}(?:ro)?\s+de\s+(?=${M}\s+(?:del?\s+)?${ANIO})`, () => "");
   cambia(String.raw`${ANTES}${M}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+(${ANIO})`, (g) => `${g[1]} ${g[2]}`);
   // «De junio a agosto de 2023», «november to march 2023».
-  cambia(String.raw`${ANTES}${M}\s*(-|–|al?|hasta|to|until|till|through)\s*${M}\s+(?:del?\s+)?(${ANIO})`, (g) => `${g[1]} ${mesDe(g[1]) > mesDe(g[3]) ? Number(g[4]) - 1 : g[4]} ${en(g[1]) ? "to" : "a"} ${g[3]} ${g[4]}`);
+  cambia(String.raw`${ANTES}${M}\s*(-|–|al?|hasta|to|until|till|through|(?<=\b(?:entre|between)\s+\p{L}+\s+)(?:y|and))\s*${M}\s+(?:del?\s+)?(${ANIO})`, (g) => `${g[1]} ${mesDe(g[1]) > mesDe(g[3]) ? Number(g[4]) - 1 : g[4]} ${en(g[1]) ? "to" : "a"} ${g[3]} ${g[4]}`);
   cambia(String.raw`${ANTES}(?:(?:this\s+)?past|last)\s+${M}${SIN_ANIO}`, (g) => ultimo(g[1], true));
   cambia(String.raw`${ANTES}(?:el\s+)?(?:${M}\s+pasado|(?:pasado|[uú]ltimo)\s+${M})(?!\p{L})${SIN_ANIO}`, (g) => ultimo(g[1] ?? g[2], true));
-  cambia(String.raw`${ANTES}(desde|since)\s+(?:este\s+|this\s+)?${DIA}${M}(?:\s+\d{1,2}(?:st|nd|rd|th)?(?!\d))?${SIN_ANIO}(?!\s*(?:-|–|(?:al?|hasta|to|until|till|through)\s+(?:${ES.join("|")}|setiembre|${EN.join("|")})))`, (g) => `${g[1]} ${ultimo(g[2], false)}`);
+  cambia(String.raw`${ANTES}(desde|since)\s+(?:este\s+|this\s+)?${DIA}${M}(?:\s+\d{1,2}(?:st|nd|rd|th)?(?!\d))?${SIN_ANIO}(?!\s+(?:pr[oó]xim[oa]|que\s+viene|entrante))(?!\s*(?:-|–|(?:al?|hasta|to|until|till|through)\s+(?:${ES.join("|")}|setiembre|${EN.join("|")})))`, (g) => `${g[1]} ${ultimo(g[2], false)}`);
   cambia(String.raw`${ANTES}(?:el\s+)?mes\s+pasado(?!\p{L})`, () => atras(1, false));
   cambia(String.raw`${ANTES}last\s+month(?!\p{L})`, () => atras(1, true));
   cambia(String.raw`${ANTES}(desde|entr[eé]|empec[eé]|comenc[eé]|inici[eé]|sal[ií]|renunci[eé]|me\s+fui|me\s+(?:echaron|despidieron|sacaron))(\s+(?:ah[ií]|de\s+ah[ií]|a\s+trabajar(?:\s+ah[ií])?))?\s+hace\s+(?:como\s+|unos\s+)?${N}\s+mes(?:es)?(?!\p{L})`, (g) => `${g[1]}${g[2] ?? ""}${/^desde$/i.test(g[1]) ? "" : " en"} ${atras(NUM[plano(g[3])] ?? Number(g[3]), false)}`);
+  // «Salí hace un año y medio», «hace 2 años y 3 meses»: counted in months; the half says only the year.
+  cambia(String.raw`${ANTES}(desde|entr[eé]|empec[eé]|comenc[eé]|inici[eé]|sal[ií]|renunci[eé]|me\s+fui|me\s+(?:echaron|despidieron|sacaron))(\s+de\s+ah[ií])?\s+hace\s+(?:como\s+|unos\s+)?${N}\s+a[ñn]os?\s+y\s+(?:(medio)|${N}\s+mes(?:es)?)(?!\p{L})`, (g) => `${g[1]}${g[2] ?? ""}${/^desde$/i.test(g[1]) ? "" : " en"} ${g[4] ? atras(12 * (NUM[plano(g[3])] ?? Number(g[3])) + 6, false).slice(-4) : atras(12 * (NUM[plano(g[3])] ?? Number(g[3])) + (NUM[plano(g[5])] ?? Number(g[5])), false)}`);
   // «Salí hace 2 años»: the year of leaving.
-  cambia(String.raw`${ANTES}(sal[ií]|renunci[eé]|me\s+fui|me\s+(?:echaron|despidieron|sacaron))(\s+de\s+ah[ií])?\s+hace\s+(?:como\s+|unos\s+)?${N}\s+a[ñn]os?(?!\p{L})`, (g) => `${g[1]}${g[2] ?? ""} en ${y - (NUM[plano(g[3])] ?? Number(g[3]))}`);
+  cambia(String.raw`${ANTES}(sal[ií]|renunci[eé]|me\s+fui|me\s+(?:echaron|despidieron|sacaron))(\s+de\s+ah[ií])?\s+hace\s+(?:como\s+|unos\s+)?${N}\s+a[ñn]os?(?!\p{L})(?!\s+y\s)`, (g) => `${g[1]}${g[2] ?? ""} en ${y - (NUM[plano(g[3])] ?? Number(g[3]))}`);
   cambia(String.raw`${ANTES}(left|quit|resigned|stopped)(\s+there)?\s+(?:about\s+|around\s+)?${N}\s+years?\s+ago(?!\p{L})`, (g) => `${g[1]}${g[2] ?? ""} in ${y - (NUM[plano(g[3])] ?? Number(g[3]))}`);
   cambia(String.raw`${ANTES}(?:about\s+|around\s+)?${N}\s+months?\s+ago(?!\p{L})`, (g) => `in ${atras(NUM[plano(g[1])] ?? Number(g[1]), true)}`);
   return t.replace(/\b(since|from|until) in (?=[a-z]+ (?:19|20)\d{2})/gi, "$1 ");

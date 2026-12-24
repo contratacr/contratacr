@@ -76,7 +76,7 @@ export function dondeVive(v: string, mensajes: string[], filas: Fila[]): boolean
 }
 /** «9 años de experiencia en total», as they said it. What a job asks for is not theirs. */
 export function experienciaDicha(mensajes: string[]): string {
-  const m = mensajes.flatMap((x) => x.split(/[.;\n]+/)).filter((c) => !/\b(?:pid\w*|piden|exig\w*|requier\w*|no (?:tengo|llego)|menos de|require\w*|asks?|they (?:want|need)|don ?t have|less than)\b/.test(plano(c).replace(/['’]/g, ""))).flatMap((c) => [...c.matchAll(/(?<![\p{L}\d])((?:\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+(?:a[ñn]os|years))\s+(?:de|of)\s+(?:experiencia|experience)/giu)]).at(-1);
+  const m = mensajes.flatMap((x) => x.split(/[.;\n]+/)).filter((c) => !/\b(?:mi|my) (?:jef[ea]|herman\w*|espos\w*|marido|mama|papa|madre|padre|hij[oa]|prim[oa]|ti[oa]|amig\w*|boss|brother|sister|wife|husband|mom|dad|son|daughter|friend) (?:\w+ )?(?:tiene|has)\b/.test(plano(c)) && !/\b(?:pid\w*|piden|exig\w*|requier\w*|no (?:tengo|llego)|menos de|require\w*|asks?|they (?:want|need)|don ?t have|less than)\b/.test(plano(c).replace(/['’]/g, ""))).flatMap((c) => [...c.matchAll(/(?<![\p{L}\d])((?:\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\s+(?:a[ñn]os|years))\s+(?:de|of)\s+(?:experiencia|experience)/giu)]).at(-1);
   return m ? m[1].toLowerCase().replace(/anos/, "años").replace(/\s+/g, " ") : "";
 }
 /** The summary says it even when the writing left it out. */

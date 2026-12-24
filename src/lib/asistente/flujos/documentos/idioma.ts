@@ -77,6 +77,8 @@ export const telefonoDictado = (t: string): string => {
       decena = !doble && /^[2-9]0$/.test(c) && /[a-z]/.test(x); doble = false;
     }
     v = v.replace(/^506(?=\d{8}$)/, "");
+    // «Veinte, treinta, cuarenta y cincuenta» are four prices.
+    if (/^(?:[1-9]0){4}$/.test(v) && !/\b(?:tel\w*|cel\w*|whats\w*|numero|phone|number|call|llam\w*)\b/.test(liso)) continue;
     if (/^[2-8]\d{7}$/.test(v)) return `${igual.slice(0, m.index)}${v.slice(0, 4)} ${v.slice(4)}${igual.slice(m.index + m[0].length)}`;
   }
   return t;

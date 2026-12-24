@@ -29,7 +29,7 @@ export type Decision={idioma:'es'|'en'}&(
 /** «Hola, ¿esto tiene algún costo?»: the greeting says nothing of what is asked. */
 const sinSaludo=(t:string)=>t.replace(/^(?:(?:hola|buenas|buenos dias|buenas (?:tardes|noches)|hello|hi|hey|disculpe|una (?:pregunta|consulta)|quick question) )+(?=\w+ \w)/,'');
 /** «Un abogado para contratar un empleado»: who they look for is the lawyer. */
-const PARA_CONTRATAR=/^(.*?\b(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|looking for|need|want) (?:un |una |a |an )?.+?) (?:para|que|to|who|that) (?:me |nos |poder |can |could )?(?:ayude a |ayuden a |help me |help us )?(?:contratar|despedir|liquidar|hire|fire|lay off)(?: a)? (?:un |una |mi |mis |unos |al |a |an |my |some |our )?(?:emplead\w*|trabajador\w*|personal|gente|colaborador\w*|persona|employees?|workers?|staff|people|someone)\b(.*)$/;
+const PARA_CONTRATAR=/^(?!.*\b(?:empresa|agencia|alguien|persona|company|agency|someone|somebody) (?:para|que|to|who|that)\b)(.*?\b(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|looking for|need|want) (?:un |una |a |an )?.+?) (?:para|que|to|who|that) (?:me |nos |poder |can |could )?(?:ayude a |ayuden a |help me |help us )?(?:contratar|despedir|liquidar|hire|fire|lay off)(?: a)? (?:un |una |mi |mis |unos |al |a |an |my |some |our )?(?:emplead\w*|trabajador\w*|personal|gente|colaborador\w*|persona|employees?|workers?|staff|people|someone)\b(.*)$/;
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
 const PRODUCTO=[
@@ -44,10 +44,10 @@ const PRODUCTO=[
  /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,
  /\b(tienen|hay|do you have|is there|existe)( (una|un|an|a|la))? (app|aplicacion)\b/,
  // «Do I need an account to contact someone here?»; what each kind of publication is.
- /\b(do i (need|have) (to (have|create|make) )?|tengo que (tener|crear|hacer) |hay que (tener|crear|hacer) |(necesito|ocupo) (tener |crear |hacer )?)(an? |una? )?(account|cuenta|profile|perfil)\b(?! (bancaria|corriente|de ahorro|in (a|the) bank))/,
+ /\b(do i (need|have) (to (have|create|make) )?|tengo que (tener|crear|hacer) |hay que (tener|crear|hacer) |(necesito|ocupo) (tener |crear |hacer )?)(an? |una? )?(account|cuenta|profile|perfil)\b(?!.*\b(bancaria|corriente|ahorros?|bank|facebook|instagram|tiktok|linkedin|google|aluminio|metal\w*|hierro|acero|picture|photo)\b)/,
  /\b(diferencia|difference)\b.{0,30}\b(solicitud|vacante|oferta de empleo|publicar|request|job post(ing)?|vacancy|listing)\b/,
  // «Who can leave reviews, anyone?»
- /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b/,
+ /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b(?! de (libros?|peliculas?))/,
  /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
