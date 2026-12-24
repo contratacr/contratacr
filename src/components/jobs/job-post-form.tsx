@@ -877,12 +877,8 @@ export function JobPostForm({ professionalId, clientEmployer = null, backHref = 
           {!porPasos && <div className="my-6 pt-6"><h2 className="font-bold">{copy.salaryAndValidity}</h2><p className="mt-1 text-xs text-[#68778d]">{copy.optionalInformation}</p></div>}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <p className="text-sm font-medium text-[#374151]" id="salary-type-label">{copy.salaryType}</p>
-              <div role="group" aria-labelledby="salary-type-label" className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl sm:grid-cols-4 bg-[#f1f5f9] p-1">
-                {(["fixed", "range", "from", "upto"] as const).map((mode) => (
-                  <button key={mode} type="button" data-salary-mode={mode} aria-pressed={salaryMode === mode} onClick={() => { setSalaryMode(mode); setConCambios(true); }} className={cn("min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors", salaryMode === mode ? "bg-white text-[#162543] shadow-sm" : "text-[#68778d]")}>{mode === "fixed" ? copy.salaryFixed : mode === "range" ? copy.salaryRangeOption : mode === "from" ? copy.salaryFromOption : copy.salaryUpToOption}</button>
-                ))}
-              </div>
+              <SelectMenu id="salary-mode" campo="salary-mode" label={copy.salaryType} value={salaryMode} onChange={(mode) => { setSalaryMode(mode as typeof salaryMode); setConCambios(true); }}
+                options={[{ value: "fixed", label: copy.salaryFixed }, { value: "range", label: copy.salaryRangeOption }, { value: "from", label: copy.salaryFromOption }, { value: "upto", label: copy.salaryUpToOption }]} />
             </div>
             <label className="text-sm font-medium text-[#374151]">{salaryMode === "fixed" ? copy.salaryAmount : salaryMode === "upto" ? copy.salaryUpTo : copy.salaryFrom} <span className="font-normal text-[#68778d]">({copy.optional})</span><input name="salary_min" inputMode="numeric" maxLength={String(MAX_MONEY_AMOUNT).length} defaultValue={initialJob?.salary_min ?? initialJob?.salary_max ?? ""} placeholder={salaryMode === "fixed" ? "500000" : salaryMode === "upto" ? "650000" : "450000"} className={FIELD_CLASS} />{salaryMode !== "range" ? <FieldError>{fieldErrors.salary}</FieldError> : null}</label>
             {salaryMode === "range" ? (

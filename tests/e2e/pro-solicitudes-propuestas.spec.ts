@@ -177,22 +177,22 @@ test("un profesional manda una propuesta estructurada; el teléfono sigue privad
   await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
   const form = page.locator("[data-proposal-form]");
   await expect(form).toBeVisible();
-  await form.locator('[data-proposal-mode="range"]').click();
+  await form.locator('[data-campo="proposal-mode"]').click(); await page.locator('[data-opcion="range"]').click();
   await form.locator('input[name="price"]').fill("25000");
   await form.locator('input[name="priceMax"]').fill("20000");
-  await form.locator('[data-start-when="this_week"]').click();
+  await form.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="this_week"]').click();
   await form.locator('textarea[name="message"]').fill("Reviso la fuga y cambio el empaque.");
-  await form.locator("[data-proposal-submit]").click();
+  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
   await expect(form.locator("[data-proposal-error]")).toContainText(/máximo|maximum/);
   await form.locator('input[name="priceMax"]').fill("40000");
-  await form.locator("[data-proposal-submit]").click();
+  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
   const own = page.locator("[data-propuesta-propia]");
   await expect(own).toContainText(/₡25[\s,.  ]?000 a ₡40[\s,.  ]?000|₡25,000 to ₡40,000/);
   // Cambiar a "necesito visitar para cotizar".
-  await own.getByRole("button").click();
-  await form.locator('[data-proposal-mode="visit"]').click();
+  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
+  await form.locator('[data-campo="proposal-mode"]').click(); await page.locator('[data-opcion="visit"]').click();
   await expect(form.locator('input[name="price"]')).toHaveCount(0);
-  await form.locator("[data-proposal-submit]").click();
+  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
   await expect(page.locator("[data-propuesta-propia]")).toContainText(/Necesita visitar para cotizar|Needs a visit to quote/);
   await expectNoHorizontalOverflow(page);
 
@@ -327,9 +327,9 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   const proposal = page.locator("[data-proposal-form]");
   await expect(proposal).toBeVisible();
   await proposal.locator('input[name="price"]').fill("18000");
-  await proposal.locator('[data-start-when="tomorrow"]').click();
+  await proposal.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="tomorrow"]').click();
   await proposal.locator('textarea[name="message"]').fill("Llevo la máquina para destaquear.");
-  await proposal.locator("[data-proposal-submit]").click();
+  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
   await expect(page.locator("[data-propuesta-propia]")).toContainText(/₡18/);
   // La propuesta aparece en la MISMA conversación para el cliente.
   await signIn(page, baseURL!, client);

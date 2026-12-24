@@ -11,7 +11,7 @@ import { E2E_USERS } from "./seed";
 //
 // La regla, toda junta: fila de 64; primer control de 40×40 a 16 px del borde;
 // el título a 19 (CABECERA_TITULO). Desde el 23-dic-2026 el ☰ o la flecha van primero (caja a 6 px, dibujo a 16) y la
-// marca o el título empiezan a 42 px, en toda pantalla.
+// marca o el título empiezan a 42 px; en la ficha de un empleo, una promoción o una solicitud el título va al centro.
 const REGLA = { fila: 64, control: { x: 6, tamano: 40 }, marca: { x: 42, tamano: 32 }, titulo: "19px" };
 
 type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null };
@@ -82,6 +82,11 @@ test.describe("@seeded cabeceras", () => {
       if (!href) continue;
       await gotoOK(page, href);
       revisar(`ficha ${href}`, await medirCabecera(page));
+      const desvio = await page.evaluate(() => {
+        const h = Array.from(document.querySelectorAll<HTMLElement>("header h1, header p, .ccr-marketplace-sticky h1")).find((n) => n.getClientRects().length && n.getBoundingClientRect().top < 72 && getComputedStyle(n).fontSize === "19px")!;
+        const r = h.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - window.innerWidth / 2);
+      });
+      expect(desvio, `el título de ${href} no está centrado`).toBeLessThanOrEqual(2);
     }
 
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);

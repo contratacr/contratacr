@@ -78,7 +78,7 @@ const appOf=async(f:Fixture)=>(await db.from('job_applications').select('*').eq(
 const notices=async(userId:string,type:string)=>((await db.from('notifications').select('title,message,data').eq('user_id',userId).eq('type',type)).data??[]) as Array<{title:string;message:string;data:Record<string,unknown>}>;
 async function answerQuestions(page:Page){
  const form=page.getByTestId('postular-form');
- await form.locator('[data-pregunta="inicio"]').getByRole('button',{name:'De inmediato'}).click();
+ await form.locator('[data-campo="pregunta-inicio"]').click();await page.locator('[data-opcion="De inmediato"]').click();
  await form.locator('[data-pregunta="transporte"]').getByRole('button',{name:'Sí',exact:true}).click();
  await form.locator('[data-pregunta="salario"]').getByRole('textbox').fill('450000 colones');
  await form.getByTestId('postular-nota').fill('Puedo empezar el lunes.');
@@ -277,7 +277,7 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   await page.waitForURL(new RegExp(`/empleos/${f.jobId}/postular`),{timeout:30000});
   // Everything already written is still there, and the new CV is chosen.
   const form=page.getByTestId('postular-form');
-  await expect(form.locator('[data-pregunta="inicio"]').getByRole('button',{name:'De inmediato'})).toHaveAttribute('aria-pressed','true');
+  await expect(form.locator('[data-campo="pregunta-inicio"]')).toHaveText('De inmediato');
   await expect(form.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
   const cvRadio=form.locator('[data-cv-doc] input');
   await expect(cvRadio).toHaveCount(1);await expect(cvRadio).toBeChecked();

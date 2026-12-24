@@ -18,6 +18,7 @@ import { ListChecks, Loader2, Plus, Trash2, User } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -348,7 +349,6 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
 
   const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]";
   const rotulo = "mb-2 block text-[13px] font-bold text-[#162543]";
-  const pastilla = (activa: boolean) => `h-10 shrink-0 rounded-full border px-4 text-[13px] font-bold transition-colors ${activa ? "border-[#009FD9] bg-[#eaf7fc] text-[#0089bb]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:bg-[#f6f9fb]"}`;
   // `shadow-sm`: la MISMA tarjeta que publicar empleo y publicar promoción. Sin
   // ella, las tarjetas de esta ventana eran las únicas planas del app y la
   // ventana parecía de otro producto.
@@ -539,21 +539,15 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
           <GrupoDePaso activo={porPasos} paso={numero("condiciones")} actual={paso}>
           <div className={porPasos ? "grid gap-5 sm:grid-cols-2 sm:gap-4" : "mt-5 grid gap-4 border-t border-[#eef2f6] pt-4 sm:grid-cols-2"}>
             <div>
-              <span className={rotulo}>{t("taxLabel")}</span>
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t("taxLabel")}>
-                <button type="button" aria-pressed={taxMode === "incluido"} onClick={() => setTaxMode("incluido")} className={pastilla(taxMode === "incluido")}>{t("taxIncludedShort")}</button>
-                <button type="button" aria-pressed={taxMode === "mas_iva"} onClick={() => setTaxMode("mas_iva")} className={pastilla(taxMode === "mas_iva")}>{t("taxAddShort")}</button>
-                <button type="button" aria-pressed={taxMode === "exento"} onClick={() => setTaxMode("exento")} className={pastilla(taxMode === "exento")}>{t("taxExemptShort")}</button>
-              </div>
+              <label htmlFor="cotizacion-impuesto" className={rotulo}>{t("taxLabel")}</label>
+              <SelectMenu id="cotizacion-impuesto" campo="impuesto" value={taxMode} onChange={(v) => setTaxMode(v as typeof taxMode)}
+                options={[{ value: "incluido", label: t("taxIncludedShort") }, { value: "mas_iva", label: t("taxAddShort") }, { value: "exento", label: t("taxExemptShort") }]} />
             </div>
             <div>
-              <span className={rotulo}>{t("validLabel")}</span>
-              <div className="flex flex-wrap items-center gap-2">
-                {[7, 15, 30].map((d) => (
-                  <button key={d} type="button" aria-pressed={validDays === d} onClick={() => setValidDays(d)} className={pastilla(validDays === d)}>{t("days", { count: d })}</button>
-                ))}
-                <span className="text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
-              </div>
+              <label htmlFor="cotizacion-vigencia" className={rotulo}>{t("validLabel")}</label>
+              <SelectMenu id="cotizacion-vigencia" campo="vigencia" value={String(validDays)} onChange={(v) => setValidDays(Number(v))}
+                options={[7, 15, 30].map((d) => ({ value: String(d), label: t("days", { count: d }) }))} />
+              <span className="mt-1.5 block text-[13px] font-semibold text-[#52627a]">{t("validUntilShort", { date: validaHasta })}</span>
             </div>
           </div>
 

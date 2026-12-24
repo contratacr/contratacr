@@ -46,13 +46,13 @@ import { MenuProyecto } from "@/components/projects/menu-proyecto";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
-import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
+import { SolicitudPropuestas, irAPropuesta, useEstadoPropuesta } from "@/components/projects/solicitud-propuestas";
 import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
@@ -83,6 +83,8 @@ const COPY = {
     escribir: "WhatsApp",
     enviarPropuesta: "Enviar propuesta",
     cambiarPropuesta: "Cambiar propuesta",
+    guardarPropuesta: "Guardar cambios",
+    enviandoPropuesta: "Enviando",
     algoMas: "Algo más",
     llamar: "Llamar",
     publicado: "Publicado por",
@@ -133,6 +135,8 @@ const COPY = {
     escribir: "WhatsApp",
     enviarPropuesta: "Send proposal",
     cambiarPropuesta: "Change proposal",
+    guardarPropuesta: "Save changes",
+    enviandoPropuesta: "Sending",
     algoMas: "Anything else",
     llamar: "Call",
     publicado: "Posted by",
@@ -176,6 +180,7 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   // página. Aquí se está contactando a alguien: es el peor momento para eso.
   const { dialogNode, showMessage } = useAppDialog();
   const routerContacto = useRouter();
+  const propuesta = useEstadoPropuesta();
   const [pideCuenta, setPideCuenta] = useState(false);
   const irA = (ruta: string) => { setPideCuenta(false); routerContacto.push(`${ruta}?redirect=${encodeURIComponent(window.location.pathname)}`); };
   // SIN SESIÓN: SU PROPIA VENTANA (3-oct-2026). Con el aviso genérico decía
@@ -241,10 +246,12 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
       <button
         type="button"
         data-enviar-propuesta
+        disabled={propuesta === "enviando"}
+        aria-busy={propuesta === "enviando" || undefined}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta({ enviar: true })) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{solicitud?.own ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
+        <span className="break-words">{propuesta === "enviando" ? copy.enviandoPropuesta : solicitud?.own ? (propuesta ? copy.guardarPropuesta : copy.cambiarPropuesta) : copy.enviarPropuesta}</span>
       </button>
     );
   }
@@ -702,7 +709,7 @@ export function ProjectsBoard({
             derecha, guardar. «Volver a proyectos» era un enlace suelto dentro
             del contenido, que es donde nadie busca cómo salir. */}
         {detalle ? (
-          <div className={CABECERA_FILA_FICHA}>
+          <div className={CABECERA_FILA_FINAL}>
             <Link
               // Desde el panel, la flecha devuelve a la lista exacta de donde
               // se vino (pestaña y etapa); sin origen, al tablero.

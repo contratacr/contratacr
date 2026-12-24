@@ -41,7 +41,7 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { crTodayISO } from "@/lib/time-cr";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { safeMarketplaceReturnHref, vieneDelPanel } from "@/lib/navigation/marketplace-return";
-import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -254,7 +254,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
           reposo la barra y el contenido se fundían y la promoción era la única
           pantalla del app sin esa separación. */}
       <header className="ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-30 border-b border-[#e5e7eb] bg-white lg:hidden">
-        <div className={CABECERA_FILA_FICHA}>
+        <div className={CABECERA_FILA_FINAL}>
           <Link href={backHref} data-native-back="offer-detail" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
             <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
           </Link>

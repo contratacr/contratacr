@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, CheckCircle2, FileText, Mail, MessageSquareText, PenLine } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import { ownFetch } from "@/lib/session/own-fetch";
 import { Button } from "@/components/ui/button";
@@ -208,15 +209,18 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
                 {p.tipo === "texto" ? (
                   <input value={respuestas[p.id] ?? ""} maxLength={MAX_TEXTO_RESPUESTA} onChange={(e) => setRespuestas((r) => ({ ...r, [p.id]: e.target.value }))} aria-label={p.texto}
                     className="mt-1.5 h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none focus:border-[#009fd9]" />
-                ) : (
-                  <div className="mt-1.5 flex flex-wrap gap-2">
-                    {(p.tipo === "si_no" ? [["si", en ? "Yes" : "Sí"], ["no", "No"]] : (p.opciones ?? []).map((o) => [o, o])).map(([valor, etiqueta]) => (
+                ) : p.tipo === "si_no" ? (
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {[["si", en ? "Yes" : "Sí"], ["no", "No"]].map(([valor, etiqueta]) => (
                       <button key={valor} type="button" aria-pressed={respuestas[p.id] === valor} onClick={() => setRespuestas((r) => ({ ...r, [p.id]: valor }))}
-                        className={cn("min-h-10 max-w-full rounded-full border px-4 py-1.5 text-left text-sm font-semibold", respuestas[p.id] === valor ? "border-[#009fd9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] text-[#162543] hover:bg-[#f6f9fb]")}>
-                        <span className="break-words">{etiqueta}</span>
+                        className={cn("min-h-11 rounded-xl border px-4 py-1.5 text-center text-sm font-semibold", respuestas[p.id] === valor ? "border-[#009fd9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] text-[#162543] hover:bg-[#f6f9fb]")}>
+                        {etiqueta}
                       </button>
                     ))}
                   </div>
+                ) : (
+                  <SelectMenu className="mt-1.5" campo={`pregunta-${p.id}`} placeholder={en ? "Choose an option" : "Elija una opción"} value={respuestas[p.id] ?? ""}
+                    onChange={(valor) => setRespuestas((r) => ({ ...r, [p.id]: valor }))} options={(p.opciones ?? []).map((o) => ({ value: o, label: o }))} />
                 )}
                 {errorDe(`pregunta:${p.id}`)}
               </fieldset>

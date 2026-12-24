@@ -274,6 +274,7 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
                     role="option"
                     aria-selected={isSel}
                     data-selected={isSel}
+                    data-opcion={opt.value}
                     onClick={() => { onChange(opt.value); setOpen(false); }}
                     className={cn(
                       "flex w-full items-center justify-between gap-2 px-3 py-2 text-sm text-left transition-colors",

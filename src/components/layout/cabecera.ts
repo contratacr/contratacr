@@ -12,9 +12,12 @@
 export const CABECERA_FILA = "flex min-h-16 items-center gap-2 px-4";
 
 // TODO TÍTULO EMPIEZA EN EL MISMO PUNTO (dueño 2026-12-23): a 42 px del borde, donde empieza la marca junto al menú, con
-// flecha o con ☰, en cada pantalla y dentro del menú. Nada centrado: al cambiar de sección el título no se mueve.
+// flecha o con ☰, en cada pantalla y dentro del menú. Al cambiar de sección el título no se mueve.
+// LA EXCEPCIÓN son las páginas finales (dueño 2026-12-23, más tarde): la ficha de UN empleo, una promoción o una solicitud lleva la
+// flecha a la izquierda y el título al centro (CABECERA_FILA_FINAL).
 export const CABECERA_FILA_FICHA = "relative flex min-h-16 items-center justify-start pl-[42px] pr-14";
-// El control absoluto de esa fila: el dibujo de 20 px queda a 16 px del borde, igual que el ☰.
+export const CABECERA_FILA_FINAL = "relative flex min-h-16 items-center justify-center px-14 text-center";
+// El control absoluto de esas filas: el dibujo de 20 px queda a 16 px del borde, igual que el ☰.
 export const CABECERA_BOTON_FICHA = "absolute left-1.5 top-1/2 -translate-y-1/2";
 
 export const CABECERA_BOTON =

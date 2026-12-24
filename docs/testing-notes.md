@@ -8,6 +8,9 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
 - [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
+- [ ] Solicitud: un solo botón "Enviar propuesta" (el fijo). Sin nada escrito lleva al formulario; con el formulario a la vista envía o dice qué falta. Ya enviada dice "Cambiar propuesta" y, al editar, "Guardar cambios".
+- [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
+- [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
 - [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
 
 ## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
