@@ -1,4 +1,4 @@
-// Own data through our routes (notifications, saved, CV documents, application draft): the real routes, session door, second
+// Own data through our routes (account, professional profile, photos of notices, notifications, saved, CV documents, application draft): the real routes, session door, second
 // factor gate and Supabase client, against an invented database WITHOUT row security. If a route forgot its owner filter, the
 // row of the other person would be read, changed or deleted here.
 import test, { beforeEach } from "node:test";
@@ -29,6 +29,9 @@ async function load(contents, fakes) {
 }
 const nothing = "module.exports = new Proxy({}, { get: () => () => null });";
 const app = await load(`
+  export * as cuenta from "@/app/api/me/profile/route";
+  export * as ficha from "@/app/api/me/professional/route";
+  export * as fotos from "@/app/api/me/actor-photos/route";
   export * as avisos from "@/app/api/notifications/route";
   export * as favoritos from "@/app/api/saved/route";
   export * as documentos from "@/app/api/cv/documento/route";
@@ -46,6 +49,7 @@ const app = await load(`
 // The browser modules, with a browser whose account can be changed.
 const browser = await load(`
   export * from "@/lib/session/own-fetch";
+  export * from "@/lib/session/my-account";
   export * from "@/lib/saved/mis-guardados";
   export * from "@/lib/cv/nube";
   export * from "@/lib/notifications/mis-avisos";
@@ -106,6 +110,12 @@ async function database(input, init = {}) {
   if (path.endsWith("/rpc/session_mfa_satisfied")) return json(!enrolled);
   if (fail) return json(fail, fail.status ?? 500);
   if (path.endsWith("/rpc/set_public_cv_document")) { const { p_id } = JSON.parse(init.body); return json(p_id === null || db.cv_documents.some((d) => d.id === p_id && d.user_id === person && d.tipo === "cv")); }
+  // The two functions of the database that answer with the row of the session.
+  if (path.endsWith("/rpc/get_my_profile")) return json(db.profiles.find((r) => r.id === person) ?? null);
+  if (path.endsWith("/rpc/get_my_professional")) {
+    const mine = db.professionals.filter((r) => r.profile_id === person);
+    return new Headers(init.headers).get("accept")?.includes("object") ? (mine.length ? json(mine[0]) : json({ code: "PGRST116", message: "none", details: "0 rows" }, 406)) : json(mine);
+  }
   return table(path.replace("/rest/v1/", ""), url, init);
 }
 globalThis.fetch = database;
@@ -120,6 +130,9 @@ beforeEach(() => {
     saved_professionals: [{ client_id: ANA, professional_id: id(80), snapshot: { id: id(80) }, created_at: "1" }, { client_id: BETO, professional_id: id(81), snapshot: { id: id(81) }, created_at: "2" }],
     cv_documents: [{ id: id(40), user_id: ANA, tipo: "cv", titulo: "Ana", datos: { cv: 1 }, updated_at: "1", publico: false }, { id: id(41), user_id: BETO, tipo: "cv", titulo: "Beto", datos: { cv: 2 }, updated_at: "2", publico: false }],
     job_application_drafts: [{ user_id: BETO, job_id: id(70), datos: { nota: "Beto" } }],
+    profiles: [{ id: ANA, full_name: "Ana", cedula: "101110111", phone: "88880000", avatar_url: "https://fotos.test/ana", role: "professional" }, { id: BETO, full_name: "Beto", cedula: "202220222", phone: "77770000", avatar_url: "https://fotos.test/beto", role: "professional" }],
+    professionals: [{ id: id(80), profile_id: ANA, business_name: "Taller Ana", verification_status: "verified", bio: "a", whatsapp: "88880000" }, { id: id(81), profile_id: BETO, business_name: "Taller Beto", verification_status: "pending", bio: "b", whatsapp: "77770000" }],
+    proposals: [{ id: id(60), professional_id: id(81) }],
   };
   signIn(ANA);
 });
@@ -268,4 +281,86 @@ test("browser: big documents are sent in several requests", async () => {
   assert.equal(seen.length, 3);
   assert.equal((await browser.leerDeLaNube()).length, 9);
   assert.equal(await browser.guardarEnLaNube([]), true);
+});
+
+const ask = async (handler, path, method = "GET", body, headers) => {
+  const answer = await handler[method](request(path, method, body, headers));
+  return { status: answer.status, body: await answer.json(), cache: answer.headers.get("cache-control") };
+};
+const accountOf = (user) => JSON.stringify([db.profiles.filter((r) => r.id === user), db.professionals.filter((r) => r.profile_id === user)]);
+const MINE = [["cuenta", "/api/me/profile"], ["cuenta", "/api/me/profile?campos=avatar"], ["ficha", "/api/me/professional"], ["ficha", "/api/me/professional?campos=resumen"]];
+
+test("account and professional profile: signed out, nothing is read or written", async () => {
+  signIn(null);
+  for (const [name, path] of MINE) assert.equal((await ask(app[name], path)).status, 401, path);
+  assert.equal((await ask(app.cuenta, "/api/me/profile", "PATCH", { values: { full_name: "x" } })).status, 401);
+  assert.equal((await ask(app.ficha, "/api/me/professional", "PATCH", { id: id(80), values: { bio: "x" } })).status, 401);
+  assert.equal((await ask(app.fotos, "/api/me/actor-photos", "POST", { profiles: [BETO] })).status, 401);
+  assert.deepEqual(writes, []);
+});
+test("account and professional profile: only the own row is read, whoever the address names", async () => {
+  for (const [name, path] of MINE) {
+    const r = await ask(app[name], `${path}${path.includes("?") ? "&" : "?"}id=${BETO}&userId=${BETO}&profile_id=${BETO}`);
+    assert.equal(r.status, 200, path); assert.match(r.cache, /private, no-store/);
+    assert.doesNotMatch(JSON.stringify(r.body), /Beto|202220222|77770000|fotos\.test\/beto/, path);
+  }
+  assert.deepEqual((await ask(app.cuenta, "/api/me/profile?campos=avatar")).body, { profile: { avatar_url: "https://fotos.test/ana" } });
+  assert.deepEqual((await ask(app.ficha, "/api/me/professional?campos=resumen")).body, { professional: { id: id(80), business_name: "Taller Ana", verification_status: "verified" } });
+  db.professionals = db.professionals.filter((r) => r.profile_id !== ANA);
+  assert.deepEqual((await ask(app.ficha, "/api/me/professional?campos=resumen")).body, { professional: null });
+  assert.deepEqual((await ask(app.ficha, "/api/me/professional")).body, { professional: null });
+});
+test("another account cannot be written, and no column outside the list reaches the database", async () => {
+  const before = accountOf(BETO);
+  // Another person's profile id changes no row.
+  assert.deepEqual((await ask(app.ficha, "/api/me/professional", "PATCH", { id: id(81), values: { bio: "x" }, profile_id: BETO })).body, { rows: [] });
+  await ask(app.cuenta, "/api/me/profile", "PATCH", { values: { full_name: "Ana dos" }, id: BETO, userId: BETO });
+  assert.equal(accountOf(BETO), before);
+  writes = [];
+  for (const column of ["role", "email", "id", "is_disabled", "client_identity_status", "onboarding_completed"]) {
+    const r = await ask(app.cuenta, "/api/me/profile", "PATCH", { values: { full_name: "x", [column]: "admin" } });
+    assert.equal(r.status, 403, column); assert.equal(r.body.code, "42501");
+  }
+  for (const column of ["profile_id", "id", "slug", "verification_status", "rating", "review_count", "is_banned", "hourly_rate"]) {
+    assert.equal((await ask(app.ficha, "/api/me/professional", "PATCH", { id: id(80), values: { bio: "x", [column]: BETO } })).status, 403, column);
+  }
+  for (const body of [{}, { values: {} }, { values: [] }]) assert.equal((await ask(app.cuenta, "/api/me/profile", "PATCH", body)).status, 400);
+  assert.equal((await ask(app.ficha, "/api/me/professional", "PATCH", { values: { bio: "x" } })).status, 400);
+  assert.equal((await ask(app.cuenta, "/api/me/profile", "PATCH", { values: { full_name: "x" } }, { origin: "https://otro.test" })).status, 403);
+  assert.deepEqual(writes, []);
+});
+const wireAccount = () => { globalThis.fetch = async (path, init = {}) => {
+  if (!String(path).startsWith("/api/")) return database(path, init);
+  const [name] = [["cuenta", "/api/me/profile"], ["ficha", "/api/me/professional"]].find(([, prefix]) => String(path).startsWith(prefix));
+  const { status, body } = await ask(app[name], path, init.method, init.body && JSON.parse(init.body));
+  return json(body, status);
+}; };
+test("own account and profile are saved as before, and the screen learns why when they are not", async () => {
+  wireAccount();
+  assert.deepEqual(await browser.saveMyProfile({ full_name: "Ana dos", phone: null }, ANA), { error: null });
+  assert.equal(db.profiles[0].full_name, "Ana dos"); assert.equal(db.profiles[0].phone, null);
+  assert.deepEqual(await browser.saveMyProfessional(id(80), { bio: "nueva", workplaces: [] }, ANA), { data: [{ id: id(80) }], error: null });
+  assert.equal(db.professionals[0].bio, "nueva");
+  fail = { code: "23505", message: "duplicate key value violates unique constraint", status: 409 };
+  const repeated = await browser.saveMyProfile({ cedula: "202220222" }, ANA);
+  assert.equal(repeated.error.code, "23505");
+  assert.doesNotMatch(JSON.stringify(repeated), /unique constraint/);
+  fail = { code: "PGRST204", message: "Could not find the 'x' column", status: 400 };
+  assert.match((await browser.saveMyProfessional(id(80), { bio: "x" }, ANA)).error.message, /PGRST204/);
+});
+test("the screen of one account neither reads nor changes another one that signed in meanwhile", async () => {
+  wireAccount();
+  signIn(BETO);
+  const before = accountOf(BETO);
+  assert.equal((await browser.readMyProfile(ANA)).data, null);
+  assert.ok((await browser.saveMyProfile({ full_name: "Ana" }, ANA)).error);
+  assert.deepEqual((await browser.saveMyProfessional(id(80), { bio: "de Ana" })).data, []);
+  assert.equal(accountOf(BETO), before);
+});
+test("photos beside notices: only photos, only the three public columns", async () => {
+  const r = await ask(app.fotos, "/api/me/actor-photos", "POST", { proposals: [id(60)], profiles: [ANA] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { photos: { [ANA]: "https://fotos.test/ana", [BETO]: "https://fotos.test/beto", [id(81)]: "https://fotos.test/beto", [id(60)]: "https://fotos.test/beto" } });
+  assert.equal((await ask(app.fotos, "/api/me/actor-photos", "POST", { profiles: ["x"] })).status, 400);
+  assert.deepEqual(writes, []);
 });
