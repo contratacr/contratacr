@@ -165,14 +165,14 @@ test("closing an account deletes both copies, and is retried whole if R2 fails",
   on("professional-cvs");
   tables.account_deletion_requests = [{ id: id(90), user_id: null, status: "processing" }];
   const finalized = [];
-  rpc = async (name) => name === "account_deletion_storage_objects" ? { data: [...storage.files.keys()].map((k) => ({ bucket_id: "professional-cvs", object_name: k.slice("professional-cvs/".length) })), error: null } : (finalized.push(name), { data: true, error: null });
+  rpc = async (name) => name === "account_deletion_storage_objects" ? { data: [...storage.files.keys()].map((k) => ({ bucket_id: "professional-cvs", object_name: k.slice("professional-cvs/".length) })), error: null } : name === "account_deletion_place_photos" ? { data: [], error: null } : (finalized.push(name), { data: true, error: null });
   await files.fileBucket(database(), "professional-cvs").upload(`${CLIENT}/cv.pdf`, text("x"));
   r2.fail = true;
   await assert.rejects(files.processAccountDeletion(id(90)));
   assert.equal(storage.files.size, 1); assert.deepEqual(finalized, []);
   r2.fail = false;
   await files.processAccountDeletion(id(90));
-  assert.equal(storage.files.size + r2.files.size, 0); assert.deepEqual(finalized, ["finalize_account_deletion"]);
+  assert.equal(storage.files.size + r2.files.size, 0); assert.deepEqual(finalized, ["finalize_account_deletion", "dir_account_erase_leftovers"]);
 });
 
 const chatFile = `${CONV}/${PRO}/1700000000000-${id(77)}-foto.png`;

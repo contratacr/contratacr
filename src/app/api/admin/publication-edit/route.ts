@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { NextResponse } from "next/server";
 import { empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { revalidatePath } from "next/cache";
@@ -39,7 +40,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ id, ...value, unchanged: true });
   }
 
-  const { error } = await db.from(table).update(value).eq("id", id);
+  const { error } = await writeArea("tableros", () => db.from(table).update(value).eq("id", id));
   if (error) {
     // 42501: retirada por moderación o cuenta restringida (trigger de la 261).
     if (error.code === "42501") return NextResponse.json({ error: "Esta publicación está retirada por moderación o su cuenta está restringida. Restáurala antes de editarla." }, { status: 409 });

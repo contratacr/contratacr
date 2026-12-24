@@ -11,6 +11,7 @@ import { build } from "esbuild";
 
 process.env.NEXT_PUBLIC_APP_URL = "https://site.test";
 const STUBS = {
+  "server-only": "",
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env,ctx:{waitUntil(){}}});",
   "next-intl/server": "export const getTranslations=async()=>(k,v)=>'Foto: '+v.autor;",
   "@/lib/supabase/admin": "export const createAdminClient=()=>({rpc:async()=>({data:{}})});",

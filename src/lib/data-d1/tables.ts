@@ -2,8 +2,8 @@
 // and supabase/migrations/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
-// contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1 and anuncios-d1 of tests/direct-chat fail if they differ.
+// contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
+// reclamos-d1, anuncios-d1 and tableros-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -90,6 +90,10 @@ export const TABLES:Record<string,Columns>={
  // Vehicles and properties: views of the source (818), only while they are public. `page` is the answer of dir_listing_public.
  dir_listing_pages:columns('id:id code:text vertical:text place_slug:text make_slug:text make_name:text published_at:id expires_at:id financing_until:id page:json'),
  dir_listing_photo_files:columns('id:id listing_id:id path_1600:text path_800:text path_320:text'),
+ // The boards: views of the source (820), only while each publication is on its board. `page` is the row as the pages read it.
+ board_jobs:columns('id:id owner_id:id created_at:id ends_on:text page:json'),
+ board_offers:columns('id:id owner_id:id created_at:id ends_on:text page:json'),
+ board_requests:columns('id:id owner_id:id created_at:id page:json'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

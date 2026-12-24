@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -116,7 +117,7 @@ export async function POST(req: NextRequest) {
       const datosPerfil = { display_name: nombre, whatsapp: limpiarWhatsapp(body.contact_whatsapp), location_label: body.workplace_type === "remote" ? null : location };
       const { data: existente } = await supabase.from("employer_profiles").select("id").eq("profile_id", user.id).maybeSingle();
       if (existente) {
-        const { error: perfilError } = await supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id);
+        const { error: perfilError } = await writeArea("tableros", () => supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id));
         if (perfilError) throw perfilError;
         employerProfileId = existente.id;
       } else {
@@ -163,7 +164,7 @@ export async function POST(req: NextRequest) {
       : supabase.from("job_posts").insert(fila).select("id, status").single());
     // La columna llega con la migración 209: si todavía no está, se guarda sin
     // ella en vez de tumbar la publicación entera.
-    let { data, error } = await guardar(payload);
+    let { data, error } = await writeArea("tableros", () => guardar(payload));
     // PostgREST responde PGRST204 cuando la columna no está en su caché de
     // esquema y 42703 cuando no existe en la base: las dos valen.
     // Ante CUALQUIER error se reintenta sin la columna nueva, no solo ante los
@@ -175,7 +176,7 @@ export async function POST(req: NextRequest) {
       console.error("[publicar] primer intento falló; se reintenta sin contact_whatsapp", error.code, error.message);
       const { contact_whatsapp: _sinColumna, screening_questions: _sinPreguntas, ...resto } = payload;
       void _sinColumna; void _sinPreguntas;
-      ({ data, error } = await guardar(resto));
+      ({ data, error } = await writeArea("tableros", () => guardar(resto)));
     }
     if (error || !data?.id) {
       console.error("[POST /api/jobs/posts] save failed", error);
@@ -235,7 +236,7 @@ export async function PATCH(req: NextRequest) {
     // Published again after its last day: with the old date nobody would see it (offers already do this).
     const fila = job as unknown as { status?: string; title?: string | null; application_deadline?: string | null };
     const deadlineCleared = (nuevo === "published" || nuevo === "pending_review") && !!fila.application_deadline && String(fila.application_deadline) < crTodayISO();
-    const { error } = await supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string);
+    const { error } = await writeArea("tableros", () => supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string));
     if (error) throw error;
     revalidateJobViews(id);
     if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo");
@@ -266,7 +267,7 @@ export async function DELETE(req: NextRequest) {
     const dueno = duenoDeEmpleo(fila as never);
     if (dueno.profileId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar este empleo.", en: "You do not have permission to delete this job." }) }, { status: 403 });
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
-    const { error } = await admin.from("job_posts").delete().eq("id", id);
+    const { error } = await writeArea("tableros", () => admin.from("job_posts").delete().eq("id", id));
     if (error) throw error;
     await auditUserAction(admin, req, {
       actorUserId: user.id,

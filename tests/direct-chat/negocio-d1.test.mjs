@@ -76,9 +76,9 @@ const base = await (async () => {
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   // Every area together, those of 814 too, wherever that file is now.
   for (const n of ["814_queue_contact_copies", "816_claim_copies"]) await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(f)), "utf8"));
-  // 818 needs the real listings (anuncios-d1.test.mjs): here only its area, without listings, as that file registers it.
-  for (const t of app.AREAS.anuncios.tables) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(id));grant select on ${t} to service_role`);
-  await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/818_listing_copies.sql`).find((f) => existsSync(f)), "utf8").match(/insert into public\.area_sync_tables[\s\S]*?values\('anuncios'\);/)[0]);
+  // 818 and 820 need the real listings and boards (anuncios-d1, tableros-d1): here only their areas, without rows, as those files register them.
+  for (const t of [...app.AREAS.anuncios.tables, ...app.AREAS.tableros.tables]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(id));grant select on ${t} to service_role`);
+  for (const n of ["818_listing_copies", "820_board_copies"]) await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(f)), "utf8").match(/insert into public\.area_sync_tables[\s\S]*?values\('(?:anuncios|tableros)'\);/)[0]);
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -129,7 +129,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),

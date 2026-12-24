@@ -3,6 +3,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
 import { deleteR2Object } from "@/lib/r2-storage";
+import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
@@ -56,6 +57,12 @@ export async function processAccountDeletion(requestId: string) {
       }
     }
 
+    // Photos added to a business as a visitor that are in R2 (819). Without that migration there is nothing to list.
+    const { data: photoRows, error: photoError } = await db.rpc("account_deletion_place_photos", { p_request_id: requestId });
+    if (photoError && !["PGRST202", "42883"].includes(photoError.code)) throw new Error(photoError.message);
+    const photoPaths = [...new Set(((photoRows ?? []) as { path: string }[]).map((row) => row.path))];
+    if (photoPaths.length > 0) await removePlacePhotosFromR2(photoPaths);
+
     const { data: mediaRows, error: mediaError } = await db
       .from("user_media_assets")
       .select("id,provider,public_id,resource_type")
@@ -100,6 +107,9 @@ export async function processAccountDeletion(requestId: string) {
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
+    // A part of the directory that could not be erased with the account (819) is tried again here, and after the next deletion.
+    const { data: left } = await db.rpc("dir_account_erase_leftovers", {});
+    if (typeof left === "number" && left > 0) console.error("[account-deletion] parts of the directory still to erase", left);
     await invalidateProfessionalCache().catch(() => undefined);
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties);

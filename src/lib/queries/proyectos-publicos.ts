@@ -8,6 +8,7 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { primerNombre, type ProyectoPublico } from "@/lib/proyectos";
 import { describeGuidedAnswers } from "@/lib/projects/guided-questions";
 import { getLocale } from "next-intl/server";
+import { requestsFromCopy } from "@/lib/marketplace/d1/boards";
 
 /**
  * Desde cuándo hay tablero público de proyectos. Lo publicado antes salió con
@@ -25,12 +26,14 @@ export const TABLERO_PUBLICO_DESDE = "2026-09-15T00:00:00Z";
  * correo, la cédula y la identidad del beneficiario no salen nunca de aquí.
  */
 export async function cargarProyectosPublicos(limite = 100): Promise<ProyectoPublico[]> {
-  try { return (await cargarProyectosPublicosConAutor(limite, await getLocale())).map(({ client_id: _author, ...item }) => { void _author; return item; }); }
+  try { return (await cargarProyectosPublicosConAutor(limite, await getLocale(), 0, undefined, true)).map(({ client_id: _author, ...item }) => { void _author; return item; }); }
   catch (error) { console.error("Could not load public projects", error); return []; }
 }
 
-/** Server-only ownership metadata; callers must strip client_id before serialization. */
-export async function cargarProyectosPublicosConAutor(limite: number, locale: string, offset = 0, tramo?: string): Promise<Array<ProyectoPublico & {client_id:string}>> {
+/** Server-only ownership metadata; callers must strip client_id before serialization. `shared`: the answer is kept for everybody (sitemap, picture of a link). */
+export async function cargarProyectosPublicosConAutor(limite: number, locale: string, offset = 0, tramo?: string, shared = false): Promise<Array<ProyectoPublico & {client_id:string}>> {
+  const copied = await requestsFromCopy(limite, offset, tramo, { shared });
+  if (copied) return copied.map((fila) => ({ ...aProyectoPublico(fila, cuentaPublica(fila.account as Record<string, unknown>), locale), client_id: String(fila.client_id ?? "") }));
   const db = createAdminClient();
   const clave=tramo?claveDeTramo(tramo):null;
   if(tramo&&!clave?.id&&!clave?.prefijo)return [];
@@ -70,16 +73,18 @@ export async function cargarProyectosPublicosConAutor(limite: number, locale: st
   if (idsDeClientes.length > 0) {
     const { data: perfiles } = await db.from("profiles").select("id, full_name, avatar_url, client_identity_status").in("id", idsDeClientes);
     for (const perfil of (perfiles ?? []) as Array<Record<string, unknown>>) {
-      cuentas.set(String(perfil.id), {
-        nombre: perfil.full_name ? repairVisibleText(String(perfil.full_name)) : null,
-        foto: perfil.avatar_url ? String(perfil.avatar_url) : null,
-        verificada: perfil.client_identity_status === "verified",
-      });
+      cuentas.set(String(perfil.id), cuentaPublica(perfil));
     }
   }
 
   return filas.map((fila) => ({...aProyectoPublico(fila, cuentas.get(String(fila.client_id ?? "")), locale),client_id:String(fila.client_id??"")}));
 }
+
+const cuentaPublica = (perfil: Record<string, unknown>) => ({
+  nombre: perfil.full_name ? repairVisibleText(String(perfil.full_name)) : null,
+  foto: perfil.avatar_url ? String(perfil.avatar_url) : null,
+  verificada: perfil.client_identity_status === "verified",
+});
 
 /** A public shared link is resolved directly, never through the first list page. */
 export async function cargarProyectoPublico(tramo:string,userId?:string):Promise<ProyectoPublico|null>{

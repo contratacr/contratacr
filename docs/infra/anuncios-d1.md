@@ -52,4 +52,4 @@ Con la copia, la página de un anuncio y cada foto pasan de 1 y 2 consultas a Su
 
 **Sin comprobar:** la D1 real y sus tiempos; la 818 en el Postgres alojado; las pantallas en un navegador; subir una foto por su ruta.
 
-**Sin decidir:** qué pasa con los anuncios y las solicitudes de una cuenta eliminada. Hoy quedan como están, también en la copia si siguen públicos.
+Los anuncios y las solicitudes de una cuenta eliminada: `cuenta-eliminada.md`.

@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { after, NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
       ? supabase.from("professional_offers").update(fila).eq("id", editingId).eq("professional_id", professionalId).select("id").maybeSingle()
       : supabase.from("professional_offers").insert(fila).select("id").single());
     // La columna llega con la migración 209; sin ella se guarda igual.
-    let { data, error } = await guardar(payload);
+    let { data, error } = await writeArea("tableros", () => guardar(payload));
     // PostgREST responde PGRST204 cuando la columna no está en su caché de
     // esquema y 42703 cuando no existe en la base: las dos valen.
     // Ante CUALQUIER error se reintenta sin la columna nueva, no solo ante los
@@ -121,7 +122,7 @@ export async function POST(req: NextRequest) {
       console.error("[publicar] primer intento falló; se reintenta sin contact_whatsapp", error.code, error.message);
       const { contact_whatsapp: _sinColumna, ...resto } = payload;
       void _sinColumna;
-      ({ data, error } = await guardar(resto));
+      ({ data, error } = await writeArea("tableros", () => guardar(resto)));
     }
     if (error || !data?.id) {
       console.error("[POST /api/offers] save failed", error);
@@ -167,7 +168,7 @@ export async function PATCH(req: NextRequest) {
       && String((offer as { valid_until?: string | null }).valid_until) < crTodayISO();
     const cambios: Record<string, unknown> = { status };
     if (status === "published" && vencida) cambios.valid_until = null;
-    const { error } = await supabase.from("professional_offers").update(cambios).eq("id", id).eq("professional_id", offer.professional_id);
+    const { error } = await writeArea("tableros", () => supabase.from("professional_offers").update(cambios).eq("id", id).eq("professional_id", offer.professional_id));
     if (error) throw error;
     revalidateOfferViews(id);
     // Un borrador que se publica avisa igual que uno nuevo; si ya avisó, no repite.
@@ -202,7 +203,7 @@ export async function DELETE(req: NextRequest) {
     const owner = fila.professionals as unknown as { profile_id?: string } | null;
     if (owner?.profile_id !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No tiene permiso para eliminar esta promoción.", en: "You do not have permission to delete this promotion." }) }, { status: 403 });
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
-    const { error } = await admin.from("professional_offers").delete().eq("id", id);
+    const { error } = await writeArea("tableros", () => admin.from("professional_offers").delete().eq("id", id));
     if (error) throw error;
     await auditUserAction(admin, req, {
       actorUserId: user.id,

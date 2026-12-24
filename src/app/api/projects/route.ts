@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { projectIdentity } from "@/lib/projects/project-identity";
 import { projectRecipients } from "@/lib/projects/project-recipients-server";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
@@ -327,12 +328,12 @@ export async function POST(req: NextRequest) {
       sinPermiso,
     ];
     const insertar = (fila: Record<string, unknown>) => supabase.from("projects").insert(fila).select("id, created_at").single();
-    let { data, error } = await insertar(intentos[0]);
+    let { data, error } = await writeArea("tableros", () => insertar(intentos[0]));
     let intentoUsado = 0;
     for (const [indice, fila] of intentos.slice(1).entries()) {
       if (!error) break;
       console.error("[POST /api/projects] intento fallido", error.message);
-      ({ data, error } = await insertar(fila));
+      ({ data, error } = await writeArea("tableros", () => insertar(fila)));
       intentoUsado = indice + 1;
     }
 
@@ -506,7 +507,7 @@ async function crearSolicitudDirecta(
     client_phone_snapshot: p?.phone || null,
     ...writeSourceColumns(req),
   };
-  const { data, error } = await admin.from("projects").insert(fila).select("id").single();
+  const { data, error } = await writeArea("tableros", () => admin.from("projects").insert(fila).select("id").single());
   if (error || !data) {
     console.error("[POST /api/projects] solicitud directa:", error?.message);
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la solicitud. Intente de nuevo.", en: "The request could not be sent. Try again." }) }, { status: 500 });
@@ -672,7 +673,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const stale = quietas.filter((r) => !conPropuesta.has(r.id));
   if (stale.length === 0) return rows;
   const now = new Date().toISOString();
-  await admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id));
+  await writeArea("tableros", () => admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id)));
   const notifications = stale.map((r) => ({
     user_id: r.client_id,
     type: "project_cancelled",
@@ -766,7 +767,7 @@ export async function PATCH(req: NextRequest) {
       canton_id: cantonId,
       updated_at: new Date().toISOString(),
     };
-    const { error } = await admin.from("projects").update(cambios).eq("id", id);
+    const { error } = await writeArea("tableros", () => admin.from("projects").update(cambios).eq("id", id));
     if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -793,7 +794,7 @@ export async function PATCH(req: NextRequest) {
     if (project.status !== "open") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo una solicitud abierta sale al tablero.", en: "Only an open request can show on the board." }) }, { status: 409 });
     // Asked privately to one professional: it is never shown to everybody.
     if (project.target_professional_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud es privada para un solo profesional.", en: "This request is private, for one professional only." }) }, { status: 409 });
-    const { error } = await admin.from("projects").update({ allow_direct_contact: true }).eq("id", id);
+    const { error } = await writeArea("tableros", () => admin.from("projects").update({ allow_direct_contact: true }).eq("id", id));
     if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -812,7 +813,7 @@ export async function PATCH(req: NextRequest) {
     const { data: project } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
     if (!project || project.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
     if (project.status !== "cancelled") return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede archivar solicitudes canceladas.", en: "You can only archive closed requests." }) }, { status: 409 });
-    const { error } = await admin.from("projects").update({ archived_by_client: true }).eq("id", id);
+    const { error } = await writeArea("tableros", () => admin.from("projects").update({ archived_by_client: true }).eq("id", id));
     if (error) return respuestaDeFallo(req, "projects", error);
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -866,10 +867,7 @@ export async function PATCH(req: NextRequest) {
     patch.completed_at = null;
     patch.archived_by_client = false;
   }
-  const { error } = await admin
-    .from("projects")
-    .update(patch)
-    .eq("id", id);
+  const { error } = await writeArea("tableros", () => admin.from("projects").update(patch).eq("id", id));
   if (error) return respuestaDeFallo(req, "projects", error);
   await auditUserAction(admin, req, {
     actorUserId: uid,
@@ -911,7 +909,7 @@ export async function DELETE(req: NextRequest) {
   // Las propuestas historicas se van con el proyecto (por si la FK no fuera
   // ON DELETE CASCADE).
   await admin.from("proposals").delete().eq("project_id", id);
-  const { error } = await admin.from("projects").delete().eq("id", id);
+  const { error } = await writeArea("tableros", () => admin.from("projects").delete().eq("id", id));
   if (error) return respuestaDeFallo(req, "projects", error);
   await auditUserAction(admin, req, {
     actorUserId: user.id,
