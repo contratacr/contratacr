@@ -2440,17 +2440,17 @@ export default function DashboardPage() {
                     }}
                     data-native-back="dashboard-section"
                     aria-label={t("backToPanel")}
-                    className={cn(CABECERA_BOTON, "justify-self-start")}
+                    className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
                   >
                     <ArrowLeft className={CABECERA_GLIFO} />
                   </button>
                   {supportThreadTitle ? (
-                    <h2 className={cn(tituloCabecera, "flex items-baseline justify-center gap-1.5 px-1 text-center")}>
+                    <h2 className={cn(tituloCabecera, "flex items-baseline gap-1.5")}>
                       <span className={"min-w-0 break-words"}>{supportThreadTitle}</span>
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (
-                    <h2 data-panel-section-title className={cn(tituloCabecera, "px-2 text-center")}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
+                    <h2 data-panel-section-title className={tituloCabecera}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                   )}
                   <div className="flex shrink-0 items-center justify-self-end">
                     {proHeaderSlot && phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}

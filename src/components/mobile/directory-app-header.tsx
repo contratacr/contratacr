@@ -13,9 +13,9 @@ export function DirectoryAppHeader({ title, subtitle, right, backHref, className
   const router = useRouter();
   const en = locale === "en";
   const label = en ? "Back" : "Volver";
-  const boton = CABECERA_BOTON;
+  const boton = `${CABECERA_BOTON} -ml-2.5 -mr-3`;
   return (
-    <header data-directory-app-header="" className={className ?? "flex items-center gap-3 px-4 py-3"}>
+    <header data-directory-app-header="" className={className ?? "flex min-h-16 items-center gap-2 px-4"}>
       {backHref ? (
         <Link href={backHref} aria-label={label} className={boton}><ArrowLeft className={CABECERA_GLIFO} aria-hidden /></Link>
       ) : (

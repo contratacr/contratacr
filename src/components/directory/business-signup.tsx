@@ -95,7 +95,7 @@ export function BusinessSignup({locale,signedIn,redirect,startCreating=false,sms
 
 function Shell({barTitle,backPath,children}:{barTitle:string;backPath:string;children:React.ReactNode}){
  return <div className="ccr-account-page flex min-h-svh flex-col bg-white" data-business-signup>
-  <Navbar mobileSearch={false} seccionInicial={{title:barTitle,centrado:true}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb centrado/>
+  <Navbar mobileSearch={false} seccionInicial={{title:barTitle}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb/>
   <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-14 pt-6 text-[#162543] lg:pt-12">{children}</main>
  </div>;
 }

@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
+
+- Volver deslizando en el navegador del teléfono: Mi panel → Ver perfil → deslizar vuelve a Mi panel (no a Inicio). El gesto propio queda solo en el app; en el navegador se usa el del teléfono. Revisar en un iPhone real con Safari.
+- Títulos: en todas las pantallas del teléfono el título empieza en el mismo punto que la marca (42 px), con flecha o con menú, y dentro del menú. Nada centrado (perfiles, negocios, empleos, promociones, solicitudes, publicar, registro, secciones del panel).
+- Datos básicos: vista de la portada con "Cambiar portada" y, encima, la foto de perfil con "Cambiar foto" y "Quitar". La foto de perfil no se ofrece como portada.
+- Currículum: se sube una vez; ver, llenar los datos con él, mostrarlo u ocultarlo, cambiarlo y quitarlo están en una sola tarjeta. Al elegir el archivo se sube de una vez. Los guiones locales tests/cv/*sharing* y *legacy* usan los botones anteriores.
+- Interruptores: texto a la izquierda e interruptor al borde derecho, a media altura; en computadora la fila no pasa de 32rem.
+
 ## Cómo mantener este archivo
 
 1. Todo cambio visible (agregar, quitar, reordenar, cambiar texto) agrega o edita su línea aquí **en el mismo commit**.

@@ -20,10 +20,21 @@ async function swipe(page: Page, x = 8, y = 250, endX = 180, endY = 255, selecto
   }, { x, y, endX, endY, cancel, compatibilityClick });
 }
 
-for (const environment of ['responsive web', 'native app'] as const) {
+// A phone browser has its own edge swipe: with ours on top, one gesture went back twice (owner 2026-12-23).
+test('phone browser: the page adds no swipe of its own', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoOK(page, '/servicios');
+  await waitForInteractivePage(page);
+  await page.locator('[data-services-mobile] button').filter({ hasText: 'Hogar' }).first().click();
+  await expect(page.locator('[data-native-back="service-group"]')).toBeVisible();
+  await swipe(page, 8, 350, 180, 355, '[data-services-mobile] main, [data-services-mobile]');
+  await expect(page.locator('[data-native-back="service-group"]')).toBeVisible();
+});
+
+for (const environment of ['native app'] as const) {
   test(`${environment}: edge swipe walks back through the service picker without selecting a service`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    if (environment === 'native app') await native(page, baseURL!);
+    await native(page, baseURL!);
     await gotoOK(page, '/publicar-solicitud?returnTo=%2Fsolicitudes');
     await page.getByRole('button', { name: /Ej\.: plomería, electricista, pintura/ }).first().click();
     const sheet = page.getByTestId('category-picker-sheet');
@@ -48,7 +59,7 @@ for (const environment of ['responsive web', 'native app'] as const) {
 
   test(`${environment}: service categories return to the index by swipe`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    if (environment === 'native app') await native(page, baseURL!);
+    await native(page, baseURL!);
     await gotoOK(page, '/servicios');
     await waitForInteractivePage(page);
     await page.locator('[data-services-mobile] button').filter({ hasText: 'Hogar' }).first().click();
@@ -61,7 +72,7 @@ for (const environment of ['responsive web', 'native app'] as const) {
   test(`${environment}: job and promotion details return to their boards by swipe`, async ({ page, baseURL }) => {
     test.skip(!canRunSeededRegression(), 'Requires isolated regression publications.');
     await page.setViewportSize({ width: 390, height: 844 });
-    if (environment === 'native app') await native(page, baseURL!);
+    await native(page, baseURL!);
     const seed = await ensureRegressionSeed();
     for (const [path, backControl, destination] of [
       [`/empleos/${seed.publishedJobId}`, 'job-detail', /\/empleos$/],

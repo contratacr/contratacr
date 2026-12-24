@@ -60,7 +60,7 @@ export function LanguagesInput({ value, onChange }: Props) {
   // dentro de cada columna todos caen en la misma vertical.
   return (
     <div className="flex flex-col gap-3">
-    <div className="inline-grid w-fit max-w-full grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid w-full grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
       {LANGUAGES.map((language) => {
         const checked = selected.has(language.id);
         return (
@@ -69,7 +69,6 @@ export function LanguagesInput({ value, onChange }: Props) {
             titulo={languageLabel(language.id, locale)}
             checked={checked}
             onChange={() => toggle(language.id)}
-            estirar
           />
         );
       })}

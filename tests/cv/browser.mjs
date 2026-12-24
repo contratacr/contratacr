@@ -14,7 +14,7 @@ for(const [name,engine,viewport] of [['chromium-mobile',chromium,{width:390,heig
  await page.route('**/*',route=>{const req=route.request();requests.push({url:req.url(),method:req.method(),body:req.postData()});return req.url().startsWith('http://127.0.0.1:3194/') ? route.continue():route.abort();});
  try {
  await page.goto('http://127.0.0.1:3194');
- await expect(page.getByRole('heading',{name:'Su CV'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Su currículum'})).toBeVisible();
  const input=page.locator('input[type=file][accept*=".docx"]');
  await page.screenshot({path:`${directory}/${name}-start.png`,fullPage:true});
  await input.setInputFiles({name:'curriculum.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:docx});

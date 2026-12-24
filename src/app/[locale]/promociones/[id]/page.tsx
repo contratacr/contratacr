@@ -41,7 +41,7 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { crTodayISO } from "@/lib/time-cr";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { safeMarketplaceReturnHref, vieneDelPanel } from "@/lib/navigation/marketplace-return";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -254,11 +254,11 @@ export default async function OfferDetailPage({ params, searchParams }: { params
           reposo la barra y el contenido se fundían y la promoción era la única
           pantalla del app sin esa separación. */}
       <header className="ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-30 border-b border-[#e5e7eb] bg-white lg:hidden">
-        <div className={CABECERA_FILA_CENTRADA}>
-          <Link href={backHref} data-native-back="offer-detail" aria-label={copy.back} className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}>
+        <div className={CABECERA_FILA_FICHA}>
+          <Link href={backHref} data-native-back="offer-detail" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
             <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
           </Link>
-          <h1 className={cn(CABECERA_TITULO, "text-center")}>{copy.title}</h1>
+          <h1 className={CABECERA_TITULO}>{copy.title}</h1>
           {/* Guardar y compartir viven juntos DENTRO del «...»: son acciones
               sobre la ficha, no formas de contactar. Abajo solo lo que contacta. */}
           <MenuOferta

@@ -451,7 +451,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       __ccrSectionShare?: boolean;
       __ccrSectionMenu?: boolean;
       __ccrSectionVolver?: boolean;
-      __ccrSectionCentrado?: boolean;
     };
     global.__ccrSectionHeader = tituloBarra;
     global.__ccrSectionActive = true;
@@ -460,16 +459,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     // guardar, compartir y reportar en el mismo orden y en la misma hoja.
     global.__ccrSectionMenu = hayFicha;
     global.__ccrSectionVolver = true;
-    // Con el directorio encendido el rótulo va centrado, como en la ficha de un lugar.
-    global.__ccrSectionCentrado = directorioEncendido;
-    window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: { title: tituloBarra, menu: hayFicha, volver: true, centrado: directorioEncendido } }));
+    window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: { title: tituloBarra, menu: hayFicha, volver: true } }));
     return () => {
       global.__ccrSectionHeader = null;
       global.__ccrSectionActive = false;
       global.__ccrSectionShare = false;
       global.__ccrSectionMenu = false;
       global.__ccrSectionVolver = false;
-      global.__ccrSectionCentrado = false;
       // En la app la barra nunca suelta el «volver»: bajar la bandera aquí
       // pintaba la fila propia un cuadro entre un rótulo y el siguiente.
       if (!barraEsDeLaFicha) setNavbarOwnsHeader(false);
@@ -1098,7 +1094,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* The «← Volver a resultados» bar is painted from the first frame (owner 2026-12-10: another header flashed first). */}
-      <Navbar {...(directorioEncendido && !previewMode ? { seccionInicial: { title: enLocale ? "Back to results" : "Volver a resultados", menu: true, centrado: true } } : {})} />
+      <Navbar {...(directorioEncendido && !previewMode ? { seccionInicial: { title: enLocale ? "Back to results" : "Volver a resultados", menu: true } } : {})} />
 
       {/* Only the breathing room at the end, never with «!»: when the page scrolls inside main (address without
           /profesionales/, coming back in the app), globals.css adds the height of the bottom buttons here, and an important

@@ -917,6 +917,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
                 aria-label={lang === "en" ? "Open menu" : "Abrir menú"}
+                data-ccr-menu-junto=""
                 className={cn(CABECERA_BOTON, "-ml-2.5")}
               >
                 <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />

@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   try {
     const c = await context(req, true); if ('error' in c) return c.error;
     let form: FormData;
-    try { const body = await boundedBody(req, CV_FILE_MAX + 65536); form = await new Request(req.url, { method: 'POST', headers: { 'Content-Type': req.headers.get('content-type') || '' }, body }).formData(); } catch { return fail('Usá un PDF o DOCX de hasta 5 MB.', 400); }
+    try { const body = await boundedBody(req, CV_FILE_MAX + 65536); form = await new Request(req.url, { method: 'POST', headers: { 'Content-Type': req.headers.get('content-type') || '' }, body }).formData(); } catch { return fail('Use un PDF o DOCX de hasta 5 MB.', 400); }
     const file = form.get('file'), expected = form.get('version') || null;
     if (!(file instanceof File) || form.get('share') !== 'true') return fail('Confirme que quiere mostrar el CV en su perfil.', 400);
     if ((c.row?.version || null) !== expected) return fail('El CV cambió. Recargue la página e intente de nuevo.', 409);

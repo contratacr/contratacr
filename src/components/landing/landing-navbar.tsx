@@ -655,7 +655,7 @@ function ajustarTitulosDeBarra() {
   }
 }
 
-export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
+export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
 
 /**
  * `sobrePantalla`: the search's loading frame drawn over a screen that is still mounted (SearchPendingScreen). That copy
@@ -1292,13 +1292,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const [sectionRoot, setSectionRoot] = useState(!!seccionInicial?.raiz);
   const [sectionShare, setSectionShare] = useState(false);
   const [sectionMenu, setSectionMenu] = useState(!!seccionInicial?.menu);
-  // El rótulo de la barra es la etiqueta de la FLECHA («Volver a favoritos»), no
-  // un título: va pegado a ella, no centrado.
-  const [sectionVolver, setSectionVolver] = useState(false);
-  // Fichas de detalle (lugar, perfil del profesional): el rótulo va centrado de
-  // verdad entre la flecha y el hueco de la derecha, aunque sea un «Volver a…»
-  // (Isaac, 26-nov-2026). Solo en la web; la app conserva su barra.
-  const [sectionCentrado, setSectionCentrado] = useState(!!seccionInicial?.centrado);
   useEffect(() => {
     if (sobrePantalla) return;
     // La pantalla puede haber publicado su título antes de que esta barra
@@ -1315,7 +1308,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       // mismo cuadro). La confirmación queda también aquí para que la pantalla
       // la lea al montar; si no, se veían dos «Volver a resultados».
       __ccrSectionVolver?: boolean;
-      __ccrSectionCentrado?: boolean;
       __ccrSectionAck?: boolean;
     };
     const inicial = global.__ccrSectionHeader ?? null;
@@ -1327,13 +1319,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setSectionShare(!!global.__ccrSectionShare);
       setSectionMenu(!!global.__ccrSectionMenu);
       setSectionPaso(!!global.__ccrSectionPaso);
-      setSectionVolver(!!global.__ccrSectionVolver);
-      setSectionCentrado(!!global.__ccrSectionCentrado);
       global.__ccrSectionAck = true;
       window.dispatchEvent(new Event("ccr:section-header-ack"));
     }
     const onHeader = (event: Event) => {
-      const detail = (event as CustomEvent<{ title?: string | null; share?: boolean; root?: boolean; menu?: boolean; paso?: boolean; volver?: boolean; centrado?: boolean } | null>).detail;
+      const detail = (event as CustomEvent<{ title?: string | null; share?: boolean; root?: boolean; menu?: boolean; paso?: boolean; volver?: boolean} | null>).detail;
       const title = detail?.title ?? null;
       setSectionTitle(title);
       setSectionActive(detail !== null);
@@ -1341,8 +1331,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setSectionShare(!!detail?.share);
       setSectionMenu(!!detail?.menu);
       setSectionPaso(!!detail?.paso);
-      setSectionVolver(!!detail?.volver);
-      setSectionCentrado(!!detail?.centrado);
       global.__ccrSectionAck = detail !== null;
       if (detail !== null) window.dispatchEvent(new Event("ccr:section-header-ack"));
     };
@@ -1995,22 +1983,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     >
                       <ArrowLeft className="h-5 w-5" />
                     </button>
-                    {/* Un TÍTULO va al centro, como en el panel y en los
-                        formularios de publicar. Un «Volver a…» no: es la
-                        etiqueta de la flecha que tiene al lado, y centrado se
-                        leía como el nombre de la pantalla. */}
-                    {!sectionVolver || (sectionCentrado && !nativeHeaderShell) ? (
-                      // Centrado sobre la fila entera (56 px por lado, como
-                      // CABECERA_FILA_CENTRADA), no sobre el espacio que queda:
-                      // con flex-1 se corría hacia la derecha si el hueco de la
-                      // derecha medía distinto que la flecha.
-                      <>
-                        <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
-                        <span className="flex-1" aria-hidden />
-                      </>
-                    ) : (
-                      <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
-                    )}
+                    {/* Con flecha o sin ella, el título empieza donde empieza la marca (cabecera.ts). */}
+                    <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>
                 ) : (

@@ -76,7 +76,7 @@ function FlechaSiHayHistorial({ title }: { title: string }) {
     const id = window.setTimeout(() => setHay(hayPantallaAnterior()), 0);
     return () => window.clearTimeout(id);
   }, []);
-  return hay ? <SectionHeaderTitle title={title} tambienEnLaWeb centrado /> : null;
+  return hay ? <SectionHeaderTitle title={title} tambienEnLaWeb /> : null;
 }
 
 /**

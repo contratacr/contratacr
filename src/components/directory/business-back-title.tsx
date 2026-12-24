@@ -26,5 +26,5 @@ export function BusinessBackTitle({title,assistantTitle,fallbackHref}:{title:str
   // eslint-disable-next-line react-hooks/set-state-in-effect -- read from the history entry, before the first paint
   setFromAssistant(yes);
  },[]);
- return <SectionHeaderTitle title={fromAssistant?assistantTitle:title} fallbackHref={fallbackHref} tambienEnLaWeb centrado menu/>;
+ return <SectionHeaderTitle title={fromAssistant?assistantTitle:title} fallbackHref={fallbackHref} tambienEnLaWeb menu/>;
 }

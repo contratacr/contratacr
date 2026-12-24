@@ -11,7 +11,7 @@ import { ownFetch } from "@/lib/session/own-fetch";
 import { Button } from "@/components/ui/button";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
@@ -47,11 +47,11 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   const titulo = en ? "Apply" : "Postularme";
   return (
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8" data-route-content="postular" data-job-id={job.id}>
-      <header className={cn(CABECERA_FILA_CENTRADA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
-        <Link href={volver} data-native-back="postular" aria-label={en ? "Back to the job" : "Volver al empleo"} className={cn("absolute left-4", CABECERA_BOTON)}>
+      <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+        <Link href={volver} data-native-back="postular" aria-label={en ? "Back to the job" : "Volver al empleo"} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
           <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
         </Link>
-        <p className={cn(CABECERA_TITULO, "text-center")}>{titulo}</p>
+        <p className={CABECERA_TITULO}>{titulo}</p>
       </header>
       <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
         <div className="mb-4 hidden items-center gap-3 lg:flex">

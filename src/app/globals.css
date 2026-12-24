@@ -1296,7 +1296,7 @@ body {
 }
 
 /* The menu icon and the symbol read as one piece in every section (owner 2026-12-23): 11 px between their drawings, not 23. */
-@media (max-width: 1023px) { [data-ccr-menu-burger], [data-ccr-menu-junto] { margin-right: -12px; } }
+@media (max-width: 1023px) { [data-ccr-menu-burger], [data-ccr-menu-junto], [data-ccr-section-back], [data-menu-close] { margin-right: -12px; } }
 
 /* Focus visible ring */
 :focus-visible {

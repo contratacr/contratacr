@@ -673,7 +673,6 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
       {/* En «local» este bloque queda vacío: sin él no sobra un hueco debajo de «Agregar otro lugar». */}
       {(mode !== "local" || extraActions) && <div className="flex w-full flex-col gap-3 pt-2">
         {!mode && <FilaInterruptor
-          estirar
           titulo={t("homeServiceTitle")}
           checked={homeService}
           onChange={enabled => {

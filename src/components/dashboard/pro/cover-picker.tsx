@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * a profile is its first work photo; here the person taps one of their photos, or uploads another, and it goes first. The
  * cases are read again before saving, so a case edited in another tab is never overwritten with an old copy.
  */
-export function CoverPicker({ professionalId, profession, open, onClose, onSaved }: { professionalId: string; profession: string; open: boolean; onClose: () => void; onSaved?: () => void }) {
+export function CoverPicker({ professionalId, profession, avatarUrl = null, open, onClose, onSaved }: { professionalId: string; profession: string; /** Never offered as a cover: it is already on top of it. */ avatarUrl?: string | null; open: boolean; onClose: () => void; onSaved?: (url: string) => void }) {
   const t = useTranslations("coverPicker");
   const [cases, setCases] = useState<SuccessCase[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function CoverPicker({ professionalId, profession, open, onClose, onSaved
       const { data, error: failed } = await createClient().from("professionals").update({ portfolio_items: next, portfolio_urls: next.flatMap((c) => c.photos).slice(0, 5) }).eq("id", professionalId).select("id");
       if (failed || !data?.length) throw failed ?? new Error("no row");
       setCases(next);
-      onSaved?.();
+      onSaved?.(url);
       onClose();
     } catch { setError(t("saveError")); } finally { setBusy(null); }
   }
@@ -65,7 +65,7 @@ export function CoverPicker({ professionalId, profession, open, onClose, onSaved
     } finally { setBusy(null); }
   }
 
-  const photos = [...new Set((cases ?? []).flatMap((c) => c.photos))];
+  const photos = [...new Set((cases ?? []).flatMap((c) => c.photos))].filter((url) => url !== avatarUrl);
   return (
     <Modal open={open} onClose={onClose} title={t("title")} closeLabel={t("close")}>
       <div className="grid gap-4" data-cover-picker>

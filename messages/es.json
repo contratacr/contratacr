@@ -1837,6 +1837,8 @@
   },
   "profileEditor": {
     "changeCover": "Cambiar portada",
+    "coverAlt": "Foto de portada",
+    "addCover": "Agregar portada",
     "localNotSaved": "Falta guardar su local: toque \"Guardar lugar\" primero.",
     "secBasic": "Datos básicos",
     "secBasicDesc": "Foto, nombre y descripción",

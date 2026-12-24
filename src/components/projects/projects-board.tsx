@@ -46,7 +46,7 @@ import { MenuProyecto } from "@/components/projects/menu-proyecto";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -702,18 +702,18 @@ export function ProjectsBoard({
             derecha, guardar. «Volver a proyectos» era un enlace suelto dentro
             del contenido, que es donde nadie busca cómo salir. */}
         {detalle ? (
-          <div className={CABECERA_FILA_CENTRADA}>
+          <div className={CABECERA_FILA_FICHA}>
             <Link
               // Desde el panel, la flecha devuelve a la lista exacta de donde
               // se vino (pestaña y etapa); sin origen, al tablero.
               href={safeMarketplaceReturnHref(volverA, "/solicitudes")}
               data-native-back="project-detail"
               aria-label={copy.volver}
-              className={cn("absolute left-4", CABECERA_BOTON)}
+              className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
             >
               <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
             </Link>
-            <h1 className={cn(CABECERA_TITULO, "text-center")}>{copy.ficha}</h1>
+            <h1 className={CABECERA_TITULO}>{copy.ficha}</h1>
             {/* Guardar y compartir juntos dentro del «...», igual que en
                 Empleos y Promociones. Abajo queda solo lo que contacta. */}
             <MenuProyecto

@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeft } from "lucide-react";
 import { useLocale } from "next-intl";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { BARRA_ACCION_FIJA } from "@/components/ui/acciones-al-pie";
 import { Skeleton } from "@/components/ui/content-loading";
 import { useRouter } from "@/i18n/navigation";
@@ -21,9 +21,9 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
   return (
     <section aria-busy="true" data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
       <header className="ccr-tope-seguro sticky top-0 z-20 border-b border-transparent bg-white lg:hidden">
-        <div className={CABECERA_FILA_CENTRADA}>
-          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
-          <h1 className={cn(CABECERA_TITULO, "text-center")}>{text}</h1>
+        <div className={CABECERA_FILA_FICHA}>
+          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
+          <h1 className={CABECERA_TITULO}>{text}</h1>
         </div>
       </header>
       <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
