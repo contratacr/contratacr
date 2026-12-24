@@ -662,7 +662,7 @@ export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: 
  * only looks like the search bar: it does not take the old screen's section title (it would show «← Perfil» over a
  * search) nor tell the tab bar about its (closed) search sheet.
  */
-export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false }: { onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
+export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false, textoDelMarco }: { textoDelMarco?: { servicio: string; ubicacion: string }; onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
   const [compact, setCompact] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -682,7 +682,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // abajo sigue leyendo la dirección al navegar; aquí solo se adelanta el primer cuadro.
   const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale, arbol) : null;
   const contextoDirectorio = contextoBusqueda ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
-  const contextoInicial = contextoBusqueda
+  const contextoInicial = textoDelMarco
+    ? { ...textoDelMarco, categoriaId: null, ubicacionSel: null, coords: null }
+    : contextoBusqueda
     ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion }
     : contextoDirectorio
       ? { servicio: contextoDirectorio.servicio, categoriaId: null, ubicacion: contextoDirectorio.ubicacion, ubicacionSel: null, coords: null }
@@ -972,6 +974,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const hasSearchService = searchQuery.trim().length > 0 || !!searchCategoryId;
 
   useEffect(() => {
+    // The frame's copy keeps the words of the search being opened.
+    if (sobrePantalla) return;
     const enBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo);
     if (!enBusqueda && !contextoDirectorioActual) return;
     let active = true;
@@ -993,7 +997,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el contexto del directorio se rehace entero con la dirección
-  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname, contextoDirectorioActual?.servicio, contextoDirectorioActual?.ubicacion]);
+  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname, contextoDirectorioActual?.servicio, contextoDirectorioActual?.ubicacion, sobrePantalla]);
 
   useEffect(() => {
     encabezadoYaHidratado = true;

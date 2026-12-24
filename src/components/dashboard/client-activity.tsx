@@ -13,7 +13,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { FolderOpen, ClipboardList, Plus, FileText, CheckCircle2 } from "lucide-react";
-import { useSiteFeatures } from "@/components/site-features";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -90,15 +89,13 @@ export async function fetchClientProjects(signal?: AbortSignal): Promise<Project
 // es adorno, así que es el que cede.
 const actionButtonClass = "h-11 w-auto shrink-0 grow whitespace-nowrap rounded-full px-4 text-[13px] font-bold max-[389px]:px-3 max-[389px]:[&>svg]:hidden lg:grow-0 lg:min-w-[11rem]";
 
-// `alAbrirListas` (directory on, owner 2026-11-27): «Mis listas» opens inside «Mi panel» instead of the old /listas page.
-export function ClientActivity({ section, onCount, alAbrirListas }: { section: ClientActivitySection; onCount?: (total: number) => void; alAbrirListas?: () => void }) {
+export function ClientActivity({ section, onCount }: { section: ClientActivitySection; onCount?: (total: number) => void }) {
   const { user } = useAuth();
   const t = useTranslations("clientActivity");
   const tSub = useTranslations("proPanel.subtitles");
   const tEtapas = useTranslations("statusTabs");
   const locale = useLocale();
   const cs = useTranslations("ClientSurfaceCopy");
-  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const searchParams = useSearchParams();
   const { dialogNode, showMessage } = useAppDialog();
   const errorTitle = cs("activityError");
@@ -300,8 +297,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   }
 
   if (section === "saved") {
-    // Professionals and businesses are one list there; «Mis listas» opens from it (directory on).
-    return <SavedProfessionalsTab alAbrirListas={directoryOn ? alAbrirListas : undefined} />;
+    return <SavedProfessionalsTab />;
   }
 
   if (section === "projects" && projectsResource.failed) {

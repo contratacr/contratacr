@@ -4,6 +4,7 @@ import { ArrowLeft, LayoutList, Map as MapIcon, SlidersHorizontal } from "lucide
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { FiltersColumn, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
+import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { ProfessionalCardSkeleton } from "@/components/search/professional-card-loading";
 import { Skeleton } from "@/components/ui/content-loading";
 import { esRutaDeSeccion, filtrosDeRuta } from "@/lib/buscar-url";
@@ -41,6 +42,13 @@ export function useTituloDelDestino(destino?: string) {
   return { titulo, zona: d.zona, seccion: d.seccion, frase: titulo && t("title.inPlace", { what: titulo, place: d.zona }) };
 }
 
+/** The bar of the loading frame, with the words of the search being opened (not the home's empty box, nor the last search). */
+export function BarraDelMarco({ destino, sobrePantalla }: { destino?: string; sobrePantalla: boolean }) {
+  const locale = useLocale();
+  const d = destino ? tituloDelDestino(destino, locale) : null;
+  return <LandingNavbar forceCompactSearch mobileSearch sobrePantalla={sobrePantalla} textoDelMarco={d ? { servicio: d.consulta ?? d.titulo ?? "", ubicacion: d.zona === "Costa Rica" ? "" : d.zona } : undefined} />;
+}
+
 /** The desktop headline of the loading frame: what is already known; the count joins it with the results. */
 export function TituloDelMarco({ destino }: { destino?: string }) {
   const { frase } = useTituloDelDestino(destino);
@@ -73,7 +81,7 @@ export function FiltrosDelMarco({ destino }: { destino?: string }) {
             ))}
           </SheetGroup>
         )}
-        <div className="ccr-delayed-loading space-y-4 pt-4">{[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-5 w-4/5 rounded-full" />)}</div>
+        <div className="space-y-4 pt-4">{[0, 1, 2, 3].map((n) => <Skeleton immediate key={n} className="h-5 w-4/5 rounded-full" />)}</div>
       </FiltersSidebar>
     </FiltersColumn>
   );
@@ -115,8 +123,8 @@ export function MarcoDelTelefono({ destino }: { destino?: string }) {
           </div>
           <div aria-hidden className="ccr-search-results-divider" />
         </div>
-        <div className="ccr-delayed-loading flex min-w-0 flex-1 flex-col gap-1.5 overflow-hidden bg-white">
-          {[0, 1, 2].map((n) => <ProfessionalCardSkeleton key={n} />)}
+        <div data-marco-lista="" className="flex min-w-0 flex-1 flex-col gap-2 overflow-hidden bg-[#edf2f6]">
+          {[0, 1, 2, 3].map((n) => <ProfessionalCardSkeleton key={n} />)}
         </div>
       </div>
     </>

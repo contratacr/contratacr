@@ -2,6 +2,9 @@
 
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { ContrataCRMark } from "@/components/brand/brand-logo";
+import { cn } from "@/lib/utils";
 import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { withBar } from "@/components/layout/tap-feedback";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
@@ -188,11 +191,12 @@ function AssistantScreenContent() {
 
   return (
     <div data-assistant-screen className="ccr-tope-seguro fixed inset-0 z-[70] flex flex-col bg-white text-[#162543] lg:static lg:mx-auto lg:h-dvh lg:max-w-[720px] lg:border-x lg:border-[#e8eef3]">
-      <header className="relative flex min-h-14 shrink-0 items-center justify-between border-b border-[#e8eef3] bg-white px-2">
+      {/* Same row as every section: menu icon, symbol and name in one place (owner 2026-12-23). */}
+      <header className={cn(CABECERA_FILA, "relative shrink-0 border-b border-[#e8eef3] bg-white")}>
         <button type="button" onClick={() => { setHistorial(leerHistorial()); setPanel(true); }} aria-label={t.historial} data-assistant-history
-          className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><Menu className="h-6 w-6" /></button>
-        <h1 className="text-[18px] font-extrabold">{t.titulo}</h1>
-        <div className="flex items-center">
+          data-ccr-menu-junto="" className={cn(CABECERA_BOTON, "-ml-2.5")}><Menu className="h-5 w-5 stroke-[2.5]" /></button>
+        <div data-ccr-section-brand="" className="flex min-w-0 items-center"><ContrataCRMark /><h1 data-ccr-section-title="" className={CABECERA_TITULO}>{t.titulo}</h1></div>
+        <div className="-mr-2.5 ml-auto flex items-center">
           {!vacio && <button type="button" onClick={nuevaConversacion} aria-label={t.nueva} data-assistant-new
             className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><SquarePen className="h-[22px] w-[22px]" /></button>}
           <button type="button" onClick={cerrar} aria-label={t.cerrar} data-assistant-close

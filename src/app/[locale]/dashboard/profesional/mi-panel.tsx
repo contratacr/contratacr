@@ -2723,7 +2723,7 @@ export default function DashboardPage() {
                             aplica por WhatsApp y no hay nada que seguir aquí.
                             La dirección sigue existiendo y muestra el aviso de
                             sección vacía, para no romper enlaces viejos. */}
-                        {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" alAbrirListas={directoryOn ? () => requestUnsavedAction(() => pushPantallaDelPanel(`${window.location.pathname}?tab=saved&vista=listas`)) : undefined} />)}
+                        {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
                         {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(() => navigatePro("pro_tools"))} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}

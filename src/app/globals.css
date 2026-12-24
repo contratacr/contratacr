@@ -1249,9 +1249,9 @@ body {
   animation: ccr-loading-reveal 140ms var(--ease-ccr) var(--ccr-espera-hueso, 180ms) forwards;
 }
 
-/* Searches (owner 2026-12-22): an answer takes 0.4-0.5 s, so at 180 ms the grey cards flashed on every tap. The title, the sheet
-   and «Filtros» are there from the tap; the grey cards are only the backup of a slow signal. */
-[data-search-loading], [data-search-pending] { --ccr-espera-hueso: 600ms; }
+/* Searches (owner 2026-12-23: «el contenedor de los cards tiene un cambio de tamaño parpadeando»): the boxes are there from the
+   tap, still; the shimmer only starts when the wait is long, so a normal answer just fills them. */
+[data-search-loading] .ccr-skeleton-shimmer::after { animation-delay: 900ms; }
 
 /* A list whose filter, order or text just changed (owner 2026-12-22): its cards stay, dimmed, until the new ones replace them. */
 .ccr-lista-viva { transition: opacity 150ms var(--ease-ccr); }
@@ -1294,6 +1294,9 @@ body {
     display: none;
   }
 }
+
+/* The menu icon and the symbol read as one piece in every section (owner 2026-12-23): 11 px between their drawings, not 23. */
+@media (max-width: 1023px) { [data-ccr-menu-burger], [data-ccr-menu-junto] { margin-right: -12px; } }
 
 /* Focus visible ring */
 :focus-visible {

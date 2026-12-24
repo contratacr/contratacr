@@ -21,6 +21,12 @@ Dispositivos y anchos:
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
 
+Búsqueda, encabezado, Favoritos y descarga (2026-12-23, noche):
+- [ ] Buscar desde la portada o tocar una categoría: las cajas de las tarjetas están desde el primer momento, quietas y del tamaño final; solo se llena lo de adentro. Nunca lista en blanco y después gris. La barra de arriba ya dice lo que se buscó.
+- [ ] El menú y el logo (o el nombre de la sección) van juntos y en el mismo lugar en Inicio, Categorías, Empleos, Promociones, Solicitudes, Herramientas, Mi panel y Asistente. En el Asistente el menú abre las conversaciones.
+- [ ] Favoritos: una sola lista por tipo, sin "Mis listas". Lo guardado en cualquier lista aparece ahí.
+- [ ] "Descargue la app": el celular tiene estuche y muestra el inicio con la sesión iniciada; revisar teléfono y computadora.
+
 Sin parpadeos al ir y volver (2026-12-23). En la app del teléfono, repetir cada una con la flecha de la pantalla y con el gesto de atrás:
 - [ ] Resultados, abrir un profesional o un negocio y volver: la lista está a la misma altura desde el primer momento, con sus fotos puestas, y el mapa se ve como quedó (no aparece gris ni verde ni se corre solo). El mapa responde al dedo enseguida.
 - [ ] Moverse en el mapa, abrir un pin y volver: el mapa queda donde se dejó. Otra búsqueda nunca muestra el mapa de la anterior.

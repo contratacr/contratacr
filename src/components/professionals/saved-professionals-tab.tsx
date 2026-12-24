@@ -4,7 +4,7 @@ import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { cn } from "@/lib/utils";
 
 import { createElement, useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, BriefcaseBusiness, ChevronRight, ClipboardList, ExternalLink, MapPin, Star, Tag, Trash2, Video, Wrench } from "lucide-react";
+import { Bookmark, BriefcaseBusiness, ClipboardList, ExternalLink, MapPin, Star, Tag, Trash2, Video, Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -211,9 +211,9 @@ function SavedGenericCard({ item, onRemove }: { item: SavedItem; onRemove: (item
 
 /**
  * Favoritos (owner 2026-12-22): with the directory on, professionals and businesses are ONE list («Perfiles»), like the
- * search, with a filter by category; «Mis listas» is a link next to it instead of a second place for saved businesses.
+ * search, with a filter by category. No «Mis listas» here (owner 2026-12-23: «mejor nada más tener favoritos»): what is in any list is already in this one.
  */
-export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () => void }) {
+export function SavedProfessionalsTab() {
   const t = useTranslations("savedPros");
   const locale = useLocale();
   const directoryOn = useSiteFeatures().directorySections.length > 0;
@@ -271,8 +271,8 @@ export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () =>
     // esperar la sincronización con el servidor. Antes se leían DESPUÉS de ella,
     // así que la pestaña —que abre en Profesionales— alcanzaba a pintar «no
     // tenés profesionales guardados» con el favorito ya en el disco.
-    refreshPros();
     queueMicrotask(async () => {
+      refreshPros(); // Before the first paint: a microtask, not a frame later.
       if (user) {
         await applyPendingSavedPro(user.id);
         await Promise.all([syncSavedPros(user.id, true), refreshItems(), refreshPlaces()]);
@@ -387,18 +387,13 @@ export function SavedProfessionalsTab({ alAbrirListas }: { alAbrirListas?: () =>
         limpiable={false}
       />
 
-      {directoryOn && filter === "professionals" && (categories.length > 1 || alAbrirListas) && (
+      {directoryOn && filter === "professionals" && categories.length > 1 && (
         <div className="flex items-center justify-between gap-4">
           {categories.length > 1 ? (
             <div data-saved-category className="min-w-0 flex-1 sm:max-w-64">
               <SelectMenu value={shownCategory} onChange={setCategory} options={[{ value: "", label: t("allCategories") }, ...categories.map((c) => ({ value: c, label: c }))]} placeholder={t("allCategories")} />
             </div>
-          ) : <span />}
-          {alAbrirListas && (
-            <button type="button" onClick={alAbrirListas} data-saved-companies className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold text-[#007fae] hover:underline">
-              {t("myLists")}<ChevronRight className="h-4 w-4" aria-hidden />
-            </button>
-          )}
+          ) : null}
         </div>
       )}
       {placesFailed && selectedCount > 0 && filter === "professionals" && <p role="alert" className="text-sm font-semibold text-[#b42318]">{t("placesError")}</p>}

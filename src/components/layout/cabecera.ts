@@ -8,7 +8,7 @@
 // La regla es una sola: la fila mide 64 px —lo que ya medía la barra principal,
 // y lo que deja respirar un botón de 40 sin apretarlo—; el primer control es una
 // caja de 40×40 que empieza a 16 px del borde, igual que el contenido de abajo;
-// la marca, cuando está, queda a 64; y todos los títulos van a 19 px, como la escala de la marca.
+// la marca, cuando está, queda pegada a él (globals.css, data-ccr-menu-burger); y todos los títulos van a 19 px, como la escala de la marca.
 export const CABECERA_FILA = "flex min-h-16 items-center gap-2 px-4";
 
 // La variante de ficha: flecha a la izquierda, título al centro. El relleno

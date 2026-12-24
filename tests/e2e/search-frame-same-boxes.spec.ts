@@ -52,6 +52,8 @@ for (const [nombre, ancho, alto] of [["computer", 1440, 900], ["phone", 390, 844
       const r = e?.getBoundingClientRect(); return r ? { x: Math.round(r.left), w: Math.round(r.width), h: Math.round(r.height) } : null;
     }, s);
     await expect(page.locator("[data-search-pending]")).toBeVisible();
+    // From the first frame: no blank list before the grey one (owner 2026-12-23).
+    expect(await page.evaluate(() => (document.querySelector("[data-search-pending] [data-card-skeleton]") as HTMLElement | null) && [...document.querySelectorAll<HTMLElement>("[data-search-pending] [data-card-skeleton]")].some((e) => e.getClientRects().length > 0 && e.checkVisibility({ opacityProperty: true })))).toBe(true);
     const hueso = await caja("[data-search-pending] [data-card-skeleton]");
     if (ancho > 1023) await expect(page.locator('[data-search-pending] [data-filter-group="sort"]')).toContainText("Más cercanos");
     await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
@@ -71,6 +73,8 @@ test("a search from the home shows the loading frame at once", async ({ page }) 
   const campo = page.locator("main input[placeholder]:visible").first();
   await campo.fill("electricista"); await campo.press("Enter");
   await expect(page.locator("[data-search-pending]")).toBeVisible({ timeout: 1000 });
+  // The bar already says what is being searched.
+  expect(await page.locator("[data-search-pending] input").evaluateAll((l) => l.map((e) => (e as HTMLInputElement).value).join("|"))).toMatch(/electric/i);
 });
 
 test("the small copy of an older photo, and the way back to the original", () => {

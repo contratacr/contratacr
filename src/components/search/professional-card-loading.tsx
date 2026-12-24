@@ -30,7 +30,7 @@ export function SearchCardContactBoundary({ professionalId, children }: { profes
  *  shape per size, so a wait that passes from one of them to another never changes its drawing. */
 export function ProfessionalCardSkeleton() {
   return (
-    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-3" aria-hidden data-card-skeleton>
+    <div className="w-full bg-white px-4 py-3 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:min-h-[184px] lg:p-3" aria-hidden data-card-skeleton>
       {/* Phones: photo, name and rating, place and price, the two buttons side by side. Without the row of photos: only some
           cards have it, and with it the skeleton was much taller than the cards that came (owner 2026-12-23). */}
       <div className="lg:hidden">

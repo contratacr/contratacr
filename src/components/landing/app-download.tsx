@@ -21,8 +21,8 @@ const DISMISSED_KEY = "ccr:app-download-dismissed-until:v2";
 
 // Until it loads, the section's plain dark background: never an enlarged, pixelated preview (QA 2026-12-22).
 const ARTE = {
-  telefono: "/stores/app-workshop-mobile-welcome-20261013.webp",
-  computadora: "/stores/app-workshop-desktop-welcome-20261013.webp",
+  telefono: "/stores/app-workshop-mobile-inicio-20261223.webp",
+  computadora: "/stores/app-workshop-desktop-inicio-20261223.webp",
 };
 
 export function AppStoreLinks() {
