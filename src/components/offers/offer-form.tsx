@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AvisoSinVerificar } from "@/components/ui/aviso-sin-verificar";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
+import { usePasosDeFormulario } from "@/hooks/use-pasos-de-formulario";
 import { cn } from "@/lib/utils";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
@@ -413,7 +414,15 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
   // Pasos: con el directorio encendido (test), el mismo criterio de «Publicar solicitud». Editar una promoción, o volver
   // con un borrador guardado antes de entrar, abre en el resumen: solo falta revisar y tocar el botón.
   const porPasos = useSiteFeatures().directorySections.length > 0;
-  const [paso, setPaso] = useState(initialOffer ? PASO_REVISAR : 1);
+  // Each step is one entry of the history: the browser's back and the phone's gesture go up one step, like «Atrás», and
+  // from the step the form opened on they leave it (asking first when something was written).
+  const { paso, anterior, ponerPaso: setPaso, salir, soltar } = usePasosDeFormulario({
+    inicio: initialOffer ? PASO_REVISAR : 1,
+    irA: (n) => irA(n),
+    cerrarVentana: presentation === "modal" ? (onCancel ?? (() => {})) : undefined,
+    reemplazar: () => router.replace(backHref),
+  });
+  const atras = () => irA(anterior ?? paso - 1);
   const [resumen, setResumen] = useState<ResumenDeCampos>(() => ({
     title: initialOffer?.title ?? "",
     description: initialOffer?.description ?? "",
@@ -585,8 +594,10 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       }
       const returnToPanel = backHref.includes("/dashboard/profesional");
       setConCambios(false);
-      router.replace(withBar(`${rutaPromocion({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`));
-      router.refresh();
+      // The entries of the steps leave first: replacing the one on top would leave the form underneath, and «atrás» from
+      // what was just published would open it again.
+      const destino = withBar(`${rutaPromocion({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`);
+      soltar(() => { router.replace(destino); router.refresh(); });
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
       const knownUploadError = [copy.uploadFailed, copy.uploadTooLarge, copy.uploadUnsupported].some((known) => known === message);
@@ -626,7 +637,10 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
     <main className={presentation === "modal" ? "bg-white text-[#162543]" : "min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8"}>
       <header ref={cabeceraRef} className={presentation === "modal" ? "hidden" : cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
         <div className={CABECERA_FILA_FICHA}>
-          <Link href={backHref} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></Link>
+          {/* On a later step the phone's arrow (and the app's back, which taps it) goes up one step; on the first it leaves. */}
+          {porPasos && anterior !== null
+            ? <button type="button" onClick={atras} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
+            : <Link href={backHref} data-native-back="offer-form" aria-label={copy.back} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></Link>}
           <h1 className={CABECERA_TITULO}>{editing ? copy.editTitle : copy.publishTitle}</h1>
         </div>
       </header>
@@ -910,8 +924,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
               // llega al resumen lo vería ya como «enviar» y publicaría sin revisar.
               <div className="flex w-full gap-2 sm:justify-end">
                 {paso > 1
-                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={() => irA(paso - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
-                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={() => { if (presentation === "modal" && onCancel) onCancel(); else router.push(backHref); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
+                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
+                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={salir} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
                 {paso < PASO_REVISAR
                   ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{copy.siguiente}</Button>
                   : <Button key="publicar" type="submit" size="lg" loading={saving} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-publicar>{editing ? copy.save : copy.publish}</Button>}

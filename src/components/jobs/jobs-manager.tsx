@@ -1,6 +1,5 @@
 "use client";
 import { crTodayISO } from "@/lib/time-cr";
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 
@@ -76,7 +75,6 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
   const [openId, setOpenId] = useState<string | null>(() => searchParams.get("job"));
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<ManagedJob | null>(null);
-  useCerrarConAtras(publishOpen || !!editingJob, () => { setPublishOpen(false); setEditingJob(null); });
 
   useEffect(() => {
     const jobId = searchParams.get("job");
@@ -303,12 +301,12 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
         </div>
       </div>
       {publishOpen && (professionalId || clientEmployer) && (
-        <Modal onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <JobPostForm onCancel={() => setPublishOpen(false)} professionalId={professionalId ?? null} clientEmployer={clientEmployer} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaEmpleo({ id, title })}?from=panel`); }} />
         </Modal>
       )}
       {editingJob && (professionalId || clientEmployer) && (
-        <Modal onClose={() => setEditingJob(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setEditingJob(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <JobPostForm onCancel={() => setEditingJob(null)} key={editingJob.id} professionalId={professionalId ?? null} clientEmployer={clientEmployer} initialJob={editingJob} presentation="modal" backHref={backHref} onSaved={() => { setEditingJob(null); onRefresh?.(); router.refresh(); }} />
         </Modal>
       )}

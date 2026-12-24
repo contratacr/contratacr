@@ -1,5 +1,4 @@
 "use client";
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 
@@ -80,7 +79,6 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
   const [openId, setOpenId] = useState<string | null>(() => searchParams.get("offer"));
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<ProfessionalOffer | null>(null);
-  useCerrarConAtras(publishOpen || !!editingOffer, () => { setPublishOpen(false); setEditingOffer(null); });
 
 
   // La etapa (Activos/Inactivos) viaja en la dirección para que «Ver» abra la
@@ -299,12 +297,12 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
         </div>
       </div>
       {publishOpen && professionalId && (
-        <Modal onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <OfferForm onCancel={() => setPublishOpen(false)} professionalId={professionalId} serviceOptions={serviceOptions} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaPromocion({ id, title })}?from=panel`); }} />
         </Modal>
       )}
       {editingOffer && professionalId && (
-        <Modal onClose={() => setEditingOffer(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setEditingOffer(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <OfferForm onCancel={() => setEditingOffer(null)} key={editingOffer.id} professionalId={professionalId} serviceOptions={serviceOptions} initialOffer={editingOffer} presentation="modal" backHref={backHref} onSaved={() => { setEditingOffer(null); onRefresh?.(); router.refresh(); }} />
         </Modal>
       )}
