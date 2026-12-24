@@ -1,4 +1,6 @@
 'use client';
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
+import { Contador } from "@/components/ui/contador";
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import NextLink from 'next/link';
 import {Bell,Briefcase,Bookmark,Building2,Calendar,Camera,ChevronRight,FileText,HelpCircle,LayoutDashboard,LogOut,MapPinCheck,MessageSquareText,Plus,QrCode,Share2,ShieldCheck,Star,Tag,Users,X,Activity,Lock,Image as ImageIcon,Store} from 'lucide-react';
@@ -28,7 +30,7 @@ export type MeCounts={reviews:number|null;photos:number|null;added:number|null};
 export type MePhoto={id:string;status:'approved'|'pending'|'rejected'|'hidden';placeName:string;slug:string};
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const h2='mt-8 mb-3 text-xl font-extrabold text-[#162543]';
-function Badge({n}:{n:number}){return n>0?<span className="ml-auto mr-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1.5 text-xs font-bold text-white">{n>9?'9+':n}</span>:null;}
+function Badge({n}:{n:number}){return <Contador valor={n} className="ml-auto mr-1"/>;}
 function Row({href,icon:Icon,label,right,onClick,danger,tono}:{href?:string;icon:typeof Bell;label:string;right?:React.ReactNode;onClick?:()=>void;danger?:boolean;tono?:TonoIcono}){
  const cls=`flex min-h-14 w-full items-center gap-3 border-b border-[#eef2f6] py-2 text-left ${ring} ${danger?'text-red-700':'text-[#162543]'}`;
  const inner=<><span className={rowIcon(danger?'danger':'brand','sm',tono)}><Icon aria-hidden="true"/></span><span className="flex-1 font-semibold">{label}</span>{right}{!danger&&<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400"/>}</>;
@@ -83,7 +85,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
   <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">{t('Yo','Me')}</h1>
    <div className="flex gap-2">
     <a href={`${prefix}/notificaciones`} aria-label={avisos>0?`${t('Notificaciones','Notifications')}: ${avisos}`:t('Notificaciones','Notifications')} data-me-bell className={iconBtn}><Bell aria-hidden="true" className="h-5 w-5"/>
-     {avisos>0&&<span data-me-bell-badge className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[11px] font-bold text-white">{avisos>9?'9+':avisos}</span>}</a>
+     <Contador valor={avisos} sobreIcono data-me-bell-badge="" className="-right-1 -top-1"/></a>
     <button type="button" aria-label={t('Compartir','Share')} data-me-share onClick={share} className={iconBtn}><Share2 aria-hidden="true" className="h-5 w-5"/></button>
     <button type="button" aria-label={t('Código QR','QR code')} data-me-qr onClick={()=>setQrOpen(true)} className={iconBtn}><QrCode aria-hidden="true" className="h-5 w-5"/></button></div></div>
 
@@ -99,7 +101,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
 
   <nav aria-label={t('Acciones rápidas','Quick actions')} data-me-quick className="mt-5 grid grid-cols-4 gap-2">
    {quick.map(q=><a key={q.href} href={q.href} className={`flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center text-xs font-semibold ${ring}`}>
-    <span className="grid h-12 w-12 place-items-center rounded-full bg-[#eaf6fb] text-[#0089bb]"><q.icon aria-hidden="true" className="h-5 w-5"/></span>{q.label}</a>)}</nav>
+    <IconoMejorado icon={q.icon} tamano="lg" className="h-12 w-12"/>{q.label}</a>)}</nav>
 
   {cards.length>0&&<section data-me-experience aria-labelledby="me-exp"><h2 id="me-exp" className={h2}>{t('Comparta su experiencia','Share your experience')}</h2>
    <ul className="space-y-3">{cards.map(p=><li key={p.slug} data-experience-card={p.slug} className="relative rounded-2xl border border-[#d7e1ea] p-4">

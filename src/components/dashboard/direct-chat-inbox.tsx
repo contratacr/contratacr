@@ -1,4 +1,5 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
@@ -1645,7 +1646,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         <button type="button" onClick={() => updateArchiveView(true)} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("viewArchived")}
           {/* Cuántas hay, con la misma pastilla que la fila "Archivados" de la lista. */}
-          {archivedCount > 0 && <span data-testid="chat-archived-count" className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{archivedCount > 99 ? "99+" : archivedCount}</span>}
+          <Contador valor={archivedCount} tono="neutro" data-testid="chat-archived-count" />
         </button>
       )}
     />
@@ -1662,7 +1663,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const filaDeChat = (item: Conversation) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
             <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
               <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : (item.last_message && vistaPreviaDeMensaje(item.last_message, isEn)) || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message === TEXTO_MENSAJE_ELIMINADO ? tChat("messageDeleted") : (item.last_message && vistaPreviaDeMensaje(item.last_message, isEn)) || tChat("started")}</span><Contador valor={unread ?? 0} /></span></span>
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [
@@ -1765,7 +1766,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <span className="mt-0.5 block break-words text-[11px] font-semibold text-[#52627a]">{sobre}{h.subject ? `: ${h.subject}` : ""}</span>
             <span className="mt-1 flex items-center gap-2">
               <span className="min-w-0 flex-1 break-words text-xs text-[#6b7a90]">{h.last ? `${h.last.sender === h.side ? `${tChat("you")}: ` : ""}${h.last.body}` : ""}</span>
-              {h.unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white"><span aria-hidden>1</span><span className="sr-only">{tChat("unreadSr")}</span></span>}
+              {h.unread && <><Contador valor={1} aria-hidden /><span className="sr-only">{tChat("unreadSr")}</span></>}
             </span>
           </span>
         </button>
@@ -1878,7 +1879,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Flag className="h-[18px] w-[18px]" />
               </span>
               <strong className="min-w-0 flex-1 text-sm text-[#162543]">{tChat("blocked")}</strong>
-              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{bloqueadas.length > 99 ? "99+" : bloqueadas.length}</span>
+              <Contador valor={bloqueadas.length} tono="neutro" />
               <SeparadorDeChat />
             </button>
           )}
@@ -1891,7 +1892,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Archive className="h-[18px] w-[18px]" />
               </span>
               <strong className="min-w-0 flex-1 text-sm text-[#162543]">{tChat("archived")}</strong>
-              {archivedCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e8eef4] px-1.5 text-[10px] font-extrabold text-[#526277]">{archivedCount > 99 ? "99+" : archivedCount}</span>}
+              <Contador valor={archivedCount} tono="neutro" />
               <SeparadorDeChat />
             </button>
           )}
@@ -1924,9 +1925,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         <header className="ccr-direct-chat-thread-header flex min-h-[65px] shrink-0 items-center gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:gap-3 sm:px-5 sm:py-3">
           <button type="button" data-native-back="conversations" onClick={closeThread} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-1 pr-1.5 text-[#162543] transition active:bg-[#eef6fb] lg:hidden" aria-label={isEn ? "Back to conversations" : "Volver a conversaciones"}>
             <ArrowLeft className="h-5 w-5 shrink-0" />
-            {conversacionesSinLeer > 0 && (
-              <span className="text-[13px] font-extrabold tabular-nums text-[#009FD9]">{conversacionesSinLeer > 99 ? "99+" : conversacionesSinLeer}</span>
-            )}
+            <Contador valor={conversacionesSinLeer} />
           </button>
           <button type="button" onClick={openActiveProfile} disabled={!activePerson?.profileHref} className={cn("shrink-0 rounded-full", activePerson?.profileHref && "transition hover:ring-2 hover:ring-[#9fd8ec]")}>
             <Avatar className="h-9 w-9 sm:h-10 sm:w-10"><AvatarImage src={activePerson?.avatar ?? undefined} /><AvatarFallback className="text-sm font-bold">{getInitials(activePersonName)}</AvatarFallback></Avatar>

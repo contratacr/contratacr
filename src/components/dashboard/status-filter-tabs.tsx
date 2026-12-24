@@ -1,5 +1,6 @@
 "use client";
 
+import { Contador } from "@/components/ui/contador";
 import { FlechasDeCarril } from "@/components/ui/flechas-de-carril";
 import { useEffect, useRef, useState } from "react";
 import { useDesvanecidoDeCarril } from "@/hooks/use-desvanecido-de-carril";
@@ -444,21 +445,11 @@ export function StatusFilterTabs({
             {count > 0 && (
               // El conteo es parte del rótulo, no adorno: azul de marca en la
               // activa, pizarra en el resto, siempre legible de un vistazo.
-              <span className={cn(
-                "inline-flex shrink-0 items-center justify-center rounded-full font-extrabold leading-none tabular-nums transition-colors",
-                // En la fila repartida el conteo se achica: con dos cifras
-                // ocupaba 25px y el rótulo más largo se quedaba sin 3px, así
-                // que «Profesionales» salía recortado en cuanto una cuenta
-                // pasaba de nueve favoritos. Es lo que se ve en producción.
-                useSegmentedLayout && !compacto
-                  ? "h-[18px] min-w-[18px] px-1 text-[10px]"
-                  : "h-5 min-w-5 px-1.5 text-[11px]",
-                active
-                  ? "bg-[#009FD9] text-white"
-                  : "bg-[#d5dfe8] text-[#3f4f63] group-hover:bg-[#c8d5e0]"
-              )}>
-                {count > 99 ? "99+" : count}
-              </span>
+              // Es el contador de todo el app; en la fila repartida la letra se
+              // achica: con dos cifras «Profesionales» salía recortado en cuanto
+              // una cuenta pasaba de nueve favoritos.
+              <Contador valor={count} tono={active ? "aviso" : "neutro"}
+                className={cn("transition-colors", useSegmentedLayout && !compacto && "text-[10px]", !active && "bg-[#d5dfe8] group-hover:bg-[#c8d5e0]")} />
             )}
             {dotFor?.(tab.id) && <span className="h-1.5 w-1.5 rounded-full bg-[#009FD9] shrink-0" aria-hidden />}
           </button>

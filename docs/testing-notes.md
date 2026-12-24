@@ -4,6 +4,23 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Computadora: cabecera, asistente, panel y contadores (2026-12-24)
+
+- [ ] Inicio: el título dice "Encuentre profesionales y negocios en Costa Rica." en dos líneas, como antes, en teléfono y computadora, español e inglés. La pestaña del navegador dice "ContrataCR: Profesionales y negocios en Costa Rica".
+- [ ] Inicio, franja oscura "Descargue la app": ya no lleva código QR; quedan los botones de las tiendas.
+- [ ] Cabecera de computadora, "Descargar app": ventana con el código QR, una línea y las dos tiendas en una fila. Con sesión y sin ella, a 1280 y 1440 px. El QR abre App Store en un iPhone y Google Play en un Android.
+- [ ] Computadora: el buscador está en la cabecera desde el primer cuadro en Mensajes, Notificaciones, Mi panel, publicar solicitud, cerrar cuenta, publicar o editar empleo y promoción, sin bajar y sin saltos. En inicio y en los tableros con su propio buscador sigue apareciendo al bajar.
+- [ ] Computadora: "Hacerlo con el asistente" (currículum, carta, cotizaciones), la guía del asistente y cualquier enlace a /asistente abren la ventana de abajo a la derecha, sin salir de la página, con la primera pregunta ya hecha. En el teléfono y al abrir en otra pestaña sigue siendo la pantalla completa.
+- [ ] En esa ventana, al confirmar una cotización, un currículum o una carta, la lista de la sección abierta detrás muestra el documento nuevo sin recargar.
+- [ ] Computadora: el botón del asistente está en todas las páginas, también en Mi panel, ingresar, registro y los formularios. No está en /asistente, administración, Pro, sitios de negocios ni enlaces enviados a clientes.
+- [ ] De 1024 a 1439 px el botón se esconde con una conversación abierta (Mensajes, soporte, Mi negocio) y sube en los formularios con botón pegado al pie. Desde 1440 px queda en el margen: revisar que no tape el botón de enviar.
+- [ ] Mi panel, Soporte, caso abierto (computadora): el cuadro termina a la altura del menú y el campo de escribir queda al pie, sin espacio vacío debajo; los mensajes se desplazan dentro.
+- [ ] Mi panel, Estadísticas: primero "En ContrataCR" (solicitudes de cotización recibidas, conversaciones nuevas, propuestas enviadas y aceptadas, reseñas en total) y luego visitas y "Toques en WhatsApp". Cambiar el período cambia todo menos las reseñas. Las solicitudes propias muestran cuántas propuestas recibieron. Si no se pueden leer esas cifras, el grupo no sale.
+- [ ] Mi panel, Mi perfil: un botón "Ver perfil"; "Compartir" y "Editar mi perfil" están en los tres puntos.
+- [ ] Contadores: el mismo globo celeste en mensajes, campana, barra de abajo, menú del panel, filas de chat, flecha de volver del chat y filtros; gris en archivados, bloqueados y pestañas sin elegir. Con 10 o más, sobre un ícono dice 9+; en una fila, el número completo hasta 99+.
+- [ ] Registro de profesional: "Su categoría principal" explica el tope de 5 y que los servicios y precios se agregan después; en la lista dice "¿No ve su categoría?" y "Sugerir categoría". Con 5 ya no deja agregar otra.
+- [ ] Crear negocio: dice "Categoría del negocio" en vez de "Sección".
+
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
 - [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.
