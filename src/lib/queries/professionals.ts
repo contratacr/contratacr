@@ -1226,7 +1226,9 @@ async function getProfessionalBySlugUncached(
       }));
       let followerCount = 0;
       try {
-        const { count } = await supabase
+        // Only the number is public: who follows whom is read by each account for itself (migration 801), so the
+        // count comes from the server's own client.
+        const { count } = await createAdminClient()
           .from("professional_follows")
           .select("id", { count: "exact", head: true })
           .eq("professional_id", proRow.id);
