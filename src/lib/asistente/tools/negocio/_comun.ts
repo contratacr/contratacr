@@ -95,7 +95,7 @@ export function parseRenglones(detalle:string,opts:{cliente?:string;montoTotal?:
   cursor=a.end+(CADA.test(after)?after.length:0);
   const perUnit=CADA.test(after)||CADA.test(before.slice(-25));
   before=before.replace(/(?<!\p{L})(?:cada\s+un[oa]\s+)?(?:a|en|por|de)\s*$/iu,'').replace(CADA,' ');
-  const qty=new RegExp(`\\b(${NUM})\\s+(?!mil\\b|millon|colones)([a-záéíóúñ]{3,})`,'i').exec(before);
+  const qty=new RegExp(`\\b(${NUM})\\s+(?!mil\\b|millon|colones)([a-záéíóúñ]{3,}|ac\\b|tv\\b)`,'i').exec(before);
   let quantity=1;
   if(perUnit&&qty){const q=numeroCR(qty[1]!);if(q!==null&&q>0&&q<=9999)quantity=Math.round(q*100)/100;}
   let description=limpiar(before);
