@@ -538,31 +538,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         setLoadFailed(true); setLoading(false); return;
       }
       if (!pro) { setProNotFound(true); setLoading(false); return; }
-      const supabase = createClient();
       const today = new Date().toISOString().slice(0, 10);
-      const [offersResult, jobsResult, authResult] = await Promise.all([
-        copied ? { data: copied.ofertas } : supabase
-          .from("professional_offers")
-          .select("id, professional_id, service_category_id, title, description, offer_type, service_label, image_urls, price_now, price_before, currency, price_unit, location_label, valid_until, quantity_available, status, created_at")
-          .eq("professional_id", pro.id)
-          .eq("status", "published")
-          .order("created_at", { ascending: false })
-          .limit(8),
-        copied ? { data: copied.empleos } : supabase
-          .from("job_posts")
-          .select("id, employer_id, service_category_id, duration_label, experience_level, title, description, responsibilities, requirements, benefits, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, status, created_at")
-          .eq("employer_id", pro.id)
-          .eq("status", "published")
-          .order("created_at", { ascending: false })
-          .limit(8),
-        supabase.auth.getUser(),
-      ]);
+      const authResult = await createClient().auth.getUser();
       const fresh: ProfilePageData = {
         pro,
-        offers: ((offersResult.data ?? []) as unknown as ProfessionalOffer[]).filter(
+        offers: (copied?.ofertas ?? []).filter(
           (offer) => !offer.valid_until || offer.valid_until >= today,
         ),
-        jobs: ((jobsResult.data ?? []) as unknown as JobPost[]).filter(
+        jobs: (copied?.empleos ?? []).filter(
           (job) => !job.application_deadline || job.application_deadline >= today,
         ),
       };
