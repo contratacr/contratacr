@@ -44,7 +44,7 @@ const JOBS_MANAGER_COPY = {
     application: "postulación", applications: "postulaciones", view: "Ver empleo", edit: "Editar", more: "Más opciones",
     close: "Cerrar vacante", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar este empleo?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", applicationsTitle: "Postulaciones",
     received: "Postulación recibida", message: "Mensaje", viewCv: "Ver CV", viewPortfolio: "Ver su sitio o portafolio",
-    noApplications: "Aún no hay postulaciones.", emptyTitle: "Todavía no ha publicado empleos", emptyBody: "Publique su primera oportunidad laboral.",
+    noApplications: "Aún no hay postulaciones.", sinActivas: "No tiene empleos activos", sinCerradas: "No tiene empleos inactivos", emptyTitle: "Todavía no ha publicado empleos", emptyBody: "Publique su primera oportunidad laboral.",
     publishTitle: "Publicar empleo", publishSubtitle: "Describa la oportunidad con información clara y verificable.",
     editTitle: "Editar empleo", editSubtitle: "Actualice la información de esta publicación.",
   },
@@ -54,7 +54,7 @@ const JOBS_MANAGER_COPY = {
     application: "application", applications: "applications", view: "View job", edit: "Edit", more: "More options",
     close: "Close opening", republish: "Publish again", remove: "Delete", removeTitle: "Delete this job?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", applicationsTitle: "Applications",
     received: "Application received", message: "Message", viewCv: "View resume", viewPortfolio: "View their site or portfolio",
-    noApplications: "There are no applications yet.", emptyTitle: "You have not posted any jobs yet", emptyBody: "Post your first job opportunity.",
+    noApplications: "There are no applications yet.", sinActivas: "You have no active jobs", sinCerradas: "You have no inactive jobs", emptyTitle: "You have not posted any jobs yet", emptyBody: "Post your first job opportunity.",
     publishTitle: "Post a job", publishSubtitle: "Describe the opportunity with clear, verifiable information.",
     editTitle: "Edit job", editSubtitle: "Update this job's information.",
   },
@@ -285,6 +285,9 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
               </article>
             );
           })}
+          {jobs.length > 0 && visibles.length === 0 && (
+            <PanelEmptyState icon={BriefcaseBusiness} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+          )}
           {jobs.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.
             <PanelEmptyState

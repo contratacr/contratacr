@@ -39,7 +39,7 @@ const OFFERS_MANAGER_COPY = {
     edit: "Editar",
     more: "Más opciones",
     close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar", priceRequired: "Falta el precio", priceRequiredHelp: "Agregue el precio de la promoción y después vuelva a publicarla.",
-    emptyTitle: "Todavía no ha publicado promociones",
+    sinActivas: "No tiene promociones activas", sinCerradas: "No tiene promociones inactivas", emptyTitle: "Todavía no ha publicado promociones",
     emptyBody: "Cree una promoción para impulsar sus ventas.",
     publishTitle: "Publicar promoción",
     publishSubtitle: "Publique una promoción clara y fácil de comparar.",
@@ -55,7 +55,7 @@ const OFFERS_MANAGER_COPY = {
     edit: "Edit",
     more: "More options",
     close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete", priceRequired: "The price is missing", priceRequiredHelp: "Add the promotion's price, then publish it again.",
-    emptyTitle: "You have not published any promotions yet",
+    sinActivas: "You have no active promotions", sinCerradas: "You have no inactive promotions", emptyTitle: "You have not published any promotions yet",
     emptyBody: "Create a promotion to help grow your sales.",
     publishTitle: "Publish promotion",
     publishSubtitle: "Publish a clear promotion that is easy to compare.",
@@ -281,6 +281,9 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
               </article>
             );
           })}
+          {offers.length > 0 && visibles.length === 0 && (
+            <PanelEmptyState icon={BadgePercent} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+          )}
           {offers.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.
             <PanelEmptyState
