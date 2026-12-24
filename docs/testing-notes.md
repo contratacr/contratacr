@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Guías de Mi panel con pantallas reales (2026-12-24)
+
+- [ ] Mi panel > Guías, con una cuenta que ofrece servicios: primero "Conseguir clientes", después "Mensajes y cuenta", "Contratar a alguien" y "Buscar trabajo". Con una cuenta que solo contrata no salen las de conseguir clientes, sino la tarjeta "¿Quiere ofrecer sus servicios?".
+- [ ] Cada guía muestra 3 o 4 pasos con la imagen real de la pantalla y un botón fijo abajo que la abre. En inglés, las imágenes están en inglés. Los nombres de los botones del texto son los de la pantalla.
+- [ ] Atrás (flecha, gesto del teléfono o navegador) va de los pasos a la lista, en el mismo punto, y después cierra. Desde la pantalla que abrió el botón, atrás vuelve al panel.
+- [ ] "Recibir más clientes" dice lo que le falta al perfil y cada renglón abre ese dato; el botón de abajo lleva a Mi panel para compartirlo. "Listo" sale en servicios, trabajos y reseñas cuando ya están.
+- [ ] Buscar "presupuesto", "hoja de vida", "contestar mensaje", "borrar cuenta" y "no me llegan notificaciones" encuentra la guía.
+- Si una de esas pantallas cambia: `node scripts/guias/capturar-guias.mjs <guía>` y subir `VERSION_DE_IMAGENES` en `src/lib/guias.ts`.
+
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
 - "¿Contrató a …?", "Gracias por avisarnos" y la pregunta al volver de WhatsApp, una llamada o un sitio web: ventana en el centro, con el fondo oscuro. No se quita sola ni al tocar afuera; la X y atrás valen "Pregúnteme después". "Ver otros profesionales" y "Publicar solicitud" abren su página y atrás vuelve bien.

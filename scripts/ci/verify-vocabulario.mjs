@@ -77,6 +77,8 @@ const PERMITIDO = [
   // El portafolio o sitio que adjunta QUIEN SE POSTULA a un empleo: es suyo, no
   // es la sección «Casos de éxito» del perfil profesional.
   /sitio o portafolio|site or portfolio/u,
+  // Palabras con las que se busca una guía (Mi panel > Guías): lo que la persona escribe, no un rótulo.
+  /^\s*"words": /u,
 ];
 
 const EXTENSIONES = new Set([".ts", ".tsx", ".json"]);

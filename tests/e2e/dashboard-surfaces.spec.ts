@@ -362,7 +362,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await page.getByRole("button", { name: /^Gu[ií]as$/i }).filter({ visible: true }).first().click();
     const ventana = page.getByRole("dialog").filter({ visible: true }).first();
     await expect(ventana).toBeVisible();
-    await expect(ventana.getByPlaceholder(/Buscar en las gu[ií]as|Search the guides/i)).toBeVisible();
+    await expect(ventana.getByPlaceholder(/Escriba qu[eé] quiere hacer|Type what you want to do/i)).toBeVisible();
     // La sección sigue ahí atrás, y al cerrar se vuelve a ella sin recargar.
     await expect(page).toHaveURL(new RegExp(`tab=${seccion}`));
     await page.keyboard.press("Escape");
@@ -376,7 +376,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await gotoOK(page, "/dashboard/profesional?tab=guides");
     const ventana = page.getByRole("dialog").filter({ visible: true }).first();
     await expect(ventana).toBeVisible();
-    await expect(ventana.getByPlaceholder(/Buscar en las gu[ií]as|Search the guides/i)).toBeVisible();
+    await expect(ventana.getByPlaceholder(/Escriba qu[eé] quiere hacer|Type what you want to do/i)).toBeVisible();
   });
 
   // Los filtros de Favoritos son por TIPO y se dibujan siempre, con su conteo.
@@ -424,48 +424,21 @@ test.describe("@seeded dashboard surfaces", () => {
     }
   });
 
-  test("guides cover the current client, marketplace, and professional flows in both languages", async ({ page }) => {
+  test("guides open first what a professional wants to do, in both languages", async ({ page }) => {
     test.slow();
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
 
-    const locales = [
-      {
-        locale: "es",
-        guideButton: /^Guías$/i,
-        expected: [/^Solicitudes de clientes$/i, /Favoritos/i, /^Empleos$/i, /^Promociones$/i, /Publicar un empleo/i, /Publicar una promoción/i],
-        expandable: /Encuentre trabajos y env.e propuestas/i,
-        profileGuide: /^Perfil profesional$/i,
-        profileLastStep: /Use Ver mi perfil para ver la versi.n p.blica/i,
-      },
-      {
-        locale: "en",
-        guideButton: /^Guides$/i,
-        expected: [/^Client requests$/i, /Favorites/i, /^Jobs$/i, /^Promotions$/i, /Post a job/i, /Publish a promotion/i],
-        expandable: /Find work and send proposals/i,
-        profileGuide: /^Professional profile$/i,
-        profileLastStep: /Use View my profile to see the public version/i,
-      },
-    ] as const;
-
-    for (const copy of locales) {
+    for (const copy of [
+      { locale: "es", guideButton: /^Guías$/i, first: "Conseguir clientes", proposal: "Enviar una propuesta a un cliente", lastStep: /Le avisamos si el cliente le elige/ },
+      { locale: "en", guideButton: /^Guides$/i, first: "Get clients", proposal: "Send a proposal to a client", lastStep: /We let you know if the client chooses you/ },
+    ] as const) {
       await gotoOK(page, `/${copy.locale}/dashboard/profesional`);
-      const openGuides = page.getByRole("button", { name: copy.guideButton }).filter({ visible: true }).first();
-      await expect(openGuides).toBeVisible();
-      await openGuides.click();
-      // Guías es una ventana sobre el panel, no una sección con dirección propia.
+      await page.getByRole("button", { name: copy.guideButton }).filter({ visible: true }).first().click();
       const guides = page.getByRole("dialog").filter({ visible: true }).first();
-      await expect(guides).toBeVisible();
-
-      for (const title of copy.expected) {
-        await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
-      }
-
-      await page.getByRole("button", { name: copy.expandable }).filter({ visible: true }).first().click();
-      await expect(page.getByRole("listitem").filter({ visible: true }).first()).toBeVisible();
-      // Guide rows are looked up inside the Guías window: the panel behind it has its own «Servicios» tab button, which
-      // comes first in the page and sits under the window.
-      await guides.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
-      await expect(page.getByText(copy.profileLastStep).filter({ visible: true }).first()).toBeVisible();
+      await expect(guides.getByRole("heading", { level: 3 }).first()).toHaveText(copy.first);
+      await guides.locator('[data-guia-fila="sendProposal"]').click();
+      await expect(guides.getByRole("heading", { name: copy.proposal, exact: true })).toBeVisible();
+      await expect(guides.getByText(copy.lastStep)).toBeVisible();
       await expectHealthyPage(page);
     }
   });
