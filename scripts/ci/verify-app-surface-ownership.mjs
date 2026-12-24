@@ -86,6 +86,8 @@ const handlerRules = [
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
+  // Approved insurers for the search filters and the profile form (docs/infra/areas-d1.md; tests/direct-chat/areas-d1.test.mjs).
+  [/^\/api\/aseguradoras$/, "otros-valores.spec.ts"],
   // Files in R2 (docs/infra/archivos-r2.md): who may read each one is covered by tests/direct-chat/archivos-r2.test.mjs.
   [/^\/api\/archivos\/chat$/, "direct-chat.spec.ts"],
   [/^\/api\/(?:archivos\/soporte|support\/guest\/\[id\]\/archivo)$/, "support-guest-access.spec.ts"],

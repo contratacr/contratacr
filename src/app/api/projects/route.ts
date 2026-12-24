@@ -8,6 +8,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { getCategoryLabel, isHealthCategory, OTHER_CATEGORY } from "@/lib/data/categories";
 import { getProvinceById, getCantonById } from "@/lib/data/cr-geography";
@@ -69,7 +70,7 @@ async function enrichProjects(
   const catIds = [...new Set(rows.map((r) => r.category_id).filter(Boolean))];
   const catMap: Record<string, { name: string }> = {};
   if (catIds.length > 0) {
-    const { data: cats } = await admin.from("categories").select("id, name").in("id", catIds);
+    const { data: cats } = await readArea("catalogo", admin).from("categories").select("id, name").in("id", catIds);
     for (const c of cats ?? []) catMap[c.id] = { name: c.name };
   }
 

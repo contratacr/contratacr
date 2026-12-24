@@ -22,16 +22,11 @@ import { getCategoryGroupLabel, getCategoryLabel, isHealthCategory, searchCatego
 import { resolveLocation, searchLocations, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
 import { INSURERS } from "@/lib/data/insurers";
 import { LANGUAGES, languageLabel } from "@/lib/data/languages";
-import { createClient } from "@/lib/supabase/client";
+import { loadApprovedInsurers } from "@/lib/data/approved-insurers";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
-async function cargarAseguradorasAprobadas(): Promise<{ id: string; label: string }[]> {
-  const { data, error } = await createClient().from("insurers").select("id, label").eq("approved", true);
-  if (error) throw error;
-  return ((data ?? []) as { id: string; label: string }[]).map((d) => ({ id: d.id, label: d.label }));
-}
 
 import { cn } from "@/lib/utils";
 import type { OpcionesDeBusqueda } from "@/lib/search/opciones-de-filtro";
@@ -533,7 +528,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // Aprobadas en la base: un dato público de la sesión («Carga una vez por
   // sesión», docs/diseno/reglas.md §12). Antes se pedía en cada visita a la
   // búsqueda; ahora una vez por sesión, con la lista fija mientras tanto.
-  const { valor: aseguradorasAprobadas } = useDatoDeSesion<{ id: string; label: string }[]>("publico:aseguradoras", cargarAseguradorasAprobadas, { frescoMs: 30 * 60_000 });
+  const { valor: aseguradorasAprobadas } = useDatoDeSesion<{ id: string; label: string }[]>("publico:aseguradoras", loadApprovedInsurers, { frescoMs: 30 * 60_000 });
   const insurerOptions = useMemo(() => {
     const map = new Map(INSURERS.map((i) => [i.id, { id: i.id, label: i.label }]));
     for (const d of aseguradorasAprobadas ?? []) map.set(d.id, { id: d.id, label: d.label });

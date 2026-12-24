@@ -2,6 +2,7 @@ import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea, refreshAreas } from "@/lib/data-d1";
 
 // GET /api/admin/insurers?status=pending|approved|all — aseguradora suggestion
 // tickets. Admin-only.
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
   const status = new URL(req.url).searchParams.get("status") ?? "pending";
-  const db = createAdminClient();
+  const db = readArea("catalogo", createAdminClient());
 
   let q = db.from("insurers").select("*").order("created_at", { ascending: false });
   if (status === "pending" || status === "approved" || status === "rejected") q = q.eq("status", status);
@@ -41,5 +42,6 @@ export async function PATCH(req: Request) {
     .update({ status, approved: status === "approved", reviewed_at: new Date().toISOString() })
     .eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await refreshAreas("catalogo");
   return NextResponse.json({ ok: true });
 }

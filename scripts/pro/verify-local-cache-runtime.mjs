@@ -17,6 +17,7 @@ function load(file,nodeEnv,supabaseUrl){
   if(name==='react')return {cache:fn=>fn};
   if(name==='next/cache')return {unstable_cache:fn=>fn,revalidateTag:()=>{invalidations++;}};
   if(name==='./approved-catalog')return {buildApprovedCatalog:async()=>{builds++;return {categories:[],groups:[],categoryFlags:[]};}};
+  if(name==='@/lib/data-d1')return {refreshAreas:async()=>{}};
   if(name==='@/lib/promise-timeout')return {withPromiseTimeout:p=>p};
   if(name==='@opennextjs/cloudflare'){cloudflareImports++;return {getCloudflareContext:async()=>({env:{NEXT_INC_CACHE_R2_BUCKET:{get:async()=>{reads++;return null;},put:async()=>{writes++;return {};}}}})};}
   throw Error('Unexpected module '+name);

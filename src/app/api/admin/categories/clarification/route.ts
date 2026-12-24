@@ -2,6 +2,7 @@ import { straightDoubleQuotes } from "@/lib/display-quotes";
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAreas } from "@/lib/data-d1";
 
 export async function POST(req: Request) {
   const admin = await getApiAdmin();
@@ -15,5 +16,6 @@ export async function POST(req: Request) {
     p_suggestion_id: body.id, p_admin_id: admin.id, p_question: question, p_request_key: body.requestKey,
   });
   if (error) return NextResponse.json({ error: "No se pudo solicitar la aclaración. Compruebe que siga pendiente y tenga una cuenta vinculada." }, { status: 409 });
+  await refreshAreas("catalogo");
   return NextResponse.json({ ok: true, sent: data });
 }
