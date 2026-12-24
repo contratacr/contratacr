@@ -324,8 +324,8 @@ export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|n
 }
 /** «¿Cuánto cuesta un pintor?» in the middle of a letter: the price of that service, not of the document. */
 export const precioDeUnServicio=(text:string)=>{const t=fold(text);return /\b(?:un|una|el|la|an?|the) \w/.test(t)&&!/\b(?:carta|curriculum|cv|hoja|pdf|documento|letter|resume|document|cotizacion|quote|servicio|service)\b/.test(t)&&certezaDe(text)!==null;};
-/** Said around any need, in the form `clave` leaves them. */
-const SUELTAS=new Set('ocup necesit busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
+/** Said around any need, in the form `clave` leaves them («necesito» loses its «-ito», like a diminutive: «neces»). */
+const SUELTAS=new Set('ocup necesit neces busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
 export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{

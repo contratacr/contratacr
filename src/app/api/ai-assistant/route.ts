@@ -854,8 +854,8 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   {
     test: (n) => /(empleos?|trabajos?|jobs?).{0,25}(promociones?|ofertas?|descuentos?|deals?|promotions?)|(promociones?|ofertas?|deals?|promotions?).{0,25}(empleos?|trabajos?|jobs?)/.test(n),
     answer: {
-      es: "Los empleos y las promociones están en el menú (las tres rayas de arriba). En Empleos abre un puesto y le escribe a quien lo publicó por WhatsApp o por Mensajes; ahí mismo le manda su currículum. En Promociones ve los descuentos de los profesionales y les escribe igual, desde cada promoción.",
-      en: "Jobs and promotions are in the menu (the three lines at the top). In Jobs you open a position and write to whoever posted it on WhatsApp or through Messages, sending your résumé there. In Promotions you see professionals' discounts and write to them the same way, from each promotion.",
+      es: "Los empleos y las promociones están en el menú (las tres rayas de arriba). En Empleos abre un puesto y se postula con su currículum. En Promociones ve los descuentos de los profesionales y les escribe desde cada promoción.",
+      en: "Jobs and promotions are in the menu (the three lines at the top). In Jobs you open a position and apply with your résumé. In Promotions you see professionals' discounts and write to them from each promotion.",
     },
     cta: { es: "Ver promociones", en: "See promotions" },
     href: (locale) => `${prefijoDeIdioma(locale)}/promociones`,
@@ -923,11 +923,11 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => !/garantiz|guarantee/.test(n) && (/(verific|validar|confirmar|verify|validate).{0,25}(cedula|identidad|identity|id\b)/.test(n) || /(cedula|identidad).{0,20}(verific|validar)/.test(n) || /(verificacion|verificado|verificarme|me verifico|verify my|verification|verified)/.test(n)),
     action: "open_dashboard",
     answer: {
-      es: "En su panel, abra Cuenta y seguridad → Datos básicos y escriba su número de cédula: se comprueba contra el padrón y su nombre queda verificado. Los profesionales además pasan por la verificación del equipo, que aparece como \"Verificado\" en el perfil.",
-      en: "In your panel, open Account & security → Basic details and enter your ID number: it is checked against the national registry and your name gets verified. Professionals also go through the team's verification, shown as \"Verified\" on the profile.",
+      es: "En su panel, en Mi perfil, abra Verificación de identidad y escriba ahí su identificación. Comparamos el número y el nombre con la consulta pública de Hacienda; si no aparecen, puede pedir una revisión manual. El sello confirma esos datos, no la calidad del servicio.",
+      en: "In your panel, under My profile, open Identity verification and enter your ID there. We compare the number and name with the public lookup of Hacienda, the tax authority; if they are not found, you can ask for a manual review. The badge confirms those details, not the quality of the service.",
     },
-    cta: { es: "Ir a Cuenta y seguridad", en: "Open Account & security" },
-    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=cuenta`,
+    cta: { es: "Ir a verificación", en: "Open verification" },
+    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=verificacion`,
   },
   {
     test: (n) => /(cambi|subir|poner|actualiz|change|upload|update).{0,20}(foto|imagen|photo|picture|avatar)/.test(n) || /(foto|photo).{0,20}(perfil|profile)/.test(n),
@@ -1019,10 +1019,10 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=jobs`,
   },
   {
-    test: (n) => EMPLEOS_VISIBLE && (/(postular|postulo|postularme|aplicar|aplico|apply|applying).{0,20}(trabajo|empleo|puesto|vacante|job|position)/.test(n) || /(trabajo|empleo|job).{0,20}(postular|aplicar|apply)/.test(n) || /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)[\s?!.]*$/.test(n)),    action: "help",
+    test: (n) => EMPLEOS_VISIBLE && (/(postular|postulo|postularme|aplicar|aplico|apply|applying).{0,20}(trabajo|empleo|puesto|vacante|job|position)/.test(n) || /(trabajo|empleo|job).{0,20}(postular|aplicar|apply)/.test(n) || /^(y )?(como (me )?(puedo |hago para )?(aplico|aplicar|postulo|postularme)|how (do|can) i apply)( (al?|to|for)( la| the)? (primer|segund|tercer|ultim|es[eao]|first|second|third|last|that|this)\w*( one)?)?[\s?!.]*$/.test(n)),    action: "help",
     answer: {
-      es: "Entre a Empleos y abra el puesto que le interesa. Desde ahí le escribe a quien lo publicó por WhatsApp o, en la app, por Mensajes, y por ese mismo chat le envía su currículum.",
-      en: "Go to Jobs and open the position you like. From there you write to whoever posted it on WhatsApp or, in the app, through Messages, and send your résumé in that same chat.",
+      es: "En Empleos, abra el puesto que le interesa y toque \"Postularme\": elige su currículum o sube uno, y envía la postulación. Es gratis, y la respuesta la ve en su panel.",
+      en: "In Jobs, open the position you like and tap \"Apply\": choose your résumé or upload one, and send the application. It is free, and you see the answer in your panel.",
     },
     cta: { es: "Ver empleos", en: "See jobs" },
     href: (locale) => `${prefijoDeIdioma(locale)}/empleos`,
@@ -1083,13 +1083,11 @@ const PRODUCT_INTENTS: ProductIntent[] = [
   },
   {
     test: (n) => /(dej|pon|escrib|hac|dar|doy|leave|write|give).{0,15}(una resena|resena|calificacion|opinion|review|rating)/.test(n) || /(calific|resen|rate|review).{0,15}(profesional|servicio|professional|service)/.test(n),
-    action: "open_dashboard",
     answer: {
-      es: "Cuando el servicio termina, en su panel → Mis solicitudes aparece \"Dejar reseña\" junto a ese servicio: pone estrellas y un comentario, y se muestra en el perfil del profesional.",
-      en: "When the service is done, in your panel → My requests you'll see \"Leave a review\" next to that service: give stars and a comment, and it shows on the professional's profile.",
+      es: "Abra la página de quien le atendió, entre a Reseñas, elija las estrellas y cuente su experiencia. Si no ha iniciado sesión, puede continuar con Google, con Apple o con un código que le enviamos por correo.",
+      en: "Open the page of whoever helped you, go to Reviews, choose the stars and tell your experience. If you are not signed in, you can continue with Google, with Apple or with a code we email you.",
     },
-    cta: { es: "Ver mis solicitudes", en: "See my requests" },
-    href: (locale) => `${prefijoDeIdioma(locale)}/dashboard/profesional?tab=sent_projects`,
+    action: "help",
   },
   {
     test: (n) => /(videoconsulta|video consulta|videollamada|consulta virtual|en linea|online|video call|video consultation)/.test(n) && /(como|funciona|hay|puedo|how|work)/.test(n),

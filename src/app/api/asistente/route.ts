@@ -13,7 +13,9 @@ import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/regis
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
-import {cortesia,respuestaFija,sinPreambulo} from '@/lib/asistente/limites';
+import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/limites';
+import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
+import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {conLugar,lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
@@ -286,6 +288,19 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior,anteriores:completos,empleo:memoria?.tool==='buscar_empleos'&&memoria.input.puesto==='empleo'?memoria.input.lugar??'':null,slug:apertura.slug,path:apertura.path}):null;
+  // About the site itself (sobre-el-sitio.ts): before a search or a form takes one of its words. One that already had its answer keeps it.
+  const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)&&!pideDocumento(text)&&!(decision.via==='flujo'&&esDocumento(decision.flujo))?delSitio(text,anterior??''):null,suyos=sitio?.temas.filter(x=>x!=='no_contesta'||!memoria?.items.length)??[];
+  if(sitio&&suyos.length&&(suyos.length>1||!sobreContratacr(text)&&!temaDeCuenta(text)&&!pideCerrarSolicitud(text)||sitio.resto&&suyos[0]==='costo')){
+   const fichas:AsistenteReply[]=await Promise.all(suyos.map(async x=>x==='negocio'?await proposeCall({tool:getTool('ayuda_registro')!,input:{tema:'registrar_negocio',negocio:''}},ctx) as AsistenteReply:respuestaDelSitio(x,locale)));
+   // «Necesito un jardinero en Escazú, ¿y cobran comisión?»: the search, and the answer below it.
+   const pide=!otra&&suyos.length===1&&sitio.resto?decidir(sitio.resto,{pagina:locale,user,slug:apertura.slug,path:apertura.path}):null;
+   console.log('[asistente] propose',JSON.stringify({path:'sitio',temas:suyos,busca:!!pide,surface:apertura.surface}));
+   if(pide?.via==='herramienta'&&pide.tool==='buscar_opciones'&&pide.confianza==='alta'&&/\b(?:necesit|ocup|busc|quier|need|look|want)/i.test(sitio.resto)){
+    const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:sitio.resto,flujo:undefined})}),{...dicho}),j=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]},[uno,...mas]=j.replies??[];
+    if(r.ok&&uno&&'text' in uno&&uno.text)return Response.json({...j,replies:[{...uno,text:`${fichas.map(x=>'text' in x?x.text:'').join('\n\n')}\n\n${uno.text}`},...mas]},{headers});
+   }
+   return Response.json({replies:[juntarDelSitio(fichas)],group:'general'},{headers});
+  }
   if(cual&&decision&&!forzado&&(decision.via==='herramienta'&&!!decision.input.lugar||decision.via==='pregunta'&&!!decision.lugar)){
    console.log('[asistente] propose',JSON.stringify({path:'lugar',n:cual.sitios.length,surface:apertura.surface}));
    return Response.json({replies:[{kind:'question',text:copia('cualLugar',{lugar:cual.nombre}),chips:cual.sitios.slice(0,8).map(l=>({label:l.etiqueta,text:conLugar(text,cual.frase,l.etiqueta)}))}],group:'buscar'},{headers});
