@@ -2,7 +2,7 @@ import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
-import { enforceRateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, enforceRateLimitKey } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -34,6 +34,10 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "Necesita una cuenta profesional." }, { status: 401 });
+  // Per account as well as per address: the numbers behind this route belong to people who asked for a job, and one
+  // account must not collect them from many addresses.
+  const limitedAccount = await enforceRateLimitKey(`project-lead:${user.id}`, 20, 3_600_000, req);
+  if (limitedAccount) return limitedAccount;
 
   const db = createAdminClient();
   const { data: pro } = await db

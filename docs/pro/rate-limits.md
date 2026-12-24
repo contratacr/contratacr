@@ -78,7 +78,9 @@ nothing extra, 5 million about 1.35 USD, 10 million about 2.85 USD. The live cou
 - **open** (request continues, error logged): telemetry buckets (`client-error`, `analytics`, `analytics-usage`,
   `analytics-journey`, `minimal-meta`, `professional-ready`) and per-account Pro dashboard buckets whose name ends with
   the authenticated user's UUID (`<route>-<user>`). Those callers already passed session and Pro entitlement checks,
-  and a database outage fails the route's own queries anyway.
+  and a database outage fails the route's own queries anyway. Exception, **closed**: the per-account buckets of routes
+  that publish or send to other people (`offers-`, `quotes-`, `job-posts-`, `direct-chat-`,
+  `dir-message-send-`, `dir-messages-reply-`).
 - The rule lives in `rateLimitFailsOpen()` in `src/lib/rate-limit.ts`; the table below is generated from the call sites.
 
 ## Tests
@@ -126,16 +128,17 @@ Window is fixed from the first hit.
 | `/api/check-availability` | `check-availability` | IP | 30 | 1 min | closed |
 | `/api/client-error` | `client-error` | IP | 20 | 1 min | open |
 | `/api/contact/project-lead` | `contacto-proyecto` | IP | 15 | 1 h | closed |
+| `/api/contact/project-lead` | `project-lead:<user>` | `<user>` | 20 | 1 h | closed |
 | `/api/contact/reveal` | `contact-reveal` | IP | 15 | 1 h | closed |
 | `/api/contact/whatsapp-link` | `contacto-whatsapp` | IP | 15 | 1 h | closed |
 | `/api/contact` | `contact` | IP | 5 | 1 min | closed |
-| `/api/direct-chat` | `direct-chat-<user>` | IP | 60 | 1 min | open |
+| `/api/direct-chat` | `direct-chat-<user>` | IP | 60 | 1 min | closed |
 | `/api/direct-chat/attachments` | `direct-chat-attachment` | IP | 18 | 1 min | closed |
 | `/api/directorio/facets` | `dir-facets:<key>` | explicit key | 600 | 1 min | closed |
 | `/api/directorio/facets` | `dir-facets` | IP | 30 | 1 min | closed |
 | `/api/directorio/search` | `dir-search:<key>` | explicit key | 1200 | 1 min | closed |
 | `/api/directorio/search` | `dir-search` | IP | 60 | 1 min | closed |
-| `/api/jobs/posts` | `job-posts-<user>` | IP | 30 | 1 h | open |
+| `/api/jobs/posts` | `job-posts-<user>` | IP | 30 | 1 h | closed |
 | `/api/listas` | `dir-lists-read` | IP | 60 | 1 min | closed |
 | `/api/listas` | `dir-lists` | IP | 30 | 1 min | closed |
 | `/api/lugar/[slug]/contacto` | `dir-contact` | IP | 30 | 1 min | closed |
@@ -299,8 +302,8 @@ Window is fixed from the first hit.
 | `/api/pro/work-tasks` | `work-tasks-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/work-timers` | `work-timers-<user>` | IP | 60 | 1 min | open |
 | `/api/pro/work-updates` | `work-updates-<user>` | IP | 60 | 1 min | open |
-| `/api/offers` | `offers-<user>` | IP | 40 | 1 h | open |
-| `/api/quotes` | `quotes-<user>` | IP | 40 | 1 h | open |
+| `/api/offers` | `offers-<user>` | IP | 40 | 1 h | closed |
+| `/api/quotes` | `quotes-<user>` | IP | 40 | 1 h | closed |
 | `/api/reclamos/[id]/buzon-prueba` | `dir-claim-mailbox` | IP | 30 | 1 min | closed |
 | `/api/reclamos/[id]/codigo` | `dir-claim-code` | IP | 10 | 1 min | closed |
 | `/api/reclamos/[id]/verificar` | `dir-claim-verify` | IP | 20 | 1 min | closed |

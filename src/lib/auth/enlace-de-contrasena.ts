@@ -1,11 +1,19 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { EMAIL_LOGO_DARK_MODE_STYLES, emailLogoMarkup, sendBrevoEmail } from "@/lib/email/send";
 import { requestHost } from "@/lib/security/write-guard";
+import { linkOrigin } from "@/lib/auth/link-origin";
 
-/** El origen público de la petición (detrás de Cloudflare, el que vio la persona). */
+/**
+ * El origen de los enlaces del correo: el de la configuración del despliegue (NEXT_PUBLIC_APP_URL). Las cabeceras de la
+ * petición solo cuentan en un servidor de desarrollo local o si falta la variable (ver link-origin.ts).
+ */
 export function requestOrigin(req: Request) {
   const proto = req.headers.get("x-forwarded-proto") ?? new URL(req.url).protocol.replace(":", "");
-  return `${proto}://${requestHost(req)}`;
+  return linkOrigin({
+    configured: process.env.NEXT_PUBLIC_APP_URL,
+    seen: `${proto}://${requestHost(req)}`,
+    development: process.env.NODE_ENV !== "production",
+  });
 }
 
 export type ResultadoEnlace = "ok" | "en_cola" | "sin_enlace" | "sin_envio";
