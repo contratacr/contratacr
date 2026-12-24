@@ -2,6 +2,7 @@ import 'server-only';
 import {cookies} from 'next/headers';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
 import {photoDbError} from '@/lib/directory/place-photos-server';
@@ -81,7 +82,7 @@ export async function addPlacePhoto(i:PlacePhotoAddInput):Promise<{response:Resp
  const input={actionId,mediaId,slug:place.slug,review:i.review,...(caption?{caption}:{}),sha256:photo.sha256,width:photo.width,height:photo.height,
   path1600:path(photo.variants[1600]),path800:path(photo.variants[800]),path320:path(photo.variants[320]),url:placePhotoUrl(mediaId),
   ...(store.name==='r2'?{store:'r2'}:{}),...(i.category?{category:i.category}:{})};
- const r=await db.rpc('dir_place_photo_add',{p_actor:i.actor,p_member:i.member,p_input:input});
+ const r=await writeArea('ficha',()=>db.rpc('dir_place_photo_add',{p_actor:i.actor,p_member:i.member,p_input:input}));
  if(r.error){
   const row=await db.from('dir_place_media').select('id').eq('id',mediaId).maybeSingle();
   if(!row.error&&!row.data)await cleanup();

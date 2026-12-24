@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext} from '@/lib/directory/business-access';
 import {messageTextOk} from '@/lib/directory/place-messages';
@@ -30,6 +31,6 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=schema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  if(body.data.op==='create'&&!messageTextOk(body.data.title,body.data.terms))return dirFail(400,'invalid');
- const r=await db.rpc('dir_owner_offer_write',{p_actor:actor,p_member:null,p_input:body.data});
+ const r=await writeArea('ficha',()=>db.rpc('dir_owner_offer_write',{p_actor:actor,p_member:null,p_input:body.data}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

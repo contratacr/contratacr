@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MENU_ERROR_HINTS,menuMutationSchema} from '@/lib/directory/menu-schemas';
 import {businessContext} from '@/lib/directory/business-access';
@@ -41,6 +42,6 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'dir-menu-'+c.ctx.actor,120,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,262144);}catch{return fail(400,'invalid','Revise los datos del menú.');}
  const parsed=menuMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del menú.');
- const r=await c.ctx.db.rpc('pro_menu_mutate',{p_actor:c.ctx.actor,p_member:null,p_input:parsed.data});
+ const r=await writeArea('ficha',()=>c.ctx.db.rpc('pro_menu_mutate',{p_actor:c.ctx.actor,p_member:null,p_input:parsed.data}));
  return r.error?dbError(r.error):Response.json(r.data,{headers});
 }

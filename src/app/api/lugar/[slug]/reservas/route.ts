@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readPlace} from '@/lib/directory/d1/place';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -23,7 +24,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const limited=await enforceRateLimit(req,'dir-reservation-read',60,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const day=new URL(req.url).searchParams.get('day');
- const db=createAdminClient(),config=await db.rpc('dir_reservation_public_config',{p_slug:slug});
+ const db=createAdminClient(),config=await readPlace(db).rpc('dir_reservation_public_config',{p_slug:slug});
  if(config.error)return dirDbError(config.error);if(!config.data)return dirFail(404,'reservations_off');
  if(!day)return dirOk({config:config.data,times:[]});
  if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return dirFail(400,'invalid');

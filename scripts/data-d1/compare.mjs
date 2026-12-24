@@ -2,7 +2,7 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 810 and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 810 and 812, and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
@@ -16,7 +16,7 @@ const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
-const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql", "docs/infra/por-aplicar/810_saved_copies.sql"];
+const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql", "docs/infra/por-aplicar/810_saved_copies.sql", "docs/infra/por-aplicar/812_place_copies.sql"];
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
 
@@ -64,16 +64,18 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
-  const time = (c) => /_at$|_en$|^at$/.test(c) && c !== "name_en" && c !== "label_en";
+  const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
+  // Days and hours of the page of a place: [type, value].
+  const clock = (c, k) => (k !== "id" ? null : /_on$/.test(c) ? ["date", "current_date+i%30"] : /^available_/.test(c) ? ["time", "case when i%3=0 then null else time '06:30'+i%600*interval '1 minute' end"] : null);
   for (const [table, spec] of Object.entries(code.TABLES)) {
     const key = (await readKeys()).get(table);
-    await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${time(c) ? "timestamptz" : kinds[k]}`)},primary key(${key}))`);
-    const n = table === "dir_places" || table === "user_action_audit" ? 3000 : table === "client_errors" ? 1200 : 450;
-    const value = (c, k) => key.includes(c) || (required(table, c) && !time(c)) ? (k === "id" ? "gen_random_uuid()" : k === "num" ? "i" : `'clave ''"ñ'||i`) : time(c) ? "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end"
-      : { id: "case when i%3=0 then null else gen_random_uuid() end", text: "case i%5 when 0 then null when 1 then '' when 2 then E'línea\\n\"dos\" \\\\ 🙂 '||i else repeat('texto ',i%40)||i end", num: "i", bool: "case i%3 when 0 then null else i%3=1 end", json: "case i%5 when 0 then null when 1 then 'null'::jsonb when 2 then '\"solo texto\"'::jsonb when 3 then '[1,2.50,{\"a\":null}]'::jsonb else jsonb_build_object('t',repeat('relleno ',i%600),'n',12345678.125,'b',true) end" }[k];
+    await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${clock(c, k)?.[0] ?? (time(c) ? "timestamptz" : kinds[k])}`)},primary key(${key}))`);
+    const n = ["dir_places", "dir_place_media", "user_action_audit"].includes(table) ? 3000 : table === "client_errors" ? 1200 : 450;
+    const value = (c, k) => clock(c, k)?.[1] ?? (key.includes(c) || (required(table, c) && !time(c)) ? (k === "id" ? "gen_random_uuid()" : k === "num" ? "i" : `'clave ''"ñ'||i`) : time(c) ? (required(table, c) ? "now()-i*interval '61.123457 seconds'" : "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end")
+      : { id: "case when i%3=0 then null else gen_random_uuid() end", text: "case i%5 when 0 then null when 1 then '' when 2 then E'línea\\n\"dos\" \\\\ 🙂 '||i else repeat('texto ',i%40)||i end", num: "i", bool: "case i%3 when 0 then null else i%3=1 end", json: "case i%5 when 0 then null when 1 then 'null'::jsonb when 2 then '\"solo texto\"'::jsonb when 3 then '[1,2.50,{\"a\":null}]'::jsonb else jsonb_build_object('t',repeat('relleno ',i%600),'n',12345678.125,'b',true) end" }[k]);
     await pg.exec(`insert into ${table} select ${Object.entries(spec).map(([c, k]) => value(c, k))} from generate_series(1,${n}) i`);
   }
   for (const f of SQL) await pg.exec(readFileSync(root + f, "utf8"));
@@ -97,6 +99,7 @@ async function bench() {
   }
   await benchReviews(pg, db, async () => { await fill("resenas", 32); });
   await benchSaved(pg, db, async () => { await fill("resenas", 33); await fill("guardados", 33); });
+  await benchPlace(pg, db, async () => { await fill("resenas", 34); await fill("ficha", 34); });
   if (args.spoil) await db.prepare("update insurers set label='alterada' where _k=(select min(_k) from insurers)").run();
   return { areas: code.AREA_NAMES, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
 }
@@ -127,6 +130,27 @@ async function benchSaved(pg, db, sync) {
   for (const [name, work] of [["my lists", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(3), p_slug: "guardado-1" })], ["my lists, a person without any", () => reader.rpc("dir_saved_lists_mine", { p_actor: id(4), p_slug: "guardado-1" })], ["shared list", () => reader.rpc("dir_saved_list_public", { p_token: "ab".repeat(16) })],
     ["is this listing saved", () => reader.rpc("dir_listing_saved_mine", { p_actor: id(3), p_code: "abc1" })], ["saved listings", () => app.savedListingsFromCopy(id(3))]]) await timed(`saved · ${name}`, work);
 }
+/** The page of a place with 40 photos, a chain of 60 branches, 10 events, 3 offers and a menu of 80 dishes; and 300 events of the country. */
+async function benchPlace(pg, db, sync) {
+  const P = "00000000-0000-4000-8000-000000006001", many = (base, n) => `('00000000-0000-4000-8000-'||lpad((${base}+i)::text,12,'0'))::uuid`;
+  await pg.exec(`insert into dir_places(id,slug,name,vertical_id,status,claim_status,currency,admin_area_1,locality,rating_count) select ${many(6000)},'ficha-'||i,'Soda '||i,'restaurant','published','claimed','CRC','San José','Escazú',0 from generate_series(1,60) i;
+   insert into dir_verticals(id,active,requires_license) values('restaurant',true,false);insert into dir_place_managers(id,place_id,user_id,status) values('${id(6100)}','${P}','${id(3)}','active');
+   insert into dir_brands(id,slug,name,status,claim_status) values('${id(6101)}','cadena-de-prueba','Cadena','active','unclaimed');insert into dir_place_brands(place_id,brand_id) select ${many(6000)},'${id(6101)}' from generate_series(1,60) i;
+   insert into dir_place_media(id,place_id,kind,url,origin,uploader_id,status,sort,path_1600,path_800,path_320,photo_store,created_at) select ${many(6200)},'${P}','photo','https://site.test/'||i,'user','${id(3)}','active',i,'a','b','c','r2',now()-i*interval '1 hour' from generate_series(1,40) i;
+   insert into dir_events(id,place_id,title,starts_at,status,moderation_status) select ${many(6300)},('00000000-0000-4000-8000-'||lpad((6001+(i-1)/10)::text,12,'0'))::uuid,'Evento',now()+i*interval '3 hours','published','published' from generate_series(1,300) i;
+   insert into dir_place_offers(id,place_id,title,terms,starts_on,ends_on,on_checkin,status,created_at) select ${many(6700)},'${P}','Oferta','Condiciones',current_date-3,current_date+9,false,'active',now() from generate_series(1,3) i;
+   insert into dir_place_about(place_id,about) values('${P}','Texto');insert into dir_place_order_links(place_id,channel,value) values('${P}','phone','2222-3333');
+   insert into dir_reservation_settings(place_id,enabled,waitlist_enabled,party_max,horizon_days,min_notice_minutes,slots) values('${P}',true,false,8,30,60,'[{"weekday":1,"time":"12:00","capacity":4}]');
+   insert into pro_menu_settings(place_id,prices_include_iva,prices_include_service,service_charge,iva_bps,service_bps,updated_at) values('${P}',true,false,true,1300,1000,now());
+   insert into pro_menu_sections(id,place_id,name_es,sort,status,created_at) select ${many(6800)},'${P}','Sección '||i,i,'active',now() from generate_series(1,8) i;
+   insert into pro_menu_items(id,section_id,name_es,price_minor,dietary,availability,sort,status,created_at) select ${many(6900)},('00000000-0000-4000-8000-'||lpad((6801+i%8)::text,12,'0'))::uuid,'Plato '||i,350000,'[]','available',i,'published',now() from generate_series(1,80) i`);
+  await sync();
+  const app = await benchApp(db, ["resenas", "ficha"], "export * from './src/lib/directory/d1/place';"), reader = app.readPlace({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } }), slug = "ficha-1";
+  const ask = (name, a) => [name, () => reader.rpc(name, a)];
+  for (const [name, work] of [["whole page", () => app.placeParts(slug, ["claim", "messages", "photos", "events", "order", "about", "offers", "reservation", "menu"])], ["what the public copy leaves", () => app.placeParts(slug, ["claim", "photos", "reservation", "menu"])],
+    ask("dir_place_brand_public", { p_slug: slug }), ask("dir_brand_public", { p_slug: "cadena-de-prueba" }), ask("dir_place_menu_public", { p_slug: slug }), ask("dir_place_photo_object", { p_id: id(6201), p_staff: false }),
+    ask("dir_events_public", { p_from: null, p_province: null, p_vertical: null, p_limit: 30, p_offset: 0 }), ask("dir_reservation_public_config", { p_slug: slug }), ["own photos", () => app.photosByFromCopy(id(3))]]) await timed(`place · ${name}`, work);
+}
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 let benchRead = 0;
 async function timed(name, work) {
@@ -143,7 +167,7 @@ async function benchApp(db, areas, contents) {
     plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
   return import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`);
 }
-/** The primary keys, as migrations 808 to 810 list them. */
+/** The primary keys, as migrations 808 to 812 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());

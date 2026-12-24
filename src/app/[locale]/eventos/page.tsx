@@ -4,6 +4,7 @@ import {tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readPlace} from '@/lib/directory/d1/place';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {EventCard} from '@/components/directory/place-events';
@@ -35,7 +36,7 @@ export default async function EventsRoute({params,searchParams}:{params:Promise<
  const validFrom=from&&/^\d{4}-\d{2}-\d{2}$/.test(from)&&!Number.isNaN(Date.parse(from))?from:null;
  const validProvince=province&&PROVINCES.includes(province)?province:null;
  const validSection=section&&PLACE_SECTIONS.some(s=>s.id===section)?section:null;
- const r=await createAdminClient().rpc('dir_events_public',{p_from:validFrom,p_province:validProvince,p_vertical:validSection,p_limit:30,p_offset:(page-1)*30});
+ const r=await readPlace(createAdminClient()).rpc('dir_events_public',{p_from:validFrom,p_province:validProvince,p_vertical:validSection,p_limit:30,p_offset:(page-1)*30});
  const data=r.error?null:r.data as PublicEventsPage;
  // Only what has events (owner 2026-12-22): the provinces come with the answer; the sections, from the events when they are all here.
  const provinces=PROVINCES.filter(p=>p===validProvince||!data||data.provinces.includes(p));

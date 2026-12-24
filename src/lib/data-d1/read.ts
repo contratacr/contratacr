@@ -18,6 +18,8 @@ const UUID=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i,TIME=/^(\d{4}-\d\d-\d\
 // The database orders text by its own language rules (en_US), as in directory/d1/read.ts.
 const collator=new Intl.Collator('en-US',{ignorePunctuation:true});
 const binary=(a:unknown,b:unknown)=>(a as string)<(b as string)?-1:(a as string)>(b as string)?1:0;
+/** Two texts in the order of the database. */
+export const textOrder=(a:unknown,b:unknown):number=>collator.compare(a as string,b as string)||binary(a,b);
 const quote=(c:string)=>`t.${c}`;
 
 /** A value as the copy keeps it. An identifier or a time that the source would refuse is left to it, with its error. */
@@ -85,7 +87,7 @@ export function translate(table:string,calls:readonly Call[]){
    rows=[...rows].sort((a,b)=>{for(const o of orders){
     const x=a[o.column],y=b[o.column];if(x===y)continue;
     if(x==null||y==null)return (x==null)===o.nullsFirst?-1:1;
-    const d=(spec[o.column]==='text'?collator.compare(x as string,y as string):0)||binary(x,y);if(d)return o.desc?-d:d;
+    const d=spec[o.column]==='text'?textOrder(x,y):binary(x,y);if(d)return o.desc?-d:d;
    }return 0;}).slice(from,limit===null?undefined:from+max);
   }
   if(limit===null&&rows.length>NO_LIMIT_MAX)no('long answer');

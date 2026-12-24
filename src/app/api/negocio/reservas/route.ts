@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {proReservationPostSchema} from '@/lib/directory/place-features';
 import {DINING_VERTICALS,businessContext,businessPlaces} from '@/lib/directory/business-access';
@@ -30,7 +31,7 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,32768);}catch{return dirFail(400,'invalid');}
  const body=proReservationPostSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  if(body.data.op==='settings'){
-  const r=await db.rpc('dir_reservation_settings_mutate',{p_actor:actor,p_member:null,p_input:body.data.input});
+  const r=await writeArea('ficha',()=>db.rpc('dir_reservation_settings_mutate',{p_actor:actor,p_member:null,p_input:body.data.input}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const r=await db.rpc('dir_reservation_decide',{p_actor:actor,p_member:null,p_input:body.data.input});

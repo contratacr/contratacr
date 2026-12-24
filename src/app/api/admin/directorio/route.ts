@@ -108,14 +108,14 @@ export async function POST(req:Request){
   const f=photoStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:_k,...input}=f.data;void _k;
-  const r=await createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))});
+  const r=await writeArea('ficha',()=>createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?photoDbError(r.error):dirOk(r.data);
  }
  if(typeof rawKind==='string'&&rawKind in FEATURE_STAFF_RPC){
   const f=featureStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:k,...input}=f.data;
-  const r=await createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))});
+  const r=await writeArea('ficha',()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const body=staffDecisionSchema.safeParse(raw);

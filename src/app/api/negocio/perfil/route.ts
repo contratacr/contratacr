@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {businessContext,businessPlaces} from '@/lib/directory/business-access';
 import {overlappingWeekday} from '@/lib/directory/hours-overlap';
@@ -62,7 +63,7 @@ export async function POST(req:Request){
  const about=aboutSchema.safeParse(raw);
  if(about.success){
   const {action:_action,...input}=about.data;void _action;
-  const a=await db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input});
+  const a=await writeArea('ficha',()=>db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input}));
   return a.error?dirDbError(a.error):dirOk(a.data);
  }
  const body=ownerPlaceSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');

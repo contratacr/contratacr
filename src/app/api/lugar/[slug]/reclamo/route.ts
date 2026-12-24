@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -41,14 +42,14 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const input={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'hacienda_juridica',...(body.data.note?{note:body.data.note}:{}),
    evidence:{hacienda:{cedula:body.data.cedula,officialName:found.officialName,score:found.score,matched:true,provider:'hacienda_api',checkedAt:new Date().toISOString()}}};
   if(!claimOpenSchema.safeParse(input).success)return dirFail(400,'invalid');
-  const result=await db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input});
+  const result=await writeArea('resenas',()=>db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input}));
   return result.error?dirDbError(result.error):dirOk({...result.data as object,officialName:found.officialName});
  }
  if(method==='document_review'){
   const body=claimDocumentsRequestSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
   const input={actionId:body.data.actionId,claimId:body.data.claimId,slug,method:'document_review',...(body.data.note?{note:body.data.note}:{}),evidence:{documents:body.data.documents}};
   if(!claimOpenSchema.safeParse(input).success)return dirFail(400,'claim_evidence');
-  const result=await db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input});
+  const result=await writeArea('resenas',()=>db.rpc('dir_claim_open_reviewed',{p_actor:user.id,p_input:input}));
   return result.error?dirDbError(result.error):dirOk(result.data);
  }
  if(method==='phone_listed'&&!DIR_CLAIM_SMS_ENABLED)return dirFail(400,'claim_sms_disabled','Reclamar por mensaje de texto no está disponible. Use el correo.');
@@ -61,6 +62,6 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const domain=String(body.data.email??'').trim().toLowerCase().split('@')[1]??'';
   return dirFail(400,(FREE_MAIL_DOMAINS as readonly string[]).includes(domain)?'claim_domain_mismatch':'email_invalid');
  }
- const result=await db.rpc('dir_claim_open',{p_actor:user.id,p_input:parsed.data});
+ const result=await writeArea('resenas',()=>db.rpc('dir_claim_open',{p_actor:user.id,p_input:parsed.data}));
  return result.error?dirDbError(result.error):dirOk(result.data);
 }

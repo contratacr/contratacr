@@ -1,6 +1,6 @@
 // Run: node --test tests/direct-chat/resenas-d1.test.mjs
 // The reviews of the directory from their private copy (docs/infra/resenas-d1.md): the real SQL of migrations 270 to 277, 604 and
-// 720 with 808, 809 and 810 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own
+// 720 with 808, 809, 810 and 812 as shipped, on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the application's own
 // routes and pages with the switches off and on. Never a hosted database.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -64,13 +64,13 @@ const base = await (async () => {
    create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as 'select null::uuid';
    create table profiles(id uuid primary key,full_name text,is_disabled boolean default false);create table professionals(id uuid primary key,profile_id uuid);
    create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';`);
-  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "286", "604", "720"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
+  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "286", "287", "288", "289", "538", "540", "541", "547", "581", "603", "604", "720"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
   const other = readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8");
   for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies: their real tables are in guardados-d1.test.mjs.
   for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
-  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
+  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -113,7 +113,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0002_reviews", "0003_saved"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -351,7 +351,7 @@ test("an account that is deleted leaves the copy with its votes and reactions", 
 
 test("the browser roles cannot call the functions, and undoing 809 leaves 808 as it was", async () => {
   for (const role of ["anon", "authenticated"]) { await pg.exec(`reset role;set role ${role}`); for (const sql of ["select area_sync_rows('dir_reviews','{}')", "select area_sync_sql('dir_reviews')", "select area_sync_list('dir_place_managers')", "select area_sync_changes('resenas')"]) await assert.rejects(pg.query(sql), /permission denied/, sql); }
-  await pg.exec("reset role"); for (const f of ["810_saved_copies", "809_review_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
+  await pg.exec("reset role"); for (const f of ["812_place_copies", "810_saved_copies", "809_review_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
   const squeeze = (s) => s.replace(/\s+/g, " ").trim(), source = squeeze(readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8"));
   const left = (await pg.query("select proname,prosrc from pg_proc where proname like 'area_sync%'")).rows; assert.equal(left.length, 6); for (const f of left) assert.ok(source.includes(squeeze(f.prosrc)), f.proname);
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync%' and tgrelid::regclass::text like 'dir%')+(select count(*) from area_sync_tables where area='resenas')+(select count(*) from pg_attribute where attrelid='area_sync_tables'::regclass and attname='cols' and not attisdropped) n")).n), 0);

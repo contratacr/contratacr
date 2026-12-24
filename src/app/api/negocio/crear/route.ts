@@ -1,5 +1,6 @@
 import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -48,8 +49,8 @@ export async function POST(req:Request){
  if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
 
  const ids=await ownerCreateIds(user.id,built.actionId,name);
- const r=await db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
-  place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})}});
+ const r=await writeArea('resenas',()=>db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
+  place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})}}));
  if(r.error){
   if(isMissingFunction(r.error))return dirFail(503,'migration_missing','Crear un negocio no está disponible en este momento.');
   if(r.error.hint==='dir_place_possible_duplicate')return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items:[]},{status:409,headers:{'Cache-Control':'no-store, private'}});

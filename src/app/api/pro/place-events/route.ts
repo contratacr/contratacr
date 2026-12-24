@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {writeArea} from '@/lib/data-d1';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {eventMutationSchema,orderLinkSchema} from '@/lib/directory/place-features';
 import {managedPlaces,proPlaceContext} from '@/lib/directory/pro-place-route';
@@ -33,6 +34,6 @@ export async function POST(req:Request){
  const body=postSchema.safeParse(raw);
  if(!body.success)return dirFail(400,body.error.issues.some(i=>i.message==='value_required')?'order_value':body.data===undefined&&(raw as {op?:string})?.op==='event'?'event_fields':'invalid');
  const input=body.data.op==='order'?{...body.data.input,value:body.data.input.channel?body.data.input.value:null}:body.data.input;
- const r=await db.rpc(body.data.op==='event'?'dir_event_mutate':'dir_order_link_mutate',{p_actor:actor,p_member:member,p_input:JSON.parse(JSON.stringify(input))});
+ const r=await writeArea('ficha',()=>db.rpc(body.data.op==='event'?'dir_event_mutate':'dir_order_link_mutate',{p_actor:actor,p_member:member,p_input:JSON.parse(JSON.stringify(input))}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

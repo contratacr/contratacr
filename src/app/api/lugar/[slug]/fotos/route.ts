@@ -12,6 +12,7 @@ import {PLACE_COVER_SORT,PLACE_PHOTO_BUCKET,placePhotoCoverSchema,placePhotoFiel
 import {derivedUuid} from '@/lib/directory/photo-pipeline';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {addPlacePhoto,placePhotoActor} from '@/lib/directory/place-photo-add';
+import {writeArea} from '@/lib/data-d1';
 
 // LOCAL (launch round 2026-11-18): photos of a directory place.
 //  POST multipart {file, uploadId, caption?, review?=1, category? (547: menu|food|interior|exterior|other)} → photo-pipeline (magic bytes JPEG/PNG/WebP — HEIC arrives as JPEG
@@ -62,13 +63,14 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
    if(row.error)return dirFail(503,'unavailable');
    // Menu photos always go last on the page and the cards, so they cannot be the cover.
    if(!row.data||row.data.category==='menu')return dirFail(404,'not_found');
-   const reset=await db.from('dir_place_media').update({sort:0}).eq('place_id',placeId).eq('kind','photo').eq('origin','owner').lt('sort',0);
-   if(reset.error)return dirFail(503,'unavailable');
-   const set=await db.from('dir_place_media').update({sort:PLACE_COVER_SORT,updated_at:new Date().toISOString()}).eq('id',cover.data.mediaId).eq('place_id',placeId);
+   const set=await writeArea('ficha',async()=>{
+    const reset=await db.from('dir_place_media').update({sort:0}).eq('place_id',placeId).eq('kind','photo').eq('origin','owner').lt('sort',0);
+    return reset.error?reset:db.from('dir_place_media').update({sort:PLACE_COVER_SORT,updated_at:new Date().toISOString()}).eq('id',cover.data.mediaId).eq('place_id',placeId);
+   });
    return set.error?dirFail(503,'unavailable'):dirOk({ok:true});
   }
   const body=placePhotoRemoveSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
-  const r=await db.rpc('dir_place_photo_remove',{p_actor:actor,p_member:member,p_input:{actionId:body.data.actionId,mediaId:body.data.mediaId}});
+  const r=await writeArea('ficha',()=>db.rpc('dir_place_photo_remove',{p_actor:actor,p_member:member,p_input:{actionId:body.data.actionId,mediaId:body.data.mediaId}}));
   if(r.error)return photoDbError(r.error);
   await deleteRemovedObjects(db,body.data.mediaId);
   return dirOk(r.data);
@@ -87,18 +89,20 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   caption:logo?undefined:fields.data.caption,review:!logo&&fields.data.review==='1',category:logo?undefined:fields.data.category,locale});
  if(!logo||!added.response.ok)return added.response;
  // dir_place_photo_add stores a photo; the row becomes the logo here (also on a retry of the same upload).
- const flip=await db.from('dir_place_media').update({kind:'logo',sort:0,updated_at:new Date().toISOString()})
-  .eq('id',added.mediaId).eq('place_id',placeId).eq('origin','owner').eq('status','active').select('id');
- if(flip.error)return dirFail(503,'unavailable');
- if(!flip.data?.length)return added.response;
- // One owner logo at a time: the page and the cards order ties differently.
- const old=await db.from('dir_place_media').select('id').eq('place_id',placeId).eq('kind','logo').eq('origin','owner').eq('status','active').neq('id',added.mediaId).limit(10);
- if(old.error)return dirFail(503,'unavailable');
- for(const o of old.data??[]){
-  const id=o.id as string;
-  const r=await db.rpc('dir_place_photo_remove',{p_actor:actor,p_member:member,p_input:{actionId:await derivedUuid('dir-place-logo-replace',id,added.mediaId),mediaId:id}});
-  if(r.error)return photoDbError(r.error);
-  await deleteRemovedObjects(db,id);
- }
- return added.response;
+ return writeArea('ficha',async()=>{
+  const flip=await db.from('dir_place_media').update({kind:'logo',sort:0,updated_at:new Date().toISOString()})
+   .eq('id',added.mediaId).eq('place_id',placeId).eq('origin','owner').eq('status','active').select('id');
+  if(flip.error)return dirFail(503,'unavailable');
+  if(!flip.data?.length)return added.response;
+  // One owner logo at a time: the page and the cards order ties differently.
+  const old=await db.from('dir_place_media').select('id').eq('place_id',placeId).eq('kind','logo').eq('origin','owner').eq('status','active').neq('id',added.mediaId).limit(10);
+  if(old.error)return dirFail(503,'unavailable');
+  for(const o of old.data??[]){
+   const id=o.id as string;
+   const r=await db.rpc('dir_place_photo_remove',{p_actor:actor,p_member:member,p_input:{actionId:await derivedUuid('dir-place-logo-replace',id,added.mediaId),mediaId:id}});
+   if(r.error)return photoDbError(r.error);
+   await deleteRemovedObjects(db,id);
+  }
+  return added.response;
+ });
 }

@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {writeArea} from '@/lib/data-d1';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -18,6 +19,6 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para reclamar la marca.');
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=brandClaimSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await createAdminClient().rpc('dir_brand_claim_open',{p_actor:user.id,p_input:JSON.parse(JSON.stringify({...body.data,brandSlug:slug}))});
+ const r=await writeArea('ficha',()=>createAdminClient().rpc('dir_brand_claim_open',{p_actor:user.id,p_input:JSON.parse(JSON.stringify({...body.data,brandSlug:slug}))}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
