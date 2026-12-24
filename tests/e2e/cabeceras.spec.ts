@@ -29,8 +29,10 @@ async function medirCabecera(page: import("playwright/test").Page): Promise<Cabe
       .find((n) => visible(n) && arriba(n) && n.getBoundingClientRect().x >= 0 && n.getBoundingClientRect().x < 120 && !n.querySelector('img[alt="ContrataCR"]')) ?? null;
     const titulo = Array.from(document.querySelectorAll<HTMLElement>("header h1, header h2, header p[data-ccr-section-title], .ccr-marketplace-sticky h1, div[class*='sticky'] h2"))
       .find((n) => visible(n) && arriba(n)) ?? null;
+    // La flecha puede ir dentro de su lado de la fila (los dos lados se reparten por igual): la fila es la que tiene su alto.
+    const fila = (n: HTMLElement | null) => { let x = n?.parentElement ?? null; while (x && x.getBoundingClientRect().height < 56) x = x.parentElement; return x; };
     // SectionBrand (marca + título) va en su propia caja de 32 px: la fila es la que la contiene.
-    const ancla = marca ? ((marca.closest("[data-ccr-section-brand]") ?? marca.closest("a"))?.parentElement as HTMLElement | null) : (control?.parentElement as HTMLElement | null);
+    const ancla = marca ? ((marca.closest("[data-ccr-section-brand]") ?? marca.closest("a"))?.parentElement as HTMLElement | null) : fila(control);
     const caja = (n: HTMLElement | null) => (n ? { x: Math.round(n.getBoundingClientRect().x), w: Math.round(n.getBoundingClientRect().width), h: Math.round(n.getBoundingClientRect().height) } : null);
     const centroY = (n: HTMLElement) => { const b = n.getBoundingClientRect(); return b.y + b.height / 2; };
     return {
