@@ -141,8 +141,8 @@ test.describe("@seeded cotizaciones", () => {
     await siguiente.click();
 
     // Elegir una opción no cambia de paso.
-    await editor.getByRole("button", { name: "Sumar 13%" }).click();
-    await editor.getByRole("button", { name: "30 días" }).click();
+    await editor.locator('[data-campo="impuesto"]').click(); await page.locator('[data-opcion="mas_iva"]').click();
+    await editor.locator('[data-campo="vigencia"]').click(); await page.locator('[data-opcion="30"]').click();
     await page.waitForTimeout(600);
     await expect(paso).toHaveAttribute("data-form-paso", "condiciones");
     await siguiente.click();

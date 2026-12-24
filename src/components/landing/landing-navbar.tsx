@@ -482,7 +482,7 @@ function AccountMenu({
           >
             {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
             <DrawerIcon><LogOut /></DrawerIcon>
-            {locale === "en" ? "Sign out" : "Salir"}
+            {locale === "en" ? "Log out" : "Salir"}
           </button>
         </div>
       )}
@@ -3275,7 +3275,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Salir"}</span>
+                    <span className="min-w-0 break-words">{locale === "en" ? "Log out" : "Salir"}</span>
                   </button>
                 )}
                 </div>

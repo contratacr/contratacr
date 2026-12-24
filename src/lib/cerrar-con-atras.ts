@@ -131,7 +131,7 @@ function ponerSeguida(): boolean {
   if (!pendiente || profundidad() > 0) return false;
   seguida = null;
   const aqui = sinHash(window.location.href);
-  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || pendiente.ultima.url === aqui) return false;
+  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || sinHash(pendiente.ultima.url) === aqui) return false;
   window.history.replaceState(pendiente.ultima.estado, "", pendiente.ultima.url);
   return true;
 }
@@ -330,7 +330,7 @@ export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDi
   // Noted once written: it is what the page's own entry must say when the layer goes.
   if (tipo === "replace" && seguida && d > 0) {
     const de = seguida;
-    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: sinHash(window.location.href) }; });
+    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: window.location.href }; });
   }
   if (!estado || typeof estado !== "object" || (n === 0 && !(MARCA_CAPA in estado))) return estado;
   const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };

@@ -872,7 +872,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
               {/* eslint-disable-next-line @next/next/no-img-element -- stored picture */}
               {coverUrl && <img src={r2Large(coverUrl, 1280)} alt={t("coverAlt")} className="h-full w-full object-cover" />}
               <button type="button" data-profile-change-cover onClick={() => setCoverOpen(true)}
-                className="absolute bottom-2.5 right-2.5 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-bold text-[#162543] shadow-sm hover:bg-[#f6f9fb]">
+                className="absolute bottom-2.5 right-2.5 z-10 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-bold text-[#162543] shadow-sm hover:bg-[#f6f9fb]">
                 <ImageIcon className="h-4 w-4 text-[#008fc3]" />{coverUrl ? t("changeCover") : t("addCover")}
               </button>
             </div>

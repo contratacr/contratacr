@@ -39431,8 +39431,10 @@
         "tests/e2e/navbar-brand-consistency.spec.ts",
         "tests/e2e/portada-y-menu.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/home-return-performance.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -89320,15 +89322,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 160,
+          "line": 166,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setEligiendo(true)}",
+          "handler": "{nueva}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 171,
+          "line": 177,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{descartarPendiente}",
@@ -89336,7 +89338,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 172,
+          "line": 178,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }}",
@@ -89344,15 +89346,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 191,
+          "line": 197,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setEligiendo(true)}",
+          "handler": "{nueva}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 200,
+          "line": 206,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setDetalle({ quote: q, recien: false })}",
@@ -89360,7 +89362,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 225,
+          "line": 231,
           "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { if (window.matchMedia(\"(min-width: 1024px)\").matches) setEligiendo(false); }}",
@@ -89368,7 +89370,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 228,
+          "line": 234,
           "tag": "OpcionDeInicio",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setEditor(true)}",
@@ -89376,7 +89378,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 239,
+          "line": 245,
           "tag": "QuoteDetailModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -95872,6 +95874,10 @@
         {
           "line": 225,
           "title": "\"la cinta de marcas nunca deja un hueco: lo que se ve no salta al reiniciar\""
+        },
+        {
+          "line": 230,
+          "title": "(await juegos.count()) === 0 && (await page.locator(\".ccr-b3\").count()) > 0"
         }
       ]
     },
@@ -96404,19 +96410,19 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 80,
+          "line": 81,
           "title": "`@seeded the top bar answers after windows, sheets and coming back (${modo})`"
         },
         {
-          "line": 81,
+          "line": 82,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 145,
+          "line": 146,
           "title": "\"@seeded a tap on the menu button that produces no click is repeated by the page\""
         },
         {
-          "line": 146,
+          "line": 147,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -96897,58 +96903,54 @@
       "cases": [
         {
           "line": 45,
-          "title": "\"the preview mailbox never receives a real campaign or acquires a receipt\""
-        },
-        {
-          "line": 54,
           "title": "\"simultaneous clicks reserve one recipient before sending\""
         },
         {
-          "line": 63,
+          "line": 54,
           "title": "\"missing ledger prevents contacting the email provider\""
         },
         {
-          "line": 70,
+          "line": 61,
           "title": "\"uncertain provider results are never automatically retried\""
         },
         {
-          "line": 79,
+          "line": 70,
           "title": "\"failure to store confirmation retains the sending reservation\""
         },
         {
-          "line": 89,
+          "line": 80,
           "title": "\"a local quota skip releases the unused reservation\""
         },
         {
-          "line": 96,
+          "line": 87,
           "title": "\"recipient counts exclude old sends, unsubscribes, bounces, recent campaigns and duplicates\""
         },
         {
-          "line": 112,
+          "line": 103,
           "title": "\"only the reviewed first-review email campaign is available\""
         },
         {
-          "line": 120,
+          "line": 111,
           "title": "\"Brevo event tags preserve identity after a subject edit\""
         },
         {
-          "line": 131,
+          "line": 122,
           "title": "\"Google invitations fail closed when their permanent history is unavailable\""
         },
         {
-          "line": 139,
+          "line": 130,
           "title": "\"Google invitation eligibility reads all pages of actual interactions\""
         },
         {
-          "line": 156,
+          "line": 147,
           "title": "\"reference price detection excludes negotiation and placeholder text\""
         },
         {
-          "line": 165,
+          "line": 156,
           "title": "\"the price reminder waits four days even if a first review has already arrived\""
         },
         {
-          "line": 186,
+          "line": 177,
           "title": "\"reminders wait 24 hours even if the preceding notification was deleted\""
         }
       ]
@@ -97308,11 +97310,11 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 9,
-          "title": "\"«Nueva cotización» pregunta cómo hacerla y atrás vuelve a esa pregunta\""
+          "line": 11,
+          "title": "\"«Nueva cotización» abre el editor y ofrece el asistente solo si las hace\""
         },
         {
-          "line": 35,
+          "line": 50,
           "title": "\"the quote starts in the app's language and only the document changes to English\""
         }
       ]
@@ -97899,15 +97901,15 @@
           "title": "'la flecha atrás del navegador sale de la ficha'"
         },
         {
-          "line": 103,
-          "title": "'abierta directo, «Volver» lleva a la portada'"
+          "line": 104,
+          "title": "'abierta directo, «Volver a resultados» lleva a la lista'"
         },
         {
-          "line": 117,
+          "line": 118,
           "title": "'perfil profesional: «Volver» regresa a la lista'"
         },
         {
-          "line": 121,
+          "line": 122,
           "title": "true"
         }
       ]
@@ -98832,7 +98834,7 @@
           "title": "'home streams its main content while service data is still pending'"
         },
         {
-          "line": 104,
+          "line": 105,
           "title": "'root error home recovery works even when the app stylesheet failed'"
         }
       ]
@@ -99134,10 +99136,10 @@
         },
         {
           "line": 53,
-          "title": "\"the preview mailbox is excluded even if its account loses the admin role\""
+          "title": "\"administrators never receive campaigns\""
         },
         {
-          "line": 59,
+          "line": 58,
           "title": "\"starting-price copy retains the existing campaign identity and historical opt-outs\""
         }
       ]
@@ -99821,15 +99823,15 @@
           "title": "'native app: edge swipe closes the Filtros sheet and keeps the section'"
         },
         {
-          "line": 137,
+          "line": 140,
           "title": "'native edge back respects direction, scrolling, controls, overlays and root screens'"
         },
         {
-          "line": 192,
+          "line": 195,
           "title": "'native account and privacy swipe returns to Mi perfil without skipping the panel'"
         },
         {
-          "line": 193,
+          "line": 196,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -100047,7 +100049,7 @@
           "title": "`notification actions describe the destination and avoid self-links (${locale})`"
         },
         {
-          "line": 25,
+          "line": 26,
           "title": "`approved service action targets the selected draft (${locale})`"
         }
       ]

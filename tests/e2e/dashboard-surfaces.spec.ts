@@ -282,7 +282,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await toolsTab.click();
     await expect(page).toHaveURL(/tab=tools/);
     // One list for everybody (owner 2026-12-12); the groups of Pro are inside «Mi negocio».
-    await page.locator('[data-tools-free] [data-tools-entry="quotes-free"]').click();
+    await page.locator('[data-tools-free] [data-tools-entry="quotes-free"], [data-testid="herramienta-quotes"]').filter({ visible: true }).first().click();
     await expect(page).toHaveURL(/tab=quotes/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.

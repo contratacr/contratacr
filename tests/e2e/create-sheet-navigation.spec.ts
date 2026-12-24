@@ -152,8 +152,9 @@ test("Project form keeps search prefills and safely closes on desktop", async ({
   const next = form.locator("[data-publicar-siguiente]"), summary = form.locator("[data-guided-summary]");
   for (let step = 1; step < 12 && !(await summary.count()); step++) {
     await expect(form.locator(`[data-publicar-paso="${step}"]`)).toBeVisible();
-    const options = form.getByRole("radio");
-    if (step > 1 && (await options.count()) && !(await form.getByRole("radio", { checked: true }).count())) await options.first().click();
+    // One answer (radio) or several (checkbox), depending on the question.
+    const options = form.getByRole("radio").or(form.locator('[role="checkbox"]'));
+    if (step > 1 && (await options.count()) && !(await next.isEnabled())) await options.first().click();
     await next.click();
     await expect(form.locator(`[data-publicar-paso="${step + 1}"]`)).toBeVisible();
   }

@@ -127,6 +127,9 @@ test('native app: edge swipe closes the Filtros sheet and keeps the section', as
     await expect(boton).toBeEnabled();
     await expect(async () => { if (!(await hoja.count())) await boton.click(); await expect(hoja).toBeVisible({ timeout: 1500 }); }).toPass();
     await expect(page.locator('[data-native-back="filters"]').filter({ visible: true }).first()).toBeVisible();
+    // The sheet is still rising: its controls answer once it stops.
+    await hoja.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+    await page.waitForTimeout(400);
     await swipe(page, 8, 420, 180, 425, '[role="dialog"][aria-label="Filtros"]');
     await expect(hoja).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe(seccion);

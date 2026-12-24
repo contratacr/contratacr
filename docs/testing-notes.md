@@ -6,6 +6,9 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
+- Mi perfil > Datos básicos: "Cambiar portada" responde al tocarlo (la fila de la foto de perfil lo tapaba).
+- Mi panel > Cotizaciones: "Nueva cotización" abre de una vez el editor mientras el asistente no haga cotizaciones en el chat; antes esa opción devolvía a la misma lista.
+- Menú: cambiar de idioma conserva el punto de la página (lo que va después de "#"). En inglés, la salida dice "Log out", igual en el menú y en la cuenta.
 - "¿Contrató a …?", "Gracias por avisarnos" y la pregunta al volver de WhatsApp, una llamada o un sitio web: ventana en el centro, con el fondo oscuro. No se quita sola ni al tocar afuera; la X y atrás valen "Pregúnteme después". "Ver otros profesionales" y "Publicar solicitud" abren su página y atrás vuelve bien.
 - Portada, 24 y 25 de diciembre: ventana de Navidad con árbol, luces y nieve, una vez por persona. Se cierra con la X, el botón, tocando afuera, Escape o atrás; no sale encima de las cookies ni de la bienvenida del app; con "reducir movimiento" queda quieta.
 - Portada en computadora, "Así funciona": teléfono en el centro, dos pasos a cada lado, sin fondos, y "ContrataCR" con la letra del logo. En el teléfono no cambia, salvo esa letra.
