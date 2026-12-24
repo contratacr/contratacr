@@ -157,7 +157,7 @@ test("después de entrar no hay pantalla en blanco ni rueda: /onboarding y /comp
     await page.goto("/onboarding"); await page.waitForURL(/\/dashboard\//, { timeout: 60_000 });
     let soltar = () => {};
     const retenido = new Promise<void>((ok) => { soltar = ok; });
-    await page.route("**/rest/v1/rpc/get_my_profile*", async (r) => { await retenido; await r.continue().catch(() => {}); });
+    await page.route("**/api/me/profile", async (r) => { await retenido; await r.continue().catch(() => {}); });
     try {
       for (const ruta of ["/onboarding", "/completar-perfil"]) {
         await page.goto(ruta);

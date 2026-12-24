@@ -104,11 +104,11 @@ test("Completion opens the profile subsection without painting its menu first", 
   if (mobile) await enableNative(page, context);
   await page.route("**/api/contact/follow-up", (route) => route.fulfill({ json: { followUp: null, pendingCount: 0 } }));
   // Keep the persisted regression account intact; only its browser response has a missing bio.
-  await page.route("**/rest/v1/rpc/get_my_professional*", async (route) => {
+  await page.route("**/api/me/professional", async (route) => {
     const response = await route.fetch();
     const data = await response.json();
     const missingBio = (row: Record<string, unknown>) => ({ ...row, bio: "", description: "" });
-    await route.fulfill({ response, json: Array.isArray(data) ? data.map(missingBio) : missingBio(data) });
+    await route.fulfill({ response, json: { professional: missingBio(data.professional) } });
   });
   await gotoOK(page, "/dashboard/profesional?mode=offer&tab=completion");
   await waitForInteractivePage(page);

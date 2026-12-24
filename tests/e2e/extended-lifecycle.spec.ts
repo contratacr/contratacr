@@ -125,7 +125,7 @@ test.describe("@seeded extended lifecycle", () => {
       await page.getByRole("button", { name: "Usar foto", exact: true }).click();
       await expect(profilePhotoField.locator('img[src^="blob:"]')).toBeVisible();
       const profileSaveGate = new Promise<void>((resolve) => { releaseProfileSave = resolve; });
-      await page.route("**/rest/v1/professionals*", async (route) => {
+      await page.route("**/api/me/professional", async (route) => {
         if (route.request().method() === "PATCH" && route.request().postData()?.includes(marker)) {
           await profileSaveGate;
         }
@@ -227,7 +227,7 @@ test.describe("@seeded extended lifecycle", () => {
       const idleBox = await save.boundingBox();
       expect(idleBox, "The service save action needs visible geometry").not.toBeNull();
       const saveGate = new Promise<void>((resolve) => { releaseServiceSave = resolve; });
-      await page.route("**/rest/v1/professionals*", async (route) => {
+      await page.route("**/api/me/professional", async (route) => {
         if (route.request().method() === "PATCH" && route.request().postData()?.includes(`${marker} service`)) {
           await saveGate;
         }

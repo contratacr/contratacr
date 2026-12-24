@@ -80,7 +80,7 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
   expect((saved.portfolio_items as {id:string}[]).map(c=>c.id)).toEqual(['b','a']);
   // An admin finds the admin panel inside Mi panel, and no longer in the header menus.
   // Only the screen is checked: a real admin account asks for its second step first, and that stays. The browser is told the role.
-  await page.route('**/rest/v1/rpc/get_my_profile**',async route=>{const r=await route.fetch();const body=await r.json();await route.fulfill({response:r,json:{...body,role:'admin'}});});
+  await page.route('**/api/me/profile',async route=>{const r=await route.fetch();const body=await r.json();await route.fulfill({response:r,json:{profile:{...body.profile,role:'admin'}}});});
   await page.evaluate(()=>{sessionStorage.clear();for(const k of Object.keys(localStorage))if(/dashboard|capacidad|panel/i.test(k))localStorage.removeItem(k);});
   await gotoOK(page,'/dashboard/profesional');
   await expect(page.locator('[data-panel-admin]').filter({visible:true})).toBeVisible({timeout:20_000});
