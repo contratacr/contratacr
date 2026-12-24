@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -108,7 +109,7 @@ export async function PATCH(request: NextRequest) {
       follow_up_at: new Date(ahora + RECORDATORIO_RESENA_MS).toISOString(),
       updated_at: new Date(ahora).toISOString(),
     }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up", error);
     return NextResponse.json({ ok: true, reminder: true });
   }
 
@@ -120,7 +121,7 @@ export async function PATCH(request: NextRequest) {
       ? { status: "dismissed", responded_at: new Date(ahora).toISOString(), updated_at: new Date(ahora).toISOString() }
       : { follow_up_at: new Date(ahora + FOLLOW_UP_DELAY_MS).toISOString(), updated_at: new Date(ahora).toISOString() };
     const { error } = await db.from("whatsapp_contact_followups").update(cambios).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up", error);
 
     // Las demás pendientes de esta misma persona esperan al menos un día.
     let otras = db
@@ -144,7 +145,7 @@ export async function PATCH(request: NextRequest) {
       responded_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up", error);
     return NextResponse.json({ ok: true });
   }
 
@@ -158,7 +159,7 @@ export async function PATCH(request: NextRequest) {
       responded_at: followUp.responded_at ?? new Date().toISOString(),
       updated_at: new Date().toISOString(),
     }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(request, "contact/follow-up", error);
     const metaConversion = await recordGrowthConversion(request,"service_hire_confirmed",`followup:${id}`,userId);
     const response = NextResponse.json({
       ok: true,
@@ -180,7 +181,7 @@ export async function PATCH(request: NextRequest) {
     responded_at: followUp.responded_at ?? new Date().toISOString(),
     updated_at: new Date().toISOString(),
   }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(request, "contact/follow-up", error);
   const metaConversion = await recordGrowthConversion(request,"service_hire_confirmed",`followup:${id}`,userId);
   return NextResponse.json({
     ok: true,

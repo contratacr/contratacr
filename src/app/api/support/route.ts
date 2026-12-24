@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { withCurrentSupportNames } from "@/lib/support/current-names";
 import { NextResponse } from "next/server";
@@ -170,7 +171,7 @@ export async function POST(req: Request) {
     ...(adjuntos.length ? { attachments: adjuntos } : {}),
   }).select("*").single();
   const [savedMessage] = filaGuardada ? await firmarAdjuntos(db, [filaGuardada]) : [filaGuardada];
-  if (msgErr) return NextResponse.json({ error: msgErr.message }, { status: 500 });
+  if (msgErr) return respuestaDeFallo(req, "support", msgErr);
 
   // A user reply re-opens a resolved ticket into "En proceso" (same thread).
   const nextStatus = ticket.status === "resolved" ? "in_progress" : ticket.status;

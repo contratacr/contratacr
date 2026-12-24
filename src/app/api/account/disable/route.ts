@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
   if (error && /is_disabled|disabled_reason|disabled_at|column|schema cache|PGRST204/i.test(error.message)) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Función no disponible todavía. Intente más tarde.", en: "This is not available yet. Try again later." }) }, { status: 503 });
   }
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) return respuestaDeFallo(req, "account/disable", error);
 
   // Out of the public search (or back in it) now, not in five minutes.
   await invalidateProfessionalCache().catch(() => undefined);

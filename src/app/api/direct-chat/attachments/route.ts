@@ -1,3 +1,4 @@
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { scanUpload } from "@/lib/moderation/files";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     .select("id, client_id, professional_profile_id, status")
     .eq("id", conversationId)
     .maybeSingle();
-  if (conversationError) return NextResponse.json({ error: conversationError.message }, { status: 500 });
+  if (conversationError) return respuestaDeFallo(req, "direct-chat/attachments", conversationError);
   if (!conversation || !participant(conversation as ConversationRow, user.id)) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada.", en: "Conversation not found." }) }, { status: 404 });
   }
@@ -85,7 +86,7 @@ export async function POST(req: Request) {
     contentType: mime,
     upsert: false,
   });
-  if (uploadError) return NextResponse.json({ error: uploadError.message }, { status: 500 });
+  if (uploadError) return respuestaDeFallo(req, "direct-chat/attachments", uploadError);
 
   const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
   return NextResponse.json({
