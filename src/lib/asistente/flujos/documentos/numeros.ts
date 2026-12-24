@@ -11,6 +11,8 @@ const SUELTOS: Record<string, number> = {
 const MILES = /^(?:mil|thousand|k)$/, MILLON = /^(?:millon|millones|million)$/;
 const cifra = (s: string): number => {
   const x = s.replace(/[.,]+$/, "");
+  // «$1,200.50».
+  if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(x)) return Number(x.replace(/,/g, ""));
   return Number(/^\d{1,3}(?:[.,]\d{3})+$/.test(x) ? x.replace(/[.,]/g, "") : x.replace(/,/g, "."));
 };
 export function numerosDichos(texto: string): NumeroDicho[] {

@@ -13,6 +13,7 @@ No se usan ni se guardan conversaciones de personas. "Local" es sin modelo: solo
 | 4 | 2026-12-23 | 40 (45 mensajes) | local, primer intento: 31 (78 %); leyendo las respuestas, 3 de esas estaban mal y 2 fallas eran de lo esperado | local: 40 (100 %) |
 | 5 | 2026-12-23 | 31 (41 mensajes) | local, primer intento: 24 (77 %) | local: 28 (90 %) |
 | 6 | 2026-12-23 | 48 (58 mensajes) | local, primer intento: 25 (52 %); leyendo las respuestas, unas 15 bien | local: 48 (100 %) |
+| 12 | 2026-12-24 | 12 con modelo, más pruebas unitarias | | sin nota: revisadas a mano |
 
 El "después" de la ronda 1 es local y el "antes" es de test: no son el mismo entorno, y las frases de la ronda ya se conocían
 al corregir. La reserva en su primer intento es la medida más honesta de cómo responde a frases nuevas.
@@ -74,6 +75,101 @@ estas frases ya conocidas: 56 de 57 conversaciones; la otra fue una falsa alarma
 - Reparación de computadoras: guía nueva con [Reparación de Computadoras CR](https://www.reparaciondecomputadorascr.com/) y [Pavas Computer](https://pavascomputer.wixsite.com/website).
 - Electricidad: sin fuente propia; lo único en colones era la tabla de un competidor. Queda sin guía.
 - Cerrajería: los dos sitios con precios publican el mismo texto y cuentan como uno. Lavado de muebles: de dos, uno prohíbe reproducir su contenido. Con una sola fuente no se publica.
+
+## Comparación de modelos (2026-12-23)
+24 conversaciones nuevas (161 mensajes: 8 currículums, 5 cartas, 5 cotizaciones, 6 generales) en `charlas/modelos-2026-12-23.json`, escritas antes de
+leer el código de las conversaciones guiadas. Mismo código, sin reglas nuevas; solo cambia el modelo, con `ASISTENTE_MODELO_ACCION` y `ASISTENTE_MODELO_BUSCAR`.
+Notas de 1 a 5 (promedio de lógica y utilidad) de un lector que no sabía cuál era cuál. La repetición la leyó otro lector.
+
+| | Total | Currículum | Carta | Cotización | General | Terminadas | Con dato no dicho | Total malo | Datos perdidos | Respuesta: mitad / más lenta | Neuronas por conversación |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gemma 4 26B (actual) | 2,33 | 2,88 | 2,00 | 1,40 | 2,67 | 13 | 5 | 0 | 15 en 11 | 3,2 s / 17,9 s | 96 |
+| DeepSeek V4.1 Flash | 2,58 | 3,38 | 2,20 | 1,60 | 2,67 | 14 | 5 | 0 | 13 en 11 | 1,0 s / 4,0 s | 130 |
+| gpt-oss-120b (razonamiento bajo) | 2,46 | 2,62 | 2,10 | 2,00 | 2,92 | 12 | 3 | 0 | 15 en 10 | 2,0 s / 16,9 s | 374 |
+| GLM-4.7-Flash | 2,15 | 1,94 | 2,00 | 1,60 | 3,00 | 11 | 4 | 1 | 10 en 8 | 1,3 s / 8,0 s | 76 |
+| Repetición: Gemma | 2,29 | 2,75 | 1,90 | 1,40 | 2,75 | 14 | 3 | 0 | 12 en 10 | 2,6 s / 11,7 s | 95 |
+| Repetición: DeepSeek | 2,60 | 3,00 | 2,40 | 1,80 | 2,92 | 14 | 1 | 0 | 11 en 10 | 1,1 s / 4,5 s | 104 |
+
+- Ningún modelo es claramente mejor. DeepSeek gana 0,25 y 0,31, poco para 24 conversaciones, y contesta más rápido. Su costo cuenta con entrada en caché; sin caché serían unas 331 neuronas.
+- Las mismas fallas salen con todos: la renuncia y la carta al dueño de la casa se tratan como carta de empleo, "así déjelo" borra lo hecho,
+  "Pintar una casa" pide precio aunque ya están la mano de obra y los materiales, y una cotización para un cliente se lee como buscar a alguien.
+- Prueba aparte, solo los 18 documentos: Gemma con todos los mensajes juntos en una sola llamada, sin conversación guiada. Los 18 terminados, los 5 totales
+  correctos, 4,42 de nota (en esas 18 conversaciones, la guiada tuvo 2,22), unas 6,5 neuronas cada uno. Pero 6 llevan algo no dicho (una fecha, un lugar, un elogio). No es comparable del
+  todo: el lector no estaba a ciegas, vio solo el documento y el modelo tenía los mensajes completos.
+- El límite parece ser la conversación guiada, que interpreta mensaje por mensaje, y no el modelo. Siguiente paso: que el modelo escriba el documento con toda la
+  conversación, y que el código calcule los totales y quite lo que la persona no dijo.
+- GLM-5.3-Flash sale en la página de precios, pero Cloudflare lo retiró el 2026-11-20.
+
+## Ronda 10: el documento se escribe con toda la conversación (2026-12-23)
+Cartas y cotizaciones (`flujos/documentos/entero.ts`): en cada mensaje el modelo recibe todo lo que la persona escribió y devuelve el documento en una sola llamada.
+El código hace las cuentas, quita lo que la persona no dijo (nombres, lugares, fechas, montos, elogios) y pregunta solo lo que falta. Si el modelo no contesta, sigue la
+lectura de antes, y lo que quedó sin leer se lee antes de terminar. El modelo sigue siendo Gemma. El currículum cambia solo en que "así déjelo" lo termina en vez de borrarlo.
+
+52 conversaciones: las 24 de la comparación, 10 escritas antes de diseñar (`ronda10`), 8 (`ronda10b`) y 10 (`ronda10c`) escritas por otro agente. Dos lectores a ciegas, cada
+uno la mitad, con las dos versiones revueltas. Nota de 1 a 5, promedio de lógica y utilidad. Cada documento se comparó con lo que dijo la persona.
+
+| | Conversaciones | Nota antes / ahora | Terminadas | Con dato no dicho | Total malo | Datos perdidos |
+|---|---|---|---|---|---|---|
+| Cartas | 19 | 1,50 / 4,63 | 4 / 19 | 12 / 0 | 0 / 0 | 21 / 7 |
+| Cotizaciones | 19 | 1,97 / 3,39 | 7 / 13 | 5 / 2 | 1 / 1 | 13 / 28 |
+| Currículum | 8 | 3,06 / 3,12 | 6 / 6 | 3 / 2 | 0 / 0 | 8 / 8 |
+| General | 6 | 3,25 / 3,25 | 4 / 4 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Todas | 52 | 2,12 / 3,79 | 21 / 42 | 20 / 4 | 1 / 1 | 42 / 43 |
+
+- Solo `ronda10c`, que nadie vio antes de probar: 1,70 / 3,65; cartas 1,60 / 4,70, cotizaciones 1,80 / 2,60. Es el dato más limpio: las fallas de `ronda10` y `ronda10b` se corrigieron antes de la nota.
+- Neuronas por conversación: 96 / 70. Respuesta a la mitad: 3,0 s / 2,5 s; la más lenta, 17,9 s / 13,3 s.
+- Corregido después de las notas, sin volver a calificar: "ya, gracias" se tomaba como "ya lo incluyen" y decidía el IVA; "cotización para Soda La Esquina" mostraba sodas;
+  una carta repetía "De 4to grado"; un mensaje que el modelo no alcanzó a leer se perdía ("quisiera proponerle 270").
+- Sigue fallando: una cotización en dólares no sale (el documento es en colones) y repite la pregunta; "uno de los perros es pequeño" deja mal las cantidades (se ve en el resumen);
+  sin decir el IVA la cotización no termina; el teléfono y el negocio de quien cotiza no quedan en la nota; "me cotiza la pintada de mi casa" pregunta por pisos.
+- El currículum aún lee mensaje por mensaje: es lo siguiente.
+
+## Ronda 11: cotizaciones en dólares y currículum con toda la conversación (2026-12-23)
+- Cotizaciones: el documento sale en la moneda que usó la persona, sin convertir. Si no se habló del IVA, termina igual y dice "IVA no especificado". "Uno de los perros es pequeño" reparte las
+  cantidades; si no se sabe cuántos, pregunta una vez, y si no contestan el resumen dice "Falta aclarar" (no impide guardar). Queda "Quien cotiza" con nombre, negocio y teléfono.
+  "Me cotiza la pintada de mi casa" busca pintor. Siguen apagadas de fábrica.
+- Currículum (`flujos/documentos/cv-entero.ts`): igual que cartas y cotizaciones, una lectura de todo lo escrito y el código quita lo no dicho. Nunca pide ni pone la cédula.
+
+Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
+
+| | Conversaciones | Nota | Terminadas | Con dato no dicho | Total malo | Datos perdidos |
+|---|---|---|---|---|---|---|
+| Nuevas 1 (`ronda11`), escritas antes del código | 24 | 2,31 / 3,48 | 10 / 20 | 4 / 5 | 1 / 3 | 17 / 17 |
+| - cotizaciones | 11 | 1,59 / 3,45 | 3 / 9 | | 1 / 3 | 12 / 4 |
+| - currículum | 9 | 2,78 / 3,61 | 5 / 9 | 3 / 4 | 0 / 0 | 4 / 12 |
+| - cartas | 2 | 4,50 / 4,50 | | | | |
+| - general | 2 | 2,00 / 2,00 | | | | |
+| Nuevas 2 (`ronda11b`), escritas después de corregir las fallas de las primeras | 12 | 2,29 / 3,96 | 7 / 12 | 4 / 3 | 1 / 0 | 6 / 1 |
+| - cotizaciones | 6 | 1,58 / 4,67 | 2 / 6 | 2 / 1 | 1 / 0 | 6 / 0 |
+| - currículum | 4 | 3,38 / 3,75 | 3 / 4 | 1 / 1 | 0 / 0 | 0 / 1 |
+| - carta | 1 | 2,00 / 2,00 | 1 / 1 | 1 / 1 | 0 / 0 | 0 / 0 |
+| - general | 1 | 2,50 / 2,50 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Ya vistas (`modelos`, `ronda10`, `10b`, `10c`) | 52 | 3,31 / 4,20 | 42 / 50 | 5 / 3 | 1 / 1 | 38 / 18 |
+| - cotizaciones | 19 | 2,55 / 4,34 | 13 / 18 | 2 / 0 | 1 / 1 | 28 / 4 |
+| - currículum | 8 | 2,69 / 4,06 | 6 / 8 | 3 / 3 | 0 / 0 | 5 / 6 |
+| - cartas | 19 | 4,39 / 4,47 | 18 / 19 | 0 / 0 | 0 / 0 | 5 / 8 |
+
+- Por idioma, nuevas 1: español 2,36 / 3,68, inglés 2,25 / 3,20; nuevas 2: 2,25 / 3,81 y 2,38 / 4,25. Las palabras de cierre nuevas van dentro de estas conversaciones; no tienen nota aparte.
+- Corregido después de las notas, sin volver a calificar: tras las nuevas 1, "2 meseros por 5 horas", un mensaje sin leer que cambiaba el total y "cotización en dólares porfa"; tras las nuevas 2 y
+  las ya vistas, "fueron tres motos" dejaba también "dos motos", "B2, no B1" dejaba las dos, un descuento ya aplicado se perdía con el mensaje siguiente y el nombre de la clienta se tomaba como
+  "cancelar". Estas últimas tienen prueba unitaria; las del descuento, las motos y la clienta se repitieron también con el modelo.
+- PDF real de una carta, una cotización en dólares y un currículum, vistos: cuentas y datos bien. Detalles: dos trabajos con el mismo nombre, una tarea puesta como puesto, "Buen día, Don".
+- Sigue fallando: currículum que pierde detalles (meses, remoto, tipo de tienda, años de experiencia) o pone una fecha no dicha; una carta que al retocarse pierde un dato; el modelo a veces pasa de 10 s y la
+  respuesta sale sin ese dato hasta el mensaje siguiente; corregir lugar o medida cuando alguien busca un servicio ("perdón, Atenas"); currículum en otro idioma que el del chat.
+- En dólares falta: duplicar y editar, y en Pro los contratos, los complementos y el mensaje de aceptación, que siguen en colones. Resolverlo antes de encender las cotizaciones.
+- Sin correr: compilación completa, pruebas en navegador y guardar con cuenta en una base.
+
+## Ronda 12: campos completos, cotización dictada e idioma del documento (2026-12-24)
+- Currículum: el estudio se guarda en tres partes (qué, dónde, años) y se pregunta solo la que falta, una por una. "ulacit" queda "Universidad Latinoamericana de Ciencia y Tecnología (ULACIT)" con una
+  tabla fija de 55 instituciones (`flujos/documentos/instituciones.ts`); una sigla de varias se pregunta y una desconocida queda como la escribió. También se piden puesto, lugar, años y tareas de cada trabajo,
+  el nivel del idioma, el teléfono y el correo. Todo se puede omitir ("no me acuerdo"); se insiste una vez y después sale sin ese dato. "No, es la Latina" en el resumen cambia la institución.
+- Cotización dictada: nombre, WhatsApp y correo del cliente ("arroba", "punto", "at", "dot") los leen las reglas y no van al modelo. La cédula nunca se pide; si la dan, va solo en los datos del cliente.
+- Idioma del documento: empieza en el de la app, no en el del chat, y se cambia con "en inglés" o "en español" en cualquier momento; después de entregado, es una copia. La traducción se revisa por
+  partes (números, nombres, sin elogios); si una falla, no se entrega a medias. La cotización guarda su idioma en los renglones (`lang`) y el PDF y el enlace público salen en ese idioma.
+- Carta: pregunta una vez el último día y la empresa (renuncia), la empresa (empleo) y a quién va (otras), si no se dijeron. Empleo: pregunta una vez el horario si no aparece.
+- Con el modelo: 12 conversaciones nuevas (`ronda12` y otras seis), revisadas a mano sin lectores a ciegas, unas 470 neuronas. De ahí se corrigió: la empresa contestada no quedaba en la carta,
+  "estudio" en presente cuando no se dijo si sigue estudiando, y la cantidad repetida en el trabajo.
+- Sin correr: navegador, PDF visto, guardar con cuenta en una base.
 
 ## Abierto
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".

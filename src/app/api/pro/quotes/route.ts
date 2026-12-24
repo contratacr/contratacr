@@ -2,7 +2,8 @@ import {readClientRecord} from '@/lib/pro/catalog-records';
 import { z } from 'zod';
 import { proApiAccess,proDbFailure } from '@/lib/pro/api-access';
 import { emptyBusiness,quoteSchema,saveQuote } from '@/lib/pro/business';
-import { quoteCursor,decodeCursor,encodeCursor } from '@/lib/pro/panel-queries';
+import { totalDeQuote,type Quote } from '@/lib/quotes';
+import { type ProQuoteRow,quoteCursor,decodeCursor,encodeCursor } from '@/lib/pro/panel-queries';
 import { getProfessionalDisplayName } from '@/lib/display-name';
 const headers={'Cache-Control':'no-store'};
 export async function GET(req:Request){
@@ -27,6 +28,10 @@ export async function GET(req:Request){
  return Response.json({document:{...emptyBusiness(),quotes:[old],clients:client.data?[readClientRecord(client.data)]:[]},revision:core.data?.revision??0,userId:a.user.id},{headers});
  }
  const page=await a.db.rpc('pro_quotes_page',{p_user:a.user.id,p_search:input.q,p_status:input.status,p_client:input.clientId,p_after:decodeCursor(q.get('after'),quoteCursor)});if(page.error)return proDbFailure(page.error);
+ // El listado trae solo el total; la moneda está en los renglones.
+ const rows=(page.data.items??[]) as ProQuoteRow[],ids=rows.filter(r=>!r.legacy&&z.string().uuid().safeParse(r.id).success).map(r=>r.id);
+ const usd=ids.length?await a.db.from('quotes').select('id,subtotal,tax_amount,total,tax_mode,items').in('id',ids).contains('items',JSON.stringify([{currency:'USD'}])):null;if(usd?.error)return proDbFailure(usd.error);
+ for(const u of usd?.data??[]){const row=rows.find(r=>r.id===u.id);if(row)row.amount=totalDeQuote(u as unknown as Quote);}
  return Response.json({...page.data,nextCursor:encodeCursor(page.data.nextCursor)},{headers});
  }catch{return Response.json({error:'Consulta inválida'},{status:400,headers});}
 }

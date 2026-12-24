@@ -66,7 +66,7 @@ test('resume: all in one message, and «no eso es todo» closes the job',async()
  await c.abre('Hágame el CV: soy Rebeca, trabajé de cajera en Súper Lirio de 2019 a 2022 y de dependiente en Tienda Coral desde 2023, saqué bachillerato en 2018 y sé Excel');
  const {trabajos,estudios,habilidades}=c.estado.datos;
  assert.deepEqual(trabajos.map(x=>[x.puesto,x.lugar,x.fechas]),[['Cajera','Súper Lirio','2019 – 2022'],['Dependiente','Tienda Coral','2023 – Present']]);
- assert.match(estudios[0].estudio,/bachillerato en 2018/);assert.deepEqual(habilidades,['Excel']);
+ assert.deepEqual([estudios[0].estudio,estudios[0].fechas],['Bachillerato','2018']);assert.deepEqual(habilidades,['Excel']);
  const p=charla('hacer_cv',cliente);await p.abre('ocupo un curriculum');await p.dice('de miselanea');await p.dice('limpiaba oficinas en Servicios Lumen del 2018 al 2021');
  assert.match(p.ultima.text,/Qué puesto tenía/);assert.equal(p.estado.datos.trabajos[0].lugar,'Servicios Lumen');
  await p.dice('no eso es todo');assert.equal(p.estado.campo,'estudios');

@@ -3517,6 +3517,7 @@
     "share": "Compartir",
     "emptyFilter": "No hay cotizaciones en este filtro.",
     "imageTitleNumbered": "COTIZACIÓN N.º {number}",
+    "totalTaxUnspecified": "IVA no especificado",
     "totalNoTax": "Sin IVA",
     "noteLabel": "Nota",
     "attachedProject": "Está en una solicitud: el cliente la ve ahí y puede descargarla.",

@@ -46,7 +46,7 @@ const DICHOS:Record<string,string[]>={
  odontologia:['dentista','muela','calza','dentist','diente','tooth','teeth','toothache','dental crown','tooth crown','crown fell','corona dental','corona de diente'],
  psicologia:['psicologo','ansiedad','psychologist','therapist'],
  carpinteria:['carpintero','armar muebles','arme muebles','furniture assembly','mueblero','mueble de cocina','crown molding','carpenter'],
- pintura:['me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
+ pintura:['la pintada','una pintada','pintada de','me pinten','me pinte','pinten la casa','pinte la casa','pintarme','paint','pintor','pintar','house painter','painter','paint my house'],
  cerrajeria:['cerrajero','llave','chapa','cerradura','locksmith','locked out'],
  reparacion_electrodomesticos:['refri','refrigeradora','lavadora','secadora','microondas','cocina electrica','tele','televisor','smart tv','appliance repair','washing machine','fridge','electrodomestico'],
  reparacion_computadoras:['compu','computadora','laptop','portatil','pc','computer repair','computer','my computer'],

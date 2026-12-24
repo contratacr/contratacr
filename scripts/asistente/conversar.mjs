@@ -1,7 +1,7 @@
 // Whole conversations against /api/asistente, with everything the browser sends: the open flow, the history and the last list.
 //   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --url https://test.contratacr.com [--solo 3]
 //   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --local [--ia http://127.0.0.1:48731]
-import {readFileSync} from 'node:fs';
+import {appendFileSync,readFileSync} from 'node:fs';
 import {cargar} from './_carga.mjs';
 /** A deployment in between drops a request or answers 502-504: wait and repeat, it says nothing about the assistant. */
 async function insistir(pedir){for(let i=0;;i++){const r=await pedir().catch(e=>{if(i>=4)throw e;return null;});if(r&&(![502,503,504].includes(r.status)||i>=4))return r;await new Promise(s=>setTimeout(s,20000));}}
@@ -16,14 +16,16 @@ if(local)console.log=(p=>(...a)=>String(a[0]).startsWith('[asistente] interpret'
 let turnos=0;
 for(const [i,c] of charlas.entries()){
  if(solo&&!solo.split(',').includes(String(i+1)))continue;
- const locale=c.l??'es',path=c.p??'/asistente',msgs=[],antes=ruta?.llamadas.length??0;let flujo=null;
+ // TOPE_NEURONAS: a comparison of models stops by itself before the next conversation.
+ if(ruta&&process.env.TOPE_NEURONAS&&ruta.llamadas.reduce((n,x)=>n+x.neuronas,0)>=Number(process.env.TOPE_NEURONAS)){console.log('\nTope de neuronas');break;}
+ const locale=c.l??'es',path=c.p??'/asistente',msgs=[],tiempos=[],antes=ruta?.llamadas.length??0;let flujo=null;
  console.log(`\n=== ${i+1}. ${locale}${c.p?` ${c.p}`:''}`);
  for(const text of c.t){
   turnos++;const abierto=flujo&&!flujo.hecho,t0=Date.now();
   const cuerpo={action:'propose',text,...(flujo?{flujo}:{}),lista:memoria(msgs),locale,platform:'web',context:{surface:'asistente',contexto:'publico',path},
    history:msgs.filter(m=>!m.deFlujo&&!m.flujo).slice(-8).flatMap(m=>m.hilo?[{role:'user',body:m.hilo},m]:[m]).map(m=>({role:m.role,content:m.body,serviceId:null})).filter(m=>m.content.trim())};
   const r=local?await ruta.pedir(cuerpo):await insistir(()=>fetch(url+'/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:url},body:JSON.stringify(cuerpo)})),j=await r.json().catch(()=>({}));
-  console.log(`> ${text}   [${r.status} ${Date.now()-t0} ms]${j.error?` ERROR ${j.error}`:''}`);
+  tiempos.push(Date.now()-t0);console.log(`> ${text}   [${r.status} ${Date.now()-t0} ms]${j.error?` ERROR ${j.error}`:''}`);
   const hechos=new Set(msgs.flatMap(m=>m.hecho??[]));msgs.push({role:'user',body:text,...(abierto?{deFlujo:true}:{})});
   for(const q of j.replies??[]){
    const e=q.flujo?.estado??q.card?.flujo;if(e)flujo=e;for(const h of q.hecho??[])hechos.add(h);
@@ -34,6 +36,6 @@ for(const [i,c] of charlas.entries()){
   if(j.finDeFlujo)flujo=null;
   if(!local)await espera(abierto?2500:4300);
  }
- if(ruta){const u=ruta.llamadas.slice(antes);console.log(`   = ${c.t.length} mensajes, ${u.length} llamadas al modelo, ${u.reduce((n,x)=>n+x.neuronas,0).toFixed(1)} neuronas, ${u.length?Math.round(u.reduce((n,x)=>n+x.ms,0)/u.length):0} ms de media`);}
+ if(ruta){const u=ruta.llamadas.slice(antes);console.log(`   = ${c.t.length} mensajes, ${u.length} llamadas al modelo, ${u.reduce((n,x)=>n+x.neuronas,0).toFixed(1)} neuronas, ${u.length?Math.round(u.reduce((n,x)=>n+x.ms,0)/u.length):0} ms de media`);if(process.env.LLAMADAS)appendFileSync(process.env.LLAMADAS,JSON.stringify({n:i+1,a:c.a,mensajes:c.t.length,tiempos,llamadas:u})+'\n');}
 }
 if(ruta){const u=ruta.llamadas;console.log(`\nTOTAL ${turnos} mensajes, ${u.length} llamadas, ${u.reduce((n,x)=>n+x.neuronas,0).toFixed(0)} neuronas`);}

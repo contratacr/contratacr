@@ -43,7 +43,7 @@ export type Campo={
  /** Other names a correction uses for it («cambiar el precio»). */
  alias?:readonly string[];
  /** Tappable examples for an open answer; each is sent as written. */
- sugerencias?:readonly Texto2[];
+ sugerencias?:readonly Texto2[]|((datos:Datos)=>readonly Texto2[]);
  /** Default true. Optional ones are asked once and can be skipped («Omitir»). */
  obligatorio?:boolean;
  /** false = this question does not apply with what is known so far (its answer is dropped if there was one). */
@@ -76,7 +76,11 @@ export type Campo={
  /** The answer talks about something else that the flow also needs: where it goes, and if this question is then done. */
  desvio?:(texto:string,ctx:ToolContext,datos:Datos)=>{datos:Datos;omitir?:boolean}|null;
  /** grupo: the whole row said while one part of it was asked («chofer en Dos Pinos de 2018 a 2023» at «¿en qué lugar?»). */
- filaEntera?:(texto:string,fila:Fila)=>Fila|null;
+ filaEntera?:(texto:string,fila:Fila,ctx:ToolContext)=>Fila|null;
+ /** grupo: the answer to the part being asked, when the rules are sure of it: the model does not read it. */
+ seguro?:(texto:string,fila:Fila,ctx:ToolContext)=>Fila|null;
+ /** With `entero`: `desvio` (or the reader of a phone or an e-mail) is enough for this answer; the model does not read it. */
+ sinModelo?:boolean;
  max?:number;min?:number;
  /** zona: the smallest detail needed. Default 'provincia'. */
  precision?:'provincia'|'canton';
@@ -106,6 +110,8 @@ export type Hecho=
 
 /** What an answer said, read knowing the question and everything already noted (see `lector`). */
 export type Lectura={datos:Datos;/** Questions the person has nothing for. */omitidos?:readonly string[];/** Does not know what was asked. */noSabe?:boolean;/** Has finished. */listo?:boolean;/** It is not about this. */otra?:boolean;/** grupo: straight to what is next, without asking for another row. */avanza?:boolean;aviso?:Texto2};
+/** The document as it is after reading everything the person wrote (see `entero`). */
+export type Entero={datos:Datos;/** The last message calls it off. */cancelar?:boolean;/** The last message is about something else. */otra?:boolean;/** The model did not answer: `datos` only remembers the message. */sinLeer?:boolean;aviso?:Texto2};
 export type Flujo={
  /** snake_case, unique: also the name of the tool. */
  id:string;
@@ -122,6 +128,19 @@ export type Flujo={
  siempre?:(texto:string,datos:Datos,ctx:ToolContext,clave:string)=>{datos:Datos;/** What to say instead of «Anotado». */aviso?:Texto2}|null|Promise<{datos:Datos;aviso?:Texto2}|null>;
  /** Reads an open answer with the model, with the question and what is noted. null = the rules read it. */
  lector?:(texto:string,donde:{datos:Datos;pregunta:string;clave?:string},ctx:ToolContext)=>Promise<Lectura|null>;
+ /** Reads the WHOLE conversation at each message and returns every answer of the document. null = the rest of the engine reads the message. */
+ entero?:(texto:string,donde:{datos:Datos;pregunta:string},ctx:ToolContext)=>Promise<Entero|null>;
+ /** Said at any moment, also after it is done, and read by the rules alone («en inglés», «no, es la Latina» on the summary). `campo` is the
+  *  field being asked. `texto`: the message says more, and this is what the rest of the engine reads instead of it. */
+ directa?:(texto:string,datos:Datos,ctx:ToolContext,donde:{campo:string|null;hecho:boolean})=>{datos:Datos;aviso?:Texto2;texto?:string}|null;
+ /** What can be tapped under the summary. */
+ chipsDeResumen?:(datos:Datos,ctx:ToolContext)=>readonly Texto2[];
+ /** With `entero`: an answer the model did not read, added to the conversation it will read next time. */
+ apunta?:(texto:string,datos:Datos,pregunta:string)=>Datos;
+ /** With `entero`: optional fields still worth asking, once each. The others are left out in silence. */
+ pide?:readonly string[];
+ /** A message the rest of the engine would read wrong: if `entero` does not answer, it stays noted and nothing else reads it. */
+ soloEntero?:(texto:string,datos:Datos)=>boolean;
  /** Which messages `lector` reads, when it is not every open answer. */
  lectorPara?:(texto:string,clave:string,datos:Datos)=>boolean;
  /** The text field that keeps details that answer no question («son 3 cuartos y la sala»). */

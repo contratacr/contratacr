@@ -7,6 +7,8 @@ import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, di, conArti
 import { CAMPOS_DE_CUENTA } from "./cv";
 import { conTodo, parrafoDicho, sinRepetir, sostener } from "./afirmaciones";
 import { campoDichos, leerCarta, misHabilidades } from "./lector";
+import { campoCharla, campoSinLeer, cartaEntera, conMensaje, mensajesDe } from "./entero";
+import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, chipsDeIdioma, conTraduccion, directaDe, enLengua, filaDeTraduccion, idiomaDe, lenguaDe, pasoDe, piezasDe, traducir, type Idioma } from "./idioma";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
 
 /**
@@ -132,9 +134,66 @@ export function cartaDe(d: Datos, cv: CvDocumento): Carta {
   const p = parrafos(txt(d.carta)), medio = p.slice(1, -1);
   return {
     ...cartaInicial(cv, { puesto: txt(d.puesto), empresa: txt(d.empresa) }), ...(txt(d.destinatario) ? { destinatario: txt(d.destinatario) } : {}),
+    ...(d.tipo && d.tipo !== "empleo" ? { puesto: "", asunto: txt(d.asunto), ...(txt(d.destinatario) ? {} : { destinatario: "", saludo: cv.idioma === "en" ? "To whom it may concern:" : "A quien corresponda:" }) } : {}),
     apertura: p[0] ?? "", porQueEncajo: medio.length > 1 ? medio.slice(0, -1).join("\n\n") : medio[0] ?? "", porQueLaEmpresa: medio.length > 1 ? medio.at(-1)! : "", cierre: p.length > 1 ? p.at(-1)! : "",
   };
 }
+
+/**
+ * What `entero` leaves noted: which letter it is, its subject and how to reach the person. A letter that is not for a job asks for no
+ * position, company or job post, only for what it has to say.
+ */
+const oculto = (clave: string): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" });
+const dado = (clave: string, es: string, en: string, max = 120): Campo => ({ clave, tipo: "texto", generado: true, extraer: false, max, etiqueta: dicho(es, en), pregunta: dicho(`¿Qué pongo en "${es}"?`, `What should "${en}" say?`) });
+const contenido: Campo = {
+  clave: "contenido", tipo: "texto", extraer: false, max: 1200, etiqueta: dicho("Qué debe decir", "What it should say"), aplica: (d) => !d.carta, mostrar: () => "",
+  pregunta: (d) => d.tipo === "empleo" ? dicho("¿Qué quiere que sepan de usted? Cuénteme su experiencia y lo que sabe hacer, en dos o tres frases.", "What should they know about you? Tell me your experience and what you can do, in two or three sentences.")
+    : d.tipo === "renuncia" ? dicho("Cuénteme su nombre, en qué puesto y lugar trabaja y cuál sería su último día.", "Tell me your name, your position and workplace, and your last day.")
+      : d.tipo === "recomendacion" ? dicho("Cuénteme a quién recomienda, qué trabajo le hizo, por cuánto tiempo y qué quiere decir de esa persona.", "Tell me who you recommend, what work they did for you, for how long and what you want to say about them.")
+        : dicho("¿Para quién es la carta y qué quiere decirle? Cuénteme los datos con sus palabras.", "Who is the letter for and what do you want to say? Tell me the details in your own words."),
+};
+/** The letter in the language it was written in before the last change of language: going back does not translate it twice. */
+const cartaOtra: Campo = { ...campoTraduccion, clave: "carta_otra" };
+const DE_IDIOMA: Campo[] = [campoDocumento, campoIdioma, campoLengua, campoTraduccion, oculto("carta_idioma"), cartaOtra];
+const desdeDe = (d: Datos, ctx: ToolContext): Idioma => (d.lengua === "en" || d.lengua === "es" ? d.lengua : ctx.locale);
+const piezasDeCarta = (d: Datos) => piezasDe((f) => f(txt(d.puesto)));
+/** The letter, its subject and its position in the language of the document. If it cannot be done, it stays as it was and the summary says so. */
+async function enSuIdioma(d: Datos, desde: Idioma, a: Idioma, ctx: ToolContext): Promise<Datos> {
+  const esta = (txt(d.carta_idioma) || desde) as Idioma, otra = Array.isArray(d.carta_otra) ? (d.carta_otra as Record<string, string>[])[0] : undefined;
+  let x: Datos = { ...d, lengua: desde, carta_idioma: esta };
+  if (esta !== a && txt(d.carta)) {
+    const suyas = { idioma: esta, carta: txt(d.carta), asunto: txt(d.asunto) };
+    if (otra?.idioma === a && otra.carta) x = { ...x, carta: otra.carta, ...(otra.asunto ? { asunto: otra.asunto } : {}), carta_idioma: a, carta_otra: [suyas] };
+    else {
+      const p = parrafos(txt(d.carta)), t = await traducir([...p, ...(txt(d.asunto) ? [txt(d.asunto)] : [])], a, ctx);
+      if (!t) return x;
+      x = { ...x, carta: t.slice(0, p.length).join("\n\n"), ...(txt(d.asunto) ? { asunto: t.at(-1)! } : {}), carta_idioma: a, carta_otra: [suyas] };
+    }
+  }
+  return conTraduccion(x, piezasDeCarta(x), a, desde, ctx);
+}
+/** null = the letter is not in the language of the document yet. */
+const listaEn = (d: Datos, ctx: ToolContext) => { const a = idiomaDe(d, ctx), desde = desdeDe(d, ctx); return (txt(d.carta_idioma) || desde) !== a ? null : a === desde || !txt(d.puesto) ? (s: string) => s : pasoDe(d, piezasDeCarta(d), a); };
+/** What the letter would come out without. Each one is asked once and can be skipped. */
+const DIA = /\b(?:hoy|manana|inmediat\w*|ya mismo|quincena|semanas?|fin de(?:l)? mes|a partir del?|today|tomorrow|immediat\w*|weeks?|end of the month|effective|(?:el|dia|the) \d{1,2}|\d{1,2} de [a-z]+|lunes|martes|miercoles|jueves|viernes|sabado|domingo|monday|tuesday|wednesday|thursday|friday|saturday|sunday|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|january|february|march|april|june|july|august|september|october|november|december)\b|\d{1,2}[/-]\d{1,2}/;
+const suyos = (d: Datos) => mensajesDe(txt(d.charla)).join("\n");
+/** «Trabajo de dependiente en…», «en Panadería El Trigal»: where was already said, even if it was not read as a name. */
+const dijoDonde = (d: Datos) => { const t = suyos(d).replace(/\b(?:en|in)\s+(?:ingl[eé]s|english|espa[ñn]ol|spanish|enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december)/gi, " "); return /\b(?:trabaj|labor|work)\p{L}*\s+(?:(?:como|de|as)\s+(?:\p{L}+\s+){1,4})?(?:en|para|con|at|for|in)\s+(?!la (?:ma[ñn]ana|tarde|noche))\p{L}/iu.test(t) || /\b(?:en|at)\s+(?:(?:el|la|los|las|the)\s+)?\p{Lu}\p{L}+/u.test(t); };
+/** «Una carta para el dueño de la casa», «a la municipalidad»: who gets it was said. */
+const dijoAQuien = (d: Datos) => /\b(?:para|al|a|to|for|dirigid[ao] al?)\s+(?:(?:el|la|los|las|mi|mis|un|una|the|my|an?)\s+(?!que\b)|\p{Lu}|quien|whom)/u.test(suyos(d).replace(/^[\s\S]*?(?=\b(?:carta|letter)\b)/i, ""));
+const ultimoDia: Campo = {
+  clave: "ultimo_dia", tipo: "texto", obligatorio: false, extraer: false, max: 200, etiqueta: dicho("Último día", "Last day"), mostrar: () => "",
+  pregunta: dicho("¿Cuál sería su último día de trabajo?", "What would your last day of work be?"),
+};
+const faltaElDia = (d: Datos) => !!d.ultimo_dia || d.tipo === "renuncia" && !!d.carta && !DIA.test(plano(mensajesDe(txt(d.charla)).join(" ")));
+const lugarQueFalta: Campo = { ...empresa, obligatorio: false, desvio: undefined, extraer: false, pregunta: (d) => (d.tipo === "renuncia" ? dicho("¿En qué empresa o lugar trabaja?", "Which company or place do you work at?") : dicho("¿En qué empresa es?", "At which company?")) };
+const aQuien: Campo = { ...destinatario, obligatorio: false, pregunta: dicho("¿A quién va dirigida la carta?", "Who is the letter addressed to?") };
+const camposEnteros = (d: Datos): Campo[] => [
+  ...DE_IDIOMA, campoCharla, campoSinLeer, campoDichos, oculto("tipo"), ...(d.asunto ? [dado("asunto", "Asunto", "Subject", 90)] : []), ...(d.tipo === "empleo" ? [puesto] : d.puesto ? [{ ...puesto, obligatorio: false, extraer: false } as Campo] : []),
+  ...(d.anuncio ? [{ ...anuncio, extraer: false } as Campo] : []), contenido, ...(faltaElDia(d) ? [ultimoDia] : []),
+  ...(d.empresa || d.carta && (d.tipo === "renuncia" || d.tipo === "empleo") && !dijoDonde(d) ? [lugarQueFalta] : []), ...(d.destinatario || d.carta && d.tipo === "otra" && !dijoAQuien(d) ? [aQuien] : []), CAMPOS_DE_CUENTA.nombre,
+  ...(d.telefono ? [{ ...dado("telefono", "Teléfono", "Phone", 20), mostrar: (v) => txt(v).replace(/^(\d{4})(\d{4})$/, "$1-$2") } as Campo] : []), ...(d.correo ? [dado("correo", "Correo", "Email")] : []), texto, campoBase,
+];
 
 export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | null {
   const t = plano(t0);
@@ -162,35 +221,62 @@ export function corregirCarta(t0: string, d: Datos, ctx: ToolContext): Datos | n
   return null;
 }
 
+async function escrita(d: Datos, ctx: ToolContext): Promise<Datos> {
+  // Written already, with the whole conversation. Without the model at that moment: their own sentences.
+  if (d.tipo && txt(d.carta)) return d;
+  if (d.tipo && d.tipo !== "empleo") return { ...d, carta: enOraciones(txt(d.contenido) || mensajesDe(txt(d.charla)).slice(1).join(". ")), carta_idioma: ctx.locale };
+  if (d.tipo && !txt(d.destacar)) d = { ...d, destacar: txt(d.contenido) };
+  // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
+  const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.motivo, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
+  const { carta_otra: _, ...limpia } = d; void _;
+  return txt(d.carta) && d.base === base ? d : { ...limpia, carta: await escribir(d, ctx), base, carta_idioma: ctx.locale };
+}
+
 export default definirFlujo({
   id: "hacer_carta",
-  titulo: dicho("Carta de presentación", "Cover letter"),
-  description: "Hacer la carta de presentación de la persona en la conversación, para un puesto o un anuncio pegado. Entrega el PDF ahí mismo.",
+  titulo: dicho("Carta", "Letter"),
+  description: "Hacer una carta en la conversación: de presentación para un puesto, de renuncia, de recomendación, al dueño de la casa, un reclamo. Entrega el PDF ahí mismo.",
   auth: "signed_in",
   pantalla: "carta",
   trabajando: dicho("Redactando su carta...", "Writing your letter..."),
   confirmar: dicho("Crear carta", "Create letter"),
-  empieza: /\b(carta de presentacion|cover letter)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b/,
+  empieza: /\b(carta de presentacion|cover letter)\b|^(?:\w+ ){0,3}(?:quiero|necesito|ocupo|quisiera) recomendar a (?:un|una|mi|la|el)\b|\bcarta para (?:pedir|solicitar|buscar|un|el|aplicar|postular\w*)\b.{0,20}\b(?:trabajo|empleo|puesto|brete)\b|\b(hacer|haga(me)?|haz|crear|cree(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|escriba(me)?|quiero|necesito|ocupo) (una |la |mi )?carta\b(?! de (?:vinos|menu))|\b(?:ayud\w*|escrib\w*|redact\w*|prepar\w*|hac\w*|hag\w*|renunciar|write|writing|draft)\b.{0,30}\b(?:una|la|mi|a|the|my) (?:carta(?! de (?:vinos|menu))|(?:resignation |recommendation )?letter)\b/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("carta", id, ctx) },
-  campos: async (d, ctx) => [campoDocumento, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), motivo, ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
+  campos: async (d, ctx) => d.tipo ? camposEnteros(d) : [...DE_IDIOMA, campoCharla, campoSinLeer, campoDichos, puesto, empresa, anuncio, destacar((await servidorDeDocumentos.ultimoCv(ctx))?.idioma === ctx.locale), motivo, ...(d.destinatario ? [destinatario] : []), ...(d.ajuste ? [ajuste] : []), CAMPOS_DE_CUENTA.nombre, texto, campoBase],
   corregir: corregirCarta,
+  async entero(t, donde, ctx) {
+    // A pasted job post says what they ask for: it is kept apart from what the person tells.
+    const d = donde.datos, pegado = esAnuncio(t) && DE_ANUNCIO.test(t);
+    const chat = lenguaDe(d, ctx, pegado ? "" : t);
+    const r = await cartaEntera(pegado ? di(ctx, "(pegó el anuncio del puesto)", "(pasted the job post)") : t, { ...donde, chat, idioma: idiomaDe(d, ctx), datos: pegado ? { ...d, anuncio: t.trim().slice(0, MAX_ANUNCIO) } : d }, ctx);
+    // The answer to «¿en qué empresa?» or «¿a quién va dirigida?» stays, even if the reading left it out.
+    const k = ([["empresa", lugarQueFalta], ["destinatario", aQuien]] as const).find(([, c]) => { const p = typeof c.pregunta === "function" ? c.pregunta(d, ctx) : c.pregunta; return !!donde.pregunta && [p.es, p.en].some((x) => donde.pregunta.includes(x)); })?.[0], v = una(sinPunto(t.replace(/^\s*(?:trabajo\s+)?(?:en|para|a|es|at|to|for|in|it's|i work at)\s+/i, "")), 120);
+    if (r && !r.otra && !r.cancelar && k && !r.datos[k] && !DIA.test(plano(v)) && v.split(" ").length <= 8 && /\p{L}{2}/u.test(v) && !/[?]\s*$|^(?:no|nada|ya|si|omitir|skip|yes|none|soy|me|mi|my|i|quiero|agr[ée]gue\w*|ponga\w*|add)\b/i.test(t.trim())) r.datos[k] = mayuscula(v);
+    return r;
+  },
+  directa: directaDe(),
+  chipsDeResumen: chipsDeIdioma,
+  pide: ["ultimo_dia", "empresa", "destinatario"],
+  apunta: (t, d, pregunta) => ({ ...d, charla: conMensaje(txt(d.charla), t, pregunta) }),
+  review: (d, ctx) => (listaEn(d, ctx) ? [] : filaDeTraduccion({}, ["x"], idiomaDe(d, ctx), idiomaDe(d, ctx) === "en" ? "es" : "en", ctx, () => "")),
   lector: leerCarta,
   siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
-  async preparar(d, ctx) {
-    // Se escribe otra vez solo si cambió algo de la carta: no por el nombre ni al volver de iniciar sesión.
-    const base = huella([d.puesto, d.empresa, d.anuncio, d.destacar, d.motivo, d.destinatario, d.ajuste, ctx.locale, (await servidorDeDocumentos.ultimoCv(ctx))?.experiencia]);
-    return txt(d.carta) && d.base === base ? d : { ...d, carta: await escribir(d, ctx), base };
+  async preparar(d0, ctx0) {
+    const desde = lenguaDe(d0, ctx0), a = idiomaDe(d0, ctx0);
+    return enSuIdioma(await escrita(d0, enLengua(ctx0, desde)), desde, a, ctx0);
   },
   async execute(d, ctx) {
     const en = ctx.locale === "en", [cuenta, propio] = await Promise.all([servidorDeDocumentos.cuenta(ctx), servidorDeDocumentos.ultimoCv(ctx)]);
     if (!cuenta) return { ok: false, error: en ? "Your session expired. Sign in again; your answers are still here." : "Su sesión expiró. Entre de nuevo; lo que contestó sigue aquí." };
+    const f = listaEn(d, ctx), a = idiomaDe(d, ctx); if (!f) return { ok: false, error: SIN_TRADUCIR(a)[ctx.locale], campos: ["idioma"] };
+    d = { ...d, ...(txt(d.puesto) ? { puesto: f(txt(d.puesto)) } : {}) };
     const base = propio ?? prellenar({ correo: cuenta.correo, telefono: cuenta.telefono.replace(/^(\d{4})(\d{4})$/, "$1-$2"), ubicacion: cuenta.ubicacion, enlace: cuenta.enlace }, ctx.locale);
-    const cv: CvDocumento = { ...base, idioma: ctx.locale, nombre: txt(d.nombre), titular: txt(d.puesto) }, id = txt(d.documento);
-    const r = await servidorDeDocumentos.guardarDocumento({ id, tipo: "carta", titulo: [txt(d.puesto), txt(d.empresa)].filter(Boolean).join(" · "), cv, carta: cartaDe(d, cv) }, ctx);
+    const cv: CvDocumento = { ...base, idioma: a, nombre: txt(d.nombre), titular: d.tipo && d.tipo !== "empleo" ? base.titular : txt(d.puesto), ...(txt(d.telefono) ? { telefono: txt(d.telefono).replace(/^(\d{4})(\d{4})$/, "$1-$2") } : {}), ...(txt(d.correo) ? { correo: txt(d.correo) } : {}) }, id = txt(d.documento);
+    const r = await servidorDeDocumentos.guardarDocumento({ id, tipo: "carta", titulo: [txt(d.asunto) || txt(d.puesto), txt(d.empresa)].filter(Boolean).join(" · ") || di(ctx, "Carta", "Letter"), cv, carta: cartaDe(d, cv) }, ctx);
     if (!r.ok) return r;
     return {
       ok: true, href: `${en ? "/en" : ""}/dashboard/profesional?tab=carta`, ctaLabel: en ? "Open in My panel" : "Abrir en Mi panel",
-      text: en ? "Done. Here is your letter. If you want to change something, just tell me and I'll make it again." : "Listo. Aquí está su carta. Si quiere cambiar algo, dígamelo y la hago de nuevo.",
+      text: `${en ? "Done. Here is your letter. If you want to change something, just tell me and I'll make it again." : "Listo. Aquí está su carta. Si quiere cambiar algo, dígamelo y la hago de nuevo."}${OFRECE_COPIA(d, ctx)}`,
       archivo: { name: nombreDeArchivo(cv.nombre, "Carta", cv.idioma), mime: "application/pdf", url: `/api/cv/documento/${id}` },
     };
   },

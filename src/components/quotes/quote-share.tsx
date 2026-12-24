@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Check, Download, Loader2, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNativeShare } from "@/hooks/use-native-share";
-import { nombreArchivoCotizacion, type Quote } from "@/lib/quotes";
+import { idiomaDeQuote, nombreArchivoCotizacion, type Quote } from "@/lib/quotes";
 import { pdfDeCotizacion } from "@/lib/quote-pdf";
 import { saveFile } from "@/lib/file-download";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -49,7 +49,7 @@ function useCompartirCotizacion({ quote, proName, proSlug, activo = true }: { qu
     setSaved(false);
     setError(null);
     try {
-      const result = await saveFile(pdf, `${nombreArchivoCotizacion(quote, quote.professional_name || proName, locale === "en")}.pdf`, compartir);
+      const result = await saveFile(pdf, `${nombreArchivoCotizacion(quote, quote.professional_name || proName, idiomaDeQuote(quote, locale) === "en")}.pdf`, compartir);
       setSaved(result === "saved");
     } catch (failure) {
       if (failure instanceof Error && /cancel|dismiss/i.test(failure.message)) return;

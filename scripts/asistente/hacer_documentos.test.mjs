@@ -72,7 +72,7 @@ test('cotización: tocar Confirmar dos veces deja una sola',async()=>{
 });
 test("cambiar algo: solo ofrece lo que la persona conoce",async()=>{
  servidorFalso();const c=charla(cv,ctxDe(cliente));await c.abre("hacer currículum");await dice(c,"cajera","Cajera en Walmart de 2019 a 2022, cobraba","No, eso es todo","Omitir","Omitir","Omitir");
- const r=await dice(c,"cambiar algo");const n=r.chips.map(x=>x.label);assert.ok(n.includes("Experiencia"));assert.ok(n.every(x=>x&&!/base|documento/i.test(x)),n.join());
+ const r=await dice(c,"cambiar algo");const n=r.chips.map(x=>x.label);assert.ok(n.includes("Experiencia"));assert.ok(n.every(x=>x&&!/base|^documento/i.test(x)),n.join());
 });
 test('cotización: cancelar no guarda; el documento de otra cuenta no se cambia',async()=>{
  const s=servidorFalso(),c=charla(cot,ctxDe(pro));

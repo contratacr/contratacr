@@ -33,7 +33,7 @@ process.env.DIR_ENABLED??='true';process.env.ASISTENTE_COTIZACIONES??='on';
 export async function rutaLocal({ia,vacios}={}){
  if(vacios)globalThis.__asistente.vacios=vacios;
  globalThis.__asistente.ia=typeof ia==='function'?{run:ia}:null;
- if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok)throw Error(r.error);globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
+ if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok){globalThis.__asistente.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(r.error).slice(0,120)});throw Error(r.error);}globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
  const {POST}=await cargar(raiz,D)('app/api/asistente/route.ts');
  return {llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
 }
