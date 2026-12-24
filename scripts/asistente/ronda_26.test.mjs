@@ -35,3 +35,20 @@ test('a price said in words after asking for a quote is the person’s own price
  assert.equal(cotizaASuCliente('es pintar la casa a tres mil quinientos el metro',['ocupo una cotización']),true);
  assert.equal(cotizaASuCliente('un pintor en Heredia',['ocupo una cotización']),false);
 });
+
+test('another part of a work never replaces the price of the one noted',async()=>{
+ const q=await cobra('es','hacer una cotización','cambiar lámparas 40 mil y la mano de obra del breaker nuevo veinticinco mil','no, eso es todo','los materiales del breaker quince mil','Gilberto Solís','listo');
+ assert.deepEqual(lineas(q),[[1,40000],[1,25000],[1,15000]]);
+});
+
+test('tens said in words are the quantity, and «seventy five» is one number',async()=>{
+ const q=await cobra('es','hacer una cotización','cincuenta platos de arroz a cuatro mil cada uno','no, eso es todo','Rebeca Mora','listo');
+ assert.deepEqual(lineas(q),[[50,4000]]);
+ const en=await cobra('en','create a quotation','photography seventy five dollars','no, that is all','Ana Smith','done');
+ assert.deepEqual(lineas(en),[[1,75]]);
+});
+
+test('a condition about the job is nobody’s name',async()=>{
+ const q=await cobra('es','hacer una cotización','mano de obra 28 mil','no, eso es todo','si acepta el arreglo el diagnóstico no se lo cobro','Damaris Mora','listo');
+ assert.equal(q.clientName,'Damaris Mora');
+});
