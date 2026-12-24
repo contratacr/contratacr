@@ -3,6 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { idiomaDelMensaje } from "@/lib/asistente/idioma";
 import { CORREO, dicho, mayuscula, plano, txt } from "./_comun";
 import { cifrasDe, mensajesDe, valeTraducida } from "./entero";
+import { conFechas } from "./fechas";
 import { huella } from "./servidor";
 
 /**
@@ -89,9 +90,9 @@ export function sinCedula(t: string): { texto: string; cedula: string } {
 }
 
 /** `Flujo.directa` of the three documents. `extra`: what only one of them reads by itself. */
-export function directaDe(o: { conCedula?: boolean; extra?: (texto: string, d: Datos, ctx: ToolContext) => Datos | null } = {}) {
+export function directaDe(o: { conCedula?: boolean; /** Dates said from today, with their month and year. */ conFechas?: boolean; extra?: (texto: string, d: Datos, ctx: ToolContext) => Datos | null } = {}) {
   return (texto: string, d0: Datos, ctx: ToolContext, donde: { campo: string | null; hecho: boolean }): { datos: Datos; aviso?: Texto2; texto?: string } | null => {
-    let d = d0, t = telefonoDictado(dictado(texto)); const c = sinCedula(t);
+    let d = d0, t = telefonoDictado(dictado(texto)); if (o.conFechas) t = conFechas(t, ctx.today.date); const c = sinCedula(t);
     if (c.cedula) { t = c.texto; if (o.conCedula) d = { ...d, cedula: c.cedula }; }
     const i = /\?\s*$/.test(t) && !/^\W*(?:me |lo |la )*(?:puede|podr[ií]a|can|could|will|would)\b/i.test(t) ? null : ["idiomas", "nivel", "habilidades"].includes(donde.campo ?? "") && !/\b(?:hag|haz|pong|pas|traduz|curr|cv|carta|pdf|document|make|write|translate|resume|letter)/i.test(plano(t)) ? null : idiomaDicho(t, !donde.campo || donde.campo === "idioma");
     if (i) {
@@ -115,7 +116,7 @@ export function directaDe(o: { conCedula?: boolean; extra?: (texto: string, d: D
 
 const TIEMPO: Record<string, [string, string]> = { ano: ["year", "año"], anos: ["years", "años"], mes: ["month", "mes"], meses: ["months", "meses"], semana: ["week", "semana"], semanas: ["weeks", "semanas"], year: ["year", "año"], years: ["years", "años"], month: ["month", "mes"], months: ["months", "meses"], week: ["week", "semana"], weeks: ["weeks", "semanas"] };
 /** «3 años» → «3 years». Years in figures are the same in both. */
-export const periodoEnIdioma = (p: string, a: Idioma) => { const m = /^(\d{1,2}) (\p{L}+)$/u.exec(p.trim()), t = m && TIEMPO[plano(m[2])]; return t ? `${m[1]} ${t[a === "en" ? 0 : 1]}` : p; };
+export const periodoEnIdioma = (p0: string, a: Idioma) => { const p = p0.replace(/^(?:hasta|until)(?= )/, a === "en" ? "until" : "hasta"), m = /^(\d{1,2}) (\p{L}+)$/u.exec(p.trim()), t = m && TIEMPO[plano(m[2])]; return t ? `${m[1]} ${t[a === "en" ? 0 : 1]}` : p; };
 
 const IGUALES: [string, string][] = [["ingles", "english"], ["espanol", "spanish"], ["frances", "french"], ["portugues", "portuguese"], ["aleman", "german"], ["italiano", "italian"], ["mandarin", "mandarin"], ["chino", "chinese"], ["iva", "vat"], ["navidad", "christmas"], ["estados unidos", "united states"], ["internet", "internet"]];
 const MESES = /^(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)$/;

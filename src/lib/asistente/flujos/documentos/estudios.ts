@@ -1,7 +1,8 @@
 import type { Fila, Texto2 } from "@/lib/asistente/flujos/tipos";
 import { CORREO, dicho, mayuscula, plano, sinPunto, una } from "./_comun";
 import { bienEscrito, institucion, nombreDeLugar } from "./instituciones";
-import { estudioDicho, periodoEn } from "./historia";
+import { noRecuerdaFecha } from "./fechas";
+import { estudioDicho, periodoEn, sinHasta } from "./historia";
 import type { CvEntry } from "@/lib/cv/model";
 
 /**
@@ -60,7 +61,7 @@ export function partirEstudio(texto: string, hoy: number, o: { respuesta?: boole
     else for (const x of trozos.slice(1)) { const v = institucion(x, true); if (v?.opciones) { cuales = v.opciones; resto = resto.replace(x, " , "); break; } }
   }
   const titulo = bienEscrito(resto.replace(/\s*,(?:\s*,)+\s*/g, ", ").replace(SOBRA, "").replace(/\s+([,.;])/g, "$1").replace(/\s*,\s*$/, ""), o.en);
-  return { titulo: /\p{L}{2}/u.test(titulo) ? titulo.slice(0, 160) : "", lugar: lugar.slice(0, 160), fechas: p.fechas, ...(cuales ? { cuales } : {}) };
+  return { titulo: /\p{L}{2}/u.test(titulo) ? titulo.slice(0, 160) : "", lugar: lugar.slice(0, 160), fechas: sinHasta(p.fechas), ...(cuales ? { cuales } : {}) };
 }
 const aFila = (p: Partes): Fila => ({ ...(p.titulo ? { estudio: p.titulo } : {}), ...(p.lugar ? { lugar: p.lugar } : {}), ...(p.fechas ? { fechas: p.fechas } : {}), ...(!p.lugar && p.cuales ? { cuales: p.cuales.join("|") } : {}), leido: "1" });
 
@@ -129,7 +130,8 @@ export function contestaEstudio(texto: string, f: Fila, hoy: number, en = false,
     const dichas = t.split(" ").filter((w) => w.length > 3 && !/^(?:universidad|costa|rica|university)$/.test(w)), op = f.cuales.split("|").filter((x) => dichas.some((w) => plano(x).split(/[^a-z]+/).includes(w)));
     if (op.length === 1) { const { cuales: _, ...g } = f; void _; return { ...g, lugar: institucion(op[0], true)?.nombre ?? op[0] }; }
   }
-  const solo = pide === "fechas" ? periodoDicho(texto, hoy, true) : null, p = partirEstudio(solo?.fechas ? solo.resto : texto, hoy, { respuesta: pide !== "fechas", en }); if (solo?.fechas) p.fechas = solo.fechas;
+  const solo = pide === "fechas" ? periodoDicho(texto, hoy, true) : null, p = partirEstudio(solo?.fechas ? solo.resto : texto, hoy, { respuesta: pide !== "fechas", en }); if (solo?.fechas) p.fechas = sinHasta(solo.fechas);
+  if (pide === "fechas" && !p.fechas && noRecuerdaFecha(texto)) return { ...f, fechas: NADA };
   if (pide === "fechas" && p.fechas && !p.titulo && !p.lugar) return { ...f, fechas: p.fechas };
   const { cuales: _c, ...g } = { ...f }; void _c;
   if (p.lugar && !hay(f.lugar)) g.lugar = p.lugar; else if (p.cuales?.length && !hay(f.lugar)) return { ...f, cuales: p.cuales.join("|"), ...(p.fechas && !f.fechas ? { fechas: p.fechas } : {}) };

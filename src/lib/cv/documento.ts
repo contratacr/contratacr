@@ -218,7 +218,8 @@ export function fechasAts(periodo: string, idioma: Idioma, formato: Diseno["form
 
 /** Para ordenar: lo actual y lo más reciente primero. */
 function clave(periodo: string): number {
-  const d = parseCvDates(periodo);
+  // «Hasta 2022»: se ordena por el año de salida.
+  const d = parseCvDates(typeof periodo === "string" ? periodo.replace(/^(?:hasta|until)\s+/i, "") : periodo);
   if (!d || !d.startYear) return 0;
   if (d.current) return 999_999;
   const anio = Number(d.endYear || d.startYear), mes = Number(d.endMonth || d.startMonth || 0);

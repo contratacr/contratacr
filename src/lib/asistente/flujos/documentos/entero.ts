@@ -1,3 +1,4 @@
+import { regaladas, sinRegalo, telefonosDe } from "./de-quien";
 import type { Campo, Datos, Entero } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
@@ -197,7 +198,7 @@ function cantidadDicha(n: number, dichos: string, cifras: Set<number>, previas: 
   return n === 1 || cifras.has(n) || previas.includes(n) || n === 2 && /\b(?:par|pareja|amb[oa]s|both|pair|couple)\b/.test(t) || n === 12 && /\b(?:docena|dozen)\b/.test(t) || n === 6 && /\b(?:media docena|half (?:a )?dozen)\b/.test(t) || previas.some((a) => c.some((b) => b < a && a - b === n));
 }
 
-export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly number[] = []): LineaLeida[] {
+export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly number[] = [], trozos: string[] = mensajes): LineaLeida[] {
   const fuente = mensajes.join("\n"), cifras = cifrasDe(fuente);
   const l = (Array.isArray(v) ? v : []).slice(0, QUOTE_MAX_ITEMS).flatMap((x): LineaLeida[] => {
     const o = (x ?? {}) as Leido, trabajo = sinPunto(cadena(o.trabajo, 200));
@@ -216,6 +217,8 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
     }
     return [{ descripcion, cantidad, precio, ...rara }];
   });
+  // «La instalación va de cortesía»: it has a price, and it is not asked.
+  regaladas(l.map((x) => x.descripcion), trozos).forEach((da, i) => { const x = l[i]!; if (da && x.precio === null && !x.duda) l[i] = { ...x, descripcion: mayuscula(sinRegalo(x.descripcion)), precio: 0 }; });
   const sin = l.filter((x) => x.precio === null && !x.duda), con = l.filter((x) => x.precio !== null);
   // «Pintar una casa»: the title of the work, when its parts carry the prices.
   if (sin.length === 1 && con.length && con.every((x) => PARTE.test(plano(x.descripcion)))) return con.map((x, i) => (i ? x : { ...x, descripcion: una(`${x.descripcion}: ${sin[0].descripcion.charAt(0).toLowerCase()}${sin[0].descripcion.slice(1)}`, 200) }));
@@ -263,11 +266,11 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   // In the currency the person used, never converted. With both, the one of the first price; the others are asked again.
   const con = (p: number) => mensajes.filter((x) => cifrasDe(x).has(p)), hablanUsd = mensajes.some(dolares), hablanCrc = mensajes.some(enColones);
   const enUsd = (p: number) => { const m = con(p); return hablanUsd && (!hablanCrc || m.length > 0 && m.some(dolares) && !m.every(enColones)); };
-  const leidas = repartir(anotadas, lineasLeidas(r.lineas, mensajes, anotadas.map((l) => l.cantidad)), texto).map((l) => {
+  const leidas = repartir(anotadas, lineasLeidas(r.lineas, mensajes, anotadas.map((l) => l.cantidad), charla.split(SEPARA).filter(Boolean)), texto).map((l) => {
     // «Each one or all together?», still not answered: the amount they gave is not forgotten.
     const a = l.precio === null && !l.duda ? anotadas.find((x) => x.duda && x.cantidad === l.cantidad && plano(x.descripcion) === plano(l.descripcion)) : undefined;
     return a ? { ...l, duda: a.duda } : l;
-  }), conPrecio = leidas.filter((l) => l.precio !== null || l.duda), moneda = conPrecio.length ? (enUsd(conPrecio[0].precio ?? conPrecio[0].duda!) ? "USD" : "CRC") : hablanUsd ? "USD" : "CRC";
+  }), conPrecio = leidas.filter((l) => l.precio || l.duda), moneda = conPrecio.length ? (enUsd(conPrecio[0].precio ?? conPrecio[0].duda!) ? "USD" : "CRC") : hablanUsd ? "USD" : "CRC";
   const deOtra = (l: LineaLeida) => { const p = l.precio ?? l.duda, m = p ? con(p) : []; return m.length > 0 && hablanUsd && hablanCrc && (moneda === "USD" ? m.every((x) => enColones(x) && !dolares(x)) : m.every((x) => dolares(x) && !enColones(x))); };
   const mezcla = leidas.some(deOtra), completas = anotadas.length > 0 && anotadas.every((l) => l.precio !== null);
   // Only when nothing was left unread: «2 more fans, $65» may still be waiting.
@@ -289,8 +292,11 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   // The phone in «de parte de Taller Zúñiga, tel…» is the one of who charges.
   const suNombre = plano(txt(nuevo.cliente).split("|")[0]).split(" ").filter((w) => w.length > 3);
   const contacto = charla.split(SEPARA).filter((m) => /Para quién es la cotización|Who is the quote for/.test(m) || /\b(?:client\w*|customer|(?:su|her|his|their) (?:tel\w*|num\w*|cel\w*|whats\w*|correo|phone|email))\b/.test(plano(m)) || suNombre.some((w) => plano(m).includes(w))).map((m) => mensajesDe(m)[0] ?? "").filter((m) => !/\b(?:de parte de|soy|mi (?:telefono|numero|cel\w*|correo|negocio|empresa)|my (?:phone|number|email|company|business))\b/.test(plano(m))).join("\n");
-  const propio = cadena(r.telefono_propio, 20).replace(/\D/g, "").replace(/^506(?=\d{8}$)/, ""), delCliente = telefonoEn(contacto), otros = [...dichos.matchAll(/(?<!\d)(?:\+?506[ -]?)?([2-8]\d{3})[ -]?(\d{4})(?!\d)/g)].map((m) => m[1] + m[2]);
-  const suyo = otros.includes(propio) && propio !== delCliente ? propio : "", partes = [...new Map(suyos.filter((x) => x && !new RegExp(`\\b(?:somos|hago|hacemos|me dedico a|(?:i|we) do) (?:una? |de |la |el )?${plano(x).replace(/[^a-z0-9 ]/g, ".")}`).test(plano(dichos)) && plano(x) !== plano(txt(nuevo.cliente).split("|")[0])).map((x) => [plano(x), x])).values(), ...(suyo ? [`tel. ${suyo.slice(0, 4)}-${suyo.slice(4)}`] : [])];
+  const propio = cadena(r.telefono_propio, 20).replace(/\D/g, "").replace(/^506(?=\d{8}$)/, ""), otros = [...dichos.matchAll(/(?<!\d)(?:\+?506[ -]?)?([2-8]\d{3})[ -]?(\d{4})(?!\d)/g)].map((m) => m[1] + m[2]);
+  // Number by number: whoever was named right before it. One with nobody named answers the question about the client, or is what the reading says.
+  const deCada = charla.split(SEPARA).filter(Boolean).map((m) => ({ ...telefonosDe(mensajesDe(m)[0] ?? "", txt(nuevo.cliente).split("|")[0], suyos), esCliente: /Para quién es la cotización|Who is the quote for/.test(m) }));
+  const mio = deCada.map((x) => x.propio).findLast(Boolean) ?? "", delCliente = deCada.map((x) => x.cliente || (x.esCliente && !x.propio ? x.sueltos.find((n) => n !== mio) ?? "" : "")).findLast(Boolean) ?? "";
+  const suyo = mio && mio !== delCliente ? mio : otros.includes(propio) && propio !== delCliente ? propio : "", partes = [...new Map(suyos.filter((x) => x && !new RegExp(`\\b(?:somos|hago|hacemos|me dedico a|(?:i|we) do) (?:una? |de |la |el )?${plano(x).replace(/[^a-z0-9 ]/g, ".")}`).test(plano(dichos)) && plano(x) !== plano(txt(nuevo.cliente).split("|")[0])).map((x) => [plano(x), x])).values(), ...(suyo ? [`tel. ${suyo.slice(0, 4)}-${suyo.slice(4)}`] : [])];
   if (partes.length) nuevo.quien = partes.join(", "); else delete nuevo.quien;
   nuevo.extras = JSON.stringify({ telefono: delCliente, correo: correoEn(contacto), dias: dias > 0 && dias <= 90 && cifras.has(dias) ? dias : 15, notas: notas.map((n) => mayuscula(n.replace(/([^.!?])$/, "$1."))).join("\n") });
   const x = (r.descuento ?? {}) as Leido, monto = Number(x.monto) || 0;

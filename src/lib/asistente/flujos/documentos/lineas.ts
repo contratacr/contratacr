@@ -1,4 +1,5 @@
 import { CORREO, mayuscula, plano, sinPunto } from "./_comun";
+import { esRegalo, regaladas, sinRegalo } from "./de-quien";
 import type { ToolContext } from "@/lib/asistente/types";
 import { montosEn, numeroCR, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
 import { DOLARES, MIN_DETALLE, TELEFONO, paraElMotor, promptCotizacion, validarCotizacion } from "@/lib/quote-ai";
@@ -60,17 +61,19 @@ function sinMontos(texto: string): LineaC[] {
   return texto.split(/[;\n,]+/).map((x) => mayuscula(sinPunto(x.replace(/^\s*(?:y|and)\s+/i, "")))).filter((x) => HAY_TRABAJO.test(x) && !NO_ES_TRABAJO.test(x))
     .map((x) => ({ descripcion: x.slice(0, 140), cantidad: 1, precio: null }));
 }
+/** «Instalación gratis» has its price: zero. */
+const conRegalos = (l: LineaC[], texto: string): LineaC[] => { const da = regaladas(l.map((x) => x.descripcion), [texto]); return l.map((x, i) => (da[i] && x.precio === null ? { ...x, descripcion: mayuscula(sinRegalo(x.descripcion)), precio: 0 } : x)); };
 /** Las líneas de un texto, sin modelo. `claro` = se entendió todo. */
 export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; claro: boolean } {
   const base = soloTrabajo(texto, cliente).replace(/^(?:para|pa|a|for)\s+(?:una?|el|la|an?|mi|my|the)\s+(?:client[ea]|client|customer)\s*[:,.]?\s*/i, "");
   if (!base) return { lineas: [], claro: true };
   const montos = montosEn(base);
-  if (!montos.length) { const l = sinMontos(base); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
+  if (!montos.length) { const l = conRegalos(sinMontos(base), texto); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
   const motor = parseRenglones(base);
   const cola = base.slice(montos.at(-1)!.end).replace(CADA_RE, " ");
   // «135 mil por los 3 cuartos»: la cola ya es la descripción de esa línea.
   const sueltas = /^\s*(?:[,;\n]|(?:y|and)\s)/i.test(cola) ? sinMontos(cola) : [];
-  const lineas = [...motor.map((m) => ({ descripcion: m.description.slice(0, 140), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas];
+  const todas = [...motor.map((m) => ({ descripcion: m.description.slice(0, 140), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas], lineas = conRegalos(todas, texto);
   return { lineas, claro: lineas.every((l) => l.descripcion.length <= 60 && !/[,;]/.test(l.descripcion) && !SIN_NOMBRE.test(l.descripcion)) };
 }
 export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolContext, "ia">): Promise<LineaC[]> {
@@ -78,7 +81,7 @@ export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolC
   if (!solo.claro && ctx.ia && texto.trim().length >= MIN_DETALLE) {
     const r = await ctx.ia(promptCotizacion(texto), 1200, (j) => validarCotizacion(j, texto)).catch(() => null);
     // Un monto que el modelo dejó por fuera es peor que una descripción larga: ahí manda el motor.
-    if (r && !r.sinUbicar.length) return r.rows.map((x) => ({ descripcion: x.description.slice(0, 140), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) }));
+    if (r && !r.sinUbicar.length) return conRegalos(r.rows.map((x) => ({ descripcion: x.description.slice(0, 140), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) })), texto);
   }
   return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
 }
@@ -94,7 +97,7 @@ export function precioDicho(texto: string, l: LineaC): string {
   if (enDolares(texto)) return "!dolares";
   const montos = montosDe(texto);
   if (montos.length > 1) return "!varios";
-  const precio = /\b(gratis|sin costo|cortesia|free|no charge)\b/.test(t) || t === "0" ? 0 : montos[0] ?? parseMonto(paraElMotor(texto));
+  const precio = !montos.length && esRegalo(texto) || t === "0" ? 0 : montos[0] ?? parseMonto(paraElMotor(texto));
   if (precio === null) return "!falta";
   if (precio > 0 && precio < 100) return `!corto${precio}`;
   if (precio > PRECIO_MAX) return "!alto";

@@ -2,6 +2,7 @@ import { definirFlujo, type Campo, type Datos, type Fila, type Lectura, type Tex
 import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, plano, sinPunto, txt, una, CORREO } from "./_comun";
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
+import { telefonosDe } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSinLeer, cotizacionEntera } from "./entero";
 import { QUITA, campoDichos, recordar } from "./lector";
@@ -160,6 +161,8 @@ export function clienteDictado(t: string): { nombre: string; telefono: string; c
     // An address on its own is the answer to «who is it for»; with the client's name or phone it is theirs.
     const c = CORREO_DICHO.exec(resto); if (c && (nombre || telefono || /correo|mail/i.test(c[0].replace(c[1], "")))) { correo = c[1].toLowerCase(); fuera(c); }
   }
+  // «Soy de Pisos Barva, 8888 1202, la clienta es Marcela, 8888 1201»: the second one is hers, and goes out with her name.
+  if (!telefono && nombre) { const suyo = telefonosDe(t, nombre, []).cliente, p = suyo ? new RegExp(String.raw`(?:\+?506[\s-]?)?${suyo.slice(0, 4)}[\s-]?${suyo.slice(4)}(?!\d)`).exec(resto) : null; if (p) { telefono = suyo; fuera(p); } }
   return { nombre, telefono, correo, resto: resto.replace(/(?:\s*[,;])+(\s*[,;.])/g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").replace(/\s+/g, " ") };
 }
 const deTodos = directaDe({ conCedula: true });
@@ -170,6 +173,11 @@ function dictadoDeCotizacion(texto: string, d0: Datos, ctx: ToolContext, donde: 
   const c = clienteDictado(t), hay = c.nombre || c.telefono || c.correo, antes = txt(d.contacto).split("|"), datos: Datos = { ...d };
   // «Y el teléfono es…», from who already said their own name and business and not their phone: it may be theirs, so the whole reading decides.
   if (c.telefono && !c.nombre && txt(d.quien) && !/tel\. /.test(txt(d.quien)) && !/\b(?:su|suyo|cliente|clienta|client|customer|his|her|their|de (?:el|ella))\b/.test(plano(t))) return r;
+  if (c.telefono) {
+    const de = telefonosDe(t, c.nombre || txt(d.cliente).split("|")[0], txt(d.quien).split(/,\s*/).filter((x) => !/\d/.test(x)));
+    // Theirs, or given next to another name: it is not the client's just because the client is who the quote is for.
+    if (de.propio === c.telefono || ctx.ia && de.cliente !== c.telefono && !c.nombre && /(?<=\p{L}[\s,.]+)\p{Lu}\p{Ll}{2}/u.test(c.resto)) return r;
+  }
   if (c.nombre) datos.cliente = c.nombre;
   if (c.telefono || c.correo) datos.contacto = `${c.telefono || antes[0] || ""}|${c.correo || antes[1] || ""}`;
   const suyo = hay ? c.resto : t, resto = filas(d).length ? suyo : trabajoDictado(suyo);
@@ -207,7 +215,7 @@ const lineas: Campo = {
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
   },
-  mostrar: (_v, _ctx, d) => verLineas(d),
+  mostrar: (_v, ctx, d) => verLineas(d, ctx),
 };
 /** The currency of the amounts, read from what the person wrote (`cotizacionEntera`). */
 const campoMoneda: Campo = { clave: "moneda", tipo: "texto", generado: true, extraer: false, max: 3, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
@@ -215,7 +223,7 @@ const campoMoneda: Campo = { clave: "moneda", tipo: "texto", generado: true, ext
 const sinAclarar: Campo = { clave: "sin_aclarar", tipo: "texto", generado: true, extraer: false, max: 200, etiqueta: dicho("Falta aclarar", "Still to clarify"), pregunta: dicho("¿Qué quiere aclarar?", "What do you want to clarify?") };
 /** Who charges, as they said it: it goes in the note of the document. */
 const quien: Campo = { clave: "quien", tipo: "texto", generado: true, extraer: false, max: 200, etiqueta: dicho("Quien cotiza", "Quote from"), pregunta: dicho("¿Quién hace la cotización?", "Who is the quote from?") };
-const verLineas = (d: Datos) => lineasDe(d).map((l) => (l.precio === null ? (l.cantidad === 1 ? l.descripcion : `${l.descripcion} × ${l.cantidad}`) : l.cantidad === 1 ? `${l.descripcion}: ${dineroDe(d, l.precio ?? 0)}` : `${l.descripcion}: ${l.cantidad} × ${dineroDe(d, l.precio ?? 0)} = ${dineroDe(d, l.cantidad * (l.precio ?? 0))}`)).join("\n");
+const verLineas = (d: Datos, ctx: Pick<ToolContext, "locale"> = { locale: "es" }) => lineasDe(d).map((l) => (l.precio === 0 ? `${l.descripcion}${l.cantidad === 1 ? "" : ` × ${l.cantidad}`}: ${di(ctx, "sin costo", "no charge")}` : l.precio === null ? (l.cantidad === 1 ? l.descripcion : `${l.descripcion} × ${l.cantidad}`) : l.cantidad === 1 ? `${l.descripcion}: ${dineroDe(d, l.precio ?? 0)}` : `${l.descripcion}: ${l.cantidad} × ${dineroDe(d, l.precio ?? 0)} = ${dineroDe(d, l.cantidad * (l.precio ?? 0))}`)).join("\n");
 
 const cliente: Campo = {
   clave: "cliente", tipo: "texto", max: 240, alias: ["nombre", "nombre del cliente", "clienta", "name"], etiqueta: dicho("Cliente", "Client"),

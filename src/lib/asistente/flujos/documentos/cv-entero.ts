@@ -3,6 +3,8 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { sinRepetir, sinRespaldo, soloNegado, sostener, valeEnResumen } from "./afirmaciones";
 import { CORREO, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { filaLeida, mezclarEstudios, periodoDicho } from "./estudios";
+import { juntarFechas, olvidos } from "./fechas";
+import { periodoEn } from "./historia";
 import { institucionesDe } from "./instituciones";
 import { COMUN, SEPARA, cadena, cadenas, cifrasDe, conMensaje, esOtra, leerTodo, mensajesDe } from "./entero";
 import { IDIOMA_DICHO, cualidad, enSusPalabras, idiomaConNivel, trabajosLeidos } from "./lector";
@@ -15,7 +17,7 @@ const SISTEMA = `Usted hace el currículum de una persona de Costa Rica. Recibe 
 Devuelva SOLO este JSON: {"accion":"","puesto":"","da_igual_el_puesto":false,"trabajos":[{"puesto":"","lugar":"","fechas":"","funciones":""}],"estudios":[""],"habilidades":[""],"idiomas":[""],"nombre":"","ubicacion":"","telefono":"","correo":"","resumen":""}
 Use las palabras de la persona, con buena ortografía y mayúscula solo en la primera palabra y los nombres, en el idioma en que escribe.
 - "puesto": el puesto que busca o su oficio, como nombre de puesto ("Dependiente de tienda", "Niñera"). Si dice un área ("algo de oficina"), "Asistente de oficina". "da_igual_el_puesto" true si dice que cualquiera o lo que sea.
-- "trabajos": uno por lugar, el más reciente primero. "puesto": el nombre del puesto ("Mesera", "Cuidadora de adulto mayor", "Chofer de vagoneta"), nunca las tareas ni "por cuenta propia"; "" si no se sabe. "lugar": la empresa o clase de lugar ("una soda"); "Por cuenta propia" si trabaja por su cuenta. "fechas": "2019 a 2022", "desde 2023" o "2 años", solo si las dijo de ESE trabajo; "el año pasado" se escribe con el año en cifras y "hasta ahorita" es "a la actualidad"; "hace 3 años" de algo que sigue haciendo es "desde" ese año; si pide no poner las fechas de un trabajo, ""; los años de experiencia en total no son las fechas de un trabajo. "funciones": todo lo que hacía ahí, separado por comas. Si dijo los meses o que era por temporadas, va en "fechas" ("octubre 2019 a enero 2022"). Un curso, una licencia o una certificación no es un trabajo. Cuidar a un familiar y los trabajos informales también son trabajos: diga a quién cuida ("Cuido a mi abuela, le doy los medicamentos"). El puesto que busca no es un trabajo que tuvo.
+- "trabajos": uno por lugar, el más reciente primero. "puesto": el nombre del puesto ("Mesera", "Cuidadora de adulto mayor", "Chofer de vagoneta"), nunca las tareas ni "por cuenta propia"; "" si no se sabe. "lugar": la empresa o clase de lugar ("una soda"); "Por cuenta propia" si trabaja por su cuenta. "fechas": "2019 a 2022", "desde 2023" o "2 años", solo si las dijo de ESE trabajo; "el año pasado" se escribe con el año en cifras y "hasta ahorita" es "a la actualidad"; "hace 3 años" de algo que sigue haciendo es "desde" ese año; "salí en 2022" o "me fui en 2022", sin decir cuándo entró, es "hasta 2022"; si pide no poner las fechas de un trabajo, ""; los años de experiencia en total no son las fechas de un trabajo. "funciones": todo lo que hacía ahí, separado por comas. Si dijo los meses o que era por temporadas, va en "fechas" ("octubre 2019 a enero 2022"). Un curso, una licencia o una certificación no es un trabajo. Cuidar a un familiar y los trabajos informales también son trabajos: diga a quién cuida ("Cuido a mi abuela, le doy los medicamentos"). El puesto que busca no es un trabajo que tuvo.
 - "estudios": "Título, lugar, años", solo con las partes que dijo: si solo dijo dónde, solo el lugar ("ULACIT"). El lugar va como lo escribió, sin completar siglas. "2015 a 2019"; si todavía estudia, "desde 2022" o "a la actualidad". Una respuesta corta sobre un estudio completa ese estudio. Ponga también lo que no terminó ("Colegio sin terminar", "Noveno año") y los cursos.
 - "habilidades": lo que sabe hacer, licencias, disponibilidad y cualidades que dijo, de una a cinco palabras cada una; si está en un colegio profesional, "Miembro del Colegio de...".
 - "idiomas": con el nivel si lo dijo. El que dice que no habla, no va. Una licencia o un permiso vencido va con "(vencido)".
@@ -44,6 +46,27 @@ function fechasDeEse(f: Fila, filas: Fila[], trozos: string[]): boolean {
   if (filas.length < 2 || !con.length) return true;
   const suyas = (x: Fila) => new Set(significa(`${x.lugar ?? ""} ${x.puesto ?? ""}${/self-employed|cuenta propia/i.test(x.lugar ?? "") ? " freelance independiente propia propio self-employed own" : ""}`)), habla = (x: Fila, t: string) => { const w = suyas(x); return significa(t).some((y) => w.has(y)); };
   return con.some((i) => { for (let k = i; k >= Math.max(0, i - 3); k--) { const t = k === i ? trozos[k] : mios[k]; if (habla(f, t)) return true; if (filas.some((x) => x !== f && habla(x, t))) return false; } return true; });
+}
+/** «Me fui en 2022» read as «2022» or «desde 2022»: with nobody saying they started that year, it is when they left. */
+function alSalir(fechas: string, mensajes: string[]): string {
+  const m = /^((?:\d\d\/)?(\d{4}))(?: – Present)?$/.exec(fechas); if (!m) return fechas;
+  const dichas = mensajes.flatMap((x) => x.split(/[.;,\n]+/)).filter((c) => c.includes(m[2])).map((c) => periodoEn(c).fechas);
+  const fin = dichas.find((f) => /^(?:hasta|until) /.test(f)); return fin && dichas.every((f) => /^(?:hasta|until) /.test(f)) ? fin : fechas;
+}
+/** The dates somebody said they do not remember are closed: of the job or the study named last before saying it, or of the only one without them. */
+function cerrarOlvidadas(filas: Fila[], estudios: Fila[], trozos: string[]): void {
+  const todas = [...filas, ...estudios], corta = (x: string) => (plano(x).match(/[a-z0-9]{3,}/g) ?? []).filter((w) => !/^(?:con|por|the|una|uno|los|las|del|que|and|for|san|santa|mas|para|como|casa)$/.test(w)).map((w) => w.slice(0, 5));
+  let antes = "";
+  for (const trozo of trozos) {
+    const { t, fines } = olvidos(trozo);
+    for (const fin of fines) {
+      const pal = [...`${antes} ${t.slice(0, fin)}`.matchAll(/[a-z0-9]{3,}/g)], ultima = (f: Fila) => { const w = corta(`${f.puesto ?? ""} ${f.lugar ?? ""} ${f.estudio ?? ""}`); return pal.findLastIndex((p) => w.includes(p[0].slice(0, 5))); };
+      const [cerca] = todas.map((f) => ({ f, k: ultima(f) })).filter((x) => x.k >= 0).sort((a, b) => b.k - a.k), sin = todas.filter((f) => !f.fechas);
+      const suya = cerca && !cerca.f.fechas ? cerca.f : sin.length === 1 ? sin[0] : null;
+      if (suya) suya.fechas = "-";
+    }
+    antes = `${antes} ${t}`;
+  }
 }
 /** «Vivo en Nosara», «soy de Limón», or the place on its own next to the name and the phone; «surf instructor in Nosara» is where the job is. */
 const VIVE = /\b(?:viv[oe]|vivimos|resido|residente|residencia|domicilio|direccion|ubicad[oa]|soy (?:de|vecin[oa])|vecin[oa] de|live|living|reside|based|located|address|i ?m from|i am from|born)\b/;
@@ -103,6 +126,7 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
     if (k >= 0) { const [a] = libres.splice(k, 1); for (const p of ["puesto", "lugar", "fechas", "funciones"]) if (a[p] && !f[p] && !(puedeIrse(a) && a[p] !== "-")) f[p] = a[p]; }
   }
   if (filas.length < deAntes.length) for (const a of deAntes) if (!puedeIrse(a) && a.lugar && !esNombre(a.lugar) && !esNombre(a.puesto) && !filas.some((f) => enSusPalabras(a.lugar, `${f.lugar ?? ""} ${f.puesto ?? ""}`, 0.5))) filas.push(a);
+  for (const f of filas) if (f.fechas && f.fechas !== "-") { f.fechas = alSalir(f.fechas, mensajes); const a = previos.find((x) => x.fechas && x.fechas !== "-" && (x.lugar && x.lugar !== "-" ? x.lugar === f.lugar : x.puesto === f.puesto)); if (a) f.fechas = juntarFechas(a.fechas, f.fechas); }
   for (const f of filas) if (f.fechas && f.fechas !== "-" && !fechasDeEse(f, filas, trozos) && !previos.some((a) => a.fechas === f.fechas)) {
     // Years corrected without naming the job: the ones that share a year with those already noted.
     const suya = previos.find((a) => a.puesto && a.puesto === f.puesto || a.lugar && a.lugar === f.lugar), n = cifrasDe(suya?.fechas ?? "");
@@ -134,6 +158,7 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
   const ultimo = `${texto}\n${institucionesDe(texto)}`, notados = ((Array.isArray(d.estudios) ? d.estudios : []) as Fila[]).filter((f) => !negadas.some((w) => plano(f.lugar ?? "").split(/[^a-z0-9]+/).includes(w)) || !quita);
   const dice = (v: string, parte: string) => (parte === "fechas" ? periodoDicho(texto, hoy, true).fechas === v || /\d{4}/.test(v) && [...cifrasDe(v)].every((n) => cifrasDe(texto).has(n) || cifrasDe(texto).has(n % 100)) : enSusPalabras(v, ultimo, 0.6));
   poner("estudios", mezclarEstudios(notados, leidas, dice, quita && leidas.length > 0 && (!algoNombrado || notados.some((x) => nombra(textoDe(x))))));
+  cerrarOlvidadas(filas, (Array.isArray(nuevo.estudios) ? nuevo.estudios : []) as Fila[], trozos);
   poner("habilidades", conLoDeAntes(anotados("habilidades").filter((x) => !esDatoPersonal(x)), [...new Set(cadenas(r.habilidades, 14, 80).map(sinPunto).filter((x) => limpio(x) && !esDatoPersonal(x) && !IDIOMA_DICHO.test(plano(x)) && enSusPalabras(x, dichos, 0.6) && !soloNegado(x, dichos) && !(/\bremot|\bhibrid|\bhybrid|a distancia/.test(plano(x)) && !mensajes.some((m) => /\b(?:busco|quiero|quisiera|disponib\w*|puedo|prefiero|looking|want|available|can|prefer)\b/.test(plano(m)) && /\bremot|\bhibrid|\bhybrid|distancia/.test(plano(m)))) && !sinRespaldo(x.replace(/^(?:manejo|uso|disponibilidad|miembro|member) (?:del?|para|of(?: the)?) /i, ""), dichos).length).map(cualidad))]).filter((x) => plano(x) !== plano(txt(nuevo.puesto)) && !((nuevo.estudios ?? []) as Fila[]).some((e) => plano(e.estudio ?? "") === plano(x))).slice(0, 10));
   poner("idiomas", conLoDeAntes(anotados("idiomas"), [...new Set(cadenas(r.idiomas, 6, 80).filter((x) => { const m = IDIOMA_DICHO.exec(plano(x)); return !!m && enSusPalabras(x, dichos, 0.5) && !soloNegado(m[0], dichos); }).flatMap(idiomaConNivel).map((x) => x.replace(/(?<!\p{L})[abc][12](?![\p{L}\d])/giu, (n) => n.toUpperCase())).map((x) => (/\s|\(/.test(x) ? x : ((Array.isArray(d.idiomas) ? d.idiomas : []) as string[]).find((y) => plano(y).startsWith(`${plano(x)} `)) ?? x)))]));
   for (const k of ["nombre", "ubicacion"] as const) { const v = sinPunto(cadena(r[k], 80)); if (v && enSusPalabras(v, dichos, 1) && (k === "nombre" || dondeVive(v, mensajes, filas))) nuevo[k] = mayuscula(v); }
