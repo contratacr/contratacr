@@ -21,6 +21,23 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Mis solicitudes: al final, "Mis postulaciones" con puesto, quien publica, fecha y estado (Recibida, En revisión, Preseleccionada, Descartada, Contratada); solo si hay alguna. Quien publica cambia el estado y aquí se ve el mismo. Con el empleo ya cerrado, la postulación se sigue abriendo (antes daba "no encontrado"). A quien no usa el app le llega un correo cuando lo preseleccionan, lo eligen o lo descartan.
 - Interruptores: texto a la izquierda e interruptor al borde derecho, a media altura; en computadora la fila no pasa de 32rem.
 
+## Carga sin parpadeos: Mi panel, publicar y contadores (2026-12-23, ronda de QA)
+
+- [ ] Mi panel por dirección (`?tab=jobs`, `offers`, `statistics`, `saved`, `soporte`, `profile`, `cv`, `carta`, `services`, `cuenta`…), teléfono: la cabecera real (flecha y nombre de la sección) se ve desde el primer cuadro y no se mueve; debajo, un solo esqueleto y luego el contenido. Nunca pantalla en blanco ni un esqueleto que tape la cabecera. Igual en inglés.
+- [ ] Mi panel (inicio) por dirección: la barra con "Mi panel" desde el primer cuadro; el esqueleto solo en el cuerpo. En computadora, la barra de siempre y el esqueleto debajo.
+- [ ] Mi panel → Empleos, Promociones, Estadísticas, Favoritos, Soporte, primer toque: de la lista se pasa al esqueleto de la sección (o directo al contenido) sin un momento en blanco; el título no desaparece. Segundo toque: contenido de una vez.
+- [ ] Estadísticas: al volver a entrar en la misma sesión se ven las cifras anteriores de una vez (se actualizan debajo); al cambiar el periodo a uno ya visto, igual.
+- [ ] Flecha de una sección del panel abierta desde la lista: vuelve a la lista y "atrás" del navegador sale del panel (no regresa a la sección). Probar 3 o 4 secciones seguidas: el historial no crece.
+- [ ] Flecha de una sección abierta por dirección o desde un aviso: muestra la lista en el mismo lugar del historial ("atrás" va a la pantalla anterior, no a la sección).
+- [ ] Publicar empleo y Publicar promoción (también con `?borrador=1` después de iniciar sesión): cabecera, tarjeta y barra de botones desde el primer cuadro; nunca pantalla blanca mientras se lee el borrador.
+- [ ] Botón de mensaje o WhatsApp de un perfil o tarjeta mientras se averigua el canal: una píldora esqueleto del tamaño del botón; nunca rueda con "Cargando…".
+- [ ] "Yo": el contador de visitas no se vuelve a pedir en cada entrada; "Comparta su experiencia" ya está en su lugar al entrar desde la app (no empuja la lista).
+- [ ] Anuncio guardado: al volver a un anuncio ya visto, "Guardado" se ve desde el primer cuadro.
+- [ ] Negocio → "Sobre el negocio": mientras llega el texto hay un esqueleto del tamaño del cuadro (no un cuadro vacío que se llena después).
+- [ ] Importar desde Instagram: mientras responde la cuenta se ve la forma de la cuadrícula; sin rueda ni "Cargando…".
+- [ ] Títulos de barra "Volver a resultados" (perfil y negocio) y "Carta de presentación": 19 px, como los demás, en 360 y 390 px de ancho; en 320 px pueden bajar para caber en un renglón.
+- [ ] Red: en Mi panel `/api/notifications?vista=total` no sale varias veces a la vez.
+
 ## Cómo mantener este archivo
 
 1. Todo cambio visible (agregar, quitar, reordenar, cambiar texto) agrega o edita su línea aquí **en el mismo commit**.

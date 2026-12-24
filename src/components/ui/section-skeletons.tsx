@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { cabeceraDelPanelEnEspera } from "@/lib/panel-tab-labels";
 import { Navbar } from "@/components/layout/navbar";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
@@ -67,17 +69,40 @@ const LISTA_DE_SECCION: Record<string, Parameters<typeof PanelListSkeleton>[0]> 
   jobs: { rows: 2, withHeader: true, withTabs: true },
   offers: { rows: 2 },
 };
+/**
+ * The panel's header while it loads is the REAL one (owner 2026-12-23: the header paints at once and never moves): the
+ * same bar the loaded panel draws, titled from the address, which needs no data. Only the body below it is a skeleton,
+ * shown at once (no 180 ms wait: that wait was a blank screen between the tap and the skeleton).
+ */
+function useCabeceraDelPanel(tab: string | null | undefined) {
+  const t = useTranslations("proPanel");
+  const en = useLocale() === "en";
+  const params = useSearchParams();
+  return cabeceraDelPanelEnEspera(params ?? { get: () => null }, en, (key) => (t.has(key) ? t(key) : null), tab);
+}
+
 export function PanelSkeleton({ seccion = false, tab }: { seccion?: boolean; tab?: string | null } = {}) {
-  const espera = useEspera();
+  const cabecera = useCabeceraDelPanel(seccion ? tab : "home");
+  return (
+    <div className="min-h-screen bg-white">
+      <Navbar mobileSearch={false} seccionInicial={cabecera} />
+      <PanelSkeletonBody seccion={seccion && !cabecera.raiz} tab={tab} />
+    </div>
+  );
+}
+
+/** The body alone, for a screen that already draws the header (mi-panel.tsx keeps its own bar mounted while it loads). */
+export function PanelSkeletonBody({ seccion = false, tab }: { seccion?: boolean; tab?: string | null } = {}) {
+  // Counted as a mounted skeleton, so the section's own skeleton that takes over shows without a wait too.
+  useEsqueletoInmediato(true);
   if (seccion) {
     // En computadora una sección abierta se ve igual que el panel (cabecera,
     // menú de la izquierda y tarjeta): la lista suelta de abajo es la forma del
     // TELÉFONO.
     return (
       <>
-      <div className="hidden lg:block"><PanelSkeleton /></div>
-      <div className={cn("min-h-screen bg-white lg:hidden", espera)} aria-busy="true" role="status">
-        <BarraSuperior seccion />
+      <div className="hidden lg:block"><PanelSkeletonBody /></div>
+      <div className="bg-white lg:hidden" aria-busy="true" role="status">
         <div className="px-4 pt-4 sm:px-5">
           <PanelListSkeleton {...(LISTA_DE_SECCION[tab ?? ""] ?? { rows: 3, compacto: true })} inmediato />
         </div>
@@ -86,8 +111,7 @@ export function PanelSkeleton({ seccion = false, tab }: { seccion?: boolean; tab
     );
   }
   return (
-    <div className={cn("min-h-screen bg-white", espera)} aria-busy="true" role="status">
-      <BarraSuperior />
+    <div className="bg-white" aria-busy="true" role="status">
       {/* Hasta 1023px: la forma del teléfono (una columna). De 1024px en
           adelante: tarjeta de cabecera a lo ancho, columna de navegación de
           260px y la tarjeta de contenido. */}

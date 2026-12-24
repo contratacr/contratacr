@@ -15,6 +15,9 @@ const VIAJES: Viaje[] = [
   { nombre: "resultados y un perfil", desde: "/profesionales", abrir: '.ccr-search-card-slot a[href*="/profesionales/"]', bajar: 400 },
   { nombre: "Mi panel y Herramientas", desde: "/dashboard/profesional", abrir: 'main button:has-text("Herramientas")', sesion: true },
   { nombre: "Mi panel y Mis solicitudes", desde: "/dashboard/profesional", abrir: 'main button:has-text("Mis solicitudes")', sesion: true },
+  // QA 2026-12-23: the first tap on these went content, blank, skeleton, content (their skeleton waited 180 ms).
+  { nombre: "Mi panel y Empleos", desde: "/dashboard/profesional", abrir: 'main button:has-text("Empleos")', sesion: true },
+  { nombre: "Mi panel y Estadísticas", desde: "/dashboard/profesional", abrir: 'main button:has-text("Estadísticas")', sesion: true },
 ];
 
 /** The first one that is on screen, clear of the header and the tab bar. */
