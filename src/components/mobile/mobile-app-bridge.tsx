@@ -4,6 +4,7 @@ import { installNativeEdgeBackGesture, visibleNativeBackControl } from "@/lib/mo
 import { syncAnalyticsPlatform } from "@/lib/analytics/platform-client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { estaAbriendoEnSuLugar } from "@/lib/ir-al-inicio";
 import { seEstaReponiendo } from "@/lib/volver-por-historial";
 import { usePathname } from "next/navigation";
@@ -104,7 +105,10 @@ export function MobileAppBridge() {
   useEffect(() => {
     // Only in the app. A phone browser already goes back with its own edge swipe: with ours on top, one swipe sometimes
     // went back twice (Mi panel -> my profile -> swipe landed on the home page; owner 2026-12-23).
-    if (!nativeApp) return;
+    // `nativeApp` can come from the `ccr_platform` cookie alone (measured 2026-12-24: a browser that kept it ran both
+    // gestures on one swipe, the chat closed AND the page went back). Only the app's own bridge proves there is no other.
+    const puente = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    if (!nativeApp || !(Capacitor.isNativePlatform() || puente?.isNativePlatform?.())) return;
     return installNativeEdgeBackGesture((control) => control.click());
   }, [nativeApp]);
 

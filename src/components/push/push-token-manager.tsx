@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { soltarElTurno, tomarElTurno } from "@/lib/turno-en-pantalla";
@@ -528,7 +529,7 @@ export function PushTokenManager() {
       style={{ zIndex: 100000 }}
       role="presentation"
       onClick={dismissPrompt}
-    >
+    ><CandadoDeFondo />
       <div
         className="ccr-aviso-hoja relative w-full max-w-md overflow-hidden rounded-t-[28px] bg-white px-6 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-3 shadow-[0_-24px_60px_-30px_rgba(15,23,42,0.5)]"
         role="dialog"

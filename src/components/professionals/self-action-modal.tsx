@@ -1,5 +1,6 @@
 "use client";
 
+import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect } from "react";
 import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
@@ -57,7 +58,7 @@ export function SelfActionModal({
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center p-4">
+    <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center p-4"><CandadoDeFondo />
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
         role="dialog"

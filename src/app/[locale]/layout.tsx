@@ -53,6 +53,7 @@ import { OptionalChoiceRecorder } from "@/components/privacy/optional-choice-rec
 import { GlobalDataRefresh } from "@/components/util/global-data-refresh";
 import { EnlacesSinRecarga } from "@/components/util/enlaces-sin-recarga";
 import { RouteScrollReset } from "@/components/util/route-scroll-reset";
+import { RegresoEnCamino } from "@/components/util/regreso-en-camino";
 import { SearchPendingScreen } from "@/components/search/search-pending-screen";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { AsistenteGlobal } from "@/components/asistente/lanzador";
@@ -264,6 +265,7 @@ export default async function LocaleLayout({
           <NativeBottomNav />
           {/* A search's loading frame from the tap itself, never the old results meanwhile (owner 2026-12-21). */}
           <Suspense fallback={null}><SearchPendingScreen /></Suspense>
+          <Suspense fallback={null}><RegresoEnCamino /></Suspense>
           <WhatsAppReviewFollowUp />
           <AsistenteGlobal />
           <FreezeMonitor />

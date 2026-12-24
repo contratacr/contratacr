@@ -1,5 +1,6 @@
 "use client";
 
+import { useCandadoDeFondo } from "@/hooks/use-candado-de-fondo";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
@@ -66,6 +67,7 @@ export function ImagePreviewDialog({
   const abierto = Boolean(src) && (open ?? abiertoPropio);
   const cambiar = (siguiente: boolean) => { setAbiertoPropio(siguiente); onOpenChange?.(siguiente); };
   useCerrarConAtras(abierto, () => cambiar(false));
+  useCandadoDeFondo(abierto);
   // Without a photo there is nothing to open, but the slot keeps the caller's classes (its place, or «hidden»).
   if (!src) return className ? <span className={cn("relative inline-flex shrink-0", className)}>{children}</span> : <>{children}</>;
 
