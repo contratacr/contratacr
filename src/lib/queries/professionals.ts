@@ -25,6 +25,7 @@ import { compareByRating } from "@/lib/search/ranking";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { readsAsOwnName } from "@/lib/search/service-from-text";
 import { profileCopy, searchCopy } from "@/lib/professionals/d1";
+import { publicPersonName } from "@/lib/professionals/public-name";
 import { parseWorkHours } from "@/lib/work-hours";
 import type { CopySearch } from "@/lib/professionals/d1/read";
 import type { ProfessionalOffer } from "@/lib/offers";
@@ -650,7 +651,7 @@ async function searchProfessionalsUncached(
           return ({
         id: row.id,
         slug: row.slug,
-        fullName: repairVisibleText(row.profiles?.full_name ?? "Profesional"),
+        fullName: repairVisibleText(publicPersonName(row) ?? "Profesional"),
         avatarUrl: row.profiles?.avatar_url ? cldThumb(row.profiles.avatar_url, 160) : undefined,
         categoryId: publicProfessions[0] ?? row.category_id ?? "",
         categoryIcon: "",
@@ -991,7 +992,7 @@ function profileFromRows(proRow: any, parts: ProfileParts): ProfessionalDetail {
   return withAdvertisingDemoStats({
     id: proRow.id,
     slug: proRow.slug,
-    fullName: repairVisibleText(proRow.profiles?.full_name ?? "Profesional"),
+    fullName: repairVisibleText(publicPersonName(proRow) ?? "Profesional"),
     avatarUrl: proRow.profiles?.avatar_url ? cldThumb(proRow.profiles.avatar_url, 160) : undefined,
     // category_id is a plain text column - no join needed
     categoryId: publicProfessions[0] ?? proRow.category_id ?? "",

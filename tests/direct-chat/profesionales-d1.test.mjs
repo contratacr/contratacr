@@ -96,6 +96,21 @@ const loadApp = () => {
     b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stubs[a.path] }));
   } }]);
 };
+test("a profile that shows only the business name keeps no other name", async () => {
+  const { publicPersonName } = await bundle("export * from './src/lib/professionals/public-name';");
+  const only = { full_name: "Ana Mora Solís", business_name: " Taller Central ", public_business_name_only: true };
+  const kept = (p) => JSON.parse(code.encodeProfile(profile(9, p)).row.s).profiles.full_name;
+  assert.equal(kept(only), "Taller Central");
+  assert.ok(!JSON.stringify(code.encodeProfile(profile(9, only))).includes("Ana Mora"));
+  assert.equal(kept({ ...only, public_business_name_only: false }), "Ana Mora Solís");
+  assert.equal(kept({ ...only, business_name: "  " }), "Ana Mora Solís", "the choice needs a business name");
+  // The same rule for a row of the database and for a row of the copy.
+  assert.equal(publicPersonName({ business_name: "Taller Central", public_business_name_only: true, profiles: { full_name: "Ana Mora Solís" } }), "Taller Central");
+  assert.equal(publicPersonName({ business_name: "Taller Central", public_business_name_only: true, profiles: [{ full_name: "Ana Mora Solís" }] }), "Taller Central");
+  assert.equal(publicPersonName({ business_name: "Taller Central", profiles: { full_name: "Ana Mora Solís" } }), "Ana Mora Solís");
+  assert.equal(publicPersonName({ business_name: null, public_business_name_only: true, profiles: { full_name: "Ana Mora Solís" } }), "Ana Mora Solís");
+  assert.equal(publicPersonName(null), undefined);
+});
 test("a decision of the panel takes the profile out in the same action; if that fails, the copy is not used", async () => {
   const db = globalThis.__copyDb = await filled([profile(1), profile(2)]), app = await loadApp(), state = (k) => db.prepare("select v from pro_state where k=?1").bind(k).all().then((r) => r.results[0].v);
   Object.assign(process.env, { PROFESSIONALS_D1_SYNC: "1", PROFESSIONALS_D1_READ: "1", NEXT_PUBLIC_SUPABASE_URL: "https://db.test" });
