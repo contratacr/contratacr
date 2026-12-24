@@ -21,7 +21,7 @@ import { useReportSaveStatus } from "@/components/dashboard/save-status-context"
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { PROFILE_IMAGE_OPTIONS, getImageUploadPreparationErrorCode, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { useAppDialog } from "@/hooks/use-app-dialog";
-import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
+import { readMyProfessional, readMyProfile, saveMyProfile } from "@/lib/session/my-account";
 
 type ExtraProfileSection = {
   id: string;
@@ -206,7 +206,7 @@ export function BasicProfileSection({
     const update: Record<string, string | null> = { phone: cleanPhone };
     const cleanName = limitText(currentForm.full_name.trim(), NAME_MAX_LENGTH);
     if (!verified) update.full_name = cleanName;
-    const { error: profileError } = await supabase.from("profiles").update(update).eq("id", user.id);
+    const { error: profileError } = await saveMyProfile(update, user.id);
     if (profileError) {
       if (isCurrentSave()) {
         setProfileSaving(false);
@@ -230,7 +230,7 @@ export function BasicProfileSection({
           throw new Error(upload.data.error || t("photoError"));
         }
         const { url } = upload.data;
-        const { error: profilePhotoError } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+        const { error: profilePhotoError } = await saveMyProfile({ avatar_url: url }, user.id);
         if (profilePhotoError) throw new Error(t("photoError"));
         const { error: authPhotoError } = await supabase.auth.updateUser({ data: { avatar_url: url } });
         if (authPhotoError) throw new Error(t("photoError"));
@@ -248,7 +248,7 @@ export function BasicProfileSection({
         setPhotoUploading(false);
       }
     } else if (profileAvatar === null && profileData?.avatar_url) {
-      await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id);
+      await saveMyProfile({ avatar_url: null }, user.id);
       await supabase.auth.updateUser({ data: { avatar_url: null } });
     }
     window.dispatchEvent(new Event("ccr:profile-updated"));

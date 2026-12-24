@@ -18,6 +18,7 @@ import {answerExperience,dismissExperience,readDismissed,readViewedPlaces,type V
 import {getBeenHereCount,refreshBeenHereCount} from '@/components/saved/lists-client';
 import {rowIcon} from '@/lib/visuals/row-icon';
 import {type TonoIcono} from '@/lib/iconos-tonos';
+import { saveMyProfile } from "@/lib/session/my-account";
 
 /**
  * «Yo» (Mi cuenta): the Me tab. Sections in order: icon buttons (bell, share, QR), avatar + counters, quick actions,
@@ -69,7 +70,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
    const prepared=await prepareImageForUpload(file,PROFILE_IMAGE_OPTIONS),fd=new FormData();fd.append('file',prepared);fd.append('type','avatar');
    const up=await uploadPhotoFormDataWithRetry(fd);if(!up.ok||!up.data.url)throw new Error('upload');
    const supabase=createClient(),url=up.data.url;
-   const a=await supabase.from('profiles').update({avatar_url:url}).eq('id',user.id),b=await supabase.auth.updateUser({data:{avatar_url:url}});
+   const a=await saveMyProfile({avatar_url:url},user.id),b=await supabase.auth.updateUser({data:{avatar_url:url}});
    if(a.error||b.error)throw new Error('profile');setPhoto(url);
   }catch{setUploadError(true);}
  };
