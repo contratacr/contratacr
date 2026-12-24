@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ajustarCampo } from "@/lib/ui/ajustar-campo";
 import { abrirArchivos, CAMPO_SOBRE_EL_BOTON } from "@/lib/ui/abrir-archivos";
 import { FileText, Loader2, Paperclip, SendHorizontal, X } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -52,12 +53,8 @@ export function CompositorDeSoporte({
   useEffect(() => { elegidosRef.current = elegidos; }, [elegidos]);
   useEffect(() => () => elegidosRef.current.forEach((e) => e.vista && URL.revokeObjectURL(e.vista)), []);
 
-  function ajustarAlto(el: HTMLTextAreaElement | null) {
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
-    el.style.overflowY = el.scrollHeight > 144 ? "auto" : "hidden";
-  }
+  const ajustarAlto = (el: HTMLTextAreaElement | null) =>
+    ajustarCampo(el, el?.closest(".ccr-support-thread")?.querySelector<HTMLElement>(".ccr-support-thread-messages"));
 
   async function agregar(files: FileList | null) {
     setError("");

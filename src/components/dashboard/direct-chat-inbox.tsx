@@ -6,6 +6,7 @@ import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
 
 import { useImageSwipeDismiss } from "@/hooks/use-image-swipe-dismiss";
+import { ajustarCampo } from "@/lib/ui/ajustar-campo";
 import { TEXTO_MENSAJE_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
 import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-chat/message-dates";
@@ -100,14 +101,6 @@ function timeLabel(value?: string | null, locale = "es") {
   const today = new Date();
   if (date.toDateString() === today.toDateString()) return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(date);
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(date);
-}
-
-function resizeMessageTextarea(textarea: HTMLTextAreaElement | null) {
-  if (!textarea) return;
-  textarea.style.height = "auto";
-  const nextHeight = Math.min(textarea.scrollHeight, 144);
-  textarea.style.height = `${nextHeight}px`;
-  textarea.style.overflowY = textarea.scrollHeight > 144 ? "auto" : "hidden";
 }
 
 // El marco de una foto del chat no depende de la foto: lo decide cuántas venían
@@ -439,7 +432,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (!campo) return;
       campo.focus();
       campo.setSelectionRange(campo.value.length, campo.value.length);
-      resizeMessageTextarea(campo);
+      ajustarCampo(campo, scrollRef.current);
     });
   }
 
@@ -960,9 +953,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: "instant" });
     }, 120);
   }, [mobileThread]);
-  useEffect(() => {
-    resizeMessageTextarea(textareaRef.current);
-    const frame = window.requestAnimationFrame(() => resizeMessageTextarea(textareaRef.current));
+  useLayoutEffect(() => {
+    ajustarCampo(textareaRef.current, scrollRef.current);
+    const frame = window.requestAnimationFrame(() => ajustarCampo(textareaRef.current, scrollRef.current));
     return () => window.cancelAnimationFrame(frame);
   }, [draft]);
   useEffect(() => {
@@ -2275,8 +2268,6 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 // Covered by the voice bar: what a keyboard left open types is not taken.
                 if (vozActiva) return;
                 setDraft(e.target.value.slice(0, 2000));
-                resizeMessageTextarea(e.currentTarget);
-                keepComposerVisible();
               }}
               onFocus={keepComposerVisible}
               onKeyDown={(e) => {

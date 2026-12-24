@@ -162,8 +162,9 @@ for (const locale of ["es", "en"] as const) {
             const composer = element.closest("form")!;
             return { gap: composer.getBoundingClientRect().bottom - element.getBoundingClientRect().bottom, height: composer.getBoundingClientRect().height, bottom: composer.getBoundingClientRect().bottom };
           });
-          expect(geometry.gap).toBeGreaterThanOrEqual(16);
-          expect(geometry.gap).toBeLessThan(40);
+          // 8 px above the keyboard; 0 in a WebKit that passes for iOS 26, whose floating bar already brings its margin.
+          expect(geometry.gap).toBeGreaterThanOrEqual(native ? 7 : 0);
+          expect(geometry.gap).toBeLessThanOrEqual(14);
           expect(geometry.height).toBeLessThan(190);
           expect(geometry.bottom).toBeLessThanOrEqual(481);
         }

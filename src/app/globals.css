@@ -860,17 +860,21 @@ html[data-keyboard-visible] .ccr-native-bottom-nav {
   display: none !important;
 }
 
-/* Con el teclado abierto no hay franja del sistema abajo, así que el respiro
-   tiene que ponerlo el compositor: con 0.35rem la caja de escribir quedaba
-   pegada a la barra gris del teclado (la de las flechas y el visto), y las dos
-   se leían como una sola pieza. 1rem las separa de forma visible sin comerse
-   pantalla útil. */
+/* THE MESSAGE BOX SITS 8-10 px ABOVE THE KEYBOARD (owner 2026-12-23), the same in the assistant, messages and support.
+   With the keyboard open there is no system strip below, so no safe area is added. Safari draws its own arrows bar on top
+   of the keyboard; since iOS 26 that bar floats, and 10 empty px above it already belong to the bar (measured), so the
+   page adds none. The app hides that bar, and Android and older iPhones have no such margin: there it is 8px. */
+:root { --ccr-aire-teclado: 8px; }
+/* iOS only (-webkit-touch-callout) and version 26 or later (anchor-name). */
+@supports (-webkit-touch-callout: none) and (anchor-name: --a) {
+  html:not(.ccr-native-app) { --ccr-aire-teclado: 0px; }
+}
 html[data-keyboard-open].ccr-native-app .ccr-direct-chat-composer,
 html[data-keyboard-open].ccr-native-app .ccr-support-thread-composer,
 html[data-keyboard-open].ccr-native-app .ccr-ai-composer,
 html[data-keyboard-open] body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-ai-composer,
 html[data-keyboard-open] body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-support-thread-composer {
-  padding-bottom: 1rem !important;
+  padding-bottom: var(--ccr-aire-teclado) !important;
 }
 
 /* Con el asistente abierto, el aviso de cookies espera: tapaba la caja donde se escribe. Vuelve al cerrarlo. */
@@ -1658,7 +1662,7 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 
 
   html[data-keyboard-open] .ccr-support-thread-composer {
-    padding-bottom: 1rem !important;
+    padding-bottom: var(--ccr-aire-teclado) !important;
   }
 
   /* EL HILO A PANTALLA COMPLETA, ANCLADO ARRIBA CUANDO NO HAY TECLADO.
@@ -1703,7 +1707,7 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
     /* The thread itself already matches the visual viewport. Adding the full
        keyboard inset here a second time turns the composer into a giant blank
        block and pushes the input away from the keyboard. */
-    padding-bottom: 1rem !important;
+    padding-bottom: var(--ccr-aire-teclado) !important;
   }
 
   .contratacr-chat-thread-open .direct-chat-shell--thread > section,
@@ -3328,6 +3332,14 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 /* The assistant's message box leaves room for the app's bottom bar; a phone browser has no such bar and showed an empty strip. */
 @media (max-width: 1023px) {
  html:not(.ccr-native-app) [data-assistant-form] { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+ /* Keyboard open: the room for the bottom bar and the notice under the box step aside until it closes. The screen itself is
+    not resized: iOS already brings its bottom edge to the keyboard, and resizing it too made the box flash mid-screen. */
+ html[data-keyboard-open] [data-assistant-form] { padding-bottom: var(--ccr-aire-teclado) !important; }
+ html[data-keyboard-open] [data-asistente-aviso] { display: none; }
+}
+/* Phones only: from 640px the floating assistant is a panel that does not follow the keyboard. */
+@media (max-width: 639px) {
+ html[data-keyboard-open] .ccr-ai-composer { padding-bottom: var(--ccr-aire-teclado) !important; }
 }
 
 @keyframes ccr-hoja-sube { from { translate: 0 45dvh; } to { translate: 0 0; } }
