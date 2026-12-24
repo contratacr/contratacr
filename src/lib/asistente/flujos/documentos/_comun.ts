@@ -8,12 +8,14 @@ export const mayuscula = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice
 /** Dentro de una oración: «Cajera» → «cajera»; las siglas y las marcas se quedan igual. */
 export const minus = (t: string) => (/^\p{Lu}{2}|^\p{Lu}\p{Ll}+\p{Lu}|^(?:Excel|Word|Outlook|Office|Microsoft|Google|Photoshop|Illustrator|Canva|Facebook|Instagram|Python|Java|Shopify|Uber|English|Spanish|French|German)\b/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 export const sinPunto = (t: string) => t.replace(/^[\s,.;:–-]+|[\s,.;:–-]+$/g, "").trim();
-export const dicho = (es: string, en: string): Texto2 => ({ es, en });
+/** Los montos en colones de un texto en inglés llevan coma: con punto, ₡45.000 se lee como cuarenta y cinco. */
+const conComas = (t: string) => t.replace(/₡\d{1,3}(?:\.\d{3})+(?!\d)/g, (m) => m.replace(/\./g, ","));
+export const dicho = (es: string, en: string): Texto2 => ({ es, en: conComas(en) });
 export const di = (ctx: Pick<ToolContext, "locale">, es: string, en: string) => dicho(es, en)[ctx.locale];
 export const txt = (v: Valor | undefined) => (typeof v === "string" ? v : "");
 export const lista = (v: Valor | undefined): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 /** «¿Cuánto cuesta esto?» while the résumé or the letter is being made. */
-export const PRECIO_DEL_DOCUMENTO = /^\W*(?:y )?(?:cuanto (?:cuesta|vale|cobran|sale|es)|es gratis|esto es gratis|tiene (?:algun )?costo|hay que pagar|how much (?:is|does)|is (?:it|this) free)\b.{0,30}$/;
+export const PRECIO_DEL_DOCUMENTO = /^\W*(?:(?:y|and|eso|esto|ah|ok|bueno) )*(?:cuanto (?:cuesta|vale|cobran|sale|es)|es gratis|esto es gratis|tiene (?:algun )?costo|hay que pagar|how much (?:is|does)|is (?:it|this) free)\b.{0,30}$/;
 export const ES_GRATIS = dicho("Es gratis: ni hacerlo ni descargar el PDF tiene costo.", "It is free: neither making it nor downloading the PDF costs anything.");
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const CORREO = /[^\s@,;<>()|]+@[^\s@,;<>()|]+\.[a-z]{2,}/i;

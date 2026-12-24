@@ -7,13 +7,15 @@ const ES=new Set(('el la los las un una unos unas de del en y o que quien cual c
 /** «no», «a» and «me» exist in both and weigh nothing on their own. */
 const AMBAS=new Set(['a','me','no','is','son','y']);
 /** `anterior`: what the person wrote before; with several, all of it counts («cheaper» after a chat in English). */
+/** «Santa Bárbara de Heredia», «Puerto Viejo de Talamanca»: the name of a place or a person, with its «de», is not Spanish. */
+const NOMBRE_CON_DE=/(?<!\p{L})\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)*\s+(?:de|del|de la|de los)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)*/gu;
 export function idiomaDelMensaje(text:string,pagina:'es'|'en'='es',anterior?:string|readonly string[]|null):'es'|'en'{
  const puntos=(t:string)=>{
   let n=/[¿¡ñ]|[áéíóú]/i.test(t.replace(/\p{Lu}[\p{L}]*/gu,''))?-1.5:0;
   for(const w of fold(t).split(/[^a-z]+/)){if(AMBAS.has(w))continue;if(EN.has(w))n++;if(ES.has(w))n--;}
   return n;
  };
- const ahora=puntos(text);
+ const ahora=puntos(text.trim().replace(NOMBRE_CON_DE,' ').trim()?text:'');
  if(Math.abs(ahora)>=1)return ahora>0?'en':'es';
  const antes=(typeof anterior==='string'?[anterior]:anterior??[]).reduce((n,m)=>n+puntos(m),0);
  if(Math.abs(antes)>=2)return antes>0?'en':'es';

@@ -346,7 +346,7 @@ async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,c
 const ASI_QUEDA=/^(?:(?:ok|okay|ya|bueno|listo|si|perfecto|gracias|excelente|yes|great) )*(?:asi (?:mismo )?(?:dejel[oa]|dejemosl[oa]|dejalo|esta bien|queda bien|nomas)|dejel[oa] asi|leave it (?:like that|as it is|as is)|(?:it )?looks good)(?: (?:nomas|no mas|nada mas|entonces|then|gracias|muchas gracias|por favor|porfa|thanks|please))*$/;
 const conAlgo=(f:Flujo,datos:Datos)=>Object.keys(datos).some(k=>k!==f.documento?.campo&&!['dichos','charla','base'].includes(k));
 /** Closing words with nothing new in them. */
-const CIERRA=/^(?:(?:ok|okay|ya|bueno|listo|lista|si|perfecto|gracias|muchas gracias|dele|dale|hagal[oa]|mande|mandel[oa]|confirmo|confirmar|esta bien|asi esta bien|eso es todo|ya esta|nada mas|excelente|yes|done|good|great|thanks|thank you|thats it|that s it|thats all|that s all|confirm|finish it|looks good|asi|y|and|es todo|ya eso es todo|asi dejel[oa]|dejel[oa] asi|(?:me )?l[oa] (?:manda|hace)|terminel[oa]|hagamel[oa]|creel[oa]|muy amable|por favor|porfa|please|entonces|finish|perfect|send it|create it|make it|all set|nothing else|that is (?:it|all)|thats? ?s? everything|asi queda bien|queda bien|asi quedo bien|quedo bien|(?:(?:con )?eso )?seria(?: todo)?|no nada mas|solo eso|con eso|excelente trabajo|ya estuvo|cheers|danke|mae|alright|so much|a lot|(?:send|use) (?:that|this)(?: one)?|(?:mande|use) (?:esa|esta|ese|este)|thats? ?s? the one) ?)+$/;
+const CIERRA=/^(?:(?:ok|okay|ya|bueno|listo|lista|si|perfecto|gracias|muchas gracias|dele|dale|hagal[oa]|mande|mandel[oa]|confirmo|confirmar|esta bien|asi esta bien|eso es todo|ya esta|nada mas|excelente|yes|done|good|great|thanks|thank you|thats it|that s it|thats all|that s all|confirm|finish it|looks good|asi|y|and|es todo|ya eso es todo|asi dejel[oa]|dejel[oa] asi|(?:me )?l[oa] (?:manda|hace)|terminel[oa]|hagamel[oa]|creel[oa]|muy amable|por favor|porfa|please|entonces|finish|perfect|send it|create it|make it|all set|nothing else|that is (?:it|all)|thats? ?s? everything|asi queda bien|queda bien|asi quedo bien|quedo bien|(?:(?:con )?eso )?seria(?: todo)?|no nada mas|solo eso|con eso|excelente trabajo|ya estuvo|cheers|danke|mae|alright|so much|a lot|(?:send|use) (?:that|this)(?: one)?|(?:mande|use) (?:esa|esta|ese|este)|thats? ?s? the one|va|ahora|now|fin|correct[oa]?|termine|senora?|(?:asi )?nomas|(?:pongal[oa]|dejel[oa]|hagal[oa]) asi|entonces sin eso|that ?s all i have|that is all i have|no (?:more|mas) (?:questions|preguntas)|fine|yep|yeah) ?)+$/;
 /** «Ahora sí, lo voy a imprimir mañana», «sweet, that's me done»: said with other words, and with nothing to add. */
 const SE_DESPIDE=/\b(?:l[oa] (?:voy a|vamos a) (?:imprimir|mandar|enviar|llevar|dejar|presentar|usar|entregar)|(?:ya |ahora )(?:(?:se|me) )?l[oa] (?:imprimo|mando|envio|llevo|presento)|(?:that ?s|thats) me done|i ?m (?:all )?done|i ?(?:ll| will|m going to) (?:print|send|use) (?:it|this)|(?:i ?ll|i will) start applying|(?:looks|sounds) (?:right|good|great|perfect|fine)|quedo (?:muy |super )?(?:bien|bonit[oa]|perfect[oa]|excelente))\b/;
 const TODAVIA=/\b(?:pero|falta|agreg\w*|pong\w*|quit\w*|cambi\w*|corrij\w*|tambien|menos|excepto|solo que|but|add|except|change|remove|missing|also|instead|not|dont|don t|no)\b/;
@@ -739,7 +739,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  };
  if(!c){
   // «Listo», «eso es todo» with the summary ready: the summary.
-  if(t!=='no'&&(NO.test(t)||SI.test(t)))return listo(await seguir(f,{...e,datos},ctx));
+  if(t!=='no'&&(NO.test(t)||SI.test(t)||CIERRA.test(t)))return listo(await seguir(f,{...e,datos},ctx));
   if(/^no$/.test(t)){const r=await cambiar(f,campos,datos,e,'',ctx);if(r)return listo(r);}
   const corregidos=PREGUNTA.test(t)?null:await f.corregir?.(texto,datos,ctx);
   if(corregidos)return avanzar({datos:corregidos});
@@ -764,7 +764,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
  if(NO_SABE.test(t))return noSabe(c);
  // «Mejor quite las canoas» where they were never noted: it is not the answer.
  if(c.tipo==='opcion'&&/^(?:(?:no|y|mejor|por favor|please) )*(?:quit|elimin|borr|saqu|remov|delet)/.test(t)&&!await f.corregir?.(texto,datos,ctx))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,NO_ESTA)));
- if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||NO.test(t)||TERMINA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
+ if(OMITIR.test(t)||c.saltar&&[c.saltar.es,c.saltar.en].some(x=>fold(x)===t)||(c.obligatorio===false&&(/^(no|nada)$/.test(t)||NO.test(t)||TERMINA.test(t)||c.tipo==='texto'&&CIERRA.test(t)||c.tipo!=='opcion'&&SIN_ESO.test(t)))){
   if(c.obligatorio!==false)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'Este dato hace falta para continuar.',en:'This is needed to continue.'})));
   const sin={...datos};delete sin[c.clave];
   return avanzar({datos:sin,omitidos:[...new Set([...e.omitidos,c.clave])]});
@@ -779,7 +779,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   return listo(await seguir(f,{...e,datos:con,campo:null,omitidos},ctx,await anotado(campos,datos,con,ctx)));
  }
  // «Sí» to an open question says nothing yet.
- if(c.tipo==='texto'&&SI.test(t))return listo(await pregunta(f,c,e,datos,ctx));
+ if(c.tipo==='texto'&&(SI.test(t)||c.obligatorio!==false&&CIERRA.test(t)))return listo(await pregunta(f,c,e,datos,ctx));
  // The canton after the province: «Central» only means something inside it.
  const zona=c.tipo==='zona'?partesDeZona(datos[c.clave]):null;
  const v=(zona&&!zona.cantonId?leerOpcion(texto,cantonesDe(zona.provinciaId)):null)??(c.leer?await c.leer(texto,ctx,datos):leerValor(c,texto,ctx,opciones));
@@ -903,7 +903,7 @@ async function turnoDeGrupo(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,texto:st
  const cambiada=async(nuevas:Fila[])=>listo(await seguir(f,{...e,datos:{...datos,[c.clave]:filas.flatMap((y,n)=>n===e.indice?nuevas:[y])},campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined},ctx));
  if(e.otra){
   if(NO_SABE.test(t))return listo(await pregunta(f,c,e,datos,ctx,di(ctx,{es:'No hay problema, así queda.',en:'No problem, we leave it like that.'})));
-  if(NO.test(t)||OMITIR.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
+  if(NO.test(t)||OMITIR.test(t)||!SI.test(t)&&CIERRA.test(t))return listo(await seguir(f,{...e,datos,campo:null,fila:null,otra:undefined},ctx));
   if(SI.test(t))return listo(await pregunta(f,c,{...e,fila:{},otra:undefined},datos,ctx));
  }
  const entera=e.fila&&Object.keys(e.fila).length&&!vieja&&!SIN_DATO(t)&&!TERMINA.test(t)&&!SI.test(t)?c.filaEntera?.(texto,e.fila,ctx)??null:null;

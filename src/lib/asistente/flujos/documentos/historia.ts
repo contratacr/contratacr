@@ -8,7 +8,7 @@ const MESES = ["ene|jan", "feb", "mar", "abr|apr", "may", "jun", "jul", "ago|aug
 const MES = String.raw`(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|mayo?|june?|junio|july?|julio|ago(?:sto)?|aug(?:ust)?|se[pt](?:tiembre|iembre|tember)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?|jan(?:uary)?)\.?`;
 const PARTE = String.raw`(?:(?:${MES}\s+(?:del?\s+)?|(?:0?[1-9]|1[0-2])/)?(?:19|20)\d{2})`;
 const HOY = String.raw`(?:(?:la\s+)?(?:fecha|actualidad)|actual(?:mente)?|(?:el\s+)?presente|(?:el\s+d[ií]a\s+de\s+)?hoy|ahora|the\s+present|present|now|today|current)`;
-const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b|\btill\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
+const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b|\btill\b|\bthrough\b|\bthru\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
 const DESDE = new RegExp(String.raw`\b(?:desde|since|from)\s+(?:el\s+)?(${PARTE})(?!\d)`, "i");
 const SOLO = new RegExp(String.raw`(?:\b(?:en|in|del?|el|a[ñn]o|hasta|until)\s+)?\b(${PARTE})(?!\d)`, "i");
 /** «Entré en 2019 y salí en 2022», «left in March 2022», «hasta 2022»: a year of leaving is never the one of starting. Leaving school is not leaving a job. */

@@ -2,7 +2,7 @@ import { quienDijoSer, regaladas, sinRegalo, telefonosDe } from "./de-quien";
 import type { Campo, Datos, Entero } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
-import { QUOTE_MAX_ITEMS } from "@/lib/quotes";
+import { QUOTE_MAX_CLIENT, QUOTE_MAX_DESCRIPTION, QUOTE_MAX_ITEMS } from "@/lib/quotes";
 import { estaDicho, parrafoDicho, sinRespaldo, sostener } from "./afirmaciones";
 import { CORREO, di, dicho, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { enSusPalabras } from "./lector";
@@ -17,6 +17,8 @@ import { servidorDeDocumentos } from "./servidor";
  * for what is missing. null = no model or an answer that cannot be used: the question by question reading goes on (lector.ts).
  */
 const MAX_CHARLA = 4600;
+/** Everything the box lets them write (MENSAJE_MAX): cut before, a pasted résumé lost its studies and its languages without a word. */
+const MAX_MENSAJE = 4000;
 /** What the person wrote, message by message, with the question when the answer is short. Never shown. */
 export const campoCharla: Campo = { clave: "charla", tipo: "texto", generado: true, extraer: false, max: 4900, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
 /** Something the person wrote was not read yet (the model did not answer): it is read before closing. */
@@ -24,10 +26,12 @@ export const campoSinLeer: Campo = { ...campoCharla, clave: "sin_leer", max: 1 }
 /** One short question written from what they told (a correction that can be read two ways, what is missing of a job), asked once. */
 export const campoPorAclarar: Campo = { clave: "por_aclarar", tipo: "texto", generado: true, extraer: false, max: 400, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
 export const aclaracionDe = (d: Datos): Campo => ({ clave: "aclaracion", tipo: "texto", extraer: false, max: 300, obligatorio: false, aplica: (x) => !!x.por_aclarar, etiqueta: dicho("", ""), pregunta: dicho(txt(d.por_aclarar), txt(d.por_aclarar)), mostrar: () => "" });
+/** The jobs that did not fit in the quote: said in the review, or the total would be short without anyone noticing. */
+export const campoSobran: Campo = { clave: "sobran", tipo: "texto", generado: true, extraer: false, max: 600, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
 export const SEPARA = "\n- ";
 export function conMensaje(charla: string, texto: string, pregunta: string): string {
   const corto = texto.trim().split(/\s+/).length <= 6 && pregunta;
-  let v = `${charla}${SEPARA}${corto ? `[a la pregunta "${una(pregunta, 120).replace(/[\]"]/g, "")}"] ` : ""}${texto.trim().replace(/\n\s*[-•]?\s*/g, "; ").slice(0, 2500)}`;
+  let v = `${charla}${SEPARA}${corto ? `[a la pregunta "${una(pregunta, 120).replace(/[\]"]/g, "")}"] ` : ""}${texto.trim().replace(/\n\s*[-•]?\s*/g, "; ").slice(0, MAX_MENSAJE)}`;
   // The first message says which document it is: what goes is the second.
   while (v.length > MAX_CHARLA) { const i = v.indexOf(SEPARA, 1), j = v.indexOf(SEPARA, i + 1); if (i < 0 || j < 0) return v.slice(0, MAX_CHARLA); v = v.slice(0, i) + v.slice(j); }
   return v;
@@ -204,7 +208,7 @@ function cantidadDicha(n: number, dichos: string, cifras: Set<number>, previas: 
 export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly number[] = [], trozos: string[] = mensajes): LineaLeida[] {
   const fuente = mensajes.join("\n"), cifras = cifrasDe(fuente);
   const l = (Array.isArray(v) ? v : []).slice(0, QUOTE_MAX_ITEMS).flatMap((x): LineaLeida[] => {
-    const o = (x ?? {}) as Leido, trabajo = sinPunto(cadena(o.trabajo, 200));
+    const o = (x ?? {}) as Leido, trabajo = sinPunto(cadena(o.trabajo, QUOTE_MAX_DESCRIPTION));
     if (!/\p{L}{3}/u.test(trabajo) || !enSusPalabras(trabajo, fuente, 0.5)) return [];
     const n = Number(o.cantidad), p = o.precio === null || o.precio === "" ? NaN : Number(o.precio);
     const vale = n > 0 && n <= 9999 && cantidadDicha(n, fuente, cifras, previas), cantidad = vale ? n : 1, rara = !vale && n > 1 ? { rara: n } : {}, precio = p > 0 && cifras.has(p) ? p : null;
@@ -224,7 +228,7 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
   regaladas(l.map((x) => x.descripcion), trozos).forEach((da, i) => { const x = l[i]!; if (da && x.precio === null && !x.duda) l[i] = { ...x, descripcion: mayuscula(sinRegalo(x.descripcion)), precio: 0 }; });
   const sin = l.filter((x) => x.precio === null && !x.duda), con = l.filter((x) => x.precio !== null);
   // «Pintar una casa»: the title of the work, when its parts carry the prices.
-  if (sin.length === 1 && con.length && con.every((x) => PARTE.test(plano(x.descripcion)))) return con.map((x, i) => (i ? x : { ...x, descripcion: una(`${x.descripcion}: ${sin[0].descripcion.charAt(0).toLowerCase()}${sin[0].descripcion.slice(1)}`, 200) }));
+  if (sin.length === 1 && con.length && con.every((x) => PARTE.test(plano(x.descripcion)))) return con.map((x, i) => (i ? x : { ...x, descripcion: una(`${x.descripcion}: ${sin[0].descripcion.charAt(0).toLowerCase()}${sin[0].descripcion.slice(1)}`, QUOTE_MAX_DESCRIPTION) }));
   return l;
 }
 type Previa = { descripcion: string; cantidad: number; precio: number | null; duda?: number };
@@ -263,7 +267,7 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   if (r.accion === "cancelar") return { datos: base, cancelar: true };
   if (esOtra(r, texto)) return { datos: base, otra: true };
   if (r.accion === "otra_cosa" && !(Array.isArray(r.lineas) && r.lineas.length)) {
-    const quien = nombreDicho(cadena(r.cliente, 80), dichos);
+    const quien = nombreDicho(cadena(r.cliente, QUOTE_MAX_CLIENT), dichos);
     return { datos: { ...base, ...(quien && !d.cliente ? { cliente: quien } : {}) } };
   }
   // In the currency the person used, never converted. With both, the one of the first price; the others are asked again.
@@ -286,7 +290,9 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   base.moneda = moneda;
   const nuevo: Datos = { ...base, ...filas(lineas) };
   if (!lineas.length) delete nuevo.lineas;
-  const suyos = [nombreDicho(cadena(r.quien_cotiza, 80), dichos), nombreDicho(cadena(r.negocio, 80), dichos)], negocio = plano(cadena(r.negocio, 80)), dado = nombreDicho(cadena(r.cliente, 80).replace(CORREO, ""), dichos), antes = txt(d.cliente).split("|")[0].trim();
+  const sobran = (Array.isArray(r.lineas) ? r.lineas : []).slice(QUOTE_MAX_ITEMS).map((x) => sinPunto(cadena((x as Leido)?.trabajo, 60))).filter((x) => x && enSusPalabras(x, dichos, 0.5));
+  if (sobran.length) nuevo.sobran = una(sobran.join(", "), 600); else if (!igualQueAntes) delete nuevo.sobran;
+  const suyos = [nombreDicho(cadena(r.quien_cotiza, 80), dichos), nombreDicho(cadena(r.negocio, 80), dichos)], negocio = plano(cadena(r.negocio, 80)), dado = nombreDicho(cadena(r.cliente, QUOTE_MAX_CLIENT).replace(CORREO, ""), dichos), antes = txt(d.cliente).split("|")[0].trim();
   const cambia = !antes || DE_SI_MISMO.test(antes) || plano(antes) === plano(dado) || SE_LLAMA_OTRO.test(plano(texto));
   if (dado && plano(dado) !== negocio && !(antes && /\b(?:cliente|clienta|client|customer)\b/.test(plano(dado))) && (plano(dado) !== plano(suyos[0]) || !antes) && !/^(?:(?:un|una|mi|el|la|a|my|the) )?(?:cliente|clienta|client|customer|senor|senora)$/.test(plano(dado)) && cambia) nuevo.cliente = dado;
   const modo = mensajes.map(ivaDicho).findLast(Boolean) ?? null, leido = ({ aparte: "mas_iva", incluido: "incluido", sin: "exento" } as Record<string, string>)[cadena(r.iva, 12)];

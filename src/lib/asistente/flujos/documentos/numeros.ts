@@ -1,3 +1,4 @@
+import { conRojos } from "@/lib/quote-ai";
 import { plano } from "./_comun";
 
 /** EVERY NUMBER A MESSAGE SAYS, in digits or words, in Spanish or English («quince mil quinientos», «15 mil 500», «dos horas y media»). Pure. */
@@ -17,7 +18,7 @@ const cifra = (s: string): number => {
 };
 export function numerosDichos(texto: string): NumeroDicho[] {
   // Same length as the text: the positions are those of the message.
-  const t = texto.replace(/\p{L}\p{M}*/gu, (x) => { const y = plano(x); return y.length === x.length ? y : x.toLowerCase(); }).replace(/\u00a0/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1.");
+  const t = conRojos(texto).replace(/\p{L}\p{M}*/gu, (x) => { const y = plano(x); return y.length === x.length ? y : x.toLowerCase(); }).replace(/\u00a0/g, " ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1.");
   const piezas = [...t.matchAll(/\d[\d.,]*|[a-z]+|₡|[^\sa-z\d]/g)].map((m) => ({ s: m[0], i: m.index!, f: m.index! + m[0].length })), out: NumeroDicho[] = [];
   for (let i = 0; i < piezas.length;) {
     let j = i, total = 0, grupo = 0, hay = false, digitos = 0, escala = 1, mil = false, medio = false;

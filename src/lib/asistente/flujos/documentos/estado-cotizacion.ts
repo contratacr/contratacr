@@ -1,5 +1,5 @@
 import type { ToolContext } from "@/lib/asistente/types";
-import type { QuoteTaxMode } from "@/lib/quotes";
+import { QUOTE_MAX_CLIENT, QUOTE_MAX_DESCRIPTION, type QuoteTaxMode } from "@/lib/quotes";
 import { TELEFONO } from "@/lib/quote-ai";
 import { CORREO, mayuscula, plano, sinPunto } from "./_comun";
 import { QUITA, cadena, conReintento, enSusPalabras, raices, type Leido } from "./lector";
@@ -34,7 +34,7 @@ const JUNTAS = /^(\d{1,4}) (?=\p{L})/u;
 /** «3 bajantes» for one price: three, with the total. */
 export const enGrupo = (l: LineaC): { trabajo: string; cantidad: number } | null => { const m = l.cantidad === 1 ? JUNTAS.exec(l.descripcion) : null; return m && Number(m[1]) > 1 ? { trabajo: mayuscula(l.descripcion.slice(m[0].length)), cantidad: Number(m[1]) } : null; };
 const paraElModelo = (l: LineaC) => { const g = enGrupo(l); return g ? { ...g, cada: null, total: l.precio } : { trabajo: l.descripcion, cantidad: l.cantidad, cada: l.precio ?? l.duda ?? null, total: null }; };
-const deTodas = (trabajo: string, cantidad: number, total: number): LineaC => ({ descripcion: `${cantidad} ${trabajo.charAt(0).toLowerCase()}${trabajo.slice(1)}`.slice(0, 140), cantidad: 1, precio: total });
+const deTodas = (trabajo: string, cantidad: number, total: number): LineaC => ({ descripcion: `${cantidad} ${trabajo.charAt(0).toLowerCase()}${trabajo.slice(1)}`.slice(0, QUOTE_MAX_DESCRIPTION), cantidad: 1, precio: total });
 
 const CADA = /\b(?:cada\s*un[oa]|cada|c\/u|por unidad|la unidad|unidad|each|apiece|per|(?:el|la|por|an?) (?:metros?|m2|kilos?|horas?|dias?|semanas?|mes|noches?|visitas?|piezas?|litros?|sacos?|viajes?|puntos?|personas?|platos?|meter|hour|day|week|visit|piece|person|sq\w*|foot))\b/;
 const TODAS = /\b(?:en total|total|por tod[oa]s?|tod[oa]s? (?:juntos|juntas|en|por|a)|junt[oa]s|completo|por l[oa]s (?:\d+|dos|tres|cuatro|cinco|seis)|l[oa]s (?:dos|tres|cuatro|cinco|seis)$|together|altogether|for (?:all|the|both|everything))\b/;
@@ -83,7 +83,7 @@ export function comprobar(r: Leido, texto: string, hay: Cotizacion, dichos: stri
   if (!Array.isArray(r.lineas)) return 'faltó "lineas".';
   const lineas: LineaC[] = [], usados = new Set<number>();
   for (const [i, x] of (r.lineas as Leido[]).slice(0, 40).entries()) {
-    const cantidad = numero(x?.cantidad) || 1, trabajo = mayuscula(sinPunto(cadena(x?.trabajo, 140).replace(new RegExp(cantidad > 1 ? `(^|\\s)${cantidad}\\s+(?=\\p{L}{3})` : "(?!)", "u"), "$1"))); let cada = numero(x?.cada), total = numero(x?.total);
+    const cantidad = numero(x?.cantidad) || 1, trabajo = mayuscula(sinPunto(cadena(x?.trabajo, QUOTE_MAX_DESCRIPTION).replace(new RegExp(cantidad > 1 ? `(^|\\s)${cantidad}\\s+(?=\\p{L}{3})` : "(?!)", "u"), "$1"))); let cada = numero(x?.cada), total = numero(x?.total);
     if (!trabajo) return 'una línea no tiene "trabajo".';
     if (preguntan === "precio" && hay.lineas[i] && r.lineas.length === hay.lineas.length && numerosEn(trabajo).some((n) => !numerosEn(hay.lineas[i].descripcion).includes(n))) return 'el número que dijo es el precio, no cambia el nombre del trabajo.';
     if (!enSusPalabras(trabajo.replace(/\([^)]*\)/g, " "), fuente, 0.5)) return `"${trabajo}" no lo dijo la persona.`;
@@ -129,7 +129,7 @@ export function comprobar(r: Leido, texto: string, hay: Cotizacion, dichos: stri
   const perdido = numeros.filter((n) => n.monto).find((n) => !n.valores.some((v) => usados.has(v) || v === suma || enNota.has(v) || rebaja && "monto" in rebaja && v === rebaja.monto) && !/\b(?:no|en vez de|antes|not|instead of) (?:a |de |en |son |era |eran |es )?$/.test(plano(limpio.slice(0, n.index)) + " "));
   if (perdido) return `el monto ${perdido.valores[0]} que dijo la persona no quedó en ninguna línea.`;
   const sale: Extract<Leida, { via: "cambio" }> = { via: "cambio", lineas, ...(rebaja ? { rebaja } : {}) };
-  const c = sinPunto(cadena(r.cliente, 80)); if (c && plano(c) !== plano(hay.cliente) && enSusPalabras(c, texto, 1)) sale.cliente = mayuscula(c);
+  const c = sinPunto(cadena(r.cliente, QUOTE_MAX_CLIENT)); if (c && plano(c) !== plano(hay.cliente) && enSusPalabras(c, texto, 1)) sale.cliente = mayuscula(c);
   // «Con IVA» alone says neither.
   const nadaDeIva = /\b(?:con|with) (?:el )?(?:iva|impuestos?|tax|vat)\b/.test(t) && !/\b(?:ya|inclu\w*|todo|already)\b/.test(t);
   const modo = ivaDicho(texto) ?? (!nadaDeIva && (HABLA_DE_IVA.test(t) || preguntan === "iva" && !previas.some((p) => raices(p.trabajo).some((w) => raices(texto).includes(w))) ? ({ sumar: "mas_iva", incluido: "incluido", sin: "exento" } as Record<string, QuoteTaxMode>)[cadena(r.iva, 20)] : undefined)); if (modo) sale.iva = modo;

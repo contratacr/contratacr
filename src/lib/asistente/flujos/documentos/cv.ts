@@ -313,7 +313,7 @@ export default definirFlujo({
   pantalla: "cv",
   trabajando: dicho("Redactando su currículum...", "Writing your resume..."),
   confirmar: dicho("Crear currículum", "Create resume"),
-  empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| mi| my| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
+  empieza: /\b(hacer|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|redactar|redacte(me)?|escribir|generar|quiero|necesito|ocupo|make|create|write|build|prepare|need|want)( me)?( a| an| un| el| la| mi| my| his| her| otro| nuevo| new){0,2} (curriculum|curriculo|cv|hoja de vida|resume)\b|^(mi |un |my )?(curriculum|curriculo|cv|hoja de vida|resume)$/,
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cv", id, ctx) },
   campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoCharla, campoSinLeer, campoDichos, campoSinContacto, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, nivel, ubicacion, CAMPOS_DE_CUENTA.nombre, conContacto(CAMPOS_DE_CUENTA.telefono), conContacto(CAMPOS_DE_CUENTA.correo), plantilla, resumen, campoBase],
   corregir: corregirCv,
