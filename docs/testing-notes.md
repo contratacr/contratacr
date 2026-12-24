@@ -4,6 +4,20 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Tiempo real sin Supabase (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por área (`docs/infra/tiempo-real-do.md`).
+
+- [ ] Apagado, con dos cuentas: un mensaje llega sin recargar, sube el globo, sale "recibido" y "visto"; un aviso nuevo flota y mueve la campana.
+- [ ] Encendido en test: lo mismo, en web, iPhone y Android. En *Red* → *WS* hay una sola conexión, a `/api/tiempo-real`, y ninguna a Supabase.
+- [ ] Encendido: editar y eliminar un mensaje, bloquear y desbloquear, archivar, y confirmaciones de lectura apagadas (el otro ve "recibido", nunca "visto").
+- [ ] Encendido: pasar a otra app 1 min y 5 min, bloquear el teléfono, quitar y volver a poner internet. Al volver está todo, sin repetidos ni parpadeos.
+- [ ] Encendido: una tercera cuenta no se entera de nada de esa conversación.
+- [ ] Encendido: cerrar sesión y entrar con otra cuenta en el mismo navegador; solo llega lo de la nueva.
+- [ ] Encendido, con 11 pestañas: la última también recibe mensajes (usa Supabase).
+- [ ] Encendido: seguir a un profesional; su campana sube en cerca de un minuto (no al instante).
+- [ ] Volver a apagar: al recargar todo sigue llegando.
+
 ## Catálogo, errores, bajas de correo y auditoría en D1 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende por área (`docs/infra/areas-d1.md`).

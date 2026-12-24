@@ -51,7 +51,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase. Código listo y apagado: `archivos-r2.md` | M | leer otra vez de Supabase; siguen los dos al día |
 | 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums y borrador de postulación (sección 8). Faltan perfiles y profesionales | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Faltan `interaction_events`, `app_journey_events`, `growth_conversion_events`, la cola y el cupo de correo, campañas y costos | M | Supabase sigue mandando y completo; variable de lectura por área |
-| 6 | Tiempo real a Durable Objects | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
+| 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos, reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
 | 8 | Pro (camino A o B) | L (B: M) | A: por módulo; B: volver a apuntar la conexión |
 | 8b | Puerta única de sesión y verificación local del token. **Hecho en código**; la verificación local está apagada (sección 7) | S | variable apagada; la puerta, revirtiendo el commit |
@@ -135,4 +135,4 @@ El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la p
 
 **Regreso:** revertir el commit. RLS, permisos y la función siguen iguales, así que una página abierta con la versión anterior sigue funcionando.
 
-**Queda directo en el navegador:** 42 operaciones de tabla y 18 llamadas a `get_my_profile` y `get_my_professional`. Tablas: `professionals` (23), `profiles` (14), `job_posts` (2), `professional_offers` (2) y `proposals` (1). La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`). También el tiempo real (`src/lib/supabase/shared-channel.ts`).
+**Queda directo en el navegador:** 42 operaciones de tabla y 18 llamadas a `get_my_profile` y `get_my_professional`. Tablas: `professionals` (23), `profiles` (14), `job_posts` (2), `professional_offers` (2) y `proposals` (1). La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`). También el tiempo real (`src/lib/supabase/shared-channel.ts` y la bandeja), hasta encender el paso 6.
