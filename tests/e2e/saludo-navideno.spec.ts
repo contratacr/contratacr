@@ -33,6 +33,8 @@ for (const fecha of ["2026-12-24T05:00:00Z", "2026-12-26T07:00:00Z"]) test(`no s
 });
 
 test("atrás cierra la ventana y se queda en la portada", async ({ page }) => {
+  // WebKit skips an entry added without a tap (cerrar-con-atras.ts), and this window opens on its own.
+  test.skip(test.info().project.name.startsWith("webkit"), "On iPhone the entry waits for the first tap.");
   await portada(page, "2026-12-24T15:00:00Z");
   await page.clock.runFor(8_000);
   await expect(saludo(page)).toBeVisible();

@@ -4,6 +4,8 @@ import { waitForInteractivePage } from "./helpers";
 // Dueño, 2026-12-23: al llegar al final de un perfil, «Profesionales similares» quedaba cortado por los botones de abajo.
 // En cada pantalla con algo fijo abajo, el último contenido tiene que terminar por encima, en la app de iPhone y en la web.
 async function preparar(page: Page, baseURL: string, app: boolean) {
+  // The scroll of a finger is sent through Chrome's protocol, which WebKit does not have.
+  test.skip(test.info().project.name.startsWith("webkit"), "Needs a Chromium browser.");
   await page.setViewportSize({ width: 402, height: 874 });
   if (!app) return;
   await page.context().addCookies([{ name: "ccr_platform", value: "native", url: baseURL }]);

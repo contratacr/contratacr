@@ -1,4 +1,5 @@
 import { expect, test } from "playwright/test";
+import { cleanupDisposableAccount, createDisposableAccount } from "./disposable-account";
 import { expectHealthyPage, expectNoHorizontalOverflow, expectPageShell, expectVisibleText, gotoOK, isMobileProject, loginAs, resetAuth } from "./helpers";
 import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, type RegressionSeedState, regressionProfessionalWithoutPro } from "./seed";
 
@@ -472,7 +473,15 @@ test.describe("@seeded dashboard surfaces", () => {
 
   test("professional add-service picker keeps its scroll inside the modal", async ({ page }) => {
     test.slow();
+    // The regression professional already has the five categories allowed: there the button says so instead of opening.
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
+    await gotoOK(page, "/dashboard/profesional?tab=services");
+    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
+    await expectVisibleText(page.locator("main"), /Puede tener hasta 5 categorías/, 30_000);
+    const nueva = await createDisposableAccount({ prefix: "picker-scroll", professional: true });
+    try {
+    await resetAuth(page);
+    await loginAs(page, nueva.email, nueva.password);
     await gotoOK(page, "/dashboard/profesional?tab=services");
     // La sección pinta esqueleto hasta que llega su consulta; en el CI tarda.
     // En el teléfono el título de la sección va en la cabecera, fuera de <main>.
@@ -501,6 +510,7 @@ test.describe("@seeded dashboard surfaces", () => {
     // The picker's last row is «¿No ve su categoría?» with «Sugerir categoría» (servicesEditor.suggestCategory, 2026-12-24).
     await expect(dialog.getByRole("button", { name: /^(Sugerir categoría|Suggest a category)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
+    } finally { await cleanupDisposableAccount(nueva); }
   });
 
   test("client mode sections render without broken states", async ({ page }) => {
