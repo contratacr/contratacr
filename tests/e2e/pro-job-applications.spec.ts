@@ -121,16 +121,17 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
  try{
   const cvId=await cvDocument(f.candidate);
   await signIn(page,baseURL!,f.candidate);
-  // The job detail: «Postularme» next to WhatsApp and the CV quick link already knows there is a CV.
+  // The job detail: «Postularme» next to WhatsApp ; preparing the resume and the letter is only inside «Postularme».
   await expectInstantLoad(page,`/es/empleos/${f.jobId}`);
   await expect(page.getByTestId('job-postularme').filter({visible:true}).first()).toBeVisible();
-  await expect(page.getByTestId('preparar-cv').filter({visible:true}).first()).toContainText('Revisar/actualizar mi CV');
-  await expect(page.getByTestId('preparar-carta').filter({visible:true}).first()).toContainText('Escribir carta de presentación');
+  await expect(page.getByTestId('preparar-postulacion')).toHaveCount(0);
 
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
   await expect(page.getByTestId('postular-puesto')).toHaveText(f.title);
   await expect(page.locator(`[data-cv-doc="${cvId}"] input`)).toBeChecked();
-  await expect(page.getByTestId('postular-revisar-cv')).toBeVisible();
+  await expect(page.getByTestId('preparar-postulacion')).toBeVisible();
+  await expect(page.getByTestId('postular-revisar-cv')).toContainText('Revisar/actualizar mi CV');
+  await expect(page.getByTestId('postular-escribir-carta')).toContainText('Escribir carta de presentación');
   // The resume can be seen before sending it, without leaving the page.
   await page.getByTestId('cv-ver').first().click();
   await expect(page.getByTestId('ver-documento').locator('svg').first()).toBeVisible({timeout:20000});

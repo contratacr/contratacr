@@ -1716,7 +1716,8 @@
     "sectionErrorBody": "Fue un problema al dibujar la pantalla, no de sus datos. Vuelva a intentarlo; ya nos llegó el aviso para arreglarlo.",
     "sectionErrorRetry": "Volver a intentar",
     "salesHeading": "Ventas y cobros",
-    "salesProRequired": "Ventas y cobros está disponible con Pro."
+    "salesProRequired": "Ventas y cobros está disponible con Pro.",
+    "misVacantes": "Mis vacantes"
   },
   "photoGallery": {
     "intro": "Máximo {max} fotos en total.",
@@ -4571,5 +4572,40 @@
     "uploadError": "No se pudo subir la foto. Vuelva a intentarlo.",
     "tooLarge": "La foto pesa demasiado. Pruebe con otra.",
     "unsupported": "Ese tipo de archivo no sirve. Use una foto JPG, PNG o WebP."
+  },
+  "receivedRequests": {
+    "subtitle": "Lo que le piden los clientes y las propuestas que envió.",
+    "seePublished": "Ver solicitudes publicadas",
+    "empty": "Todavía no tiene solicitudes de clientes",
+    "emptySub": "Aquí verá lo que le pidan a usted y las solicitudes a las que envíe una propuesta.",
+    "onlyYou": "Solo para usted",
+    "loadError": "No pudimos cargar sus solicitudes",
+    "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
+    "retry": "Reintentar",
+    "stages": {
+      "por_responder": "Por responder",
+      "con_propuesta": "Con propuesta",
+      "cerradas": "Cerradas"
+    },
+    "stageEmpty": {
+      "por_responder": "No tiene solicitudes por responder",
+      "con_propuesta": "No tiene propuestas en espera",
+      "cerradas": "No tiene solicitudes cerradas"
+    },
+    "states": {
+      "por_responder": "Por responder",
+      "enviada": "Propuesta enviada",
+      "elegida": "El cliente le eligió",
+      "no_elegida": "Eligió a otro profesional",
+      "cerrada": "Cerrada"
+    }
+  },
+  "myApplications": {
+    "empty": "Todavía no se ha postulado a ningún empleo",
+    "emptySub": "Cuando se postule, aquí verá en qué va cada una.",
+    "seeJobs": "Ver empleos",
+    "loadError": "No pudimos cargar sus postulaciones",
+    "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
+    "retry": "Reintentar"
   }
 }

@@ -24,6 +24,18 @@ export async function contactAvailability(viewerId: string, recipients: Recipien
   return Object.fromEntries(recipients.map(row => [row.id, blockedIds.has(row.id) || !!row.profileId && reachable.has(row.profileId)]));
 }
 
+/**
+ * Where a "Solicitar cotización" goes (owner 2026-12-24): Mensajes when the professional really uses the app —opened in the
+ * last 30 days, with a push token that has not been reported as unregistered (the sender turns `is_active` off)— or when
+ * they have no WhatsApp to write to; WhatsApp otherwise. Only this yes or no leaves the server, never a date.
+ */
+export async function requestArrivesInMessages(viewerId: string, professionalId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().from("professionals").select("id, profile_id, whatsapp").eq("id", professionalId).maybeSingle();
+  if (error || !data) return true;
+  if (String(data.whatsapp ?? "").replace(/\D/g, "").length < 8) return true;
+  return (await contactAvailability(viewerId, [{ id: data.id, profileId: data.profile_id }]))[data.id] === true;
+}
+
 /** No session means no private query and an immediately usable anonymous CTA. */
 export async function initialContactAvailability(viewerId: string | undefined, recipients: Recipient[]) {
   const values = viewerId ? await contactAvailability(viewerId, recipients).catch(() => ({})) : {};

@@ -52,7 +52,7 @@ import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
-import { SolicitudPropuestas, irAPropuesta, useEstadoPropuesta } from "@/components/projects/solicitud-propuestas";
+import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
 import { recibePropuesta, type SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
@@ -83,8 +83,6 @@ const COPY = {
     escribir: "WhatsApp",
     enviarPropuesta: "Enviar propuesta",
     cambiarPropuesta: "Cambiar propuesta",
-    guardarPropuesta: "Guardar cambios",
-    enviandoPropuesta: "Enviando",
     algoMas: "Algo más",
     llamar: "Llamar",
     publicado: "Publicado por",
@@ -135,8 +133,6 @@ const COPY = {
     escribir: "WhatsApp",
     enviarPropuesta: "Send proposal",
     cambiarPropuesta: "Change proposal",
-    guardarPropuesta: "Save changes",
-    enviandoPropuesta: "Sending",
     algoMas: "Anything else",
     llamar: "Call",
     publicado: "Posted by",
@@ -180,7 +176,6 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   // página. Aquí se está contactando a alguien: es el peor momento para eso.
   const { dialogNode, showMessage } = useAppDialog();
   const routerContacto = useRouter();
-  const propuesta = useEstadoPropuesta();
   const [pideCuenta, setPideCuenta] = useState(false);
   const irA = (ruta: string) => { setPideCuenta(false); routerContacto.push(`${ruta}?redirect=${encodeURIComponent(window.location.pathname)}`); };
   // SIN SESIÓN: SU PROPIA VENTANA (3-oct-2026). Con el aviso genérico decía
@@ -239,19 +234,17 @@ function BotonEscribir({ proyecto, className = "", solicitud = null }: { proyect
   }
 
   // SOLICITUD CON PROPUESTAS (migración 650): no se pide el WhatsApp del cliente, se le manda una propuesta. En la
-  // ficha el botón baja al formulario; en la lista abre la ficha con el formulario a la vista.
+  // ficha el botón abre la ventana por pasos; en la lista abre la ficha con esa ventana.
   if (proyecto.contact_mode === "proposals") {
     if (solicitud && !recibePropuesta(solicitud)) return null;
     return (
       <button
         type="button"
         data-enviar-propuesta
-        disabled={propuesta === "enviando"}
-        aria-busy={propuesta === "enviando" || undefined}
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta({ enviar: true })) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{propuesta === "enviando" ? copy.enviandoPropuesta : solicitud?.own ? (propuesta ? copy.guardarPropuesta : copy.cambiarPropuesta) : copy.enviarPropuesta}</span>
+        <span className="break-words">{solicitud?.own ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
       </button>
     );
   }

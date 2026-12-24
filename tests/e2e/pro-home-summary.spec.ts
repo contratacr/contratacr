@@ -20,12 +20,12 @@ for(const language of ['es','en'] as const)test(`home omits summary even with wo
   const prefix=language==='en'?'/en':'',home=prefix+'/dashboard/profesional?tab=home';
   await gotoOK(page,home);await expect(page.locator('[data-dashboard-identity-card]')).toBeVisible();
   await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
-  // From 1024 px Mi panel has no «Inicio»: ?tab=home opens «Mis solicitudes», as in production (owner 2026-12-12; Citas
+  // From 1024 px Mi panel has no «Inicio»: ?tab=home opens «Solicitudes de clientes», as in production (owner 2026-12-12; Citas
   // lives in «Mi negocio»). No width shows a home summary or reads the agenda/requests there.
   const desktop=(page.viewportSize()?.width??0)>=1024;
   await expect(page.locator('[data-pro-day]')).toHaveCount(0);
   // The home summary (ProDay) reads /api/pro/agenda with only day, month and mode; the Citas section adds after= and q=.
-  if(desktop)await expect(page).toHaveURL(/[?&]tab=sent_projects(?:&|$)/);
+  if(desktop)await expect(page).toHaveURL(/[?&]tab=received_requests(?:&|$)/);
   expect(reads).toEqual([]);
   await page.screenshot({path:testInfo.outputPath('home-without-summary-'+language+'.png')});
   await proGoToSection(page,'pro_agenda',language==='en'?'Appointments':'Citas',{en:language==='en'});

@@ -23,6 +23,7 @@ export const PANEL_TAB_LABELS: Record<string, { es: string; en: string }> = {
   pro_estimates:{es:"Cotizaciones",en:"Quotes"},
   statistics: { es: "Estadísticas", en: "Statistics" },
   quotes: { es: "Cotizaciones", en: "Quotes" },
+  received_requests: { es: "Solicitudes de clientes", en: "Client requests" },
   sent_projects: { es: "Mis solicitudes", en: "My requests" },
   appointments: {es:"Mis citas",en:"My appointments"},
   applications: { es: "Mis postulaciones", en: "My applications" },
@@ -45,7 +46,7 @@ export const PANEL_TAB_LABELS: Record<string, { es: string; en: string }> = {
 };
 
 // Old addresses the panel still answers (mi-panel.tsx, `normalizedTab`).
-const DIRECCIONES_VIEJAS: Record<string, string> = { pro_quotes: "quotes", verificacion: "profile", proposals: "sent_projects" };
+const DIRECCIONES_VIEJAS: Record<string, string> = { pro_quotes: "quotes", verificacion: "profile", proposals: "received_requests" };
 
 export type CabeceraDelPanel = { title: string; raiz: boolean };
 

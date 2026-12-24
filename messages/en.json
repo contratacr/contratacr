@@ -1716,7 +1716,8 @@
     "sectionErrorBody": "This was a problem drawing the screen, not with your data. Try again; we already got the report to fix it.",
     "sectionErrorRetry": "Try again",
     "salesHeading": "Sales and payments",
-    "salesProRequired": "Sales and payments is available with Pro."
+    "salesProRequired": "Sales and payments is available with Pro.",
+    "misVacantes": "My vacancies"
   },
   "photoGallery": {
     "intro": "Up to {max} photos total.",
@@ -4571,5 +4572,40 @@
     "uploadError": "The photo could not be uploaded. Try again.",
     "tooLarge": "The photo is too large. Try another one.",
     "unsupported": "That file type does not work. Use a JPG, PNG or WebP photo."
+  },
+  "receivedRequests": {
+    "subtitle": "What clients ask of you and the proposals you sent.",
+    "seePublished": "See published requests",
+    "empty": "No client requests yet",
+    "emptySub": "Here you will see what clients ask of you and the requests you send a proposal to.",
+    "onlyYou": "Only for you",
+    "loadError": "We could not load your requests",
+    "loadErrorSub": "Check your connection and try again.",
+    "retry": "Try again",
+    "stages": {
+      "por_responder": "To answer",
+      "con_propuesta": "With proposal",
+      "cerradas": "Closed"
+    },
+    "stageEmpty": {
+      "por_responder": "No requests to answer",
+      "con_propuesta": "No proposals waiting",
+      "cerradas": "No closed requests"
+    },
+    "states": {
+      "por_responder": "To answer",
+      "enviada": "Proposal sent",
+      "elegida": "The client chose you",
+      "no_elegida": "They chose another professional",
+      "cerrada": "Closed"
+    }
+  },
+  "myApplications": {
+    "empty": "You have not applied to any job yet",
+    "emptySub": "When you apply, you will see how each application is going here.",
+    "seeJobs": "See jobs",
+    "loadError": "We could not load your applications",
+    "loadErrorSub": "Check your connection and try again.",
+    "retry": "Try again"
   }
 }

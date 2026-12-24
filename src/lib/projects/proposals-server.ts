@@ -109,17 +109,18 @@ export async function loadProposalsForOwner(projectId: string, ownerId: string):
 }
 
 /** La propuesta de ESTE profesional (y su id de profesional), o null si todavía no mandó una. */
-export async function loadOwnProposal(projectId: string, profileId: string): Promise<{ professionalId: string | null; proposal: ProposalView | null }> {
+export async function loadOwnProposal(projectId: string, profileId: string): Promise<{ professionalId: string | null; suspended?: boolean; proposal: ProposalView | null }> {
   const db = createAdminClient();
-  const leer = () => db.from("professionals").select("id").eq("profile_id", profileId).maybeSingle();
+  const leer = () => db.from("professionals").select("id, is_banned").eq("profile_id", profileId).maybeSingle();
   let { data: pro, error: sinLeer } = await leer();
   if (sinLeer) ({ data: pro, error: sinLeer } = await leer());
   if (sinLeer) console.error("[proposals] professional lookup failed", sinLeer.message);
   const professionalId = (pro as { id?: string } | null)?.id ?? null;
   if (!professionalId) return { professionalId: null, proposal: null };
+  const suspended = (pro as { is_banned?: boolean | null } | null)?.is_banned === true;
   const { data, error } = await db.from("proposals").select(PROPOSAL_COLUMNS).eq("project_id", projectId).eq("professional_id", professionalId).maybeSingle();
-  if (error || !data) return { professionalId, proposal: null };
-  return { professionalId, proposal: (await toViews([data as Row]))[0] ?? null };
+  if (error || !data) return { professionalId, suspended, proposal: null };
+  return { professionalId, suspended, proposal: (await toViews([data as Row]))[0] ?? null };
 }
 
 /** Respuestas legibles para la ficha, en el idioma de la pantalla. */

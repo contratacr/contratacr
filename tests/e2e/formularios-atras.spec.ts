@@ -253,3 +253,34 @@ test.describe('con sesión', () => {
     }
   });
 });
+
+test('Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo escrito se conserva', async ({ page }) => {
+  test.skip(!canRunSeededRegression(), 'Necesita la base de pruebas.');
+  const db = regressionAdminClient();
+  const client = await createDisposableAccount({ prefix: 'atras-cliente' });
+  const pro = await createDisposableAccount({ prefix: 'atras-pro', professional: true });
+  let id = '';
+  try {
+    id = (await db.from('projects').insert({ client_id: client.id, title: 'Reparar una fuga', description: 'Una fuga en el baño.', category_id: 'plomeria', status: 'open', contact_mode: 'proposals', allow_direct_contact: true }).select('id').single().throwOnError()).data!.id;
+    await loginAs(page, pro.email, pro.password);
+    await empezar(page);
+    await ir(page, `/solicitudes/${id}`);
+    const abrir = page.locator('[data-enviar-propuesta]').filter({ visible: true });
+    const form = page.locator('[data-proposal-form]');
+    const paso = (n: number) => expect(form).toHaveAttribute('data-propuesta-paso', String(n));
+    const siguiente = page.locator('[data-propuesta-siguiente]');
+    await abrir.click(); await paso(1);
+    await form.locator('input[name="price"]').fill('25000'); await siguiente.click(); await paso(2);
+    await form.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="today"]').click(); await siguiente.click(); await paso(3);
+    await form.locator('textarea[name="message"]').fill('Puedo ir hoy.'); await siguiente.click(); await paso(4);
+    await form.locator('[data-resumen-editar="precio"]').click(); await paso(1); await atras(page); await paso(4);
+    await atras(page); await paso(3); await atras(page); await paso(2);
+    await page.keyboard.press('Escape'); await expect(form).toHaveCount(0); await expect.poll(() => profundidad(page)).toBe(0);
+    await abrir.click(); await paso(2); await atras(page); await paso(1);
+    await expect(form.locator('input[name="price"]')).toHaveValue(/25/);
+    await atras(page); await expect(form).toHaveCount(0); expect(ruta(page)).toMatch(new RegExp(`/solicitudes/.*${id}`));
+  } finally {
+    if (id) await db.from('projects').delete().eq('id', id);
+    await cleanupDisposableAccount(pro); await cleanupDisposableAccount(client);
+  }
+});

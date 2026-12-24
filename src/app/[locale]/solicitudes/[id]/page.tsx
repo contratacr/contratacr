@@ -104,6 +104,7 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
   const locale = await getLocale();
   let viewer: SolicitudVista["viewer"] = userId ? "user" : "guest";
   let own: SolicitudVista["own"];
+  let sinPermiso = false;
   let proposals: SolicitudVista["proposals"];
   // El dueño se decide con la propia solicitud (cliente de la fila, leída en el servidor), no con la lista de «mis
   // solicitudes»: si esa lectura falla, la persona dueña vería su ficha como ajena (con «Enviar propuesta»).
@@ -112,7 +113,11 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     proposals = await loadProposalsForOwner(projectId, userId);
   } else if (userId) {
     const mine = await loadOwnProposal(projectId, userId);
-    if (mine.professionalId) { viewer = "pro"; own = mine.proposal; }
+    if (mine.professionalId) {
+      viewer = "pro";
+      own = mine.proposal;
+      sinPermiso = mine.suspended === true || (!!extras.targetProfessionalId && extras.targetProfessionalId !== mine.professionalId);
+    }
   }
   const verFotos = viewer === "owner" || viewer === "pro";
   return {
@@ -128,6 +133,7 @@ async function vistaDeSolicitud(projectId: string, title: string, userId: string
     proposals,
     own,
     chosenProfessionalId: extras.acceptedProfessionalId,
+    sinPermiso,
     openForm: abrir && viewer === "pro",
   };
 }

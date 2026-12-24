@@ -14,7 +14,7 @@ import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
-import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
+import { PrepararPostulacion, VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 import { rutaEmpleo } from "@/lib/marketplace-url";
 import { ElegirDocumento } from "@/components/jobs/elegir-documento";
@@ -171,17 +171,14 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-4 max-sm:pb-2" data-testid="postular-form">
+      <PrepararPostulacion tieneCv={cvs.length > 0} ocupado={!!saliendo} alIr={(tipo) => void irAlGenerador(tipo)} />
+
       {/* ── 1. El CV: obligatorio ── */}
       <section className={TARJETA} data-testid="postular-cv">
         <h2 className="font-bold">{en ? "Your resume" : "Su currículum"} <span className="text-red-500">*</span></h2>
         <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Choose the one you want to send. Tap the eye to see it first." : "Elija el que quiere enviar. Toque el ojo para verlo antes."}</p>
         <ElegirDocumento tipo="cv" documentos={cvs} valor={cv} alElegir={setCv} archivo={archivoCv} alVer={setViendo} en={en}
           alSubir={(f) => { setArchivoCv(f); setCv(f ? "archivo" : cv !== "archivo" ? cv : cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : ""); setError(null); }} />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void irAlGenerador("cv")} disabled={!!saliendo} className={ENLACE} data-testid={cvs.length ? "postular-revisar-cv" : "postular-crear-cv"}>
-            <PenLine className="h-4 w-4 shrink-0" aria-hidden />{cvs.length ? (en ? "Review or update my resume" : "Revisar/actualizar mi CV") : (en ? "Create my resume" : "Crear mi CV")}
-          </button>
-        </div>
         {errorDe("cv")}
       </section>
 
@@ -190,11 +187,6 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
         <h2 className="font-bold">{en ? "Cover letter" : "Carta de presentación"} <span className="font-normal text-[#68778d]">({en ? "optional, recommended" : "opcional, recomendada"})</span></h2>
         <ElegirDocumento tipo="carta" documentos={cartas} valor={carta} alElegir={setCarta} archivo={archivoCarta} alVer={setViendo} en={en}
           alSubir={(f) => { setArchivoCarta(f); setCarta(f ? "archivo" : carta !== "archivo" ? carta : "ninguna"); setError(null); }} />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void irAlGenerador("carta")} disabled={!!saliendo} className={ENLACE} data-testid="postular-escribir-carta">
-            <PenLine className="h-4 w-4 shrink-0" aria-hidden />{en ? "Write a cover letter" : "Escribir carta de presentación"}
-          </button>
-        </div>
         {errorDe("carta")}
       </section>
 

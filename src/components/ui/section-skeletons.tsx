@@ -65,6 +65,7 @@ function BarraSuperior({ seccion = false }: { seccion?: boolean }) {
  */
 const LISTA_DE_SECCION: Record<string, Parameters<typeof PanelListSkeleton>[0]> = {
   sent_projects: { rows: 3, withTabs: true, withPublishedRequests: PRO_UI_ENABLED },
+  received_requests: { rows: 3, withTabs: true },
   soporte: { rows: 3, withTabs: true },
   jobs: { rows: 2, withHeader: true, withTabs: true },
   offers: { rows: 2 },

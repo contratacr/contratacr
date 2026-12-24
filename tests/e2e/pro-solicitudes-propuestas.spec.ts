@@ -14,8 +14,8 @@ import { expectInstantLoad } from "./instant-load";
 //  4. al otro profesional le llega el aviso de que se cerró;
 //  5. el teléfono del cliente es privado hasta elegir, y después solo lo recibe el elegido; un profesional nunca ve
 //     la propuesta de otro (RLS con la sesión real);
-//  6. "Solicitar cotización" desde el perfil: en el app (tarjeta en /mensajes con "Enviar propuesta") y por WhatsApp
-//     (texto prellenado, sin cédula ni teléfono del cliente).
+//  6. "Solicitar cotización" desde el perfil: en Mensajes si el profesional usa la app (tarjeta con "Enviar propuesta") y si
+//     no por WhatsApp (texto prellenado, sin fotos, cédula ni teléfono del cliente).
 // Solo cuentas desechables en la base local; se limpian al final.
 test.describe.configure({ mode: "serial" });
 test.use({ serviceWorkers: "block" });
@@ -174,32 +174,59 @@ test("un profesional manda una propuesta estructurada; el teléfono sigue privad
   expect(lead.status()).toBe(403);
   expect((await lead.json()).code).toBe("privado_hasta_elegir");
 
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
+  // Un solo botón, que abre la ventana por pasos: precio, cuándo, mensaje y revisión.
+  const enviar = page.locator("[data-enviar-propuesta]").filter({ visible: true });
+  await expect(enviar).toHaveCount(1);
+  await enviar.click();
   const form = page.locator("[data-proposal-form]");
-  await expect(form).toBeVisible();
+  const siguiente = page.locator("[data-propuesta-siguiente]");
+  const paso = (n: number) => expect(form).toHaveAttribute("data-propuesta-paso", String(n));
+  await paso(1);
   await form.locator('[data-campo="proposal-mode"]').click(); await page.locator('[data-opcion="range"]').click();
   await form.locator('input[name="price"]').fill("25000");
   await form.locator('input[name="priceMax"]').fill("20000");
-  await form.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="this_week"]').click();
-  await form.locator('textarea[name="message"]').fill("Reviso la fuga y cambio el empaque.");
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
+  await siguiente.click();
+  await paso(1);
   await expect(form.locator("[data-proposal-error]")).toContainText(/máximo|maximum/);
   await form.locator('input[name="priceMax"]').fill("40000");
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
-  const own = page.locator("[data-propuesta-propia]");
-  await expect(own).toContainText(/₡25[\s,.  ]?000 a ₡40[\s,.  ]?000|₡25,000 to ₡40,000/);
+  await siguiente.click();
+  await paso(2);
+  await form.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="this_week"]').click();
+  await siguiente.click();
+  await paso(3);
+  await form.locator('textarea[name="message"]').fill("Reviso la fuga y cambio el empaque.");
+  await siguiente.click();
+  await paso(4);
+  await expect(form.locator('[data-resumen-fila="precio"]')).toContainText(/₡25[\s,.\u00a0\u202f]?000 a ₡40[\s,.\u00a0\u202f]?000|₡25,000 to ₡40,000/);
+  // «Editar» lleva a su paso y vuelve a la revisión.
+  await form.locator('[data-resumen-editar="cuando"]').click();
+  await paso(2);
+  await siguiente.click();
+  await paso(4);
+  await expectNoHorizontalOverflow(page);
+  await page.locator("[data-propuesta-enviar]").click();
+  // Llega a Mensajes del cliente: la misma conversación se abre para el profesional.
+  await page.waitForURL(/\/mensajes\?conversation=/, { timeout: 30_000 });
+  await expect(page.locator('[data-chat-card="proposal"]').first()).toContainText(/₡25/);
   // Cambiar a "necesito visitar para cotizar".
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
+  await page.goto(`/solicitudes/${projectId}`);
+  await expect(page.locator("[data-propuesta-propia]")).toContainText(/₡25/);
+  await enviar.click();
   await form.locator('[data-campo="proposal-mode"]').click(); await page.locator('[data-opcion="visit"]').click();
   await expect(form.locator('input[name="price"]')).toHaveCount(0);
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
+  for (const n of [2, 3, 4]) { await siguiente.click(); await paso(n); }
+  await page.locator("[data-propuesta-enviar]").click();
+  await expect(form).toHaveCount(0);
   await expect(page.locator("[data-propuesta-propia]")).toContainText(/Necesita visitar para cotizar|Needs a visit to quote/);
   await expectNoHorizontalOverflow(page);
 
   const { data: mine } = await db.from("proposals").select("price, price_max, needs_visit, start_when, status").eq("project_id", projectId).eq("professional_id", proA.professionalId!).single().throwOnError();
   expect(mine).toMatchObject({ price: null, price_max: null, needs_visit: true, start_when: "this_week", status: "pending" });
-  const { data: notice } = await db.from("notifications").select("type").eq("user_id", client.id).in("type", ["proposal_received", "proposal_updated"]).contains("data", { project_id: projectId });
-  expect((notice ?? []).map((n) => n.type)).toContain("proposal_received");
+  // El aviso es el del mensaje; no llegan dos por lo mismo.
+  const { data: notices } = await db.from("notifications").select("type").eq("user_id", client.id).in("type", ["direct_message", "proposal_received", "proposal_updated"]);
+  const tipos = (notices ?? []).map((n) => n.type);
+  expect(tipos).toContain("direct_message");
+  expect(tipos).not.toContain("proposal_received");
 
   // RLS con la sesión real del profesional: solo su propia propuesta, nunca la de Beta.
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
@@ -279,6 +306,7 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await signIn(page, baseURL!, client);
   // El profesional recibe en el app.
   await page.route("**/api/direct-chat?conApp=*", (route) => route.fulfill({ json: { conApp: { [proA.professionalId!]: true } } }));
+  await page.route("**/api/direct-chat?cotizar=*", (route) => route.fulfill({ json: { mensajes: true } }));
   await expectInstantLoad(page, `/profesionales/${proRow!.slug}`);
   const button = page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first();
   await expect(button).toBeVisible();
@@ -293,6 +321,7 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="today"]').click();
   await page.locator('[data-cotizacion-siguiente]').click();
+  await expect(form.locator("[data-request-photos]")).toBeVisible();
   await form.locator("textarea").fill("El fregadero no traga.");
   const [sent] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/api/projects") && r.request().method() === "POST"),
@@ -323,14 +352,20 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   await expect(card).toContainText(/Destaqueo|Unclogging/);
   await expect(card).toContainText(/Cocina|Kitchen/);
   await card.locator("[data-chat-card-action]").click();
-  await page.waitForURL(new RegExp(`/solicitudes/${direct.id}\\?propuesta=1`));
+  await page.waitForURL(new RegExp(`/solicitudes/${direct.id}`));
   const proposal = page.locator("[data-proposal-form]");
   await expect(proposal).toBeVisible();
   await proposal.locator('input[name="price"]').fill("18000");
+  await page.locator("[data-propuesta-siguiente]").click();
   await proposal.locator('[data-campo="start-when"]').click(); await page.locator('[data-opcion="tomorrow"]').click();
+  await page.locator("[data-propuesta-siguiente]").click();
   await proposal.locator('textarea[name="message"]').fill("Llevo la máquina para destaquear.");
-  await page.locator("[data-enviar-propuesta]").filter({ visible: true }).first().click();
-  await expect(page.locator("[data-propuesta-propia]")).toContainText(/₡18/);
+  await page.locator("[data-propuesta-siguiente]").click();
+  await page.locator("[data-propuesta-enviar]").click();
+  await page.waitForURL(new RegExp(`/mensajes\\?conversation=${direct.conversationId}`));
+  // Y queda en «Solicitudes de clientes», aparte de lo que él pidió.
+  await page.goto("/dashboard/profesional?tab=received_requests");
+  await expect(page.locator(`[data-received-request="enviada"][href*="${direct.id}"]`)).toBeVisible();
   // La propuesta aparece en la MISMA conversación para el cliente.
   await signIn(page, baseURL!, client);
   await page.goto(`/mensajes?conversation=${direct.conversationId}`);
@@ -342,11 +377,11 @@ test("Solicitar cotización en el app: llega como tarjeta y se contesta con una 
   expect((await page.goto(`/solicitudes/${direct.id}`))?.status()).toBe(404);
 });
 
-test("Solicitar cotización por WhatsApp: el texto sale prellenado, sin datos privados", async ({ page, baseURL }) => {
+for (const conSesion of [false, true]) test(`Solicitar cotización por WhatsApp ${conSesion ? "con sesión, profesional sin la app" : "sin sesión"}: el texto sale prellenado, sin datos privados`, async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const { data: proRow } = await db.from("professionals").select("slug").eq("id", proB.professionalId!).single().throwOnError();
-  // Signed in, a request always arrives inside ContrataCR; without a session, WhatsApp.
-  await page.context().clearCookies();
+  // Signed out, or a professional who does not use the app (B never registered a phone): WhatsApp, and no photos.
+  if (conSesion) await signIn(page, baseURL!, client); else await page.context().clearCookies();
   await page.addInitScript(() => { (window as unknown as { __abiertos: string[] }).__abiertos = []; window.open = ((url?: string | URL) => { (window as unknown as { __abiertos: string[] }).__abiertos.push(String(url)); return null; }) as typeof window.open; });
   await page.goto(`/profesionales/${proRow!.slug}`);
   await page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first().click();
@@ -357,6 +392,8 @@ test("Solicitar cotización por WhatsApp: el texto sale prellenado, sin datos pr
   await page.locator('[data-cotizacion-siguiente]').click();
   await form.locator('[data-guided-question="when"] [data-guided-option="this_month"]').click();
   await page.locator('[data-cotizacion-siguiente]').click();
+  await expect(page.locator('[data-cotizacion-enviar="whatsapp"]')).toHaveText(/Abrir WhatsApp|Open WhatsApp/);
+  await expect(form.locator("[data-request-photos]")).toHaveCount(0);
   await form.locator("textarea").fill("Una llave de chorro nueva.");
   await page.locator("[data-cotizacion-enviar]").click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __abiertos: string[] }).__abiertos.length)).toBe(1);
