@@ -1,5 +1,6 @@
 "use client";
 
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { soloNavegador } from "@/lib/solo-navegador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ElementType, type ReactNode, type SetStateAction } from "react";
@@ -43,6 +44,7 @@ import { formatFullPersonName } from "@/lib/display-name";
 import { borrarDeLaNube, elegirCvPublico, esUuid, guardarEnLaNube, leerDeLaNube } from "@/lib/cv/nube";
 import { enlacePerfil } from "@/lib/profile-url";
 import { CERRAR_EDITOR_CV, CV_ABRIR } from "@/components/dashboard/cv-events";
+import { ASISTENTE_GUARDO } from "@/lib/asistente/eventos";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 /**
@@ -649,6 +651,13 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   };
   const subido = useRef(new Map<string, string>());
   const [reintento, setReintento] = useState(0);
+  // Made in the assistant's window over this section (computer): the account is read again and the list shows the document.
+  const [relectura, setRelectura] = useState(0);
+  useEffect(() => {
+    const releer = () => { setEstado((s) => ({ ...s, empezando: false })); setRelectura((n) => n + 1); };
+    window.addEventListener(ASISTENTE_GUARDO, releer);
+    return () => window.removeEventListener(ASISTENTE_GUARDO, releer);
+  }, []);
   useEffect(() => {
     let vivo = true;
     void leerDeLaNube().then((filas) => {
@@ -715,7 +724,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     });
     return () => { vivo = false; };
     // tipo no cambia mientras el componente vive (es parte de su key).
-  }, [tipo, uid]);
+  }, [tipo, uid, relectura]);
   // Cada cambio se sube un momento después de dejar de escribir.
   const conectada = nube !== "cargando" && nube !== "local";
   useEffect(() => {
@@ -1255,7 +1264,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
   return (
     <section className={cn("rounded-2xl border p-4", destacado ? "border-[#9fd8ee] bg-[#f1faff]" : "border-[#e5e7eb] bg-white")}>
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6f6fc] text-[#007fae]"><FileUp className="h-5 w-5" /></span>
+        <IconoMejorado icon={FileUp} className="h-10 w-10" />
         <div className="min-w-0 flex-1">
           <h3 className="text-[15px] font-black text-[#162543]">
             {destacado ? (en ? "You have a CV on your profile" : "Tiene un CV en su perfil") : (en ? "Already have a CV?" : "¿Ya tiene un CV?")}

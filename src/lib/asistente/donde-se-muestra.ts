@@ -1,15 +1,37 @@
 /**
- * Dónde NO va el robot del asistente en la web (`components/asistente/lanzador.tsx`).
+ * COMPUTADORA: dónde NO va el robot del asistente en la esquina (`components/asistente/lanzador.tsx`). Va en TODAS las páginas,
+ * también en el panel, los formularios y las cuentas (dueño 2026-12-24), menos:
  *
- * - Entrar, crear la cuenta y verificarla: un paso a la vez, sin nada al lado.
- * - Formularios largos y pagos: el robot taparía sus botones y distrae de terminar.
- * - Conversaciones (mensajes, casos de soporte), administración, Pro (tiene su propio asistente) y la pantalla /asistente.
- * - Páginas que se abren con un enlace enviado a un cliente (cotización, reserva, seguimiento) y los sitios de negocios.
+ * - /asistente (es el asistente), administración y Pro, que tiene el suyo.
+ * - Páginas que se abren con un enlace enviado a un cliente (cotización, reserva, seguimiento, pago), los sitios de negocios,
+ *   las ventanas de integraciones y los avisos de mantenimiento: no son pantallas donde se use ContrataCR.
  *
- * Lo que depende de lo que hay en pantalla (teclado, chat abierto, mapa a pantalla completa en el teléfono, el botón
- * del asistente de Mi negocio) lo esconde globals.css, `[data-asistente-boton]`.
+ * Lo que depende de lo que hay en pantalla (el campo de un chat en pantallas angostas, el botón del asistente de Mi negocio) lo
+ * esconde globals.css, `[data-asistente-boton]`.
  */
 const RUTAS_SIN_ASISTENTE = new RegExp(
+  "^/(?:" + [
+    "asistente", "admin", "pro-preview", "dashboard/pro", "integraciones", "mantenimiento", "servicio-no-disponible",
+    "dashboard/unirse-proyecto", "dashboard/subcontratista", "dashboard/mi-proyecto",
+    "pagar", "formulario-contacto", "licitacion-proveedor", "orden-proveedor",
+    "cotizacion", "reserva", "seguimiento", "resena-google", "sitio",
+  ].join("|") + ")(?:/|$)",
+);
+
+/** `ruta` sin prefijo de idioma (la de `usePathname` de next-intl). */
+export function llevaBotonDelAsistente(ruta: string): boolean {
+  return !RUTAS_SIN_ASISTENTE.test(ruta);
+}
+
+/**
+ * TELÉFONO: dónde NO va el asistente en la cabecera de la web (`components/asistente/boton-de-cabecera.tsx`), que es angosta.
+ *
+ * - Entrar, crear la cuenta y verificarla: un paso a la vez, sin nada al lado.
+ * - Formularios largos y pagos: distrae de terminar.
+ * - Conversaciones (mensajes, casos de soporte), administración, Pro (tiene su propio asistente) y la pantalla /asistente.
+ * - Páginas que se abren con un enlace enviado a un cliente (cotización, reserva, seguimiento) y los sitios de negocios.
+ */
+const TELEFONO_SIN_ASISTENTE = new RegExp(
   "^/(?:" + [
     "asistente", "admin", "pro-preview", "contratacr-pro", "integraciones", "mantenimiento", "servicio-no-disponible",
     "login", "registro", "olvide-contrasena", "reset-password", "onboarding", "completar-perfil", "continuar-perfil",
@@ -27,7 +49,7 @@ const RUTAS_SIN_ASISTENTE = new RegExp(
 const SECCIONES_SIN_ASISTENTE = new Set(["chat", "soporte", "profile", "services", "photos", "verificacion", "completion", "cuenta", "quotes", "cv", "carta"]);
 
 /** `ruta` sin prefijo de idioma (la de `usePathname` de next-intl). */
-export function llevaBotonDelAsistente(ruta: string, seccion: string | null = null): boolean {
-  if (RUTAS_SIN_ASISTENTE.test(ruta)) return false;
+export function cabeceraLlevaAsistente(ruta: string, seccion: string | null = null): boolean {
+  if (TELEFONO_SIN_ASISTENTE.test(ruta)) return false;
   return !(ruta.startsWith("/dashboard/") && seccion !== null && SECCIONES_SIN_ASISTENTE.has(seccion));
 }

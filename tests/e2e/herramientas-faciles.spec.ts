@@ -85,8 +85,10 @@ test.describe("@seeded herramientas más fáciles", () => {
       await alEmpezar(page, tab);
       await expect(page.locator('[data-testid^="cv-empezar"], [data-testid^="carta-empezar"], [data-testid="empezar-asistente"]').filter({ hasText: /asistente|por mi cuenta/ }).locator("visible=true").first()).toBeVisible();
       await page.getByTestId("empezar-asistente").click();
-      await expect(page).toHaveURL(/\/asistente/);
-      const chat = page.locator("[data-assistant-screen]");
+      // Computer: the window of the corner, without leaving the section (owner 2026-12-24). Phone: the full screen.
+      const enPc = (page.viewportSize()?.width ?? 0) >= 1024;
+      await expect(page).toHaveURL(enPc ? new RegExp(`tab=${tab}`) : /\/asistente/);
+      const chat = page.locator(enPc ? "[data-ai-concierge-dialog]" : "[data-assistant-screen]");
       await expect(chat.getByText(pedido, { exact: true })).toBeVisible();
       await expect(chat.getByText(/[¿?]/).last()).toBeVisible({ timeout: 25_000 });
       await expect(chat.getByText("Solicitar cotización")).toHaveCount(0);

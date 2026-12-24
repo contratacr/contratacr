@@ -1533,6 +1533,12 @@ html:has(.ccr-tablero-marco) [data-asistente-boton][data-apartado] { opacity: 0;
 @media (min-width: 1024px) {
   [data-asistente-boton] { bottom: 1.5rem; }
 }
+/* Con una conversación abierta el robot quedaría encima del botón de enviar. Desde 1440 px cabe en el margen, al lado del chat. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  html:has(.ccr-direct-chat-composer, .ccr-support-thread-composer, [data-place-inbox-thread] textarea) [data-asistente-boton] { display: none; }
+  /* Formularios con su botón pegado al pie (Publicar, Enviar, Continuar): el robot queda por encima. */
+  html:has(.ccr-pie-pegado) [data-asistente-boton] { bottom: 6rem; }
+}
 /* Resultados con el mapa al lado: los créditos y el botón «i» del mapa quedan libres debajo. */
 @media (min-width: 1280px) {
   html:has(.ccr-search-results-layout) [data-asistente-boton] { bottom: 3.5rem; }

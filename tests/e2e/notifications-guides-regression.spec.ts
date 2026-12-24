@@ -339,6 +339,11 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
           .first()
           .click();
         await seccion.getByRole("button", { name: copy.cta, exact: true }).last().click();
+        if (guide.id === "assistantGuide" && (page.viewportSize()?.width ?? 0) >= 1024) {
+          // Computer: the assistant opens in the window of the corner (owner 2026-12-24).
+          await expect(page.locator("[data-ai-concierge-dialog]")).toBeVisible({ timeout: 30_000 });
+          continue;
+        }
 
         await expect
           .poll(() => {

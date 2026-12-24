@@ -34,7 +34,12 @@ test.describe("@seeded cotización con IA", () => {
     await expect(como).toBeVisible();
     // With the assistant: a conversation with questions, like the résumé (owner 2026-12-23), not a box to fill.
     await como.getByTestId("cotizacion-con-ia").click();
-    await page.waitForURL(/\/asistente/);
+    // Computer: the window of the corner, over the same section (owner 2026-12-24). Phone: the full screen.
+    if ((page.viewportSize()?.width ?? 0) >= 1024) {
+      await expect(page.locator("[data-ai-concierge-dialog]")).toBeVisible({ timeout: 20_000 });
+      await expect(como).toHaveCount(0);
+      expect(page.url()).toContain("tab=quotes");
+    } else await page.waitForURL(/\/asistente/);
     await expect(page.getByText("Hacer una cotización", { exact: true })).toBeVisible();
     await expect(page.getByText(/Qué trabajo va a cotizar/)).toBeVisible({ timeout: 20_000 });
   });

@@ -657,7 +657,7 @@ test.describe("@seeded ContrataCR AI", () => {
 
 // Replies are mocked: no seeded data needed.
 test.describe("@smoke ContrataCR AI on the web", () => {
-  test("web: the robot opens the assistant, keeps the conversation and stays out of forms", async ({ page }, testInfo) => {
+  test("web: the robot opens the assistant, keeps the conversation and is on every page", async ({ page }, testInfo) => {
     await resetAuth(page);
     await page.route("**/api/asistente", (route) => route.fulfill({ json: { replies: [{ kind: "answer", text: "Respuesta de prueba.", action: "answer" }] } }));
     await gotoOK(page, "/como-funciona");
@@ -706,12 +706,16 @@ test.describe("@smoke ContrataCR AI on the web", () => {
     await expect(dialog).toContainText("Respuesta de prueba.");
     await dialog.getByRole("button", { name: isPanel ? "Minimizar asistente" : "Cerrar asistente" }).click();
     await expect(dialog).toHaveCount(0);
-    // Reloading does not reopen it, and sign-in and long forms do not carry the robot.
+    // Reloading does not reopen it. On a computer the robot is on every page (owner 2026-12-24), but not on /asistente itself.
     await page.reload();
     await expect(robot).toBeVisible();
     await expect(dialog).toHaveCount(0);
-    for (const path of ["/login", "/publicar-solicitud"]) {
-      await gotoOK(page, path);
+    if (!mobile) {
+      for (const path of ["/login", "/registro", "/ayuda"]) {
+        await gotoOK(page, path);
+        await expect(robot).toBeVisible();
+      }
+      await gotoOK(page, "/asistente");
       await expect(robot).toHaveCount(0);
     }
     await expectHealthyPage(page);
