@@ -190,6 +190,8 @@ test('the browser back closes the menu, and a menu closed by its X leaves no ent
 
 // Sections mount two navbars (one per width) and both hear the same «open» event: only the one on screen takes an entry.
 test('a section with two navbars adds a single history entry for the menu', async ({ page }) => {
+  // WebKit skips an entry added without a tap (cerrar-con-atras.ts), and here nothing is tapped before.
+  test.skip(test.info().project.name.startsWith('webkit'), 'On iPhone the entry waits for the first tap.');
   test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'The mobile drawer is not rendered on desktop.');
   await page.addInitScript(() => localStorage.setItem('ccr:native-first-run-onboarding:v12', '1'));
   const profundidad = () => page.evaluate(() => Number(history.state?.ccrCapa ?? 0));

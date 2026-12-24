@@ -362,8 +362,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // The profession the client searched/filtered by (?categoria=): the contact
   // buttons carry it as context.
   // The service of interest: from the search (?categoria=) or, directory on, the one chosen in the «Contactar» card.
-  // Results link here with their own address in ?from=, so the searched service is read from it too (owner 2026-12-24).
-  const activeCategory = useSyncExternalStore(SIN_CAMBIOS, () => searchParamFromUrl("categoria") ?? servicioDeLaBusqueda(searchParamFromUrl("from")), () => undefined);
+  // Results link here with their own address in ?from=, so the searched service is read from it too (owner 2026-12-24): from
+  // the return address already kept, because the clean address drops ?from= as soon as the profile opens.
+  const activeCategory = useSyncExternalStore(SIN_CAMBIOS, () => searchParamFromUrl("categoria"), () => null) ?? servicioDeLaBusqueda(profileReturnHref);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
   // Quién visita se pregunta de una vez, sin esperar a la ficha: de eso depende que las acciones de la ficha propia queden
