@@ -4457,3 +4457,4 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] Compartir un perfil por WhatsApp: sale la imagen.
 - [ ] Panel de administración: abrir usuarios, casos y servicios.
 - [ ] Tareas automáticas: llega un aviso al teléfono y el resumen o recordatorio del día.
+- [ ] Mensajes: escribir a medias a un profesional sin enviar, tener ya un chat con él y volver a Mensajes. La lista queda quieta y el texto aparece como borrador en ese chat.

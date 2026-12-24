@@ -750,12 +750,26 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const existingDraftConversation = findExistingDraftConversation(rows, pendingDraftPayload);
       setConversations(rows);
       if (existingDraftConversation) {
+        const existente = existingDraftConversation.id;
+        const texto = (userId ? readStoredPendingDraft(userId)?.text : "") || pendingDraftPayload?.draftMessage || "";
+        // The kept draft becomes the draft of the chat that already exists. Left in storage, it was brought back on every
+        // load and dropped again by the next one: the list jumped and reloaded without end.
+        if (userId) {
+          writeStoredPendingDraft(userId, null);
+          const guardados = readStoredDrafts(userId);
+          delete guardados[DRAFT_CONVERSATION_ID];
+          if (texto && !guardados[existente]) guardados[existente] = texto;
+          writeStoredDrafts(userId, guardados);
+          setStoredDrafts(guardados);
+        }
         setPendingDraft(null);
         setPendingDraftPayload(null);
-        const texto = pendingDraftPayload?.draftMessage || "";
-        setDraft((current) => current || texto);
-        setActiveId(existingDraftConversation.id);
-        sincronizarUrl(`conversation=${existingDraftConversation.id}${texto ? `&draftMessage=${encodeURIComponent(texto)}` : ""}`);
+        // Only a draft that was open moves the person to that chat; one that was just in the list opens nothing.
+        if (activeThreadRef.current === DRAFT_CONVERSATION_ID) {
+          setDraft((current) => current || texto);
+          setActiveId(existente);
+          sincronizarUrl(`conversation=${existente}${texto ? `&draftMessage=${encodeURIComponent(texto)}` : ""}`);
+        } else setActiveId((current) => current || (negocioAbiertoRef.current ? null : conversacionAlLado(rows[0]?.id)));
       } else {
         // En computadora la conversación se ve al lado de la lista y se abre la
         // primera. En el teléfono NO: ahí solo se ve la lista, y abrirla por
@@ -793,7 +807,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       setListaFallida(true);
       setError(err instanceof Error ? err.message : isEn ? "Could not load messages." : "No se pudieron cargar los mensajes.");
     } finally { if (isCurrent()) setLoading(false); }
-  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id]);
+  }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id, userId]);
 
   const loadThread = useCallback(async (id: string, quiet = false, vacia = false) => {
     if (id === DRAFT_CONVERSATION_ID) {
