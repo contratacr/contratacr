@@ -474,8 +474,8 @@ test.describe("@seeded dashboard surfaces", () => {
     // En el teléfono el título de la sección va en la cabecera, fuera de <main>.
     await expectVisibleText(page.locator("body"), /Servicios|Services/i, 30_000);
 
-    await page.getByRole("button", { name: /Agregar servicio|Add service/i }).last().click();
-    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar servicio|Add service/i }).first();
+    await page.getByRole("button", { name: /Agregar categoría|Add category/i }).last().click();
+    const dialog = page.getByRole("dialog").filter({ hasText: /Agregar categoría|Add category/i }).first();
     const scroll = dialog.locator('[data-testid="services-add-picker-scroll"], .overflow-y-auto').last();
 
     await expect(dialog).toBeVisible();

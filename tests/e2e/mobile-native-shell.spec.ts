@@ -36,7 +36,7 @@ const LOCALES: LocaleContract[] = [
   {
     locale: "en",
     navLabel: "App navigation",
-    navItems: ["Search services", "Messages", "Create", "Assistant", "My dashboard"],
+    navItems: ["Search services", "Messages", "Create", "Assistant", "My panel"],
     messages: "Messages",
     assistant: "Assistant",
     assistantDialog: /ContrataCR Assistant/i,

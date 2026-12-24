@@ -109,10 +109,10 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
     {step.kind==='idle'&&<p className="text-sm text-slate-700">{t('Reclamar y verificar su negocio es gratis.','Claiming and verifying your business is free.')}</p>}
     {step.kind==='code'
       ?<form className="space-y-3" onSubmit={e=>{e.preventDefault();void verify(step.claimId);}}>
-        <p data-claim-sent-to={step.masked}>{step.method==='phone_listed'?t('Enviamos un código al teléfono ','We sent a code to the phone '):t('Enviamos un código al correo ','We sent a code to the e-mail ')}<span className="font-semibold">{step.masked}</span>.
+        <p data-claim-sent-to={step.masked}>{step.method==='phone_listed'?t('Enviamos un código al teléfono ','We sent a code to the phone '):t('Enviamos un código al correo ','We sent a code to the email ')}<span className="font-semibold">{step.masked}</span>.
          {step.method!=='phone_listed'&&<> {t('Revise también la carpeta de correo no deseado. El código vence en 10 minutos.','Please also check the spam folder. The code expires in 10 minutes.')}</>}</p>
         {step.devCode&&<p className="rounded-xl border border-dashed border-slate-400 p-2 text-sm" data-claim-dev-code={step.devCode}>{t('Prueba local (sin envío real): el código es ','Local test (nothing is sent): the code is ')}<span className="font-mono">{step.devCode}</span></p>}
-        {step.testMailbox&&<p className="rounded-xl border border-dashed border-slate-400 p-2 text-sm" data-claim-test-mailbox>{t('Prueba local: no se envía ningún correo real. ','Local test: no real e-mail is sent. ')}
+        {step.testMailbox&&<p className="rounded-xl border border-dashed border-slate-400 p-2 text-sm" data-claim-test-mailbox>{t('Prueba local: no se envía ningún correo real. ','Local test: no real email is sent. ')}
          <a className={`font-semibold underline ${ring}`} href={step.testMailbox} target="_blank" rel="noreferrer">{t('Abrir el buzón de prueba','Open the test mailbox')}</a></p>}
         <label className="flex flex-col gap-1 text-sm font-medium">{t('Código de 6 dígitos','6-digit code')}
          <input ref={codeRef} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className={field}/></label>
@@ -121,17 +121,17 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
        </form>
       :hasCode&&<ol className="space-y-3" data-claim-choices>
         {choices.emailListed&&<li className={card} data-claim-method="email_listed">
-         <h3 className="font-semibold">{t('Código al correo de esta ficha','Code to the e-mail on this listing')}</h3>
-         <p className="text-sm text-slate-700">{t('Le enviaremos un código a ','We will send a code to ')}<span className="font-semibold" data-claim-email-masked>{choices.emailListed}</span>{t(', el correo que aparece registrado para este negocio.',', the e-mail on record for this business.')}</p>
-         <button type="button" disabled={busy} onClick={()=>void start('email_listed')} className={button}>{t('Enviar código al correo','Send code to the e-mail')}</button>
+         <h3 className="font-semibold">{t('Código al correo de esta ficha','Code to the email on this listing')}</h3>
+         <p className="text-sm text-slate-700">{t('Le enviaremos un código a ','We will send a code to ')}<span className="font-semibold" data-claim-email-masked>{choices.emailListed}</span>{t(', el correo que aparece registrado para este negocio.',', the email on record for this business.')}</p>
+         <button type="button" disabled={busy} onClick={()=>void start('email_listed')} className={button}>{t('Enviar código al correo','Send code to the email')}</button>
         </li>}
         {choices.websiteHost&&<li className={card} data-claim-method="email_domain">
-         <h3 className="font-semibold">{t('Con un correo del sitio web del negocio','With an e-mail on the business website')}</h3>
+         <h3 className="font-semibold">{t('Con un correo del sitio web del negocio','With an email on the business website')}</h3>
          <form className="space-y-2" onSubmit={e=>{e.preventDefault();void start('email_domain',{email:emailRef.current?.value??''});}}>
           <label className="flex flex-col gap-1 text-sm font-medium">{t(`Su correo en ${choices.websiteHost}`,`Your e-mail on ${choices.websiteHost}`)}
            <input ref={emailRef} name="email" type="email" required autoComplete="email" maxLength={254} placeholder={`${t('nombre','name')}@${choices.websiteHost}`} className={field}/></label>
           <p className="text-xs text-slate-600">{t('No se aceptan correos gratuitos (Gmail, Hotmail y similares).','Free mailboxes (Gmail, Hotmail and similar) are not accepted.')}</p>
-          <button type="submit" disabled={busy} className={choices.emailListed?secondary:button}>{t('Enviar código a este correo','Send code to this e-mail')}</button>
+          <button type="submit" disabled={busy} className={choices.emailListed?secondary:button}>{t('Enviar código a este correo','Send code to this email')}</button>
          </form>
         </li>}
         {choices.sms&&<li className={card} data-claim-method="phone_listed">

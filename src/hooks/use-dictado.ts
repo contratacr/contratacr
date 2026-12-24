@@ -1,23 +1,26 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { VOZ_MAX_MS } from "@/lib/direct-chat/voz";
-import { medidorDe, tipoDeGrabacion } from "@/lib/voz/grabador";
+import { AUDIO_DE_VOZ, COLA_MS, medidorDe, tipoDeGrabacion } from "@/lib/voz/grabador";
 
 /**
  * Dictado compartido por el asistente, la cotización, el CV (VoiceButton) y el chat directo. Graba con el micrófono y
  * /api/asistente/voz lo convierte en texto; el audio no se guarda. El texto va a onText al detener y nunca se envía solo;
  * con la flecha de la barra (`terminar(true)`) la persona pide enviarlo. Cada dictado abre su propio micrófono y lo suelta
  * al terminar: el reconocimiento del navegador, que se usaba antes, no oía el segundo dictado en iPhone.
- * `supported` es false en el servidor y en el primer render del cliente, así no hay desajuste de hidratación.
+ * `supported` es true en el servidor y en la hidratación: el micrófono viaja pintado en el HTML y la caja no cambia de ancho
+ * al hidratar (medido 2026-12-23: aparecía 130–230 ms después y encogía la caja 44 px). La app de tienda sin permiso lo
+ * esconde desde el servidor con `html.ccr-sin-mic` (layout); un navegador que no graba lo quita al hidratar.
  */
 export type FallaDeDictado = "permiso" | "sin-microfono" | "sin-voz" | "sin-texto";
 const noSubscribe = () => () => {};
-export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => tipoDeGrabacion() !== null, () => false);
+export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => tipoDeGrabacion() !== null, () => true);
 const ESPERA_MS = 30_000;
 
-type Sesion = { stream?: MediaStream; grabadora?: MediaRecorder; medidor?: ReturnType<typeof medidorDe>; trozos: Blob[]; desde: number; enviar: boolean; corte?: number; aborto: AbortController };
+type Sesion = { stream?: MediaStream; grabadora?: MediaRecorder; medidor?: ReturnType<typeof medidorDe>; trozos: Blob[]; desde: number; enviar: boolean; corte?: number; cola?: number; aborto: AbortController };
 function soltar(s: Sesion) {
   window.clearTimeout(s.corte);
+  window.clearTimeout(s.cola);
   s.stream?.getTracks().forEach((t) => t.stop());
   s.medidor?.cerrar();
   s.stream = s.medidor = undefined;
@@ -63,10 +66,11 @@ export function useDictado({ lang, onText, onFalla }: { lang: string; onText: (t
 
   const terminar = useCallback((conEnvio = false) => {
     const s = actual.current;
-    if (!s || s.grabadora?.state !== "recording") return;
+    if (!s || s.cola !== undefined || s.grabadora?.state !== "recording") return;
     s.enviar = conEnvio;
     setTerminando(true);
-    s.grabadora.stop();
+    // The end of the last word is still sounding when the finger lands.
+    s.cola = window.setTimeout(() => { if (s.grabadora?.state === "recording") s.grabadora.stop(); }, COLA_MS);
   }, []);
 
   const start = useCallback(async () => {
@@ -76,7 +80,7 @@ export function useDictado({ lang, onText, onFalla }: { lang: string; onText: (t
     window.speechSynthesis?.cancel();
     const s: Sesion = { trozos: [], desde: Date.now(), enviar: false, aborto: new AbortController() };
     actual.current = s;
-    try { s.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    try { s.stream = await navigator.mediaDevices.getUserMedia({ audio: AUDIO_DE_VOZ }); }
     catch (e) {
       const nombre = (e as { name?: string })?.name;
       return cerrar(s, nombre === "NotAllowedError" || nombre === "SecurityError" ? "permiso" : "sin-microfono");

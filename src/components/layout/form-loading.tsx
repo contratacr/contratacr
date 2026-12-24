@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeft } from "lucide-react";
 import { useLocale } from "next-intl";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { BARRA_ACCION_FIJA } from "@/components/ui/acciones-al-pie";
 import { Skeleton } from "@/components/ui/content-loading";
 import { useRouter } from "@/i18n/navigation";
@@ -19,11 +19,12 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
   const text = en ? titleEn : title;
   const volver = () => volverAPantallaAnterior(() => router.push(fallback));
   return (
-    <section aria-busy="true" data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
+    // Only the card is "busy": the header above it is the real one, already final (it is not part of what loads).
+    <section data-form-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8">
       <header className="ccr-tope-seguro sticky top-0 z-20 border-b border-transparent bg-white lg:hidden">
-        <div className={CABECERA_FILA_CENTRADA}>
-          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
-          <h1 className={cn(CABECERA_TITULO, "text-center")}>{text}</h1>
+        <div className={CABECERA_FILA_FICHA}>
+          <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}><ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} /></button>
+          <h1 className={CABECERA_TITULO}>{text}</h1>
         </div>
       </header>
       <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
@@ -31,7 +32,7 @@ export function FormLoading({ title, titleEn, subtitle, subtitleEn, fallback }: 
           <button type="button" aria-label={en ? "Back" : "Volver"} onClick={volver} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#162543] hover:bg-white"><ArrowLeft className="h-5 w-5" /></button>
           <div className="min-w-0"><p className="break-words text-2xl font-bold">{text}</p><p className="break-words text-sm text-[#65758c]">{en ? subtitleEn : subtitle}</p></div>
         </div>
-        <div data-form-loading-card className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm" aria-hidden="true">
+        <div data-form-loading-card aria-busy="true" className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
           <div className="ccr-delayed-loading">
             <Skeleton immediate className="my-1 h-3 w-20 rounded-full" />
             <Skeleton immediate className="mt-2 h-1.5 w-full rounded-full" />

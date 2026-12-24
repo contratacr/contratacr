@@ -53,13 +53,13 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
 
   const body = (
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">
-      <header className={`${variant === "page" ? "" : "ccr-tope-seguro "}sticky top-0 z-10 flex items-center gap-3 border-b border-[#e5e9ee] bg-white px-4 py-3`}>
+      <header className={`${variant === "page" ? "" : "ccr-tope-seguro "}sticky top-0 z-10 flex min-h-16 items-center gap-2 border-b border-[#e5e9ee] bg-white px-4`}>
         {variant === "sheet" ? (
-          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
+          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} -ml-2.5 -mr-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
             <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </button>
         ) : (
-          <Link href="/" aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
+          <Link href="/" aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} -ml-2.5 -mr-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
             <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </Link>
         )}

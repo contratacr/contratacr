@@ -1,9 +1,9 @@
 "use client";
 
 import { soloNavegador } from "@/lib/solo-navegador";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ChevronRight, ClipboardPaste, FileUp, Loader2, PenLine, Sparkles } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ClipboardPaste, FileUp, Loader2, PenLine, Sparkles } from "lucide-react";
+import { OpcionDeInicio } from "@/components/ui/opcion-de-inicio";
 import { cn } from "@/lib/utils";
 import { cartaInicial, sumarDesdeArchivo, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
@@ -26,24 +26,6 @@ const PEDIDO_AL_ASISTENTE = {
   cv: { es: "Hacer mi currículum", en: "Make my resume" },
   carta: { es: "Hacer mi carta de presentación", en: "Write my cover letter" },
 };
-
-function Opcion({ icono, titulo, texto, recomendada, en, onClick, href, testid }: { icono: ReactNode; titulo: string; texto: string; recomendada?: boolean; en: boolean; onClick?: () => void; href?: string; testid: string }) {
-  const clase = cn("flex w-full items-center gap-3 rounded-2xl border bg-white p-4 text-left transition-colors hover:bg-[#fafcfd]", recomendada ? "border-[#9fd8ee] shadow-[0_10px_28px_-24px_rgba(0,127,174,0.9)]" : "border-[#e5e7eb]");
-  const cuerpo = (
-    <>
-      <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full", recomendada ? "bg-[#009FD9] text-white" : "bg-[#e6f6fc] text-[#007fae]")}>{icono}</span>
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[16px] font-black leading-5 text-[#162543]">{titulo}</span>
-          {recomendada && <span className="rounded-full bg-[#e6f6fc] px-2 py-0.5 text-[12px] font-bold text-[#006f9c]">{en ? "Easiest" : "Más fácil"}</span>}
-        </span>
-        <span className="mt-1 block text-[13px] leading-5 text-[#667085]">{texto}</span>
-      </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-[#94a3b8]" aria-hidden />
-    </>
-  );
-  return href ? <Link href={href} data-testid={testid} className={clase}>{cuerpo}</Link> : <button type="button" onClick={onClick} data-testid={testid} className={clase}>{cuerpo}</button>;
-}
 
 export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef, alCambiarPaso }: {
   tipo: "cv" | "carta";
@@ -96,14 +78,14 @@ export function EmpezarDocumento({ tipo, base, cvReciente, en, alCrear, atrasRef
     <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 lg:mx-0" data-testid="cv-empezar" data-tipo={tipo}>
       <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "How would you like to make your resume?" : "¿Cómo quiere hacer su currículum?") : (en ? "How would you like to make your letter?" : "¿Cómo quiere hacer su carta?")}</h2>
       <div className="grid gap-3">
-        <Opcion recomendada en={en} testid="empezar-asistente" icono={<Sparkles className="h-5 w-5" />} href={alAsistente}
+        <OpcionDeInicio etiqueta={en ? "Easiest" : "Más fácil"} testid="empezar-asistente" icono={Sparkles} href={alAsistente}
           titulo={en ? "With the assistant" : tipo === "cv" ? "Hacerlo con el asistente" : "Hacerla con el asistente"}
-          texto={en ? "AI asks the questions, you type or speak, and you get the PDF." : "La inteligencia artificial le pregunta, usted escribe o habla, y recibe el PDF."} />
+          texto={en ? "It asks the questions, you type or speak, and you get the PDF." : "Le pregunta, usted escribe o habla, y recibe el PDF."} />
         {tipo === "cv"
-          ? <Opcion en={en} testid="cv-empezar-preguntas" icono={<PenLine className="h-5 w-5" />} onClick={() => setPreguntas(true)}
+          ? <OpcionDeInicio testid="cv-empezar-preguntas" icono={PenLine} onClick={() => setPreguntas(true)}
               titulo={en ? "On my own" : "Llenarlo por mi cuenta"}
               texto={en ? "One question at a time. What your profile says is already filled in." : "Una pregunta a la vez. Lo que ya dice su perfil viene escrito."} />
-          : <Opcion en={en} testid="carta-empezar-plantilla" icono={<PenLine className="h-5 w-5" />} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "puesto", intacto: true })}
+          : <OpcionDeInicio testid="carta-empezar-plantilla" icono={PenLine} onClick={() => alCrear({ cv: cvCarta, carta: cartaInicial(cvCarta) }, { paso: "puesto", intacto: true })}
               titulo={en ? "On my own" : "Escribirla por mi cuenta"}
               texto={en ? "Step by step, with the usual parts of a letter ready." : "Paso a paso, con las partes de una carta ya listas."} />}
       </div>

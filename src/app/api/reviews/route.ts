@@ -78,7 +78,7 @@ async function reseñaSinCuenta(
     .select("profile_id, slug")
     .eq("id", professionalId)
     .maybeSingle();
-  if (!pro) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+  if (!pro) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
 
   const { data: creada, error } = await admin
     .from("reviews")
@@ -98,7 +98,7 @@ async function reseñaSinCuenta(
   if (error) {
     const yaEstaba = /duplicate key|reviews_whatsapp_contact_uidx/i.test(error.message);
     return NextResponse.json(
-      { error: yaEstaba ? "Ya dejó su reseña para este contacto." : error.message },
+      { error: yaEstaba ? mensajeDeError(req, { es: "Ya dejó su reseña para este contacto.", en: "You already left your review for this contact." }) : error.message },
       { status: yaEstaba ? 409 : 500 },
     );
   }
@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
   const { professionalId, rating, comment, contactId, clientName } = await req.json();
 
   if (!professionalId || !rating) {
-    return NextResponse.json({ error: "Faltan campos requeridos." }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Faltan campos requeridos.", en: "Required fields are missing." }) }, { status: 400 });
   }
 
   const r = Number(rating);
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
     .maybeSingle();
 
   if (!targetPro) {
-    return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
   }
 
   if (targetPro.profile_id === user.id) {

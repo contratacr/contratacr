@@ -110,14 +110,8 @@ function Fields({ value, onChange, english, legacyEducation = [], existing }: { 
 
 export function CvEditor({ value, onChange, disabled = false, legacyEducation = [], professionalId }: { value: CvProfile; onChange: (value: CvProfile) => void; disabled?: boolean; legacyEducation?: LegacyEducation[]; professionalId: string }) {
   const english = useLocale() === 'en';
-  const fileInput = useRef<HTMLInputElement>(null);
-  // DOS ACCIONES, UN SOLO SELECTOR DE ARCHIVO. «Subir CV» adjunta el
-  // documento para «Ver CV»; «Completar con mi CV» lo lee para llenar los
-  // campos. Antes elegir el archivo hacía las dos cosas a la vez sin decirlo.
-  const pickFor = useRef<'attach' | 'import'>('import');
   const request = useRef(0);
   const reviewRef = useRef<HTMLDivElement>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [candidate, setCandidate] = useState<CvProfile | null>(null);
   const [error, setError] = useState('');
@@ -128,7 +122,6 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
   useEffect(() => { if (reviewing) reviewRef.current?.focus(); }, [reviewing]);
   const legacyEntries = legacyEducation.map(l => l.entry);
   const current: CvProfile = { ...value, education: [...value.education, ...legacyEntries] };
-  function choose(kind: 'attach' | 'import') { pickFor.current = kind; fileInput.current?.click(); }
   async function readFile(file?: File) {
     if (!file) return;
     const seq = ++request.current;
@@ -150,11 +143,6 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
     } catch (err) { if (seq === request.current) setError(err instanceof Error ? err.message : (english ? 'Could not read the file.' : 'No se pudo leer el archivo.')); }
     finally { if (seq === request.current) setBusy(false); }
   }
-  function picked(file?: File) {
-    if (!file) return;
-    if (pickFor.current === 'attach') { setSelectedFile(file); setError(''); return; }
-    void readFile(file);
-  }
   function apply() {
     if (!candidate) return;
     if ([...candidate.education, ...candidate.experience].some(e => !e.title.trim() || invalidCvDates(e.period)) || candidate.skills.filter(s => s.trim()).length > 40 || candidate.skills.some(s => s.length > 80)) {
@@ -169,22 +157,12 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
   }
   const repeated = candidate ? [...candidate.experience.filter(e => current.experience.some(o => sameCvEntry(o, e))), ...candidate.education.filter(e => current.education.some(o => sameCvEntry(o, e)))].length : 0;
   return <fieldset disabled={disabled} className="min-w-0 space-y-5" data-cv-editor>
-    <div className="rounded-2xl border border-[#c9e7f2] bg-[#f1faff] p-4">
-      <div className="flex items-start gap-3"><FileText className="mt-0.5 shrink-0 text-[#009FD9]" size={22}/><div><h3 className="text-base font-semibold text-[#162543]">{english ? 'Your CV' : 'Su CV'}</h3><p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'Upload it so clients can open it from your profile.' : 'Súbalo para que los clientes lo abran desde su perfil.'}</p></div></div>
-      <input ref={fileInput} hidden type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label={english ? 'Choose CV' : 'Elegir CV'} onChange={e => { picked(e.target.files?.[0]); e.target.value = ''; }}/>
-      <CvFileEditor professionalId={professionalId} selectedFile={selectedFile} english={english} reading={busy} onChoose={() => choose('attach')} onCancel={() => { setSelectedFile(null); setError(''); }}/>
-      <div className="mt-4 border-t border-[#c9e7f2] pt-4">
-        <p className="text-sm font-semibold text-[#162543]">{english ? 'Fill in from my CV' : 'Completar con mi CV'}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'We read your experience, education and skills so you can review them before adding.' : 'Leemos su experiencia, estudios y habilidades para que los revise antes de agregarlos.'}</p>
-        <Button type="button" variant="outline" className="mt-3 min-h-11 bg-white" disabled={busy} onClick={() => choose('import')}><ScanText size={16}/>{english ? 'Choose CV to read' : 'Elegir CV para leer'}</Button>
-        {busy && <p role="status" className="mt-2 text-xs text-[#68778d]">{english ? 'Reading CV…' : 'Leyendo CV…'}</p>}
-      </div>
-      <div className="mt-4 border-t border-[#c9e7f2] pt-4">
-        <p className="text-sm font-semibold text-[#162543]">{english ? 'Applying for a job?' : '¿Va a postular a un empleo?'}</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'Create a version that passes screening filters, with a cover letter, from this information.' : 'Cree una versión que pase los filtros automáticos, con carta de presentación, a partir de estos datos.'}</p>
-        <Link href="/dashboard/profesional?tab=cv" className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-sm font-bold text-[#0089bb]">{english ? 'Create a version to apply' : 'Crear versión para postular'}<ArrowRight size={16}/></Link>
-      </div>
-    </div>
+    {/* ORDEN FIJO (dueño 2026-12-23): 1. el archivo, una sola vez; 2. los datos; 3. la versión para postular. */}
+    <section className="rounded-2xl border border-[#e5e7eb] bg-white p-4" data-cv-file>
+      <h3 className="text-base font-semibold text-[#162543]">{english ? 'Your resume' : 'Su currículum'}</h3>
+      <p className="mt-0.5 text-[13px] leading-snug text-[#52627a]">{english ? 'PDF or Word. Clients will see it on your profile; you can hide it at any time.' : 'En PDF o Word. Los clientes lo verán en su perfil; puede ocultarlo cuando quiera.'}</p>
+      <CvFileEditor professionalId={professionalId} english={english} reading={busy} onRead={file => void readFile(file)}/>
+    </section>
     {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
     {notice && <p role="status" className="text-sm text-[#0089bb]">{notice}</p>}
     {candidate && <div ref={reviewRef} tabIndex={-1} className="space-y-5 rounded-2xl border-2 border-[#009FD9] p-4" aria-label={english ? 'Review imported information' : 'Revisar información importada'}>
@@ -195,6 +173,11 @@ export function CvEditor({ value, onChange, disabled = false, legacyEducation = 
       <div className="flex flex-wrap gap-3"><Button type="button" className="min-h-11" onClick={apply}>{english ? 'Add to my profile form' : 'Agregar al formulario'}</Button><Button type="button" variant="outline" className="min-h-11" onClick={() => { setCandidate(null); setError(''); }}>{english ? 'Discard import' : 'Descartar importación'}</Button></div>
     </div>}
     {!candidate && <Fields value={value} onChange={onChange} english={english} legacyEducation={legacyEducation}/>}
+    <Link href="/dashboard/profesional?tab=cv" className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-[#162543]" data-cv-to-apply>
+      <FileText size={18} className="shrink-0 text-[#009FD9]"/>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{english ? 'Resume to apply for jobs' : 'Currículum para postularse a empleos'}</span><span className="mt-0.5 block text-[13px] leading-snug text-[#68778d]">{english ? 'We prepare it from these details, with a cover letter.' : 'Lo preparamos con estos datos, con carta de presentación.'}</span></span>
+      <ArrowRight size={16} className="shrink-0 text-[#8a99ad]"/>
+    </Link>
   </fieldset>;
 }
 

@@ -10,9 +10,9 @@ import { E2E_USERS } from "./seed";
 // el cuerpo a la letra, en la misma esquina de la misma pantalla.
 //
 // La regla, toda junta: fila de 64; primer control de 40×40 a 16 px del borde;
-// el título a 19 (CABECERA_TITULO). Desde el 1-oct-2026 el menú va a la DERECHA: donde hay marca,
-// la marca es lo primero a la izquierda (32×32 a 16 px) y no hay control ahí.
-const REGLA = { fila: 64, control: { x: 16, tamano: 40 }, marca: { x: 16, tamano: 32 }, titulo: "19px" };
+// el título a 19 (CABECERA_TITULO). Desde el 23-dic-2026 el ☰ o la flecha van primero (caja a 6 px, dibujo a 16) y la
+// marca o el título empiezan a 42 px; en la ficha de un empleo, una promoción o una solicitud el título va al centro.
+const REGLA = { fila: 64, control: { x: 6, tamano: 40 }, marca: { x: 42, tamano: 32 }, titulo: "19px" };
 
 type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null };
 
@@ -23,10 +23,10 @@ async function medirCabecera(page: import("playwright/test").Page): Promise<Cabe
     const headerTop = Array.from(document.querySelectorAll("header, .ccr-marketplace-sticky")).find(visible)?.getBoundingClientRect().top ?? 0;
     const arriba = (n: Element) => n.getBoundingClientRect().y >= headerTop - 1 && n.getBoundingClientRect().y < headerTop + 72;
     const marca = Array.from(document.querySelectorAll<HTMLImageElement>('img[alt="ContrataCR"]'))
-      // El cajón del menú (fuera de pantalla, a la derecha) también lleva marca.
-      .find((n) => visible(n) && !n.closest(".ccr-app-footer") && arriba(n) && n.getBoundingClientRect().x < window.innerWidth / 2) ?? null;
+      // El cajón del menú (fuera de pantalla) también lleva marca.
+      .find((n) => visible(n) && !n.closest(".ccr-app-footer") && arriba(n) && n.getBoundingClientRect().x >= 0 && n.getBoundingClientRect().x < window.innerWidth / 2) ?? null;
     const control = Array.from(document.querySelectorAll<HTMLElement>("header button, header a, .ccr-marketplace-sticky button, .ccr-marketplace-sticky a, div[class*='sticky'] button"))
-      .find((n) => visible(n) && arriba(n) && n.getBoundingClientRect().x < 120 && !n.querySelector('img[alt="ContrataCR"]')) ?? null;
+      .find((n) => visible(n) && arriba(n) && n.getBoundingClientRect().x >= 0 && n.getBoundingClientRect().x < 120 && !n.querySelector('img[alt="ContrataCR"]')) ?? null;
     const titulo = Array.from(document.querySelectorAll<HTMLElement>("header h1, header h2, header p[data-ccr-section-title], .ccr-marketplace-sticky h1, div[class*='sticky'] h2"))
       .find((n) => visible(n) && arriba(n)) ?? null;
     // SectionBrand (marca + título) va en su propia caja de 32 px: la fila es la que la contiene.
@@ -82,6 +82,11 @@ test.describe("@seeded cabeceras", () => {
       if (!href) continue;
       await gotoOK(page, href);
       revisar(`ficha ${href}`, await medirCabecera(page));
+      const desvio = await page.evaluate(() => {
+        const h = Array.from(document.querySelectorAll<HTMLElement>("header h1, header p, .ccr-marketplace-sticky h1")).find((n) => n.getClientRects().length && n.getBoundingClientRect().top < 72 && getComputedStyle(n).fontSize === "19px")!;
+        const r = h.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - window.innerWidth / 2);
+      });
+      expect(desvio, `el título de ${href} no está centrado`).toBeLessThanOrEqual(2);
     }
 
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);

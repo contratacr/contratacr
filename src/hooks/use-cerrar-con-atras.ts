@@ -42,3 +42,17 @@ export function caminoDePasos(paso: number, revision?: number): number[] {
 export function useCerrarConAtras(abierto: boolean, cerrar: () => void, { sigueDireccion = false }: { sigueDireccion?: boolean } = {}) {
   usePasosConAtras({ camino: [0], activo: abierto, sigueDireccion, alVolver: () => cerrar() });
 }
+
+/**
+ * A picker with two levels, categories → the ones inside. Back goes up to the categories and then closes the picker, like its
+ * arrow; before, it jumped out to the page behind (owner 2026-12-23).
+ */
+export function useSelectorConAtras<G>({ abierto, grupo, ponerGrupo, cerrar }: { abierto: boolean; grupo: G | null; ponerGrupo: (grupo: G | null) => void; cerrar: () => void }) {
+  const ultimoGrupo = useRef<G | null>(null);
+  useEffect(() => { if (grupo !== null) ultimoGrupo.current = grupo; }, [grupo]);
+  usePasosConAtras({
+    camino: grupo === null ? [0] : [0, 1],
+    activo: abierto,
+    alVolver: (paso) => { if (paso === null) cerrar(); else ponerGrupo(paso === 1 ? ultimoGrupo.current : null); },
+  });
+}

@@ -12,7 +12,7 @@ import { aplicarSugerencias, LIMITE_DIARIO, MAX_OFERTA, MIN_OFERTA, type AccionI
  *  - «Adaptar a una oferta»: pega el anuncio y revisa, sugerencia por
  *    sugerencia, lo que cambiaría; por defecto el resultado es un CV NUEVO
  *    (el original queda igual).
- *  - «Mejorar con IA»: 2 o 3 versiones de un resumen o de unos logros.
+ *  - «Mejorar con el asistente»: 2 o 3 versiones de un resumen o de unos logros.
  *  - «Escribir con IA» en la carta: los cuatro párrafos desde el CV y la
  *    oferta, con [corchetes] donde falta un dato; se puede deshacer.
  * Si la IA no está disponible o se llegó al límite del día, se dice claro y
@@ -42,12 +42,12 @@ export function mensajeDeFallo(f: Fallo, accion: AccionIa, en: boolean): string 
   const limite = LIMITE_DIARIO[accion];
   switch (f) {
     case "limite": return en ? `You reached today's limit (${limite}). It resets tomorrow; meanwhile you can keep editing by hand.` : `Llegó al límite de hoy (${limite}). Mañana se renueva; mientras, puede seguir editando a mano.`;
-    case "no_disponible": return en ? "AI isn't available right now. You can keep editing by hand." : "La IA no está disponible en este momento. Puede seguir editando a mano.";
-    case "respuesta": return en ? "The AI didn't return something we can use. Try again." : "La IA no dio un resultado que podamos usar. Pruebe de nuevo.";
+    case "no_disponible": return en ? "The assistant isn't available right now. You can keep editing by hand." : "El asistente no está disponible en este momento. Puede seguir editando a mano.";
+    case "respuesta": return en ? "The assistant didn't return something we can use. Try again." : "El asistente no dio un resultado que podamos usar. Pruebe de nuevo.";
     case "sesion": return en ? "Your session ended. Sign in again." : "Su sesión se cerró. Inicie sesión de nuevo.";
     case "invalido": if (accion === "crear") return en ? "Write a bit more: where you worked and what you did." : "Escriba un poco más: dónde trabajó y qué hacía.";
       return accion === "mejorar"
-      ? (en ? "Write a bit more first: AI improves what you wrote." : "Escriba un poco más primero: la IA mejora lo que ya escribió.")
+      ? (en ? "Write a bit more first: the assistant improves what you wrote." : "Escriba un poco más primero: el asistente mejora lo que ya escribió.")
       : (en ? "Paste the job post." : "Pegue el anuncio.");
     default: return en ? "No connection. Try again." : "Sin conexión. Pruebe de nuevo.";
   }
@@ -138,7 +138,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
         className="flex w-full items-center gap-3 rounded-2xl border border-[#cfe7f3] bg-gradient-to-r from-[#f2fafe] to-white p-3.5 text-left transition-colors hover:border-[#009FD9]">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with AI" : "Adaptar a un empleo con IA"}</span>
+          <span className="block text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with the assistant" : "Adaptar a un empleo con el asistente"}</span>
           <span className="block text-[13px] leading-5 text-[#52627a]">{en ? "Paste the post. It rewrites what you already wrote; it never makes up data." : "Pegue el anuncio. Reescribe lo que ya escribió; nunca inventa datos."}</span>
         </span>
         <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-[#98a2b3]" />
@@ -151,8 +151,8 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0 flex-1">
-          <h3 id="cv-ia-titulo" className="text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with AI" : "Adaptar a un empleo con IA"}</h3>
-          <p className="text-[13px] leading-5 text-[#52627a]">{en ? "AI reorders and rewrites what's already in your resume for this job. It doesn't add companies, dates, titles or numbers: if something is missing, it asks you." : "La IA reordena y reescribe lo que ya tiene su CV para este puesto. No agrega empresas, fechas, títulos ni cifras: si falta algo, se lo pregunta."}</p>
+          <h3 id="cv-ia-titulo" className="text-[15px] font-black text-[#162543]">{en ? "Tailor to a job post with the assistant" : "Adaptar a un empleo con el asistente"}</h3>
+          <p className="text-[13px] leading-5 text-[#52627a]">{en ? "The assistant reorders and rewrites what's already in your resume for this job. It doesn't add companies, dates, titles or numbers: if something is missing, it asks you." : "El asistente reordena y reescribe lo que ya tiene su CV para este puesto. No agrega empresas, fechas, títulos ni cifras: si falta algo, se lo pregunta."}</p>
         </div>
         <button type="button" onClick={() => { setAbierto(false); setResultado(null); setFallo(null); }} aria-label={en ? "Close" : "Cerrar"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#52627a] hover:bg-[#f2f4f7]"><X className="h-4 w-4" /></button>
       </div>
@@ -292,7 +292,7 @@ export function MejorarConIa({ texto, tipo, idioma, contexto, en, alElegir }: {
     <div className="grid gap-2" data-testid="cv-ia-mejorar">
       <button type="button" disabled={cargando || corto} onClick={() => void mejorar()} className={cn(enlace, "justify-self-start")} title={corto ? (en ? "Write something first" : "Escriba algo primero") : undefined}>
         {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-        {cargando ? (en ? "Improving…" : "Mejorando…") : (en ? "Improve with AI" : "Mejorar con IA")}
+        {cargando ? (en ? "Improving…" : "Mejorando…") : (en ? "Improve with the assistant" : "Mejorar con el asistente")}
       </button>
       {fallo && <Aviso texto={mensajeDeFallo(fallo, "mejorar", en)} />}
       {opciones && (
@@ -334,8 +334,8 @@ export function CartaConIa({ cv, carta, en, alEscribir, ofertaInicial }: { cv: C
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#009FD9] text-white"><Sparkles className="h-[18px] w-[18px]" /></span>
         <div className="min-w-0">
-          <h3 className="text-[15px] font-black text-[#162543]">{en ? "Make it with AI" : "Hacerla con IA"}</h3>
-          <p className="text-[13px] leading-5 text-[#52627a]">{en ? "Paste the job post. AI writes the four paragraphs from your resume; what it doesn't know goes in [brackets] for you to fill in." : "Pegue el anuncio. La IA escribe los cuatro párrafos con lo que dice su CV; lo que no sabe queda entre [corchetes] para que usted lo complete."}</p>
+          <h3 className="text-[15px] font-black text-[#162543]">{en ? "Make it with the assistant" : "Hacerla con el asistente"}</h3>
+          <p className="text-[13px] leading-5 text-[#52627a]">{en ? "Paste the job post. The assistant writes the four paragraphs from your resume; what it doesn't know goes in [brackets] for you to fill in." : "Pegue el anuncio. El asistente escribe los cuatro párrafos con lo que dice su CV; lo que no sabe queda entre [corchetes] para que usted lo complete."}</p>
         </div>
       </div>
       <textarea rows={5} maxLength={MAX_OFERTA} value={oferta} onChange={(e) => setOferta(e.target.value)} disabled={cargando} aria-label={en ? "Job post" : "Anuncio de la oferta"} placeholder={en ? "Paste the job post here" : "Pegue aquí el anuncio"} className={campo} />

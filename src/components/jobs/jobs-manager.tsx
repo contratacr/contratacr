@@ -1,4 +1,6 @@
 "use client";
+import { crTodayISO } from "@/lib/time-cr";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 
@@ -74,6 +76,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
   const [openId, setOpenId] = useState<string | null>(() => searchParams.get("job"));
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<ManagedJob | null>(null);
+  useCerrarConAtras(publishOpen || !!editingJob, () => { setPublishOpen(false); setEditingJob(null); });
 
   useEffect(() => {
     const jobId = searchParams.get("job");
@@ -93,7 +96,9 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
     return encodeURIComponent(`${pathname}?${params.toString()}`);
   })();
   // Con pocos elementos no hay etapas dibujadas: la lista sale entera.
-  const visibles = sinFiltros(jobs.length) ? jobs : jobs.filter((item) => publicacionBucket(item.status) === etapa);
+  // Past its last day nobody sees it any more: it goes with the closed ones, where it can be published again.
+  const estadoVisible = (item: JobPost) => item.status === "published" && !!item.application_deadline && String(item.application_deadline) < crTodayISO() ? "closed" : item.status;
+  const visibles = sinFiltros(jobs.length) ? jobs : jobs.filter((item) => publicacionBucket(estadoVisible(item)) === etapa);
   // A status changed here must survive a server re-render that was started
   // before the change committed (quick pause → publish on a slow network);
   // the local status wins until the server snapshot agrees with it.
@@ -145,8 +150,10 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
       if (response.ok) {
         const data = await response.json().catch(() => ({}));
         trackMetaConversion(data.metaConversion);
-        pendingStatus.current[id] = status;
-        setJobs((current) => current.map((job) => job.id === id ? { ...job, status } : job));
+        // The one it really got: a client's job goes to review instead of being published.
+        const real = (data.status ?? status) as JobPost["status"];
+        pendingStatus.current[id] = real;
+        setJobs((current) => current.map((job) => job.id === id ? { ...job, status: real, ...(data.deadlineCleared ? { application_deadline: null } : {}) } : job));
         invalidateAppData("jobs");
       }
       return response.ok;
@@ -189,8 +196,8 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
           value={etapa}
           onChange={setEtapa}
           counts={{
-            activas: jobs.filter((item) => publicacionBucket(item.status) === "activas").length,
-            cerradas: jobs.filter((item) => publicacionBucket(item.status) === "cerradas").length,
+            activas: jobs.filter((item) => publicacionBucket(estadoVisible(item)) === "activas").length,
+            cerradas: jobs.filter((item) => publicacionBucket(estadoVisible(item)) === "cerradas").length,
           }}
           totalElementos={jobs.length}
         />
@@ -218,6 +225,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                         palabras que repetian la pestana y distinguian estados que
                         ya no se eligen. */}
                     {job.status === "pending_review" && <p data-job-pending-review className="inline-flex rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-bold text-[#92400e]">{tCliente("statusPendingReview")}</p>}
+                    {job.status === "published" && estadoVisible(job) === "closed" && <p data-job-expired className="inline-flex rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[11px] font-bold text-[#52627a]">{tCliente("deadlinePassed")}</p>}
                     <h2 className="mt-0.5 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{job.title}</h2>
                     {/* Sin la barrita: separaba el tipo de empleo del conteo de
                         postulaciones, y al irse el conteo quedó colgando sola. */}
@@ -233,6 +241,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                 {isOpen && (
                   <div className="px-4 pb-5 pt-3 sm:px-5">
                     {job.description && <p className="mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
+                    {job.status === "closed" && !!(job as { review_note?: string | null }).review_note && <p data-job-review-note className="mb-4 break-words rounded-xl bg-[#fff7ed] px-3.5 py-3 text-sm text-[#7c2d12]"><strong>{tCliente("notPublishedReason")}:</strong> {(job as { review_note?: string | null }).review_note}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}
                     {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,
                         respuestas y nota vuelve, ahora con avisos en la campana

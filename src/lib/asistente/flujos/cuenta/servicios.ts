@@ -6,6 +6,7 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {formatServicePrice,unidadParaCategoria,unidadesDeTarifa,type PricingType,type UnidadDeTarifa} from '@/lib/pricing';
 import {MAX_MONEY_AMOUNT} from '@/lib/forms/numeric-validation';
 import type {ToolContext} from '@/lib/asistente/types';
+import {CATEGORY_LIMIT_MESSAGE,categoriesChangeAllowed} from '@/lib/profile-categories-limit';
 
 /** Add a service, or change its price: one object per service in `professionals.services`, as services-editor.tsx saves it. */
 const DESCRIPCION_MAX=2000; // SERVICE_DESCRIPTION_MAX_LENGTH
@@ -13,8 +14,8 @@ const de=(f:Ficha|null,id:unknown):Servicio|undefined=>f?.services.find(s=>(s.ca
 const SIN_PRECIO=/\b(consultar|consulta el precio|a convenir|sin precio|depende|ask|no price|it depends|to be agreed)\b/;
 const limpio=(t:string)=>t.replace(/₡|colones|crc/gi,' ').replace(/\b[245678]\d{3}-?\d{4}\b/g,' ');
 /** «0» = «Consultar precio». */
-const precio:Campo={clave:'precio',tipo:'monto',etiqueta:{es:'Precio',en:'Price'},conOtros:true,sugerencias:[{es:'Consultar precio',en:'Ask for price'}],
- pregunta:{es:'¿Desde qué precio, en colones? Si depende del trabajo, toque "Consultar precio".',en:'Starting from what price, in colones? If it depends on the job, tap "Ask for price".'},
+const precio:Campo={clave:'precio',tipo:'monto',etiqueta:{es:'Precio',en:'Price'},conOtros:true,sugerencias:[{es:'Consultar precio',en:'Price on request'}],
+ pregunta:{es:'¿Desde qué precio, en colones? Si depende del trabajo, toque "Consultar precio".',en:'Starting from what price, in colones? If it depends on the job, tap "Price on request".'},
  leer:t=>{if(SIN_PRECIO.test(fold(t)))return '0';const n=montos(limpio(t))[0];return n?String(n):null;},
  extraer:t=>{if(/\b(consultar precio|a convenir|ask for price)\b/.test(fold(t)))return '0';if(!/₡|\bcolones\b|\d\s*mil\b|\d\s*k\b|\d{1,3}[ .,]\d{3}\b|\d{4,}/i.test(limpio(t).replace(/^/,t.includes('₡')?'₡':'')))return null;const n=montos(limpio(t))[0];return n?String(n):null;},
  validar:v=>Number(v)<=MAX_MONEY_AMOUNT?null:{es:'Escriba un monto válido en colones.',en:'Enter a valid amount in colones.'},
@@ -34,7 +35,7 @@ const mesesDe=(s?:Servicio)=>(Number(s?.years)||0)*12+(Number(s?.months)||0);
 const tipoDe=(d:Datos,previo?:Servicio):PricingType=>Number(d.precio)>0?unidadParaCategoria((d.unidad as PricingType|undefined)??(previo?.priceType as PricingType|undefined),String(d.servicio)):'a_convenir';
 function precioDicho(d:Datos,ctx:ToolContext,previo?:Servicio):string{
  const t=Number(d.precio)>0?formatServicePrice(Number(d.precio),tipoDe(d,previo),ctx.locale):null;
- return t?`${l(ctx,'Desde','From')} ${t}`:l(ctx,'Consultar precio','Ask for price');
+ return t?`${l(ctx,'Desde','From')} ${t}`:l(ctx,'Consultar precio','Price on request');
 }
 async function guardar(d:Datos,ctx:ToolContext){
  const f=await cuenta.ficha(ctx);if(!f)return {ok:false as const,error:SIN_PERFIL(ctx)};
@@ -45,10 +46,12 @@ async function guardar(d:Datos,ctx:ToolContext){
   ...(experiencia&&experiencia!==mesesDe(previo)?{years:Math.floor(experiencia/12),months:experiencia%12,startedAt:inicio.toISOString().slice(0,7)}:{}),
   category:id,active:previo?.active??true};
  const professions=f.professions.includes(id)?f.professions:[...f.professions,id];
+ // The same limit as the panel: a profile cannot grow above it (profile-categories-limit.ts).
+ if(!categoriesChangeAllowed(f.professions,professions))return {ok:false as const,error:l(ctx,CATEGORY_LIMIT_MESSAGE.es,CATEGORY_LIMIT_MESSAGE.en)};
  const ok=await cuenta.guardarFicha(f.id,{professions,category_id:professions[0]??null,services:previo?f.services.map(s=>s===previo?info:s):[...f.services,info]},ctx);
  return ok?{ok:true as const,previo}:{ok:false as const,error:NO_GUARDO(ctx)};
 }
-const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver mis servicios','See my services')});
+const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver categorías y servicios','See categories and services')});
 
 export const agregar_servicio=definirFlujo({
  id:'agregar_servicio',interrumpe:false,
@@ -93,7 +96,7 @@ export const cambiar_precio=definirFlujo({
   return (await cuenta.ficha(ctx))!.professions.length?null:{text:l(ctx,'Todavía no tiene servicios en su perfil. Dígame "agregar un servicio" y lo hacemos aquí.','You have no services on your profile yet. Tell me "add a service" and we do it here.')};
  },
  async review(d,ctx){
-  const previo=de(await cuenta.ficha(ctx),d.servicio),antes=previo?.priceAmount?precioDicho({servicio:d.servicio!,precio:String(previo.priceAmount)},ctx,previo):l(ctx,'Consultar precio','Ask for price');
+  const previo=de(await cuenta.ficha(ctx),d.servicio),antes=previo?.priceAmount?precioDicho({servicio:d.servicio!,precio:String(previo.priceAmount)},ctx,previo):l(ctx,'Consultar precio','Price on request');
   return [{label:l(ctx,'Precio nuevo','New price'),value:precioDicho(d,ctx,previo)},{label:l(ctx,'Precio actual','Current price'),value:antes}];
  },
  async execute(d,ctx){

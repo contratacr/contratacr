@@ -164,6 +164,7 @@ const COPY = {
     reset: "Nuevo chat",
     resetHint: "Limpia esta conversacion y empiece de cero.",
     placeholder: "Escriba qué necesita",
+    puedeFallar: "El asistente puede equivocarse. Revise la información importante.",
     usarUbicacion: "Usar mi ubicación",
     sinUbicacion: {
       permiso: "No tengo permiso para ver su ubicación. Puede activarlo en los ajustes del teléfono o elegir la provincia:",
@@ -191,6 +192,7 @@ const COPY = {
     reset: "New chat",
     resetHint: "Clear this conversation and start fresh.",
     placeholder: "Tell us what you need",
+    puedeFallar: "The assistant can make mistakes. Check important information.",
     usarUbicacion: "Use my location",
     sinUbicacion: {
       permiso: "I don't have permission to see your location. You can turn it on in your phone settings or choose the province:",
@@ -917,6 +919,7 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))}
                 aria-label={lang === "en" ? "Open menu" : "Abrir menú"}
+                data-ccr-menu-junto=""
                 className={cn(CABECERA_BOTON, "-ml-2.5")}
               >
                 <Menu className={CABECERA_GLIFO} strokeWidth={2.5} />
@@ -994,7 +997,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
                 {/* La cara del asistente vive en el saludo: se ve una vez, grande,
                     y el encabezado queda para ubicarte. */}
                 <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
-                <h3 className="mt-1 text-[19px] font-black leading-tight text-[#102746]">{copy.emptyTitle}</h3>
+                {/* Weight 800, already on screen in every header: 900 is a separate font file that arrived one frame late (measured in WebKit: the greeting went from 182 to 171 px wide). */}
+                <h3 className="mt-1 text-[19px] font-extrabold leading-tight text-[#102746]">{copy.emptyTitle}</h3>
               </div>
               {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
@@ -1027,6 +1031,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
             </button>
           </form>
+          {/* One quiet line, as chat assistants show under the box (owner 2026-12-23). It wraps; never cut. */}
+          <p data-asistente-aviso className="mt-1.5 text-center text-[11px] leading-4 text-[#5b6b80]">{copy.puedeFallar}</p>
         </footer>
       </div>
     </section>

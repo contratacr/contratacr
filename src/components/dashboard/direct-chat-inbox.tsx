@@ -1,4 +1,5 @@
 "use client";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { flushSync } from "react-dom";
 import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -518,7 +519,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const [reportMessageId,setReportMessageId]=useState<string|null>(null);
   const [reportReason, setReportReason] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
+  const [desdeLaLista, setDesdeLaLista] = useState(false);
   const [mobileThread, setMobileThread] = useState(!!searchParams.get("conversation") || !!negocioAbierto);
+  const [telefono, setTelefono] = useState(false);
+  useEffect(() => { queueMicrotask(() => setTelefono(window.matchMedia("(max-width: 1023px)").matches)); }, [mobileThread]);
   const [storedDrafts, setStoredDrafts] = useState<Record<string, string>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1132,7 +1136,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     backHrefRef.current = "";
     if (editando) cancelarEdicion();
     setNegocioAbierto(null);
-    setActiveId(id); setMobileThread(true); setError("");
+    setActiveId(id); setMobileThread(true); setDesdeLaLista(true); setError("");
     if (id === DRAFT_CONVERSATION_ID) return;
     sincronizarUrl(`${showArchived ? "chatStatus=archived&" : ""}conversation=${id}`, false);
   }
@@ -1140,7 +1144,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   function abrirNegocio(id: string) {
     backHrefRef.current = "";
     if (editando) cancelarEdicion();
-    setActiveId(null); setNegocioAbierto(id); setMobileThread(true); setError("");
+    setActiveId(null); setNegocioAbierto(id); setMobileThread(true); setDesdeLaLista(true); setError("");
     sincronizarUrl(`conversacion=${id}`, false);
   }
   function cerrarNegocio() {
@@ -1178,6 +1182,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // Sin esto la dirección seguía con ?conversation= y al recargar se volvía a abrir el hilo ya cerrado.
     sincronizarUrl(showArchived ? "chatStatus=archived" : "", false);
   }
+
+  // «Atrás» (deslizar en el navegador del teléfono) desde una conversación abierta en la lista vuelve a la lista, como la
+  // flecha. Abierta desde fuera (un aviso, un perfil), vuelve a donde se estaba.
+  useCerrarConAtras(mobileThread && desdeLaLista && telefono, closeThread, { sigueDireccion: true });
 
   async function addAttachments(files: FileList | null) {
     setAttachmentError("");
@@ -2205,8 +2213,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 </span>
               </div>
             )}
+            {/* The row stays mounted while a voice note is recorded or reviewed: the bar is painted over it (chat-voz), so
+                nothing changes height and the messages above do not move. */}
             <div className="relative flex items-center gap-2">
-            {!vozActiva && <>
             <input
               ref={fileInputRef}
               type="file"
@@ -2243,6 +2252,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               rows={1}
               value={draft}
               onChange={(e) => {
+                // Covered by the voice bar: what a keyboard left open types is not taken.
+                if (vozActiva) return;
                 setDraft(e.target.value.slice(0, 2000));
                 resizeMessageTextarea(e.currentTarget);
                 keepComposerVisible();
@@ -2257,7 +2268,6 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
-            </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
               <NotaDeVozComposer key={activeId ?? "sin-chat"} disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
             ) : (

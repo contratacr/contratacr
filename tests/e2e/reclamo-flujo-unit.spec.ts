@@ -1,6 +1,6 @@
 // Unit tests for the claim-flow helpers (owner test 2026-12-21, «Reclamar negocio» on mobile Safari):
 //  - slugDeRutaDeReclamo: only /negocios/<slug>/reclamar (with or without /es|/en) puts the registration in claim mode.
-//  - servicioParaNegocio: prefill of «Su servicio principal» from a business name or section, safe matches only.
+//  - servicioParaNegocio: prefill of «Su categoría principal» from a business name or section, safe matches only.
 import { test, expect } from "playwright/test";
 import { slugDeRutaDeReclamo } from "../../src/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "../../src/lib/directory/servicio-de-negocio";

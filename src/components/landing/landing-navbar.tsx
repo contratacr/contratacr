@@ -91,6 +91,11 @@ function escribirCookie(valor: string) {
   document.cookie = valor;
 }
 
+/** Changing the language keeps the menu open (owner 2026-12-23): the page of the other language draws its own navbar, which
+ *  opens already in place. Only for the change itself, never for a later visit. */
+let menuTrasIdioma: { alto: number; hasta: number } | null = null;
+const menuPorIdioma = () => (menuTrasIdioma && menuTrasIdioma.hasta > Date.now() ? menuTrasIdioma : null);
+
 export function useSwitchLang() {
   // El router de Next, no el de next-intl: con `{ locale }` next-intl fuerza el
   // prefijo también para el español (/es/servicios) y el middleware responde
@@ -642,7 +647,9 @@ let encabezadoYaHidratado = false;
 const tituloSinCorte = CABECERA_TITULO.replace(/\btruncate\b/, "").replace(/\bbreak-words\b/, "").replace(/text-\[19px\]/, "") + " whitespace-nowrap";
 const tamanoDeTitulo = (title: string | null) => {
   const n = title?.length ?? 0;
-  return n <= 18 ? "text-[19px]" : n <= 22 ? "text-[17px]" : n <= 26 ? "text-[15.5px]" : "text-[14px]";
+  // 19 px, the size of every header title (cabecera.ts), up to 21 characters ("Volver a resultados", "Carta de presentación"):
+  // they fit beside the arrow on a 360 px phone; the measure below still shrinks one that does not.
+  return n <= 21 ? "text-[19px]" : n <= 24 ? "text-[17px]" : n <= 28 ? "text-[15.5px]" : "text-[14px]";
 };
 /** Shrinks each bar title until it fits on one line (min 14 px); past that it wraps rather than being cut. */
 function ajustarTitulosDeBarra() {
@@ -655,17 +662,17 @@ function ajustarTitulosDeBarra() {
   }
 }
 
-export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
+export type SeccionInicialDeBarra = { title: string; menu?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
 
 /**
  * `sobrePantalla`: the search's loading frame drawn over a screen that is still mounted (SearchPendingScreen). That copy
  * only looks like the search bar: it does not take the old screen's section title (it would show «← Perfil» over a
  * search) nor tell the tab bar about its (closed) search sheet.
  */
-export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false }: { onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
+export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false, textoDelMarco }: { textoDelMarco?: { servicio: string; ubicacion: string }; onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
   const [compact, setCompact] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(() => menuPorIdioma() !== null);
   const [mobileHelpOpen, setMobileHelpOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const locale = useLocale();
@@ -682,7 +689,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // abajo sigue leyendo la dirección al navegar; aquí solo se adelanta el primer cuadro.
   const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale, arbol) : null;
   const contextoDirectorio = contextoBusqueda ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
-  const contextoInicial = contextoBusqueda
+  const contextoInicial = textoDelMarco
+    ? { ...textoDelMarco, categoriaId: null, ubicacionSel: null, coords: null }
+    : contextoBusqueda
     ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion }
     : contextoDirectorio
       ? { servicio: contextoDirectorio.servicio, categoriaId: null, ubicacion: contextoDirectorio.ubicacion, ubicacionSel: null, coords: null }
@@ -972,6 +981,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const hasSearchService = searchQuery.trim().length > 0 || !!searchCategoryId;
 
   useEffect(() => {
+    // The frame's copy keeps the words of the search being opened.
+    if (sobrePantalla) return;
     const enBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo);
     if (!enBusqueda && !contextoDirectorioActual) return;
     let active = true;
@@ -993,7 +1004,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- el contexto del directorio se rehace entero con la dirección
-  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname, contextoDirectorioActual?.servicio, contextoDirectorioActual?.ubicacion]);
+  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname, contextoDirectorioActual?.servicio, contextoDirectorioActual?.ubicacion, sobrePantalla]);
 
   useEffect(() => {
     encabezadoYaHidratado = true;
@@ -1230,6 +1241,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }, []);
   // La pantalla nueva ya está: se quita el menú (sin animación).
   useEffect(() => {
+    menuTrasIdioma = null;
     if (!esperandoPantalla.current) return;
     window.clearTimeout(esperandoPantalla.current);
     esperandoPantalla.current = null;
@@ -1288,14 +1300,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const [sectionRoot, setSectionRoot] = useState(!!seccionInicial?.raiz);
   const [sectionShare, setSectionShare] = useState(false);
   const [sectionMenu, setSectionMenu] = useState(!!seccionInicial?.menu);
-  // El rótulo de la barra es la etiqueta de la FLECHA («Volver a favoritos»), no
-  // un título: va pegado a ella, no centrado.
-  const [sectionVolver, setSectionVolver] = useState(false);
-  // Fichas de detalle (lugar, perfil del profesional): el rótulo va centrado de
-  // verdad entre la flecha y el hueco de la derecha, aunque sea un «Volver a…»
-  // (Isaac, 26-nov-2026). Solo en la web; la app conserva su barra.
-  const [sectionCentrado, setSectionCentrado] = useState(!!seccionInicial?.centrado);
-  useEffect(() => {
+  // A LAYOUT effect (2026-12-23): screens publish their title in a layout effect of the same commit. Listening from a
+  // passive effect, a bar mounted together with its screen missed that event and only read it after the paint: one frame
+  // with the screen's own back row under the bar (the content then moved up 64 px), or with the brand before the title.
+  // Subscribed here, the bar answers before the browser paints.
+  useLayoutEffect(() => {
     if (sobrePantalla) return;
     // La pantalla puede haber publicado su título antes de que esta barra
     // montara, así que se lee también el valor global.
@@ -1311,7 +1320,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       // mismo cuadro). La confirmación queda también aquí para que la pantalla
       // la lea al montar; si no, se veían dos «Volver a resultados».
       __ccrSectionVolver?: boolean;
-      __ccrSectionCentrado?: boolean;
       __ccrSectionAck?: boolean;
     };
     const inicial = global.__ccrSectionHeader ?? null;
@@ -1323,13 +1331,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setSectionShare(!!global.__ccrSectionShare);
       setSectionMenu(!!global.__ccrSectionMenu);
       setSectionPaso(!!global.__ccrSectionPaso);
-      setSectionVolver(!!global.__ccrSectionVolver);
-      setSectionCentrado(!!global.__ccrSectionCentrado);
       global.__ccrSectionAck = true;
       window.dispatchEvent(new Event("ccr:section-header-ack"));
     }
     const onHeader = (event: Event) => {
-      const detail = (event as CustomEvent<{ title?: string | null; share?: boolean; root?: boolean; menu?: boolean; paso?: boolean; volver?: boolean; centrado?: boolean } | null>).detail;
+      const detail = (event as CustomEvent<{ title?: string | null; share?: boolean; root?: boolean; menu?: boolean; paso?: boolean; volver?: boolean} | null>).detail;
       const title = detail?.title ?? null;
       setSectionTitle(title);
       setSectionActive(detail !== null);
@@ -1337,8 +1343,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setSectionShare(!!detail?.share);
       setSectionMenu(!!detail?.menu);
       setSectionPaso(!!detail?.paso);
-      setSectionVolver(!!detail?.volver);
-      setSectionCentrado(!!detail?.centrado);
       global.__ccrSectionAck = detail !== null;
       if (detail !== null) window.dispatchEvent(new Event("ccr:section-header-ack"));
     };
@@ -1356,7 +1360,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // El menú pone su fila de arriba EXACTAMENTE donde está la cabecera de la
   // página (logo y botón en el mismo píxel), lea el aparato el margen que lea.
-  const [altoSobreCabecera, setAltoSobreCabecera] = useState(0);
+  const [altoSobreCabecera, setAltoSobreCabecera] = useState(() => menuPorIdioma()?.alto ?? 0);
   // Nunca menos que la barra de estado del iPhone (2026-12-21): con la cabecera retirada al desplazar, oculta (asistente,
   // pantallas sin cabecera) o sin medir, la medida daba 0 y el reloj y la batería quedaban encima del logo y de la X.
   // --ccr-app-safe-top solo existe en la app de iPhone (globals.css); en la web vale 0 y nada cambia.
@@ -1991,22 +1995,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     >
                       <ArrowLeft className="h-5 w-5" />
                     </button>
-                    {/* Un TÍTULO va al centro, como en el panel y en los
-                        formularios de publicar. Un «Volver a…» no: es la
-                        etiqueta de la flecha que tiene al lado, y centrado se
-                        leía como el nombre de la pantalla. */}
-                    {!sectionVolver || (sectionCentrado && !nativeHeaderShell) ? (
-                      // Centrado sobre la fila entera (56 px por lado, como
-                      // CABECERA_FILA_CENTRADA), no sobre el espacio que queda:
-                      // con flex-1 se corría hacia la derecha si el hueco de la
-                      // derecha medía distinto que la flecha.
-                      <>
-                        <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
-                        <span className="flex-1" aria-hidden />
-                      </>
-                    ) : (
-                      <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
-                    )}
+                    {/* Con flecha o sin ella, el título empieza donde empieza la marca (cabecera.ts). */}
+                    <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>
                 ) : (
@@ -3258,8 +3248,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
                   onClick={(e) => {
                     e.stopPropagation();
+                    menuTrasIdioma = { alto: altoSobreCabecera, hasta: Date.now() + 4000 };
                     switchLang(alternateLocale);
-                    setMobileOpen(false);
                   }}
                   className="order-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pr-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                 >

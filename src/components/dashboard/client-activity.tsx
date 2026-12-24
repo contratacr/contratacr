@@ -13,7 +13,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { FolderOpen, ClipboardList, Plus, FileText, CheckCircle2 } from "lucide-react";
-import { useSiteFeatures } from "@/components/site-features";
 import { CardActionsMenu } from "@/components/dashboard/card-actions-menu";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +25,7 @@ import "@/components/dashboard/movimiento-panel.css";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { ExpandableText } from "@/components/ui/expandable-text";
+import { MisPostulaciones } from "@/components/jobs/mis-postulaciones";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { SavedProfessionalsTab } from "@/components/professionals/saved-professionals-tab";
 import { useAuth } from "@/hooks/use-auth";
@@ -64,6 +64,8 @@ type Project = {
   // Falso solo en los publicados antes del tablero público: se publicaron bajo
   // otra regla y no salen ahí hasta que su dueño lo pida.
   allow_direct_contact?: boolean;
+  /** Asked privately to one professional. */
+  target_professional_id?: string | null;
   for_someone_else?: boolean;
   beneficiary_name?: string | null;
   beneficiary_dob?: string | null;
@@ -90,15 +92,13 @@ export async function fetchClientProjects(signal?: AbortSignal): Promise<Project
 // es adorno, así que es el que cede.
 const actionButtonClass = "h-11 w-auto shrink-0 grow whitespace-nowrap rounded-full px-4 text-[13px] font-bold max-[389px]:px-3 max-[389px]:[&>svg]:hidden lg:grow-0 lg:min-w-[11rem]";
 
-// `alAbrirListas` (directory on, owner 2026-11-27): «Mis listas» opens inside «Mi panel» instead of the old /listas page.
-export function ClientActivity({ section, onCount, alAbrirListas }: { section: ClientActivitySection; onCount?: (total: number) => void; alAbrirListas?: () => void }) {
+export function ClientActivity({ section, onCount }: { section: ClientActivitySection; onCount?: (total: number) => void }) {
   const { user } = useAuth();
   const t = useTranslations("clientActivity");
   const tSub = useTranslations("proPanel.subtitles");
   const tEtapas = useTranslations("statusTabs");
   const locale = useLocale();
   const cs = useTranslations("ClientSurfaceCopy");
-  const directoryOn = useSiteFeatures().directorySections.length > 0;
   const searchParams = useSearchParams();
   const { dialogNode, showMessage } = useAppDialog();
   const errorTitle = cs("activityError");
@@ -300,8 +300,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   }
 
   if (section === "saved") {
-    // Professionals and businesses are one list there; «Mis listas» opens from it (directory on).
-    return <SavedProfessionalsTab alAbrirListas={directoryOn ? alAbrirListas : undefined} />;
+    return <SavedProfessionalsTab />;
   }
 
   if (section === "projects" && projectsResource.failed) {
@@ -492,7 +491,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
                             // en los inactivos—.
                             return (
                           <>
-                          {project.status === "open" && project.allow_direct_contact === false && (
+                          {project.status === "open" && project.allow_direct_contact === false && !project.target_professional_id && (
                             // DECIRLO, QUE ES LO HONESTO. Este proyecto se
                             // publicó antes del tablero público: solo lo veían
                             // los profesionales de su oficio. Quedaba «activo»
@@ -604,6 +603,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
               })}
             </div>
           )}
+          {user && <MisPostulaciones userId={user.id} />}
         </div>
       )}
 

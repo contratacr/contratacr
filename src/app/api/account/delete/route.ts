@@ -1,3 +1,4 @@
+import { mensajeDeError } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -19,7 +20,7 @@ async function processWithOneTransientRetry(requestId: string) {
   }
 }
 
-export async function POST() {
+export async function POST(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -33,7 +34,7 @@ export async function POST() {
     });
     const reserved = /Regression accounts cannot be deleted/i.test(requestError?.message ?? "");
     return NextResponse.json(
-      { error: reserved ? "Esta cuenta está reservada para las pruebas de regresión." : "La eliminación no está disponible todavía. Intente más tarde." },
+      { error: reserved ? mensajeDeError(req, { es: "Esta cuenta está reservada para las pruebas de regresión.", en: "This account is reserved for regression tests." }) : mensajeDeError(req, { es: "La eliminación no está disponible todavía. Intente más tarde.", en: "Deletion is not available yet. Try again later." }) },
       { status: reserved ? 409 : 503 },
     );
   }
@@ -63,7 +64,7 @@ export async function POST() {
     // request failed just because provider cleanup needs an administrative retry.
     if (banError) {
       return NextResponse.json(
-        { error: "No pudimos bloquear la cuenta de forma segura. Intente nuevamente." },
+        { error: mensajeDeError(req, { es: "No pudimos bloquear la cuenta de forma segura. Intente nuevamente.", en: "We could not lock the account safely. Try again." }) },
         { status: 503 },
       );
     }

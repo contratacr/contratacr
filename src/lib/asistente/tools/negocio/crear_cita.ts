@@ -12,7 +12,7 @@ export default defineTool({
  name:'crear_cita',
  group:'negocio',
  description:'Agendar una cita o visita con un cliente (día y hora).',
- parameters:params({cliente:'Nombre del cliente.',fecha:'Fecha AAAA-MM-DD tomada del calendario (o como la dijo: «mañana», «el lunes»).',hora:'Hora HH:MM de 24 horas (o como la dijo: «a las 3»); texto vacío si no la dijo.',motivo:'Para qué es la cita; texto vacío si no lo dijo.'},['hora','motivo']),
+ parameters:params({cliente:'Nombre del cliente.',fecha:'Fecha AAAA-MM-DD tomada del calendario (o como la dijo: "mañana", "el lunes").',hora:'Hora HH:MM de 24 horas (o como la dijo: "a las 3"); texto vacío si no la dijo.',motivo:'Para qué es la cita; texto vacío si no lo dijo.'},['hora','motivo']),
  input:z.object({
   cliente:textoObligatorio(160),
   fecha:textoObligatorio(80),

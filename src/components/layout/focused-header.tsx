@@ -9,9 +9,8 @@ import { Navbar } from "@/components/layout/navbar";
 // completar un perfil, el registro profesional. Sin menú y sin campana —la
 // cuenta todavía no sirve del todo y cada control de más es una salida.
 //
-// Con `title` toma la forma que ya tienen las secciones del panel: rejilla de
-// tres columnas, flecha a la izquierda, título al centro y el hueco de la
-// derecha vacío para que el título quede centrado de verdad. Antes el título
+// Con `title` toma la forma que ya tienen las secciones del panel: flecha a la
+// izquierda y el título en seguida, donde empieza la marca en las demás. Antes el título
 // vivía dentro de la tarjeta y arriba solo estaba el logo, así que la pantalla
 // no decía en qué parte del trámite estaba hasta después de leer el cuerpo, y
 // la flecha quedaba flotando al lado de un logo que no significaba nada ahí.
@@ -66,7 +65,7 @@ export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", s
           data-native-back="focused-step"
           data-focused-close={cerrar ? "" : undefined}
           aria-label={backLabel}
-          className={cn(CABECERA_BOTON, "justify-self-start")}
+          className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
         >
           {cerrar ? <X className={CABECERA_GLIFO} /> : <ArrowLeft className={CABECERA_GLIFO} />}
         </button>
@@ -75,7 +74,7 @@ export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", s
           href={backHref}
           data-native-back="focused-route"
           aria-label={backLabel}
-          className={cn(CABECERA_BOTON, "justify-self-start")}
+          className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
         >
           <ArrowLeft className={CABECERA_GLIFO} />
         </Link>
@@ -83,8 +82,8 @@ export function FocusedHeader({ title, backHref, onBack, backLabel = "Volver", s
         <span />
       )}
       {tituloComo === "p"
-        ? <p data-focused-title="" className={cn(CABECERA_TITULO, "text-center")}>{title}</p>
-        : <h1 data-focused-title="" className={cn(CABECERA_TITULO, "text-center")}>{title}</h1>}
+        ? <p data-focused-title="" className={CABECERA_TITULO}>{title}</p>
+        : <h1 data-focused-title="" className={CABECERA_TITULO}>{title}</h1>}
       <span />
     </header>
   );

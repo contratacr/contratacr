@@ -40,11 +40,23 @@ test('the arrow of a panel section returns to the screen it was opened from',asy
 
   // A section opened inside the panel still goes up inside the panel.
   await tap(page,'/dashboard/profesional');
+  // The arrow adds no history (QA 2026-12-23: it pushed ?tab=home, so the browser's Back returned to the section just
+  // left): opened from the list, it is one step back to the list's own entry.
+  const profundidad=()=>page.evaluate(()=>(window.history.state as {ccrN?:number}|null)?.ccrN??null);
+  await expect(page.getByTestId('panel-tab-tools').filter({visible:true})).toBeVisible({timeout:20_000});
+  const enLaLista=await profundidad(),largo=await page.evaluate(()=>window.history.length);
   await page.getByTestId('panel-tab-tools').filter({visible:true}).click();
   await expect.poll(()=>path(page)).toContain('tab=tools');
   await arrow.click();
   await expect.poll(()=>new URL(page.url()).pathname).toBe('/dashboard/profesional');
   await expect(page.getByTestId('panel-tab-tools').filter({visible:true})).toBeVisible();
+  await expect.poll(profundidad).toBe(enLaLista);
+  expect(await page.evaluate(()=>window.history.length)).toBe(largo+1);
+  // The browser's Back from the list leaves the panel; it does not reopen the section.
+  await page.goBack();
+  await expect.poll(()=>path(page)).toBe('/solicitudes?location=Alajuela');
+  await page.goForward();
+  await expect(page.getByTestId('panel-tab-tools').filter({visible:true})).toBeVisible({timeout:20_000});
   // The photo carries the pencil and opens «Mi perfil»; the admin entry is only for admins.
   await expect(page.locator('[data-panel-admin]')).toHaveCount(0);
   await page.locator('[data-panel-edit-profile]').click();

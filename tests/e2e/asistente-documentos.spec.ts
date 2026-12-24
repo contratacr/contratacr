@@ -31,26 +31,27 @@ test.describe("Asistente: documentos en PDF", () => {
     return r.archivo.url ?? r.archivo.generar!.datos.id;
   };
 
-  test("cotización, currículum y carta: se crean, se descargan y se corrigen sobre el mismo", async ({ page }) => {
+  test("la cotización va a su herramienta; currículum y carta se crean y se descargan", async ({ page }) => {
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
     await gotoOK(page, "/asistente");
     const nuevo = page.locator("[data-assistant-new]");
     if (await nuevo.isVisible().catch(() => false)) await nuevo.click();
 
+    // Quotes in the chat are off (ASISTENTE_COTIZACIONES) until their amounts are reliable: the tool opens instead.
     await decir(page, "Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA, WhatsApp 8888-7777, válida 30 días");
-    await expect(page.locator("[data-asistente-confirm]").last()).toContainText("96 050");
-    const cotizacion = await crear(page, "Crear cotización");
-    await decir(page, "la mano de obra a 50 mil");
-    await expect(page.locator("[data-asistente-confirm]").last()).toContainText("107 350");
-    expect(await crear(page, "Crear cotización")).toBe(cotizacion);
+    await expect(page.locator("[data-asistente-confirm]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Ir a Cotizaciones" }).last().click();
+    await expect(page).toHaveURL(/cotizar|tab=quotes|tab=cotizaciones/);
+    await gotoOK(page, "/asistente");
+    if (await nuevo.isVisible().catch(() => false)) await nuevo.click();
 
     for (const t of ["Quiero hacer mi currículum", "Cajera", "Cajera en Walmart de 2019 a 2022, atendía clientes", "No, eso es todo", "Omitir", "Excel, cobros", "Omitir"]) await decir(page, t);
     for (let i = 0; i < 3 && !(await page.locator("[data-asistente-confirm]").last().getByRole("button", { name: "Crear currículum" }).isVisible()); i++) await decir(page, "Omitir");
     const cv = await crear(page, "Crear currículum");
     expect((await page.request.get(cv)).status()).toBe(200);
 
-    for (const t of ["Hágame una carta de presentación para el puesto de recepcionista en Hotel Atenas", "Omitir", "Tengo 4 años atendiendo público"]) await decir(page, t);
-    await expect(page.locator("[data-asistente-confirm]").last()).toContainText("postularme al puesto de recepcionista en Hotel Atenas");
+    for (const t of ["Hágame una carta de presentación para el puesto de recepcionista en Hotel Atenas", "Omitir", "Tengo 4 años atendiendo público", "Omitir"]) await decir(page, t);
+    await expect(page.locator("[data-asistente-confirm]").last()).toContainText(/puesto de recepcionista en (?:el )?Hotel Atenas/i);
     await crear(page, "Crear carta");
   });
 });

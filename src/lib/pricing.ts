@@ -125,12 +125,12 @@ const PRICING_COPY: Record<"es" | "en", Record<PricingType, { fallback: string; 
     a_convenir: { fallback: "Consultar precio", suffix: "", packagePrefix: "Paquete: " },
   },
   en: {
-    por_hora: { fallback: "Ask for price", suffix: "/hour", packagePrefix: "Package: " },
-    por_consulta: { fallback: "Ask for price", suffix: "/consultation", packagePrefix: "Package: " },
-    por_proyecto: { fallback: "Ask for price", suffix: "", packagePrefix: "Package: " },
-    por_dia: { fallback: "Ask for price", suffix: "", packagePrefix: "Package: " },
-    paquete: { fallback: "Ask for price", suffix: "", packagePrefix: "Package: " },
-    a_convenir: { fallback: "Ask for price", suffix: "", packagePrefix: "Package: " },
+    por_hora: { fallback: "Price on request", suffix: "/hour", packagePrefix: "Package: " },
+    por_consulta: { fallback: "Price on request", suffix: "/consultation", packagePrefix: "Package: " },
+    por_proyecto: { fallback: "Price on request", suffix: "", packagePrefix: "Package: " },
+    por_dia: { fallback: "Price on request", suffix: "", packagePrefix: "Package: " },
+    paquete: { fallback: "Price on request", suffix: "", packagePrefix: "Package: " },
+    a_convenir: { fallback: "Price on request", suffix: "", packagePrefix: "Package: " },
   },
 };
 
@@ -194,5 +194,5 @@ export function primaryPricingLabel(
       ? `${pricingLocale(locale) === "en" ? "From" : "Desde"} ${label}` : label;
   }
   if (hourlyRate) return `${pricingLocale(locale) === "en" ? "From" : "Desde"} ${formatAmountWithUnit(hourlyRate, pricingLocale(locale) === "en" ? "/hour" : "/hora", locale)}`;
-  return pricingLocale(locale) === "en" ? "Ask for price" : "Consultar precio";
+  return pricingLocale(locale) === "en" ? "Price on request" : "Consultar precio";
 }

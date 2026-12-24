@@ -1,4 +1,5 @@
 "use client";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 
@@ -79,6 +80,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
   const [openId, setOpenId] = useState<string | null>(() => searchParams.get("offer"));
   const [publishOpen, setPublishOpen] = useState(false);
   const [editingOffer, setEditingOffer] = useState<ProfessionalOffer | null>(null);
+  useCerrarConAtras(publishOpen || !!editingOffer, () => { setPublishOpen(false); setEditingOffer(null); });
 
 
   // La etapa (Activos/Inactivos) viaja en la dirección para que «Ver» abra la
@@ -92,7 +94,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
     return encodeURIComponent(`${pathname}?${params.toString()}`);
   })();
   // Con pocos elementos no hay etapas dibujadas: la lista sale entera.
-  const visibles = sinFiltros(offers.length) ? offers : offers.filter((item) => publicacionBucket(item.status) === etapa);
+  const visibles = sinFiltros(offers.length) ? offers : offers.filter((item) => publicacionBucket(effectiveOfferStatus(item, crTodayISO())) === etapa);
   // A status changed here must survive a server re-render that was started
   // before the change committed (quick pause → publish on a slow network);
   // the local status wins until the server snapshot agrees with it.
@@ -191,8 +193,8 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
           value={etapa}
           onChange={setEtapa}
           counts={{
-            activas: offers.filter((item) => publicacionBucket(item.status) === "activas").length,
-            cerradas: offers.filter((item) => publicacionBucket(item.status) === "cerradas").length,
+            activas: offers.filter((item) => publicacionBucket(effectiveOfferStatus(item, crTodayISO())) === "activas").length,
+            cerradas: offers.filter((item) => publicacionBucket(effectiveOfferStatus(item, crTodayISO())) === "cerradas").length,
           }}
           totalElementos={offers.length}
         />

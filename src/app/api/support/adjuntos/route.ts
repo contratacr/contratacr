@@ -33,21 +33,21 @@ export async function POST(req: Request) {
 
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "Inicie sesión para adjuntar archivos." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
 
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file") as File | null;
   const ticketId = String(formData?.get("ticketId") ?? "");
   if (!ticketId) return NextResponse.json({ error: "Ticket requerido." }, { status: 400 });
-  if (!file) return NextResponse.json({ error: "No se recibió ningún archivo." }, { status: 400 });
-  if (file.size <= 0) return NextResponse.json({ error: "El archivo está vacío." }, { status: 400 });
-  if (file.size > MAX_BYTES) return NextResponse.json({ error: "El archivo debe pesar 4 MB o menos." }, { status: 400 });
+  if (!file) return NextResponse.json({ error: mensajeDeError(req, { es: "No se recibió ningún archivo.", en: "No file was received." }) }, { status: 400 });
+  if (file.size <= 0) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo está vacío.", en: "The file is empty." }) }, { status: 400 });
+  if (file.size > MAX_BYTES) return NextResponse.json({ error: mensajeDeError(req, { es: "El archivo debe pesar 4 MB o menos.", en: "The file must be 4 MB or less." }) }, { status: 400 });
 
   const db = createAdminClient();
   const { data: ticket } = await db.from("support_tickets").select("id, user_id").eq("id", ticketId).maybeSingle();
-  if (!ticket) return NextResponse.json({ error: "Ticket no encontrado." }, { status: 404 });
+  if (!ticket) return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado.", en: "Ticket not found." }) }, { status: 404 });
   if (ticket.user_id !== user.id && !(await getApiAdmin())) {
-    return NextResponse.json({ error: "Ticket no encontrado." }, { status: 404 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado.", en: "Ticket not found." }) }, { status: 404 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     // El detalle técnico (p. ej. «Bucket not found» si falta la migración 227)
     // va al registro; a la persona, un mensaje que entienda.
     console.error("[support/adjuntos] no se pudo subir", error.message);
-    return NextResponse.json({ error: "No se pudo subir el archivo. Intente de nuevo en un momento." }, { status: 500 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo subir el archivo. Intente de nuevo en un momento.", en: "The file could not be uploaded. Try again in a moment." }) }, { status: 500 });
   }
 
   const { data: firmado } = await db.storage.from(BUCKET_SOPORTE).createSignedUrl(path, 60 * 60);

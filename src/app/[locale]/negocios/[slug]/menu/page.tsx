@@ -29,7 +29,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,menu=await load(slug),en=locale==='en';
  if(!menu)return {title:en?'Menu not available':'Menú no disponible',robots:{index:false,follow:false}};
  const path=`/negocios/${slug}/menu`,title=`${en?'Menu':'Menú'} · ${menu.name}`;
- const description=en?`Menu and final prices (IVA and service included) of ${menu.name}.`:`Menú y precios finales (con IVA y servicio) de ${menu.name}.`;
+ const description=en?`Menu and final prices (VAT and service included) of ${menu.name}.`:`Menú y precios finales (con IVA y servicio) de ${menu.name}.`;
  const empty=menu.sections.length===0;
  return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
   ...tarjetaSocial(locale,title,description),robots:{index:!empty,follow:!empty}};
@@ -39,5 +39,5 @@ export default async function PlaceMenuRoute({params}:{params:Promise<{locale:st
  const {locale,slug}=await params,menu=await load(slug);if(!menu)notFound();
  // Phones (owner 2026-11-27): «← Menú» bar like the place page, painted by the server; the arrow goes back to the listing.
  const barTitle=(await getTranslations({locale,namespace:'placeMenuPage'}))('barTitle');
- return <DirectoryShell section={{title:barTitle,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} tambienEnLaWeb centrado/><PlaceMenu menu={menu} locale={locale}/></DirectoryShell>;
+ return <DirectoryShell section={{title:barTitle}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} tambienEnLaWeb/><PlaceMenu menu={menu} locale={locale}/></DirectoryShell>;
 }

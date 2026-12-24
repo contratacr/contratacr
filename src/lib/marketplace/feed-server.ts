@@ -45,7 +45,7 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
       const columns: string=`${offers?OFFER_COLUMNS:jobColumns},professionals!${offers?"professional_offers_professional_id_fkey":"job_posts_employer_id_fkey"}(profile_id,is_banned,slug,business_name,verification_status,profiles(full_name,avatar_url))${offers?"":embedCliente}`;
       let query=db.from(offers?"professional_offers":"job_posts").select(columns)
         .eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+199);
-      if(offers)query=query.or(`valid_until.is.null,valid_until.gte.${crTodayISO()}`);
+      query=query.or(offers?`valid_until.is.null,valid_until.gte.${crTodayISO()}`:`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`);
       const batch=await liveOrKept(`feed-${section}-v1-${offset}`,async()=>{
         const {data,error}=await query;
         if(error)throw new Error(`marketplace-unavailable: ${error.code}`);

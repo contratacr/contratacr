@@ -205,7 +205,7 @@ async function Streamed<T>({ promise, render }: { promise: Promise<T>; render: (
 /** The results column while a place search's places are on their way: the loading frame's own rows. */
 function ResultsColumnSkeleton() {
   return (
-    <div data-results-streaming role="status" aria-busy="true" className="-mx-4 flex w-[calc(100%+2rem)] max-w-none flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">
+    <div data-results-streaming role="status" aria-busy="true" className="-mx-4 flex w-[calc(100%+2rem)] max-w-none flex-col gap-2 bg-[#edf2f6] lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent">
       {[0, 1, 2, 3, 4].map((n) => <ProfessionalCardSkeleton key={n} />)}
     </div>
   );
@@ -413,7 +413,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
       const years = Math.floor(experienceMonths(pro) / 12);
       if (years <= 0) return null;
       return locale === "en"
-        ? `${years} ${years === 1 ? "year experience" : "years experience"}`
+        ? `${years} ${years === 1 ? "year of experience" : "years of experience"}`
         : `${years} ${years === 1 ? "año experiencia" : "años experiencia"}`;
     }
     if (sortBy === "successCases") {

@@ -8,7 +8,7 @@ import { isMobileProject, loginAs } from "./helpers";
 //
 // Un «atrás» de PASO —dentro de un formulario por pasos o de una ventana— no
 // entra aquí: ahí la flecha del navegador se saldría del trámite entero.
-const VOLVER = /^(←\s*)?(Volver|Ver todos los|Ver todas las|Back to|See all)\b/i;
+const VOLVER = /^(←\s*)?(Volver|Ver todos los|Ver todas las|Back to|View all)\b/i;
 
 const PANTALLAS: Array<{ ruta: string; como?: "pro" | "cliente" }> = [
   { ruta: "/profesionales" },

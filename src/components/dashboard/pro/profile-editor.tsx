@@ -1,6 +1,8 @@
 "use client";
 
 import { CoverPicker } from "@/components/dashboard/pro/cover-picker";
+import { seedCases, type SuccessCase } from "@/components/dashboard/pro/photo-gallery";
+import { r2Large } from "@/lib/r2-image-url";
 import { CvEditor, cvValidationError } from "./cv-editor";
 import { normalizeCv } from "@/lib/cv/model";
 
@@ -236,6 +238,10 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   const rich = { strong: (c: React.ReactNode) => <strong>{c}</strong> };
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [coverOpen, setCoverOpen] = useState(false);
+  const [coverSaved, setCoverSaved] = useState<string | null>(null);
+  // Same rule as the public profile: the first work photo that is not the profile photo.
+  const fotosDeTrabajo = initial as { portfolio_items?: SuccessCase[] | null; portfolio_urls?: string[] | null };
+  const coverUrl = coverSaved ?? seedCases(fotosDeTrabajo.portfolio_items ?? undefined, fotosDeTrabajo.portfolio_urls ?? [], []).flatMap((c) => c.photos).find((url) => url && url !== initialAvatarUrl) ?? null;
   const avatarObjectUrlRef = useRef<string | null>(null);
 
   const [bio, setBio] = useState<string>(initial.bio ?? "");
@@ -858,65 +864,43 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
       )}
       {/* ── Datos básicos ─────────────────────────────────────────────── */}
       <Section footer={makeSectionFooter("basic")} id="basic" title={t("secBasic")} desc={t("secBasicDesc")} open={openSections.has("basic")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
-        <div data-field="photo" className="flex items-center gap-3 sm:gap-4">
-          <ImagePreviewDialog
-            src={avatarPreview}
-            alt={t("photoAlt")}
-            open={photoMenuOpen}
-            onOpenChange={setPhotoMenuOpen}
-            openLabel={locale === "en" ? "View profile photo" : "Ver foto de perfil"}
-            closeLabel={locale === "en" ? "Close" : "Cerrar"}
-          >
-            <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-[#eef8fd] text-[#009FD9] ring-1 ring-[#d8e6ef]">
-              {avatarPreview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <Camera className="h-6 w-6" />
-              )}
-            </span>
-          </ImagePreviewDialog>
-
-          <div className="min-w-0 flex-1">
-            <p className="hidden text-sm font-semibold text-[#162543] sm:block">{t("photoAlt")}</p>
-            <div className="flex flex-wrap items-center gap-2 sm:mt-2">
-              <button
-                type="button"
-                onClick={() => photoInputRef.current?.click()}
-                disabled={photoUploading}
-                className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-2 text-xs font-semibold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-3 sm:text-sm"
-              >
-                <Camera className="h-4 w-4 text-[#008fc3]" />
-                {avatarPreview
-                  ? (locale === "en" ? "Change photo" : "Cambiar foto")
-                  : (locale === "en" ? "Add photo" : "Agregar foto")}
+        {/* LAS DOS FOTOS COMO SE VEN EN EL PERFIL (dueño 2026-12-23): la portada con su botón encima y, montada, la foto de
+            perfil con los suyos al lado. «Quitar» solo en la de perfil: la portada es una foto de sus trabajos y se cambia. */}
+        <div data-field="photo">
+          {onCoverSaved && (
+            <div className="relative h-32 overflow-hidden rounded-2xl bg-gradient-to-br from-[#042C53] to-[#009FD9] sm:h-40" data-profile-cover-preview>
+              {/* eslint-disable-next-line @next/next/no-img-element -- stored picture */}
+              {coverUrl && <img src={r2Large(coverUrl, 1280)} alt={t("coverAlt")} className="h-full w-full object-cover" />}
+              <button type="button" data-profile-change-cover onClick={() => setCoverOpen(true)}
+                className="absolute bottom-2.5 right-2.5 inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-bold text-[#162543] shadow-sm hover:bg-[#f6f9fb]">
+                <ImageIcon className="h-4 w-4 text-[#008fc3]" />{coverUrl ? t("changeCover") : t("addCover")}
+              </button>
+            </div>
+          )}
+          <div className={cn("flex items-end gap-3", onCoverSaved && "relative -mt-9 pl-3")}>
+            <ImagePreviewDialog src={avatarPreview} alt={t("photoAlt")} open={photoMenuOpen} onOpenChange={setPhotoMenuOpen}
+              openLabel={locale === "en" ? "View profile photo" : "Ver foto de perfil"} closeLabel={locale === "en" ? "Close" : "Cerrar"}>
+              <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-[#eef8fd] text-[#009FD9] ring-4 ring-white">
+                {avatarPreview ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <Camera className="h-6 w-6" />
+                )}
+              </span>
+            </ImagePreviewDialog>
+            <div className="flex min-w-0 flex-wrap items-center gap-x-5">
+              <button type="button" onClick={() => photoInputRef.current?.click()} disabled={photoUploading} className="inline-flex min-h-11 items-center text-sm font-bold text-[#0089bb] disabled:opacity-50">
+                {avatarPreview ? (locale === "en" ? "Change photo" : "Cambiar foto") : (locale === "en" ? "Add photo" : "Agregar foto")}
               </button>
               {avatarPreview && (
-                <button
-                  type="button"
-                  onClick={handlePhotoRemove}
-                  disabled={photoUploading}
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-200 bg-white px-2 text-xs font-semibold text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-2 sm:px-3 sm:text-sm"
-                >
-                  <X className="h-4 w-4" />
-                  {locale === "en" ? "Remove photo" : "Quitar foto"}
-                </button>
-              )}
-              {onCoverSaved && (
-                <button
-                  type="button"
-                  data-profile-change-cover
-                  onClick={() => setCoverOpen(true)}
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d7e1ea] bg-white px-2 text-xs font-semibold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] sm:gap-2 sm:px-3 sm:text-sm"
-                >
-                  <ImageIcon className="h-4 w-4 text-[#008fc3]" />
-                  {t("changeCover")}
+                <button type="button" onClick={handlePhotoRemove} disabled={photoUploading} className="inline-flex min-h-11 items-center text-sm font-bold text-[#a12828] disabled:opacity-50">
+                  {locale === "en" ? "Remove" : "Quitar"}
                 </button>
               )}
             </div>
           </div>
-
-          {onCoverSaved && <CoverPicker professionalId={professionalId} profession={initial.professions?.[0] ?? initial.category_id ?? ""} open={coverOpen} onClose={() => setCoverOpen(false)} onSaved={onCoverSaved} />}
+          {onCoverSaved && <CoverPicker professionalId={professionalId} profession={initial.professions?.[0] ?? initial.category_id ?? ""} avatarUrl={initialAvatarUrl} open={coverOpen} onClose={() => setCoverOpen(false)} onSaved={(url) => { setCoverSaved(url); onCoverSaved(); }} />}
           <AvatarFileInput ref={photoInputRef} className="hidden" onFile={handlePhotoSelect} />
         </div>
         {/* Official name — locked when verified / national cédula. The "Verificado" badge

@@ -19,6 +19,7 @@ import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { attributionColumnsFromBody, withoutAttributionColumns } from "@/lib/analytics/attribution-server";
 import { avisarCompletarPerfil } from "@/lib/notifications/invitacion-a-publicar";
+import { CATEGORY_LIMIT_MESSAGE, categoriesChangeAllowed } from "@/lib/profile-categories-limit";
 
 
 type SeedService = {
@@ -156,6 +157,10 @@ export async function POST(req: Request) {
     const noCrId = !!bodyNoCrId;
     const idDocNote = limitTrimmedText(bodyIdDocNote, LONG_TEXT_MAX_LENGTH) || null;
     const professions = uniqueServices(category, bodyProfessions);
+    // The form sends a fresh list, so the limit is measured against an empty one (profile-categories-limit.ts).
+    if (!categoriesChangeAllowed([], professions)) {
+      return NextResponse.json({ error: mensajeDeError(req, CATEGORY_LIMIT_MESSAGE), code: "category_limit" }, { status: 400 });
+    }
     // «Trabajo a domicilio en todo el país» vale para CUALQUIER oficio: antes
     // solo se aceptaba en los que admiten videoconsulta, así que un electricista
     // que lo marcaba lo perdía en silencio. Las videoconsultas sí siguen

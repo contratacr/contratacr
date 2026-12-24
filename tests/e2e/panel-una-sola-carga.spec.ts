@@ -51,7 +51,7 @@ test("las secciones de Mi panel cargan una sola vez y la lista no brinca", async
 
     await page.locator("[data-ccr-section-back]").filter({ visible: true }).first().click();
     await abrir("services");
-    const agregar = page.getByRole("button", { name: "Agregar servicio" }).filter({ visible: true }).first();
+    const agregar = page.getByRole("button", { name: "Agregar categoría" }).filter({ visible: true }).first();
     await expect(agregar).toBeVisible();
     await page.waitForTimeout(700);
     const antes = (await agregar.boundingBox())!.y;
@@ -110,14 +110,20 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
     const listas = { appointments: page.getByText("Todavía no tiene citas"), soporte: page.getByText("Todavía no tiene casos"), cv: page.getByText("¿Cómo quiere empezar?") };
     for (const seccion of Object.keys(listas)) await gotoOK(page, `/dashboard/profesional?tab=${seccion}`); // compiled before measuring
     await page.addInitScript(() => {
-      const w = window as unknown as { __formas: string[]; __ruedas: number };
-      w.__formas = []; w.__ruedas = 0;
+      const w = window as unknown as { __formas: string[]; __ruedas: number; __sinTitulo: number; __huesosArriba: number };
+      w.__formas = []; w.__ruedas = 0; w.__sinTitulo = 0; w.__huesosArriba = 0;
       const paso = () => {
         const ve = (e: Element) => e.getClientRects().length > 0 && e.checkVisibility({ opacityProperty: true });
         // Below the header: its own pieces become the title and the arrow in place.
         // While one skeleton relieves the other both are there for a moment, piece over piece: that counts once.
         const forma = [...new Set([...document.querySelectorAll(".ccr-skeleton-shimmer")].filter((e) => ve(e) && e.getBoundingClientRect().top > 66).map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.top)}:${Math.round(r.height)}`; }))].join(",");
         if (forma && w.__formas.at(-1) !== forma) w.__formas.push(forma);
+        // The header is the real one from the first frame (QA 2026-12-23: a full-screen skeleton covered it): while the
+        // body is a skeleton the bar already shows the section's name, and no skeleton piece sits in the header's row.
+        if (forma) {
+          if (![...document.querySelectorAll("[data-ccr-section-title], [data-panel-section-title]")].some((e) => ve(e) && !!e.textContent?.trim())) w.__sinTitulo += 1;
+          if ([...document.querySelectorAll(".ccr-skeleton-shimmer")].some((e) => ve(e) && e.getBoundingClientRect().bottom <= 64)) w.__huesosArriba += 1;
+        }
         w.__ruedas = Math.max(w.__ruedas, [...document.querySelectorAll(".animate-spin")].filter(ve).length);
         requestAnimationFrame(paso);
       };
@@ -130,6 +136,7 @@ test("abrir la dirección de una sección enseña un solo esqueleto, sin ruedas"
       await page.goto(`/dashboard/profesional?tab=${seccion}`);
       await expect(vacio.filter({ visible: true })).toBeVisible({ timeout: 30_000 });
       expect(await page.evaluate(() => (window as unknown as { __formas: string[] }).__formas), seccion).toHaveLength(1);
+      expect(await page.evaluate(() => { const w = window as unknown as { __sinTitulo: number; __huesosArriba: number }; return [w.__sinTitulo, w.__huesosArriba]; }), `${seccion}: header`).toEqual([0, 0]);
     }
     await page.goto("/registro/profesional");
     await expect(page.getByText("Número de identificación").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });

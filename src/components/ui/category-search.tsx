@@ -1,5 +1,7 @@
 "use client";
 
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { useSelectorConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -95,6 +97,9 @@ export function CategorySearch({
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, []);
+
+  function cerrarSelector() { setOpen(false); setQuery(""); setActiveGroupId(null); }
+  useSelectorConAtras({ abierto: open && pantallaChica, grupo: activeGroupId, ponerGrupo: setActiveGroupId, cerrar: cerrarSelector });
 
   function handleSelect(id: string) {
     onChange(id);
@@ -215,7 +220,7 @@ export function CategorySearch({
           )}
         >
           {pantallaChica && (
-            <div className="grid h-14 shrink-0 grid-cols-[52px_minmax(0,1fr)_52px] items-center border-b border-[#e5e7eb] px-1">
+            <div className={cn(CABECERA_FILA_FICHA, "shrink-0 border-b border-[#e5e7eb]")}>
               <button
                 type="button"
                 onClick={() => {
@@ -224,12 +229,11 @@ export function CategorySearch({
                 }}
                 data-native-back="category-picker"
                 aria-label={t("back")}
-                className="grid h-11 w-11 place-items-center rounded-full text-[#162543] transition-colors hover:bg-[#f3f4f6]"
+                className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <p className="break-words text-center text-base font-bold text-[#162543]">{t("sheetTitle")}</p>
-              <span />
+              <p className={CABECERA_TITULO}>{t("sheetTitle")}</p>
             </div>
           )}
           {/* Search input */}

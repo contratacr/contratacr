@@ -13,7 +13,7 @@ export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
  const {locale}=await params,en=locale==='en',path='/talleres';
- const title=en?'Auto repair in Costa Rica':'Talleres mecánicos en Costa Rica',description=en?'Car repair, car washes, tyre shops, parts and vehicle inspection in Costa Rica with hours and location.':'Talleres mecánicos, lavacar, llanteras, repuestos y revisión técnica en Costa Rica con horario y ubicación.';
+ const title=en?'Auto repair in Costa Rica':'Talleres mecánicos en Costa Rica',description=en?'Car repair, car washes, tire shops, parts and vehicle inspection in Costa Rica with hours and location.':'Talleres mecánicos, lavacar, llanteras, repuestos y revisión técnica en Costa Rica con horario y ubicación.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(await searchParams).length>0;
  return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description)};

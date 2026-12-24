@@ -7,7 +7,7 @@ test("@contract search prices show a localized minimum while consultation remain
   expect(primaryPricingLabel([{ id: "p", type: "por_hora", amount: 15000 }], null, "en"))
     .toBe("From ₡15,000 /hour VAT included");
   expect(primaryPricingLabel([{ id: "p", type: "a_convenir" }], null, "es")).toBe("Consultar precio");
-  expect(primaryPricingLabel([], null, "en")).toBe("Ask for price");
+  expect(primaryPricingLabel([], null, "en")).toBe("Price on request");
   expect(primaryPricingLabel([], 15000, "es")).toBe("Desde ₡15.000 /hora I.V.A.I.");
   expect(formatServicePrice(25000, "por_proyecto", "es")).toBe("₡25.000 I.V.A.I.");
   // Unidades viejas: se leen como precio por trabajo, sin "Paquete:" ni "/día".

@@ -2,7 +2,7 @@
 import {useEffect} from 'react';
 
 type SectionGlobals={__ccrSectionHeader?:string|null;__ccrSectionActive?:boolean;__ccrSectionRoot?:boolean;__ccrSectionShare?:boolean;
- __ccrSectionMenu?:boolean;__ccrSectionPaso?:boolean;__ccrSectionVolver?:boolean;__ccrSectionCentrado?:boolean};
+ __ccrSectionMenu?:boolean;__ccrSectionPaso?:boolean;__ccrSectionVolver?:boolean;};
 
 /**
  * Condensed top bar of a profile page with a phone cover (cover-hero.tsx, 2026-12-09): while the cover is on screen the
@@ -19,7 +19,7 @@ export function CoverTitleSwap({name}:{name:string}){
   const publish=(title:string)=>{
    g.__ccrSectionHeader=title;
    window.dispatchEvent(new CustomEvent('ccr:section-header',{detail:{title,root:!!g.__ccrSectionRoot,share:!!g.__ccrSectionShare,menu:!!g.__ccrSectionMenu,
-    paso:!!g.__ccrSectionPaso,volver:!!g.__ccrSectionVolver,centrado:!!g.__ccrSectionCentrado}}));
+    paso:!!g.__ccrSectionPaso,volver:!!g.__ccrSectionVolver}}));
   };
   const io=new IntersectionObserver(([e])=>{
    if(!e||!g.__ccrSectionActive)return;

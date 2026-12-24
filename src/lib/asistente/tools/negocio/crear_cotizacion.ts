@@ -16,12 +16,12 @@ function lineas(input:{cliente:string;descripcion:string;monto:string}){
 export default defineTool({
  name:'crear_cotizacion',
  group:'negocio',
- description:'Preparar una cotización para un cliente con los trabajos y sus montos (por ejemplo «pintar 3 cuartos a Juan, 45 mil cada uno»).',
+ description:'Preparar una cotización para un cliente con los trabajos y sus montos (por ejemplo "pintar 3 cuartos a Juan, 45 mil cada uno").',
  parameters:params({
   cliente:'Nombre del cliente.',
-  descripcion:'Los trabajos con sus montos tal como los dijo, por ejemplo «pintar 3 cuartos, 45 mil cada uno; materiales 20 mil».',
-  monto:'Monto total en colones si lo dijo aparte (por ejemplo «45 mil» o «₡45.000»); texto vacío si no.',
-  iva:'«más IVA», «IVA incluido» o «exento» si lo dijo; texto vacío si no.',
+  descripcion:'Los trabajos con sus montos tal como los dijo, por ejemplo "pintar 3 cuartos, 45 mil cada uno; materiales 20 mil".',
+  monto:'Monto total en colones si lo dijo aparte (por ejemplo "45 mil" o "₡45.000"); texto vacío si no.',
+  iva:'"más IVA", "IVA incluido" o "exento" si lo dijo; texto vacío si no.',
  },['monto','iva']),
  input:z.object({
   cliente:textoObligatorio(160),
@@ -41,7 +41,7 @@ export default defineTool({
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
    const items=lineas(input);
-   if(!items.length)return {kind:'question',text:'¿Por cuánto es la cotización? Puede decirlo por trabajo, por ejemplo «45 mil cada cuarto».'};
+   if(!items.length)return {kind:'question',text:'¿Por cuánto es la cotización? Puede decirlo por trabajo, por ejemplo "45 mil cada cuarto".'};
    const matches=await s.buscarCliente(a.db,a.owner,input.cliente);
    if(matches.length!==1)return preguntaCliente(input.cliente,matches);
    const client=matches[0]!,modo:ModoIva=parseIva(input.iva,input.descripcion);

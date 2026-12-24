@@ -86,7 +86,7 @@ test('shared download anchor always remains useful, including after dismissing t
  } else {
   const section=page.getByTestId('app-download-section');await expect(section).toBeVisible();
   await expect(section.getByRole('heading',{name:'Descargue la app de ContrataCR'})).toBeVisible();
-  await expect(section.getByTestId('app-download-artwork')).toHaveAttribute('src','/stores/app-workshop-desktop-welcome-20261013.webp');
+  await expect(section.getByTestId('app-download-artwork')).toHaveAttribute('src','/stores/app-workshop-desktop-inicio-20261223.webp');
   await expect(section).toBeInViewport();
   await expect(page.getByTestId('app-store-footer-links')).toBeVisible();
   if (process.env.DOWNLOAD_DESIGN_EVIDENCE) {
@@ -406,6 +406,9 @@ for (const locale of ['es', 'en'] as const) {
   await page.getByRole('button',{name:/Abrir menú|Abrir menu|Open menu/}).filter({visible:true}).first().click();
   await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveText(locale==='en'?'Download app':'Descargar app');
   await page.getByRole('button',{name:locale==='en'?'Español':'English',exact:true}).filter({visible:true}).click();
+  // The menu stays open, already in the other language (owner 2026-12-23); the notice is behind it.
+  await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveText(locale==='en'?'Descargar app':'Download app');
+  await page.keyboard.press('Escape');
   await expect(notice.getByRole('link')).toHaveText(android?(locale==='en'?'Usar app':'Use app'):(locale==='en'?'Abrir app':'Open app'));
  });
 }

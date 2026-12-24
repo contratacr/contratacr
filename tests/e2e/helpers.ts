@@ -448,7 +448,7 @@ export async function loginAs(page: Page, email: string, password: string, optio
     await main.locator('input[type="password"]').fill(password);
     const terms = main.getByRole("checkbox");
     if (await terms.isVisible()) await terms.check();
-    await main.getByRole("button", { name: /Ingresar|Sign in/i }).first().click();
+    await main.getByRole("button", { name: /Ingresar|Log in/i }).first().click();
 
     try {
       await page.waitForURL(/(?:\/en)?\/dashboard\/profesional/, { timeout: 30_000, waitUntil: "domcontentloaded" });

@@ -135,14 +135,15 @@ for (const native of [false, true]) {
       await actions.getByRole('button',{name:'English',exact:true}).click();
       await expect(page).toHaveURL(/\/en(?:\/|$)/);
       await waitForInteractivePage(page);
-      await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
+      // The menu stays open through the language change (owner 2026-12-23): it is already there, in English.
       const english=page.getByRole('dialog',{name:'Menu',exact:true});
+      await expect(english).toBeVisible();
       await english.locator('.ccr-menu-cuerpo').evaluate(el=>{el.scrollTop=el.scrollHeight});
       await expect(english.getByRole('button',{name:'Español',exact:true})).toBeVisible();
       await expect(english.getByRole('navigation',{name:'Follow us',exact:true})).toBeVisible();
-      await english.getByRole('button',{name:'Sign out',exact:true}).click();
+      await english.getByRole('button',{name:'Log out',exact:true}).click();
       await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
-      await expect(page.getByRole('dialog',{name:'Menu',exact:true}).getByRole('button',{name:'Sign out',exact:true})).toHaveCount(0);
+      await expect(page.getByRole('dialog',{name:'Menu',exact:true}).getByRole('button',{name:'Log out',exact:true})).toHaveCount(0);
     } finally {await cleanupDisposableAccount(account);}
   });
 }

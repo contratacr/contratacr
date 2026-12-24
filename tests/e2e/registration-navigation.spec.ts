@@ -105,7 +105,7 @@ for (const locale of ["es", "en"] as const) {
           const saved = page.waitForResponse(response => response.url().endsWith("/api/register/client") && response.request().method() === "POST");
           await page.getByRole("button", { name: /Guardar y continuar|Save and continue/, exact: true }).click();
           expect((await saved).status()).toBe(200);
-          const enterPanel = page.getByRole("button", { name: locale === "en" ? "Go to my dashboard" : "Ir a mi panel", exact: true });
+          const enterPanel = page.getByRole("button", { name: locale === "en" ? "Go to my panel" : "Ir a mi panel", exact: true });
           await expect(enterPanel).toBeVisible();
           const completedProfile = await admin.from("profiles").select("onboarding_completed,phone").eq("id", account.id).single();
           expect(registrationComplete((await admin.auth.admin.getUserById(account.id)).data.user?.user_metadata, completedProfile.data?.onboarding_completed)).toBe(true);

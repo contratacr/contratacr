@@ -1,3 +1,4 @@
+import { mensajeDeError } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -15,15 +16,15 @@ export async function POST(req: Request) {
   if (rl) return rl;
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "Inicie sesión para enviar notas de voz." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para enviar notas de voz.", en: "Sign in to send voice notes." }) }, { status: 401 });
   const largo = Number(req.headers.get("content-length") ?? 0);
-  if (largo > VOZ_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: "La nota de voz debe pesar 5 MB o menos." }, { status: 413 });
+  if (largo > VOZ_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: mensajeDeError(req, { es: "La nota de voz debe pesar 5 MB o menos.", en: "The voice note must be 5 MB or less." }) }, { status: 413 });
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file") as File | null;
   const conversationId = String(form?.get("conversationId") ?? "");
-  if (!file || typeof file === "string") return NextResponse.json({ error: "No se recibió el audio." }, { status: 400 });
-  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return NextResponse.json({ error: "Conversación requerida." }, { status: 400 });
+  if (!file || typeof file === "string") return NextResponse.json({ error: mensajeDeError(req, { es: "No se recibió el audio.", en: "No audio was received." }) }, { status: 400 });
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación requerida.", en: "Conversation required." }) }, { status: 400 });
 
   const db = createAdminClient();
   const { data: conversation } = await db.from("direct_conversations")
@@ -38,12 +39,12 @@ export async function POST(req: Request) {
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
 
   const bucket = await bucketDeVoz();
-  if (!bucket) return NextResponse.json({ error: "Las notas de voz no están disponibles en este momento." }, { status: 503 });
+  if (!bucket) return NextResponse.json({ error: mensajeDeError(req, { es: "Las notas de voz no están disponibles en este momento.", en: "Voice notes are not available right now." }) }, { status: 503 });
   const key = llaveDeVoz(hostDelProyecto(), conversationId, crypto.randomUUID(), check.ext);
   try {
     await bucket.put(key, bytes, { httpMetadata: { contentType: check.tipo } });
   } catch {
-    return NextResponse.json({ error: "No se pudo guardar la nota de voz." }, { status: 503 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la nota de voz.", en: "The voice note could not be saved." }) }, { status: 503 });
   }
   return NextResponse.json({ voice: { key, durationMs: check.durationMs } });
 }

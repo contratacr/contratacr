@@ -47,7 +47,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { COMMON_JOB_TITLES, EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, formatJobSalary, jobMatchesSearch, type JobPost, WORKPLACE_TYPES } from "@/lib/jobs";
 import { employmentTypeLabel, experienceLevelLabel, marketplaceLocale, type MarketplaceLocale, workplaceTypeLabel } from "@/lib/marketplace-copy";
 import { marketplaceReturnLabelKey, safeMarketplaceReturnHref } from "@/lib/navigation/marketplace-return";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 
@@ -396,16 +396,16 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   return <CandidatoProvider value={candidato}><main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">
-        <header className={cn(CABECERA_FILA_CENTRADA, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
+        <header className={cn(CABECERA_FILA_FINAL, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
           <Link
             href={detailBackHref}
             data-native-back="job-detail"
             aria-label={detailBackLabel}
-            className={cn("absolute left-4", CABECERA_BOTON)}
+            className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
           >
             <ArrowLeft className={CABECERA_GLIFO} />
           </Link>
-          <h1 className={cn(CABECERA_TITULO, "text-center")}>{copy.job}</h1>
+          <h1 className={CABECERA_TITULO}>{copy.job}</h1>
           <MenuEmpleo
             className="absolute right-3"
             guardar={esMio(selected) ? undefined : { snapshot: jobSaveSnapshot(selected, locale), userId: currentUserId }}

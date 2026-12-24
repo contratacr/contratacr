@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 // Un solo esqueleto por carga (2026-12-01, revisión visual de Pro). Los esqueletos esperan 180 ms antes de verse
 // (`ccr-delayed-loading`) para que una carga rápida no destelle. Pero cuando un esqueleto RELEVA a otro (el de la ruta,
@@ -27,18 +27,27 @@ function sigueAOtro() {
 }
 const sinSuscripcion = () => () => {};
 
+// A screen that is ALREADY painted and swaps one of its areas on a tap (a section of Mi panel opened from its list): the
+// 180 ms wait would leave that area blank between the tap and the skeleton (content, blank, skeleton, content; QA
+// 2026-12-23). Inside this provider every skeleton shows at once: the area goes straight from the tap to its skeleton.
+const SinEsperaContext = createContext(false);
+export function EsqueletosSinEspera({ children }: { children: ReactNode }) {
+  return createElement(SinEsperaContext.Provider, { value: true }, children);
+}
+
 /**
  * true cuando este esqueleto releva a otro y debe verse sin espera. `forzado` lo fija (también en el servidor), para
  * el que siempre releva al de la ruta. Cada esqueleto que lo usa cuenta como montado mientras está en pantalla.
  */
 export function useEsqueletoInmediato(forzado?: boolean) {
   // Se decide UNA vez, al aparecer: después este mismo esqueleto cuenta como montado y no debe cambiar de idea.
+  const sinEspera = useContext(SinEsperaContext);
   const decidido = useRef<boolean | null>(null);
   const leer = () => {
-    if (decidido.current === null) decidido.current = forzado ?? sigueAOtro();
+    if (decidido.current === null) decidido.current = forzado ?? (sinEspera || sigueAOtro());
     return decidido.current;
   };
-  const inmediato = useSyncExternalStore(sinSuscripcion, leer, () => forzado ?? false);
+  const inmediato = useSyncExternalStore(sinSuscripcion, leer, () => forzado ?? sinEspera);
   useEffect(() => {
     montados += 1;
     if (temporizador) clearTimeout(temporizador);

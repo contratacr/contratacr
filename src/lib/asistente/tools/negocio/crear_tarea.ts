@@ -10,7 +10,7 @@ export default defineTool({
  name:'crear_tarea',
  group:'negocio',
  description:'Crear una tarea pendiente en un proyecto: algo por hacer, una visita próxima o un cobro pendiente.',
- parameters:params({referencia:'Cliente o proyecto.',titulo:'Título corto, por ejemplo «Cobrar ₡50.000».',fecha:'Fecha AAAA-MM-DD del calendario (o como la dijo, por ejemplo «el lunes»); texto vacío si no la dijo.',hora:'Hora HH:MM; texto vacío si no la dijo.'},['fecha','hora']),
+ parameters:params({referencia:'Cliente o proyecto.',titulo:'Título corto, por ejemplo "Cobrar ₡50.000".',fecha:'Fecha AAAA-MM-DD del calendario (o como la dijo, por ejemplo "el lunes"); texto vacío si no la dijo.',hora:'Hora HH:MM; texto vacío si no la dijo.'},['fecha','hora']),
  input:z.object({
   referencia:textoObligatorio(160),
   titulo:textoObligatorio(160),
@@ -30,7 +30,7 @@ export default defineTool({
    const s=await import('@/lib/asistente/tools/negocio/_servidor');
    const a=await s.acceso(ctx);if(!a)return SIN_ACCESO;
    const fecha=parseFecha(input.fecha,ctx.today.date),hora=parseHora(input.hora);
-   if(input.fecha&&!fecha)return {kind:'question',text:`No entendí la fecha «${input.fecha}». ¿Para qué día es la tarea?`};
+   if(input.fecha&&!fecha)return {kind:'question',text:`No entendí la fecha "${input.fecha}". ¿Para qué día es la tarea?`};
    const r=await s.resolverTrabajo(a.db,a.owner,input.referencia);if('question' in r)return r.question;
    return tarjeta('crear_tarea','Crear tarea',[
     {label:'Proyecto',value:r.label},

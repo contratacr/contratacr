@@ -6,12 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, CheckCircle2, FileText, Mail, MessageSquareText, PenLine } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import { ownFetch } from "@/lib/session/own-fetch";
 import { Button } from "@/components/ui/button";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
@@ -26,7 +27,7 @@ import {
 
 export type DocumentoPropio = { id: string; tipo: "cv" | "carta"; titulo: string; actualizado: string };
 export type PostulacionEnviada = { id: string; status: string; created_at: string; note: string | null; answers: RespuestaFiltro[]; cv_source: string | null; letter_source: string; conversation_id: string | null };
-type Empleo = { id: string; title: string; employerId: string; employerName: string; hasWhatsApp: boolean; cerrado: boolean; description?: string; requirements?: string[]; responsibilities?: string[] };
+type Empleo = { id: string; title: string; employerId: string; employerName: string; hasWhatsApp: boolean; comparteContacto?: boolean; cerrado: boolean; description?: string; requirements?: string[]; responsibilities?: string[] };
 
 const TARJETA = "rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm";
 const ENLACE = "inline-flex min-h-10 items-center gap-2 rounded-full border border-[#b9d9e8] bg-white px-4 text-[13px] font-bold text-[#007fae] transition-colors hover:bg-[#f0f8fc]";
@@ -47,11 +48,11 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   const titulo = en ? "Apply" : "Postularme";
   return (
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8" data-route-content="postular" data-job-id={job.id}>
-      <header className={cn(CABECERA_FILA_CENTRADA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
-        <Link href={volver} data-native-back="postular" aria-label={en ? "Back to the job" : "Volver al empleo"} className={cn("absolute left-4", CABECERA_BOTON)}>
+      <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+        <Link href={volver} data-native-back="postular" aria-label={en ? "Back to the job" : "Volver al empleo"} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
           <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
         </Link>
-        <p className={cn(CABECERA_TITULO, "text-center")}>{titulo}</p>
+        <p className={CABECERA_TITULO}>{titulo}</p>
       </header>
       <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0">
         <div className="mb-4 hidden items-center gap-3 lg:flex">
@@ -208,15 +209,18 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
                 {p.tipo === "texto" ? (
                   <input value={respuestas[p.id] ?? ""} maxLength={MAX_TEXTO_RESPUESTA} onChange={(e) => setRespuestas((r) => ({ ...r, [p.id]: e.target.value }))} aria-label={p.texto}
                     className="mt-1.5 h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none focus:border-[#009fd9]" />
-                ) : (
-                  <div className="mt-1.5 flex flex-wrap gap-2">
-                    {(p.tipo === "si_no" ? [["si", en ? "Yes" : "Sí"], ["no", "No"]] : (p.opciones ?? []).map((o) => [o, o])).map(([valor, etiqueta]) => (
+                ) : p.tipo === "si_no" ? (
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {[["si", en ? "Yes" : "Sí"], ["no", "No"]].map(([valor, etiqueta]) => (
                       <button key={valor} type="button" aria-pressed={respuestas[p.id] === valor} onClick={() => setRespuestas((r) => ({ ...r, [p.id]: valor }))}
-                        className={cn("min-h-10 max-w-full rounded-full border px-4 py-1.5 text-left text-sm font-semibold", respuestas[p.id] === valor ? "border-[#009fd9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] text-[#162543] hover:bg-[#f6f9fb]")}>
-                        <span className="break-words">{etiqueta}</span>
+                        className={cn("min-h-11 rounded-xl border px-4 py-1.5 text-center text-sm font-semibold", respuestas[p.id] === valor ? "border-[#009fd9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] text-[#162543] hover:bg-[#f6f9fb]")}>
+                        {etiqueta}
                       </button>
                     ))}
                   </div>
+                ) : (
+                  <SelectMenu className="mt-1.5" campo={`pregunta-${p.id}`} placeholder={en ? "Choose an option" : "Elija una opción"} value={respuestas[p.id] ?? ""}
+                    onChange={(valor) => setRespuestas((r) => ({ ...r, [p.id]: valor }))} options={(p.opciones ?? []).map((o) => ({ value: o, label: o }))} />
                 )}
                 {errorDe(`pregunta:${p.id}`)}
               </fieldset>
@@ -251,6 +255,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
         {en ? `When you submit, ${job.employerName || "the employer"} receives your resume, letter, answers and note in ContrataCR. We notify you if the status changes.` : `Al enviarla, ${job.employerName || "quien publica"} recibe en ContrataCR su currículum, su carta, sus respuestas y su nota. Le avisamos si cambia el estado.`}
       </p>
       {viendo && <VerDocumento documento={viendo} en={en} alCerrar={() => setViendo(null)} />}
+      {job.comparteContacto && <p data-postular-contacto className="text-sm text-[#52627a]">{en ? "Whoever posted the job will see your email and phone number so they can reply to you." : "Quien publicó el empleo verá su correo y su teléfono para poder responderle."}</p>}
       {error && !error.campo && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error.texto}</p>}
       <div className={cn(BARRA_ACCION_FIJA, "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:sticky sm:bottom-0 sm:-mx-6 sm:mt-5 sm:flex sm:justify-end sm:px-6 sm:pb-4")}>
         <Button type="submit" size="lg" loading={enviando} disabled={!!saliendo} className="w-full sm:w-auto sm:px-8" data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>

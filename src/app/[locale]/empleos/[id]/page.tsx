@@ -1,3 +1,4 @@
+import { crTodayISO } from "@/lib/time-cr";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { notFound } from "next/navigation";
@@ -5,7 +6,7 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { contentIsHeld } from "@/lib/moderation/visibility";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -121,6 +122,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const { data: publicado, error: errorDePublicado } = await supabase
     .from("job_posts")
     .select("id")
+    .or(`application_deadline.is.null,application_deadline.gte.${crTodayISO()}`)
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();
@@ -184,11 +186,11 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] sm:bg-white">
       {/* Phones (owner 2026-11-27): the same bar as a live job, «← Empleo», instead of a «← Volver» link inside the
           page. Desktop has no back arrow at all (the browser's is next to the address). */}
-      <header className={cn(CABECERA_FILA_CENTRADA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
-        <Link href={volverHref} data-native-back="closed-job" aria-label={volverTexto} className={cn("absolute left-4", CABECERA_BOTON)}>
+      <header className={cn(CABECERA_FILA_FINAL, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+        <Link href={volverHref} data-native-back="closed-job" aria-label={volverTexto} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
           <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
         </Link>
-        <p data-closed-job-title className={cn(CABECERA_TITULO, "text-center")}>{tituloBarra}</p>
+        <p data-closed-job-title className={CABECERA_TITULO}>{tituloBarra}</p>
       </header>
       {/* Las mismas medidas que la ficha de un empleo vivo: 6xl, la columna de
           760 centrada. La lápida no es otra pantalla, es la misma sin acciones. */}

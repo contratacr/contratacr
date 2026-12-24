@@ -177,13 +177,8 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await page.screenshot({path:join(out,'panel-mis-listas-390.png'),fullPage:true});
    await back(page).click();
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=saved$/);
-   // From Guardados the row opens it again and the arrow returns to Guardados (history, not a new entry).
-   await page.locator('[data-saved-companies]').click();
-   await expect(page).toHaveURL(/tab=saved&vista=listas$/);
-   await expect(page.locator('[data-panel-lists]')).toBeVisible({timeout:30_000});
-   await back(page).click();
-   await expect(page).toHaveURL(/tab=saved$/);
-   await expect(page.locator('[data-saved-companies]')).toBeVisible();
+   // Favoritos is one list (owner 2026-12-23): no «Mis listas» in it.
+   await expect(page.locator('[data-saved-companies]')).toHaveCount(0);
    // /mis-reservas → its panel section.
    await page.goto(origin+'/mis-reservas');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=mis_reservas$/);

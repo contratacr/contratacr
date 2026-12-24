@@ -39,7 +39,7 @@ import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
 import { cn } from "@/lib/utils";
 import { OtpVerification } from "@/components/auth/otp-verification";
 import { useAuth } from "@/hooks/use-auth";
-import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoDePasos, usePasosConAtras, useSelectorConAtras } from "@/hooks/use-cerrar-con-atras";
 import { Modal } from "@/components/ui/modal";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
@@ -71,6 +71,7 @@ import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/bu
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
+import { MAX_PROFILE_CATEGORIES, canAddCategory } from "@/lib/profile-categories-limit";
 
 /** The e-mail code screen in the history: on top of the first step, not one of the numbered ones. */
 const PASO_CODIGO = 9;
@@ -268,6 +269,7 @@ function ServiceCatalogModal({
     resetPicker();
     onClose();
   }
+  useSelectorConAtras({ abierto: open, grupo: activeGroupId, ponerGrupo: setActiveGroupId, cerrar: closePicker });
 
   return (
     <Modal
@@ -1487,6 +1489,7 @@ export default function RegisterProfessionalPage() {
                 <label className="text-sm font-medium text-[#374151] block mb-1.5">
                   {t("professionPrincipal")} <span className="text-red-500">*</span>
                 </label>
+                <p className="-mt-0.5 mb-2 text-xs leading-5 text-[#68778d]">{t("categoryHelp")}</p>
                 <ServicePickerTrigger
                   value={form2.watch("category") ?? ""}
                   onClick={() => setPrimaryServicePickerOpen(true)}
@@ -1548,7 +1551,7 @@ export default function RegisterProfessionalPage() {
                         }}
                         onSelect={(v) => {
                           const primary = form2.watch("category");
-                          if (v && v !== primary && !extraCategories.includes(v)) {
+                          if (v && v !== primary && !extraCategories.includes(v) && canAddCategory([primary, ...extraCategories])) {
                             setExtraCategories((prev) => [...prev, v]);
                           }
                           setExtraCatInput("");
@@ -1556,6 +1559,8 @@ export default function RegisterProfessionalPage() {
                         }}
                       />
                     </>
+                  ) : form2.watch("category") && !canAddCategory([form2.watch("category"), ...extraCategories]) ? (
+                    <p data-testid="categories-limit-notice" className="text-xs leading-5 text-[#68778d]">{t("categoryLimit", { max: MAX_PROFILE_CATEGORIES })}</p>
                   ) : form2.watch("category") ? (
                     <button
                       type="button"

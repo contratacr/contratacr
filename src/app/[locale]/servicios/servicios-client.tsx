@@ -30,7 +30,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { menuGroups, type MenuItem } from "@/lib/directory/category-menu";
 import { reponer, volverAPantallaAnterior } from "@/lib/volver-por-historial";
@@ -360,12 +360,12 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         <section data-services-mobile="" className="mx-auto min-h-[100dvh] w-full bg-[#f4f7fa] pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
           <header ref={cabeceraRef} className={cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
             {mobileGroup ? (
-              <div className={cn(CABECERA_FILA_CENTRADA, hayVerTodo(mobileGroup) && "pr-[88px]")}>
+              <div className={cn(CABECERA_FILA_FICHA, hayVerTodo(mobileGroup) && "pr-[88px]")}>
                 <button
                   type="button"
                   onClick={volverDelGrupo}
                   data-native-back="service-group"
-                  className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}
+                  className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
                   aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}
                 >
                   <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
@@ -373,8 +373,8 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                 {/* One line always (owner 2026-12-22): the size follows the length of the name and the width of the phone. */}
                 <h1
                   data-group-title
-                  className={cn(CABECERA_TITULO, "whitespace-nowrap text-center")}
-                  style={{ fontSize: `min(19px, calc((100vw - ${hayVerTodo(mobileGroup) ? 148 : 116}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
+                  className={cn(CABECERA_TITULO, "whitespace-nowrap")}
+                  style={{ fontSize: `min(19px, calc((100vw - ${hayVerTodo(mobileGroup) ? 136 : 102}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
                 >{mobileGroup.label}</h1>
                 {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
                     the group name. Only for a group with trades: a heading made only of places has no professional search. */}

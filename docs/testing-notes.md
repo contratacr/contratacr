@@ -4,6 +4,64 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
+
+- [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
+- [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
+- [ ] Solicitud: un solo botón "Enviar propuesta" (el fijo). Sin nada escrito lleva al formulario; con el formulario a la vista envía o dice qué falta. Ya enviada dice "Cambiar propuesta" y, al editar, "Guardar cambios".
+- [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
+- [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
+- [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
+
+## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
+
+- Volver deslizando en el navegador del teléfono: Mi panel → Ver perfil → deslizar vuelve a Mi panel (no a Inicio). El gesto propio queda solo en el app; en el navegador se usa el del teléfono. Revisar en un iPhone real con Safari.
+- "Atrás" (deslizar o botón) sube un paso y no sale de la pantalla: agregar servicio (categoría → categorías → lista), elegir servicio al publicar y al registrarse, caso de éxito, ver documento, soporte, cotizar en un negocio, publicar o editar empleo y promoción, y una conversación abierta desde la lista de Mensajes.
+- Inglés: errores de chat, notas de voz, soporte, cotizaciones, reseñas y currículum, pantalla de error, y nombres iguales en todas las secciones ("Price on request", "Promotions").
+- Menú: al cambiar de idioma sigue abierto, ya traducido, y las demás pantallas quedan en ese idioma.
+- Caso de éxito: la fecha se elige (mes opcional y año); una escrita antes de otra forma se conserva hasta cambiarla.
+- Empleos: al vencer el plazo sale del tablero y pasa a "Inactivos" con "Plazo vencido"; el último día cuenta completo en hora de Costa Rica; publicarlo otra vez quita la fecha vieja; al cerrarlo se avisa a quien sigue esperando; la revisión de un empleo de cliente avisa el resultado y muestra el motivo; el empleador cliente ve correo y teléfono de quien se postula (el formulario lo dice).
+- Promociones vencidas: pasan a "Inactivos".
+- Solicitudes: publicar otra vez conserva las propuestas; con propuestas recientes no se cierra sola; cerrar avisa a los profesionales; una petición privada no se puede hacer pública; el enlace de una cerrada dice que se cerró.
+- Panel: la sección "Servicios" se llama "Mis servicios".
+- Títulos: en todas las pantallas del teléfono el título empieza en el mismo punto que la marca (42 px), con flecha o con menú, y dentro del menú. Nada centrado (perfiles, negocios, empleos, promociones, solicitudes, publicar, registro, secciones del panel).
+- Datos básicos: vista de la portada con "Cambiar portada" y, encima, la foto de perfil con "Cambiar foto" y "Quitar". La foto de perfil no se ofrece como portada.
+- Currículum: se sube una vez; ver, llenar los datos con él, mostrarlo u ocultarlo, cambiarlo y quitarlo están en una sola tarjeta. Al elegir el archivo se sube de una vez. Los guiones locales tests/cv/*sharing* y *legacy* usan los botones anteriores.
+- Mis solicitudes: al final, "Mis postulaciones" con puesto, quien publica, fecha y estado (Recibida, En revisión, Preseleccionada, Descartada, Contratada); solo si hay alguna. Quien publica cambia el estado y aquí se ve el mismo. Con el empleo ya cerrado, la postulación se sigue abriendo (antes daba "no encontrado"). A quien no usa el app le llega un correo cuando lo preseleccionan, lo eligen o lo descartan.
+- Interruptores: texto a la izquierda e interruptor al borde derecho, a media altura; en computadora la fila no pasa de 32rem.
+
+## Carga sin parpadeos: Mi panel, publicar y contadores (2026-12-23, ronda de QA)
+
+- [ ] Mi panel por dirección (`?tab=jobs`, `offers`, `statistics`, `saved`, `soporte`, `profile`, `cv`, `carta`, `services`, `cuenta`…), teléfono: la cabecera real (flecha y nombre de la sección) se ve desde el primer cuadro y no se mueve; debajo, un solo esqueleto y luego el contenido. Nunca pantalla en blanco ni un esqueleto que tape la cabecera. Igual en inglés.
+- [ ] Mi panel (inicio) por dirección: la barra con "Mi panel" desde el primer cuadro; el esqueleto solo en el cuerpo. En computadora, la barra de siempre y el esqueleto debajo.
+- [ ] Mi panel → Empleos, Promociones, Estadísticas, Favoritos, Soporte, primer toque: de la lista se pasa al esqueleto de la sección (o directo al contenido) sin un momento en blanco; el título no desaparece. Segundo toque: contenido de una vez.
+- [ ] Estadísticas: al volver a entrar en la misma sesión se ven las cifras anteriores de una vez (se actualizan debajo); al cambiar el periodo a uno ya visto, igual.
+- [ ] Flecha de una sección del panel abierta desde la lista: vuelve a la lista y "atrás" del navegador sale del panel (no regresa a la sección). Probar 3 o 4 secciones seguidas: el historial no crece.
+- [ ] Flecha de una sección abierta por dirección o desde un aviso: muestra la lista en el mismo lugar del historial ("atrás" va a la pantalla anterior, no a la sección).
+- [ ] Publicar empleo y Publicar promoción (también con `?borrador=1` después de iniciar sesión): cabecera, tarjeta y barra de botones desde el primer cuadro; nunca pantalla blanca mientras se lee el borrador.
+- [ ] Botón de mensaje o WhatsApp de un perfil o tarjeta mientras se averigua el canal: una píldora esqueleto del tamaño del botón; nunca rueda con "Cargando…".
+- [ ] "Yo": el contador de visitas no se vuelve a pedir en cada entrada; "Comparta su experiencia" ya está en su lugar al entrar desde la app (no empuja la lista).
+- [ ] Anuncio guardado: al volver a un anuncio ya visto, "Guardado" se ve desde el primer cuadro.
+- [ ] Negocio → "Sobre el negocio": mientras llega el texto hay un esqueleto del tamaño del cuadro (no un cuadro vacío que se llena después).
+- [ ] Importar desde Instagram: mientras responde la cuenta se ve la forma de la cuadrícula; sin rueda ni "Cargando…".
+- [ ] Títulos de barra "Volver a resultados" (perfil y negocio) y "Carta de presentación": 19 px, como los demás, en 360 y 390 px de ancho; en 320 px pueden bajar para caber en un renglón.
+- [ ] Red: en Mi panel `/api/notifications?vista=total` no sale varias veces a la vez.
+
+## Textos: un solo nombre por cosa (2026-12-23, ronda de QA)
+
+- [ ] Inglés: el panel se llama "My panel" en el menú, la barra de abajo, el pie, el título de la pestaña, el registro y soporte; en ninguna pantalla dice "dashboard".
+- [ ] Inglés: "Log in" y "Log out" en el encabezado, el menú, la pantalla de ingreso, el registro, la recuperación de contraseña, Cuenta y seguridad y la ayuda; "Sign up" sigue para crear la cuenta.
+- [ ] Inglés: "Price on request" en el filtro de precio; "Promotions" en la portada, la barra de abajo y las tarjetas al compartir; "Top rated", "View all categories", "View all services", "View promotions", "View jobs", "Account and security", "client", "Publishing…", "Legal entity ID" y "case" (soporte) se dicen igual en todas las secciones.
+- [ ] Español: sin precio dice "Precio a consultar" en las tarjetas, el perfil, el filtro, el editor de servicios y el registro (ya no "A convenir" ni "Consultar precio").
+- [ ] Español: la sección es "Promociones" en la portada, la barra de abajo y las tarjetas al compartir (ya no "Ofertas"); "Cambiar correo" en Cuenta y seguridad; "casos" en la tarjeta de soporte del panel.
+- [ ] Los textos de espera usan "…" (Guardando…, Enviando…, Ingresando…, Buscar categoría…) en los dos idiomas.
+- [ ] Comillas rectas en el aviso de la reseña confirmada, en el aviso de empleo en revisión, en el fragmento de reseña de la tarjeta de un negocio y en las respuestas del asistente de Mi negocio.
+- [ ] Publicar un empleo como cliente: el campo dice "Nombre del negocio o de la persona que contrata".
+- [ ] Avisos de empleo en /en: postulación nueva, enviada, retirada, cambio de estado, empleo cerrado, empleo publicado y empleo que necesita un cambio salen con título y texto en inglés, con el puesto entre comillas; en español no cambian. El aviso de vacante nueva dice "Abra el empleo".
+- [ ] En /en: la pestaña de una solicitud sin título dice "Request | ContrataCR"; el enlace del currículum de un perfil que no existe responde "Resume not available."; con Pro encendido, los títulos de confirmar suscripción, invitación a licitar y pago en línea salen en inglés.
+- [ ] Listas desplegables: una opción larga se ve completa en dos renglones y el campo crece; con una opción corta el campo mide lo mismo que antes (44 px).
+- [ ] Textos de ejemplo más cortos, que caben en un renglón en el teléfono: dirección al agregar un lugar de trabajo, nombre al completar el perfil, nombre del servicio, certificación y título de la solicitud.
+
 ## Cómo mantener este archivo
 
 1. Todo cambio visible (agregar, quitar, reordenar, cambiar texto) agrega o edita su línea aquí **en el mismo commit**.
@@ -20,6 +78,13 @@ Dispositivos y anchos:
 - [ ] 360 px (Android pequeño): nada se corta, botones "Maps" abreviado bajo 360 px.
 - [ ] Escritorio 1280 px.
 - [ ] Modo oscuro/claro si la pantalla lo soporta; "reducir movimiento" apaga las animaciones del menú.
+
+Búsqueda, encabezado, Favoritos y descarga (2026-12-23, noche):
+- [ ] Buscar desde la portada o tocar una categoría: las cajas de las tarjetas están desde el primer momento, quietas y del tamaño final; solo se llena lo de adentro. Nunca lista en blanco y después gris. La barra de arriba ya dice lo que se buscó.
+- [ ] El menú y el logo (o el nombre de la sección) van juntos y en el mismo lugar en Inicio, Categorías, Empleos, Promociones, Solicitudes, Herramientas, Mi panel y Asistente. En el Asistente el menú abre las conversaciones.
+- [ ] Favoritos: una sola lista por tipo, sin "Mis listas". Lo guardado en cualquier lista aparece ahí.
+- [ ] Perfil de un profesional con trabajos: la sección se llama "Casos de éxito", igual que en Mi panel (antes "Fotos"). Los negocios siguen con "Fotos".
+- [ ] "Descargue la app": el celular tiene estuche y muestra el inicio con la sesión iniciada; revisar teléfono y computadora.
 
 Sin parpadeos al ir y volver (2026-12-23). En la app del teléfono, repetir cada una con la flecha de la pantalla y con el gesto de atrás:
 - [ ] Resultados, abrir un profesional o un negocio y volver: la lista está a la misma altura desde el primer momento, con sus fotos puestas, y el mapa se ve como quedó (no aparece gris ni verde ni se corre solo). El mapa responde al dedo enseguida.
@@ -4005,3 +4070,33 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, carta: lo que piden los otros ("buscan a alguien que hable inglés") no queda como dicho por la persona y el chat lo avisa; un comentario como "no quiero mentir" no entra; "no mencione dónde trabajo" se respeta también después de otros cambios.
 - [ ] Asistente, resumen antes de confirmar: dice "Revise que todo sea cierto. No se guarda nada hasta que usted confirme." (es y en).
 - [ ] Asistente, currículum: "no, solo ese" pasa a los estudios; "manejo de caja" queda completo; lo que la persona es va con "Soy puntual". Carta: no repite el mismo dato.
+- [ ] Asistente: debajo de la caja de escribir, una línea gris pequeña "El asistente puede equivocarse. Revise la información importante." (en inglés "The assistant can make mistakes. Check important information."), en la pantalla del asistente y en la ventana flotante; no se corta ni tapa el botón de enviar con el teclado abierto.
+
+## Categorías y servicios (2026-12-23)
+
+- [ ] Mi panel: la fila y el título de la sección dicen "Categorías y servicios" (en inglés "Categories and services"), en teléfono y computadora. La dirección sigue siendo `?tab=services`.
+- [ ] Categorías y servicios: debajo del título, "Elija lo que mejor describe su negocio o su oficio. Agregue lo que hace dentro de cada categoría, con su precio."; el botón dice "Agregar categoría"; sin categorías, "Aún no tiene categorías" y "Agregue al menos una categoría para aparecer en la búsqueda."
+- [ ] Agregar categoría: la ventana se titula "Agregar categoría", el buscador "Buscar categoría...", sin resultados "No encontramos esa categoría", la flecha "Volver a categorías". La lista y los grupos son los mismos de antes.
+- [ ] Ventana de una categoría: el campo de arriba dice "Categoría" con "Cambiar" y, debajo, "Describa lo que hace dentro de esta categoría, con su precio."; el texto se titula "Sus servicios"; "Precio desde" y "Precio a consultar" siguen igual; "Trabajo en esta categoría desde". Al guardar, los datos de antes se conservan.
+- [ ] Tarjeta de una categoría: "Hacer principal" dice después "Ahora es su categoría principal..."; el basurero dice "Quitar categoría" y confirma con "Eliminar categoría".
+- [ ] Límite de 5 categorías: con 5 o más, "Agregar categoría" no abre la lista y muestra "Puede tener hasta 5 categorías. Quite una para agregar otra." Al quitar una, vuelve a abrir. Un perfil que ya tenía más de 5 conserva todas y puede editar, ocultar, cambiar el orden y quitar.
+- [ ] Registro "Ofrecer mis servicios": el paso se llama "Categoría"; "Su categoría principal" con "Elija lo que mejor describe su negocio o su oficio."; "Busque su categoría"; "Agregar otra categoría". Con 5 elegidas el botón se cambia por el aviso del límite.
+- [ ] Complete su perfil: "Agregue sus categorías", "Complete sus servicios y precios" y "Describa sus servicios" abren la misma sección y el mismo campo que antes.
+- [ ] Guías de Mi panel: la guía se llama "Categorías y servicios" y sus pasos hablan de "Agregar categoría". Casos de éxito sin categorías: "Primero agregue sus categorías en Categorías y servicios."
+- [ ] Asistente: "agregar un servicio" con 5 categorías contesta el aviso del límite y no guarda; "abrir mis servicios" lleva a "Categorías y servicios". Cambiar el precio de una categoría que ya tiene sigue funcionando.
+- [ ] No cambió: la pestaña "Servicios" del perfil público, "Servicios" y "Categorías" del menú, "Elija el servicio" al publicar una solicitud y "Solicitar servicio" para sugerir uno nuevo.
+
+## Micrófono sin parpadeos y dictado (2026-12-23)
+
+Medido en test antes del cambio (app emulada con "ContrataCRMic/1", iPhone WebKit y Chromium): en `/asistente` el micrófono aparecía 130–230 ms después del primer cuadro y la caja de texto se encogía de 288 a 244 px; en la ventana del asistente el saludo cambiaba de 182 a 171 px de ancho un cuadro después (letra de peso 900 que llegaba tarde); en Mensajes, al tocar el micrófono, la caja y el clip desaparecían, el micrófono saltaba a la izquierda en gris con un círculo girando y la fila perdía 8 px durante unos 250 ms (y un cuadro igual al cancelar o descartar); la vista previa medía 62,5 px contra 48 px de la fila.
+
+- [ ] Asistente (pantalla `/asistente` y ventana desde la barra de la app), en el iPhone con la app 1.0.14: al abrirlo por primera vez, el micrófono ya está junto a la flecha desde el primer momento; la caja de texto no cambia de ancho y el saludo "¿En qué le ayudo?" no cambia de letra ni de tamaño.
+- [ ] Asistente en la app 1.0.13 o anterior: el micrófono no aparece en ningún momento (tampoco un instante al abrir).
+- [ ] Asistente en Safari y Chrome del teléfono (web): el micrófono está desde el primer momento.
+- [ ] Mensajes: al tocar el micrófono, la fila de escribir no se mueve; el micrófono sigue azul y en su lugar mientras el teléfono responde (sin círculo girando) y la barra de grabación aparece encima, del mismo alto. Los mensajes de arriba no suben ni bajan.
+- [ ] Mensajes: la X de la barra deja la fila como estaba, sin salto. El cuadro abre la vista previa del mismo alto que la fila (basurero, reproducir, barra, tiempo, velocidad, enviar en una sola línea); descartar la quita sin salto.
+- [ ] Mensajes, primera vez (el teléfono pregunta por el permiso): mientras la pregunta está abierta, la fila no cambia. Si se niega, aparece el aviso de cómo dar el permiso y el micrófono sigue ahí.
+- [ ] Mensajes: enviar una nota con la flecha y otra desde la vista previa; ambas llegan y se escuchan completas, incluida la última sílaba (la grabación sigue 0,2 s después de tocar).
+- [ ] Mensajes con el teclado abierto: tocar el micrófono no cierra el teclado ni mueve la fila; lo que se teclee mientras la barra está encima no se escribe.
+- [ ] Dictado en el asistente: decir una sola palabra ("probando", "pintor", "sí") y una frase; revisar que no falten letras al inicio ni al final. Si "probando" vuelve a salir como "proando", anotar el teléfono, si fue con audífonos o altavoz y qué tan cerca estaba el micrófono: en las pruebas con voces sintéticas el modelo escribió bien "probando" (con ruido y a 32 y 96 kbps), y escribió "proando" solo cuando el audio decía "proando".
+- [ ] Dictado: quedarse callado dos segundos y detener: dice "No se escuchó ninguna voz" y no escribe "Gracias." ni otra frase.

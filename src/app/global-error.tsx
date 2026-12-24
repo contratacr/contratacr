@@ -39,14 +39,15 @@ export default function GlobalError({
   const [recargando] = useState(() => !offline && recargarUnaVez());
   // Both ways home keep the language of the address.
   const [home] = useState(() => typeof window === "undefined" ? "/" : rutaConIdioma(idiomaDeRuta(window.location.pathname), "/"));
+  const [en] = useState(() => typeof window !== "undefined" && idiomaDeRuta(window.location.pathname) === "en");
   const retry = unstable_retry ?? reset ?? (() => window.location.reload());
   const kind = getRuntimeErrorKind(error, offline);
   // Servidor caído o que no responde (no mantenimiento): un mensaje tranquilo y de la casa, el mismo del 503 del Worker.
-  const title = kind === "offline" ? "Sin conexión a internet" : "Tenemos un problema temporal";
+  const title = kind === "offline" ? (en ? "No internet connection" : "Sin conexión a internet") : (en ? "We have a temporary problem" : "Tenemos un problema temporal");
   const message =
     kind === "offline"
-      ? "Revise su conexión y vuelva a intentarlo; sus datos están a salvo."
-      : "Estamos trabajando para resolverlo. Intente de nuevo en unos minutos; sus datos están a salvo.";
+      ? (en ? "Check your connection and try again; your data is safe." : "Revise su conexión y vuelva a intentarlo; sus datos están a salvo.")
+      : (en ? "We are working on it. Try again in a few minutes; your data is safe." : "Estamos trabajando para resolverlo. Intente de nuevo en unos minutos; sus datos están a salvo.");
 
   useEffect(() => {
     console.error("[global error boundary]", error);
@@ -57,7 +58,7 @@ export default function GlobalError({
   if (recargando) return <html lang="es"><body style={{ margin: 0, background: "#ffffff" }} /></html>;
 
   return (
-    <html lang="es">
+    <html lang={en ? "en" : "es"}>
       <body style={{ margin: 0, fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif", background: "#ffffff" }}>
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "48px 16px", textAlign: "center", boxSizing: "border-box" }}>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -78,14 +79,14 @@ export default function GlobalError({
               onClick={retry}
               style={{ background: "#009FD9", color: "white", border: "none", borderRadius: 12, padding: "12px 22px", fontWeight: 700, fontSize: 14, cursor: "pointer" }}
             >
-              Reintentar
+              {en ? "Try again" : "Reintentar"}
             </button>
             <HomeRecoveryLink
               documentNavigation
               href={home}
               style={{ border: "1px solid #e5e7eb", color: "#374151", background: "white", borderRadius: 12, padding: "12px 44px", fontWeight: 700, fontSize: 14, textDecoration: "none" }}
             >
-              Ir al inicio
+              {en ? "Go to home" : "Ir al inicio"}
             </HomeRecoveryLink>
           </div>
         </div>

@@ -182,6 +182,9 @@ html.ccr-native-app { --ccr-app-safe-top: 0px; }
 html.ccr-native-app.ccr-ios-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
 body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
 html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
+/* The store app that cannot record (before 1.0.14; the server knows it by the user agent, layout.tsx): the microphone the
+   server paints is hidden before the first frame, and hydration then removes it. */
+.ccr-sin-mic [data-voice-button] { display: none; }
 /* A bar that is itself the 64px row: with border-box the clock area was taken OUT of those 64px and the title sat on
    the line (owner 2026-12-22, «Postularme»). The row keeps its 64px under the clock. */
 /* Categorías: its light canvas continues behind the floating tab bar (the app paints every main white; owner 2026-12-22). */
@@ -1249,9 +1252,9 @@ body {
   animation: ccr-loading-reveal 140ms var(--ease-ccr) var(--ccr-espera-hueso, 180ms) forwards;
 }
 
-/* Searches (owner 2026-12-22): an answer takes 0.4-0.5 s, so at 180 ms the grey cards flashed on every tap. The title, the sheet
-   and «Filtros» are there from the tap; the grey cards are only the backup of a slow signal. */
-[data-search-loading], [data-search-pending] { --ccr-espera-hueso: 600ms; }
+/* Searches (owner 2026-12-23: «el contenedor de los cards tiene un cambio de tamaño parpadeando»): the boxes are there from the
+   tap, still; the shimmer only starts when the wait is long, so a normal answer just fills them. */
+[data-search-loading] .ccr-skeleton-shimmer::after { animation-delay: 900ms; }
 
 /* A list whose filter, order or text just changed (owner 2026-12-22): its cards stay, dimmed, until the new ones replace them. */
 .ccr-lista-viva { transition: opacity 150ms var(--ease-ccr); }
@@ -1294,6 +1297,9 @@ body {
     display: none;
   }
 }
+
+/* The menu icon and the symbol read as one piece in every section (owner 2026-12-23): 11 px between their drawings, not 23. */
+@media (max-width: 1023px) { [data-ccr-menu-burger], [data-ccr-menu-junto], [data-ccr-section-back], [data-menu-close] { margin-right: -12px; } }
 
 /* Focus visible ring */
 :focus-visible {
@@ -2801,6 +2807,10 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   .ccr-marco-hoja { --ccr-marco-alto: calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
     height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - 56dvh)), 0); }
   .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { transform: none; }
+  /* In the app the header height depends on the route class, which still belongs to the screen left behind while the frame is up:
+     the first search of a session drew a sheet of another height than its results. The frame uses the destination's value. */
+  .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { --ccr-native-header-height: 124px; }
+  .ccr-native-app [data-marco-busqueda][data-marco-seccion] ~ .ccr-marco-hoja { --ccr-native-header-height: 0px; }
   .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) { --ccr-card-p: 1; }
   .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); } /* el alto no se anima (reglas 2026-12-16); los íconos sí se funden */
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }

@@ -187,7 +187,7 @@ for(const en of [false,true])test(`price, a new service, hours, areas and a supp
  await tarjeta(page).locator('[data-asistente-confirmar]').dblclick();await lista(page,1);
  expect((await fila()).services).toEqual([expect.objectContaining({id:'svc_1',priceAmount:25000,priceType:'por_hora',years:4,startedAt:'2022-12'})]);
  await di(page,t('Agregar un servicio','Add a service'));await expect(panel(page)).toContainText(t('Qué servicio quiere agregar','Which service do you want to add'),{timeout:60000});await captura(page,'cuenta-servicio-pregunta',p);
- await di(page,t('electricidad','electrical work'));await chip(page,t('Consultar precio','Ask for price'));await expect(panel(page)).toContainText(t('de experiencia en eso','been doing it'),{timeout:60000});await di(page,t('3 años','3 years'));await chip(page,t('Omitir','Skip'));
+ await di(page,t('electricidad','electrical work'));await chip(page,t('Consultar precio','Price on request'));await expect(panel(page)).toContainText(t('de experiencia en eso','been doing it'),{timeout:60000});await di(page,t('3 años','3 years'));await chip(page,t('Omitir','Skip'));
  await expect(tarjeta(page)).toContainText(t('3 años','3 years'),{timeout:60000});await captura(page,'cuenta-servicio-resumen',p);await tarjeta(page).locator('[data-asistente-confirmar]').click();await lista(page,2);
  expect(await fila()).toMatchObject({professions:['plomeria','electricidad'],services:[{id:'svc_1',priceAmount:25000},{category:'electricidad',years:3,active:true}]});
  await di(page,t('Cambiar mi horario','Change my hours'));await chip(page,t('Lunes a viernes de 8 am a 5 pm','Monday to Friday from 8 am to 5 pm'));

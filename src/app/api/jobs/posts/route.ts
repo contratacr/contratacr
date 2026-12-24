@@ -1,3 +1,5 @@
+import { avisarCierreDeEmpleo } from "@/lib/jobs/aviso-de-cierre";
+import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { recordGrowthConversion } from "@/lib/analytics/growth-server";
 import { NextRequest, NextResponse } from "next/server";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
@@ -205,7 +207,7 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const user = await safeGetUser(supabase);
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
+    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, title, application_deadline, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     const dueno = duenoDeEmpleo(job as never);
     if (!job || dueno.profileId !== user.id) return NextResponse.json({ error: "No tiene permiso para modificar este empleo." }, { status: 403 });
     const esCliente = dueno.tipo === "cliente";
@@ -213,11 +215,15 @@ export async function PATCH(req: NextRequest) {
     // Un cliente no se publica solo: si pide publicar algo que un administrador
     // no ha aprobado, queda en revisión (la base también lo exige).
     const nuevo = esCliente ? estadoDeGuardado({ esCliente: true, pedido: status, anterior: { status: job.status, approved_at: (job as { approved_at?: string | null }).approved_at ?? null } }) : status;
-    const { error } = await supabase.from("job_posts").update({ status: nuevo }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string);
+    // Published again after its last day: with the old date nobody would see it (offers already do this).
+    const fila = job as unknown as { status?: string; title?: string | null; application_deadline?: string | null };
+    const deadlineCleared = (nuevo === "published" || nuevo === "pending_review") && !!fila.application_deadline && String(fila.application_deadline) < crTodayISO();
+    const { error } = await supabase.from("job_posts").update({ status: nuevo, ...(deadlineCleared ? { application_deadline: null } : {}) }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string);
     if (error) throw error;
     revalidateJobViews(id);
+    if (nuevo === "closed" && fila.status === "published") await avisarCierreDeEmpleo(id, repairVisibleText(String(fila.title ?? "")) || "El empleo");
     const metaConversion = nuevo === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
-    return NextResponse.json({ ok: true, status: nuevo, metaConversion });
+    return NextResponse.json({ ok: true, status: nuevo, deadlineCleared, metaConversion });
   } catch (error) {
     console.error("[PATCH /api/jobs/posts] status update failed", error);
     return NextResponse.json({ error: "No pudimos actualizar el empleo." }, { status: 500 });

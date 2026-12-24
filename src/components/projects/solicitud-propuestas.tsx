@@ -2,7 +2,7 @@
 
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { withBar } from "@/components/layout/tap-feedback";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import { CheckCircle2, MessageSquare, Star } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
 import type { ProposalView, SolicitudVista } from "@/lib/projects/solicitud-view";
 import { agruparMiles } from "@/lib/pricing";
+import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 
 /**
@@ -64,9 +65,7 @@ const COPY = {
     cuando: "¿Cuándo puede empezar?",
     mensaje: "Mensaje para el cliente",
     mensajeAyuda: "Corto y concreto: qué incluye y qué necesita saber.",
-    enviar: "Enviar propuesta",
-    guardar: "Guardar cambios",
-    enviando: "Enviando",
+    elija: "Elija una opción",
     leEligieron: "El cliente le eligió",
     leEligieronTexto: "Ya puede escribirle. Su WhatsApp queda disponible solo para usted.",
     otroElegido: "El cliente eligió a otro profesional. Gracias por enviar su propuesta.",
@@ -118,9 +117,7 @@ const COPY = {
     cuando: "When can you start?",
     mensaje: "Message for the client",
     mensajeAyuda: "Short and specific: what it includes and what you need to know.",
-    enviar: "Send proposal",
-    guardar: "Save changes",
-    enviando: "Sending",
+    elija: "Choose an option",
     leEligieron: "The client chose you",
     leEligieronTexto: "You can message them now. Their WhatsApp is available only to you.",
     otroElegido: "The client chose another professional. Thank you for sending your proposal.",
@@ -140,13 +137,26 @@ type Copy = (typeof COPY)["es"] | (typeof COPY)["en"];
 const fmt = (n: number | null, locale: "es" | "en") => (n === null ? "" : agruparMiles(n, { en: ",", es: "." }[locale]));
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 9);
 
-/** Lo que el profesional usa para enviar o cambiar: el ancla #propuesta de la ficha. Con `enviar` (el botón de la ficha),
- *  si ya escribió su propuesta el toque la envía; sin nada escrito, lo lleva al formulario. */
+/** What the page's button must say about the form below it. `null`: there is no form on screen. */
+export type EstadoPropuesta = "escribiendo" | "enviando" | null;
+const ESTADO = "ccr:propuesta-estado", CAMBIAR = "ccr:propuesta-cambiar";
+let estadoPropuesta: EstadoPropuesta = null;
+const ponerEstado = (nuevo: EstadoPropuesta) => { if (nuevo === estadoPropuesta) return; estadoPropuesta = nuevo; window.dispatchEvent(new Event(ESTADO)); };
+export function useEstadoPropuesta(): EstadoPropuesta {
+  return useSyncExternalStore((avisar) => { window.addEventListener(ESTADO, avisar); return () => window.removeEventListener(ESTADO, avisar); }, () => estadoPropuesta, () => null);
+}
+
+/** ONE SEND BUTTON (owner 2026-12-23: «Enviar propuesta» was there twice): the page's own button, always in view, sends and
+ *  changes the proposal; the form has none. With `enviar`: a form already written or on screen is sent (or says what is
+ *  missing); one further down is brought into view; a proposal already sent opens to be changed. */
 export function irAPropuesta({ enviar = false }: { enviar?: boolean } = {}): boolean {
   const el = document.getElementById("propuesta");
   if (!el) return false;
   const escrita = enviar ? el.querySelector<HTMLFormElement>("form[data-proposal-form][data-proposal-written]") : null;
-  if (escrita) { escrita.requestSubmit(); return true; }
+  const formulario = el.querySelector<HTMLFormElement>("form[data-proposal-form]");
+  const aLaVista = !!formulario && formulario.getBoundingClientRect().top < window.innerHeight / 2;
+  if (enviar && (escrita || aLaVista)) { formulario!.requestSubmit(); return true; }
+  if (enviar && !formulario) window.dispatchEvent(new Event(CAMBIAR));
   el.scrollIntoView({ behavior: "smooth", block: "start" });
   el.querySelector<HTMLElement>("[data-proposal-first]")?.focus({ preventScroll: true });
   return true;
@@ -332,6 +342,11 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
   const abierta = vista.status === "open";
   const ref = useRef<HTMLElement>(null);
   const pathname = usePathname();
+  useEffect(() => {
+    const cambiar = () => setEditando(true);
+    window.addEventListener(CAMBIAR, cambiar);
+    return () => window.removeEventListener(CAMBIAR, cambiar);
+  }, []);
   useEffect(() => { if (vista.openForm) requestAnimationFrame(() => irAPropuesta()); }, [vista.openForm]);
 
   let cuerpo: React.ReactNode;
@@ -354,6 +369,8 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
         <Link data-proposal-first href="/registro/profesional" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.crearPerfil}</Link>
       </div>
     );
+  } else if (own && vista.status === "cancelled") {
+    cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.cerrada}</p>;
   } else if (own?.status === "accepted") {
     cuerpo = <LeEligieron projectId={vista.projectId} t={t} />;
   } else if (own?.status === "declined" || (!abierta && own)) {
@@ -368,7 +385,6 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
         <p className="mt-2 whitespace-pre-line break-words text-sm text-[#43536b]">{own.message}</p>
         <p className="mt-3 text-xs text-[#68778d]">{t.esperando}</p>
-        <button type="button" data-proposal-first onClick={() => setEditando(true)} className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.cambiar}</button>
       </div>
     );
   } else {
@@ -414,7 +430,6 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
   const [enviando, setEnviando] = useState(false);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   const input = "h-12 w-full rounded-xl border border-[#e5e7eb] bg-white px-4 text-[15px] text-[#162543] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400";
-  const chip = (activo: boolean) => cn("min-h-10 max-w-full rounded-full border px-4 py-2 text-left text-sm font-semibold leading-snug break-words transition-colors", activo ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f2f9fd]");
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -439,6 +454,8 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
     }
   }
 
+  useEffect(() => { ponerEstado(enviando ? "enviando" : "escribiendo"); }, [enviando]);
+  useEffect(() => () => ponerEstado(null), []);
   // El botón fijo de la ficha puede enviar desde cualquier altura: el aviso de lo que falta se trae a la vista.
   useEffect(() => { if (error) avisoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [error]);
   const escrita = precio !== (own?.price ? String(own.price) : "") || maximo !== (own?.priceMax ? String(own.priceMax) : "")
@@ -449,11 +466,9 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
       <h3 className="text-lg font-bold text-[#162543]">{own ? t.cambiar : t.enviarTitulo}</h3>
       <p className="mt-1 text-xs text-[#68778d]">{t.privacidad}</p>
       <fieldset className="mt-4">
-        <legend className="mb-2 text-[15px] font-semibold text-[#162543]">{t.precio}</legend>
-        <div role="radiogroup" aria-label={t.precio} className="flex flex-wrap gap-2">
-          {([["price", t.fijo], ["range", t.rango], ["visit", t.visitar]] as const).map(([id, label], i) => (
-            <button key={id} type="button" role="radio" aria-checked={modo === id} data-proposal-mode={id} {...(i === 0 ? { "data-proposal-first": true } : {})} onClick={() => setModo(id)} className={chip(modo === id)}>{label}</button>
-          ))}
+        <div data-proposal-first tabIndex={-1} className="outline-none">
+          <SelectMenu id="proposal-mode" campo="proposal-mode" label={t.precio} value={modo} onChange={(v) => setModo(v as typeof modo)}
+            options={[{ value: "price", label: t.fijo }, { value: "range", label: t.rango }, { value: "visit", label: t.visitar }]} />
         </div>
         {modo !== "visit" && (
           <div className={cn("mt-3 grid gap-3", modo === "range" && "sm:grid-cols-2")}>
@@ -470,23 +485,14 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
           </div>
         )}
       </fieldset>
-      <fieldset className="mt-5">
-        <legend className="mb-2 text-[15px] font-semibold text-[#162543]">{t.cuando}</legend>
-        <div role="radiogroup" aria-label={t.cuando} aria-invalid={error?.field === "startWhen" || undefined} className="flex flex-wrap gap-2">
-          {START_WHEN.map((id) => (
-            <button key={id} type="button" role="radio" aria-checked={cuando === id} data-start-when={id} onClick={() => setCuando(id)} className={chip(cuando === id)}>{startWhenLabel(id, locale)}</button>
-          ))}
-        </div>
-      </fieldset>
+      <SelectMenu className="mt-5" id="start-when" campo="start-when" label={t.cuando} placeholder={t.elija} value={cuando} onChange={(v) => setCuando(v as StartWhen)}
+        options={START_WHEN.map((id) => ({ value: id, label: startWhenLabel(id, locale) }))} />
       <label className="mt-5 block">
         <span className="mb-1 block text-[15px] font-semibold text-[#162543]">{t.mensaje}</span>
         <span className="mb-2 block text-xs text-[#68778d]">{t.mensajeAyuda}</span>
         <textarea name="message" value={mensaje} onChange={(e) => setMensaje(e.target.value.slice(0, PROPOSAL_MESSAGE_MAX))} maxLength={PROPOSAL_MESSAGE_MAX} aria-invalid={error?.field === "message"} className="min-h-[112px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400" />
       </label>
       {error && <p ref={avisoRef} role="alert" data-proposal-error className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error.text}</p>}
-      <Button type="submit" size="lg" className="mt-4 h-12 w-full sm:w-auto sm:px-8" loading={enviando} disabled={enviando} data-proposal-submit>
-        {enviando ? t.enviando : own ? t.guardar : t.enviar}
-      </Button>
     </form>
   );
 }

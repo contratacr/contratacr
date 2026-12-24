@@ -191,6 +191,7 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       }
       // El campo del WhatsApp del cliente se encuentra por su etiqueta.
       await page.getByRole("button", { name: /Nueva cotización/ }).first().click();
+      await page.getByTestId("cotizacion-manual").click();
       await expect(page.getByRole("textbox", { name: "WhatsApp" })).toBeVisible();
     } finally {
       await borrarCotizaciones(page, titulo);

@@ -9,7 +9,8 @@ import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProN
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
-import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { anotarLlegadaAlPanel, cerrarPaginaDeFormulario, regresoPorHistorial, rutaDeLaEntradaAnterior, volverAlOrigenDelPanel } from "@/lib/volver-por-historial";
+import { hayCapaAbierta } from "@/lib/cerrar-con-atras";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { leerCapacidadGuardada } from "@/lib/account-capability";
 import { conTransicion } from "@/lib/motion/transiciones";
@@ -18,6 +19,7 @@ import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/pr
 
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
+import { cabeceraDelPanelEnEspera, PANEL_TAB_LABELS as ETIQUETAS_DE_SECCION } from "@/lib/panel-tab-labels";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { idiomaDe, prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { suspensionNoticeCopy } from "@/lib/pro/suspension-notice";
@@ -88,7 +90,8 @@ import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
-import { PanelSkeleton } from "@/components/ui/section-skeletons";
+import { PanelSkeletonBody } from "@/components/ui/section-skeletons";
+import { EsqueletosSinEspera } from "@/components/ui/skeleton-continuity";
 import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
@@ -269,49 +272,7 @@ function agruparPestanas(tabs: Tab[]): Tab[][] {
   return sueltas.length > 0 ? [...grupos, sueltas] : grupos;
 }
 
-const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = {
-  pro_agenda:{es:"Citas",en:"Appointments"},
-  pro_expenses:{es:"Gastos",en:"Expenses"},
-  pro_billing:{es:"Facturación",en:"Billing"},
-  pro_payments:{es:"Pagos",en:"Payments"},
-  pro_clients:{es:"Clientes",en:"Customers"},
-  pro_quotes:{es:"Cotizaciones",en:"Quotes"},
-  pro_inventory:{es:"Inventario",en:"Inventory"},
-  pro_social:{es:"Difusión",en:"Promotion history"},
-  pro: {es:"Mi negocio",en:"My business"},
-  pro_tools: {es:"Mi negocio",en:"My business"},
-  pro_company:{es:"Negocio",en:"Business"},
-  pro_projects:{es:"Proyectos",en:"Projects"},
-  pro_files:{es:"Archivos",en:"Files"},
-  pro_tasks:{es:"Tareas",en:"Tasks"},
-  pro_hours:{es:"Horas",en:"Timesheets"},
-  pro_notifications:{es:"Avisos",en:"Notifications"},
-  pro_leads:{es:"Solicitudes",en:"Leads"},
-  pro_team:{es:"Equipo",en:"Team"},
-  pro_editions:{es:"Edición",en:"Edition"},
-  pro_estimates:{es:"Cotizaciones",en:"Quotes"},
-  statistics: { es: "Estadísticas", en: "Statistics" },
-  quotes: { es: "Cotizaciones", en: "Quotes" },
-  sent_projects: { es: "Mis solicitudes", en: "My requests" },
-  appointments: {es:"Mis citas",en:"My appointments"},
-  applications: { es: "Mis postulaciones", en: "My applications" },
-  connections: { es: "Volver a contratar", en: "Hire again" },
-  photos: { es: "Casos de éxito", en: "Success stories" },
-  services: { es: "Servicios", en: "Services" },
-  saved: { es: "Favoritos", en: "Favorites" },
-  mis_reservas: { es: "Mis reservas", en: "My reservations" },
-  soporte: { es: "Soporte", en: "Support" },
-  profile: { es: "Mi perfil", en: "My profile" },
-  publicaciones: { es: "Mis publicaciones", en: "My posts" },
-  jobs: { es: "Empleos", en: "Jobs" },
-  offers: { es: "Promociones", en: "Promotions" },
-  completion: { es: "Complete su perfil", en: "Complete your profile" },
-  guides: { es: "Guías", en: "Guides" },
-  // El CV y la carta de presentación: para postularse a un empleo, con o sin ficha.
-  cv: { es: "Currículum", en: "Resume" },
-  carta: { es: "Carta de presentación", en: "Cover letter" },
-  tools: { es: "Herramientas", en: "Tools" },
-};
+const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = ETIQUETAS_DE_SECCION;
 
 type GuideItem = {
   id: string;
@@ -547,6 +508,15 @@ function acknowledgedNavbarHeader() {
   return header.__ccrSectionAck ? header.__ccrSectionHeader ?? null : null;
 }
 const emptyExternalSnapshot = () => null;
+/** True when `ruta` (path and query) is the list of Mi panel at the address on screen: no section, or ?tab=home. */
+function esLaListaDelPanel(ruta: string | null) {
+  if (!ruta) return false;
+  try {
+    const u = new URL(ruta, window.location.origin);
+    const tab = u.searchParams.get("tab");
+    return u.pathname.replace(/\/$/, "") === window.location.pathname.replace(/\/$/, "") && (!tab || tab === "home");
+  } catch { return false; }
+}
 const sinCambios = () => () => {};
 
 // Sections that only one tab shows load on demand (same pattern as pro-space.tsx). Imported statically they put the whole
@@ -1418,7 +1388,7 @@ export default function DashboardPage() {
     ]);
   }
 
-  function setTab(tab: Tab, preserveCompletionFlow = false) {
+  function setTab(tab: Tab, preserveCompletionFlow = false, reemplazar = false) {
     if (!isProvider && OFFER_ONLY.has(tab)) {
       setMobilePanelOpen(false);
       setMode("use");
@@ -1465,7 +1435,9 @@ export default function DashboardPage() {
     if (proEnabled && !proMayLeave(`${window.location.pathname}?tab=${tab}`)) return;
     flushSync(() => setPendingPanelTab({ from: rawRequestedTab, tab }));
     // «Cotizaciones» of the panel is the classic section; navigatePro("quotes") means the Pro quotes (owner 2026-12-11).
-    if(proEnabled&&tab==="quotes")pushProPath(`${window.location.pathname}?tab=quotes`);
+    // `reemplazar`: the destination takes this entry's place (the arrow of a section opened by its address).
+    if(reemplazar){if(proEnabled)replaceProPath(`${window.location.pathname}?tab=${tab}`);else window.history.replaceState(null, "", `${window.location.pathname}?tab=${tab}`);}
+    else if(proEnabled&&tab==="quotes")pushProPath(`${window.location.pathname}?tab=quotes`);
     else if(proEnabled||tab==='appointments'||activeTab==='appointments')navigatePro(tab);
     else window.history.pushState(null, "", `${window.location.pathname}?tab=${tab}`);
     // Reset to the top of the new section INSTANTLY via the window. A smooth scrollIntoView
@@ -1749,6 +1721,19 @@ export default function DashboardPage() {
   const mobileSectionHeaderTitle = activeTab === "home"
     ? t("panelHeading")
     : (supportThreadTitle ?? mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab)));
+  // Never render the client dashboard as a temporary fallback for an account
+  // marked as a provider whose professional row is still missing. Keep the
+  // route behind the loading guard while fetchPro retries, then the effect
+  // below sends the account straight to professional registration.
+  const professionalRecordResolving = providerRecordPending;
+  const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
+  // THE HEADER DOES NOT WAIT FOR DATA (owner 2026-12-23). While the session or the record loads, the bar already says
+  // where the person is: the name comes from the address alone (the section allowed for this account is not known yet),
+  // and only the body below it is a skeleton. The same bar stays mounted when the content arrives.
+  const hiloDeSoporteEnEspera = requestedTab === "soporte" && !!searchParams.get("ticket");
+  const cabeceraEnEspera = cabeceraDelPanelEnEspera(searchParams, locale === "en", (key) => (t.has(key) ? t(key) : null), requestedTab ?? "home", (tab) => (tab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(tab) ? panelProTitle(locale === "en", null, tab, searchParams) : null));
+  const tituloDeBarra = panelCargando ? cabeceraEnEspera.title : mobileSectionHeaderTitle;
+  const barraEnRaiz = panelCargando ? cabeceraEnEspera.raiz : activeTab === "home";
   const sectionBackRef = useRef<(() => void) | null>(null);
   const stepBackRef = useRef<(() => boolean) | null>(null);
   // EL GESTO DE VOLVER (deslizar en iOS, el botón físico de Android, el atrás
@@ -1800,6 +1785,8 @@ export default function DashboardPage() {
       if (propio && window.history.state?.ccrPasoInterno === token && !window.history.state?.ccrUnsavedGuard) window.history.back();
     };
   }, [pasoInternoAbierto, activeTab]);
+  // Same values while it loads and once loaded (a section opened by its address): the bar is published once, not again.
+  const barraEnPaso = !panelCargando && (pasoInternoAbierto || activeTab.startsWith("pro_") || activeTab === "appointments");
   const navbarHeader = useSyncExternalStore(subscribeNavbarHeader, acknowledgedNavbarHeader, emptyExternalSnapshot);
   const navbarOwnsHeader = navbarHeader !== null && navbarHeader === mobileSectionHeaderTitle;
   useLayoutEffect(() => {
@@ -1826,24 +1813,31 @@ export default function DashboardPage() {
       global.__ccrSectionPaso = paso;
       window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: title ? { title, root, paso } : null }));
     };
-    publicar(mobileSectionHeaderTitle, activeTab === "home", pasoInternoAbierto || activeTab.startsWith("pro_") || activeTab === "appointments");
+    publicar(tituloDeBarra, barraEnRaiz, barraEnPaso);
     return () => publicar(null);
-  }, [activeTab, mobileSectionHeaderTitle, pasoInternoAbierto]);
+  }, [tituloDeBarra, barraEnRaiz, barraEnPaso]);
 
-  // Never render the client dashboard as a temporary fallback for an account
-  // marked as a provider whose professional row is still missing. Keep the
-  // route behind the loading guard while fetchPro retries, then the effect
-  // below sends the account straight to professional registration.
-  const professionalRecordResolving = providerRecordPending;
-  const panelCargando = !panelAlInstante && (authLoading || loading || !user || professionalRecordResolving);
   // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
   const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
-  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} tab={requestedTab} />;
+  // La forma sale solo de la URL: la preferencia del teléfono no existe en el servidor y romper la hidratación rehacía
+  // toda la página.
+  const cuerpoEnEspera = <PanelSkeletonBody seccion={!cabeceraEnEspera.raiz} tab={requestedTab} />;
+  // The one that fades out over the content starts below the bar, which is the real one and stays.
+  const esqueletoDelPanel = hiloDeSoporteEnEspera ? <SupportThreadSkeleton fullPage /> : <><div className="ccr-navbar-spacer h-16" aria-hidden />{cuerpoEnEspera}</>;
   if (isSigningOut()) return null;
   if (panelCargando || !user) {
-    return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
-        en el servidor y romper la hidratación rehacía toda la página. */}
-      {esqueletoDelPanel}</>;
+    // A support conversation opened by its address keeps its own full-screen shape (its header is the conversation's).
+    if (hiloDeSoporteEnEspera) return <>{formularioPublicar}{esqueletoDelPanel}</>;
+    // Same element, same place as in the loaded panel below (the second child of the shell): React keeps this bar
+    // mounted when the content arrives, so it never repaints or moves.
+    return (
+      <div className="ccr-dashboard-shell min-h-screen flex flex-col bg-white lg:bg-white">
+        {false}
+        <Navbar mobileSearch={false} seccionInicial={{ title: tituloDeBarra, raiz: barraEnRaiz }} />
+        {formularioPublicar}
+        {cuerpoEnEspera}
+      </div>
+    );
   }
 
   const proProfile = Array.isArray(pro?.profiles) ? pro?.profiles[0] : pro?.profiles;
@@ -2102,8 +2096,25 @@ export default function DashboardPage() {
       setTab("tools");
       return;
     }
+    // THE ARROW DOES NOT ADD HISTORY (2026-12-23). It used to push ?tab=home, so the browser's Back returned to the
+    // section just left. Opened from the panel's list (the entry right behind): one step back. Opened another way (its
+    // address, a notice): the list takes this entry's place. An entry of something still open on top (a window, a
+    // step, the unsaved-changes guard) is not ours to walk over: there it navigates as before.
+    const estado = window.history.state as Record<string, unknown> | null;
+    const entradaPropia = !hayCapaAbierta() && !estado?.ccrCapa && !estado?.ccrUnsavedGuard && !estado?.ccrPasoInterno;
+    if (entradaPropia && esLaListaDelPanel(rutaDeLaEntradaAnterior())) {
+      if (proEnabled && !proMayLeave(`${window.location.pathname}?tab=home`)) return;
+      setMobilePanelOpen(false);
+      clearCompletionFlow();
+      setServiceFocus(null);
+      setProfileFocus(null);
+      rememberSectionReturnTarget();
+      // With Pro on, its own history helper takes the same step when the entry remembers where it was opened from.
+      if (!proEnabled || !backPro()) window.history.back();
+      return;
+    }
     flechaAlMenu.current = true;
-    setTab("home");
+    setTab("home", false, entradaPropia);
     flechaAlMenu.current = false;
   }
 
@@ -2223,7 +2234,7 @@ export default function DashboardPage() {
     )}>
       {salidaEsqueleto.sale && <EsqueletoQueSale onFin={salidaEsqueleto.terminar}>{esqueletoDelPanel}</EsqueletoQueSale>}
       {/* La raíz de Mi panel ya nace con su título en la barra (§12.1): antes llegaba uno o dos cuadros después por el evento. */}
-      <Navbar mobileSearch={false} seccionInicial={activeTab === "home" && !pasoInternoAbierto ? { title: mobileSectionHeaderTitle, raiz: true } : undefined} />
+      <Navbar mobileSearch={false} seccionInicial={{ title: tituloDeBarra, raiz: barraEnRaiz }} />
       {formularioPublicar}
       <main className={cn(
         "ccr-dashboard-main flex-1 min-h-[calc(100svh-88px)] bg-white lg:bg-white",
@@ -2440,17 +2451,17 @@ export default function DashboardPage() {
                     }}
                     data-native-back="dashboard-section"
                     aria-label={t("backToPanel")}
-                    className={cn(CABECERA_BOTON, "justify-self-start")}
+                    className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
                   >
                     <ArrowLeft className={CABECERA_GLIFO} />
                   </button>
                   {supportThreadTitle ? (
-                    <h2 className={cn(tituloCabecera, "flex items-baseline justify-center gap-1.5 px-1 text-center")}>
+                    <h2 className={cn(tituloCabecera, "flex items-baseline gap-1.5")}>
                       <span className={"min-w-0 break-words"}>{supportThreadTitle}</span>
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (
-                    <h2 data-panel-section-title className={cn(tituloCabecera, "px-2 text-center")}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
+                    <h2 data-panel-section-title className={tituloCabecera}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                   )}
                   <div className="flex shrink-0 items-center justify-self-end">
                     {proHeaderSlot && phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}
@@ -2534,6 +2545,9 @@ export default function DashboardPage() {
                         {pro && mode === "offer" && activeTab === "services" && <ServiceRequestInvitations onComplete={openRequestedService} />}
                         <SectionBoundary titulo={t("sectionErrorTitle")} cuerpo={t("sectionErrorBody")} reintentar={t("sectionErrorRetry")}>
                         {/* A section whose code is still arriving waits HERE: without this, the first «Mi negocio» hid the whole panel for a frame. */}
+                        {/* A section opened from the list swaps this area on a tap: its skeleton shows at once, never a
+                            blank area first (skeleton-continuity.tsx). */}
+                        <EsqueletosSinEspera>
                         <Suspense fallback={<SectionLoading />}>
                         {TABS_WITH_SUBTITLE.has(activeTab) && (
                           <SectionHeadline subtitulo={t(`subtitles.${activeTab}`)} className="mb-4" />
@@ -2723,7 +2737,7 @@ export default function DashboardPage() {
                             aplica por WhatsApp y no hay nada que seguir aquí.
                             La dirección sigue existiendo y muestra el aviso de
                             sección vacía, para no romper enlaces viejos. */}
-                        {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" alAbrirListas={directoryOn ? () => requestUnsavedAction(() => pushPantallaDelPanel(`${window.location.pathname}?tab=saved&vista=listas`)) : undefined} />)}
+                        {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
                         {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} negocio={proRow} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alAbrirNegocio={() => requestUnsavedAction(() => navigatePro("pro_tools"))} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}
@@ -2804,6 +2818,7 @@ export default function DashboardPage() {
                           </div>
                         )}
                         </Suspense>
+                        </EsqueletosSinEspera>
                       </SectionBoundary>
                       </CardContent>
                     </Card>

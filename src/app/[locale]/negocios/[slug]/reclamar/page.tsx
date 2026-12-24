@@ -52,7 +52,7 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  // Phones (owner 2026-11-27): the same «← Reclamar negocio» bar as the place page, painted by the server (no jump on
  // hydrate); the arrow goes back to the listing. The in-page back link stays only from lg, where the bar does not exist.
  const barTitle=t('Reclamar negocio','Claim business');
- return <DirectoryShell section={{title:barTitle,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} volverSiempreA tambienEnLaWeb centrado/><main id="contenido" data-place-claim-page={slug} className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-4 text-[#162543] sm:px-6 lg:pt-8">
+ return <DirectoryShell section={{title:barTitle}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} volverSiempreA tambienEnLaWeb/><main id="contenido" data-place-claim-page={slug} className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-4 text-[#162543] sm:px-6 lg:pt-8">
   <a href={back} data-place-claim-back className={`min-h-11 items-center gap-1 text-sm font-semibold text-[#007fae] hover:underline max-lg:hidden lg:inline-flex ${ring}`}><ChevronLeft aria-hidden="true" className="h-4 w-4"/>{t('Volver a la ficha','Back to the listing')}</a>
   <header className={cn(BIZ.card,'flex items-center gap-3 p-4 sm:gap-5 sm:p-6')}>
    <PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={place.media?.find(m=>m.kind==='logo')?.url}/>

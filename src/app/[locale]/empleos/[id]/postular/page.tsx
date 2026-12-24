@@ -1,3 +1,4 @@
+import { crTodayISO } from "@/lib/time-cr";
 import { duenoDeEmpleo } from "@/lib/jobs/empleador";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { notFound, redirect } from "next/navigation";
@@ -38,9 +39,10 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 
   const embedCliente = await embedEmpleadorCliente();
-  const [{ data: job }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
+  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, contact_whatsapp, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
+  const [{ data: visible }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
     supabase.from("job_posts")
-      .select(`id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, contact_whatsapp, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*")
+      .select(camposDelEmpleo)
       .eq("id", jobId).maybeSingle(),
     supabase.from("cv_documents").select("id, tipo, titulo, updated_at").order("updated_at", { ascending: false }).limit(40),
     supabase.from("job_application_drafts").select("datos").eq("job_id", jobId).eq("user_id", user.id).maybeSingle(),
@@ -48,13 +50,17 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
       .select("id, status, created_at, note, answers, cv_source, letter_source, conversation_id")
       .eq("job_id", jobId).eq("applicant_id", user.id).maybeSingle(),
   ]);
+  // Un empleo cerrado solo lo lee quien lo publicó: a quien se postuló le daba «no encontrado» justo al abrir el aviso de su
+  // postulación. Con una postulación propia se lee aquí, con la llave de servicio.
+  const job = visible ?? (enviada ? (await createAdminClient().from("job_posts").select(camposDelEmpleo).eq("id", jobId).maybeSingle()).data : null);
   if (!job) notFound();
   const empleador = (Array.isArray(job.professionals) ? job.professionals[0] : job.professionals) as { id?: string; profile_id?: string; business_name?: string | null; profiles?: { full_name?: string | null } | null } | null;
   const empleadorCliente = (Array.isArray(job.employer_profiles) ? job.employer_profiles[0] : job.employer_profiles) as { profile_id?: string; display_name?: string | null } | null;
   const esPropio = duenoDeEmpleo(job as never).profileId === user.id;
   if (esPropio) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
-  const cerrado = job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < new Date().toISOString().slice(0, 10));
-  if (cerrado && !enviada) notFound();
+  const cerrado = job.status !== "published" || (!!job.application_deadline && String(job.application_deadline) < crTodayISO());
+  // Closed or past its last day: the job page explains it, instead of "not found".
+  if (cerrado && !enviada) redirect(`${prefijoDeIdioma(locale)}${rutaEmpleo({ id: job.id, title: String(job.title) })}`);
 
   const nombreEmpleador = repairVisibleText((empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || "");
   const banderas = empleador?.id ? await contactFlagsFor([empleador.id]) : {};
@@ -79,7 +85,7 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
 
   return (
     <PostularForm
-      job={{ id: job.id, title: repairVisibleText(String(job.title ?? "")), employerId: String(empleador?.id ?? ""), employerName: nombreEmpleador, hasWhatsApp: tieneWhatsApp, cerrado, description: String(job.description ?? ""), requirements: (job.requirements ?? []) as string[], responsibilities: (job.responsibilities ?? []) as string[] }}
+      job={{ id: job.id, title: repairVisibleText(String(job.title ?? "")), employerId: String(empleador?.id ?? ""), employerName: nombreEmpleador, hasWhatsApp: tieneWhatsApp, comparteContacto: !empleador?.id, cerrado, description: String(job.description ?? ""), requirements: (job.requirements ?? []) as string[], responsibilities: (job.responsibilities ?? []) as string[] }}
       preguntas={normalizarPreguntas(job.screening_questions)}
       documentos={documentos}
       borrador={normalizarBorrador(borrador?.datos)}
