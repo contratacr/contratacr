@@ -77,6 +77,9 @@ test('installed Android action translates and updates when changing language',as
  await expect(action).toHaveAttribute('aria-label','Open app ContrataCR');
  await page.getByRole('button',{name:/Open menu|Abrir menú/}).filter({visible:true}).first().click();
  await page.getByRole('button',{name:'Español',exact:true}).filter({visible:true}).click();
+ // The menu stays open through the language change (owner 2026-12-23); the notice is behind it.
+ await expect(page).toHaveURL(/(?<!\/en)\/solicitudes$/);
+ await page.keyboard.press('Escape');
  await expect(action).toHaveText('Abrir app');
 });
 

@@ -135,8 +135,9 @@ for (const native of [false, true]) {
       await actions.getByRole('button',{name:'English',exact:true}).click();
       await expect(page).toHaveURL(/\/en(?:\/|$)/);
       await waitForInteractivePage(page);
-      await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
+      // The menu stays open through the language change (owner 2026-12-23): it is already there, in English.
       const english=page.getByRole('dialog',{name:'Menu',exact:true});
+      await expect(english).toBeVisible();
       await english.locator('.ccr-menu-cuerpo').evaluate(el=>{el.scrollTop=el.scrollHeight});
       await expect(english.getByRole('button',{name:'Español',exact:true})).toBeVisible();
       await expect(english.getByRole('navigation',{name:'Follow us',exact:true})).toBeVisible();
