@@ -70,8 +70,8 @@ export const servidorDeDocumentos = {
     const r = await servidor.ruta(async () => (await import("@/app/api/quotes/route")).POST as never, "/api/quotes", body, ctx);
     const q = r.data.quote as import("@/lib/quotes").Quote | undefined;
     if (!r.ok || !q?.id) return typeof r.data.error === "string" && r.status < 500 && r.status >= 400 ? { ok: false, error: r.data.error } : NO_GUARDADO(ctx);
-    const { nombreArchivoCotizacion, numeroCotizacion } = await import("@/lib/quotes");
-    return { ok: true, id: q.id, numero: numeroCotizacion(q), archivo: `${nombreArchivoCotizacion(q, q.professional_full_name || q.professional_name || "", ctx.locale === "en")}.pdf` };
+    const { idiomaDeQuote, nombreArchivoCotizacion, numeroCotizacion } = await import("@/lib/quotes");
+    return { ok: true, id: q.id, numero: numeroCotizacion(q), archivo: `${nombreArchivoCotizacion(q, q.professional_full_name || q.professional_name || "", idiomaDeQuote(q, ctx.locale) === "en")}.pdf` };
   },
 
   /** Un currículum o una carta en Mi panel (cv_documents, solo de la cuenta: RLS y el filtro por user_id). */

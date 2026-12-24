@@ -3,11 +3,14 @@ import { formatColones } from './pricing';
 /** Cotizaciones: tipos y cálculo compartidos entre la API y la interfaz. */
 /**
  * `currency` y `tax_unspecified` van en cada renglón, y solo cuando hacen falta: sin ellos la cotización es en colones y con el IVA
- * de `tax_mode`, como siempre. Una cotización va en una sola moneda.
+ * de `tax_mode`, como siempre. Una cotización va en una sola moneda. `lang` es el idioma del documento: sin él, el de quien lo mira.
  */
-export type QuoteItem = { description: string; quantity: number; unit_price: number; currency?: "USD"; tax_unspecified?: true };
+export type QuoteItem = { description: string; quantity: number; unit_price: number; currency?: "USD"; tax_unspecified?: true; lang?: QuoteLang };
+export type QuoteLang = "es" | "en";
 type ConItems = { items?: QuoteItem[] | null };
 export const enDolaresQuote = (q: ConItems): boolean => !!q.items?.some((i) => i.currency === "USD");
+/** El idioma en que se hizo el documento, o el que se le pasa si no lo dice. */
+export const idiomaDeQuote = (q: ConItems, siNo: string): QuoteLang => q.items?.find((i) => i.lang)?.lang ?? (siNo === "en" ? "en" : "es");
 /** Quien cotiza no dijo nada del IVA: el documento lo dice así, en vez de «sin IVA». */
 export const ivaSinEspecificar = (q: ConItems & { tax_mode: string }): boolean => q.tax_mode === "exento" && !!q.items?.some((i) => i.tax_unspecified);
 /** Un monto en la moneda de la cotización. Los dólares llevan centavos solo si los hay. */
@@ -119,7 +122,7 @@ export function quoteTotals(items: QuoteItem[], taxMode: QuoteTaxMode) {
 /** Deja solo renglones válidos: texto, cantidad > 0 y precio entero >= 0. */
 export function sanitizeQuoteItems(raw: unknown): QuoteItem[] {
   if (!Array.isArray(raw)) return [];
-  const out: QuoteItem[] = [], usd = raw.some((i) => (i as QuoteItem | null)?.currency === "USD"), sinIva = raw.some((i) => (i as QuoteItem | null)?.tax_unspecified === true);
+  const out: QuoteItem[] = [], usd = raw.some((i) => (i as QuoteItem | null)?.currency === "USD"), sinIva = raw.some((i) => (i as QuoteItem | null)?.tax_unspecified === true), lang = raw.map((i) => (i as QuoteItem | null)?.lang).find((l) => l === "es" || l === "en");
   for (const it of raw.slice(0, QUOTE_MAX_ITEMS)) {
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
@@ -127,7 +130,7 @@ export function sanitizeQuoteItems(raw: unknown): QuoteItem[] {
     const quantity = Math.min(9999, Math.max(0, Number(r.quantity)));
     const unit_price = Math.min(QUOTE_MAX_AMOUNT, Math.max(0, usd ? Math.round(Number(r.unit_price) * 100) / 100 : Math.round(Number(r.unit_price))));
     if (!description || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price)) continue;
-    out.push({ description, quantity: Math.round(quantity * 100) / 100, unit_price, ...(usd ? { currency: "USD" as const } : {}), ...(sinIva ? { tax_unspecified: true as const } : {}) });
+    out.push({ description, quantity: Math.round(quantity * 100) / 100, unit_price, ...(usd ? { currency: "USD" as const } : {}), ...(sinIva ? { tax_unspecified: true as const } : {}), ...(lang ? { lang } : {}) });
   }
   return out;
 }

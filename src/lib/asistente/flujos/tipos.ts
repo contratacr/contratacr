@@ -43,7 +43,7 @@ export type Campo={
  /** Other names a correction uses for it («cambiar el precio»). */
  alias?:readonly string[];
  /** Tappable examples for an open answer; each is sent as written. */
- sugerencias?:readonly Texto2[];
+ sugerencias?:readonly Texto2[]|((datos:Datos)=>readonly Texto2[]);
  /** Default true. Optional ones are asked once and can be skipped («Omitir»). */
  obligatorio?:boolean;
  /** false = this question does not apply with what is known so far (its answer is dropped if there was one). */
@@ -76,7 +76,11 @@ export type Campo={
  /** The answer talks about something else that the flow also needs: where it goes, and if this question is then done. */
  desvio?:(texto:string,ctx:ToolContext,datos:Datos)=>{datos:Datos;omitir?:boolean}|null;
  /** grupo: the whole row said while one part of it was asked («chofer en Dos Pinos de 2018 a 2023» at «¿en qué lugar?»). */
- filaEntera?:(texto:string,fila:Fila)=>Fila|null;
+ filaEntera?:(texto:string,fila:Fila,ctx:ToolContext)=>Fila|null;
+ /** grupo: the answer to the part being asked, when the rules are sure of it: the model does not read it. */
+ seguro?:(texto:string,fila:Fila,ctx:ToolContext)=>Fila|null;
+ /** With `entero`: `desvio` (or the reader of a phone or an e-mail) is enough for this answer; the model does not read it. */
+ sinModelo?:boolean;
  max?:number;min?:number;
  /** zona: the smallest detail needed. Default 'provincia'. */
  precision?:'provincia'|'canton';
@@ -126,7 +130,14 @@ export type Flujo={
  lector?:(texto:string,donde:{datos:Datos;pregunta:string;clave?:string},ctx:ToolContext)=>Promise<Lectura|null>;
  /** Reads the WHOLE conversation at each message and returns every answer of the document. null = the rest of the engine reads the message. */
  entero?:(texto:string,donde:{datos:Datos;pregunta:string},ctx:ToolContext)=>Promise<Entero|null>;
-/** With `entero`: optional fields still worth asking, once each. The others are left out in silence. */
+ /** Said at any moment, also after it is done, and read by the rules alone («en inglés», «no, es la Latina» on the summary). `campo` is the
+  *  field being asked. `texto`: the message says more, and this is what the rest of the engine reads instead of it. */
+ directa?:(texto:string,datos:Datos,ctx:ToolContext,donde:{campo:string|null;hecho:boolean})=>{datos:Datos;aviso?:Texto2;texto?:string}|null;
+ /** What can be tapped under the summary. */
+ chipsDeResumen?:(datos:Datos,ctx:ToolContext)=>readonly Texto2[];
+ /** With `entero`: an answer the model did not read, added to the conversation it will read next time. */
+ apunta?:(texto:string,datos:Datos,pregunta:string)=>Datos;
+ /** With `entero`: optional fields still worth asking, once each. The others are left out in silence. */
  pide?:readonly string[];
  /** A message the rest of the engine would read wrong: if `entero` does not answer, it stays noted and nothing else reads it. */
  soloEntero?:(texto:string,datos:Datos)=>boolean;

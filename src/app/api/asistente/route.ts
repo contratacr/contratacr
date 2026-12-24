@@ -184,7 +184,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   const cuenta=await usuarioDeSesion();
   const user:AssistantUser|null=cuenta&&contexto!=='negocio'?{...cuenta,isProfessional:cuenta.isProfessional||cuenta.isAdminPro,isAdminPro:false}:cuenta;
   const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
-  const ctx:ToolContext={locale,user,today:hoyCR(),req,frenoDeBusqueda:async tool=>!!await limiteDeTableros(req,[tool]),ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
+  const ctx:ToolContext={locale,idiomaApp:pagina,user,today:hoyCR(),req,frenoDeBusqueda:async tool=>!!await limiteDeTableros(req,[tool]),ia:iaDeFlujo(modeloDeFlujo(req),modelEnv),
    // Each confirmed summary has its key: a double tap or a repeated request finds it used.
    unaVez:user?async clave=>{const r=await enforceRateLimitKey(`asistente-una-vez:${user.id}:${clave}`,1,86400000);return !r?'nueva':r.status===429?'repetida':'sin_respuesta';}:undefined};
 

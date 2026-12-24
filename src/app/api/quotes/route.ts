@@ -13,7 +13,7 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { randomBytes } from "node:crypto";
-import { quoteTotals, sanitizeQuoteItems, type QuoteTaxMode } from "@/lib/quotes";
+import { quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -139,7 +139,9 @@ export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, `quotes-${me.user.id}`, 40, 3_600_000);
   if (limited) return limited;
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
-  const items = sanitizeQuoteItems(body.items);
+  // `documentLang` ("es" | "en", opcional): el idioma del documento. Va en los renglones, que es donde se guarda; sin él, el de quien lo mira.
+  const documentLang = body.documentLang === "es" || body.documentLang === "en" ? body.documentLang : null;
+  let items = sanitizeQuoteItems(documentLang && Array.isArray(body.items) ? body.items.map((i) => (i && typeof i === "object" ? { ...i, lang: documentLang } : i)) : body.items);
   if (items.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Agregue al menos un renglón con descripción y precio.", en: "Add at least one line with a description and a price." }) }, { status: 400 });
   const taxMode = TAX_MODES.has(body.taxMode as QuoteTaxMode) ? (body.taxMode as QuoteTaxMode) : "incluido";
   const title = String(body.title ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || null;
@@ -203,6 +205,9 @@ export async function POST(req: NextRequest) {
         const ligada = await isRequestQuote(me.admin, documentId);
         if (ligada.data || (ligada.error && !["42P01", "PGRST205"].includes(ligada.error.code))) return cerrada();
       }
+      // Quien la cambia sin decir el idioma no se lo quita.
+      const antes = (p.items as QuoteItem[] | null)?.find((i) => i.lang)?.lang;
+      if (antes && !items.some((i) => i.lang)) items = items.map((i) => ({ ...i, lang: antes }));
       const cambio = { client_name: clientName, client_phone: clientPhone, client_cedula: clientCedula, client_email: clientEmail, title, items, tax_mode: taxMode, ...enterosDe(quoteTotals(items, taxMode)), notes, valid_until: quoteValidUntil(validDays), updated_at: new Date().toISOString() };
       const { data: nueva, error: fallo } = await me.admin.from("quotes").update(cambio).eq("id", documentId).eq("professional_id", me.proId).eq("status", "sent").is("project_id", null).is("client_id", null).is("deleted_at", null).select(SELECT).maybeSingle();
       if (fallo) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar la cotización. Intente de nuevo.", en: "The quote could not be saved. Try again." }) }, { status: 500 });

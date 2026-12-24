@@ -319,7 +319,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                 {!!message.followUps?.length && onAsk && <QuestionChips chips={message.followUps} disabled={busy} onPick={onAsk} />}
                 {message.archivo && <ArchivoCard archivo={message.archivo} lang={lang} />}
                 {vigente && message.flujo?.subida && onFotos && <SubirFotos pedido={message.flujo.subida} lang={lang} disabled={busy} onListo={onFotos} />}
-                {!!message.chips?.length && onAsk && (vigente || !message.flujo) && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
+                {!!message.chips?.length && onAsk && (vigente || !message.flujo) && (!message.card || message.cardState === "pending") && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
 
                 {/* A card made for the conversation: the essentials and two actions that
                     leave the assistant (profile, availability or message). The full
@@ -479,7 +479,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         const base: ChatMessage = { role: "assistant", body: "", createdAt: now(), kind: reply.kind as ChatMessage["kind"] };
         if (reply.kind === "confirm") {
           const card = reply.card as ConfirmCard;
-          return { ...base, body: lang === "en" ? "Check that everything is true. Nothing is saved until you confirm." : "Revise que todo sea cierto. No se guarda nada hasta que usted confirme.", card, cardState: "pending" };
+          return { ...base, body: lang === "en" ? "Check that everything is true. Nothing is saved until you confirm." : "Revise que todo sea cierto. No se guarda nada hasta que usted confirme.", card, cardState: "pending", ...(card.chips?.length ? { chips: card.chips } : {}) };
         }
         if (reply.kind === "draft") {
           return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
@@ -546,7 +546,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         if (result?.borrador) await guardarBorrador(result.borrador.tipo, result.borrador.datos);
         const siguiente = result?.siguiente as { kind?: string; text?: string; chips?: (string | Chip)[]; flujo?: PedidoDeFlujo; card?: ConfirmCard } | undefined;
         const deNuevo: ChatMessage | null = siguiente?.kind === "question" ? { role: "assistant", body: String(siguiente.text ?? ""), createdAt: now(), kind: "question", chips: siguiente.chips ?? [], flujo: siguiente.flujo }
-          : siguiente?.kind === "confirm" && siguiente.card ? { role: "assistant", body: "", createdAt: now(), kind: "confirm", card: siguiente.card, cardState: "pending" } : null;
+          : siguiente?.kind === "confirm" && siguiente.card ? { role: "assistant", body: "", createdAt: now(), kind: "confirm", card: siguiente.card, chips: siguiente.card.chips, cardState: "pending" } : null;
         setMessages((current) => [
           ...current.map((message, i) => i !== index ? message : { ...message, cardState: deNuevo ? "replaced" as const : "pending" as const, ...(result?.clave && message.card ? { card: { ...message.card, input: { ...message.card.input, clave: result.clave } } } : {}) }),
           ...(deNuevo ? [{ ...errorMessage(result?.error), action: salida }, deNuevo] : []),

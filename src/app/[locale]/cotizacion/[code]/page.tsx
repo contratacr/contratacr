@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { AppIntlProvider } from "@/components/app-intl-provider";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PublicQuote, type PublicQuoteData } from "@/components/quotes/public-quote";
 import { proDisplayName } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { enlacePerfil } from "@/lib/profile-url";
-import { codigoDeEnlace, whatsappDigits, type Quote } from "@/lib/quotes";
+import { codigoDeEnlace, idiomaDeQuote, whatsappDigits, type Quote } from "@/lib/quotes";
 import { getCategoryGroupId, getCategoryGroupLabel, getCategoryLabel } from "@/lib/data/categories";
 
 /**
@@ -48,7 +49,7 @@ async function cargar(tramo: string, locale: string): Promise<PublicQuoteData | 
       verified: pro?.verification_status === "verified",
       whatsapp: whatsappDigits(pro?.whatsapp ?? null),
       profileUrl: pro?.slug ? enlacePerfil(pro.slug) : null,
-      oficio: oficioDe(pro?.professions as string[] | null, pro?.category_id as string | null, locale),
+      oficio: oficioDe(pro?.professions as string[] | null, pro?.category_id as string | null, idiomaDeQuote(q as Quote, locale)),
     },
   };
 }
@@ -56,7 +57,7 @@ async function cargar(tramo: string, locale: string): Promise<PublicQuoteData | 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, code } = await params;
   const datos = await cargar(code, locale);
-  const t = await getTranslations("quotes");
+  const t = await getTranslations({ locale: datos ? idiomaDeQuote(datos.quote, locale) : locale, namespace: "quotes" });
   return {
     title: datos ? t("publicMetaTitle", { name: datos.pro.name }) : t("publicNotFound"),
     robots: { index: false, follow: false },
@@ -66,5 +67,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublicQuotePage({ params }: Props) {
   const { locale, code } = await params;
   const datos = await cargar(code, locale);
-  return <PublicQuote locale={locale} data={datos} />;
+  const idioma = datos ? idiomaDeQuote(datos.quote, locale) : locale;
+  if (idioma === locale) return <PublicQuote locale={locale} data={datos} />;
+  // The document keeps its own language: also the texts around it, whatever the address says.
+  const { quotes, verificationBadge } = (idioma === "en" ? await import("../../../../../messages/en.json") : await import("../../../../../messages/es.json")).default;
+  return <div lang={idioma}><AppIntlProvider locale={idioma} messages={{ quotes, verificationBadge }}><PublicQuote locale={idioma} data={datos} /></AppIntlProvider></div>;
 }

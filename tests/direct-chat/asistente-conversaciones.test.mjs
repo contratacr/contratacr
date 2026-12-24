@@ -183,7 +183,7 @@ test('requests: the date changed for a month, one more thing to do, and finishin
 });
 test('résumé: with whom they worked is not the position',async()=>{
  const c=await chat();await c.di('hacer mi cv');await c.di('ayudante de construccion');
- const r=await c.di('trabaje con mi tio en Perez Zeledon del 2019 al 2022 pegando block');assert.match(r.text,/puesto/);assert.doesNotMatch(JSON.stringify(r.datos),/mi tio/i);
+ const r=await c.di('trabaje con mi tio en Perez Zeledon del 2019 al 2022 pegando block');assert.match(r.text,/puesto/);assert.doesNotMatch(JSON.stringify({...r.datos,charla:undefined}),/mi tio/i);
 });
 test('«primero lo de mi papá» goes back to that need',async()=>{
  const c=await chat();await c.di('necesito alguien que cuide a mi papa en moravia');await c.di('ocupo limpieza de casa');

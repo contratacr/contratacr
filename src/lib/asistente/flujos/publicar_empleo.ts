@@ -45,6 +45,7 @@ function horarioDe(t:string):string|null{
  const partes=t.split(/[,;.\n]+(?!\d)/).flatMap(x=>{const h=/\b(hasta|until|vence)\b/i.test(x)?null:HORARIO.exec(x)?.[1]?.trim();return h&&h.length<=90?[h]:[];});
  const h=partes.join(', ');return h?h.charAt(0).toUpperCase()+h.slice(1):null;
 }
+const DICE_HORARIO=(t:string)=>!!horarioDe(t)||/\b(?:horarios?|schedule|\d{1,2}(?::\d\d)? ?(?:a\.? ?m\b|p\.? ?m\b|md\b)|de \d{1,2} a \d{1,2}|\d+ (?:horas|hours))/i.test(t);
 const partesDeSalario=(v:unknown)=>{const [a,b]=String(v??'').replace('USD','').split('-').map(Number);return {min:a||null,max:b||null};};
 const esUsd=(v:unknown)=>String(v??'').startsWith('USD');
 
@@ -79,6 +80,8 @@ const CAMPOS:Campo[]=[
  {clave:'periodo',tipo:'opcion',etiqueta:{es:'Se paga',en:'Paid'},opciones:PERIODO,pregunta:{es:'¿Ese monto es por mes, por quincena o por hora?',en:'Is that per month, every two weeks or per hour?'},aplica:d=>!!d.salario},
  {clave:'horario',tipo:'texto',etiqueta:{es:'Horario',en:'Schedule'},callado:true,max:300,pregunta:{es:'¿En qué horario?',en:'What is the schedule?'},extraer:horarioDe,validar:v=>leerOpcion(String(v),JORNADA)?{es:'Escriba los días y las horas.',en:'Write the days and hours.'}:null,mostrar:(v,_,d)=>fold(String(d.descripcion??'')).includes(fold(String(v)))?'':String(v)},
  {clave:'descripcion',tipo:'texto',etiqueta:{es:'Descripción',en:'Description'},min:30,max:5000,pregunta:d=>d.horario?{es:'Cuénteme qué hará la persona y qué requisitos pide.',en:'Tell me what the person will do and what you require.'}:{es:'Cuénteme qué hará la persona, en qué horario y qué requisitos pide.',en:'Tell me what the person will do, the schedule and what you require.'},extraer:false},
+ // Neither the rules nor the description say when: the post would come out without it. Asked once.
+ {clave:'horario_falta',tipo:'texto',etiqueta:{es:'Horario',en:'Schedule'},obligatorio:false,extraer:false,max:300,aplica:d=>!!d.descripcion&&!d.horario&&!DICE_HORARIO(String(d.descripcion)),pregunta:{es:'¿En qué días y horario es el trabajo?',en:'What days and hours is the job?'}},
  {clave:'plazas',tipo:'numero',etiqueta:{es:'Plazas',en:'Openings'},pregunta:{es:'¿Cuántas personas busca?',en:'How many people do you need?'},callado:true,extraer:t=>{const m=/(\d{1,2}|dos|tres|cuatro|cinco|two|three|four|five)\s+(plazas|personas|puestos|openings|people|positions)\b/i.exec(t);return m?leerNumero(m[1]!):null;},
   validar:v=>Number(v)>=1&&Number(v)<=100?null:{es:'Escriba un número de 1 a 100.',en:'Type a number from 1 to 100.'}},
  {clave:'limite',tipo:'fecha',etiqueta:{es:'Recibe postulaciones hasta',en:'Applications until'},pregunta:{es:'¿Hasta qué fecha recibe postulaciones?',en:'Until what date do you take applications?'},callado:true,extraer:false},
@@ -88,7 +91,7 @@ const CAMPOS:Campo[]=[
 ];
 
 /** The schedule has no field of its own in the form: it goes with the description, unless it is already there. */
-const conHorario=(d:Datos,ctx:ToolContext)=>{const t=String(d.descripcion),h=String(d.horario??'');return h&&!fold(t).includes(fold(h))?`${t}\n\n${l(ctx,'Horario','Schedule')}: ${h}.`.slice(0,5000):t;};
+const conHorario=(d:Datos,ctx:ToolContext)=>{const t=String(d.descripcion),h=String(d.horario??d.horario_falta??'');return h&&!fold(t).includes(fold(h))?`${t}\n\n${l(ctx,'Horario','Schedule')}: ${h}.`.slice(0,5000):t;};
 const publicado=(id:string,enRevision:boolean,ctx:ToolContext):Hecho=>enRevision
  ?{ok:true,text:l(ctx,'Listo: su oferta quedó en revisión. Le avisaremos cuando salga publicada.','Done: your job post is in review. We will notify you when it is published.'),href:`${prefijo(ctx)}/empleos/mis-empleos`,ctaLabel:l(ctx,'Ver mis empleos','See my jobs')}
  :{ok:true,text:l(ctx,'Listo: su empleo quedó publicado.','Done: your job is posted.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(id)}`,ctaLabel:l(ctx,'Ver el empleo','See the job')};

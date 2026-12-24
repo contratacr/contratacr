@@ -94,12 +94,6 @@ export function tipoDicho(t: string): (typeof TIPOS)[number] | null {
   if (/\b(?:cover letter|carta de presentacion|(?:pedir|solicitar|buscar|conseguir) (?:un |el )?(?:trabajo|empleo|brete|puesto)|aplicar (?:a|para|de|como)|apply(?:ing)? (?:for|to|as)|postularme)\b/.test(p)) return "empleo";
   return null;
 }
-/** «Can you write it in Spanish?»: the letter is not always in the language of the chat. */
-export function idiomaPedido(t: string, chat: "es" | "en"): "es" | "en" {
-  // «Hablo en inglés con los clientes» is a fact, not an order.
-  const m = [...plano(t).matchAll(/\b(?:escrib\w*|hag\w*|carta|pong\w*|redact\w*|traduz\w*|write|make|letter|translate|have it|be)\b[^.\n]{0,30} (?:en|in|al|to|into) (ingles|espanol|english|spanish)\b/g)].at(-1)?.[1];
-  return m ? (/^(?:ing|eng)/.test(m) ? "en" : "es") : chat;
-}
 const MESES = [["enero", "january"], ["febrero", "february"], ["marzo", "march"], ["abril", "april"], ["mayo", "may"], ["junio", "june"], ["julio", "july"], ["agosto", "august"], ["septiembre", "september"], ["setiembre", "september"], ["octubre", "october"], ["noviembre", "november"], ["diciembre", "december"], ["lunes", "monday"], ["martes", "tuesday"], ["miercoles", "wednesday"], ["jueves", "thursday"], ["viernes", "friday"], ["sabado", "saturday"], ["domingo", "sunday"]];
 /** In the other language the words cannot be compared: numbers, names, dates and praise can. */
 export function valeTraducida(x: string, fuente: string): boolean {
@@ -110,10 +104,10 @@ export function valeTraducida(x: string, fuente: string): boolean {
 }
 const oraciones = (t: string) => t.split(/(?<=[.!?])\s+/).map((x) => mayuscula(x.trim())).filter(Boolean);
 
-export async function cartaEntera(texto: string, donde: { datos: Datos; pregunta: string }, ctx: ToolContext): Promise<Entero | null> {
+export async function cartaEntera(texto: string, donde: { datos: Datos; pregunta: string; /** The language of the letter, and the one they are telling it in. */ idioma: "es" | "en"; chat: "es" | "en" }, ctx: ToolContext): Promise<Entero | null> {
   const d = donde.datos, charla = conMensaje(txt(d.charla), texto, donde.pregunta), mensajes = mensajesDe(charla), dichos = mensajes.join("\n");
-  const chat = ctx.locale === "en" ? "en" : "es", idioma = idiomaPedido(dichos, chat), en = idioma === "en", traducida = idioma !== chat;
-  const propio = await servidorDeDocumentos.ultimoCv(ctx), cv = propio?.idioma === ctx.locale ? textoFuente(cvParaIa(propio)) : "", anuncio = txt(d.anuncio);
+  const { chat, idioma } = donde, en = idioma === "en", traducida = idioma !== chat;
+  const propio = await servidorDeDocumentos.ultimoCv(ctx), cv = propio && (traducida || propio.idioma === chat) ? textoFuente(cvParaIa(propio)) : "", anuncio = txt(d.anuncio);
   const r = await leerTodo(SISTEMA_CARTA, `${en ? "Write the letter and its subject in ENGLISH." : "Escriba la carta y su asunto en ESPAÑOL."}\n${cv ? `\nSU CURRÍCULUM (solo para una carta de empleo):\n${cv.slice(0, 2500)}\n` : ""}${anuncio ? `\nANUNCIO DEL PUESTO (es lo que ellos piden, no algo que la persona tenga):\n${anuncio.slice(0, 2000)}\n` : ""}\nLO QUE ESCRIBIÓ LA PERSONA:${charla}`, ctx, 1100);
   const base: Datos = { ...d, charla };
   if (!r) return { datos: { ...base, sin_leer: "1" }, sinLeer: true };
@@ -124,7 +118,7 @@ export async function cartaEntera(texto: string, donde: { datos: Datos; pregunta
   const tipo = tipoDicho(dichos) ?? (TIPOS.find((x) => x === r.tipo) ?? "otra"), empleo = tipo === "empleo";
   const puesto = cadena(r.puesto, 160), empresa = /^(?:una?|el|la|los|las|mi|an?|the|my)\s+\p{Ll}/u.test(cadena(r.empresa, 120)) ? "" : nombreDicho(cadena(r.empresa, 120), `${dichos}\n${anuncio}`), firma = nombreDicho(cadena(r.firma, 80), dichos), para = nombreDicho(cadena(r.para, 120), dichos);
   const nuevo: Datos = { ...base, tipo };
-  if (traducida) nuevo.idioma = idioma; else delete nuevo.idioma;
+  nuevo.carta_idioma = idioma; delete nuevo.carta_otra;
   const poner = (k: string, v: string) => { if (v) nuevo[k] = v; };
   // A signature that is also who gets the letter, or who is recommended, is a mistake of the reading.
   const otraPersona = !!firma && (plano(firma) === plano(para) || new RegExp(`\\b(?:ella es|el es|se llama|le llaman|his name is|her name is)\\s+(?:don |dona |mr\\.? |mrs\\.? |ms\\.? )?${plano(firma).replace(/[^a-z ]/g, "")}`).test(plano(dichos)));

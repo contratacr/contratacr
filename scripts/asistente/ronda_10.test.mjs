@@ -5,7 +5,8 @@ import {conversar} from './_flujos.mjs';
 const motor=await import('../../src/lib/asistente/flujos/motor.ts');
 const una=async n=>(await import(`../../src/lib/asistente/flujos/documentos/${n}.ts`)).default;
 const cv=await una('cv'),carta=await una('carta'),cotizacion=await una('cotizacion');
-const {valeEnCarta,valeTraducida,idiomaPedido,tipoDicho,lineasLeidas,conMensaje,mensajesDe}=await import('../../src/lib/asistente/flujos/documentos/entero.ts');
+const {valeEnCarta,valeTraducida,tipoDicho,lineasLeidas,conMensaje,mensajesDe}=await import('../../src/lib/asistente/flujos/documentos/entero.ts');
+const {idiomaDicho}=await import('../../src/lib/asistente/flujos/documentos/idioma.ts');
 const {servidorDeDocumentos}=await import('../../src/lib/asistente/flujos/documentos/servidor.ts');
 const {cotizaASuCliente}=await import('../../src/lib/asistente/interpretar.ts');
 const {flujoDe}=await import('../../src/lib/asistente/flujos/registro.ts');
@@ -81,7 +82,7 @@ test('a fact is not taken for another matter, and the phone of who charges is no
 });
 test('a letter in the other language keeps numbers, names and dates',()=>{
  const f="they charged me an annual fee, 35,000 colones, on December 3\nthe bank is Banco del Valle Verde\ncan you write it in Spanish?";
- assert.equal(idiomaPedido(f,'en'),'es');assert.equal(idiomaPedido('hablo inglés bien y atiendo en inglés','es'),'es');
+ assert.equal(idiomaDicho('can you write it in Spanish?')?.idioma,'es');assert.equal(idiomaDicho('hablo inglés bien y atiendo en inglés'),null);
  assert.ok(valeTraducida('El 3 de diciembre me cobraron una anualidad de 35 000 colones.',f));
  for(const x of ['El 4 de diciembre me cobraron.','Me cobraron en enero.','La señora Marta Solís me lo dijo.','Siempre he sido una clienta responsable.'])assert.ok(!valeTraducida(x,f),x);
 });

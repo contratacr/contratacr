@@ -5,6 +5,7 @@ import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, c
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSinLeer, cotizacionEntera } from "./entero";
 import { QUITA, campoDichos, recordar } from "./lector";
+import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, chipsDeIdioma, conTraduccion, directaDe, enLengua, filaDeTraduccion, idiomaDe, lenguaDe, pasoDe, piezasDe, type Idioma } from "./idioma";
 import { servidorDeDocumentos, suyo } from "./servidor";
 import { colones } from "@/lib/asistente/tools/negocio/_comun";
 import { TELEFONO } from "@/lib/quote-ai";
@@ -62,7 +63,7 @@ function rebajadas(l: LineaC[], de: string, usd = false): LineaC[] | null {
 export const lineasDe = (d: Datos): LineaC[] => { const l = sinRebajar(d); return (d.rebaja === "si" ? rebajadas(l, txt(d.rebaja_de), esUsd(d)) : null) ?? l; };
 const notaDeRebaja = (d: Datos): string => {
   const de = txt(d.rebaja_de), l = sinRebajar(d), r = d.rebaja === "si" ? rebajadas(l, de, esUsd(d)) : null;
-  const en = de.endsWith("en"), cuanto = dineroDe(d, sumaDe(l) - sumaDe(r ?? l)), parte = de.includes("%") ? ` (${parseFloat(de)}${en ? "%" : " %"})` : "";
+  const en = d.idioma ? d.idioma === "en" : de.endsWith("en"), cuanto = dineroDe(d, sumaDe(l) - sumaDe(r ?? l)), parte = de.includes("%") ? ` (${parseFloat(de)}${en ? "%" : " %"})` : "";
   return !r ? "" : en ? `Includes a discount of ${cuanto}${parte}.` : `Incluye un descuento de ${cuanto}${parte}.`;
 };
 const conLineas = (d: Datos, l: LineaC[]): Datos => {
@@ -76,8 +77,8 @@ const armarCliente = (nombre: string, telefono = "", correo = "") => (telefono |
 function extrasGuardados(d: Datos): Extras {
   let e = SIN_EXTRAS;
   try { const x = JSON.parse(txt(d.extras) || "{}") as Partial<Extras>; e = { telefono: String(x.telefono ?? ""), correo: String(x.correo ?? ""), dias: Math.min(90, Math.max(1, Math.round(Number(x.dias)) || 15)), notas: String(x.notas ?? "").slice(0, 1000) }; } catch { /* sin extras */ }
-  const c = clienteDe(d);
-  return { ...e, telefono: e.telefono || c.telefono, correo: e.correo || c.correo };
+  const c = clienteDe(d), [telefono = "", correo = ""] = txt(d.contacto).split("|");
+  return { ...e, telefono: telefono || e.telefono || c.telefono, correo: correo || e.correo || c.correo };
 }
 export const extrasEn = (d: Datos): Extras => { const e = extrasGuardados(d), n = notaDeRebaja(d); return n ? { ...e, notas: [e.notas, n].filter(Boolean).join("\n") } : e; };
 const telefonoBonito = (t: string) => t.replace(/^(\d{4})(\d{4})$/, "$1-$2");
@@ -130,6 +131,55 @@ function campoDePrecio(l: LineaC, usd = false): Campo {
 }
 
 export const SIN_DESCUENTO = dicho('La cotización no lleva descuentos aparte. Dígame el precio ya rebajado del trabajo, por ejemplo: "la mano de obra es 35 mil".', 'The quote has no separate discounts. Tell me the reduced price of the work, for example: "labor is 35,000".');
+/** The client's phone and e-mail, dictated: they do not go through the model. */
+const campoContacto: Campo = { clave: "contacto", tipo: "texto", generado: true, extraer: false, max: 160, etiqueta: dicho("", ""), pregunta: dicho("", ""), mostrar: () => "" };
+/** Never asked. If the person gives it, it goes only where the document has a place for it. */
+const campoCedula: Campo = { clave: "cedula", tipo: "texto", generado: true, extraer: false, max: 20, etiqueta: dicho("Cédula del cliente", "Client's ID"), pregunta: dicho("¿Cuál es la cédula?", "What is the ID number?"), validar: (v) => (/^\d{8,15}$/.test(txt(v)) ? null : dicho("Revise el número de cédula.", "Check the ID number.")) };
+const NUMEROS: Record<string, number> = { dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+/** «Necesito cambiar tres somas»: the work is «Cambiar 3 tomas». */
+export const trabajoDictado = (t: string) => t.replace(/\bsomas\b/gi, "tomas")
+  .replace(new RegExp(`(?<![\\p{L}])(${Object.keys(NUMEROS).join("|")})(?=\\s+(?!mil(?:es)?\\b|cient|millon|thousand|hundred|de\\b|of\\b|y\\b|and\\b|por\\b|o\\b|or\\b|punto|dot)\\p{L}{3,}s\\b)`, "giu"), (x) => String(NUMEROS[x.toLowerCase()]))
+  .replace(/^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:yo\s+)?(?:necesito|ocupo|quiero|hay que|tengo que|voy a|i need to|i have to|i want to|i'm going to|we need to)\s+(?!cotiz|hacer|un[ao]?\b|quote|make|a\b|an\b)(\p{L})(?=\p{L}{2})/iu, (_x, l: string) => l.toUpperCase());
+/** Who charges talking about themselves: nothing there is the client's. */
+const DE_SI = /(?<!\p{L})(?:soy|somos|de parte de|mi (?:negocio|empresa|taller|nombre|tel[eé]fono|n[uú]mero|celular|cel|whats?app|correo)|my (?:business|company|shop|name|phone|number|cell|whats?app|e-?mail)|i am|i['’]m|we are)(?!\p{L})/iu;
+const INICIO = String.raw`(?:^|[,;.]\s*|\s+(?:y|and)\s+|\s+)`, FIN = String.raw`(?=\s*(?:[,;.\n]|$|\s(?:y|and|con|with|whats?app|tel|cel|correo|su|her|his|the|phone|e-?mail)(?!\p{L})))`;
+const SE_LLAMA = new RegExp(String.raw`${INICIO}(?:(?:el|su|the|his|her|their)\s+(?:nombre|name)(?:\s+(?:del?|of)\s+(?:la\s+|the\s+)?(?:cliente|clienta|client|customer))?(?:\s+completo)?\s+(?:es|is)|(?:(?:el|la|the)\s+)?(?:cliente|clienta|client|customer)\s+(?:es|is|se\s+llama)|(?:cliente|clienta|client|customer)\s*:|(?<!(?:negocio|empresa|taller|local)\s)se\s+llama)\s+((?:(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)\s+)?\p{L}[\p{L}'’&-]*(?:\s+(?!(?:y|and|con|with|whats?app|tel\p{L}*|cel\p{L}*|correo|phone|e-?mail|su|n[uú]mero)(?!\p{L}))\p{L}[\p{L}'’.&-]*){0,5})${FIN}`, "iu");
+const TELEFONO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:el|su|la|the|his|her|their)\s+)?(?:(?:n[uú]mero|number)(?:\s+de)?\s+)?(?:whats?app|tel[eé]fono|tel\.?|cel(?:ular)?\.?|n[uú]mero|phone(?:\s+number)?|cell(?:\s?phone)?|number)(?:\s+(?:es|is|del?\s+(?:cliente|clienta|[eé]l|ella)|number|n[uú]mero|el))*\s*:?\s*(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)`, "iu");
+const CORREO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:(?:el|su|the|his|her|their)\s+)?(?:correo(?:\s+electr[oó]nico)?|e-?mail)(?:\s+(?:es|is|address|del?\s+(?:cliente|clienta|[eé]l|ella)))*\s*:?\s*)?(${CORREO.source})`, "iu");
+const NO_ES_PERSONA = /^(?:una?|unos|de|del|el|la|los|las|muy|mi|mis|nuev[oa]|a|an|the|from|my|new|que|quien|para|for)\s|^(?:para|nuev[oa]|new|muy)$/i;
+/** «El nombre es Carlos Mora, WhatsApp es 88888888, correo…»: what is the client's, and the message without it. */
+export function clienteDictado(t: string): { nombre: string; telefono: string; correo: string; resto: string } {
+  let resto = t, nombre = "", telefono = "", correo = "";
+  const fuera = (m: RegExpExecArray) => { resto = `${resto.slice(0, m.index)}, ${resto.slice(m.index + m[0].length)}`; };
+  const n = SE_LLAMA.exec(resto);
+  if (n && !NO_ES_PERSONA.test(n[1])) { nombre = n[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los)(?= )/g, (x) => x.toLowerCase()); fuera(n); }
+  if (!DE_SI.test(t)) {
+    const p = TELEFONO_DICHO.exec(resto); if (p) { telefono = p[1] + p[2]; fuera(p); }
+    // An address on its own is the answer to «who is it for»; with the client's name or phone it is theirs.
+    const c = CORREO_DICHO.exec(resto); if (c && (nombre || telefono || /correo|mail/i.test(c[0].replace(c[1], "")))) { correo = c[1].toLowerCase(); fuera(c); }
+  }
+  return { nombre, telefono, correo, resto: resto.replace(/(?:\s*[,;])+(\s*[,;.])/g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").replace(/\s+/g, " ") };
+}
+const deTodos = directaDe({ conCedula: true });
+/** What the rules read by themselves in a message of the quote; the rest of it goes on as always. */
+function dictadoDeCotizacion(texto: string, d0: Datos, ctx: ToolContext, donde: { campo: string | null; hecho: boolean }) {
+  const r = deTodos(texto, d0, ctx, donde); if (r && r.texto === undefined) return r;
+  const d = r?.datos ?? d0, t = r?.texto ?? texto; if (/\?\s*$/.test(t)) return r;
+  const c = clienteDictado(t), hay = c.nombre || c.telefono || c.correo, antes = txt(d.contacto).split("|"), datos: Datos = { ...d };
+  if (c.nombre) datos.cliente = c.nombre;
+  if (c.telefono || c.correo) datos.contacto = `${c.telefono || antes[0] || ""}|${c.correo || antes[1] || ""}`;
+  const suyo = hay ? c.resto : t, resto = filas(d).length ? suyo : trabajoDictado(suyo);
+  if (hay && !/\p{L}{3}/u.test(resto)) {
+    const e = extrasEn(datos), es = [c.nombre, c.telefono && `WhatsApp ${telefonoBonito(e.telefono)}`, c.correo].filter(Boolean).join("; ");
+    return { datos, aviso: dicho(`Anotado: ${es}.`, `Noted: ${es}.`) };
+  }
+  return r || hay || resto !== texto ? { datos, texto: resto } : null;
+}
+
+/** The texts of the document that can be in another language. */
+const enDocumento = (d: Datos, f: (s: string) => string) => ({ trabajos: lineasDe(d).map((l) => ({ ...l, descripcion: f(l.descripcion) })), notas: extrasEn(d).notas.split("\n").map((n) => (n.trim() ? f(n) : n)).join("\n") });
+const piezasDeCotizacion = (d: Datos) => piezasDe((f) => enDocumento(d, f));
+const desdeDe = (d: Datos, ctx: ToolContext): Idioma => (d.lengua === "en" || d.lengua === "es" ? d.lengua : ctx.locale);
 const lineas: Campo = {
   clave: "lineas", tipo: "grupo", max: QUOTE_MAX_ITEMS, conOtros: true,
   etiqueta: dicho("Trabajos", "Work"),
@@ -385,6 +435,13 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   return null;
 }
 
+/** What is optional is offered here, once and all together: it is never a question of its own. */
+function puedeAgregar(d: Datos, en: boolean): string {
+  const e = extrasEn(d); if (!d.charla || e.notas) return "";
+  const falta = [...(e.telefono || e.correo ? [] : [en ? "the client's WhatsApp or email" : "el WhatsApp o el correo del cliente"]), ...(d.iva ? [] : [en ? "VAT" : "el IVA"]), en ? "warranty" : "garantía", en ? "timing" : "plazo"];
+  return en ? `${mayuscula(falta.slice(0, -1).join(", "))} or ${falta.at(-1)}. Optional: tell me here.` : `${mayuscula(falta.slice(0, -1).join(", "))} o ${falta.at(-1)}. Es opcional: dígamelo aquí.`;
+}
+
 export default definirFlujo({
   id: "hacer_cotizacion",
   titulo: dicho("Cotización", "Quote"),
@@ -395,11 +452,14 @@ export default definirFlujo({
   // Quien quiere que le coticen («quiero una cotización de pintura») publica una solicitud: eso no empieza aquí.
   empieza: /\b(hacer(le)?|hagale|haga(me)?|haz|crear|cree(me)?|armar|arme(me)?|preparar|prepare(me)?|generar|genere(me)?|make|create|prepare|write up|write|draft|put together)( me)?( a| an| una?| la| mi| my| otra| nueva| new){0,2} (cotizacion|proforma|presupuesto(?! (?:familiar|mensual|personal|semanal|del hogar|de (?:la|mi) casa|de gastos))|quote|estimate)\b|\b(quiero|necesito|ocupo|i want to|i need to|deseo) cotizar(le)?\b|^(?:una |otra |nueva |a |another |new )+(?:cotizacion|proforma|quote|estimate)$|^(cotizacion|proforma|quote|estimate) (para|for)\b|^cotizar(le)?\b|^(?:cotizacion|proforma|quote|estimate) .*(?:\d mil|\b\d{4,}|\bcolones|\bcada un[oa]|\beach)\b/,
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
-  campos: (d) => [campoDocumento, campoCharla, campoSinLeer, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, campoMoneda, campoPorAclarar, sinAclarar, lineas, { ...aclaracionDe(d), obligatorio: true }, ...filas(d).filter((l) => l.precio === null).map((l) => campoDePrecio(l, esUsd(d))), rebaja, cliente, d.charla ? { ...iva, obligatorio: false, callado: true } : iva, ...(d.quien ? [quien] : []), extras],
+  campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoContacto, campoCharla, campoSinLeer, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, campoMoneda, campoPorAclarar, sinAclarar, lineas, { ...aclaracionDe(d), obligatorio: true }, ...filas(d).filter((l) => l.precio === null).map((l) => campoDePrecio(l, esUsd(d))), rebaja, cliente, campoCedula, d.charla ? { ...iva, obligatorio: false, callado: true } : iva, ...(d.quien ? [quien] : []), extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
-  entero: (t, donde, ctx) => cotizacionEntera(t, donde, ctx, (l) => ({ lineas: l.map(aFila) }), sinRebajar(donde.datos)),
+  directa: dictadoDeCotizacion,
+  chipsDeResumen: chipsDeIdioma,
+  preparar: async (d, ctx) => { const desde = lenguaDe(d, ctx), a = idiomaDe(d, ctx); return conTraduccion({ ...d, lengua: desde }, piezasDeCotizacion(d), a, desde, ctx); },
+  entero: (t, donde, ctx) => cotizacionEntera(t, donde, enLengua(ctx, lenguaDe(donde.datos, ctx, t)), (l) => ({ lineas: l.map(aFila) }), sinRebajar(donde.datos)),
   // Without the model there is nothing else that reads dollars: the message waits for the next reading.
   soloEntero: (t, d) => esUsd(d) || enDolares(t),
   lector: leerCambio,
@@ -411,20 +471,24 @@ export default definirFlujo({
       { label: sin && !sinDecir ? (en ? "Total, no VAT" : "Total, sin IVA") : "Total", value: dineroDe(d, t.total) },
       ...(sinDecir ? [{ label: en ? "VAT" : "IVA", value: en ? "Not specified. The document says so." : "No especificado. El documento lo dice así." }] : []),
       { label: en ? "Valid for" : "Vale por", value: en ? `${e.dias} ${e.dias === 1 ? "day" : "days"}` : `${e.dias} ${e.dias === 1 ? "día" : "días"}` },
+      ...filaDeTraduccion(d, piezasDeCotizacion(d), idiomaDe(d, ctx), desdeDe(d, ctx), ctx, (f) => { const x = enDocumento(d, f); return [...x.trabajos.map((l) => l.descripcion), x.notas].filter(Boolean).join("\n"); }),
+      ...(puedeAgregar(d, en) ? [{ label: en ? "You can add" : "Puede agregar", value: puedeAgregar(d, en) }] : []),
     ];
   },
   async execute(d, ctx) {
-    const en = ctx.locale === "en", hay = lineasDe(d), c = clienteDe(d), e = extrasEn(d);
+    const en = ctx.locale === "en", hay = lineasDe(d), c = clienteDe(d), e = extrasEn(d), a = idiomaDe(d, ctx), desde = desdeDe(d, ctx);
     if (d.sin_aplicar && d.pendiente !== "igual") return { ok: false, error: di(ctx, "Queda un cambio sin aplicar.", "A change is still not applied."), campos: ["pendiente"] };
     if (!hay.length || hay.some((l) => l.precio === null)) return { ok: false, error: en ? "A price is missing." : "Falta un precio.", campos: ["lineas"] };
+    const f = a === desde ? (s: string) => s : pasoDe(d, piezasDeCotizacion(d), a); if (!f) return { ok: false, error: SIN_TRADUCIR(a)[ctx.locale], campos: ["idioma"] };
+    const doc = enDocumento(d, f);
     const r = await servidorDeDocumentos.guardarCotizacion({
-      documentId: txt(d.documento), clientName: c.nombre, clientPhone: e.telefono, clientEmail: e.correo, title: "", taxMode: modoDe(d), validDays: e.dias, notes: [e.notas, d.quien ? `${di(ctx, "Cotiza", "Quote from")}: ${txt(d.quien)}.` : ""].filter(Boolean).join("\n"),
-      items: renglonesDe(d),
+      documentId: txt(d.documento), clientName: c.nombre, clientPhone: e.telefono, clientEmail: e.correo, title: "", taxMode: modoDe(d), validDays: e.dias, ...(d.cedula ? { clientCedula: txt(d.cedula) } : {}), documentLang: a, notes: [doc.notas, d.quien ? `${a === "en" ? "Quote from" : "Cotiza"}: ${txt(d.quien)}.` : ""].filter(Boolean).join("\n"),
+      items: renglonesDe(d).map((x, i) => ({ ...x, description: doc.trabajos[i].descripcion })),
     }, ctx);
     if (!r.ok) return { ok: false, error: r.error };
     return {
       ok: true, href: `${en ? "/en" : ""}/dashboard/profesional?tab=quotes`, ctaLabel: en ? "See my quotes" : "Ver mis cotizaciones",
-      text: en ? `Done. Quote No. ${r.numero} for ${c.nombre} is ${dineroDe(d, totalesDe(d).total)}. If you want to change something, just tell me and I'll update it.` : `Listo. La cotización N.º ${r.numero} para ${c.nombre} es de ${dineroDe(d, totalesDe(d).total)}. Si quiere cambiar algo, dígamelo y la actualizo.`,
+      text: `${en ? `Done. Quote No. ${r.numero} for ${c.nombre} is ${dineroDe(d, totalesDe(d).total)}. If you want to change something, just tell me and I'll update it.` : `Listo. La cotización N.º ${r.numero} para ${c.nombre} es de ${dineroDe(d, totalesDe(d).total)}. Si quiere cambiar algo, dígamelo y la actualizo.`}${OFRECE_COPIA(d, ctx)}`,
       archivo: { name: r.archivo, mime: "application/pdf", generar: { tipo: "cotizacion", datos: { id: r.id } } },
     };
   },

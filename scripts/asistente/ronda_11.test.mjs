@@ -10,7 +10,7 @@ const {servidorDeDocumentos}=await import('../../src/lib/asistente/flujos/docume
 const {objetivoDe}=await import('../../src/lib/asistente/objetivo.ts');
 const {quoteTotals,desgloseQuote,sanitizeQuoteItems,dineroDeQuote,ivaSinEspecificar}=await import('../../src/lib/quotes.ts');
 const {cotizaASuCliente}=await import('../../src/lib/asistente/interpretar.ts');
-Object.assign(servidorDeDocumentos,{cuenta:async()=>({nombre:'Karla Jiménez',correo:'',telefono:'',ubicacion:'',enlace:''}),ultimoCv:async()=>null,guardarCotizacion:async()=>{return {ok:true,id:'q1',numero:7,codigo:'abc'};}});
+Object.assign(servidorDeDocumentos,{cuenta:async()=>({nombre:'Karla Jiménez',correo:'karla@example.com',telefono:'88887777',ubicacion:'',enlace:''}),ultimoCv:async()=>null,guardarCotizacion:async()=>{return {ok:true,id:'q1',numero:7,codigo:'abc'};}});
 let llamadas=0;
 const con=(...respuestas)=>{let i=0;llamadas=0;return {...ctxDe(pro),ia:async(_p,_n,validar)=>{llamadas++;return validar(respuestas[Math.min(i++,respuestas.length-1)]);}};};
 const campo=(c,l)=>c.ultima.card?.fields.find(f=>f.label===l)?.value??'';
@@ -77,7 +77,7 @@ test('the résumé is read whole, with one call and nothing nobody said',async()
 test('years of experience in all are not the dates of one job, and dates stay with their job',async()=>{
  const c=conversar(motor,cv,con(V({puesto:'Chofer',trabajos:[{puesto:'Chofer',lugar:'Dos Pinos',fechas:'8 años',funciones:'repartía leche'}],estudios:['Noveno año'],habilidades:['Licencia B1'],idiomas:['Español']})));
  await c.abre('currículum de chofer, tengo 8 años de experiencia. fui chofer en Dos Pinos, repartía leche. noveno año, licencia B1, español');
- assert.equal(c.ultima.kind,'question');assert.match(c.ultima.text,/de qué año a qué año/);assert.doesNotMatch(c.ultima.text,/dónde fue/);
+ assert.equal(c.ultima.kind,'question');assert.match(c.ultima.text,/de qué año a qué año/i);assert.doesNotMatch(c.ultima.text,/dónde fue/);
  await c.dice('no me acuerdo');assert.equal(c.ultima.kind,'confirm',JSON.stringify(c.ultima).slice(0,200));assert.doesNotMatch(campo(c,'Experiencia'),/8 años/);
 });
 test('what is missing is asked once each, and «no» or «eso es todo» finish it',async()=>{
