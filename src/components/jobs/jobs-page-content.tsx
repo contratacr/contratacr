@@ -67,8 +67,11 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     const applicationCount = Number(applicationCountRow?.count ?? 0);
     // Same rule as the list (feed-server): the number never travels and a hidden salary stays hidden, except to the owner.
     const esMio = !!user && duenoDeEmpleo(row as never).profileId === user.id;
+    // The joined rows of the employer were only needed here (name, photo, owner): the screen receives the fields below.
+    const { professionals: _professionals, employer_profiles: _employerProfiles, ...publico } = row;
+    void _professionals; void _employerProfiles;
     return {
-      ...row,
+      ...publico,
       // Un empleo de cliente no tiene profesional: el id queda vacío y el
       // contacto sale por el WhatsApp de la vacante.
       employer_id: String(row.employer_id ?? ""),
