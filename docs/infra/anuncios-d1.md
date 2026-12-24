@@ -23,7 +23,7 @@ No necesita otra área. Lo que la copia no conoce se pregunta a Supabase, que de
 
 ## 2. Piezas
 
-Puerta: `src/lib/directory/d1/listings.ts`. Lecturas: `listings-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0010_listings.sql`. SQL: `docs/infra/por-aplicar/818_listing_copies.sql`, después de la 814; no depende de la 815, la 816 ni la 817. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 818 o la 0010, esta área no copia y contesta Supabase.
+Puerta: `src/lib/directory/d1/listings.ts`. Lecturas: `listings-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0010_listings.sql`. SQL: `supabase/migrations/818_listing_copies.sql`, después de la 814; no depende de la 815, la 816 ni la 817. No cambia ninguna tabla ni agrega preguntas por minuto. Sin la 818 o la 0010, esta área no copia y contesta Supabase.
 
 ## 3. Permisos
 

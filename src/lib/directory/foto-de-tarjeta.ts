@@ -1,5 +1,6 @@
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readListings} from '@/lib/directory/d1/listings';
 import {codeFromSegment,formatMoney,mapPublicListing,mapPublicPhotos} from '@/lib/directory/listing-public';
 import {listingPhotoUrl} from '@/lib/directory/listing-photo-url';
 import {DIR_ENABLED,DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
@@ -34,7 +35,7 @@ export async function fotoDeNegocio(media:PublicPlace['media'],locale:string):Pr
 /** A vehicle or property listing: its title, price, place and own photo. */
 export async function tarjetaDeAnuncio(locale:string,seccion:'vehiculos'|'inmuebles',segmento:string){
  const code=DIR_ENABLED&&DIRECTORY_LISTINGS_ENABLED?codeFromSegment(segmento):null;
- const row=code?(await createAdminClient().rpc('dir_listing_public',{p_code:code})).data as Record<string,unknown>|null:null;
+ const row=code?(await readListings(createAdminClient()).rpc('dir_listing_public',{p_code:code})).data as Record<string,unknown>|null:null;
  const anuncio=row?mapPublicListing(row,mapPublicPhotos(row.photos,listingPhotoUrl)):null;
  if(!anuncio||anuncio.vertical!==seccion)return tarjetaDePantalla(locale,seccion);
  return dibujarTarjeta({titulo:anuncio.title,precio:formatMoney(anuncio.priceMinor,anuncio.currency,locale),

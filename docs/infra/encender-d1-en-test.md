@@ -34,10 +34,10 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 812 | resto de la ficha pública |
 | 813 | datos del negocio, preguntas y visitas, y la pregunta única de cada minuto |
 | 814 | colas del panel, reservas y mensajes al negocio (después de la 813) |
-| 815 | reservas y reportes de una cuenta eliminada (`contactos-d1.md`, sección 7). Está en `docs/infra/por-aplicar`; no enciende nada y va después de la 814 |
+| 815 | reservas y reportes de una cuenta eliminada (`contactos-d1.md`, sección 7). En `supabase/migrations`; no enciende nada y va después de la 814 |
 | 816 | reclamos y encargados (`reclamos-d1.md`). Va después de la 814 y no depende de la 815 |
-| 817 | reclamos, permisos, reseñas y preguntas de una cuenta eliminada (`reclamos-d1.md`, sección 7). Está en `docs/infra/por-aplicar`; no enciende nada y va después de la 815 |
-| 818 | anuncios de vehículos e inmuebles (`anuncios-d1.md`). Está en `docs/infra/por-aplicar`; va después de la 814 y no depende de la 815, la 816 ni la 817 |
+| 817 | reclamos, permisos, reseñas y preguntas de una cuenta eliminada (`reclamos-d1.md`, sección 7). En `supabase/migrations`; no enciende nada y va después de la 815 |
+| 818 | anuncios de vehículos e inmuebles (`anuncios-d1.md`). En `supabase/migrations`; va después de la 814 y no depende de la 815, la 816 ni la 817 |
 
 La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815 y la 817), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

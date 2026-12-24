@@ -78,7 +78,7 @@ Filas leídas en una D1 local: negocios de quien administra 60, 217; de quien no
 
 ## 7. Cuando una persona elimina su cuenta (817)
 
-`docs/infra/por-aplicar/817_claims_end_with_the_account.sql` (después de la 815; no depende de la 816; reversa del mismo nombre en `docs/infra/rollback`, antes que la de la 815). Al borrarse el perfil y en la misma transacción:
+`supabase/migrations/817_claims_end_with_the_account.sql` (después de la 815; no depende de la 816; reversa del mismo nombre en `docs/infra/rollback`, antes que la de la 815). Al borrarse el perfil y en la misma transacción:
 
 | | Se borra o se cierra | Se conserva |
 |---|---|---|
