@@ -39,6 +39,18 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  const rail=useRef<HTMLDivElement>(null);
  const nav=useRef<HTMLElement>(null);
  const lock=useRef(false);
+ // The section the person asked for (a tap, or a link such as ?tab=resenas#resenas). If the page ends before it reaches the bar,
+ // it is still the active one until the person scrolls: the last tab was underlined instead (2026-12-24).
+ const pedida=useRef<string|null>(null);
+ useEffect(()=>{
+  const quiere=[new URLSearchParams(window.location.search).get('tab'),decodeURIComponent(window.location.hash.slice(1))];
+  pedida.current=tabs.find(t=>quiere.some(q=>q&&(t.id===q||t.id===`perfil-${q}`)))?.id??null;
+  const soltar=()=>{pedida.current=null;};
+  const tecla=(e:KeyboardEvent)=>{if(/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key))soltar();};
+  window.addEventListener('wheel',soltar,{passive:true});window.addEventListener('touchmove',soltar,{passive:true});window.addEventListener('keydown',tecla);
+  return()=>{window.removeEventListener('wheel',soltar);window.removeEventListener('touchmove',soltar);window.removeEventListener('keydown',tecla);};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only the address the page opened with
+ },[]);
  // Flush under the app bar also when the app scrolls `main` instead of the window (lib/ui/pegado-al-ras.ts).
  usePegadoAlRas(nav);
  // Movimiento fase 2: el subrayado de la pestaña activa se desliza a la nueva.
@@ -53,7 +65,7 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
     if(el.getBoundingClientRect().top-offset<=1)current=tab.id;}
    // At the very bottom the last section may be too short to reach the bar: it counts as reached.
    const caja=contenedorQueSeDesplaza(nav.current);
-   if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});if(last)current=last.id;}
+   if(caja?caja.scrollTop>0&&caja.clientHeight+caja.scrollTop>=caja.scrollHeight-2:window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});const objetivo=pedida.current?document.getElementById(pedida.current):null;if(objetivo&&objetivo.offsetParent!==null&&objetivo.getBoundingClientRect().top<window.innerHeight)current=pedida.current!;else if(last)current=last.id;}
    setActive(prev=>prev===current?prev:current);
   };
   const onScroll=()=>{if(!raf)raf=requestAnimationFrame(read);};
@@ -98,7 +110,7 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  },[nombre,nombreDe]);
  const go=(id:string)=>{
   const el=document.getElementById(id);if(!el)return;
-  setActive(id);lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
+  setActive(id);pedida.current=id;lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
   const caja=contenedorQueSeDesplaza(nav.current),mover=el.getBoundingClientRect().top-offsetOf(nav.current)+8;
   (caja??window).scrollTo({top:mover+(caja?caja.scrollTop:window.scrollY),behavior:'smooth'});
  };
