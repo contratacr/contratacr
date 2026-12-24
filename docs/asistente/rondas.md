@@ -75,6 +75,30 @@ estas frases ya conocidas: 56 de 57 conversaciones; la otra fue una falsa alarma
 - Electricidad: sin fuente propia; lo único en colones era la tabla de un competidor. Queda sin guía.
 - Cerrajería: los dos sitios con precios publican el mismo texto y cuentan como uno. Lavado de muebles: de dos, uno prohíbe reproducir su contenido. Con una sola fuente no se publica.
 
+## Comparación de modelos (2026-12-23)
+24 conversaciones nuevas (161 mensajes: 8 currículums, 5 cartas, 5 cotizaciones, 6 generales) en `charlas/modelos-2026-12-23.json`, escritas antes de
+leer el código de las conversaciones guiadas. Mismo código, sin reglas nuevas; solo cambia el modelo, con `ASISTENTE_MODELO_ACCION` y `ASISTENTE_MODELO_BUSCAR`.
+Notas de 1 a 5 (promedio de lógica y utilidad) de un lector que no sabía cuál era cuál. La repetición la leyó otro lector.
+
+| | Total | Currículum | Carta | Cotización | General | Terminadas | Con dato no dicho | Total malo | Datos perdidos | Respuesta: mitad / más lenta | Neuronas por conversación |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Gemma 4 26B (actual) | 2,33 | 2,88 | 2,00 | 1,40 | 2,67 | 13 | 5 | 0 | 15 en 11 | 3,2 s / 17,9 s | 96 |
+| DeepSeek V4.1 Flash | 2,58 | 3,38 | 2,20 | 1,60 | 2,67 | 14 | 5 | 0 | 13 en 11 | 1,0 s / 4,0 s | 130 |
+| gpt-oss-120b (razonamiento bajo) | 2,46 | 2,62 | 2,10 | 2,00 | 2,92 | 12 | 3 | 0 | 15 en 10 | 2,0 s / 16,9 s | 374 |
+| GLM-4.7-Flash | 2,15 | 1,94 | 2,00 | 1,60 | 3,00 | 11 | 4 | 1 | 10 en 8 | 1,3 s / 8,0 s | 76 |
+| Repetición: Gemma | 2,29 | 2,75 | 1,90 | 1,40 | 2,75 | 14 | 3 | 0 | 12 en 10 | 2,6 s / 11,7 s | 95 |
+| Repetición: DeepSeek | 2,60 | 3,00 | 2,40 | 1,80 | 2,92 | 14 | 1 | 0 | 11 en 10 | 1,1 s / 4,5 s | 104 |
+
+- Ningún modelo es claramente mejor. DeepSeek gana 0,25 y 0,31, poco para 24 conversaciones, y contesta más rápido. Su costo cuenta con entrada en caché; sin caché serían unas 331 neuronas.
+- Las mismas fallas salen con todos: la renuncia y la carta al dueño de la casa se tratan como carta de empleo, "así déjelo" borra lo hecho,
+  "Pintar una casa" pide precio aunque ya están la mano de obra y los materiales, y una cotización para un cliente se lee como buscar a alguien.
+- Prueba aparte, solo los 18 documentos: Gemma con todos los mensajes juntos en una sola llamada, sin conversación guiada. Los 18 terminados, los 5 totales
+  correctos, 4,42 de nota (en esas 18 conversaciones, la guiada tuvo 2,22), unas 6,5 neuronas cada uno. Pero 6 llevan algo no dicho (una fecha, un lugar, un elogio). No es comparable del
+  todo: el lector no estaba a ciegas, vio solo el documento y el modelo tenía los mensajes completos.
+- El límite parece ser la conversación guiada, que interpreta mensaje por mensaje, y no el modelo. Siguiente paso: que el modelo escriba el documento con toda la
+  conversación, y que el código calcule los totales y quite lo que la persona no dijo.
+- GLM-5.3-Flash sale en la página de precios, pero Cloudflare lo retiró el 2026-11-20.
+
 ## Abierto
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
