@@ -4,6 +4,7 @@ import {tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {readListings} from '@/lib/directory/d1/listings';
 import {codeFromSegment,mapDeclaredFinancing,formatMoney,listingPath,mapPublicListing,mapPublicPhotos,type PublicVehicleListing} from '@/lib/directory/listing-public';
 import {listingPhotoUrl} from '@/lib/directory/listing-photo-url';
 import {ListingClient} from '@/components/directory/listing-client';
@@ -15,7 +16,7 @@ import {getTranslations} from 'next-intl/server';
 // slug redirects to the canonical one. dir_listing_public only returns public data (no ids, plate, VIN, exact point).
 async function load(segment:string){
  const code=codeFromSegment(segment);if(!code)return null;
- const result=await createAdminClient().rpc('dir_listing_public',{p_code:code});
+ const result=await readListings(createAdminClient()).rpc('dir_listing_public',{p_code:code});
  if(result.error||!result.data)return null;
  // Photos: the private bucket is served by /api/anuncios/foto/<id> (only while the listing is public).
  const listing=mapPublicListing(result.data as Record<string,unknown>,mapPublicPhotos((result.data as Record<string,unknown>).photos,listingPhotoUrl));

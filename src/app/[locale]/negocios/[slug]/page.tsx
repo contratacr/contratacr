@@ -64,6 +64,7 @@ import {areaRead,readArea} from '@/lib/data-d1';
 import {readReviews,reviewStarsFromCopy} from '@/lib/directory/d1/reviews';
 import {placeParts,type PlaceParts} from '@/lib/directory/d1/place';
 import {readBusiness} from '@/lib/directory/d1/business';
+import {listingsOfPlaceFromCopy} from '@/lib/directory/d1/listings';
 import { hasAuthCookie } from '@/lib/session/cookie';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
@@ -213,7 +214,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions,ownReview]=await Promise.all([
   claimP,pricesP,reviewsP,
   (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?block('menu',()=>db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
-  listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
+  listingView?start(listingsOfPlaceFromCopy(vertical==='vehicle_dealer'?'vehiculos':'inmuebles',slug,6).then(async c=>c??await db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6))):Promise.resolve(null),
   viewer,
   copy?have(copy.hoursSource):place.hours.length?start(bdb.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
   eventsP,orderP,brandP,

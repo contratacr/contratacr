@@ -63,7 +63,7 @@ export async function POST(req:Request){
   const assign=listingAssignAgentSchema.safeParse(raw);
   if(assign.success){
    if(!await proModuleAccess(a.db,a.user.id,'property_inventory'))return fail(403,'module_unavailable','Sin acceso.');
-   const result=await a.db.rpc('dir_listing_assign_agent',{p_actor:a.user.id,p_input:assign.data});
+   const result=await writeArea('anuncios',()=>a.db.rpc('dir_listing_assign_agent',{p_actor:a.user.id,p_input:assign.data}));
    return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
   }
   const parsed=listingMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del anuncio.');
@@ -80,9 +80,9 @@ export async function POST(req:Request){
   }
   // V6/R3: private listings (no business page) need no Pro module; the SQL applies the private limits.
   if(!privateSeller&&!await proModuleAccess(a.db,a.user.id,moduleOf(vertical)))return fail(403,'module_unavailable','Sin acceso.');
-  // `guardados`: whoever saved this listing sees its new title, price or status (docs/infra/guardados-d1.md).
+  // `guardados`: whoever saved this listing sees its new title, price or status (docs/infra/guardados-d1.md); `anuncios`: and its public page (anuncios-d1.md).
   // place_id must be a place this seller actively manages: dir_listing_mutate checks it (42501 dir_listing_place_not_managed).
-  const result=await writeArea('guardados',()=>a.db.rpc('dir_listing_mutate',{p_actor:a.user.id,p_input:input}));
+  const result=await writeArea(['guardados','anuncios'],()=>a.db.rpc('dir_listing_mutate',{p_actor:a.user.id,p_input:input}));
   if(result.error)return dbError(result.error);
   return Response.json(result.data,{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo comprobar el guardado. Reintente la misma operación.');}
