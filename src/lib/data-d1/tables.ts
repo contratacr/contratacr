@@ -1,5 +1,5 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
-// and docs/infra/por-aplicar/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
+// and supabase/migrations/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1 and negocio-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json

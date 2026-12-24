@@ -39,7 +39,7 @@ El nombre, la sección, el estado y la zona salen del área `resenas`, y las fot
 | Una sola pregunta por minuto | `quietAreas` en `src/lib/data-d1/sync.ts` |
 | Aviso a la copia pública después de editar | `renewDirectoryPlace` en `src/lib/directory/d1/index.ts` |
 | Tablas de D1 | `cloudflare/d1/datos/migrations/0005_business.sql` |
-| Lo que la base anota y entrega | `docs/infra/por-aplicar/813_business_copies.sql` (necesita la 812; se deshace con `docs/infra/rollback/813_business_copies.sql`, antes que la 812) |
+| Lo que la base anota y entrega | `supabase/migrations/813_business_copies.sql` (necesita la 812; se deshace con `docs/infra/rollback/813_business_copies.sql`, antes que la 812) |
 
 No hay rutas nuevas. La 813 trae también el grupo `preguntas-d1.md`.
 

@@ -60,7 +60,7 @@ const base = await (async () => {
   await pg.exec(realTables());
   await pg.exec("create table profiles(id uuid primary key,full_name text,email text);create table professionals(id uuid primary key,profile_id uuid,business_name text,professions text[],category_id text,services jsonb);create table support_tickets(id uuid,last_reply_role text,status text);create table support_ticket_messages(id uuid,ticket_id uuid,body text,created_at timestamptz,sender_role text);");
   await pg.exec("alter table client_errors enable row level security;grant all on all tables in schema public to service_role;");
-  await pg.exec(readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8"));
+  await pg.exec(readFileSync("supabase/migrations/808_area_copies.sql", "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 

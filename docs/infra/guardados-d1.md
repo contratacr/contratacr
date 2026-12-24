@@ -33,7 +33,7 @@ Va en la base **privada** (`contratacr-datos…`): lleva cuentas y la clave de c
 | Permiso de un negocio y revisión de lo que se pide, compartidos con reseñas | `src/lib/directory/d1/private-copy.ts` |
 | Área que necesita otra | `needs` en `src/lib/data-d1/areas.ts` |
 | Tablas de D1 | `cloudflare/d1/datos/migrations/0003_saved.sql` |
-| Lo que la base anota y entrega | `docs/infra/por-aplicar/810_saved_copies.sql` (necesita la 809; se deshace con `docs/infra/rollback/810_saved_copies.sql`, antes que la 809) |
+| Lo que la base anota y entrega | `supabase/migrations/810_saved_copies.sql` (necesita la 809; se deshace con `docs/infra/rollback/810_saved_copies.sql`, antes que la 809) |
 
 ## 3. Permisos
 

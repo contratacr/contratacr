@@ -10,7 +10,7 @@
     {
       "binding": "DATOS_D1_TEST",
       "database_name": "contratacr-datos-test",
-      "database_id": "00000000-0000-4000-8000-000000000001",
+      "database_id": "f5fe9046-89fd-4753-8cf7-a0b6ac6de7db",
       "migrations_dir": "migrations"
     },
     {

@@ -34,7 +34,7 @@ Va en la base **privada** (`contratacr-datos…`), nunca en la del directorio p�
 | Lecturas, cada una con su permiso | `src/lib/directory/d1/reviews.ts` (`readReviews`) |
 | Escritura doble | `writeArea` en `src/lib/data-d1/index.ts` |
 | Tablas de D1 | `cloudflare/d1/datos/migrations/0002_reviews.sql` |
-| Lo que la base anota y entrega | `docs/infra/por-aplicar/809_review_copies.sql` (necesita la 808; se deshace con `docs/infra/rollback/809_review_copies.sql`, antes que la 808) |
+| Lo que la base anota y entrega | `supabase/migrations/809_review_copies.sql` (necesita la 808; se deshace con `docs/infra/rollback/809_review_copies.sql`, antes que la 808) |
 
 **Escribir:** se marca la copia como retenida, se escribe en Supabase, se copia lo que cambió y se responde. Mientras está retenida contesta Supabase. Así quien escribe ve su cambio enseguida.
 

@@ -47,7 +47,7 @@ Los negocios salen del área `resenas`, que ahora lleva también si están recla
 | Lecturas, cada una con su permiso (4 KB, se cargan solo con el área encendida) | `src/lib/directory/d1/place-copy.ts` |
 | Fotos y marcas, detrás del caché que ya tenían | `src/lib/edge-cache/public-rpc.ts` |
 | Tablas de D1 | `cloudflare/d1/datos/migrations/0004_place.sql` |
-| Lo que la base anota y entrega | `docs/infra/por-aplicar/812_place_copies.sql` (necesita la 809; se deshace con `docs/infra/rollback/812_place_copies.sql`, antes que la 809) |
+| Lo que la base anota y entrega | `supabase/migrations/812_place_copies.sql` (necesita la 809; se deshace con `docs/infra/rollback/812_place_copies.sql`, antes que la 809) |
 
 No hay rutas nuevas.
 

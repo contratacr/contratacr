@@ -16,7 +16,7 @@ const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
-const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql", "docs/infra/por-aplicar/810_saved_copies.sql", "docs/infra/por-aplicar/812_place_copies.sql", "docs/infra/por-aplicar/813_business_copies.sql"];
+const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql"];
 const VIEW = "dir_place_details";
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;

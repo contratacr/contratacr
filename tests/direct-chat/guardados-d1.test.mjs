@@ -59,10 +59,10 @@ const base = await (async () => {
   for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "285", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8"));
   await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); await pg.exec(migration("599"));
-  const other = readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8");
+  const other = readFileSync("supabase/migrations/808_area_copies.sql", "utf8");
   for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on profiles to service_role");
-  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
+  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 

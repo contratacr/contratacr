@@ -24,7 +24,7 @@ La primera aplica `0001` a `0003`; la segunda, `0001` a `0006`.
 
 ## 3. SQL de Supabase
 
-La 782, la 783 y la 793 ya están en `supabase/migrations`. Mover de `docs/infra/por-aplicar` a `supabase/migrations`, **las cinco juntas y con estos números**, y aplicarlas con el flujo de siempre:
+Ya están en `supabase/migrations`; se aplican con el flujo de siempre:
 
 | Número | Trae |
 |---|---|
@@ -34,7 +34,7 @@ La 782, la 783 y la 793 ya están en `supabase/migrations`. Mover de `docs/infra
 | 812 | resto de la ficha pública |
 | 813 | datos del negocio, preguntas y visitas, y la pregunta única de cada minuto |
 
-La 811 ya está en `supabase/migrations`. El flujo usa `--include-all`: acepta la 808, 809 y 810 aunque la 811 ya esté aplicada. La 802 de esa carpeta es de otro tema: no moverla. Si falta alguna de las cinco, el código no copia las áreas a las que les falte una columna, y contesta Supabase.
+La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna de las cinco, el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
 ## 4. Conectar, sin copiar
 

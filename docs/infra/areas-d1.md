@@ -36,7 +36,7 @@ Las reseñas del directorio usan esta misma base y sincronización, con sus vari
 | De una consulta de supabase-js a D1 | `src/lib/data-d1/read.ts` |
 | `readArea(área, db)` y `refreshAreas(área)` | `src/lib/data-d1/index.ts` |
 | Tablas de D1 | `cloudflare/d1/datos/migrations/0001_areas.sql` |
-| Lo que la base anota y entrega | `docs/infra/por-aplicar/808_area_copies.sql` (se deshace con `docs/infra/rollback/808_area_copies.sql`) |
+| Lo que la base anota y entrega | `supabase/migrations/808_area_copies.sql` (se deshace con `docs/infra/rollback/808_area_copies.sql`) |
 | Conexión de cada ambiente | `scripts/cloudflare/data-d1-binding.mjs` |
 | Comparación completa y ensayo | `scripts/data-d1/compare.mjs` |
 
