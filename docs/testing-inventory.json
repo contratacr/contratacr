@@ -95647,15 +95647,15 @@
           "title": "!/Android/.test(await page.evaluate(()=>navigator.userAgent))"
         },
         {
-          "line": 84,
+          "line": 87,
           "title": "'published Android app can resolve home through its supported professional route'"
         },
         {
-          "line": 101,
+          "line": 104,
           "title": "'undetected Android installation keeps a usable translated action and a compatible home intent'"
         },
         {
-          "line": 102,
+          "line": 105,
           "title": "!/Android/.test(await page.evaluate(() => navigator.userAgent))"
         }
       ]
