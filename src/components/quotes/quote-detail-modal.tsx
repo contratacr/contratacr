@@ -7,7 +7,7 @@ import { CopyPlus, Trash2, Undo2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { formatFullPersonName } from "@/lib/display-name";
-import { desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, ivaSinEspecificar, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
+import { desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, montoDeRenglon, notaDelTotal, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
 import { Button } from "@/components/ui/button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare } from "@/components/quotes/quote-share";
@@ -20,16 +20,16 @@ const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
  * (enlace, WhatsApp, imagen) y puede retirarla. `recienCreada` es la pantalla
  * de "lista para enviar" justo después de crearla.
  */
-/** Base + IVA = total. Con el IVA dentro del precio, el subtotal es la base. */
+/** Subtotal + IVA = total. Con el IVA dentro del precio va solo el total, con el IVA en su nota. */
 export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode"> & Partial<Pick<Quote, "items">> }) {
   const t = useTranslations("quotes");
   const m = desgloseQuote(quote);
-  const nota = ivaSinEspecificar(quote) ? t("totalTaxUnspecified") : quote.tax_mode === "exento" ? t("totalNoTax") : "";
+  const nota = notaDelTotal(quote, t), aparte = quote.tax_mode === "mas_iva";
   return (
     <div className="rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-[14px]">
-      <div className="flex justify-between text-[#52627a]"><span>{t("subtotal")}</span><span>{dineroDeQuote(quote, m.base)}</span></div>
-      {quote.tax_mode !== "exento" && <div className="mt-1 flex justify-between text-[#52627a]"><span>{t("tax")}</span><span>{dineroDeQuote(quote, m.iva)}</span></div>}
-      <div className="mt-2.5 flex items-baseline justify-between border-t border-[#e5e7eb] pt-2.5 text-[17px] font-extrabold text-[#162543]">
+      {aparte && <div className="flex justify-between text-[#52627a]"><span>{t("subtotal")}</span><span>{dineroDeQuote(quote, m.base)}</span></div>}
+      {aparte && <div className="mt-1 flex justify-between text-[#52627a]"><span>{t("tax")}</span><span>{dineroDeQuote(quote, m.iva)}</span></div>}
+      <div className={`flex items-baseline justify-between text-[17px] font-extrabold text-[#162543] ${aparte ? "mt-2.5 border-t border-[#e5e7eb] pt-2.5" : ""}`}>
         <span>{t("total")}</span><span>{dineroDeQuote(quote, m.total)}</span>
       </div>
       {nota && <p className="mt-0.5 text-right text-[12px] font-semibold text-[#68778d]">{nota}</p>}
@@ -164,7 +164,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
                 <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
-                <span className="shrink-0 font-bold text-[#162543]">{dineroDeQuote(quote, Math.round(it.quantity * it.unit_price * 100) / 100)}</span>
+                <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(quote, it) ?? t("itemFree")}</span>
               </div>
             ))}
           </div>

@@ -3526,6 +3526,8 @@
     "imageTitleNumbered": "COTIZACIÓN N.º {number}",
     "totalTaxUnspecified": "IVA no especificado",
     "totalNoTax": "Sin IVA",
+    "totalTaxIncluded": "IVA incluido: {amount}",
+    "itemFree": "Sin costo",
     "noteLabel": "Nota",
     "attachedProject": "Está en una solicitud: el cliente la ve ahí y puede descargarla.",
     "rowSend": "Enviar cotización",

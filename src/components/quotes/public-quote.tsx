@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { r2Thumb } from "@/lib/r2-image-url";
-import { dineroDeQuote, isQuoteExpired, type Quote } from "@/lib/quotes";
+import { isQuoteExpired, montoDeRenglon, type Quote } from "@/lib/quotes";
 import { Totales } from "@/components/quotes/quote-detail-modal";
 
 export type PublicQuoteData = {
@@ -83,7 +83,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[15px]">
                 <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
-                <span className="shrink-0 font-bold text-[#162543]">{dineroDeQuote(quote, Math.round(it.quantity * it.unit_price * 100) / 100)}</span>
+                <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(quote, it) ?? t("itemFree")}</span>
               </div>
             ))}
           </div>

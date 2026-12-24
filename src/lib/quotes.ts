@@ -18,6 +18,15 @@ export const totalDeQuote = (q: Quote): string => dineroDeQuote(q, desgloseQuote
 export function dineroDeQuote(q: ConItems, monto: number): string {
   return enDolaresQuote(q) ? `$${monto.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(monto) ? 0 : 2, maximumFractionDigits: 2 })}` : formatColones(Math.round(monto));
 }
+/** Lo que se lee a la derecha de un renglón. null = va sin costo (precio 0), y se dice así en vez de mostrar un cero. */
+export function montoDeRenglon(q: ConItems, it: Pick<QuoteItem, "quantity" | "unit_price">): string | null {
+  return it.unit_price === 0 ? null : dineroDeQuote(q, Math.round(it.quantity * it.unit_price * 100) / 100);
+}
+/** Lo que se dice debajo del total. Con el IVA dentro del precio no hay Subtotal: los renglones ya suman el total, y una base menor los contradecía. */
+export function notaDelTotal(q: ConItems & Pick<Quote, "subtotal" | "tax_amount" | "total" | "tax_mode">, t: (clave: "totalTaxUnspecified" | "totalNoTax" | "totalTaxIncluded", valores?: Record<string, string>) => string): string {
+  if (q.tax_mode === "incluido") return t("totalTaxIncluded", { amount: dineroDeQuote(q, desgloseQuote(q).iva) });
+  return ivaSinEspecificar(q) ? t("totalTaxUnspecified") : q.tax_mode === "exento" ? t("totalNoTax") : "";
+}
 export type QuoteTaxMode = "incluido" | "mas_iva" | "exento";
 type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn";
 

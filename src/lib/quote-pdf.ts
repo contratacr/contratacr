@@ -1,5 +1,5 @@
 import { createTranslator, type AbstractIntlMessages } from "next-intl";
-import { idiomaDeQuote, ivaSinEspecificar, numeroCotizacion, type Quote, type QuoteLang } from "@/lib/quotes";
+import { idiomaDeQuote, notaDelTotal, numeroCotizacion, type Quote, type QuoteLang } from "@/lib/quotes";
 import { enlacePerfil } from "@/lib/profile-url";
 import { renderQuotePdf } from "@/lib/quote-image";
 
@@ -19,7 +19,7 @@ export async function pdfDeCotizacion(quote: Quote, proName: string, proSlug: st
     titulo: quote.quote_number ? t("imageTitleNumbered", { number: numeroCotizacion(quote) }) : t("imageTitle"),
     cliente: t("clientLabel"), vigente: fecha ? t("imageValidUntil", { date: fecha }) : "",
     subtotal: t("subtotal"), iva: t("tax"), total: t("total"),
-    totalNota: ivaSinEspecificar(quote) ? t("totalTaxUnspecified") : quote.tax_mode === "exento" ? t("totalNoTax") : "",
+    totalNota: notaDelTotal(quote, t), sinCosto: t("itemFree"),
     pie: t("imageFooter"), deQuien: t("publicFrom"), nota: t("noteLabel"), cedula: t("clientCedulaLabel"),
   }, fecha, proSlug ? enlacePerfil(proSlug) : "");
 }

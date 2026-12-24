@@ -1,7 +1,7 @@
 "use client";
 
 import { drawCanvasBrand } from "@/lib/canvas-brand";
-import { desgloseQuote, dineroDeQuote, enDolaresQuote, type Quote } from "@/lib/quotes";
+import { desgloseQuote, dineroDeQuote, montoDeRenglon, type Quote } from "@/lib/quotes";
 import { nombreQueCabe } from "@/lib/nombres";
 
 /**
@@ -15,7 +15,7 @@ const M = 72;
 
 type Textos = {
   titulo: string; cliente: string; vigente: string; subtotal: string; iva: string; total: string;
-  totalNota: string; pie: string; deQuien: string; nota: string; cedula: string;
+  totalNota: string; sinCosto: string; pie: string; deQuien: string; nota: string; cedula: string;
 };
 
 /** Datos del cliente que van bajo su nombre, si el profesional los puso. */
@@ -119,7 +119,7 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   const altoTitulo = (lineasTitulo.length ? lineasTitulo.length * 44 + 12 : 0) + (fechaVigencia ? 40 : 0) + (lineasTitulo.length || fechaVigencia ? 30 : 0);
   const altoRenglones = filas.reduce((acc, f) => acc + f.alto, 0) + 20;
   const altoNotaTotal = textos.totalNota ? 34 : 0;
-  const altoTotales = (quote.tax_mode !== "exento" ? 156 : 96) + altoNotaTotal + 40;
+  const altoTotales = (quote.tax_mode === "mas_iva" ? 156 : 96) + altoNotaTotal + 40;
   const altoNotas = lineasNotas.length ? lineasNotas.length * 36 + 70 : 0;
   const altoPie = 200;
   // El pie se ancla al fondo, así que un alto mínimo (la hoja carta del PDF)
@@ -188,17 +188,17 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
       }
     });
     ctx.textAlign = "right"; ctx.font = `700 30px ${FUENTE}`; ctx.fillStyle = "#162543";
-    ctx.fillText(dineroDeQuote(quote, enDolaresQuote(quote) ? Math.round(f.it.quantity * f.it.unit_price * 100) / 100 : Math.round(f.it.quantity * f.it.unit_price)), W - M, yy);
+    ctx.fillText(montoDeRenglon(quote, f.it) ?? textos.sinCosto, W - M, yy);
     ctx.textAlign = "left";
     y += f.alto;
     ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke();
   }
   y += 20;
 
-  // Totales: base + IVA = total, siempre. Con el IVA dentro del precio, el
-  // subtotal es la base; antes salía igual al total y parecía un error.
+  // Totales: los renglones suman el subtotal, y subtotal + IVA = total. Con el IVA dentro
+  // del precio los renglones ya suman el total: va solo el total, y su nota dice el IVA.
   const montos = desgloseQuote(quote);
-  const conIva = quote.tax_mode !== "exento";
+  const conIva = quote.tax_mode === "mas_iva";
   const altoCuadro = (conIva ? 156 : 96) + altoNotaTotal;
   ctx.fillStyle = "#f4f7fa"; roundRect(ctx, M - 24, y, ancho + 48, altoCuadro, 24); ctx.fill();
   const fila = (etq: string, val: string, yy: number, fuerte = false) => {

@@ -3526,6 +3526,8 @@
     "imageTitleNumbered": "QUOTE No. {number}",
     "totalTaxUnspecified": "VAT not specified",
     "totalNoTax": "No VAT",
+    "totalTaxIncluded": "VAT included: {amount}",
+    "itemFree": "No charge",
     "noteLabel": "Note",
     "attachedProject": "It's in a request: the client sees it there and can download it.",
     "rowSend": "Send quote",
