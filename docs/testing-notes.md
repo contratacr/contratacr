@@ -6,6 +6,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
+- [ ] iPhone, teclado abierto: la caja de escribir queda pegada (8 a 10 px) a lo que haya encima del teclado, igual en el asistente (página y ventana flotante), Mensajes y soporte. Revisar en Safari, en la web agregada a la pantalla de inicio (barra gris con flechas) y en el app (sin barra).
+- [ ] Asistente con el teclado abierto: el aviso "El asistente puede equivocarse" se oculta; al cerrar el teclado vuelve todo a su sitio, sin brincos.
+- [ ] Mensajes y soporte: al escribir de la segunda línea en adelante la conversación no tiembla; la caja crece una línea a la vez y el último mensaje sigue a la vista. Si se estaba leyendo más arriba, escribir no mueve la lista.
+- [ ] Android (Chrome y app): con el teclado abierto la caja queda a 8 px del teclado en el asistente, Mensajes y soporte.
 - [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
 - [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
 - [ ] "Solicitar cotización" con sesión: llega siempre a Mensajes, tenga o no la app el profesional (que recibe push o correo). Sin sesión abre WhatsApp, como antes.
