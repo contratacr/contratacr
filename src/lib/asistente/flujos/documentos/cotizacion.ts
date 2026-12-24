@@ -168,7 +168,7 @@ const contado = (t: string): string => {
   return m ? `${mayuscula(m[1])} ${m[2]}` : t;
 };
 export const trabajoDictado = (t: string) => contado(t).replace(/\bsomas\b/gi, "tomas")
-  .replace(new RegExp(`(?<![\\p{L}])(?<!(?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y )(?<!(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -])(${Object.keys(NUMEROS).join("|")})(?=\\s+(?!mil(?:es)?\\b|cient|millon|thousand|hundred|de\\b|of\\b|y\\b|and\\b|por\\b|o\\b|or\\b|punto|dot)\\p{L}{3,}s\\b)`, "giu"), (x) => String(NUMEROS[x.toLowerCase()]))
+  .replace(new RegExp(`(?<![\\p{L}])(?<!(?:veinte|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa) y )(?<!(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[ -])(?<!(?:ciento|cientos|quinientos|hundred|thousand|hundred and) )(${Object.keys(NUMEROS).join("|")})(?=\\s+(?!mil(?:es)?\\b|cient|millon|thousand|hundred|de\\b|of\\b|y\\b|and\\b|por\\b|o\\b|or\\b|punto|dot)\\p{L}{3,}s\\b)`, "giu"), (x) => String(NUMEROS[x.toLowerCase()]))
   .replace(/^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:yo\s+)?(?:necesito|ocupo|quiero|hay que|tengo que|voy a|i need to|i have to|i want to|i'm going to|we need to)\s+(?!cotiz|hacer|un[ao]?\b|quote|make|a\b|an\b)(\p{L})(?=\p{L}{2})/iu, (_x, l: string) => l.toUpperCase())
   // «Hago rótulos»: the work is «Rótulos».
   .replace(HAGO, MAYOR);
@@ -382,7 +382,7 @@ const VA_ASI = /^(?:(?:no thats it|no that s it|that s it|thats it|no that is al
 /** «Los materiales del breaker quince mil», with its labour noted: another part of the work, never its new price. */
 const esOtraParte = (texto: string, linea: LineaC): boolean => {
   const t = plano(texto), parte = /\b(?:materiales?|mano de obra|repuestos?|transporte|instalacion|materials?|labou?r|parts|installation)\b/.exec(t)?.[0];
-  return !!parte && !plano(linea.descripcion).includes(parte.slice(0, 5)) && !/^(?:(?:y|and) )?(?:no|perdon|mejor|sorry|actually|cambi\w*|pong\w*|change|make)\b/.test(t);
+  return !!parte && !plano(linea.descripcion).includes(parte.slice(0, 5)) && new RegExp(`^(?:(?:y|and|mas|tambien|also|plus) )?(?:(?:la|los|las|el|the) )?${parte}`).test(t);
 };
 export async function sobreLasLineas(texto: string, d: Datos, ctx: ToolContext, clave: string, soloAvisos = false): Promise<{ datos: Datos; aviso?: Texto2 } | null> {
   const t = plano(texto), hay = lineasDe(d);

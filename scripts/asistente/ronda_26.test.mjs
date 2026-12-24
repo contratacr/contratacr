@@ -52,3 +52,12 @@ test('a condition about the job is nobody’s name',async()=>{
  const q=await cobra('es','hacer una cotización','mano de obra 28 mil','no, eso es todo','si acepta el arreglo el diagnóstico no se lo cobro','Damaris Mora','listo');
  assert.equal(q.clientName,'Damaris Mora');
 });
+
+test('what the comparison with the old conversations showed',async()=>{
+ const frenos=await cobra('es','hacer una cotización','los frenos 85 mil','no, eso es todo','los frenos salen en 95 mil con repuestos','Pedro Mena','listo');
+ assert.deepEqual(lineas(frenos),[[1,95000]]);
+ const agua=await cobra('en','make a quote','install solar water heater eight hundred fifty dollars','no, that is all','Ana Parker','done');
+ assert.deepEqual(lineas(agua),[[1,850]]);
+ const chapia=await cobra('es','hacer una cotización','chapia de un lote cobro doscientos cincuenta colones el metro y botar la basura son tres viajes a veinte mil','no, eso es todo','Luis Mora','listo');
+ assert.deepEqual(lineas(chapia).at(-1),[3,20000]);assert.equal(chapia.items[0].unit_price,250);
+});
