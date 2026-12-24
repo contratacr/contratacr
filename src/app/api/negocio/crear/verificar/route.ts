@@ -4,6 +4,7 @@ import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {writeArea} from '@/lib/data-d1';
 import {hashClaimCode} from '@/lib/directory/claim-otp';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
 import {isMissingFunction,ownerPhoneCodeKey} from '@/lib/directory/owner-create';
@@ -20,7 +21,8 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'code_format','Escriba los 6 dígitos.');
  const {placeId,code}=parsed.data;
- const r=await createAdminClient().rpc('dir_owner_phone_verify',{p_actor:user.id,p_input:{placeId,codeHash:await hashClaimCode(pepper,ownerPhoneCodeKey(placeId),code)}});
+ const codeHash=await hashClaimCode(pepper,ownerPhoneCodeKey(placeId),code);
+ const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_owner_phone_verify',{p_actor:user.id,p_input:{placeId,codeHash}}));
  if(r.error)return isMissingFunction(r.error)?dirFail(503,'migration_missing'):dirDbError(r.error);
  return dirOk(r.data);
 }

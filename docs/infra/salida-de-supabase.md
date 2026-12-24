@@ -24,7 +24,7 @@ Fecha: 2026-12-22. Conteos leídos del código (`src/`) y de las migraciones, no
 | Solicitudes, cotizaciones, empleos | `projects`, `proposals`, `quotes`, `job_*`, `whatsapp_contact_followups` | 94 / 48 | cliente, profesional, panel | D1 |
 | Soporte, reportes, moderación | `support_*`, `reports`, `moderation_*`, `provider_*`, `trabajos_reportados` | 60 / 39 | persona afectada, panel | D1 |
 | Correo y medición | `email_*`, `growth_*`, `interaction_events`, `app_journey_events`, `client_errors`, `admin_*`, `user_action_audit`, `price_*` | resto | servidor y cron | D1; eventos a Analytics Engine |
-| Directorio | 26 tablas `dir_*` en código (74 en migraciones) | 119 / 5 | público, dueños, panel | D1 (lectura en curso) |
+| Directorio | 26 tablas `dir_*` en código (74 en migraciones) | 119 / 5 | público, dueños, panel | D1 (lectura en curso; inventario en `resenas-d1.md`, sección 7) |
 | Pro | 39 tablas `pro_*` en código (614 en migraciones) | 118 / 36 | equipo de cada negocio | A o B |
 
 ## 3. Lo que no son tablas
@@ -47,7 +47,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 |---|---|---|---|
 | 0 | Respaldo completo (`pg_dump` y archivos) y ensayo de restaurarlo | S | — |
 | 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
-| 2 | Terminar el directorio en D1, también sus escrituras | L | `DIRECTORY_D1_READ=0` |
+| 2 | Terminar el directorio en D1, también sus escrituras. **Código listo y apagado:** búsqueda y ficha sin sesión (`directorio-d1.md`) y las reseñas con su escritura doble (`resenas-d1.md`). Faltan diez grupos, en orden, en la sección 7 de ese documento; sigue guardados y listas | L | `DIRECTORY_D1_READ=0`; reseñas, `REVIEWS_D1_READ=0` |
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase. Código listo y apagado: `archivos-r2.md` | M | leer otra vez de Supabase; siguen los dos al día |
 | 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums y borrador de postulación (sección 8). Faltan perfiles y profesionales | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Faltan `interaction_events`, `app_journey_events`, `growth_conversion_events`, la cola y el cupo de correo, campañas y costos | M | Supabase sigue mandando y completo; variable de lectura por área |

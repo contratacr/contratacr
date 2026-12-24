@@ -4,6 +4,7 @@ import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {writeArea} from '@/lib/data-d1';
 import {claimVerifyCodeSchema} from '@/lib/directory/claim-schemas';
 import {hashClaimCode} from '@/lib/directory/claim-otp';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk,dirPepper} from '@/lib/directory/public-route';
@@ -20,6 +21,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  let raw:unknown;try{raw=await proBoundedJson(req,1024);}catch{return dirFail(400,'invalid');}
  const parsed=claimVerifyCodeSchema.safeParse({...(raw&&typeof raw==='object'?raw:{}),claimId:id});if(!parsed.success)return dirFail(400,'code_format','Escriba los 6 dígitos.');
  const {code,...rest}=parsed.data;
- const result=await createAdminClient().rpc('dir_claim_verify_code',{p_actor:user.id,p_input:{...rest,codeHash:await hashClaimCode(pepper,id,code)}});
+ const codeHash=await hashClaimCode(pepper,id,code);
+ const result=await writeArea('resenas',()=>createAdminClient().rpc('dir_claim_verify_code',{p_actor:user.id,p_input:{...rest,codeHash}}));
  return result.error?dirDbError(result.error):dirOk(result.data);
 }

@@ -1,5 +1,6 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
-// and docs/infra/por-aplicar/808_area_copies.sql; tests/direct-chat/areas-d1.test.mjs fails if they differ.
+// and docs/infra/por-aplicar/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md); tests/direct-chat/areas-d1.test.mjs and
+// resenas-d1.test.mjs fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -19,6 +20,15 @@ export const TABLES:Record<string,Columns>={
  email_bajas:columns('correo:text motivo:text dado_de_baja_en:id'),
  user_action_audit:columns(`id:id created_at:id actor_user_id:id actor_role:text action:text entity_table:text entity_id:text entity_owner_user_id:id request_method:text request_path:text
   request_host:text request_ip:text user_agent:text referer:text app_environment:text supabase_project_ref:text source:text before_data:json after_data:json metadata:json`),
+ // The reviews of the directory. Not whole: the device and the contact of a guest, and the contact data of a place, stay in the source.
+ dir_reviews:columns(`id:id place_id:id author_id:id author_name_snapshot:text rating:num comment:text moderation_status:text moderation_reason:text owner_reply:text owner_reply_at:id owner_reply_status:text
+  owner_reply_revision:num revision:num created_at:id updated_at:id`),
+ dir_review_helpful_votes:columns('review_id:id voter_id:id active:bool'),
+ dir_review_reply_history:columns('id:num review_id:id revision:num at:id'),
+ review_reactions:columns('review_kind:text review_id:id user_id:id reaction:text'),
+ dir_place_managers:columns('id:id place_id:id user_id:id status:text'),
+ dir_places:columns('id:id slug:text name:text vertical_id:text status:text verification_level:text rating_avg:num rating_count:num'),
+ dir_verticals:columns('id:text active:bool requires_license:bool'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

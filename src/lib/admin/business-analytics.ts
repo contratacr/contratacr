@@ -1,6 +1,7 @@
 import { readAdminRowsByIds, readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PLACE_ACTIVITY_LABELS, PLACE_ACTIVITY_METRICS, type PlaceActivityMetric } from "@/lib/directory/place-activity";
+import { readArea } from "@/lib/data-d1";
 import { placeSectionById } from "@/lib/directory/place-verticals";
 
 // ── Analítica › Negocios (2026-12-21). ──
@@ -60,7 +61,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
       places().eq("status", "hidden"),
       places().eq("status", "closed_permanently"),
       places().eq("status", "draft"),
-      db.from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
+      readArea("resenas", db).from("dir_reviews").select("id", { count: "exact", head: true }).eq("moderation_status", "published").gte("created_at", sinceIso),
       db.from("dir_place_claims").select("id", { count: "exact", head: true }).gte("created_at", sinceIso),
     ]);
     if (activity.error) throw activity.error;

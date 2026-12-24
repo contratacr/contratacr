@@ -8,6 +8,7 @@ import {photoStaffDecisionSchema} from '@/lib/directory/place-photos';
 import {photoDbError} from '@/lib/directory/place-photos-server';
 import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from '@/lib/directory/place-features';
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
+import {writeArea} from '@/lib/data-d1';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -89,14 +90,14 @@ export async function POST(req:Request){
   const built=buildPlaceCreateInput(raw);
   if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
   if(!DIR_HEALTH_ENABLED&&built.input.place.vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
-  const r=await createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))});
+  const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  // 2026-11-27: publish or reject a requested place (draft → published / removed) with the ordinary status action.
  if(rawKind==='place_request'){
   const f=placeRequestDecisionSchema.safeParse(raw);if(!f.success)return dirFail(400,'invalid','Revise los datos.');
-  const r=await createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
-   source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}});
+  const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
+   source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}}));
   if(r.error)return dirDbError(r.error);
   await hideFromDirectoryCopy(r.data);
   // The requester is told (in-app + e-mail; idempotent, never fails the decision).
@@ -120,7 +121,7 @@ export async function POST(req:Request){
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))});
+ const result=await writeArea('resenas',()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

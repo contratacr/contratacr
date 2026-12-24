@@ -6,6 +6,8 @@ import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
+import {writeArea} from '@/lib/data-d1';
+import {readReviews} from '@/lib/directory/d1/reviews';
 import {reviewReactionCounts,reviewReactionSchema} from '@/lib/directory/review-reactions';
 
 // Review reactions (migration 720): «Gracias», «Me encanta», «Uy» on place and professional reviews. Directory on only.
@@ -23,7 +25,7 @@ export async function GET(req:Request){
  const ids=idsSchema.safeParse((url.searchParams.get('ids')??'').split(',').filter(Boolean));
  if(!ids.success)return dirFail(400,'invalid');
  const user=await readingPerson(await createClient());
- const reactions=await reviewReactionCounts(createAdminClient(),kind,ids.data,user?.id??null);
+ const reactions=await reviewReactionCounts(readReviews(createAdminClient()),kind,ids.data,user?.id??null);
  if(!reactions)return dirFail(503,'unavailable');
  return dirOk({reactions});
 }
@@ -36,7 +38,7 @@ export async function POST(req:Request){
  const user=await safeGetUser(await createClient());
  if(!user)return dirFail(401,'reaction_login','Inicie sesión para reaccionar.');
  const perUser=await enforceRateLimitKey(`review-reaction:${user.id}`,200,3_600_000);if(perUser)return perUser;
- const result=await createAdminClient().rpc('review_react',{p_actor:user.id,p_kind:body.data.kind,p_review_id:body.data.reviewId,p_reaction:body.data.reaction,p_on:body.data.on});
+ const result=await writeArea('resenas',()=>createAdminClient().rpc('review_react',{p_actor:user.id,p_kind:body.data.kind,p_review_id:body.data.reviewId,p_reaction:body.data.reaction,p_on:body.data.on}));
  if(result.error){const h=HINTS[result.error.hint??''];return h?dirFail(h[0],h[1]):dirDbError(result.error);}
  return dirOk(result.data);
 }
