@@ -2,7 +2,7 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1651,
+    "files": 1659,
     "controls": 7136,
     "pages": 163,
     "handlers": 493,
@@ -914,6 +914,34 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/[locale]/buscar/[servicio]/[lugar]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Búsqueda y profesionales",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/search-results.spec.ts",
+        "tests/e2e/search-ranking.spec.ts",
+        "tests/e2e/services.spec.ts",
+        "tests/e2e/native-edge-back.spec.ts",
+        "tests/e2e/search-suggestion-confirmation.spec.ts",
+        "tests/e2e/buscar-servicio-y-lugar.spec.ts",
+        "tests/e2e/mobile-search-focus.spec.ts",
+        "tests/e2e/contact-channel-stability.spec.ts",
+        "tests/e2e/search-progressive-loading.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/[locale]/buscar/page.tsx",
       "kind": "Página",
       "group": "Búsqueda y profesionales",
@@ -925,7 +953,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 826,
+          "line": 821,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -933,7 +961,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 857,
+          "line": 852,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -941,7 +969,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 905,
+          "line": 900,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -949,7 +977,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 973,
+          "line": 968,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -957,7 +985,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 987,
+          "line": 982,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -965,7 +993,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1003,
+          "line": 998,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -973,7 +1001,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1015,
+          "line": 1010,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -981,7 +1009,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1021,
+          "line": 1016,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -989,7 +1017,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1031,
+          "line": 1026,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1031,6 +1059,34 @@
         "tests/e2e/public-smoke.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/interaction-surfaces.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/[locale]/categorias/[seccion]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Búsqueda y profesionales",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/search-results.spec.ts",
+        "tests/e2e/search-ranking.spec.ts",
+        "tests/e2e/services.spec.ts",
+        "tests/e2e/native-edge-back.spec.ts",
+        "tests/e2e/search-suggestion-confirmation.spec.ts",
+        "tests/e2e/buscar-servicio-y-lugar.spec.ts",
+        "tests/e2e/mobile-search-focus.spec.ts",
+        "tests/e2e/contact-channel-stability.spec.ts",
+        "tests/e2e/search-progressive-loading.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -1130,7 +1186,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 86,
+          "line": 79,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1138,7 +1194,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 147,
+          "line": 140,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1146,7 +1202,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 151,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1154,7 +1210,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 168,
+          "line": 161,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1162,7 +1218,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 192,
+          "line": 185,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1170,7 +1226,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 225,
+          "line": 218,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1367,7 +1423,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 73,
+          "line": 72,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1375,7 +1431,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 76,
+          "line": 75,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1383,7 +1439,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 127,
+          "line": 126,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1391,7 +1447,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 162,
+          "line": 161,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -2634,7 +2690,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 190,
+          "line": 191,
           "tag": "Link",
           "label": "{volverTexto}",
           "handler": "",
@@ -3032,6 +3088,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/[locale]/guias-de-precios/[servicio]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Servicios, ayuda y legales",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/services.spec.ts",
+        "tests/e2e/about-guides.spec.ts",
+        "tests/e2e/public-smoke.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/[locale]/guias-de-precios/[servicio]/page.tsx",
       "kind": "Página",
       "group": "Servicios, ayuda y legales",
@@ -3104,6 +3182,27 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/[locale]/guias-de-precios/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Subida y medios",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/extended-lifecycle.spec.ts",
+        "tests/e2e/sin-parpadeo-imagenes.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/[locale]/guias-de-precios/page.tsx",
       "kind": "Página",
       "group": "Shell, portada y utilidades compartidas",
@@ -3163,7 +3262,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 56,
+          "line": 59,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3171,7 +3270,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 63,
+          "line": 66,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3179,7 +3278,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 78,
+          "line": 81,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3187,7 +3286,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 83,
+          "line": 86,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3195,7 +3294,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 102,
+          "line": 105,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3203,7 +3302,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 111,
+          "line": 114,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3239,6 +3338,27 @@
         "tests/e2e/public-smoke.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/interaction-surfaces.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/[locale]/inmuebles/i/[slug]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Subida y medios",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/extended-lifecycle.spec.ts",
+        "tests/e2e/sin-parpadeo-imagenes.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -3681,6 +3801,27 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/[locale]/marca/[slug]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Subida y medios",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/extended-lifecycle.spec.ts",
+        "tests/e2e/sin-parpadeo-imagenes.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/[locale]/marca/[slug]/page.tsx",
       "kind": "Página",
       "group": "Shell, portada y utilidades compartidas",
@@ -4034,6 +4175,27 @@
         "tests/e2e/public-smoke.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/interaction-surfaces.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/[locale]/negocios/[slug]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Subida y medios",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/extended-lifecycle.spec.ts",
+        "tests/e2e/sin-parpadeo-imagenes.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -4997,7 +5159,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 262,
+          "line": 263,
           "tag": "Link",
           "label": "{copy.back}",
           "handler": "",
@@ -5005,7 +5167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 398,
+          "line": 399,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6613,6 +6775,27 @@
         "tests/e2e/public-smoke.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/interaction-surfaces.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/[locale]/vehiculos/v/[slug]/opengraph-image.tsx",
+      "kind": "Layout / estado / módulo de ruta",
+      "group": "Subida y medios",
+      "route": null,
+      "exports": [
+        "Image"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/extended-lifecycle.spec.ts",
+        "tests/e2e/sin-parpadeo-imagenes.spec.ts"
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
@@ -96948,27 +97131,27 @@
       "file": "tests/e2e/cabeceras.spec.ts",
       "cases": [
         {
-          "line": 70,
+          "line": 72,
           "title": "\"toda pantalla dibuja la misma barra de arriba\""
         },
         {
-          "line": 72,
+          "line": 74,
           "title": "true"
-        },
-        {
-          "line": 104,
-          "title": "\"el navbar de computadora no se desordena al angostar la ventana\""
         },
         {
           "line": 106,
+          "title": "\"el navbar de computadora no se desordena al angostar la ventana\""
+        },
+        {
+          "line": 108,
           "title": "true"
         },
         {
-          "line": 134,
+          "line": 136,
           "title": "\"los tableros de computadora tienen un solo borde gris en cada unión, aun sin las clases de Tailwind\""
         },
         {
-          "line": 135,
+          "line": 137,
           "title": "true"
         }
       ]
@@ -99084,20 +99267,20 @@
       "file": "tests/e2e/imagenes-al-compartir.spec.ts",
       "cases": [
         {
-          "line": 45,
+          "line": 46,
           "title": "\"los logos de la tarjeta (símbolo y nombre) son PNG íntegros\""
         },
         {
-          "line": 62,
-          "title": "\"toda imagen de vista previa es un PNG de 1200x630 con contenido, no un lienzo en blanco\""
+          "line": 65,
+          "title": "\"toda imagen de vista previa mide 1200x630, tiene contenido y pesa menos de 300 KB, no un lienzo en blanco\""
         },
         {
-          "line": 63,
+          "line": 66,
           "title": "/127\\.0\\.0\\.1:9\\b/.test(baseURL ?? \"\")"
         },
         {
-          "line": 76,
-          "title": "\"el texto de la tarjeta se reparte en líneas parejas, sin una palabra sola abajo\""
+          "line": 81,
+          "title": "\"el texto de la tarjeta cabe entero en el cuadrado central, en líneas parejas\""
         }
       ]
     },
