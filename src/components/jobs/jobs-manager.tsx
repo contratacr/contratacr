@@ -18,7 +18,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { invalidateAppData } from "@/lib/app-data-invalidation";
 import type { JobPost } from "@/lib/jobs";
 import { Button } from "@/components/ui/button";
-import { PanelEmptyState } from "@/components/ui/content-loading";
+import { PanelEmptyState, PanelFilterEmpty } from "@/components/ui/content-loading";
 import { Modal } from "@/components/ui/modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { JobPostForm } from "@/components/jobs/job-post-form";
@@ -286,7 +286,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
             );
           })}
           {jobs.length > 0 && visibles.length === 0 && (
-            <PanelEmptyState icon={BriefcaseBusiness} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+            <PanelFilterEmpty icon={BriefcaseBusiness} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
           )}
           {jobs.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.

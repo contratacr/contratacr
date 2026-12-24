@@ -6,6 +6,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
+- Cuando una pantalla tiene dos filtros (Mi panel > Empleos; Pro > Gastos y Ventas), el de arriba cambia de sección y va con línea debajo; el de abajo filtra la lista y sigue en pastilla.
 - Mi panel, Empleos y Promociones: si todo está en Inactivos, la pestaña Activos lo dice en vez de quedar en blanco (y al revés).
 - Cotizaciones: se quitó la caja de texto libre del editor (con el asistente se hace por preguntas) y en "Condiciones" se elige el idioma del documento. Probar: app en español, cotización en inglés, PDF y enlace público en inglés.
 - [ ] Foto en grande sobre una foto blanca y sobre una negra: la X, las flechas y el contador se ven siempre (círculo oscuro sólido con aro claro, 44 px) y no quedan debajo del reloj. Probar en perfil, negocio (portada, Fotos, menú, vista de la calle), casos de éxito (teléfono y computadora), promociones y chat.

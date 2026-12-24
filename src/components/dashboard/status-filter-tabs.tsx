@@ -100,7 +100,9 @@ export function StatusFilterTabs({
    *  (e.g. the profession filter), no counts; "chips" = small outlined pills on a
    *  rail, for a FILTER that sits near a segmented view switcher and must not
    *  look like a second one. */
-  variant?: "underline" | "pills" | "chips";
+  /** "vistas" = the switch ABOVE a filter (Mis vacantes / Mis postulaciones): plain tabs with a line under the chosen one,
+   *  so the two controls of one screen never look the same (owner 2026-12-24). */
+  variant?: "underline" | "pills" | "chips" | "vistas";
   /** Short status labels can share the available mobile width evenly. Long,
    * dynamic labels (such as professions) wrap into complete, visible rows. */
   mobileLayout?: "scroll" | "wrap" | "equal";
@@ -194,6 +196,24 @@ export function StatusFilterTabs({
   // sean cortos («Pendiente 1 · En proceso 2 · Resuelto 1» medía 257 de 243
   // px): ahí también se desliza, como dice la regla de arriba.
   const compacto = useSegmentedLayout && !dosOpciones && (tabs.length >= 4 || !shortLabels || pantallaAngosta);
+
+  if (variant === "vistas") {
+    return (
+      <div data-status-filter-tabs="" data-filter-layout="vistas" role="group" className="scrollbar-none flex w-full overflow-x-auto shadow-[inset_0_-1px_0_#e3eaf2]">
+        {tabs.map((tab) => {
+          const active = value === tab.id;
+          return (
+            <button key={tab.id} type="button" onClick={() => onChange(tab.id)}
+              aria-pressed={currentAsPage ? undefined : active} aria-current={currentAsPage && active ? "page" : undefined}
+              className={cn("flex min-h-11 flex-1 items-center justify-center whitespace-nowrap border-b-[3px] px-2.5 pb-2 pt-1.5 text-center text-[15px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#009FD9] sm:flex-none sm:px-5",
+                active ? "border-[#009FD9] text-[#162543]" : "border-transparent text-[#5b6b80] hover:text-[#162543]")}>
+              {label(tab.id)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   // PILLS — same segmented language, without count badges. Used for profession
   // filters where labels can be long; 2–4 fit the row, 5+ become a clean rail.

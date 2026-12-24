@@ -2754,7 +2754,7 @@ export default function DashboardPage() {
                             Cambiar de una a otra no deja una entrada más en el historial. */}
                         {EMPLEOS_VISIBLE && esProfesional && (activeTab === "jobs" || activeTab === "applications") && (
                           <div className="mb-4" data-empleos-vistas>
-                            <StatusFilterTabs variant="pills" limpiable={false} tabs={[{ id: "jobs" }, { id: "applications" }]} value={activeTab}
+                            <StatusFilterTabs variant="vistas" tabs={[{ id: "jobs" }, { id: "applications" }]} value={activeTab}
                               onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
                               labelFor={(id) => id === "jobs" ? t("misVacantes") : panelTabLabel("applications")} />
                           </div>

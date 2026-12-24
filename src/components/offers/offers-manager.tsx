@@ -19,7 +19,7 @@ import { effectiveOfferStatus, formatOfferPrice, type ProfessionalOffer } from "
 import { etiquetaServicioDeOferta } from "@/lib/offers-display";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { PanelEmptyState } from "@/components/ui/content-loading";
+import { PanelEmptyState, PanelFilterEmpty } from "@/components/ui/content-loading";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { OfferForm } from "@/components/offers/offer-form";
 import type { SelectMenuOption } from "@/components/ui/select-menu";
@@ -282,7 +282,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
             );
           })}
           {offers.length > 0 && visibles.length === 0 && (
-            <PanelEmptyState icon={BadgePercent} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
+            <PanelFilterEmpty icon={BadgePercent} title={etapa === "cerradas" ? copy.sinCerradas : copy.sinActivas} />
           )}
           {offers.length === 0 && (
             // El MISMO vacío del resto del app, ya no una copia a mano.
