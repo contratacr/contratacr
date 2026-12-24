@@ -10,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { r2Thumb } from "@/lib/r2-image-url";
-import { isQuoteExpired, montoDeRenglon, type Quote } from "@/lib/quotes";
+import { cantidadDeRenglon, conIdioma, isQuoteExpired, montoDeRenglon, numeroCotizacion, type Quote } from "@/lib/quotes";
 import { Totales } from "@/components/quotes/quote-detail-modal";
 
 export type PublicQuoteData = {
@@ -41,7 +41,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
       </Marco>
     );
   }
-  const { quote, pro } = data;
+  const { pro } = data, quote = conIdioma(data.quote, locale);
   const vencida = isQuoteExpired(quote);
   const fecha = quote.valid_until ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString(DATE_LOCALE[locale] ?? "es-CR", { day: "numeric", month: "long" }) : null;
   const wa = pro.whatsapp ? `https://wa.me/${pro.whatsapp}` : null;
@@ -73,8 +73,10 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
         </div>
 
         <div className="px-6 py-5">
-          {(quote.title || quote.client_name) && (
+          {(quote.quote_number || quote.title || quote.client_name) && (
             <div className="mb-4">
+              {/* El mismo número que lleva el PDF: con dos cotizaciones del mismo negocio, es lo que las distingue. */}
+              {quote.quote_number ? <p className="text-[13px] font-semibold text-[#68778d]">{t("publicNumber", { number: numeroCotizacion(quote) })}</p> : null}
               {quote.title && <h1 className="text-[20px] font-extrabold leading-snug text-[#162543]">{quote.title}</h1>}
               {quote.client_name && <p className="mt-1 text-[14px] text-[#52627a]">{t("clientLabel")}: <span className="font-semibold text-[#162543]">{formatFullPersonName(quote.client_name)}</span></p>}
             </div>
@@ -82,13 +84,18 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[15px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[12px] text-[#68778d]">{cantidadDeRenglon(quote, it)}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(quote, it) ?? t("itemFree")}</span>
               </div>
             ))}
           </div>
           <div className="mt-3"><Totales quote={quote} /></div>
-          {quote.notes && <p className="mt-4 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>}
+          {quote.notes && (
+            <div className="mt-4">
+              <p className="text-[12px] font-bold text-[#68778d]">{t("notesHeading")}</p>
+              <p className="mt-0.5 whitespace-pre-line text-[14px] leading-6 text-[#52627a]">{quote.notes}</p>
+            </div>
+          )}
           {fecha && !vencida && <p className="mt-4 text-[13px] text-[#68778d]">{t("validUntil", { date: fecha })}</p>}
         </div>
 

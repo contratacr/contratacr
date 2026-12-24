@@ -7,7 +7,7 @@ import { CopyPlus, Trash2, Undo2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { formatFullPersonName } from "@/lib/display-name";
-import { desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, montoDeRenglon, notaDelTotal, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
+import { cantidadDeRenglon, conIdioma, desgloseQuote, dineroDeQuote, enDolaresQuote, isQuoteExpired, montoDeRenglon, notaDelTotal, totalDeQuote, numeroCotizacion, type Quote } from "@/lib/quotes";
 import { Button } from "@/components/ui/button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { BotonCompartirCotizacion, BotonDescargarCotizacion, QuoteShare } from "@/components/quotes/quote-share";
@@ -56,7 +56,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   useEffect(()=>{responseListener.current=onResponseStateChange;},[onResponseStateChange]);
   useEffect(()=>{responseListener.current?.({dirty:false,busy:busy||uncertain});return()=>responseListener.current?.({dirty:false,busy:false});},[busy,uncertain]);
   const requestQuote=PRO_UI_ENABLED&&!!quote.source_request_id&&!!quote.updated_at;
-  const expirada = isQuoteExpired(quote);
+  const expirada = isQuoteExpired(quote), deEl = conIdioma(quote, locale);
   // La cotización es un documento: no hay nada que "esperar". Solo se avisa
   // cuando ya no sirve (vencida) o cuando el profesional la retiró.
   const estado = expirada ? t("statusExpired") : quote.status === "withdrawn" ? t("statusWithdrawn") : PRO_UI_ENABLED&&["accepted","declined"].includes(quote.status)?projectCopy(quote.status==='accepted'?'accepted':'declined'):null;
@@ -163,12 +163,12 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
-                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
-                <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(quote, it) ?? t("itemFree")}</span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}{" "}<span className="ml-0.5 whitespace-nowrap text-[12px] text-[#68778d]">{cantidadDeRenglon(deEl, it)}</span></span>
+                <span className="shrink-0 font-bold text-[#162543]">{montoDeRenglon(deEl, it) ?? t("itemFree")}</span>
               </div>
             ))}
           </div>
-          <Totales quote={quote} />
+          <Totales quote={deEl} />
           {/* Sin rótulo, la nota quedaba como una frase suelta entre el total y
               los botones y no se sabía qué era. */}
           {quote.notes && (

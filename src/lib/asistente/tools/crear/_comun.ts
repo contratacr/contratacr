@@ -139,7 +139,7 @@ export function montos(texto:string):number[]{
  }
  return out;
 }
-export const colones=(n:number)=>'₡'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+export const colones=(n:number,en=false)=>'₡'+String(n).replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.');
 
 /** Fecha AAAA-MM-DD válida y no pasada; '' si no sirve. */
 export function fechaValida(fecha:string,hoy:string){

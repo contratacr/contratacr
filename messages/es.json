@@ -3407,6 +3407,7 @@
     "downloadPdf": "Descargar PDF",
     "share": "Compartir",
     "emptyFilter": "No hay cotizaciones en este filtro.",
+    "publicNumber": "Cotización N.º {number}",
     "imageTitleNumbered": "COTIZACIÓN N.º {number}",
     "totalTaxUnspecified": "IVA no especificado",
     "totalNoTax": "Sin IVA",

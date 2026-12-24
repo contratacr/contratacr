@@ -15,7 +15,7 @@ import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { randomBytes } from "node:crypto";
-import { quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
+import { QUOTE_MAX_CLIENT, hastaPalabra, quoteTotals, sanitizeQuoteItems, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { quoteValidUntil } from "@/lib/quote-validity";
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
   const notes = String(body.notes ?? "").trim().slice(0, 1000) || null;
   const validDays = Math.min(90, Math.max(1, Number(body.validDays) || 15));
   const projectId = typeof body.projectId === "string" ? body.projectId : null;
-  const clientName = String(body.clientName ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
+  const clientName = hastaPalabra(String(body.clientName ?? ""), QUOTE_MAX_CLIENT) || null;
   const clientPhone = String(body.clientPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20) || null;
   const clientCedula = String(body.clientCedula ?? "").replace(/\D/g, "").slice(0, 20) || null;
   const clientEmail = String(body.clientEmail ?? "").trim().slice(0, 120).toLowerCase() || null;

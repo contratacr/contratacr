@@ -11,12 +11,19 @@ type ConItems = { items?: QuoteItem[] | null };
 export const enDolaresQuote = (q: ConItems): boolean => !!q.items?.some((i) => i.currency === "USD");
 /** El idioma en que se hizo el documento, o el que se le pasa si no lo dice. */
 export const idiomaDeQuote = (q: ConItems, siNo: string): QuoteLang => q.items?.find((i) => i.lang)?.lang ?? (siNo === "en" ? "en" : "es");
+/** La cotización con su idioma escrito: la que no lo dice toma el de quien la mira, y los montos salen con sus separadores. */
+export const conIdioma = <T extends ConItems>(q: T, siNo: string): T => (q.items?.some((i) => i.lang) ? q : { ...q, items: q.items?.map((i) => ({ ...i, lang: idiomaDeQuote(q, siNo) })) });
+/** Lo que va junto a la descripción. Con varias unidades dice el precio de cada una: "× 3" junto a ₡46.500 no dejaba claro si era por una o por todas. */
+export const cantidadDeRenglon = (q: ConItems, it: Pick<QuoteItem, "quantity" | "unit_price">): string => {
+  const n = idiomaDeQuote(q, "es") === "en" ? String(it.quantity) : String(it.quantity).replace(".", ",");
+  return it.quantity === 1 || it.unit_price === 0 ? `× ${n}` : `${n} × ${dineroDeQuote(q, it.unit_price)}`;
+};
 /** Quien cotiza no dijo nada del IVA: el documento lo dice así, en vez de «sin IVA». */
 export const ivaSinEspecificar = (q: ConItems & { tax_mode: string }): boolean => q.tax_mode === "exento" && !!q.items?.some((i) => i.tax_unspecified);
 /** Un monto en la moneda de la cotización. Los dólares llevan centavos solo si los hay. */
 export const totalDeQuote = (q: Quote): string => dineroDeQuote(q, desgloseQuote(q).total);
 export function dineroDeQuote(q: ConItems, monto: number): string {
-  return enDolaresQuote(q) ? `$${monto.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(monto) ? 0 : 2, maximumFractionDigits: 2 })}` : formatColones(Math.round(monto));
+  return enDolaresQuote(q) ? `$${monto.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(monto) ? 0 : 2, maximumFractionDigits: 2 })}` : formatColones(Math.round(monto), idiomaDeQuote(q, "es"));
 }
 /** Lo que se lee a la derecha de un renglón. null = va sin costo (precio 0), y se dice así en vez de mostrar un cero. */
 export function montoDeRenglon(q: ConItems, it: Pick<QuoteItem, "quantity" | "unit_price">): string | null {
@@ -112,6 +119,16 @@ export function whatsappDigits(phone: string | null | undefined): string {
 
 const IVA_RATE = 0.13;
 export const QUOTE_MAX_ITEMS = 20;
+/** Lo que cabe en la descripción de un renglón y en el nombre del cliente. */
+export const QUOTE_MAX_DESCRIPTION = 300;
+export const QUOTE_MAX_CLIENT = 120;
+/** Lo que pasa del tope se corta entre palabras: "dos manos de pintura blanca en ba" llegaba así al cliente. */
+export function hastaPalabra(texto: string, max: number): string {
+  const t = texto.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const entero = t.slice(0, max + 1).lastIndexOf(" ");
+  return t.slice(0, entero > max / 2 ? entero : max).replace(/[\s,;:.–-]+$/, "").replace(/\s+(?:de|del|en|con|y|e|o|a|la|el|los|las|para|por|and|of|in|with|the|for|to)$/i, "");
+}
 const QUOTE_MAX_AMOUNT = 222_222_222;
 
 export function quoteTotals(items: QuoteItem[], taxMode: QuoteTaxMode) {
@@ -135,7 +152,7 @@ export function sanitizeQuoteItems(raw: unknown): QuoteItem[] {
   for (const it of raw.slice(0, QUOTE_MAX_ITEMS)) {
     if (!it || typeof it !== "object") continue;
     const r = it as Record<string, unknown>;
-    const description = String(r.description ?? "").replace(/\s+/g, " ").trim().slice(0, 140);
+    const description = hastaPalabra(String(r.description ?? ""), QUOTE_MAX_DESCRIPTION);
     const quantity = Math.min(9999, Math.max(0, Number(r.quantity)));
     const unit_price = Math.min(QUOTE_MAX_AMOUNT, Math.max(0, usd ? Math.round(Number(r.unit_price) * 100) / 100 : Math.round(Number(r.unit_price))));
     if (!description || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unit_price)) continue;
