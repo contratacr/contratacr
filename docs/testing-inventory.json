@@ -42625,7 +42625,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 119,
+          "line": 137,
           "tag": "button",
           "label": "{en ? \"Close\" : \"Cerrar\"}",
           "handler": "{closeNotice}",
@@ -42633,7 +42633,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 121,
+          "line": 139,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -42641,7 +42641,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 122,
+          "line": 140,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{continueToSite}",
@@ -42649,7 +42649,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 135,
+          "line": 153,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => item.change?.(event.target.checked)}",
@@ -42657,7 +42657,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 152,
+          "line": 170,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(true, true)}",
@@ -42665,7 +42665,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 171,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(analytics, advertising)}",
@@ -42673,7 +42673,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 156,
+          "line": 174,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -42681,7 +42681,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 157,
+          "line": 175,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -90480,7 +90480,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 819,
+          "line": 832,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -90488,7 +90488,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 885,
+          "line": 898,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n              setAreaSearching(true);\n              window.dispatchEvent(new CustomEvent(\"ccr:search-this-area\"));\n            }}",
@@ -90496,7 +90496,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 902,
+          "line": 915,
           "tag": "button",
           "label": "{t(\"centerOnMe\")}",
           "handler": "{() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}",
@@ -90504,7 +90504,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 973,
+          "line": 986,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -90512,7 +90512,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 977,
+          "line": 990,
           "tag": "div",
           "label": "{tBusqueda(\"filters.title\")}",
           "handler": "",
@@ -90520,7 +90520,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 982,
+          "line": 995,
           "tag": "EnlaceDeFiltro",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -90528,7 +90528,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 984,
+          "line": 997,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -96974,32 +96974,52 @@
       "file": "tests/e2e/cookie-preferences.spec.ts",
       "cases": [
         {
-          "line": 19,
+          "line": 20,
           "title": "`consent UI ${locale} ${width}: one Continuar button, close, no refusal button, independent purposes and reopening`"
         },
         {
-          "line": 108,
+          "line": 109,
           "title": "`closing the notice with the X keeps only essential cookies${native?' (native app)':''}`"
         },
         {
-          "line": 123,
+          "line": 124,
           "title": "'the X never turns an earlier refusal into an acceptance'"
         },
         {
-          "line": 130,
+          "line": 131,
           "title": "'Continuar keeps a refusal that is still valid'"
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "'withdrawing from the footer settings stops measurement and the notice does not come back'"
         },
         {
-          "line": 149,
+          "line": 150,
           "title": "'cookie notice stays compact on a phone: about 30 % of the screen at most, with a 44px close target'"
         },
         {
-          "line": 178,
+          "line": 179,
           "title": "'cookie notice title keeps one line on a 320 px phone'"
+        },
+        {
+          "line": 215,
+          "title": "'the notice is painted before React and does not move when React answers'"
+        },
+        {
+          "line": 226,
+          "title": "`a tap on ${button} before React hides the notice at once and is saved once React answers`"
+        },
+        {
+          "line": 241,
+          "title": "'whoever already answered never sees the notice, not even before React'"
+        },
+        {
+          "line": 248,
+          "title": "'native app: the notice waits for React, as before'"
+        },
+        {
+          "line": 255,
+          "title": "'phones: the notice makes room for the first result and for a fixed contact strip before React'"
         }
       ]
     },

@@ -2852,8 +2852,9 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 }
 @media (max-width: 639px) {
  html body .ccr-aviso-cookies {
-  bottom: calc(var(--ccr-aviso-franja, 0px) + var(--ccr-aviso-barra-app, 0px) + var(--ccr-aviso-barra-lugar, 0px));
-  max-height: calc(85dvh - var(--ccr-aviso-franja, 0px) - var(--ccr-aviso-barra-app, 0px) - var(--ccr-aviso-barra-lugar, 0px));
+  /* --ccr-aviso-franja-antes: the strip measured before hydration (cookie-notice-prepaint.ts), so the notice does not jump. */
+  bottom: calc(max(var(--ccr-aviso-franja, 0px), var(--ccr-aviso-franja-antes, 0px)) + var(--ccr-aviso-barra-app, 0px) + var(--ccr-aviso-barra-lugar, 0px));
+  max-height: calc(85dvh - max(var(--ccr-aviso-franja, 0px), var(--ccr-aviso-franja-antes, 0px)) - var(--ccr-aviso-barra-app, 0px) - var(--ccr-aviso-barra-lugar, 0px));
  }
 }
 
