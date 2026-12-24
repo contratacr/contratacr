@@ -84,3 +84,11 @@ test('years as they are said; an age is not one',async()=>{
  const {periodoEn}=await import('../../src/lib/asistente/flujos/documentos/historia.ts');
  for(const [t,f] of [['desde el 95','1995 – Present'],['en el INS del 88 al 2003 limpiando','1988 – 2003'],['del 95 al 10','1995 – 2010'],['desde los 45 años',''],['del 3 al 15','']])assert.equal(periodoEn(t).fechas,f,t);
 });
+
+test('a treatment that the guide does not have is said so, without the amounts of another one',async()=>{
+ const uno=async(t,l='es')=>(await charlaLocal(ruta,[t],l)).at(-1);
+ for(const [t,l,x] of [['cuánto cuesta la castración de un gato','es','castración de un gato'],['cuánto cobra un dentista por una corona','es','corona'],['how much is a dental crown?','en','dental crown']]){const r=await uno(t,l);assert.ok(r.includes(`"${x}"`),r);assert.doesNotMatch(r,/₡|\$\d/);}
+ // Who does it, the words people use for a job of the guide, and an alias of the service.
+ assert.match(await uno('cuánto cobra un dentista'),/Limpieza dental: de ₡/);assert.match(await uno('cuánto cobran por quitar una muela'),/Extracción[^\n]*: de ₡/);
+ assert.match(await uno('cuánto cuesta una tutoría de química'),/Tutoría académica por hora/);
+});
