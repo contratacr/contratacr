@@ -2,6 +2,7 @@ import { after, NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { auditUserAction } from "@/lib/audit/user-action";
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const body = (await req.json().catch(() => ({}))) as Row;
   const projectId = String(body.projectId ?? "");
-  if (!UUID.test(projectId)) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
+  if (!UUID.test(projectId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud inválida.", en: "Invalid request." }) }, { status: 400 });
 
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
   const project = await loadProjectExtras(projectId);
   if (!project || project.contactMode !== "proposals") return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud no recibe propuestas.", en: "This request does not take proposals." }), code: "sin_propuestas" }, { status: 404 });
   if (project.clientId === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud es suya.", en: "This request is yours." }) }, { status: 409 });
-  if (project.targetProfessionalId && project.targetProfessionalId !== pro.id) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+  if (project.targetProfessionalId && project.targetProfessionalId !== pro.id) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no encontrada.", en: "Request not found." }) }, { status: 404 });
   if (project.status !== "open") return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
 
   // Lo que dice la propuesta.
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
   let proposalId = previous?.id ?? "";
   if (previous) {
     const { error } = await admin.from("proposals").update(fields).eq("id", previous.id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return respuestaDeFallo(req, "projects/proposals", error);
   } else {
     const { data, error } = await admin.from("proposals").insert({
       ...fields,
@@ -102,7 +103,7 @@ export async function POST(req: NextRequest) {
     if (error || !data) {
       // Dos toques seguidos: la otra ya entró y queda la suya.
       if (error?.code === "23505") return NextResponse.json({ error: mensajeDeError(req, { es: "Ya envió una propuesta a esta solicitud.", en: "You already sent a proposal to this request." }) }, { status: 409 });
-      return NextResponse.json({ error: error?.message ?? "No se pudo guardar la propuesta." }, { status: 500 });
+      return respuestaDeFallo(req, "projects/proposals", error ?? "no row", { textos: { es: "No se pudo guardar la propuesta. Inténtelo de nuevo.", en: "The proposal could not be saved. Please try again." } });
     }
     proposalId = String((data as { id: string }).id);
   }
@@ -157,18 +158,18 @@ export async function PATCH(req: NextRequest) {
   if (limited) return limited;
   const body = (await req.json().catch(() => ({}))) as Row;
   const proposalId = String(body.proposalId ?? "");
-  if (body.action !== "choose" || !UUID.test(proposalId)) return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
+  if (body.action !== "choose" || !UUID.test(proposalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud inválida.", en: "Invalid request." }) }, { status: 400 });
 
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const admin = createAdminClient();
 
   const { data: proposalData } = await admin.from("proposals").select("id, project_id, professional_id, status").eq("id", proposalId).maybeSingle();
   const proposal = proposalData as { id: string; project_id: string; professional_id: string; status: string } | null;
-  if (!proposal) return NextResponse.json({ error: "Propuesta no encontrada." }, { status: 404 });
+  if (!proposal) return NextResponse.json({ error: mensajeDeError(req, { es: "Propuesta no encontrada.", en: "Proposal not found." }) }, { status: 404 });
   const project = await loadProjectExtras(proposal.project_id);
-  if (!project || project.clientId !== user.id) return NextResponse.json({ error: "No autorizado." }, { status: 403 });
+  if (!project || project.clientId !== user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You do not have permission for this." }) }, { status: 403 });
   if (project.status !== "open" || proposal.status !== "pending") {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
   }
@@ -181,7 +182,7 @@ export async function PATCH(req: NextRequest) {
   if (closeError?.code === "42703") ({ data: closed, error: closeError } = await admin.from("projects")
     .update({ status: "in_progress", accepted_professional_id: proposal.professional_id, updated_at: now })
     .eq("id", project.id).eq("status", "open").select("id, title"));
-  if (closeError) return NextResponse.json({ error: closeError.message }, { status: 500 });
+  if (closeError) return respuestaDeFallo(req, "projects/proposals", closeError);
   if (!closed || closed.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
   const title = String((closed[0] as { title?: string }).title ?? "");
 
