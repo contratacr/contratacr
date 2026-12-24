@@ -443,7 +443,7 @@ async function porReglas(f:Flujo,campos:readonly Campo[],datos:Datos,c:Campo|nul
  const limpio={campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined} as const,omitidos=r.reabre?e.omitidos.filter(k=>k!==r.reabre):e.omitidos;
  const lugar=r.sigue==='igual'&&c&&(fila||e.otra)?{campo:c.clave}:r.sigue&&r.sigue!=='igual'?{...limpio,campo:r.sigue.otra,otra:true}:limpio;
  const antes=[await anotado(campos,datos,r.datos,ctx),r.aviso?di(ctx,r.aviso):''].filter(Boolean).join('\n');
- return seguir(f,{...e,...lugar,datos:r.datos,omitidos,...(r.reabre?{veces:Object.fromEntries(Object.entries(e.veces??{}).filter(([k])=>k!==r.reabre))}:{})},ctx,inicio&&!r.aviso?'':antes);
+ return seguir(f,{...e,...lugar,datos:r.datos,omitidos,...(r.reabre?{veces:Object.fromEntries(Object.entries(e.veces??{}).filter(([k])=>k!==r.reabre))}:r.aviso&&r.datos===datos?{veces:undefined}:{})},ctx,inicio&&!r.aviso?'':antes);
 }
 
 export async function iniciar(f:Flujo,texto:string,ctx:ToolContext,o:{datos?:Datos;extraer?:ExtraerConModelo}={}):Promise<ToolResult>{

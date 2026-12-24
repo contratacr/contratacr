@@ -1,8 +1,8 @@
 import type { Datos, Reglas } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { dicho, mayuscula, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
+import { dicho, mayuscula, nombrePropio, plano, sinGritar, sinPunto, txt, una } from "./_comun";
 import { loQueEstaMal, seVuelveAPedir, sinCorregir, valorCorrecto } from "./correccion";
-import { clasificarNombre, nombreYResto } from "./nombres";
+import { clasificarNombre, nombreYResto, sinPresentar } from "./nombres";
 
 /**
  * A LETTER THAT IS NOT FOR A JOB, WHEN THE MODEL DOES NOT ANSWER (24-Dec-2026): a resignation is never written as a job application. It is
@@ -33,6 +33,9 @@ function otroMonto(antes: string, texto: string): string | null {
 }
 export async function reglasDeCarta(texto: string, d: Datos, ctx: ToolContext, { clave, inicio }: { clave: string | null; inicio: boolean }): Promise<Reglas | null> {
   const en = ctx.locale === "en", t = plano(sinPunto(texto));
+  // A name where the position was asked signs the letter; it is never the position.
+  const firma = clave === "puesto" && !inicio ? sinPresentar(sinPunto(texto)) : "";
+  if (firma && clasificarNombre(firma) === "nombre") return { datos: { ...d, nombre: sinGritar(firma) }, aviso: dicho("Es el nombre que llevará la carta.", "That is the name the letter will carry.") };
   if (!d.tipo) {
     const tipo = inicio || !txt(d.puesto) && !txt(d.empresa) ? tipoDeCarta(texto) : null; if (!tipo) return clave === "correccion" ? corrige(texto, d) : malo(texto, d);
     const a = tipo === "otra" ? DESTINO.exec(sinPunto(texto))?.[1]?.replace(/^(?:el|la|los|las|mi|mis|my|the|our)\s+/i, "") : "", mas = /^[^\n]*?\b(?:carta|letter)\b[^,.;:\n]{0,60}[,.;:\n]\s*(\S[\s\S]{19,})$/i.exec(texto)?.[1];
@@ -57,7 +60,7 @@ async function contar(texto: string, d0: Datos, clave: string | null = null, t =
   const d = sinCarta(d0), hay = txt(d.contenido), limpio = sinPunto(texto.replace(/^\s*(?:(?:no|perd[oó]n|disculpe|me\s+equivoqu[eé]|actually|sorry|wait|(?:eso\s+)?est[aá]\s+mal|that['’]?s?\s+(?:is\s+)?wrong|mejor|en\s+realidad)[\s,.:]+)+/i, ""));
   if (/^(?:si|no|ok|yes|listo|done|omitir|skip|gracias|thanks|eso es todo|nada mas|that'?s all|that is all|nothing else|sigamos|continue)$/.test(t)) return null;
   const firma = FIRMA.test(limpio) ? sinPunto(limpio.replace(FIRMA, "").replace(/^yo\s*,?\s*/i, "")) : limpio, n = nombrePropio(limpio) || (["nombre", "duda"].includes(clasificarNombre(firma) ?? "") ? firma : "");
-  if (n) return { datos: { ...d, nombre: n } };
+  if (n) return { datos: { ...d, nombre: sinGritar(n) } };
   const a = DIRIGIDA.exec(limpio)?.[1]; if (a && a.split(" ").length <= 7) return { datos: { ...d, destinatario: mayuscula(una(a.replace(/^(?:el|la|los|las|the)\s+/i, ""), 100)) } };
   const dia = d.tipo === "renuncia" ? ULTIMO.exec(limpio) : null, nuevoDia = dia ? sinPunto(dia[1]) : clave === "ultimo_dia" ? limpio : "";
   if (nuevoDia && (hay || clave === "ultimo_dia") && limpio.length < 120) return { datos: { ...d, ultimo_dia: nuevoDia } };

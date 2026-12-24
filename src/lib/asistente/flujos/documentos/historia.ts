@@ -1,6 +1,6 @@
 import { CORREO, mayuscula, partes, plano, sinPunto, una } from "./_comun";
 import type { CvEntry } from "@/lib/cv/model";
-import { pareceCargo, pareceLugar } from "./nombres";
+import { empleador, pareceCargo, pareceLugar } from "./nombres";
 
 /** LEER UN TRABAJO O UN ESTUDIO DICHO EN UNA FRASE. Solo ordena lo que la persona escribió: lo que falte queda vacío. Puro. */
 export type Trabajo = { puesto: string; lugar: string; fechas: string; funciones: string };
@@ -18,7 +18,7 @@ const SALIO = String.raw`(?:sal[ií]|me\s+fui|renunci[eé]|dej[eé]|termin[eé]|
 const HUECO = String.raw`(?:(?![.;]|sal[ií](?!\p{L}))[^\d]){1,40}?`;
 const ENTRO_Y_SALIO = new RegExp(String.raw`(?<!\p{L})${ENTRO}${HUECO}(${PARTE})(?!\d)[^\d.;]{0,30}?(?<!\p{L})${SALIO}${HUECO}(${PARTE})(?!\d)`, "iu");
 const AL_SALIR = new RegExp(String.raw`(?<!\p{L})(?:${SALIO}(${HUECO})|(?:hasta|until|till)\s+(?:el\s+|a[ñn]o\s+)*)(${PARTE})(?!\d)`, "iu");
-const DURACION = /(?:\b(?:por|durante|for|hace|about|around)\s+)*(?:\b(?:como|unos|casi|about|around|almost)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
+const DURACION = /(?:\b(?:desde|por|durante|for|hace|about|around)\s+)*(?:\b(?:como|unos|casi|about|around|almost)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
 
 const fechaCorta = (t: string) => {
   const anio = /(?:19|20)\d{2}/.exec(t)![0], num = /^(\d{1,2})\//.exec(t.trim())?.[1], mes = num ? Number(num) : MESES.findIndex((m) => new RegExp(`^(?:${m})`).test(plano(t))) + 1;
@@ -43,7 +43,7 @@ export function periodoEn(texto0: string): { fechas: string; resto: string } {
   const s = SOLO.exec(texto);
   if (s) return { fechas: fechaCorta(s[1]), resto: texto.replace(s[0], " ") };
   const n = DURACION.exec(texto);
-  return n ? { fechas: n[0].replace(/^(?:(?:por|durante|for|hace|como|unos|casi|about|around|almost)\s+)+/i, "").toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
+  return n ? { fechas: n[0].replace(/^(?:(?:desde|por|durante|for|hace|como|unos|casi|about|around|almost)\s+)+/i, "").toLowerCase(), resto: texto.replace(n[0], " ") } : { fechas: "", resto: texto };
 }
 /** Of a study, the year it ended is the year of the study. */
 export const sinHasta = (f: string) => f.replace(/^(?:hasta|until) /, "");
@@ -57,6 +57,11 @@ const sinArticulo = (t: string) => sinPunto(t).replace(/^(?:una?|el|los|las?|an?
 /** «Limpiaba oficinas», «making cocktails»: what was done, not the position. */
 const ES_FUNCION = /^(?:\p{L}+(?:aba|[ií]a)|\p{L}+(?:ando|iendo)|\p{L}{3,}ing)(?!\p{L})/iu;
 export const esFuncion = (t: string) => ES_FUNCION.test(t.trim());
+/** «Hago instalaciones, tableros y paneles», «I clean pools»: what they do, whatever comes after a comma. */
+const YO_HAGO = /^(?:(?:hago|hacemos|arregl[oa](?:mos)?|repar[oa](?:mos)?|instal[oa](?:mos)?|vend(?:o|emos)|limpi[oa](?:mos)?|cocin[oa]mos|cocino|cort[oa]mos|corto|pinto|pintamos|cuid[oa](?:mos)?|atiend[oa]|atendemos|manejo|reparto|doy|damos|construyo|construimos|coso|prepar[oa](?:mos)?|cobro|lavo|lavamos|plancho|ofrezco|ofrecemos|realiz[oa](?:mos)?|fabric[oa](?:mos)?|confecciono|enseño|brind[oa](?:mos)?|me\s+(?:dedico|encargo))|(?:i|we)\s+(?!am\b|was\b|were\b|ha(?:ve|d)\s+an?\b|stud)\p{L}+)\s(?!del?\s)/iu;
+/** After a comma, «tableros y paneles» or «atención al cliente» is what was done; a place is written as one. */
+const SIN_LUGAR = /^(?!(?:una?|el|la|an?|the)\s)\p{Ll}[^,]*(?:,|\s(?:y|e|and|al?|de|to)\s|(?:s|ci[oó]n|miento|aje|[aei]r|ing)$)/u;
+const esListaDeTareas = (t: string) => SIN_LUGAR.test(sinPunto(t)) && !empleador(t);
 /** «No me acuerdo de las fechas»: said about the job, and never part of it. */
 const NO_RECUERDA = /\s*,?\s*(?:(?:y|pero|but|and)\s+)?(?:no\s+(?:me\s+acuerdo|recuerdo|s[eé])|(?:i\s+)?(?:don['’]?t|can['’]?t|do\s+not)\s+(?:remember|recall|know))\s+(?:bien\s+)?(?:de\s+)?(?:(?:las?|los|the)\s+)?(?:exact\s+)?(?:fechas?|a[ñn]os|dates?|years?)[^,.;]*/iu;
 /** «Cajera en Walmart de 2019 a 2022, atendía clientes» → sus cuatro datos. */
@@ -70,15 +75,26 @@ export function trabajoDicho(texto: string): Trabajo {
   const propia = PROPIA.exec(cabeza), base = sinPunto(cabeza.replace(PROPIA, " ").replace(ENTRADA, ""));
   // «en un hotel como recepcionista» o «recepcionista en un hotel»
   const deOficio = /^(?:en|at|for|para|in)\s+([^,]+?)\s*,?\s+de\s+(.+)$/i.exec(base);
+  const hace = YO_HAGO.test(base) ? /^(.+?)\s+(en|at|for|para|in)\s+([^,;]+)(?:[,;]\s*(.+))?$/i.exec(base) : null;
+  if (YO_HAGO.test(base)) {
+    // «I taught at Blue Lotus Studio in Austin», «cocino en una escuela, la Escuela Los Guido»: the place ends at the comma.
+    const ahi = hace && (/^at$/i.test(hace[2]) && /\p{Lu}/u.test(hace[3]) || empleador(hace[3])) ? sinPunto(hace[3]) : propia ? (/self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia") : "";
+    return { puesto: "", lugar: mayuscula(sinArticulo(ahi)).slice(0, 160), fechas, funciones: mayuscula([...(ahi && hace && !propia ? [sinPunto(hace[1]), hace[4] ?? ""] : [base]), funciones].filter(Boolean).join(". ")).slice(0, 900) };
+  }
   const alReves = /^(?:en|at|for|para|in)\s+(.+?)\s+(?:como|as)\s+(?:an?\s+|the\s+)?(.+)$/i.exec(base) ?? (deOficio && pareceCargo(deOficio[2]) ? deOficio : null);
   // «En Clínica San Gabriel en limpieza», «en un restaurante en Escazú».
   // «En Motorepuestos El Pistón, ajustes de motor, frenos»: the place, and what was done.
   const enComa = alReves ? null : /^(?:en|at|in)\s+([^,]{3,80}),\s*(.+)$/i.exec(base);
   const enEn = alReves || enComa ? null : /^(?:en|at|in)\s+(.+?)\s+(en|at|in)\s+(.+)$/i.exec(base);
   const directo = alReves || enComa || enEn ? null : /^(.+?)\s+(?:en|at|for|para|with|in)\s+(.+)$/i.exec(base) ?? /^([^,|–—]{3,60}?)\s*[,|–—]\s*(.+)$/.exec(base);
+  // «Instalaciones, tableros y paneles», «cajera, limpieza y atención»: no place was said.
+  if (directo && !empleador(directo[1]) && !pareceCargo(directo[2]) && /^[,|–—]/.test(base.slice(directo[1].length).trim()) && (esListaDeTareas(directo[2]) || !pareceCargo(directo[1]) && /^(?!(?:una?|el|la|an?|the)\s)\p{Ll}/u.test(directo[2]) && !empleador(directo[2]))) {
+    const oficio = pareceCargo(directo[1]);
+    return { puesto: oficio ? mayuscula(sinPunto(directo[1])).slice(0, 160) : "", lugar: propia ? (/self|own|freelance/i.test(propia[0]) ? "Self-employed" : "Por cuenta propia") : "", fechas, funciones: mayuscula([oficio ? sinPunto(directo[2]) : base, funciones].filter(Boolean).join(". ")).slice(0, 900) };
+  }
   let puesto = alReves ? alReves[2] : directo ? directo[1] : base, lugar = alReves ? alReves[1] : directo ? directo[2] : "";
   // «En Bar Lila sirviendo cócteles»: the place and what was done; the position was not said and is asked.
-  const soloLugar = !alReves && !directo && !enComa && !enEn ? /^(?:en|at|in|para|for)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
+  const soloLugar = !alReves && !directo && !enComa && !enEn ? /^(?:en|at|in|para|for|EN|AT|IN|PARA|FOR)\s+(.+?)(?:\s+(\p{L}+(?:ando|iendo)|\p{Ll}{3,}ing)(\s.+)?)?$/u.exec(base) : null;
   // «En un catering»: that ending is not always something they did.
   if (soloLugar && /^(?:una?|an?|the|el|la)$/i.test(soloLugar[1])) { lugar = `${soloLugar[2] ?? ""}${soloLugar[3] ?? ""}`; puesto = ""; }
   else if (enComa) { const [uno, ...mas] = enComa[2].split(/\s*,\s*/).filter(Boolean), oficio = pareceCargo(uno) ? uno : ""; lugar = enComa[1]; puesto = oficio; funciones = [oficio ? mas.join(", ") : enComa[2], funciones].filter(Boolean).join(". "); }
@@ -115,7 +131,7 @@ export function trabajosDichos(dicho: string): Trabajo[] {
     if (i && !t.lugar && !t.fechas) out[out.length - 1].funciones = [out[out.length - 1].funciones, mayuscula(sinPunto(trozos[i]))].filter(Boolean).join(". ").slice(0, 900);
     else out.push(t);
     return out;
-  }, []).filter((t) => t.puesto || t.lugar);
+  }, []).filter((t) => t.puesto || t.lugar || t.fechas && t.funciones);
 }
 export function estudioDicho(texto: string): CvEntry {
   const { fechas, resto } = periodoEn(una(texto, 300));
