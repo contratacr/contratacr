@@ -267,7 +267,7 @@ test.describe("@seeded dashboard surfaces", () => {
     const proyectosTab = page.getByTestId("panel-tab-received_requests").filter({ visible: true });
     await expect(proyectosTab).toHaveCount(1);
     await proyectosTab.click();
-    await page.locator("[data-solicitudes-vistas]").getByRole("button", { name: /^(Mis solicitudes|My requests)$/ }).click();
+    await page.locator("[data-solicitudes-vistas]").getByRole("button", { name: /^(Yo pedí ayuda|Help I asked for)$/ }).click();
     await expect(page).toHaveURL(/tab=sent_projects/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.

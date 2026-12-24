@@ -2514,7 +2514,7 @@ export default function DashboardPage() {
                           <div className="mb-4" data-solicitudes-vistas>
                             <StatusFilterTabs variant="vistas" tabs={[{ id: "received_requests" }, { id: "sent_projects" }]} value={activeTab}
                               onChange={(id) => { if (id !== activeTab) requestUnsavedAction(() => setTab(id as Tab, false, true)); }}
-                              labelFor={(id) => id === "received_requests" ? t("solicitudesDeClientes") : PANEL_TAB_LABELS.sent_projects![idiomaDe(locale)]} />
+                              labelFor={(id) => id === "received_requests" ? t("solicitudesDeClientes") : t("solicitudesMias")} />
                           </div>
                         )}
                         {activeTab === "received_requests" && user && <ReceivedRequests userId={user.id} />}

@@ -4564,6 +4564,6 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 
 ## Mi panel: Solicitudes como Empleos (2026-12-24)
 
-- Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "De clientes" y "Mis solicitudes". La fila queda marcada en las dos.
-- "Mis solicitudes" desde la pantalla pública de Solicitudes abre la segunda pestaña. Atrás sale de la sección en un solo paso.
+- Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "Me piden trabajo" y "Yo pedí ayuda". La fila queda marcada en las dos.
+- "Mis solicitudes" desde la pantalla pública de Solicitudes abre la pestaña "Yo pedí ayuda". Lo ya publicado y las propuestas enviadas siguen ahí: no cambió ningún dato. Atrás sale de la sección en un solo paso.
 - Con una cuenta que solo contrata: sigue la fila "Mis solicitudes", sin pestañas.
