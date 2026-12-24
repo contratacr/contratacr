@@ -7,6 +7,7 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { Carril } from "@/components/ui/carril";
 import { FiltersButton, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { useToquePropio } from "@/hooks/use-toque-propio";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Search, X, Loader2, MapPin, ChevronDown, Check, SlidersHorizontal } from "lucide-react";
@@ -98,6 +99,9 @@ function FilterSheet({
   ancla?: DOMRect | null;
 }) {
   const tControl = useTranslations("uiControls");
+  // The browser's back and the phone's gesture close the sheet (one entry of the history while it is open); choosing an
+  // option rewrites the address, and closing keeps the new one (`sigueDireccion`).
+  useCerrarConAtras(open, onClose, { sigueDireccion: true });
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -130,6 +134,7 @@ function FilterSheet({
           <button
             type="button"
             onClick={onClose}
+            data-native-back="filter-sheet"
             aria-label={tControl("close")}
             className="inline-flex h-9 w-9 items-center justify-center text-[#162543]"
           >
@@ -206,6 +211,7 @@ function MultiFilterSheetContent({
   const t = useTranslations("search");
   const tControl = useTranslations("uiControls");
   const [draftValues, setDraftValues] = useState(values);
+  useCerrarConAtras(true, onClose, { sigueDireccion: true });
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -231,7 +237,7 @@ function MultiFilterSheetContent({
             <h2 className={CABECERA_TITULO}>{title}</h2>
             {draftValues.length > 0 && <p className="mt-0.5 text-xs font-semibold text-[#64748b]">{tControl("selectedCount", { count: draftValues.length })}</p>}
           </div>
-          <button type="button" onClick={onClose} aria-label={tControl("close")} className="inline-flex h-9 w-9 items-center justify-center text-[#162543]">
+          <button type="button" onClick={onClose} data-native-back="filter-sheet" aria-label={tControl("close")} className="inline-flex h-9 w-9 items-center justify-center text-[#162543]">
             <X className="h-6 w-6" />
           </button>
         </div>

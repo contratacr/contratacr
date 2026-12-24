@@ -1,6 +1,7 @@
 "use client";
 
 import { TextoDeEspera } from "@/components/asistente/texto-de-espera";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { CajaDeTexto, MENSAJE_MAX } from "@/components/asistente/caja-de-texto";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ContrataCRMark } from "@/components/brand/brand-logo";
@@ -86,6 +87,7 @@ function AssistantScreenContent() {
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
   const [panel, setPanel] = useState(false);
+  useCerrarConAtras(panel, () => setPanel(false)); // back closes the history panel instead of leaving the assistant
   const [categoriaServicio] = useState(() => params.get("cat") || "");
   const [vieneDeServicios] = useState(() => !!params.get("q") && !DESDE_DOCUMENTOS.has(params.get("desde") ?? ""));
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -263,7 +265,7 @@ function AssistantScreenContent() {
           <div className="flex h-full w-[min(86vw,22rem)] flex-col bg-white shadow-2xl" data-assistant-panel>
             <div className="flex min-h-14 items-center justify-between border-b border-[#e8eef3] pl-4 pr-2">
               <span className="flex items-center gap-2 text-[17px] font-extrabold"><History className="h-5 w-5" />{t.historial}</span>
-              <button type="button" onClick={() => setPanel(false)} aria-label={t.cerrar} className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb]"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={() => setPanel(false)} data-native-back="assistant-history" aria-label={t.cerrar} className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb]"><X className="h-5 w-5" /></button>
             </div>
             <button type="button" onClick={nuevaConversacion} className="mx-3 mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#009FD9] px-4 text-[15px] font-bold text-white"><SquarePen className="h-4 w-4" />{t.nueva}</button>
             <ul className="mt-2 min-h-0 flex-1 overflow-y-auto px-2 pb-4">

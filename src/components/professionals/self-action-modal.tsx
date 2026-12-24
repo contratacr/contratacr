@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Info } from "lucide-react";
@@ -35,6 +36,8 @@ export function SelfActionModal({
 }) {
   const t = useTranslations("selfAction");
 
+  // Back closes the notice instead of leaving the page with it open.
+  useCerrarConAtras(open, onClose);
   // Dismiss on Escape (the scrim already closes on tap) — per the dismiss standard.
   useEffect(() => {
     if (!open) return;

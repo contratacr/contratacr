@@ -11,6 +11,7 @@ import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { readRecentVisits, type RecentVisit, type RecentVisitSurface } from "@/lib/recent-visits";
 import { useToquePropio } from "@/hooks/use-toque-propio";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 const MARKETPLACE_CONTROL_COPY = {
   es: {
@@ -294,6 +295,10 @@ export function MarketplaceSearch({
     closeMobileSearch(normalized);
   }
 
+  // The browser's back and the phone's gesture close the sheet, like its arrow, instead of leaving the section. Searching
+  // rewrites the address while it is open: closing keeps the new one (`sigueDireccion`).
+  useCerrarConAtras(open, () => closeMobileSearch(), { sigueDireccion: true });
+
   // Enter always shows the results for the current fields, including empty ones.
   const pistaPrincipal = "search";
   const pistaSecundaria = "search";
@@ -419,7 +424,7 @@ export function MarketplaceSearch({
         }} className="ccr-hoja-buscador ccr-tope-seguro fixed inset-0 z-[1300] flex flex-col bg-white text-[#162543] lg:hidden">
           <div className="shrink-0 space-y-3 px-4 py-4">
             <div className={SEARCH_SHEET_ROW}>
-              <button type="button" onClick={() => closeMobileSearch()} aria-label={copy.back} className={SEARCH_SHEET_LEADING}>
+              <button type="button" onClick={() => closeMobileSearch()} data-native-back="marketplace-search" aria-label={copy.back} className={SEARCH_SHEET_LEADING}>
                 <ChevronRight className="h-6 w-6 rotate-180" />
               </button>
               <input
@@ -630,6 +635,8 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
   useEffect(() => { setMounted(true); }, []);
   const selectedLabel = options.find(([item]) => item === value)?.[1] ?? label;
   const active = value !== options[0]?.[0];
+  // Back closes the open filter instead of leaving the section; applying it rewrites the address, which stays.
+  useCerrarConAtras(open, () => setOpen(false), { sigueDireccion: true });
 
   useEffect(() => {
     if (!open) return;
@@ -651,7 +658,7 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
             equis 8 px a la izquierda de la columna de marcas y la cabecera se
             veía desalineada. El `-mr-2` corre la caja, no el tamaño: se sigue
             tocando igual de fácil. */}
-        <button type="button" onClick={() => setOpen(false)} aria-label={copy.close} className="-mr-2 grid h-10 w-10 place-items-center"><X className="h-5 w-5" /></button>
+        <button type="button" onClick={() => setOpen(false)} data-native-back="marketplace-filter" aria-label={copy.close} className="-mr-2 grid h-10 w-10 place-items-center"><X className="h-5 w-5" /></button>
       </div>
       <div className="py-2">
         {options.map(([itemValue, itemLabel]) => (

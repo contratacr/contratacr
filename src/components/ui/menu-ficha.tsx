@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -60,6 +61,8 @@ export function MenuFicha({
     if (controlado) controlado.onCambio(siguiente);
     else setAbiertoPropio(siguiente);
   };
+  const cerrarRef = useRef(() => {});
+  useEffect(() => { cerrarRef.current = () => setAbierto(false); });
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   // EL PANEL DE COMPUTADORA CUELGA DEL BODY, como la hoja del teléfono. Dentro
@@ -89,6 +92,16 @@ export function MenuFicha({
       window.removeEventListener("scroll", medir, true);
       window.removeEventListener("resize", medir);
     };
+  }, [abierto]);
+
+  // PHONE: the sheet has one entry of the history while it is open, so the browser's back and the gesture close it instead
+  // of leaving the page with it open. The panel of computers is a small menu next to its button and keeps none.
+  const capa = useRef<CapaAbierta | null>(null);
+  useEffect(() => {
+    if (!abierto || !window.matchMedia("(max-width: 1023px)").matches) return;
+    const abierta = abrirCapa({ camino: [0], alVolver: () => cerrarRef.current() });
+    capa.current = abierta;
+    return () => { abierta.cerrar(); if (capa.current === abierta) capa.current = null; };
   }, [abierto]);
 
   useEffect(() => {
@@ -125,7 +138,9 @@ export function MenuFicha({
           key={opcion.id}
           type="button"
           role="menuitem"
-          onClick={() => { setAbierto(false); opcion.onSelect(); }}
+          // The entry of the sheet starts leaving BEFORE the option runs: an option that moves to another page waits for it
+          // (`trasHistorial`), because a step back in the history cancels a navigation that has not arrived yet.
+          onClick={() => { capa.current?.cerrar(); setAbierto(false); opcion.onSelect(); }}
           className={cn(
             "flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] font-bold transition-colors hover:bg-[#f4f7fa] lg:px-4 lg:py-2.5 lg:text-sm",
             opcion.peligro ? "text-[#c0392b]" : "text-[#162543]",

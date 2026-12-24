@@ -981,7 +981,7 @@ function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido
           {limpiar
             ? <EnlaceDeFiltro href={limpiar.href} onClick={cerrar} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</EnlaceDeFiltro>
             : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
-          <button type="button" onClick={cerrar} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
+          <button type="button" onClick={cerrar} data-filters-see data-native-back="filters" className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
             {resultsTotal == null
               ? t("showResults")
               : t("showCount", { count: String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: "," } as Record<string, string>)[locale] ?? "."), unit: t(resultsTotal === 1 ? "resultOne" : "resultMany") })}

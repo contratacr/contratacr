@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Ban, X } from "lucide-react";
@@ -28,6 +29,9 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
   const [enviando, setEnviando] = useState(false);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Back closes the window instead of leaving the page with it open. After the block the screen may move to another page
+  // (a board goes back to its list): the entry of this window leaves first, or that step back would cancel the move.
+  const soltar = usePasosConAtras({ camino: [0], alVolver: () => onClose() });
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -68,7 +72,7 @@ export function BloquearUsuarioModal({ nombre, profileId, professionalId, slug, 
           <div className="flex flex-col items-center gap-3 px-6 py-7 text-center">
             <SuccessIcon size={56} />
             <p className="text-sm text-[#6b7280]">{t("listoTexto")}</p>
-            <Button size="lg" className="mt-2 w-full" onClick={() => { onBloqueado?.(); onClose(); }}>{t("ok")}</Button>
+            <Button size="lg" className="mt-2 w-full" onClick={() => soltar(() => { onBloqueado?.(); onClose(); })}>{t("ok")}</Button>
           </div>
         ) : (
           <div className="flex flex-col gap-4 px-6 py-5">
