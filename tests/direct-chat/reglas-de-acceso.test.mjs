@@ -72,7 +72,7 @@ test('jobs and promotions are always read with named columns',async()=>{
  for(const list of [OFFER_COLUMNS,JOB_COLUMNS,JOB_CLIENT_EMPLOYER_COLUMNS]){
   assert.ok(!/contact_whatsapp|\*/.test(list));
  }
- const migration=readFileSync('supabase/migrations/802_publication_contact_column.sql','utf8');
+ const migration=readFileSync('docs/infra/por-aplicar/802_publication_contact_column.sql','utf8');
  assert.match(migration,/revoke select on table public\.%I from public, anon, authenticated/);
  assert.doesNotMatch(migration,/revoke (insert|update|all)/i,'writing the number stays as it was');
 });

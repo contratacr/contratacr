@@ -15,7 +15,7 @@
 --
 -- Order: 1) publish the application version that names its columns (no select("*") on these tables with a session),
 -- 2) wait until open tabs have reloaded (one day), 3) apply this. The application works with and without it.
--- Undo: docs/infra/rollback/802_publication_contact_column.sql
+-- Undo: docs/infra/rollback/802_publication_contact_column.sql (kept out of supabase/migrations until then: the workflow applies every pending file)
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '60s';
