@@ -1292,6 +1292,7 @@
       "group": "Shell, portada y utilidades compartidas",
       "route": "/[locale]/confirmar-pro",
       "exports": [
+        "generateMetadata",
         "MarketingConfirmPage"
       ],
       "methods": [],
@@ -3460,6 +3461,7 @@
       "group": "Shell, portada y utilidades compartidas",
       "route": "/[locale]/licitacion-proveedor",
       "exports": [
+        "generateMetadata",
         "BidVendorPortalPage"
       ],
       "methods": [],
@@ -4396,6 +4398,7 @@
       "group": "Shell, portada y utilidades compartidas",
       "route": "/[locale]/pagar",
       "exports": [
+        "generateMetadata",
         "PaymentLinkPage"
       ],
       "methods": [],

@@ -215,12 +215,12 @@ export function clientesQueCoinciden<C extends {name:string;archived?:boolean}>(
  return exact.length===1?exact:full;
 }
 export function preguntaCliente(nombre:string,candidatos:{name:string}[]):ToolResult{
- if(!candidatos.length)return {kind:'question',text:`No encontré a «${nombre}» entre sus clientes. ¿Desea registrarlo primero como cliente, o lo escribió con otro nombre?`};
- return {kind:'question',text:`Tiene varios clientes que coinciden con «${nombre}»: ${candidatos.slice(0,6).map(c=>c.name).join('; ')}. ¿Con cuál desea hacerlo? Escriba el nombre completo.`};
+ if(!candidatos.length)return {kind:'question',text:`No encontré a "${nombre}" entre sus clientes. ¿Desea registrarlo primero como cliente, o lo escribió con otro nombre?`};
+ return {kind:'question',text:`Tiene varios clientes que coinciden con "${nombre}": ${candidatos.slice(0,6).map(c=>c.name).join('; ')}. ¿Con cuál desea hacerlo? Escriba el nombre completo.`};
 }
 export function preguntaProyecto(referencia:string,candidatos:{label:string}[],reason:'ambiguous'|'not_found'):ToolResult{
- if(reason==='not_found'||!candidatos.length)return {kind:'question',text:`No encontré un trabajo de «${referencia}». ${candidatos.length?`Sus trabajos recientes: ${candidatos.map(c=>c.label).join('; ')}. `:''}¿Cuál es?`};
- return {kind:'question',text:`Hay varios trabajos que coinciden con «${referencia}»: ${candidatos.map(c=>c.label).join('; ')}. ¿Cuál es?`};
+ if(reason==='not_found'||!candidatos.length)return {kind:'question',text:`No encontré un trabajo de "${referencia}". ${candidatos.length?`Sus trabajos recientes: ${candidatos.map(c=>c.label).join('; ')}. `:''}¿Cuál es?`};
+ return {kind:'question',text:`Hay varios trabajos que coinciden con "${referencia}": ${candidatos.map(c=>c.label).join('; ')}. ¿Cuál es?`};
 }
 /** Palabras del profesional → estado. Primero un estado de SU lista con la misma raíz; si no hay, la posición típica. */
 const SINONIMOS:[RegExp,(statuses:string[])=>string|undefined][]=[

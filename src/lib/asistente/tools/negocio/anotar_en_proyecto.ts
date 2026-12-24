@@ -10,7 +10,7 @@ export default defineTool({
  name:'anotar_en_proyecto',
  group:'negocio',
  description:'Anotar en la bitácora privada de un proyecto lo que se hizo o pasó. Nunca se envía al cliente.',
- parameters:params({referencia:'Cliente o proyecto, por ejemplo «baño de Ana Solís».',texto:'La nota en primera persona, breve, sin inventar datos.'}),
+ parameters:params({referencia:'Cliente o proyecto, por ejemplo "baño de Ana Solís".',texto:'La nota en primera persona, breve, sin inventar datos.'}),
  input:z.object({
   referencia:textoObligatorio(160),
   texto:textoObligatorio(4000),

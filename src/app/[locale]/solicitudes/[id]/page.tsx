@@ -4,7 +4,7 @@ import { ProjectsBoard } from "@/components/projects/projects-board";
 import { cargarProyectoDelDueno, cargarProyectoParaProfesional, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
 import type { SolicitudVista } from "@/lib/projects/solicitud-view";
-import { getLocale } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { idsDeMisProyectos } from "@/lib/queries/proyectos-publicos";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
@@ -61,12 +61,13 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   if (!detalle) return { robots: { index: false, follow: true } };
   const titulo = String(detalle.title ?? "").trim();
   const descripcion = String(detalle.description ?? "").replace(/\s+/gu, " ").trim();
+  const t = await getTranslations({ locale, namespace: "pageTitles" });
   const metadatos = metadatosDePantalla({
     locale,
     ruta: `/solicitudes/${tramoFicha(titulo, detalle.id)}`,
     tarjetaPropia: true,
-    titulo: titulo ? `${titulo} | ContrataCR` : "Solicitud | ContrataCR",
-    descripcion: descripcion.slice(0, 160) || "Un cliente busca profesional para este trabajo en ContrataCR.",
+    titulo: titulo ? `${titulo} | ContrataCR` : `${t("request")} | ContrataCR`,
+    descripcion: descripcion.slice(0, 160) || t("requestDescription"),
   });
   // Lo que no está en el tablero (la del dueño cerrada, una «Solicitar cotización» a un solo profesional) no se indexa.
   return proyectos.length > 0 ? metadatos : { ...metadatos, robots: { index: false, follow: false } };

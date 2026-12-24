@@ -141,9 +141,9 @@ for (const native of [false, true]) {
       await english.locator('.ccr-menu-cuerpo').evaluate(el=>{el.scrollTop=el.scrollHeight});
       await expect(english.getByRole('button',{name:'Español',exact:true})).toBeVisible();
       await expect(english.getByRole('navigation',{name:'Follow us',exact:true})).toBeVisible();
-      await english.getByRole('button',{name:'Sign out',exact:true}).click();
+      await english.getByRole('button',{name:'Log out',exact:true}).click();
       await page.getByRole('button',{name:'Open menu',exact:true}).filter({visible:true}).click();
-      await expect(page.getByRole('dialog',{name:'Menu',exact:true}).getByRole('button',{name:'Sign out',exact:true})).toHaveCount(0);
+      await expect(page.getByRole('dialog',{name:'Menu',exact:true}).getByRole('button',{name:'Log out',exact:true})).toHaveCount(0);
     } finally {await cleanupDisposableAccount(account);}
   });
 }

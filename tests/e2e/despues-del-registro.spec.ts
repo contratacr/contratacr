@@ -182,7 +182,7 @@ for (const ambiente of ["web", "app"] as const) {
     await expect.poll(() => alta.codigo, { timeout: 30_000 }).toBeTruthy();
     await escribirCodigo(page, alta.codigo!);
     await main.getByRole("button", { name: "Busque su categoría" }).click();
-    await page.getByRole("dialog").getByRole("textbox", { name: "Buscar categoría...", exact: true }).fill("Desarrollo web");
+    await page.getByRole("dialog").getByRole("textbox", { name: "Buscar categoría…", exact: true }).fill("Desarrollo web");
     await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
     // «Ubicación del servicio»: la misma pieza del panel (AttentionModalities).
     const ubicacion = main.locator('[data-field="location"]');

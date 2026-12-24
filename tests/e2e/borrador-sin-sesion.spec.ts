@@ -356,7 +356,7 @@ async function ocultarDelBuscador() {
 async function completarPerfilProfesional(page: Page) {
   const main = page.locator("main");
   await main.getByRole("button", { name: "Busque su categoría" }).click();
-  await page.getByPlaceholder("Buscar categoría...").fill("Desarrollo web");
+  await page.getByPlaceholder("Buscar categoría…").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
   // «Ubicación del servicio»: la misma pieza del panel (AttentionModalities).
   const ubicacion = main.locator('[data-field="location"]');
@@ -491,7 +491,7 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   // 3. Paso 2: la tarifa va junto al servicio, con su texto corto.
   await main.getByRole("button", { name: "Busque su categoría" }).waitFor({ timeout: 30_000 });
   await expect(main.getByText("¿Desde cuánto cobra?")).toBeVisible();
-  await expect(main.getByText(/su perfil dirá "Consultar precio"/)).toBeVisible();
+  await expect(main.getByText(/su perfil dirá "Precio a consultar"/)).toBeVisible();
 
   // 4. Una zona requiere provincia y cantón; una cobertura amplia no los sustituye.
   //    «Ubicación del servicio» es la misma pieza del panel: con todo apagado
@@ -500,7 +500,7 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   const agregarZona = ubicacion.getByRole("button", { name: "Agregar zona", exact: true });
   await expect(agregarZona).toHaveCount(0);
   await main.getByRole("button", { name: "Busque su categoría" }).click();
-  await page.getByPlaceholder("Buscar categoría...").fill("Desarrollo web");
+  await page.getByPlaceholder("Buscar categoría…").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
 
   // 5. Sin lugar de base no se puede continuar.

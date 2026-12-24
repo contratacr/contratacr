@@ -78,7 +78,7 @@ export async function avisarVacanteAProfesionales({
     user_id: profileId,
     type: "new_job",
     title: "Nueva vacante",
-    message: `Publicaron "${title}" en ${oficio}. Abre el empleo y escríbale por WhatsApp a quien lo publicó.`,
+    message: `Publicaron "${title}" en ${oficio}. Abra el empleo y escríbale por WhatsApp a quien lo publicó.`,
     data: { link: `/empleos?job=${jobId}`, job_id: jobId, job_title: title, category_id: serviceCategoryId },
   }));
   await db.from("notifications").insert(filas);

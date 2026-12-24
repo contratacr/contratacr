@@ -50,7 +50,7 @@ test.describe("profile email button through real login",()=>{
     await waitForInteractivePage(page);
     await page.getByLabel(/Correo|Email/i).first().fill(disposable.email);
     await page.getByLabel(/^Contraseña$|^Password$/i).fill(disposable.password);
-    await page.getByRole("button",{name:/^Ingresar$|^Sign in$/i}).click();
+    await page.getByRole("button",{name:/^Ingresar$|^Log in$/i}).click();
     await expect(page).toHaveURL(/\/registro\/profesional(?:\?|$)/,{timeout:30000});
     await expect(page.getByLabel(/^Contraseña$|^Password$/i)).toHaveCount(0);
   });
@@ -59,6 +59,6 @@ test.describe("profile email button through real login",()=>{
     await loginAs(page,disposable.email,disposable.password);
     await gotoOK(page,"/continuar-perfil");
     await expect(page).toHaveURL(/\/dashboard\/profesional\?mode=offer&tab=completion/,{timeout:30000});
-    await expect(page.getByRole("button",{name:/^Ingresar$|^Sign in$/i})).toHaveCount(0);
+    await expect(page.getByRole("button",{name:/^Ingresar$|^Log in$/i})).toHaveCount(0);
   });
 });

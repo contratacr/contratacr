@@ -363,7 +363,7 @@
     },
     "priceFilter": {
       "visible": "Con precio visible",
-      "quote": "A convenir",
+      "quote": "Precio a consultar",
       "por_hora": "Por hora",
       "por_consulta": "Por consulta",
       "por_proyecto": "Por trabajo"
@@ -384,7 +384,7 @@
     "provincePlaceholder": "Provincia"
   },
   "card": {
-    "priceConsult": "Consultar precio",
+    "priceConsult": "Precio a consultar",
     "exp": "año de experiencia",
     "from": "Desde",
     "viewProfile": "Ver perfil completo",
@@ -420,10 +420,10 @@
     "credentialNumber": "Número de colegiado",
     "follower": "seguidor",
     "followers": "seguidores",
-    "priceOnRequest": "Consultar precio"
+    "priceOnRequest": "Precio a consultar"
   },
   "locationPicker": {
-    "searchPlaceholder": "Busque la dirección de su local… ejemplo: Escazú Centro",
+    "searchPlaceholder": "Dirección, ej.: Escazú Centro",
     "mapUnavailable": "Mapa no disponible — configure NEXT_PUBLIC_GOOGLE_MAPS_API_KEY",
     "locating": "Localizando…",
     "useMyLocation": "Usar mi ubicación"
@@ -443,7 +443,7 @@
     "cancelEdit": "Cancelar edición",
     "showAddressHelp": "La dirección y el botón Cómo llegar serán públicos.",
     "lead": "Elija la provincia y el cantón donde ofrece sus servicios.",
-    "searchPlaceholder": "Busque la dirección… ejemplo: Escazú Centro",
+    "searchPlaceholder": "Dirección, ej.: Escazú Centro",
     "geoUnsupported": "Su navegador no permite geolocalización.",
     "geoFailed": "No pudimos obtener su ubicación. Revise los permisos.",
     "locating": "Obteniendo su ubicación…",
@@ -455,7 +455,7 @@
     "pinPlaced": "Punto marcado en el mapa",
     "clearPin": "Quitar",
     "pinnedTag": "con punto en el mapa",
-    "namePlaceholder": "Nombre del lugar (opcional)… ejemplo: Clínica Bíblica",
+    "namePlaceholder": "Nombre del lugar (opcional)",
     "provincePlaceholder": "Provincia",
     "cantonPlaceholder": "Cantón (opcional)",
     "homeServiceTitle": "Atención a domicilio",
@@ -530,7 +530,7 @@
     "haveAccount": "¿Ya tiene cuenta?",
     "logIn": "Iniciar sesión",
     "termsLine": "Al continuar acepta los <terms>Términos</terms> y la <privacy>Privacidad</privacy>.",
-    "verifiedRetry": "Su correo quedó confirmado. Toque «Enviar reseña» para intentarlo de nuevo."
+    "verifiedRetry": "Su correo quedó confirmado. Toque \"Enviar reseña\" para intentarlo de nuevo."
   },
   "schedule": {
     "location": "Ubicación",
@@ -750,7 +750,7 @@
     "askForDetails": "Escríbame para conocer los detalles.",
     "serviceRequest": "Ver disponibilidad",
     "readFullDescription": "Ver descripción completa",
-    "priceConsult": "A convenir",
+    "priceConsult": "Precio a consultar",
     "noServices": "Todavía no hay servicios específicos agregados.",
     "consult": "Consultar",
     "casosSubtitle": "Casos de éxito de {name}.",
@@ -819,7 +819,7 @@
       "password": "Contraseña",
       "forgotPassword": "¿Olvidó su contraseña?",
       "submit": "Ingresar",
-      "submitting": "Ingresando...",
+      "submitting": "Ingresando…",
       "noAccount": "¿No tiene cuenta?",
       "signUp": "Regístrese",
       "or": "o",
@@ -901,7 +901,7 @@
       "continue": "Continuar",
       "back": "Atrás",
       "create": "Publicar mi perfil",
-      "creating": "Publicando perfil...",
+      "creating": "Publicando perfil…",
       "success": {
         "title": "¡Perfil creado!",
         "desc": "Su perfil está listo. En breve aparecerá en los resultados de búsqueda.",
@@ -924,7 +924,7 @@
       "errPhoneIncomplete": "Ingrese un número de teléfono completo para el país seleccionado.",
       "errIdRequired": "Identificación requerida. CR: 9 dígitos · DIMEX: 11-12 · NITE: 10.",
       "errCreateAccount": "No se pudo crear la cuenta.",
-      "errAccountExists": "Ya existe una cuenta con este correo. Inicie sesión con su contraseña, o con Google o Facebook si así le registró.",
+      "errAccountExists": "Ya existe una cuenta con este correo. Inicie sesión con su contraseña, o con Google o Facebook si así se registró.",
       "errSocialAccount": "Este correo ya está registrado con {provider}. Inicie sesión con {provider}.",
       "errCreateProfile": "Error al crear su perfil para ofrecer servicios.",
       "errTitle": "Error al registrarse",
@@ -960,7 +960,7 @@
       "skipCedulaNote": "Aparecerá sin la insignia Verificado. Podrá verificar su identidad luego desde su panel.",
       "allowCallsLabel": "Permitir contacto por llamada",
       "rateLabel": "¿Desde cuánto cobra?",
-      "rateHelp": "Si lo deja en blanco, su perfil dirá \"Consultar precio\".",
+      "rateHelp": "Si lo deja en blanco, su perfil dirá \"Precio a consultar\".",
       "ratePlaceholder": "12 000",
       "errWorkplaceSiempre": "Elija al menos una provincia y un cantón de base.",
       "errWorkplaceGuardar": "Falta guardar su local: toque \"Guardar lugar\" antes de continuar.",
@@ -990,7 +990,7 @@
       "cantonPlaceholder": "Seleccione su cantón",
       "terms": "Al registrarse acepta nuestros",
       "submit": "Crear cuenta",
-      "submitting": "Creando cuenta...",
+      "submitting": "Creando cuenta…",
       "success": {
         "title": "¡Le damos la bienvenida a ContrataCR!",
         "desc": "Su cuenta está lista. Ahora puede buscar y contratar servicios cerca de usted.",
@@ -1065,14 +1065,14 @@
         "whatsapp": "WhatsApp",
         "rate": "Tarifa por hora (₡)",
         "save": "Guardar cambios",
-        "saving": "Guardando...",
+        "saving": "Guardando…",
         "saved": "¡Cambios guardados!"
       },
       "photos": {
         "title": "Casos de éxito",
         "hint": "Muestre su trabajo. Máx. 10 fotos.",
         "upload": "Subir foto",
-        "uploading": "Subiendo...",
+        "uploading": "Subiendo…",
         "delete": "Eliminar",
         "configure": "Configure CLOUDINARY_CLOUD_NAME para subir fotos"
       },
@@ -1084,15 +1084,15 @@
         "edit": "Editar",
         "delete": "Eliminar",
         "name": "Nombre del servicio",
-        "namePlaceholder": "Ejemplo: Instalación eléctrica residencial",
+        "namePlaceholder": "Ej.: Instalación eléctrica",
         "description": "Descripción",
-        "descPlaceholder": "Describa brevemente en qué consiste...",
+        "descPlaceholder": "Describa brevemente en qué consiste…",
         "price": "Precio",
         "save": "Guardar servicio",
-        "saving": "Guardando...",
+        "saving": "Guardando…",
         "saved": "¡Servicios actualizados!",
         "cancel": "Cancelar",
-        "consult": "Consultar precio",
+        "consult": "Precio a consultar",
         "noServices": "Todavía no hay servicios agregados."
       },
       "proposals": {
@@ -1102,9 +1102,9 @@
         "send": "Enviar propuesta",
         "price": "Su precio (₡)",
         "message": "Su mensaje",
-        "messagePlaceholder": "Describa cómo puede ayudar, su experiencia, y por qué elegirle...",
+        "messagePlaceholder": "Describa cómo puede ayudar, su experiencia, y por qué elegirle…",
         "submit": "Enviar",
-        "submitting": "Enviando...",
+        "submitting": "Enviando…",
         "sent": "Propuesta enviada",
         "status": {
           "pending": "Pendiente",
@@ -1150,7 +1150,7 @@
         "fullName": "Nombre completo",
         "phone": "Teléfono",
         "save": "Guardar cambios",
-        "saving": "Guardando...",
+        "saving": "Guardando…",
         "saved": "¡Cambios guardados!"
       }
     }
@@ -1249,7 +1249,7 @@
         },
         "support": {
           "title": "Soporte",
-          "body": "Abra tickets o revise respuestas del equipo."
+          "body": "Abra casos o revise respuestas del equipo."
         }
       }
     },
@@ -1760,7 +1760,7 @@
     "title": "Tiene cambios sin guardar",
     "incompleteTitle": "Falta información obligatoria",
     "incompleteBody": "{error} Puede seguir editando o salir sin guardar estos cambios.",
-    "saving": "Guardando...",
+    "saving": "Guardando…",
     "saveChanges": "Guardar cambios",
     "leaveWithout": "Salir sin guardar",
     "keepEditing": "Seguir editando"
@@ -1772,7 +1772,7 @@
       "por_proyecto": "Por trabajo",
       "por_dia": "Por día",
       "paquete": "Paquete",
-      "a_convenir": "Consultar precio"
+      "a_convenir": "Precio a consultar"
     },
     "step1Title": "Sus categorías",
     "addProfession": "Agregar categoría",
@@ -1787,10 +1787,10 @@
     "priceRequired": "Ingrese un precio o marque \"Precio a consultar\".",
     "experienceRequired": "Indique desde cuándo trabaja en esta categoría.",
     "nameLabel": "Nombre del servicio *",
-    "namePlaceholder": "Ejemplo: Instalación eléctrica residencial",
+    "namePlaceholder": "Ej.: Instalación eléctrica",
     "description": "Descripción",
     "optional": "(opcional)",
-    "descPlaceholder": "Describa brevemente en qué consiste este servicio...",
+    "descPlaceholder": "Describa brevemente en qué consiste este servicio…",
     "price": "Precio",
     "experienceLabel": "Trabajo en esta categoría desde",
     "saving": "Guardando…",
@@ -1802,7 +1802,7 @@
     "principalNow": "Ahora es su categoría principal: aparece primero en su perfil y en Buscar.",
     "makePrincipal": "Hacer principal",
     "pickerTitle": "Agregar categoría",
-    "pickerSearch": "Buscar categoría...",
+    "pickerSearch": "Buscar categoría…",
     "pickerNoResults": "No encontramos esa categoría",
     "pickerNoResultsHint": "Sugiéralo abajo y nuestro equipo lo revisa.",
     "notListed": "Sugerir servicio",
@@ -1822,7 +1822,7 @@
     "editInfo": "Editar información",
     "serviceLabel": "Categoría",
     "changeServiceTitle": "Cambiar categoría",
-    "priceConsult": "A convenir",
+    "priceConsult": "Precio a consultar",
     "noDescriptionYet": "Describa los servicios que ofrece en esta categoría.",
     "offerDescPlaceholder": "¿Qué servicios ofrece en esta categoría? Describa qué incluyen.",
     "emptyTitle": "Aún no tiene categorías",
@@ -1882,7 +1882,7 @@
     "addAnotherProfession": "Agregar otro servicio",
     "cancel": "Cancelar",
     "searchProfession": "Busque otro servicio… ejemplo: plomería, fotografía",
-    "certNamePlaceholder": "Nombre (ejemplo: Técnico en Refrigeración)",
+    "certNamePlaceholder": "Ej.: Técnico en Refrigeración",
     "certRemove": "Quitar",
     "certInstitution": "Institución",
     "certYear": "Año",
@@ -2026,7 +2026,7 @@
     "changePhoto": "Cambiar foto",
     "addPhoto": "Agregar foto",
     "removePhoto": "Quitar foto",
-    "uploading": "Subiendo...",
+    "uploading": "Subiendo…",
     "fullName": "Nombre completo",
     "verified": "Verificado",
     "nameLockedHelp": "Su nombre está asociado a su identificación verificada. Si necesita corregirlo, <link>contacte a soporte</link>.",
@@ -2073,7 +2073,7 @@
     "sendConfirmation": "Enviar confirmación",
     "cancel": "Cancelar",
     "emailConfirmHelp": "Le enviaremos un enlace de confirmación a su correo nuevo.",
-    "changeEmail": "Cambiar email",
+    "changeEmail": "Cambiar correo",
     "password": "Contraseña",
     "passwordProviderTitle": "Su acceso lo administra {provider}",
     "passwordProviderIntro": "Como inició sesión con {provider}, no usa una contraseña en ContrataCR. La seguridad de su inicio de sesión, contraseña y verificación en dos pasos, se administra en su cuenta de {provider}.",
@@ -2264,7 +2264,7 @@
     "optional": "(opcional)",
     "photoHelp": "Genere más confianza con quien le atiende.",
     "fullName": "Nombre completo",
-    "namePlaceholder": "Su nombre como aparece en su identificación",
+    "namePlaceholder": "Nombre como en su identificación",
     "nameOAuthHelp": "Confirme que coincide con su identificación.",
     "phone": "Teléfono",
     "saving": "Guardando…",
@@ -2315,7 +2315,7 @@
     "errPasswordLen": "La contraseña debe tener al menos 8 caracteres.",
     "errPasswordMismatch": "Las contraseñas no coinciden.",
     "errPhone": "Escriba su WhatsApp completo (8 dígitos). Es por donde el profesional le responde.",
-    "errAlreadyRegistered": "Ya existe una cuenta con este correo. Inicie sesión con su contraseña, o con Google o Facebook si así le registró.",
+    "errAlreadyRegistered": "Ya existe una cuenta con este correo. Inicie sesión con su contraseña, o con Google o Facebook si así se registró.",
     "errSocialAccount": "Este correo ya está registrado con {provider}. Inicie sesión con {provider}.",
     "errCreate": "Error al crear cuenta.",
     "errUnexpected": "Error inesperado. Intente de nuevo.",
@@ -2338,7 +2338,7 @@
     "optional": "(opcional)",
     "select": "Seleccione",
     "canton": "Cantón",
-    "creating": "Creando cuenta...",
+    "creating": "Creando cuenta…",
     "saveContinue": "Guardar y continuar",
     "createFree": "Crear cuenta",
     "terms": "Al registrarse acepta nuestros <terms>Términos de uso</terms> y nuestra <privacy>Política de Privacidad</privacy>.",
@@ -2376,7 +2376,7 @@
     "subject": "Asunto",
     "selectOption": "Seleccione una opción",
     "message": "Mensaje",
-    "messagePlaceholder": "Describa su consulta con el mayor detalle posible...",
+    "messagePlaceholder": "Describa su consulta con el mayor detalle posible…",
     "send": "Enviar mensaje",
     "badge": "Contacto",
     "h1": "Hablemos.",
@@ -2402,7 +2402,7 @@
     "category": "¿Qué servicio necesita?",
     "categoryPlaceholder": "Ej.: plomería, electricista, pintura…",
     "projectTitle": "¿Qué necesita?",
-    "titlePlaceholder": "Ejemplo: Pintura de sala y comedor, 50m²",
+    "titlePlaceholder": "Ej.: Pintura de sala y comedor",
     "description": "¿Qué necesita que haga el profesional?",
     "descriptionPlaceholder": "Ej.: Necesito reparar una moto que no enciende.",
     "cedulaLabel": "Su número de identificación",
@@ -2518,7 +2518,7 @@
     "category": "Servicio",
     "categoryPlaceholder": "Seleccione un servicio",
     "projectTitle": "¿Qué necesita?",
-    "titlePlaceholder": "Ejemplo: Pintura de sala y comedor, 50m²",
+    "titlePlaceholder": "Ej.: Pintura de sala y comedor",
     "description": "Descripción",
     "descPlaceholder": "Cuéntenos brevemente qué necesita. Ejemplo: Pintar la sala y el comedor, unos 50 m².",
     "province": "Provincia",
@@ -2534,7 +2534,7 @@
       "planning": "Estoy planificando"
     },
     "submit": "Publicar",
-    "submitting": "Creando...",
+    "submitting": "Creando…",
     "cancel": "Cancelar",
     "success": {
       "title": "¡Listo, ya está publicada!",
@@ -3070,7 +3070,7 @@
       "destacadosTitulo": "Populares en Costa Rica",
       "destacadosVer": "Ver {seccion}",
       "promoTitulo": "Promociones",
-      "promoTexto": "Ofertas de profesionales y de negocios de Costa Rica, en un solo lugar.",
+      "promoTexto": "Promociones de profesionales y de negocios de Costa Rica, en un solo lugar.",
       "promoCta": "Ver promociones"
     },
     "carousel": {
@@ -3349,7 +3349,7 @@
     "tileOfferSub": "Reciba clientes",
     "tileCase": "Caso de éxito",
     "tileCaseSub": "Muestre su trabajo",
-    "tileDealSub": "Ofertas y descuentos",
+    "tileDealSub": "Promociones y descuentos",
     "tileJobSub": "Busque personal",
     "messages": "Mensajes",
     "tileQuote": "Crear cotización",
@@ -3692,10 +3692,10 @@
     "pendingReview": "Este empleo está en revisión. Lo publicaremos cuando un administrador lo apruebe."
   },
   "empleosClientes": {
-    "employerName": "Nombre de la empresa o de la persona que contrata",
+    "employerName": "Nombre del negocio o de la persona que contrata",
     "employerNameHelp": "Es el nombre que verán las personas junto al empleo.",
-    "employerNameRequired": "Escriba el nombre de la empresa o de la persona que contrata.",
-    "reviewNotice": "Antes de publicarse, un administrador revisará su empleo. Le pedimos paciencia: lo verá en «Mis empleos» con el estado «En revisión» y aparecerá en la lista de empleos cuando sea aprobado.",
+    "employerNameRequired": "Escriba el nombre del negocio o de la persona que contrata.",
+    "reviewNotice": "Antes de publicarse, un administrador revisará su empleo. Le pedimos paciencia: lo verá en \"Mis empleos\" con el estado \"En revisión\" y aparecerá en la lista de empleos cuando sea aprobado.",
     "deadlinePassed": "Plazo vencido",
     "notPublishedReason": "Por qué no se publicó",
     "statusPendingReview": "En revisión"
@@ -3754,8 +3754,8 @@
       "etiqueta": "Promociones",
       "corto": "Promociones de profesionales",
       "titulo": "Promociones de profesionales",
-      "detalle": "Descubra ofertas de servicios y contacte al profesional por WhatsApp.",
-      "pie": "Encuentre ofertas de servicios en Costa Rica."
+      "detalle": "Descubra promociones y contacte al profesional por WhatsApp.",
+      "pie": "Encuentre promociones en Costa Rica."
     },
     "seccionProyectos": {
       "etiqueta": "Solicitudes",
@@ -3824,7 +3824,7 @@
   },
   "avisoSinVerificar": {
     "empleo": "Su empleo va a salir sin \"Verificado\". Con la identificación verificada, quien busca trabajo confía más en la oferta.",
-    "promocion": "Su promoción va a salir sin \"Verificado\". Con la identificación verificada, los clientes confían más en la oferta.",
+    "promocion": "Su promoción va a salir sin \"Verificado\". Con la identificación verificada, los clientes confían más en la promoción.",
     "accion": "Verificar mi cédula"
   },
   "guestSupport": {
@@ -4412,7 +4412,7 @@
     "resultOne": "resultado",
     "resultMany": "resultados",
     "resizePanel": "Cambiar tamaño del panel de resultados",
-    "searching": "Buscando...",
+    "searching": "Buscando…",
     "searchArea": "Buscar en esta zona",
     "centerOnMe": "Centrar en mi ubicación"
   },
@@ -4421,7 +4421,14 @@
     "messages": "Mensajes",
     "notifications": "Notificaciones",
     "dashboard": "Mi panel",
-    "business": "Mi negocio"
+    "business": "Mi negocio",
+    "request": "Solicitud",
+    "requestDescription": "Un cliente busca profesional para este trabajo en ContrataCR.",
+    "confirmSubscription": "Confirmar suscripción",
+    "bidInvitation": "Invitación a licitar",
+    "onlinePayment": "Pago en línea",
+    "cvUnavailable": "CV no disponible.",
+    "cvOpenFailed": "No se pudo abrir el CV."
   },
   "workTracking": {
     "title": "Seguimiento del trabajo",

@@ -21,6 +21,21 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Mis solicitudes: al final, "Mis postulaciones" con puesto, quien publica, fecha y estado (Recibida, En revisión, Preseleccionada, Descartada, Contratada); solo si hay alguna. Quien publica cambia el estado y aquí se ve el mismo. Con el empleo ya cerrado, la postulación se sigue abriendo (antes daba "no encontrado"). A quien no usa el app le llega un correo cuando lo preseleccionan, lo eligen o lo descartan.
 - Interruptores: texto a la izquierda e interruptor al borde derecho, a media altura; en computadora la fila no pasa de 32rem.
 
+## Textos: un solo nombre por cosa (2026-12-23, ronda de QA)
+
+- [ ] Inglés: el panel se llama "My panel" en el menú, la barra de abajo, el pie, el título de la pestaña, el registro y soporte; en ninguna pantalla dice "dashboard".
+- [ ] Inglés: "Log in" y "Log out" en el encabezado, el menú, la pantalla de ingreso, el registro, la recuperación de contraseña, Cuenta y seguridad y la ayuda; "Sign up" sigue para crear la cuenta.
+- [ ] Inglés: "Price on request" en el filtro de precio; "Promotions" en la portada, la barra de abajo y las tarjetas al compartir; "Top rated", "View all categories", "View all services", "View promotions", "View jobs", "Account and security", "client", "Publishing…", "Legal entity ID" y "case" (soporte) se dicen igual en todas las secciones.
+- [ ] Español: sin precio dice "Precio a consultar" en las tarjetas, el perfil, el filtro, el editor de servicios y el registro (ya no "A convenir" ni "Consultar precio").
+- [ ] Español: la sección es "Promociones" en la portada, la barra de abajo y las tarjetas al compartir (ya no "Ofertas"); "Cambiar correo" en Cuenta y seguridad; "casos" en la tarjeta de soporte del panel.
+- [ ] Los textos de espera usan "…" (Guardando…, Enviando…, Ingresando…, Buscar categoría…) en los dos idiomas.
+- [ ] Comillas rectas en el aviso de la reseña confirmada, en el aviso de empleo en revisión, en el fragmento de reseña de la tarjeta de un negocio y en las respuestas del asistente de Mi negocio.
+- [ ] Publicar un empleo como cliente: el campo dice "Nombre del negocio o de la persona que contrata".
+- [ ] Avisos de empleo en /en: postulación nueva, enviada, retirada, cambio de estado, empleo cerrado, empleo publicado y empleo que necesita un cambio salen con título y texto en inglés, con el puesto entre comillas; en español no cambian. El aviso de vacante nueva dice "Abra el empleo".
+- [ ] En /en: la pestaña de una solicitud sin título dice "Request | ContrataCR"; el enlace del currículum de un perfil que no existe responde "Resume not available."; con Pro encendido, los títulos de confirmar suscripción, invitación a licitar y pago en línea salen en inglés.
+- [ ] Listas desplegables: una opción larga se ve completa en dos renglones y el campo crece; con una opción corta el campo mide lo mismo que antes (44 px).
+- [ ] Textos de ejemplo más cortos, que caben en un renglón en el teléfono: dirección al agregar un lugar de trabajo, nombre al completar el perfil, nombre del servicio, certificación y título de la solicitud.
+
 ## Cómo mantener este archivo
 
 1. Todo cambio visible (agregar, quitar, reordenar, cambiar texto) agrega o edita su línea aquí **en el mismo commit**.

@@ -23,7 +23,7 @@ test('native Android FCM foreground, background and closed task',async()=>{
   if(await portada.isVisible())await portada.getByRole('button',{name:/Inicia sesión|Log in/i}).first().click();
   await page.locator('main input[type=email]').fill(account.email);
   await page.locator('main input[type=password]').fill(account.password);
-  await page.locator('main').getByRole('button',{name:/Ingresar|Sign in/i}).first().click();
+  await page.locator('main').getByRole('button',{name:/Ingresar|Log in/i}).first().click();
   await page.waitForURL(/dashboard\/profesional/);
   let token='';
   await expect.poll(async()=>{const r=await db.from('user_push_tokens').select('token').eq('user_id',account.id).eq('platform','android').eq('is_active',true).order('last_seen_at',{ascending:false}).limit(1);token=r.data?.[0]?.token??'';return !!token;},{timeout:30000}).toBe(true);
