@@ -89,7 +89,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   lavado_vehiculos: {
-    question: ["¿Cuánto cuesta limpiar la tapicería de un carro en Costa Rica?", "How much does car upholstery cleaning cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta lavar un carro o limpiar su tapicería en Costa Rica?", "How much does a car wash or upholstery cleaning cost in Costa Rica?"],
     factors: [
       ["El tamaño del carro.", "The size of the car."],
       ["Si limpian solo los asientos o también el techo, los paneles y el piso.", "Whether they clean only the seats or also the ceiling, panels and floor."],
@@ -217,14 +217,6 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["Si lo atiende un especialista.", "Whether a specialist sees your pet."],
     ],
   },
-  topografia: {
-    question: ["¿Cuánto cobra un topógrafo en Costa Rica?", "How much does a surveyor cost in Costa Rica?"],
-    factors: [
-      ["El tamaño y la forma del terreno.", "The size and shape of the land."],
-      ["La zona y el acceso.", "The area and the access."],
-      ["Si el trabajo incluye inscribir el plano.", "Whether the job includes registering the survey plan."],
-    ],
-  },
   traduccion: {
     question: ["¿Cuánto cuesta una traducción oficial en Costa Rica?", "How much does an official translation cost in Costa Rica?"],
     factors: [
@@ -260,7 +252,7 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   techos: {
-    question: ["¿Cuánto cuesta limpiar las canoas del techo en Costa Rica?", "How much does roof gutter cleaning cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta reparar una gotera o limpiar las canoas en Costa Rica?", "How much does it cost to repair a roof leak or clean the gutters in Costa Rica?"],
     factors: [
       ["La altura de la casa y la inclinación del techo.", "The height of the house and the slope of the roof."],
       ["Los metros de canoa y qué tan tapadas están.", "The length of the gutters and how clogged they are."],
@@ -273,6 +265,102 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["El tipo de aceite: el sintético cuesta más que el mineral.", "The type of oil: synthetic costs more than mineral."],
       ["La marca, el modelo y el tamaño del motor.", "The make, model and engine size."],
       ["Si el precio incluye el filtro, los repuestos y la mano de obra.", "Whether the price includes the filter, parts and labor."],
+    ],
+  },
+  clases_manejo: {
+    question: ["¿Cuánto cuesta un curso de manejo en Costa Rica?", "How much does a driving course cost in Costa Rica?"],
+    factors: [
+      ["La cantidad de horas de práctica.", "The number of practice hours."],
+      ["La matrícula y el alquiler del carro para el examen, que pueden cobrarse aparte.", "Registration and the car for the test, which may be charged separately."],
+      ["Si paga de contado o en cuotas.", "Whether you pay in full or in installments."],
+    ],
+  },
+  odontologia: {
+    question: ["¿Cuánto cuesta un dentista en Costa Rica?", "How much does a dentist cost in Costa Rica?"],
+    factors: [
+      ["El estado de los dientes y las encías, que se revisa antes de dar el precio final.", "The condition of the teeth and gums, checked before the final price is given."],
+      ["El tamaño de la resina y la pieza que se trata.", "The size of the filling and the tooth being treated."],
+      ["Las radiografías y la valoración, que pueden cobrarse aparte.", "X-rays and the first assessment, which may be charged separately."],
+    ],
+  },
+  reparacion_celulares: {
+    question: ["¿Cuánto cuesta cambiar la pantalla de un celular en Costa Rica?", "How much does a phone screen replacement cost in Costa Rica?"],
+    factors: [
+      ["El modelo del celular.", "The phone model."],
+      ["La calidad del repuesto: original o compatible.", "The quality of the part: original or compatible."],
+      ["La garantía y si hay otros daños.", "The warranty and whether there is other damage."],
+    ],
+  },
+  grua: {
+    question: ["¿Cuánto cuesta una grúa en Costa Rica?", "How much does a tow truck cost in Costa Rica?"],
+    factors: [
+      ["Los kilómetros del traslado.", "The distance of the tow."],
+      ["El peso y el tamaño del vehículo.", "The weight and size of the vehicle."],
+      ["La hora, el lugar y si el carro está trabado o volcado.", "The time, the place and whether the car is stuck or overturned."],
+    ],
+  },
+  musica: {
+    question: ["¿Cuánto cuestan las clases de música en Costa Rica?", "How much do music lessons cost in Costa Rica?"],
+    factors: [
+      ["Lo que dura cada clase y cuántas recibe al mes.", "The length of each lesson and how many you take per month."],
+      ["Si son individuales o en grupo.", "Whether they are private or in a group."],
+      ["El instrumento y la matrícula, si la cobran.", "The instrument and the registration fee, if there is one."],
+    ],
+  },
+  entrenamiento_personal: {
+    question: ["¿Cuánto cobra un entrenador personal en Costa Rica?", "How much does a personal trainer charge in Costa Rica?"],
+    factors: [
+      ["La cantidad de sesiones por semana.", "The number of sessions per week."],
+      ["Si entrena en su casa, al aire libre o en un gimnasio.", "Whether you train at home, outdoors or at a gym."],
+      ["La distancia que recorre el entrenador.", "How far the trainer travels."],
+    ],
+  },
+  podologia: {
+    question: ["¿Cuánto cuesta tratar una uña encarnada en Costa Rica?", "How much does ingrown toenail treatment cost in Costa Rica?"],
+    factors: [
+      ["Si afecta un lado de la uña o los dos.", "Whether it affects one side of the nail or both."],
+      ["Si hace falta un procedimiento con anestesia.", "Whether a procedure with anesthesia is needed."],
+      ["Las citas de control y las curaciones.", "Follow-up visits and dressings."],
+    ],
+  },
+  estetica_facial: {
+    question: ["¿Cuánto cuesta una limpieza facial en Costa Rica?", "How much does a facial cost in Costa Rica?"],
+    factors: [
+      ["Los pasos y los equipos que incluye.", "The steps and equipment it includes."],
+      ["El tipo de piel.", "The type of skin."],
+      ["Lo que dura la sesión.", "The length of the session."],
+    ],
+  },
+  depilacion: {
+    question: ["¿Cuánto cuesta la depilación con cera en Costa Rica?", "How much does waxing cost in Costa Rica?"],
+    factors: [
+      ["La zona del cuerpo.", "The area of the body."],
+      ["El método: el láser se cobra distinto que la cera.", "The method: laser is priced differently from wax."],
+      ["Si contrata varias zonas juntas.", "Whether you book several areas together."],
+    ],
+  },
+  pestanas: {
+    question: ["¿Cuánto cuestan el lifting y las extensiones de pestañas en Costa Rica?", "How much do lash lifts and extensions cost in Costa Rica?"],
+    factors: [
+      ["La técnica y el volumen.", "The technique and the volume."],
+      ["Si es una aplicación nueva o un retoque.", "Whether it is a new set or a refill."],
+      ["Si incluye el tinte.", "Whether the tint is included."],
+    ],
+  },
+  optometria: {
+    question: ["¿Cuánto cuesta un examen de la vista en Costa Rica?", "How much does an eye exam cost in Costa Rica?"],
+    factors: [
+      ["Si es un examen general o uno especializado.", "Whether it is a general or a specialized exam."],
+      ["Si es para lentes de contacto.", "Whether it is for contact lenses."],
+      ["Si la óptica lo descuenta al comprar los anteojos.", "Whether the store deducts it when you buy glasses."],
+    ],
+  },
+  avaluos: {
+    question: ["¿Cuánto cuesta un avalúo en Costa Rica?", "How much does a property appraisal cost in Costa Rica?"],
+    factors: [
+      ["El tipo y el tamaño de la propiedad.", "The type and size of the property."],
+      ["La ubicación.", "The location."],
+      ["Para qué se necesita el informe y con qué urgencia.", "What the report is for and how soon you need it."],
     ],
   },
 };

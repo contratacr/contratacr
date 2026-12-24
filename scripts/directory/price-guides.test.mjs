@@ -65,3 +65,18 @@ test('every published figure says its source, link, date, unit, currency and tax
     }
   }
 });
+
+test('a fee schedule or a legal minimum is not listed as a market price, and a service without support is not published', () => {
+  const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
+  const { guides } = lee('data.json');
+  const market = guides.flatMap((g) => g.jobs.flatMap((j) => j.sources.map((s) => ({ job: j.id, ...s }))));
+  for (const g of guides) for (const o of g.official) for (const j of g.jobs) for (const s of j.sources) for (const n of [o.low, o.low * 1.13]) assert.ok(Math.abs(s.low - n) > 1, `${j.id}: ${s.name} is the official fee`);
+  // Sources retired on 2026-12-24: the terms of one do not allow it, and the other two published the official fee.
+  for (const url of ['numbeo.com', 'consultecnicosms.com']) assert.ok(!market.some((s) => s.url.includes(url)), url);
+  assert.ok(!market.some((s) => s.job === 'consulta-legal' && s.url.includes('bufetedecostarica')));
+  assert.ok(!guides.some((g) => g.service === 'topografia'));
+});
+test('the assistant says that not every source mentions VAT: it is true of every range', () => {
+  const { guides } = JSON.parse(readFileSync(new URL('../../src/lib/price-guides/data.json', import.meta.url), 'utf8'));
+  for (const j of guides.flatMap((g) => g.jobs).filter((j) => j.level === 'range')) assert.ok(j.sources.some((s) => s.tax === 'no_indica'), j.id);
+});

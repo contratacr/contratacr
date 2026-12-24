@@ -244,12 +244,23 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Comparación con test: 1.578 conversaciones y frases (4.763 turnos): las de todas las rondas y unas 160 frases nuevas, solas y después de una lista. Se leyeron las diferencias, y salieron varias fallas propias que se corrigieron.
 - Pruebas: `scripts/asistente/ronda_18.test.mjs`. Sin comprobar: el modelo, el navegador y la app con sesión.
 
+## Ronda 19: las fuentes de las guías de precios (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó. Páginas leídas de 8:15 a 8:35, hora de Costa Rica.
+- Lo publicado: de 191 observaciones se volvieron a leer 185 y su monto sigue en la página. Las otras 6 (IACON, MYF, Cascante, Esquivel y Psicolegal) no respondieron y conservan su fecha de lectura anterior.
+- Se retiró: Numbeo (sus términos piden licencia para uso comercial; limpieza por hora baja a 4 fuentes y pierde el monto típico), la consulta de Bufete de Costa Rica (era el arancel del Colegio más IVA) y Consultécnicos (honorario mínimo calculado con el decreto). Topografía se queda con una fuente y ya no tiene guía. Los hoteles de perros según El Financiero llevan ahora la fecha de publicación, no la de su última edición.
+- Servicios nuevos, 12: clases de manejo, odontología, reparación de celulares, grúa, clases de música, entrenamiento personal, podología, estética facial, depilación, pestañas, optometría y avalúos. Trabajos nuevos en guías que ya había: gotera, electricista por hora y lavado de carro. Todos tienen de 2 a 4 fuentes: se ve cada precio, sin monto típico.
+- La guía dice cuándo un precio viene de una guía, una nota de prensa o un anuncio, y no del negocio.
+- El asistente ya no da un honorario o salario mínimo como si fuera precio de mercado ("¿cuánto cobra un abogado?"). Con rango dice cuántas fuentes hay, que es la mitad de los precios y que no todos indican el IVA. Sin rango dice qué trabajos tienen precios publicados. Distingue el modelo: un iPhone 13 no es un 11.
+- Se entienden: curso de manejo, topógrafo, enfermera, "root canal" (buscaba techos), "underarm waxing", "set up a company" y la pantalla de un Samsung.
+- Preguntas: `charlas/ronda19-2026-12-24.json`, 20 (10 y 10), con lo esperado escrito antes. Al primer intento fallaban 13; ahora ninguna. En la 1 se corrigió la dirección de la guía que se esperaba.
+- Pruebas: `scripts/asistente/ronda_19.test.mjs` y `scripts/directory/price-guides.test.mjs`. Sin comprobar: el modelo, el navegador y la app.
+
 ## Abierto
 - Rondas 15 a 18 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - Sin modelo, una cotización en dólares no se lee: queda anotada hasta el próximo mensaje.
 - "La Fortuna" y "El Coco" buscan bien, pero la respuesta dice San Carlos y Carrillo.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
+- Guías de precios: ningún servicio nuevo llega a 5 fuentes. Lo que falta está en `docs/directory/guias-de-precios.md`; se lee solo de 8:00 a 17:00.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".

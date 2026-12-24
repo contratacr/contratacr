@@ -77,11 +77,11 @@ export function lightList({ guides }) {
   return Object.fromEntries(guides.map((g) => [g.service, g.jobs.filter((j) => j.level === 'range').map(({ es, en, unit, currency, typical, count }) => ({ es, en, unit, currency, typical, count }))]));
 }
 
-/** The few figures the assistant says (src/lib/price-guides/summary.json): at most three ranges, or one official rate. The sources stay in the guide. */
+/** The few figures the assistant says (src/lib/price-guides/summary.json): at most three ranges with how many sources each has. An official
+ *  minimum is not what the market charges, so it is not here: the guide shows it apart, with its source. */
 export const summarize = (data) => Object.fromEntries(data.guides.map((g) => {
-  const ranges = g.jobs.filter((j) => j.level === 'range').slice(0, 3).map(({ es, en, unit, currency, low, high }) => ({ es, en, unit, currency, low, high }));
+  const ranges = g.jobs.filter((j) => j.level === 'range').slice(0, 3).map(({ es, en, unit, currency, low, high, count }) => ({ es, en, unit, currency, low, high, count }));
   // 2 to 4 sources: only the name and how many; the figures, one by one, are in the guide.
   const others = g.jobs.filter((j) => j.level === 'reference').map(({ es, en, count }) => ({ es, en, count }));
-  const o = ranges.length ? null : g.official[0];
-  return [g.service, { ranges, others, official: o ? { es: o.es, en: o.en, low: o.low, unitEs: o.unitEs, unitEn: o.unitEn } : null }];
+  return [g.service, { ranges, others }];
 }));

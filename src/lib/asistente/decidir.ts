@@ -92,6 +92,8 @@ const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor
 const COSA=/\b(?:un|una|an?|the|el|la) (?:iphone|ipad|samsung|celular|telefono|laptop|computadora|compu|televisor|tele|tv|playstation|refrigeradora|refri|lavadora|secadora|microondas|phone|computer|fridge|washing machine)\b/;
 const ARREGLO=/\b(?:arregl\w*|repar\w*|cambi\w*|pantalla|instal\w*|revis\w*|mantenimiento|limpi\w*|fix\w*|repair\w*|replac\w*|screen|service|colgar|montar|mount)\b/;
 const SIN_GUIA=/\b(tatua\w*|tattoos?|piercings?|keratina?|alisad\w*|cejas|eyebrows?|brows?|microblading|pestanas|eyelash\w*|lash(?:es)?|alimento|comida|food|adiestra\w*|training|mural(?:es|s)?)\b/;
+/** The services whose guide is about those very words. */
+const CON_ESA_GUIA=new Set(['pestanas','depilacion','entrenamiento_personal']);
 const PALABRAS_DE_PRECIO=['cuanto','como','esta','estan','cuesta','cuestan','cobra','cobran','cobraran','sale','vale','seria','costaria','que','precio','me','how','much','does','it','cost','is','would','be','do','they','charge','will','what','expensive','a','lot','muy','tan','caro','cara','caros','caras','son','es'];
 const FALLA=/\b(?:la|esta|the|this) (?:pagina|app|aplicacion|plataforma|page|site|website) (?:no (?:me |nos )?(?:deja|carga|funciona|abre|sirve|permite|guarda)|(?:doesnt|does not|wont|will not|is not|isnt|keeps) \w+|se (?:traba|cae|cierra|pega))/;
 const ERROR=/\b(me (da|sale|tira) (un )?error|no me (sale|funciona|deja)$|(i get|gives me|shows) an error|it (doesnt|does not|wont) work)\b/;
@@ -171,7 +173,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
   if(PRECIO_DE.test(t)&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
-  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
+  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&!CON_ESA_GUIA.has(plan.objetivo.servicio)&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
   const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.

@@ -8,6 +8,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - Al eliminar una cuenta, sus listas terminan y el enlace compartido deja de abrir; también se van sus anuncios guardados. Las listas de otras personas siguen igual. Prueba: `tests/direct-chat/listas-de-cuenta-eliminada.test.mjs`.
 
+## Guías de precios, ronda 19 (2026-12-24)
+
+- [ ] Guías de precios: aparecen 12 servicios nuevos (clases de manejo, odontología, celulares, grúa, música, entrenamiento personal, podología, estética facial, depilación, pestañas, optometría y avalúos). Cada precio abre su fuente.
+- [ ] Ya no está la guía de topografía. En limpieza por hora se ven 4 precios y no un precio típico.
+- [ ] En pintura, cada precio dice "Guía" junto al IVA; en hotel para perros, "Nota de prensa" y junio de 2025.
+- [ ] Asistente, "¿cuánto cobra un abogado?": dice que hay 3 precios de consulta y abre la guía; no da el honorario mínimo.
+- [ ] Asistente, "how much does it cost to unclog a pipe?": rango con 7 fuentes, qué significa y la nota del IVA.
+- [ ] Asistente, "cuánto cuesta cambiar la pantalla de un iPhone 12": no da el precio de otro modelo.
+- [ ] Asistente, "¿cuánto cobra un topógrafo?": dice que no hay precio publicado y muestra quién lo hace.
+
 ## Asistente, ronda 18: mensajes cortos y lugares (2026-12-24)
 
 - [ ] "San Pedro" solo: pregunta cuál y muestra los cantones; al tocar uno pregunta qué busca ahí.
