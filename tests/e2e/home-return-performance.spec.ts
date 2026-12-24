@@ -72,6 +72,7 @@ test('home streams its main content while service data is still pending',async()
     // Slide photo list (2026-11-29, self-hosted hero photos): only read when the directory is on.
     '@/components/landing/home-hero-photos':`export const HOME_HERO_SLIDE_PHOTOS=[];export const HOME_HERO_SLIDES=[];`,
     '@/components/landing/portada-movimiento.css':'',
+    '@/components/landing/saludo-navideno':`export const SaludoNavideno=()=>null;`,
     '@/components/landing/nieve-navidena':`export const NieveNavidena=()=>null;`,
     '@/components/landing/home-best-rated':`export const HomeBestRated=()=>null;`,
   };

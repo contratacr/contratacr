@@ -157,7 +157,7 @@ test('the browser back closes the menu, and a menu closed by its X leaves no ent
   const profundidad = () => page.evaluate(() => Number(history.state?.ccrCapa ?? 0));
   const atras = () => page.evaluate(() => history.back());
   await gotoOK(page, '/ayuda');
-  await gotoOK(page, '/como-funciona');
+  await gotoOK(page, '/');
   await waitForInteractivePage(page);
   const boton = page.getByRole('button', { name: 'Abrir menú' }).filter({ visible: true }).first();
   const menu = page.getByRole('dialog', { name: 'Menú', exact: true });
@@ -165,7 +165,7 @@ test('the browser back closes the menu, and a menu closed by its X leaves no ent
   await boton.click(); await expect(menu).toBeVisible(); await expect.poll(profundidad).toBe(1);
   await atras();
   await expect(menu).toBeHidden(); await expect.poll(profundidad).toBe(0);
-  expect(new URL(page.url()).pathname).toBe('/como-funciona');
+  expect(new URL(page.url()).pathname).toBe('/');
 
   await boton.click(); await expect(menu).toBeVisible(); await expect.poll(profundidad).toBe(1);
   await menu.getByRole('button', { name: 'Cerrar menú' }).click();
@@ -180,7 +180,7 @@ test('the browser back closes the menu, and a menu closed by its X leaves no ent
   await menu.getByRole('link', { name: 'Categorías', exact: true }).click();
   await expect(page).toHaveURL(/\/servicios(?:\?|$)/); await expect(menu).toBeHidden();
   await atras();
-  await expect.poll(() => new URL(page.url()).pathname).toBe('/como-funciona');
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
   await expect.poll(profundidad).toBe(0); await expect(menu).toBeHidden();
 
   // One more back leaves the page, as always.

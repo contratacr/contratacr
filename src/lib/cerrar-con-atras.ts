@@ -131,7 +131,7 @@ function ponerSeguida(): boolean {
   if (!pendiente || profundidad() > 0) return false;
   seguida = null;
   const aqui = sinHash(window.location.href);
-  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || pendiente.ultima.url === aqui) return false;
+  if (!pendiente.ultima || (pendiente.base !== null && pendiente.base !== aqui) || sinHash(pendiente.ultima.url) === aqui) return false;
   window.history.replaceState(pendiente.ultima.estado, "", pendiente.ultima.url);
   return true;
 }
@@ -303,9 +303,14 @@ export function cuandoNoHayaCapas(luego: () => void): () => void {
 
 /** An arrow is about to leave the page: every entry of the page leaves first. False when there was none. */
 export function soltarCapas(luego: () => void): boolean {
-  if (typeof window === "undefined" || (profundidad() === 0 && !viaje)) return false;
+  if (typeof window === "undefined") return false;
+  // The page is being left on purpose. Nothing may be put back on top: neither the entry of a form that had just asked
+  // «¿Salir sin guardar?» (it returns 200 ms later), nor the sentinel of the unsaved guard. Either one, added while this
+  // exit was on its way, left the person on the form («Publicar empleo», 2026-12-24).
   for (const capa of capas) capa.viva = false;
   capas = [];
+  sinCapas.length = 0;
+  if (profundidad() === 0 && !viaje) return false;
   esperan.push(luego);
   programar();
   return true;
@@ -325,7 +330,7 @@ export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDi
   // Noted once written: it is what the page's own entry must say when the layer goes.
   if (tipo === "replace" && seguida && d > 0) {
     const de = seguida;
-    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: sinHash(window.location.href) }; });
+    queueMicrotask(() => { if (seguida === de && profundidad() > 0) de.ultima = { estado: estadoSinMarcas(), url: window.location.href }; });
   }
   if (!estado || typeof estado !== "object" || (n === 0 && !(MARCA_CAPA in estado))) return estado;
   const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };

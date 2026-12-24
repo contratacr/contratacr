@@ -60,13 +60,14 @@ for (const modo of ["app", "web"] as const) {
     for (const tab of ["profile", "services", "photos", "quotes", "cv", "carta", "jobs", "offers", "soporte", "tools", "saved"]) {
       const fila = page.locator(`main [data-panel-tab="${tab}"], main a[href*="tab=${tab}"]`).filter({ visible: true }).first();
       if (await fila.count()) await fila.click().catch(() => {}); else await page.goto(`/dashboard/profesional?tab=${tab}`);
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(450);
       await revisar(`${tab}, just opened`);
       await page.waitForTimeout(1_300);
       await revisar(tab);
       const flecha = page.locator("[data-ccr-section-back], [data-native-back]").filter({ visible: true }).first();
       if (await flecha.count()) await flecha.click({ timeout: 4_000 }).catch(() => fallos.push(`${tab}: the arrow cannot be tapped`)); else await page.goBack();
-      await page.waitForTimeout(150);
+      // The screens cross-fade for 200-240 ms and the browser takes no taps meanwhile (a second tap would go back twice).
+      await page.waitForTimeout(450);
       await revisar(`back from ${tab}, at once`);
       await page.waitForTimeout(900);
       await revisar(`back from ${tab}`); await menu(`back from ${tab}`);
