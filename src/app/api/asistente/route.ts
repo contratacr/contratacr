@@ -20,7 +20,7 @@ import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
-import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,turno,type Turno} from '@/lib/asistente/flujos/motor';
+import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
@@ -220,7 +220,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
-  const entero=String(raw.text??''),resto=contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero):null;
+  const entero=String(raw.text??''),resto=contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
   if(contexto==='publico'&&!enFlujo&&loDeja(entero)&&!SOBRE_LO_SUYO.test(entero))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
   if(resto&&enFlujo&&!enFlujo.respuesta){
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};

@@ -5,7 +5,7 @@ import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
-import {objetivoDe} from '@/lib/asistente/objetivo';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
 import {CLIENTE_PIDE,classifyIntent} from '@/lib/asistente/router';
@@ -26,6 +26,10 @@ export type Decision={idioma:'es'|'en'}&(
  |{via:'pregunta';lugar:Lugar|null;/** The need is known and only its zone is missing («plomero cerca de mí»). */que?:string}
  |{via:'modelo';grupo:'crear'|'buscar'});
 
+/** «Hola, ¿esto tiene algún costo?»: the greeting says nothing of what is asked. */
+const sinSaludo=(t:string)=>t.replace(/^(?:(?:hola|buenas|buenos dias|buenas (?:tardes|noches)|hello|hi|hey|disculpe|una (?:pregunta|consulta)|quick question) )+(?=\w+ \w)/,'');
+/** «Un abogado para contratar un empleado»: who they look for is the lawyer. */
+const PARA_CONTRATAR=/^(.*?\b(?:busco|buscamos|ocupo|ocupamos|necesito|necesitamos|quiero|looking for|need|want) (?:un |una |a |an )?.+?) (?:para|que|to|who|that) (?:me |nos |poder |can |could )?(?:ayude a |ayuden a |help me |help us )?(?:contratar|despedir|liquidar|hire|fire|lay off)(?: a)? (?:un |una |mi |mis |unos |al |a |an |my |some |our )?(?:emplead\w*|trabajador\w*|personal|gente|colaborador\w*|persona|employees?|workers?|staff|people|someone)\b(.*)$/;
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /** Questions about ContrataCR itself, the account or a greeting: the guided answers already have their text. */
 const PRODUCTO=[
@@ -39,6 +43,11 @@ const PRODUCTO=[
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
  /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,
  /\b(tienen|hay|do you have|is there|existe)( (una|un|an|a|la))? (app|aplicacion)\b/,
+ // «Do I need an account to contact someone here?»; what each kind of publication is.
+ /\b(do i (need|have) (to (have|create|make) )?|tengo que (tener|crear|hacer) |hay que (tener|crear|hacer) |(necesito|ocupo) (tener |crear |hacer )?)(an? |una? )?(account|cuenta|profile|perfil)\b(?! (bancaria|corriente|de ahorro|in (a|the) bank))/,
+ /\b(diferencia|difference)\b.{0,30}\b(solicitud|vacante|oferta de empleo|publicar|request|job post(ing)?|vacancy|listing)\b/,
+ // «Who can leave reviews, anyone?»
+ /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b/,
  /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
@@ -50,7 +59,7 @@ const SOPORTE_TECNICO=/\bsoporte (tecnico|de (computadoras|sistemas))\b/;
 /** Creating an account or getting in: the sign-up help already has every step. */
 const REGISTRO=/\b(registrarme|registrarse|como me registro|(crear|abrir|hacer) (una |mi )?cuenta|(create|open|make) (an |my )?account|sign ?up|how do i register)\b/;
 /** One's own profile or account («cambiar mi foto», «change my opening hours»), which is never a search. */
-const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b/;
+const PROPIO=/\b(cambi|actualiz|edit|modific|corregi|sub[ie]|pon[eg]|agreg|complet|verific|borr|elimin|chang|updat|upload|add|complete|verify|delete|remove)\w*\b.{0,24}\b(mis?|my)\b.{0,20}\b(fotos?|photos?|pictures?|horarios?|hours|perfil|profile|descripcion|description|zonas?|areas?|nombre|name|correo|email|telefono|phone|whatsapp|cedula|id|identidad|identity|cuenta|account|direccion|address|ubicacion|location)\b|^(upload|subir|agregar|add) (photos|fotos)$|\b(cambi|actualiz|edit|chang|updat)\w*\b.{0,10}\b(nombre|name) (de|of) (mi|my)\b|\b(guardar|save) (un|este|a|this) (perfil|profile)\b|\b(mi|my) (telefono|numero|correo|nombre|phone|number|email|name)( \w+){0,2} (mal|wrong|equivocado|incorrecto|incorrectly)\b/;
 const TEMA_DE_PERFIL:[string,RegExp][]=[['horario',/\b(horarios?|hours)\b/],['zonas',/\b(zonas?|areas?)\b/],['verificar_cedula',/\b(verific\w*|verify)\b/],['fotos',/\b(fotos|photos|pictures)\b/],['descripcion',/\b(descripcion|description)\b/],['nombre_negocio',/\b(nombre|name)\b.{0,12}\b(negocio|empresa|business|company)\b/]];
 const RESENA=/\b(escribir|redactar|hacer|write|draft) (una |a )?(resena|review)\b/;
 /** «Busco», «dónde hay», «I need»: a need was stated, even if its category is not known. */
@@ -109,6 +118,11 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(ficha&&sobre)return {idioma,via:'herramienta',tool:'ver_ficha',input:{...ficha,tema:sobre},confianza:'alta',plan:null};
  if(!ficha&&preguntaSinDueno(text))return {idioma,via:'fija',tema:'sin_ficha'};
  const antes=conLimites(o.anteriores??(o.anterior?[o.anterior]:[]),idioma);
+ const paraContratar=PARA_CONTRATAR.exec(t);
+ if(paraContratar&&certezaDe(paraContratar[1]!,idioma)==='segura'){
+  const lugar=lugarEnFrase(text),plan=planBusqueda(`${paraContratar[1]}${lugar?` en ${lugar.lugar.etiqueta}`:''}`,idioma);
+  if(plan.tool==='buscar_opciones'&&plan.objetivo)return {idioma,via:'herramienta',tool:'buscar_opciones',input:plan.input,confianza:'alta',plan};
+ }
  const flujo=flujoDe(text);
  if(flujo?.id==='crear_solicitud'&&CON_ESTO.test(t)){
   const hilo=hiloDe(antes,idioma);
@@ -132,7 +146,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(tema&&!o.user?.isProfessional&&['descripcion','nombre_negocio'].includes(tema))return {idioma,via:'herramienta',tool:'abrir_herramienta',input:{pantalla:'perfil',servicio:'',lugar:''},confianza:'alta',plan:null};
   return tema&&o.user?.isProfessional?{idioma,via:'herramienta',tool:'configurar_perfil',input:{tema,contenido:''},confianza:'alta',plan:null}:{idioma,via:'guiada'};
  }
- if(PRODUCTO.some(r=>r.test(t))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
+ if(PRODUCTO.some(r=>r.test(t)||r.test(sinSaludo(t)))&&!SOPORTE_TECNICO.test(t))return {idioma,via:'guiada'};
 
  if(classifyIntent(text,{user:null})==='crear'){
   // «Quiero pedir una mudanza»: a known service is a request, not something for the model.

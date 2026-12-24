@@ -171,8 +171,22 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
   "estudio" en presente cuando no se dijo si sigue estudiando, y la cantidad repetida en el trabajo.
 - Sin correr: navegador, PDF visto, guardar con cuenta en una base.
 
+## Ronda 13: lectura a ciegas, sin mejora medida (2026-12-24)
+- 18 conversaciones para corregir (`ronda13-2026-12-24.json`) y 20 que no se vieron al corregir (`ronda13b-2026-12-24.json`, escritas por otro agente). Un lector aparte puso la nota con los pares revueltos.
+- Nota de 1 a 5, antes y después: currículum 2,67 y 2,50 (6); carta 3,88 y 3,75 (4); cotización 3,10 y 3,10 (5); preguntas generales 2,30 y 2,50 (5); todas 2,92 y 2,90 (20).
+  Mejor 3, igual 11, peor 6. Terminadas 16 y 16; datos no dichos 5 y 4; montos malos 1 y 1; datos perdidos 18 y 17. Con 20 conversaciones y una lectura, la diferencia es ruido: no hay mejora.
+- Corregido antes de medir: el descuento caía en el renglón equivocado, el cliente con "yo soy...", años de estudio inventados, el lugar del trabajo como residencia, el teléfono dictado en palabras,
+  los años corregidos que se borraban, los años de experiencia, los cierres con otras palabras, las frases de la carta que se perdían al corregir, el abogado para contratar, "perdón, Atenas", el salario mínimo y el pedido sin WhatsApp.
+- Corregido después de medir, con lo que señaló el lector (sin nota nueva): "prices dont include VAT" sacaba el IVA de adentro, "a mediados de 2020" se perdía, el teléfono del vecino firmaba la carta,
+  el nombre de la persona como trabajo, "done, cheers", el monto por aclarar que se olvidaba y las preguntas sobre el propio perfil. Las conversaciones de esta tanda ya se usaron: la próxima medida necesita otras.
+- El modelo se llamó desde node con el enlace remoto de wrangler (`--ia wrangler:<config>`), sin servidor. Unas 8 100 neuronas.
+
 ## Abierto
+- Una cantidad con un solo precio ("5 horas de dj, 175 mil") se pregunta hasta que contesten; "el humo regáleselos" deja el renglón sin precio.
+- "No IVA line, it's included" muestra igual el desglose del IVA.
+- Currículum: "tres temporadas, de octubre a enero" y "March to July 2024 and again 2025" pierden los meses; una licencia vencida sale sin decirlo; "nada de francés" sale como idioma.
+- Trámites ajenos (DIMEX) y "thanks" dentro de una búsqueda de empleo repiten el aviso de la búsqueda; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
-- "Ocupo un abogado para contratar un empleado" abre la oferta de empleo. "Cambiar el teléfono fijo de la casa" busca reparación de celulares.
+- "Cambiar el teléfono fijo de la casa" busca reparación de celulares.

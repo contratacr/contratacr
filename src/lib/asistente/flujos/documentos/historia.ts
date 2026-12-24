@@ -8,7 +8,7 @@ const MESES = ["ene|jan", "feb", "mar", "abr|apr", "may", "jun", "jul", "ago|aug
 const MES = String.raw`(?:ene(?:ro)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|mayo?|june?|junio|july?|julio|ago(?:sto)?|aug(?:ust)?|se[pt](?:tiembre|iembre|tember)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?|jan(?:uary)?)\.?`;
 const PARTE = String.raw`(?:(?:${MES}\s+(?:del?\s+)?|(?:0?[1-9]|1[0-2])/)?(?:19|20)\d{2})`;
 const HOY = String.raw`(?:(?:la\s+)?(?:fecha|actualidad)|actual(?:mente)?|(?:el\s+)?presente|(?:el\s+d[ií]a\s+de\s+)?hoy|ahora|the\s+present|present|now|today|current)`;
-const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
+const RANGO = new RegExp(String.raw`(?:\b(?:desde|del?|from|since|entre|between)\s+)?\b(${PARTE})\s*(?:-|–|—|\ba\b|\bal\b|\bhasta\b|\by\b|\band\b|\bto\b|\buntil\b|\btill\b)\s*(?:el\s+|(?:hasta|to)\s+)?(${PARTE}|${HOY})(?![\p{L}\d])`, "iu");
 const DESDE = new RegExp(String.raw`\b(?:desde|since|from)\s+(?:el\s+)?(${PARTE})(?!\d)`, "i");
 const SOLO = new RegExp(String.raw`(?:\b(?:en|in|del?|el|a[ñn]o|hasta|until)\s+)?\b(${PARTE})(?!\d)`, "i");
 const DURACION = /(?:\b(?:por|durante|for|hace)\s+)?\b(\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:y\s+medio\s+)?(a[ñn]os?|meses|mes|years?|months?)\b(?!\s+(?:de\s+edad|old))(?:\s+y\s+(?:medio|\d{1,2}\s+meses)|\s+and\s+(?:a\s+half|\d{1,2}\s+months))?/i;
@@ -19,7 +19,9 @@ const fechaCorta = (t: string) => {
 };
 const orden = (f: string) => { const [a, b] = f.split("/"); return b ? Number(b) * 12 + Number(a) : Number(a) * 12; };
 /** El período en la forma del currículum («03/2019 – 2022», «2020 – Present», «3 años») y el texto sin él. */
-export function periodoEn(texto: string): { fechas: string; resto: string } {
+export function periodoEn(texto0: string): { fechas: string; resto: string } {
+  // «A mediados de 2020», «the end of 2019»: the year is what the résumé says.
+  const texto = texto0.replace(/(?<!\p{L})(?:(?:mediados|finales|fines|principios|inicios)\s+(?:del?\s+)(?:a[ñn]o\s+)?|(?:the\s+)?(?:end|middle|beginning|start)\s+of\s+|(?:mid|early|late)[ -]\s*)(?=(?:19|20)\d{2})/giu, "");
   const r = RANGO.exec(texto);
   if (r) {
     const inicio = fechaCorta(r[1]), fin = /(?:19|20)\d{2}/.test(r[2]) ? fechaCorta(r[2]) : "Present";

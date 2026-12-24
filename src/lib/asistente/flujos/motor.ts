@@ -48,6 +48,12 @@ export function dejaYPregunta(texto:string):string|null{
  const m=/^\s*([^.;!?]{2,60}?)\s*[,.;!]+\s*(?:y |pero |and |but )?([\s\S]{6,})$/u.exec(texto);if(!m||!loDeja(m[1]!))return null;
  const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
 }
+/** «Actually just looking for a babysitter for one night in Tamarindo», in the middle of a vacancy: the need, to look for it. */
+export function mejorBusca(texto:string,locale:'es'|'en'):string|null{
+ const m=/^(?:(?:actually|sorry|no|wait|mejor|perdon|en realidad|pensandolo bien|solo|just|never ?mind|im|i m|i am|ya) )+(?=(?:looking for|i need|i want|need|busco|ocupo|necesito|quiero) )/.exec(fold(texto));
+ if(!m||/\b(?:contrat\w*|hir(?:e|ing)|emplead\w*|employees?|vacante|vacancy|tiempo completo|medio tiempo|full time|part time|salario|salary|al mes|per month|experiencia|experience)\b/.test(fold(texto))||certezaDe(texto,locale)!=='segura')return null;
+ return fold(texto).slice(m[0].length);
+}
 /** «No sé», where an answer was asked: not a name nor a value. */
 const NO_SABE=/^(?:(?:pues|ay|la verdad|bueno|mmm|es que|todavia|aun|eso|well|honestly) )*(?:no (?:lo |la )?se(?: (?:todavia|aun|la verdad|eso|bien|cual))?|ni idea|no tengo idea|no estoy segur[oa]|no sabria(?: decirle)?|no (?:lo )?recuerdo(?: (?:bien|exactamente|(?:de )?(?:el|la|los|las) \w+))?|no me acuerdo(?: (?:bien|exactamente|(?:de|del) (?:(?:el|la|los|las) )?\w+))?|no idea|i (?:dont|don t|do not) (?:really )?know(?: yet)?|not sure(?: yet)?|idk|i (?:dont|don t|cant|can t) (?:remember|recall)(?: (?:the |what |which )?\w+)?)(?: (?:todavia|aun|gracias))?$/;
 /** Openings that are seldom the answer to an open question: another fact, an order, a doubt. */
@@ -338,7 +344,11 @@ async function tomarDelModelo(campos:readonly Campo[],datos:Datos,texto:string,c
 const ASI_QUEDA=/^(?:(?:ok|okay|ya|bueno|listo|si|perfecto|gracias|excelente|yes|great) )*(?:asi (?:mismo )?(?:dejel[oa]|dejemosl[oa]|dejalo|esta bien|queda bien|nomas)|dejel[oa] asi|leave it (?:like that|as it is|as is)|(?:it )?looks good)(?: (?:nomas|no mas|nada mas|entonces|then|gracias|muchas gracias|por favor|porfa|thanks|please))*$/;
 const conAlgo=(f:Flujo,datos:Datos)=>Object.keys(datos).some(k=>k!==f.documento?.campo&&!['dichos','charla','base'].includes(k));
 /** Closing words with nothing new in them. */
-const CIERRA=/^(?:(?:ok|okay|ya|bueno|listo|lista|si|perfecto|gracias|muchas gracias|dele|dale|hagal[oa]|mande|mandel[oa]|confirmo|confirmar|esta bien|asi esta bien|eso es todo|ya esta|nada mas|excelente|yes|done|good|great|thanks|thank you|thats it|that s it|thats all|that s all|confirm|finish it|looks good|asi|y|and|es todo|ya eso es todo|asi dejel[oa]|dejel[oa] asi|(?:me )?l[oa] (?:manda|hace)|terminel[oa]|hagamel[oa]|creel[oa]|muy amable|por favor|porfa|please|entonces|finish|perfect|send it|create it|make it|all set|nothing else|that is (?:it|all)|thats? ?s? everything|asi queda bien|queda bien|asi quedo bien|quedo bien|(?:eso )?seria todo|no nada mas|solo eso|con eso|excelente trabajo) ?)+$/;
+const CIERRA=/^(?:(?:ok|okay|ya|bueno|listo|lista|si|perfecto|gracias|muchas gracias|dele|dale|hagal[oa]|mande|mandel[oa]|confirmo|confirmar|esta bien|asi esta bien|eso es todo|ya esta|nada mas|excelente|yes|done|good|great|thanks|thank you|thats it|that s it|thats all|that s all|confirm|finish it|looks good|asi|y|and|es todo|ya eso es todo|asi dejel[oa]|dejel[oa] asi|(?:me )?l[oa] (?:manda|hace)|terminel[oa]|hagamel[oa]|creel[oa]|muy amable|por favor|porfa|please|entonces|finish|perfect|send it|create it|make it|all set|nothing else|that is (?:it|all)|thats? ?s? everything|asi queda bien|queda bien|asi quedo bien|quedo bien|(?:(?:con )?eso )?seria(?: todo)?|no nada mas|solo eso|con eso|excelente trabajo|ya estuvo|cheers|danke|mae|alright|so much|a lot|(?:send|use) (?:that|this)(?: one)?|(?:mande|use) (?:esa|esta|ese|este)|thats? ?s? the one) ?)+$/;
+/** «Ahora sí, lo voy a imprimir mañana», «sweet, that's me done»: said with other words, and with nothing to add. */
+const SE_DESPIDE=/\b(?:l[oa] (?:voy a|vamos a) (?:imprimir|mandar|enviar|llevar|dejar|presentar|usar|entregar)|(?:ya |ahora )(?:(?:se|me) )?l[oa] (?:imprimo|mando|envio|llevo|presento)|(?:that ?s|thats) me done|i ?m (?:all )?done|i ?(?:ll| will|m going to) (?:print|send|use) (?:it|this)|(?:i ?ll|i will) start applying|(?:looks|sounds) (?:right|good|great|perfect|fine)|quedo (?:muy |super )?(?:bien|bonit[oa]|perfect[oa]|excelente))\b/;
+const TODAVIA=/\b(?:pero|falta|agreg\w*|pong\w*|quit\w*|cambi\w*|corrij\w*|tambien|menos|excepto|solo que|but|add|except|change|remove|missing|also|instead|not|dont|don t|no)\b/;
+const cierraYa=(t:string)=>CIERRA.test(t)||t.split(' ').length<=14&&!/\d/.test(t)&&SE_DESPIDE.test(t)&&!TODAVIA.test(t);
 /** The document read whole (Flujo.entero). null = it could not be read that way. */
 async function porEntero(f:Flujo,e:EstadoDeFlujo,datos:Datos,c:Campo|null,texto:string,ctx:ToolContext,inicio=false):Promise<ToolResult|'otra'|'cancelar'|null>{
  const parte=parteAbierta(c,e,ctx),deFuera=datos;
@@ -348,7 +358,7 @@ async function porEntero(f:Flujo,e:EstadoDeFlujo,datos:Datos,c:Campo|null,texto:
  const pide=parte?`${cualFila?`${cualFila}: `:''}${preguntaDe(parte.x,parte.fila,ctx)}`:c?preguntaDe(c,datos,ctx):'',limpio={campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,pausa:undefined} as const;
  const apunta=(d:Datos)=>f.apunta?f.apunta(texto,d,pide):d;
  // A closed question answered with one of its options needs no model.
- const porLeer=!!datos.sin_leer,cierra=!!c&&!porLeer&&(CIERRA.test(t)||!!parte&&TERMINA.test(t)),faltaEsto=async()=>seguir(f,{...e,datos:f.pide?await cerrarFilas(await camposDe(f,datos,ctx),parte?conFila(c!,e,datos,parte.fila):datos,ctx):datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,omitidos:[...new Set([...e.omitidos,...f.pide??[]])]},ctx,f.pide?'':di(ctx,{es:'Ya casi está lista.',en:'Almost done.'}));
+ const porLeer=!!datos.sin_leer,cierra=!!c&&!porLeer&&(cierraYa(t)||!!parte&&TERMINA.test(t)),faltaEsto=async()=>seguir(f,{...e,datos:f.pide?await cerrarFilas(await camposDe(f,datos,ctx),parte?conFila(c!,e,datos,parte.fila):datos,ctx):datos,campo:null,fila:null,otra:undefined,cual:undefined,indice:undefined,omitidos:[...new Set([...e.omitidos,...f.pide??[]])]},ctx,f.pide?'':di(ctx,{es:'Ya casi está lista.',en:'Almost done.'}));
  // «That's all» is not «all together», and «ya, gracias» is not «ya lo incluyen».
  if(cierra&&(/\b(?:es todo|nada mas|thats? (?:s )?all)\b/.test(t)||/^(?:(?:ok|bueno|listo) )*ya\b/.test(t)))return faltaEsto();
  // «No» to something optional: it has none.
@@ -460,7 +470,9 @@ async function anotado(campos:readonly Campo[],antes:Datos,ahora:Datos,ctx:ToolC
  }else if(c.tipo==='lista'){const de=((antes[c.clave] as string[]|undefined)??[]).map(fold);v.push(...((ahora[c.clave] as string[]|undefined)??[]).filter(x=>!de.includes(fold(x))));}
  else if(ahora[c.clave]!==undefined&&ahora[c.clave]!==antes[c.clave]){const t=((c.mostrar?c.mostrar(ahora[c.clave]!,ctx,ahora):mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))||(c.tipo==='opcion'?`${di(ctx,c.etiqueta)}: ${enFrase(mostrarValor(c,ahora[c.clave]!,ctx,await opcionesDe(c,ahora,ctx)))}`:'')).split('\n')[0]!.replace(/[.\s]+$/,''),n=di(ctx,c.etiqueta).toLowerCase();if(t)v.push(t.length>90?n:/^\d+$/.test(t)?`${n} ${t}`:t);}
  if(!v.length&&fuera.length)return `${di(ctx,{es:'Quité',en:'Removed'})}: ${fuera.join(', ')}.`;
- return v.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${v.join(', ')}.`:'';
+ // «Pistero, Pistero, Gasolinera…»: the position and the job that starts with it.
+ const claros=[...new Set(v)].filter((x,i,l)=>!x.startsWith('(')&&!l.some((y,k)=>k!==i&&fold(y).startsWith(`${fold(x)} `)&&/^,/.test(y.slice(x.length))));
+ return claros.length?`${di(ctx,{es:'Anotado',en:'Noted'})}: ${claros.join(', ')}.`:'';
 }
 
 function pausar(f:Flujo,c:Campo,e:EstadoDeFlujo,datos:Datos,ctx:ToolContext,text:string,opciones:readonly Opcion[]=[]):ToolResult{
@@ -580,7 +592,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
 
  if(VOLVER.test(t)){if(enPausa)e.veces=undefined;return listo(await repetir());}
  if(f.entero&&ctx.ia&&!o.sinEntero){
-  if(!c&&CIERRA.test(t)&&!datos.sin_leer)return listo(await seguir(f,{...e,datos},ctx));
+  if(!c&&cierraYa(t)&&!datos.sin_leer)return listo(await seguir(f,{...e,datos},ctx));
   const t0=Date.now(),r=await porEntero(f,e,datos,c,texto,ctx);
   if(r==='cancelar')return cancelado();
   if(r==='otra')return {via:'duda',pregunta:await repetir()};

@@ -59,6 +59,27 @@ export const dictado = (t: string): string => {
   const LOCAL = String.raw`([\w.+-]+(?:\s+(?:punto|dot|gui[oó]n bajo|underscore|gui[oó]n|dash|hyphen)\s+[\w+-]+)*)`, DOMINIO = String.raw`([\w-]+(?:\.[\w-]+|\s+(?:punto|dot)\s+[\w-]+)+)`;
   return t.replace(new RegExp(String.raw`${LOCAL}\s*(?:\s+arroba\s+|\(at\)|\s+at(?=\s+[\w-]+(?:\s+dot\s+|\.(?:com|net|org|cr|co|es)\b)))\s*${DOMINIO}`, "giu"), (x, a: string, b: string) => { const v = `${punto(a)}@${punto(b)}`.toLowerCase(); return CORREO.exec(v)?.[0] === v ? v : x; });
 };
+const CIFRA_DICHA: Record<string, string> = { cero: "0", zero: "0", oh: "0", uno: "1", dos: "2", tres: "3", cuatro: "4", cinco: "5", seis: "6", siete: "7", ocho: "8", nueve: "9", diez: "10", once: "11", doce: "12", trece: "13", catorce: "14", quince: "15", dieciseis: "16", diecisiete: "17", dieciocho: "18", diecinueve: "19", veinte: "20", veintiuno: "21", veintidos: "22", veintitres: "23", veinticuatro: "24", veinticinco: "25", veintiseis: "26", veintisiete: "27", veintiocho: "28", veintinueve: "29", treinta: "30", cuarenta: "40", cincuenta: "50", sesenta: "60", setenta: "70", ochenta: "80", noventa: "90", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18", nineteen: "19", twenty: "20", thirty: "30", forty: "40", fifty: "50", sixty: "60", seventy: "70", eighty: "80", ninety: "90" };
+/** Phones as they are dictated: «ocho ocho ocho ocho, cuarenta y cinco, doce», "eight eight eight eight, oh nine 34". Eight digits in all or nothing. */
+export const telefonoDictado = (t: string): string => {
+  const n = `(?:${Object.keys(CIFRA_DICHA).join("|")}|\\d{1,4})`, liso = [...t.normalize("NFC")].map((c) => c.normalize("NFD")[0]!.toLowerCase()).join(""), igual = t.normalize("NFC");
+  if (liso.length !== igual.length) return t;
+  for (const m of liso.matchAll(new RegExp(`(?<![\\p{L}\\d.,₡$])${n}(?:(?:\\s*[,.-]\\s*|\\s+)(?:(?:y|and|doble|double)\\s+)?${n}){1,8}(?![\\p{L}\\d])`, "gu"))) {
+    const partes = m[0].match(new RegExp(`${n}|\\b(?:doble|double)\\b`, "g")) ?? [];
+    if (partes.filter((x) => /[a-z]/.test(x)).length < 2) continue;
+    let v = "", doble = false, decena = false;
+    for (const x of partes) {
+      if (/^dou?ble$/.test(x)) { doble = true; continue; }
+      const c = CIFRA_DICHA[x] ?? x;
+      // «Cuarenta y cinco» is 45, not 405.
+      v = decena && /^[1-9]$/.test(c) ? v.slice(0, -1) + c : v + (doble ? c + c : c);
+      decena = !doble && /^[2-9]0$/.test(c) && /[a-z]/.test(x); doble = false;
+    }
+    v = v.replace(/^506(?=\d{8}$)/, "");
+    if (/^[2-8]\d{7}$/.test(v)) return `${igual.slice(0, m.index)}${v.slice(0, 4)} ${v.slice(4)}${igual.slice(m.index + m[0].length)}`;
+  }
+  return t;
+};
 /** An ID number has no place in these documents: it is taken out before anything reads the message. */
 const NUMERO = String.raw`(\d(?:[ -]?\d){7,14})`;
 const CON_NOMBRE = new RegExp(String.raw`(?:^|[,;.]|\s(?:y|and)(?=\s))?\s*(?:(?:la|su|mi|el|con|the|his|her|my|their|with)\s+)*(?:n[uú]mero\s+de\s+)?(?:c[eé]dula|c[eé]d\.|dimex|identificaci[oó]n|id(?:entification)?(?:\s+(?:number|card))?)(?!\p{L})(?:\s+(?:jur[ií]dica|f[ií]sica|del?\s+(?:cliente|clienta|ella|[eé]l)|es|is|n[uú]mero|number|la))*\s*[:#]?\s*${NUMERO}(?!\d)`, "iu");
@@ -70,7 +91,7 @@ export function sinCedula(t: string): { texto: string; cedula: string } {
 /** `Flujo.directa` of the three documents. `extra`: what only one of them reads by itself. */
 export function directaDe(o: { conCedula?: boolean; extra?: (texto: string, d: Datos, ctx: ToolContext) => Datos | null } = {}) {
   return (texto: string, d0: Datos, ctx: ToolContext, donde: { campo: string | null; hecho: boolean }): { datos: Datos; aviso?: Texto2; texto?: string } | null => {
-    let d = d0, t = dictado(texto); const c = sinCedula(t);
+    let d = d0, t = telefonoDictado(dictado(texto)); const c = sinCedula(t);
     if (c.cedula) { t = c.texto; if (o.conCedula) d = { ...d, cedula: c.cedula }; }
     const i = /\?\s*$/.test(t) && !/^\W*(?:me |lo |la )*(?:puede|podr[ií]a|can|could|will|would)\b/i.test(t) ? null : ["idiomas", "nivel", "habilidades"].includes(donde.campo ?? "") && !/\b(?:hag|haz|pong|pas|traduz|curr|cv|carta|pdf|document|make|write|translate|resume|letter)/i.test(plano(t)) ? null : idiomaDicho(t, !donde.campo || donde.campo === "idioma");
     if (i) {

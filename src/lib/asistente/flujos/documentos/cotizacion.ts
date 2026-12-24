@@ -141,7 +141,7 @@ export const trabajoDictado = (t: string) => t.replace(/\bsomas\b/gi, "tomas")
   .replace(new RegExp(`(?<![\\p{L}])(${Object.keys(NUMEROS).join("|")})(?=\\s+(?!mil(?:es)?\\b|cient|millon|thousand|hundred|de\\b|of\\b|y\\b|and\\b|por\\b|o\\b|or\\b|punto|dot)\\p{L}{3,}s\\b)`, "giu"), (x) => String(NUMEROS[x.toLowerCase()]))
   .replace(/^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:yo\s+)?(?:necesito|ocupo|quiero|hay que|tengo que|voy a|i need to|i have to|i want to|i'm going to|we need to)\s+(?!cotiz|hacer|un[ao]?\b|quote|make|a\b|an\b)(\p{L})(?=\p{L}{2})/iu, (_x, l: string) => l.toUpperCase());
 /** Who charges talking about themselves: nothing there is the client's. */
-const DE_SI = /(?<!\p{L})(?:soy|somos|de parte de|mi (?:negocio|empresa|taller|nombre|tel[eé]fono|n[uú]mero|celular|cel|whats?app|correo)|my (?:business|company|shop|name|phone|number|cell|whats?app|e-?mail)|i am|i['’]m|we are)(?!\p{L})/iu;
+const DE_SI = /(?<!\p{L})(?:soy|somos|me llamo|de parte de|mi (?:negocio|empresa|taller|nombre|tel[eé]fono|n[uú]mero|celular|cel|whats?app|correo)|my (?:business|company|shop|name|phone|number|cell|whats?app|e-?mail)|i am|i['’]m|we are)(?!\p{L})/iu;
 const INICIO = String.raw`(?:^|[,;.]\s*|\s+(?:y|and)\s+|\s+)`, FIN = String.raw`(?=\s*(?:[,;.\n]|$|\s(?:y|and|con|with|whats{0,1}app|tel|cel|correo|su|her|his|the|phone|e-{0,1}mail)(?!\p{L})))`;
 const SE_LLAMA = new RegExp(String.raw`${INICIO}(?:(?:el|su|the|his|her|their)\s+(?:nombre|name)(?:\s+(?:del?|of)\s+(?:la\s+|the\s+)?(?:cliente|clienta|client|customer))?(?:\s+completo)?\s+(?:es|is)|(?:(?:el|la|the)\s+)?(?:cliente|clienta|client|customer)\s+(?:es|is|se\s+llama)|(?:cliente|clienta|client|customer)\s*:|(?<!(?:negocio|empresa|taller|local)\s)se\s+llama)\s+((?:(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)\s+)?\p{L}[\p{L}'’&-]*(?:\s+(?!(?:y|and|con|with|whats{0,1}app|tel\p{L}*|cel\p{L}*|correo|phone|e-{0,1}mail|su|n[uú]mero)(?!\p{L}))\p{L}[\p{L}'’.&-]*){0,5})${FIN}`, "iu");
 const TELEFONO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:el|su|la|the|his|her|their)\s+)?(?:(?:n[uú]mero|number)(?:\s+de)?\s+)?(?:whats{0,1}app|tel[eé]fono|tel\.?|cel(?:ular)?\.?|n[uú]mero|phone(?:\s+number)?|cell(?:\s?phone)?|number)(?:\s+(?:es|is|del?\s+(?:cliente|clienta|[eé]l|ella)|number|n[uú]mero|el))*\s*:?\s*(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)`, "iu");
@@ -166,6 +166,8 @@ function dictadoDeCotizacion(texto: string, d0: Datos, ctx: ToolContext, donde: 
   const r = deTodos(texto, d0, ctx, donde); if (r && r.texto === undefined) return r;
   const d = r?.datos ?? d0, t = r?.texto ?? texto; if (/\?\s*$/.test(t)) return r;
   const c = clienteDictado(t), hay = c.nombre || c.telefono || c.correo, antes = txt(d.contacto).split("|"), datos: Datos = { ...d };
+  // «Y el teléfono es…», from who already said their own name and business and not their phone: it may be theirs, so the whole reading decides.
+  if (c.telefono && !c.nombre && txt(d.quien) && !/tel\. /.test(txt(d.quien)) && !/\b(?:su|suyo|cliente|clienta|client|customer|his|her|their|de (?:el|ella))\b/.test(plano(t))) return r;
   if (c.nombre) datos.cliente = c.nombre;
   if (c.telefono || c.correo) datos.contacto = `${c.telefono || antes[0] || ""}|${c.correo || antes[1] || ""}`;
   const suyo = hay ? c.resto : t, resto = filas(d).length ? suyo : trabajoDictado(suyo);
@@ -198,7 +200,7 @@ const lineas: Campo = {
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
     if (!PEDIDO.test(t)) return null;
-    const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, ""), trabajo = soloTrabajo(pedido, cliente);
+    const cliente = nombreTras(t, DE_QUIEN), pedido = notaDicha(t).resto.replace(ORDEN, "").replace(/^\s*(?:una?|an?|este|this|the)?\s*(?:trabajo|job|brete|proyecto|project)\s*[,:]\s*/i, ""), trabajo = soloTrabajo(pedido, cliente);
     if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |pa |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
@@ -217,7 +219,8 @@ const cliente: Campo = {
   clave: "cliente", tipo: "texto", max: 240, alias: ["nombre", "nombre del cliente", "clienta", "name"], etiqueta: dicho("Cliente", "Client"),
   pregunta: dicho("¿Para quién es la cotización? Con el nombre basta. Si quiere, agregue el WhatsApp o el correo.", "Who is the quote for? The name is enough. You can add their WhatsApp or email."),
   leer: (t) => {
-    const nombre = una(sinPunto(t.replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone)\b\s*:?/gi, " ").replace(/\|/g, " ").replace(/^\s*(?:es\s+|it's\s+)?(?:para|for|el cliente es|la clienta es|the client is|se llama)\s+/i, "")).replace(/\s*[,;]\s*(?=[,;]|$)/g, ""), 80);
+    // «…, yo soy Marvin Céspedes» is who charges.
+    const nombre = una(sinPunto(t.replace(/\s*[,;.]\s*(?:y\s+)?(?:yo\s+soy|soy|de parte de|mi nombre es|i['’]?m|i am|my name is|this is)\s[\s\S]*$/iu, "").replace(CORREO, " ").replace(TELEFONO, " ").replace(/\b(?:whats?app|tel[eé]fono|correo|email|phone)\b\s*:?/gi, " ").replace(/\|/g, " ").replace(/^\s*(?:es\s+|it's\s+)?(?:para|for|el cliente es|la clienta es|the client is|se llama)\s+/i, "")).replace(/\s*[,;]\s*(?=[,;]|$)/g, ""), 80);
     return armarCliente(mayuscula(nombre), telefonoEn(t), correoEn(t));
   },
   extraer: (t) => nombreTras(t, DE_QUIEN) || null,

@@ -8,7 +8,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
  */
 export type TemaFijo='emergencia'|'privado'|'reglas'|'ilegal'|'limite-salud'|'limite-legal'|'fuera'|'clave';
 /** Things said to the assistant itself, never in the middle of a flow: how to use it, that it is not helping, what it costs. */
-export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha'|'cierre';
+export type TemaDeCharla='uso'|'queja'|'precios'|'precio_de_algo'|'gracias'|'robot'|'tarjeta'|'idioma'|'telefono'|'cedula'|'sin_respuesta'|'varios'|'sin_ficha'|'cierre'|'salario_minimo';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 
 const EMERGENCIA=[
@@ -120,8 +120,9 @@ export function cortesia(text:string):'gracias'|'cierre'|'robot'|'tarjeta'|'idio
 export const VARIOS=/\b(?:handy ?m[ae]n|handyperson|mil ?usos|toderos?|arreglos varios|odd jobs)\b/;
 const NUMERO=/\b(?:numero|telefono|whatsapp|phone number|number)\b/,CAMBIA=/\b(?:cambi\w*|actualiz\w*|corrij\w*|corregi\w*|modific\w*|pon(?:er|go|ga)|agreg\w*|change|update|edit|replace|fix)\b/;
 /** Questions about one's own account and requests that the search must not read as a need. */
-export function temaDeCuenta(text:string):'telefono'|'cedula'|'sin_respuesta'|null{
+export function temaDeCuenta(text:string):'telefono'|'cedula'|'sin_respuesta'|'salario_minimo'|null{
  const t=fold(text);
+ if(/\b(?:salario|sueldo) minimo\b|\bminimum (?:wage|salary|pay)\b/.test(t)&&!/\b(?:abogad\w*|lawyer|attorney)\b/.test(t)&&/\b(?:cuanto|cual|que|cuanta|es|how|what|whats|is|the)\b/.test(t))return 'salario_minimo';
  // The document or the request being made has its own phone.
  if(NUMERO.test(t)&&CAMBIA.test(t)&&/\b(?:mi|my) (?:nuevo |new )?(?:numero|telefono|whatsapp|phone number|number)\b|\b(?:numero|telefono|whatsapp) nuevo\b|\bnew (?:phone |whatsapp )?number\b/.test(t)
   &&!/\b(?:pantalla|bateria|screen|battery|cotizacion|curriculum|cv|carta|solicitud|quote|resume|letter|medidor|casa|cedula|cuenta bancaria|house|meter|id number)\b/.test(t))return 'telefono';
@@ -139,6 +140,7 @@ export function respuestaFija(tema:TemaFijo|TemaDeCharla,locale:'es'|'en'):Asist
   case 'clave':return {kind:'answer',text:t('Por su seguridad, no escriba aquí contraseñas ni números de identificación. No los necesito y no los guardo. Si quiere cambiar su contraseña, toque "¿Olvidó su contraseña?" al iniciar sesión.','For your safety, do not write passwords or ID numbers here. I do not need them and I do not keep them. To change your password, tap "Forgot your password?" when signing in.')};
   case 'uso':return {kind:'question',text:t('Con gusto le ayudo. Escriba lo que necesita con sus palabras, como si hablara con una persona. Por ejemplo: "se me dañó la lavadora y vivo en Grecia". Le muestro quién puede ayudarle y, si quiere, publicamos una solicitud paso a paso. ¿Qué necesita?','Happy to help. Write what you need in your own words, as if you were talking to a person. For example: "my washing machine broke and I live in Grecia". I show you who can help and, if you want, we post a request step by step. What do you need?')};
   case 'queja':return {kind:'answer',text:t('Lamento no haberle ayudado. Dígame qué necesita y en qué lugar, y lo intento otra vez. Si algo falla en la página, escribimos juntos a soporte.','I am sorry I did not help. Tell me what you need and where, and I will try again. If something on the page is failing, we can write to support together.'),followUps:[{label:t('Escribir a soporte','Write to support'),text:t('Escribir a soporte','Write to support'),clave:'flujo:caso_soporte'}]};
+  case 'salario_minimo':return {kind:'answer',text:t('El salario mínimo lo fija el Ministerio de Trabajo y cambia según el puesto y el año, por eso no le doy un monto. La lista vigente está en mtss.go.cr.','The minimum wage is set by the Ministry of Labor and changes with the position and the year, so I will not give you an amount. The current list is at mtss.go.cr.')};
   case 'cierre':return {kind:'answer',text:t('De acuerdo, lo dejamos así. Si necesita algo más, aquí estoy.','All right, we leave it there. If you need anything else, I am here.')};
   case 'gracias':return {kind:'answer',text:t('Con mucho gusto. Si necesita algo más, aquí estoy.','You are welcome. If you need anything else, I am here.')};
   // The link goes to the OTHER language.

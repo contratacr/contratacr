@@ -32,8 +32,12 @@ process.env.DIR_ENABLED??='true';process.env.ASISTENTE_COTIZACIONES??='on';
 /** `ia`: URL of a worker that runs {model,inputs} on Workers AI, or a function in its place; without it there is no model, as on a day over the limit. */
 export async function rutaLocal({ia,vacios}={}){
  if(vacios)globalThis.__asistente.vacios=vacios;
+ let cerrar=async()=>{};
  globalThis.__asistente.ia=typeof ia==='function'?{run:ia}:null;
- if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok){globalThis.__asistente.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(r.error).slice(0,120)});throw Error(r.error);}globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
+ // `wrangler:<config.json with a remote "ai" binding>`: the same model inside this process, with no server.
+ if(typeof ia==='string'&&ia.startsWith('wrangler:')){const {getPlatformProxy}=await import('wrangler'),p=await getPlatformProxy({configPath:ia.slice(9),persist:false,remoteBindings:true}),G=globalThis.__asistente;cerrar=()=>p.dispose();
+  G.ia={run:async(model,inputs)=>{const t=Date.now();try{const x=await p.env.AI.run(model,inputs);G.llamadas.push({model,ms:Date.now()-t,in:x?.usage?.prompt_tokens??0,out:x?.usage?.completion_tokens??0,neuronas:x?.usage?.neurons??0});return x;}catch(e){G.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(e).slice(0,120)});throw e;}}};
+ }else if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok){globalThis.__asistente.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(r.error).slice(0,120)});throw Error(r.error);}globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
  const {POST}=await cargar(raiz,D)('app/api/asistente/route.ts');
- return {llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
+ return {cerrar,llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
 }

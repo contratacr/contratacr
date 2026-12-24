@@ -1,6 +1,6 @@
 // Whole conversations against /api/asistente, with everything the browser sends: the open flow, the history and the last list.
 //   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --url https://test.contratacr.com [--solo 3]
-//   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --local [--ia http://127.0.0.1:48731]
+//   node scripts/asistente/conversar.mjs charlas/qa-2026-12-23.json --local [--ia http://127.0.0.1:48731 | wrangler:<config.json>]
 import {appendFileSync,readFileSync} from 'node:fs';
 import {cargar} from './_carga.mjs';
 /** A deployment in between drops a request or answers 502-504: wait and repeat, it says nothing about the assistant. */
@@ -39,3 +39,4 @@ for(const [i,c] of charlas.entries()){
  if(ruta){const u=ruta.llamadas.slice(antes);console.log(`   = ${c.t.length} mensajes, ${u.length} llamadas al modelo, ${u.reduce((n,x)=>n+x.neuronas,0).toFixed(1)} neuronas, ${u.length?Math.round(u.reduce((n,x)=>n+x.ms,0)/u.length):0} ms de media`);if(process.env.LLAMADAS)appendFileSync(process.env.LLAMADAS,JSON.stringify({n:i+1,a:c.a,mensajes:c.t.length,tiempos,llamadas:u})+'\n');}
 }
 if(ruta){const u=ruta.llamadas;console.log(`\nTOTAL ${turnos} mensajes, ${u.length} llamadas, ${u.reduce((n,x)=>n+x.neuronas,0).toFixed(0)} neuronas`);}
+await ruta?.cerrar();

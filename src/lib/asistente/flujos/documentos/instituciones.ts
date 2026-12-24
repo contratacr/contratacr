@@ -148,7 +148,7 @@ const conTilde = (w: string): string => {
   return !v || k !== w && w === w.toUpperCase() ? w : /^\p{Lu}/u.test(w) ? mayuscula(v) : v;
 };
 /** «administracion de empresas» → «Administración de empresas». Only spelling. */
-export const bienEscrito = (t: string, en = false): string => mayuscula(sinPunto((/\p{Ll}/u.test(t) || t.trim().length <= 6 ? t : t.toLowerCase()).replace(/\s+/g, " ")).replace(/[\p{L}]+/gu, (w) => (SIGLAS.has(w.toLowerCase()) ? w.toUpperCase() : en ? w : conTilde(w))));
+export const bienEscrito = (t0: string, en = false, t = t0.replace(/^\s*(?:el\s+)?bachi(?=\s|$)/i, "Bachillerato")): string => mayuscula(sinPunto((/\p{Ll}/u.test(t) || t.trim().length <= 6 ? t : t.toLowerCase()).replace(/\s+/g, " ")).replace(/[\p{L}]+/gu, (w) => (SIGLAS.has(w.toLowerCase()) ? w.toUpperCase() : en ? w : conTilde(w))));
 /** A place that is not in the table: its words, with capitals where a name has them. */
 export function nombreDeLugar(t: string): string {
   const x = sinPunto(t.replace(/\s+/g, " ")), altas = !/\p{Ll}/u.test(x) && /\s/.test(x), bajas = !/\p{Lu}/u.test(x);

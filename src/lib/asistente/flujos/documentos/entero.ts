@@ -2,7 +2,7 @@ import type { Campo, Datos, Entero } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
 import { QUOTE_MAX_ITEMS } from "@/lib/quotes";
-import { parrafoDicho, sinRespaldo, sostener } from "./afirmaciones";
+import { estaDicho, parrafoDicho, sinRespaldo, sostener } from "./afirmaciones";
 import { CORREO, di, dicho, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { enSusPalabras } from "./lector";
 import { CADA_RE, correoEn, enDolares, ivaDicho, telefonoEn } from "./lineas";
@@ -124,22 +124,39 @@ export async function cartaEntera(texto: string, donde: { datos: Datos; pregunta
   const otraPersona = !!firma && (plano(firma) === plano(para) || new RegExp(`\\b(?:ella es|el es|se llama|le llaman|his name is|her name is)\\s+(?:don |dona |mr\\.? |mrs\\.? |ms\\.? )?${plano(firma).replace(/[^a-z ]/g, "")}`).test(plano(dichos)));
   poner("nombre", otraPersona ? "" : firma); poner("destinatario", para); poner("empresa", empresa);
   if (enSusPalabras(puesto, `${dichos}\n${anuncio}`, 0.6)) poner("puesto", sinPunto(puesto));
-  poner("telefono", telefonoEn(dichos)); poner("correo", correoEn(dichos));
+  poner("telefono", telefonoPropio(dichos)); poner("correo", correoEn(dichos));
   if (!empleo) nuevo.asunto = asuntoDe(tipo, cadena(r.asunto, 80), dichos, en, traducida); else delete nuevo.asunto;
   const parrafos = cadenas(r.parrafos, 5, 1000);
   if (r.hay_contenido === false || !parrafos.length || mensajes.length < 2 && dichos.split(/\s+/).length < 14) { delete nuevo.carta; return { datos: nuevo }; }
   const suyo = [dichos, empleo ? cv : ""].join("\n"), donde2 = [txt(nuevo.puesto), txt(nuevo.empresa), para].join("\n");
   const vale = (x: string) => !/\[[^\]]*\]|\b(?:perd[oó]n|sorry)\b/i.test(x) && (traducida ? valeTraducida(x, suyo) : empleo ? parrafoDicho(x, { suyo, puesto: donde2, anuncio }) !== "" : valeEnCarta(x, suyo));
   const listos = (await sostener(parrafos.map((p) => sinSaludo(p, txt(nuevo.nombre))), vale, suyo, ctx)).filter((p) => /\p{L}{3}/u.test(p));
-  if (!listos.length || mensajes.length < 3 && listos.join(" ").split(/\s+/).length < 16) { delete nuevo.carta; return { datos: nuevo }; }
+  // «Trabajé 5 años en bodega y manejo montacargas» is already something to say: it is not asked again.
+  if (!listos.length || mensajes.length < 3 && !d.carta && listos.join(" ").split(/\s+/).length < 16 && (mensajes.length < 2 || texto.trim().split(/\s+/).length < 6)) { delete nuevo.carta; return { datos: nuevo }; }
   // A corrected number («no, el 5») is not put back: only when nothing was corrected.
-  if (!empleo && !traducida && !/\b(?:no,|perd[oó]n|espere|wait|actually|mejor)/i.test(dichos)) { const faltan = loQueFalta(mensajes, listos.join(" ")); if (faltan.length) listos.push(faltan.join(" ")); }
+  if (!empleo && !traducida && !/\b(?:no,|perd[oó]n|disculpe|sorry|espere|wait|actually|mejor|c[aá]mbi\w*|change)/i.test(dichos)) { const faltan = loQueFalta(mensajes, listos.join(" ")).filter((x) => !/^\s*(?:y\s+|and\s+)?(?:mi|my|el|the)\s+(?:n[uú]mero|tel\p{L}*|cel\p{L}*|phone|number|whats\p{L}*|correo|e?-?mail)(?!\p{L})/iu.test(x)); if (faltan.length) listos.push(faltan.join(" ")); }
   // What nobody said was taken out: the first paragraph still has to say what the letter is for.
   if (empleo && !/\b(?:puesto|vacante|position|role|postul\w*|apply\w*|aplicar)\b/.test(plano(listos[0])) && !plano(listos[0]).includes(plano(txt(nuevo.puesto)))) listos.unshift(en ? `I am writing to apply for the ${txt(nuevo.puesto)} position${empresa ? ` at ${empresa}` : ""}.` : `Les escribo para solicitar el puesto de ${txt(nuevo.puesto).toLowerCase()}${empresa ? ` en ${empresa}` : ""}.`);
   if (tipo === "renuncia" && !/\b(?:renunci\w*|resign\w*)\b/.test(plano(listos.join(" ")))) listos.unshift(en ? `I am writing to resign from my position${empresa ? ` at ${empresa}` : ""}.` : `Por este medio presento mi renuncia${empresa ? ` a mi puesto en ${empresa}` : ""}.`);
-  nuevo.carta = listos.map((p) => oraciones(p).join(" ")).join("\n\n").slice(0, 3800);
+  // A correction or one fact more changes only that: what the letter already said and this writing left out goes back.
+  if (!traducida && d.carta && d.carta_idioma === idioma && !REESCRIBE.test(plano(texto).replace(/['’]/g, " "))) {
+    const deEste = new Set(significa(texto)), ahora = listos.join(" ");
+    const vuelven = oraciones(txt(d.carta).replace(/\n+/g, " ")).filter((x) => vale(x) && significa(x).length > 1 && !significa(x).some((w) => deEste.has(w)) && !estaDicho(x, ahora, 0.5) && [...cifrasDe(x)].every((n) => n === 1 || cifrasDe(ahora).has(n) || !cifrasDe(texto).size));
+    if (vuelven.length) listos.splice(1, 0, vuelven.slice(0, 3).join(" "));
+  }
+  nuevo.carta = conMayusculas(listos.map((p) => oraciones(p).join(" ")).join("\n\n"), en).slice(0, 3800);
   return { datos: nuevo };
 }
+/** «His phone is 8888 6029 and mine is 8888 6030»: the second one signs. */
+export const telefonoPropio = (t: string): string => {
+  const l = [...t.matchAll(/(?<!\d)(?:\+?506[ -]?)?[2-8]\d{3}[ -]?\d{4}(?!\d)/g)].map((m, i, v) => ({ n: telefonoEn(m[0]), antes: plano(t.slice(i ? v[i - 1].index + v[i - 1][0].length : 0, m.index)).split(/[.\n;]/).at(-1)! }));
+  const mio = l.findLast((x) => /\b(?:mi|mio|mine|my|yo)\b(?!.*\b(?:his|her|su|vecin\w*|neighbor)\b)/.test(x.antes));
+  return (mio ?? l.find((x) => !/\b(?:his|her|their|su|el de|la de|cel de|tel\w* de(?:l)?|numero de(?:l)?) ?(?:\w+ ){0,4}(?:es|is)?\s*$/.test(x.antes)))?.n ?? "";
+};
+/** «january 10», «whatsapp», copied as they were typed. */
+const conMayusculas = (t: string, en: boolean) => { const x = t.replace(/\bwhats ?app\b/gi, "WhatsApp"); return en ? x.replace(/\b(?:january|february|april|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, mayuscula).replace(/(^|\s)i(?=[\s'’])/g, "$1I") : x; };
+/** They ask for other words, or for something to go: nothing of the earlier one is put back. */
+const REESCRIBE = /\b(?:quit\w*|borr\w*|elimin\w*|saqu\w*|sin|no (?:lo |la |le |les )?(?:pong\w*|menc\w*|dig\w*|inclu\w*)|mas (?:cort\w*|formal|amable|simple|sencill\w*|calid\w*)|cort[ao]|resum\w*|reescrib\w*|otra vez|tono|remove|delete|take out|drop|without|don ?t|leave out|shorter|warmer|softer|nicer|rewrite|tone|formal|firmer|polite)\b/;
 /** The greeting, the date and the signature are parts of the document: they are not repeated in the text. */
 const sinSaludo = (p: string, firma: string): string => {
   const x = p.replace(/^\s*(?:estimad[oa]s?|se[ñn]or(?:es|a)?|dear|hola)\b[^.:,\n]{0,60}[:,]\s*/i, "").replace(/\s*(?:atentamente|cordialmente|saludos cordiales|sincerely|best regards|kind regards)\b[\s\S]{0,80}$/i, "").trim();
@@ -204,7 +221,7 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
   if (sin.length === 1 && con.length && con.every((x) => PARTE.test(plano(x.descripcion)))) return con.map((x, i) => (i ? x : { ...x, descripcion: una(`${x.descripcion}: ${sin[0].descripcion.charAt(0).toLowerCase()}${sin[0].descripcion.slice(1)}`, 200) }));
   return l;
 }
-type Previa = { descripcion: string; cantidad: number; precio: number | null };
+type Previa = { descripcion: string; cantidad: number; precio: number | null; duda?: number };
 const significa = (t: string) => (plano(t).match(/[a-z]{4,}/g) ?? []).map((w) => w.slice(0, 5));
 const PARTE_DE = /\b(?:un[oa]?|one|dos|two|tres|three|\d+) (?:de (?:ell[oa]s|es[oa]s|l[oa]s)|of (?:them|the|those))\b|\b(?:la|el|the) otr[oa]\b|\b(?:un[oa]|one|two|dos|tres|three|\d+) (?:es|son|is|are|sería|seria|serian)\b/;
 /**
@@ -226,6 +243,7 @@ export function hablaDeLineas(texto: string, hay: Previa[]): boolean {
   const palabras = new Set(plano(t).match(/[a-z]{4,}/g) ?? []);
   return numerosDichos(t).length > 0 || /\b(?:quit\w*|agreg\w*|sin|elimin\w*|borr\w*|cambi\w*|tambien|ademas|mas|otr[oa]s?|algun[oa]s|remove|add|also|plus|another|some|change|instead|without|cada|each|juntas|juntos|en total|in total)\b/.test(plano(t)) || /\b(?:una|uno|one)\b/i.test(texto) || hay.some((l) => (plano(l.descripcion).match(/[a-z]{4,}/g) ?? []).some((w) => palabras.has(w)));
 }
+const DE_SI_MISMO = /,\s*(?:yo\s+)?soy\s|,\s*(?:i am|i['’]?m|my name)\s/i;
 const SE_LLAMA_OTRO = /\b(?:cliente|clienta|client|customer|a nombre de|en realidad|perdon|no es|se llama|actually|name)\b/;
 const dolares = (t: string) => enDolares(t) || /\b(?:d[oó]lar(?:es)?|dollars?|usd|bucks)\b/i.test(t);
 const enColones = (t: string) => /₡|\b(?:colon(?:es)?|colón|crc|mil)\b/i.test(t.replace(new RegExp(DOLARES.source, "gi"), " ").replace(/\$\s?\d[\d.,]*/g, " "));
@@ -245,7 +263,11 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   // In the currency the person used, never converted. With both, the one of the first price; the others are asked again.
   const con = (p: number) => mensajes.filter((x) => cifrasDe(x).has(p)), hablanUsd = mensajes.some(dolares), hablanCrc = mensajes.some(enColones);
   const enUsd = (p: number) => { const m = con(p); return hablanUsd && (!hablanCrc || m.length > 0 && m.some(dolares) && !m.every(enColones)); };
-  const leidas = repartir(anotadas, lineasLeidas(r.lineas, mensajes, anotadas.map((l) => l.cantidad)), texto), conPrecio = leidas.filter((l) => l.precio !== null || l.duda), moneda = conPrecio.length ? (enUsd(conPrecio[0].precio ?? conPrecio[0].duda!) ? "USD" : "CRC") : hablanUsd ? "USD" : "CRC";
+  const leidas = repartir(anotadas, lineasLeidas(r.lineas, mensajes, anotadas.map((l) => l.cantidad)), texto).map((l) => {
+    // «Each one or all together?», still not answered: the amount they gave is not forgotten.
+    const a = l.precio === null && !l.duda ? anotadas.find((x) => x.duda && x.cantidad === l.cantidad && plano(x.descripcion) === plano(l.descripcion)) : undefined;
+    return a ? { ...l, duda: a.duda } : l;
+  }), conPrecio = leidas.filter((l) => l.precio !== null || l.duda), moneda = conPrecio.length ? (enUsd(conPrecio[0].precio ?? conPrecio[0].duda!) ? "USD" : "CRC") : hablanUsd ? "USD" : "CRC";
   const deOtra = (l: LineaLeida) => { const p = l.precio ?? l.duda, m = p ? con(p) : []; return m.length > 0 && hablanUsd && hablanCrc && (moneda === "USD" ? m.every((x) => enColones(x) && !dolares(x)) : m.every((x) => dolares(x) && !enColones(x))); };
   const mezcla = leidas.some(deOtra), completas = anotadas.length > 0 && anotadas.every((l) => l.precio !== null);
   // Only when nothing was left unread: «2 more fans, $65» may still be waiting.
@@ -254,8 +276,8 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   const nuevo: Datos = { ...base, ...filas(lineas) };
   if (!lineas.length) delete nuevo.lineas;
   const suyos = [nombreDicho(cadena(r.quien_cotiza, 80), dichos), nombreDicho(cadena(r.negocio, 80), dichos)], negocio = plano(cadena(r.negocio, 80)), dado = nombreDicho(cadena(r.cliente, 80).replace(CORREO, ""), dichos), antes = txt(d.cliente).split("|")[0].trim();
-  const cambia = !antes || plano(antes) === plano(dado) || SE_LLAMA_OTRO.test(plano(texto));
-  if (dado && plano(dado) !== negocio && (plano(dado) !== plano(suyos[0]) || !antes) && !/^(?:(?:un|una|mi|el|la|a|my|the) )?(?:cliente|clienta|client|customer|senor|senora)$/.test(plano(dado)) && cambia) nuevo.cliente = dado;
+  const cambia = !antes || DE_SI_MISMO.test(antes) || plano(antes) === plano(dado) || SE_LLAMA_OTRO.test(plano(texto));
+  if (dado && plano(dado) !== negocio && !(antes && /\b(?:cliente|clienta|client|customer)\b/.test(plano(dado))) && (plano(dado) !== plano(suyos[0]) || !antes) && !/^(?:(?:un|una|mi|el|la|a|my|the) )?(?:cliente|clienta|client|customer|senor|senora)$/.test(plano(dado)) && cambia) nuevo.cliente = dado;
   const modo = mensajes.map(ivaDicho).findLast(Boolean) ?? null, leido = ({ aparte: "mas_iva", incluido: "incluido", sin: "exento" } as Record<string, string>)[cadena(r.iva, 12)];
   // Read by the rules; the model only when tax was talked about, by the person or in the question they answered.
   if (modo) nuevo.iva = modo; else if (leido && (/\b(?:iva|impuestos?|tax|vat)\b/i.test(dichos) || charla.split(SEPARA).some((m) => /^\[a la pregunta "[^\]]*\b(?:IVA|VAT)\b/.test(m) && /\b(?:si|no|sin|inclu\w*|aparte|sum\w*|agreg\w*|mas|yes|add\w*|top|without|already)\b/.test(plano(mensajesDe(m)[0] ?? "")) && !/\d/.test(mensajesDe(m)[0] ?? "")))) nuevo.iva = leido;
@@ -277,7 +299,7 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   const enNota = sinCondicion && deRebaja.length === 1 ? Number(/(?:^|\s)(\d{1,2}) ?% (?:de (?:descuento|rebaja)|off|discount)\b/.exec(deRebaja[0])?.[1]) || 0 : 0, por = Number(x.porcentaje) || (monto ? 0 : enNota);
   for (const k of ["rebaja", "rebaja_de", "sin_aplicar", "pendiente", "por_aclarar", "aclaracion"]) delete nuevo[k];
   if ((x.solo_nota !== true || sinCondicion) && !SOLO_NOTA.test(plano(dichos)) && (por > 0 && por < 100 && cifras.has(por) || monto > 0 && cifras.has(monto))) {
-    const en = plano(cadena(x.solo_en, 120)).split(" ").filter((w) => w.length > 3), cual = en.length ? lineas.findIndex((l) => en.some((w) => plano(l.descripcion).includes(w))) : -1;
+    const en = plano(cadena(x.solo_en, 120)).split(" ").filter((w) => w.length > 3), cual = lineaDeRebaja(en, lineas.map((l) => l.descripcion), deRebaja.at(-1) ?? "");
     nuevo.rebaja_de = `${por > 0 ? `${por}%` : monto}${cual >= 0 ? `#${cual}` : ""}${di(ctx, "", "en")}`; // Asked for by the person: it is taken off, and the summary shows it.
     nuevo.rebaja = d.rebaja === "no" ? "no" : "si";
   } else if (d.rebaja === "si" && d.rebaja_de && !HABLA_DE_REBAJA.test(plano((d.sin_leer ? mensajes.slice(-2) : [texto]).join(" ")))) {
@@ -298,6 +320,12 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   const sinCuenta = lineas.find((l) => (l as LineaLeida).rara);
   if (sinCuenta && !d.por_aclarar && !nuevo.por_aclarar) nuevo.por_aclarar = di(ctx, `¿Cuántas unidades son de "${sinCuenta.descripcion}"?`, `How many units is "${sinCuenta.descripcion}"?`);
   return { datos: nuevo, ...(mezcla ? { aviso: moneda === "USD" ? dicho("La cotización va en una sola moneda: dólares.", "The quote goes in a single currency: dollars.") : dicho("La cotización va en una sola moneda: colones.", "The quote goes in a single currency: colones.") } : {}) };
+}
+/** «En la instalación nada más», with «Cámara» and «Instalación de cámara»: the one with more of its words; the message breaks a tie. */
+export function lineaDeRebaja(en: string[], lineas: string[], mensaje: string): number {
+  if (!en.length) return -1;
+  const suyas = significa(mensaje), puntos = lineas.map((l) => { const t = plano(l), w = significa(l); return en.filter((x) => t.includes(x)).length ? w.filter((x) => suyas.includes(x)).length * 2 + en.filter((x) => t.includes(x)).length : 0; }), mayor = Math.max(0, ...puntos);
+  return mayor ? puntos.indexOf(mayor) : -1;
 }
 /** A correction that does not say how many or which. */
 const VAGO = /\b(?:algun[oa]s?|un[oa]s|otr[oa]s?|varios|varias|una parte|la mitad|un par|el resto|some|a few|a couple|others?|the rest|un[oa]|one)\b/;

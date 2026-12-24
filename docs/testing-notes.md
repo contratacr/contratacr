@@ -48,6 +48,23 @@ Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.
 - [ ] Registro de profesional: "Su categoría principal" explica el tope de 5 y que los servicios y precios se agregan después; en la lista dice "¿No ve su categoría?" y "Sugerir categoría". Con 5 ya no deja agregar otra.
 - [ ] Crear negocio: dice "Categoría del negocio" en vez de "Sección".
 
+## Asistente, ronda 13 (2026-12-24)
+
+- [ ] Currículum: dictar el teléfono en palabras ("ocho ocho ocho ocho, cuarenta y cinco, doce"). Queda 8888-4512.
+- [ ] Currículum: "cuido a mi abuela hace 3 años, estoy en quinto año". El trabajo lleva el año de inicio y los estudios salen sin años inventados.
+- [ ] Currículum: "instructor de surf en Nosara" no llena "Vive en"; "vivo en Nosara" sí.
+- [ ] Currículum: "de febrero 2016 a mediados de 2020" conserva 2020. "9 años de experiencia en total" sale en la presentación.
+- [ ] Currículum, carta y cotización: cerrar con "ya eso sería", "ahora sí, lo voy a imprimir" o "done, cheers" muestra el resumen final, sin otra pregunta.
+- [ ] Carta: contar un dato, luego otro, luego corregir uno. Los demás datos siguen en la carta.
+- [ ] Carta: "his phone is ... and mine is ...". Firma con el suyo, no con el de la otra persona.
+- [ ] Cotización: "10% de descuento en la instalación nada más", con cámara e instalación de cámara. Rebaja solo la instalación.
+- [ ] Cotización en inglés: "prices dont include VAT, add it". El 13 % se suma encima del total.
+- [ ] Cotización: "es para Panadería X, yo soy Marvin". El cliente es solo la panadería.
+- [ ] "Ocupo un abogado para contratar un empleado" busca abogados. "Perdón, Atenas" repite la búsqueda en Atenas.
+- [ ] "How much is minimum wage" explica quién lo fija y dónde verlo, sin dar un monto.
+- [ ] En medio de una oferta de empleo: "actually just looking for a babysitter for one night in Tamarindo" deja el formulario y busca.
+- [ ] Pedir cotización a un profesional sin WhatsApp: con sesión llega a Mensajes; sin sesión, ofrece iniciar sesión.
+
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
 - [ ] Currículum en el asistente: contestar solo "ulacit" a los estudios. Sale el nombre completo con la sigla y pregunta qué estudió y en qué años, de una en una.

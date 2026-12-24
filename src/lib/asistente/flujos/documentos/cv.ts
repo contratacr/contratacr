@@ -8,8 +8,8 @@ import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo
 import { enRenglones, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
 import { chipsDeLugar, comoEntrada, contestaEstudio, estudiosDichos, incompleta, periodoDicho, pideFechas, pideLugar, preguntaDeFechas, preguntaDeLugar, preguntaDeTitulo } from "./estudios";
 import { bienEscrito, institucion, nombreDeLugar } from "./instituciones";
-import { cvEntero } from "./cv-entero";
-import { campoCharla, campoSinLeer, conMensaje } from "./entero";
+import { conExperiencia, cvEntero, esDatoPersonal } from "./cv-entero";
+import { campoCharla, campoSinLeer, conMensaje, mensajesDe } from "./entero";
 import { sostener, valeEnResumen } from "./afirmaciones";
 import { IDIOMA_DICHO, campoDichos, cualidad, idiomaConNivel, leerCv, misHabilidades } from "./lector";
 import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, chipsDeIdioma, conTraduccion, directaDe, enLengua, filaDeTraduccion, idiomaDe, lenguaDe, pasoDe, periodoEnIdioma, piezasDe, type Idioma } from "./idioma";
@@ -169,7 +169,7 @@ const habilidades = (falta: boolean): Campo => ({
   desvio: (t) => { const x = listaDicha(t, 6); return x.length && x.every((i) => IDIOMA.test(plano(i))) ? { datos: { idiomas: x } } : null; },
   etiqueta: dicho("Habilidades", "Skills"),
   pregunta: dicho("¿Qué sabe hacer bien? Escríbalo separado por comas, por ejemplo: servicio al cliente, Excel, licencia B1.", "What are you good at? Separate with commas, for example: customer service, Excel, driver's license."),
-  leer: (t) => listaDicha(t).map(cualidad),
+  leer: (t) => { const l = listaDicha(t).filter((x) => !esDatoPersonal(x)).map(cualidad); return l.length ? l : null; },
 });
 const idiomas: Campo = {
   clave: "idiomas", tipo: "lista", obligatorio: false, max: 80, extraer: false, etiqueta: dicho("Idiomas", "Languages"),
@@ -300,7 +300,7 @@ async function escribirResumen(d: Datos, ctx: ToolContext): Promise<Datos> {
   const texto = una(propio && propio.length >= Math.min(simple.length, (r?.resumen ?? "").length * 0.6) ? propio : simple, 600);
   // «Estudio Turismo» with nobody saying they still study: when it was is not known, so it is told as past.
   const alDia = estudiosDe(d).some((e) => /present|actual/i.test(e.period)) ? texto : texto.replace(/(?<=^|[.,;] |\by )(e)studio(?= (?!de\b)\p{L})/giu, (_x, e: string) => `${e}studié`).replace(/\bI (?:am studying|study)\b/g, "I studied");
-  return alDia ? { ...d, resumen: alDia, base: marca } : d;
+  return alDia ? { ...d, resumen: conExperiencia(alDia, mensajesDe(txt(d.charla)), en), base: marca } : d;
 }
 const SIN_CEDULA = dicho("No. El currículum va sin número de cédula ni de pasaporte.", "No. The resume goes without any ID or passport number.");
 export default definirFlujo({
