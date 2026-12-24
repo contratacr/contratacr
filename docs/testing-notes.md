@@ -6,6 +6,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
+- [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.
+- [ ] Aviso de cookies con conexión lenta: tocar "Continuar" o la X apenas se ve lo quita de una vez y la elección queda guardada al terminar de cargar; no vuelve a salir. La X sigue guardando solo las necesarias.
+- [ ] /profesionales/electricidad y /profesionales/plomeria en el teléfono, primera visita: la lista abre más arriba si hace falta para que el botón de la primera tarjeta quede encima del aviso (el mapa conserva al menos el 30 %). En pantallas bajas (667 px o menos) con tarjeta de fotos el botón puede quedar debajo: se ve al subir la lista. Al responder, la lista no se mueve.
+- [ ] Lista abierta del todo con el aviso puesto: la última tarjeta y su botón quedan por encima del aviso.
+- [ ] Ficha de un profesional en el teléfono, primera visita: el aviso sale encima de la franja de contacto desde el principio, sin saltar.
+- [ ] App: el aviso de cookies sale igual que antes, después de la bienvenida.
 - [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
 - [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
 - [ ] Solicitud: un solo botón "Enviar propuesta" (el fijo). Sin nada escrito lleva al formulario; con el formulario a la vista envía o dice qué falta. Ya enviada dice "Cambiar propuesta" y, al editar, "Guardar cambios".

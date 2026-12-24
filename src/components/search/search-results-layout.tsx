@@ -20,6 +20,8 @@ import { TextoCruzado } from "@/components/search/texto-cruzado";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
+import { NOTICE_SHEET_VAR } from "@/lib/privacy/cookie-notice-early";
+import { OPTIONAL_CONSENT_EVENT } from "@/lib/privacy/optional-consent";
 import { regresoPorHistorial, seEstaReponiendo } from "@/lib/volver-por-historial";
 
 interface SearchResultsLayoutProps {
@@ -81,6 +83,8 @@ interface SearchResultsLayoutProps {
 const MAP_PEEK = 0.2;
 const CARD_PEEK = 0.56;
 const FULL = 0.94;
+// With the cookie notice open (phones, cookie-notice-prepaint.ts) the map still keeps at least 30% of the screen.
+const MID_WITH_NOTICE_MAX = 0.7;
 const SSR_SNAP_POINTS = [MAP_PEEK, CARD_PEEK, FULL] as const;
 // A sheet that opens extended is painted at FULL: the transform clamps it to the CSS height (ALTO_EXTENDIDO), so the
 // first paint already equals the measured extended snap.
@@ -138,7 +142,9 @@ function mobileSheetSnapPoints(): readonly number[] {
     fullPx = Math.min(fullPx, viewportHeight - sheetTop);
   }
   const expanded = Math.max(0.5, Math.min(0.98, fullPx / viewportHeight));
-  const mid = Math.min(CARD_PEEK, expanded - 0.15);
+  // First visit with the cookie notice open: the middle stop rises just enough to keep the first card's button above it.
+  const conAviso = Number.parseFloat(document.documentElement.style.getPropertyValue(NOTICE_SHEET_VAR)) || 0;
+  const mid = Math.min(Math.max(CARD_PEEK, Math.min(MID_WITH_NOTICE_MAX, conAviso / viewportHeight)), expanded - 0.15);
   // Peek: the handle, chips and count above the app's floating bottom bar (none in the browser).
   const barra = document.querySelector<HTMLElement>("nav.ccr-native-bottom-nav")?.offsetHeight ?? 0;
   const cabecera = document.querySelector<HTMLElement>("[data-sheet-header]")?.offsetHeight ?? 110;
@@ -179,7 +185,9 @@ function velocidad(muestras: Muestra[]): number {
 // que la zona desplazable se recorte exactamente igual.
 // `h` is the visible fraction of the screen; the formula is the render's own, so a drag and a settled sheet agree.
 function transformDeHoja(h: number) {
-  return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${h * 100}dvh)), 0)`;
+  // The server's middle stop: the same height that mobileSheetSnapPoints measures later, so hydration moves nothing.
+  const visible = h === CARD_PEEK ? `max(${h * 100}dvh, min(var(${NOTICE_SHEET_VAR}, 0px), ${MID_WITH_NOTICE_MAX * 100}dvh))` : `${h * 100}dvh`;
+  return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${visible})), 0)`;
 }
 function colocarHoja(hoja: HTMLElement | null, h: number, avisar = true) {
   if (!hoja) return;
@@ -282,7 +290,10 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     const zona = listRef.current;
     if (!zona) return;
     const vv = window.visualViewport;
-    const limite = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    let limite = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    // The open cookie notice covers the end of the list too: the last card scrolls above it.
+    const aviso = document.querySelector<HTMLElement>("[data-cookie-banner]");
+    if (aviso?.offsetHeight) limite = Math.min(limite, aviso.getBoundingClientRect().top);
     const fuera = Math.max(0, Math.round(zona.getBoundingClientRect().bottom - limite));
     zona.style.setProperty("--ccr-cola-fuera", `${fuera}px`);
   }, []);
@@ -295,6 +306,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     };
     programar();
     window.addEventListener("ccr:search-sheet-moved", programar);
+    window.addEventListener(OPTIONAL_CONSENT_EVENT, programar);
     window.addEventListener("resize", programar);
     window.visualViewport?.addEventListener("resize", programar);
     // El menú de abajo se auto-esconde al scrollear y el panel BAJA a ocupar su
@@ -308,6 +320,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     return () => {
       observador.disconnect();
       window.removeEventListener("ccr:search-sheet-moved", programar);
+      window.removeEventListener(OPTIONAL_CONSENT_EVENT, programar);
       window.removeEventListener("resize", programar);
       window.visualViewport?.removeEventListener("resize", programar);
     };
