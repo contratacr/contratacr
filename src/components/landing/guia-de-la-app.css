@@ -16,7 +16,7 @@ html.ccr-native-app [data-guia-paso][data-activo] [data-guia-caja] { color: #fff
 @media (prefers-reduced-motion: reduce) {
   [data-guia-relleno], [data-guia-caja] { transition: none; }
 }
-/* Computer (owner 2026-12-24): steps and phone share one soft panel, so the section does not float on empty white. */
+/* Computer (owner 2026-12-24): the phone takes the middle column, beside every row of steps. */
 @media (min-width: 1024px) {
-  .ccr-guia-panel { background: linear-gradient(135deg, #f3fafd 0%, #dff1fa 100%); }
+  .ccr-guia-telefono { grid-column: 2; grid-row: 1 / span var(--guia-filas, 2); }
 }

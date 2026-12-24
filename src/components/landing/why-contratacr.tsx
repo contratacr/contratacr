@@ -27,8 +27,9 @@ export async function WhyContratacr() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div data-b3 className="mb-10 text-center sm:mb-14 lg:mb-8">
           <h2 className="text-3xl font-extrabold text-[#1a2744] sm:text-4xl">{t.rich("guia.titulo", {
-            // Owner 2026-12: the title as in production, text "Contrata" + blue "CR", no logo image.
-            marca: () => <span className="whitespace-nowrap">Contrata<span className="text-[#009FD9]">CR</span></span>,
+            // Owner 2026-12-24: the brand's own lettering (the logo's outlined wordmark, without the symbol), inside the title.
+            // eslint-disable-next-line @next/next/no-img-element -- small vector of the brand, the same file as the logo
+            marca: () => <img src="/brand/wordmark-light.svg" alt="ContrataCR" width={105} height={24} className="inline-block h-[1.12em] w-auto align-[-0.24em]" />,
           })}</h2>
         </div>
         <GuiaDeLaApp pasos={pasos} />

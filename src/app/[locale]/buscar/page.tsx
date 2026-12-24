@@ -14,8 +14,7 @@ import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
-import { categoryWhat, phoneHeadline, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
-import { cookies } from "next/headers";
+import { categoryWhat, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { EnlaceDeFiltro } from "@/components/search/enlace-de-filtro";
@@ -234,7 +233,6 @@ async function Resultados({ searchParams }: SearchPageProps) {
   // La misma señal que usa el armazón raíz para saber que es la app. Se lee
   // aquí, en el servidor, para que la hoja nazca ya extendida: si lo decidiera
   // el navegador después, se vería el mapa un instante y luego el salto.
-  const enLaApp = (await cookies()).get("ccr_platform")?.value === "native";
   const t = await getTranslations("search");
   const tDir = await getTranslations("directoryRoutes");
   const locale = await getLocale();
@@ -674,8 +672,8 @@ async function Resultados({ searchParams }: SearchPageProps) {
       ? (orderedResults.length === 0 && shownMix === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
       : mixedWhat;
     const subtitle = orderedResults.length === 0 && !hasSectionList && businessMix && businessMix.section !== "nombre" ? pageTitle : headlineFor(listTotal, desktopWhat);
-    // Phones (owner 2026-12-23): the card over the map already says what and where; the sheet only counts, always the same way.
-    const phoneCountLabel = placeWhat ? phoneHeadline(sectionTotal, enHeadline) : subtitle === pageTitle ? subtitle : phoneHeadline(listTotal, enHeadline);
+    // Phones and computers say the same sentence (owner 2026-12-24): the bare number looked empty.
+    const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
     return { businessMix, placeResults, sectionEntries, hasSectionList, nothingLoaded, placesFailed, sectionFallback, mapData, numbering, sectionOffset, pageEntries, shownMix, sectionTotal, listTotal, showProAddCard, subtitle, phoneCountLabel };
   };
   type Derived = ReturnType<typeof derive>;
@@ -1140,7 +1138,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={d.numbering}
-            countLabel={streaming ? (appEnglish ? "Searching…" : "Buscando…") : lateCountLabel(d)}
+            countLabel={streaming ? undefined : lateCountLabel(d)} conteoPendiente={streaming}
             lateKey={streaming ? lateKey : undefined}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             resultsTotal={streaming ? undefined : lateResultsTotal(d)}
@@ -1150,7 +1148,6 @@ async function Resultados({ searchParams }: SearchPageProps) {
             movimiento="busqueda"
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={!streaming && allResults.length === 0 && !d.businessMix && !d.hasSectionList}
-            hojaAbiertaAlInicio={enLaApp}
             // No <Suspense> around the filters: with one they left the first paint and the column popped in after the cards.
             filters={<SearchFilters offered={resolvedSearch.options} initialValues={filterInitialValues} />}
             sidebar={placeSection

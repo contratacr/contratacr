@@ -38,7 +38,7 @@ for(const language of ['es','en'] as const)test(`F6: section pages, filters and 
   expect(n,`${section} count`).toBeGreaterThanOrEqual(1);
   const [one,many]=en?nounEn:nounEs,headline=`${n} ${n===1?one:many} ${en?'in':'en'} Heredia`;
   if(phone){await expect(page.getByRole('heading',{level:1})).toHaveText(en?english:es);
-   await expect(page.locator('[data-results-count-row]').filter({visible:true}).first()).toContainText(`${n} ${en?(n===1?'result':'results'):(n===1?'resultado':'resultados')}`);}
+   await expect(page.locator('[data-results-count-row]').filter({visible:true}).first()).toContainText(headline);}
   else await expect(page.getByRole('heading',{level:1})).toHaveText(headline);
   await expect(page.locator(`[data-search-item="p:e2e-${section}-${tag}"]`)).toBeVisible();
   // 2026-11-19: /profesionales layout; no order/disclaimer notes on the results screen (they live in the Terms 13.1).

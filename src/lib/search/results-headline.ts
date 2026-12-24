@@ -129,11 +129,6 @@ export function resultsHeadline({ count, what, where, area, en }: { count: numbe
   }
 }
 
-/** Phones: the floating search card already says what and where, so the sheet only counts (owner 2026-12-23), always the same way. */
-export function phoneHeadline(count: number, en: boolean): string {
-  return `${fmtCount(count, en)} ${en ? (count === 1 ? "result" : "results") : (count === 1 ? "resultado" : "resultados")}`;
-}
-
 /** What the count of a service category is: its noun when known, else its name. */
 export function categoryWhat(id: string, label: string): HeadlineWhat {
   const noun = CATEGORY_NOUNS[id];

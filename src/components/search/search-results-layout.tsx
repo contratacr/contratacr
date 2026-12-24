@@ -16,7 +16,7 @@ import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { FiltersColumn } from "@/components/directory/result-chips";
-import { TextoCruzado } from "@/components/search/texto-cruzado";
+import { Skeleton } from "@/components/ui/content-loading";
 import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
@@ -60,6 +60,8 @@ interface SearchResultsLayoutProps {
   /** En la app, la pestaña «Profesionales» tiene que abrir la BÚSQUEDA —la
    *  barra y la lista—, no el mapa: el mapa queda un gesto más abajo. */
   hojaAbiertaAlInicio?: boolean;
+  /** The count is still on its way (a grey line holds its place). */
+  conteoPendiente?: boolean;
   /** Kept for callers; no longer changes the first position: every results map (professionals and directory sections)
    *  opens at the middle detent, map on the top ~44% (owner 2026-12-09, Yelp app). */
   mapaPrimero?: boolean;
@@ -259,12 +261,13 @@ export function SearchResultsLayout(props: SearchResultsLayoutProps) {
   const late = useLateResults(props.lateKey);
   return <SearchResultsLayoutInner {...props}
     mapData={late?.mapData ?? props.mapData} numbering={late?.numbering ?? props.numbering}
-    countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
+    conteoPendiente={!late && props.conteoPendiente} countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
     sinResultados={late?.sinResultados ?? props.sinResultados} />;
 }
 
-function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
+function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, conteoPendiente, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
+  const contando = !!conteoPendiente && !countLabel;
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const primerosResultados = useRef(true);
@@ -330,7 +333,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   }, [medirColaDeLista]);
 
   // The panel opens at the middle detent (Yelp app, owner 2026-12-09): the map keeps the top ~44% and the list starts
-  // below it, also without results (the notice fits there). Only the app's «Profesionales» tab opens extended.
+  // below it, also without results (the notice fits there). Only a link to the list (?vista=lista) opens extended.
   // El valor sale de las props, así que servidor y cliente pintan lo mismo.
   // Coming back through the history inside the app keeps the sheet as it was left (alturaAlVolver).
   const [alturaInicial] = useState<number>(() => alturaAlVolver() ?? (hojaAbiertaAlInicio ? SSR_OPEN : CARD_PEEK));
@@ -856,7 +859,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
                 const current = snapIndex(heightFr, points);
                 setHeightFr(points[(current + 1) % points.length]);
               }}
-              className="flex h-8 touch-none items-start justify-center rounded-t-[20px] pt-2"
+              className="flex h-5 touch-none items-start justify-center rounded-t-[20px] pt-2"
               role="button"
               tabIndex={0}
               aria-label={t("resizePanel")}
@@ -870,11 +873,12 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
               </div>
             )}
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
-            {(quickFilters || countLabel) && (
-              <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
+            {(quickFilters || countLabel || contando) && (
+              <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
+                {countLabel && <p data-results-updating={updating || undefined} className="ccr-lista-viva min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{countLabel}</p>}
                 {countLabel && limpiar && <EnlaceDeFiltro href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</EnlaceDeFiltro>}
-                {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
+                {contando && <div className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
+                {quickFilters && <div className={countLabel || contando ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
             <div data-sheet-drag-handle aria-hidden="true" className="ccr-search-results-divider" />

@@ -154,43 +154,32 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
   };
 
   const paso = pasos[activo];
+  const mitad = Math.ceil(pasos.length / 2);
 
   return (
-    <div ref={raiz} data-guia-en-vista={enVista || undefined} className="ccr-guia-panel grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-12 lg:rounded-[32px] lg:py-10 lg:pl-10 lg:pr-12 xl:gap-20 xl:pl-14 xl:pr-20">
-      {/* Pasos: en computadora, lista a la izquierda. */}
-      <ol data-b3 style={{ ["--b3" as string]: 1 }} className="hidden space-y-2 lg:block">
+    <div ref={raiz} data-guia-en-vista={enVista || undefined} className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1fr)_296px_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-6 xl:gap-x-20">
+      {/* Computer (owner 2026-12-24): the phone in the middle and the steps around it, half on each side, no boxes behind. */}
+      <ol className="hidden lg:contents">
         {pasos.map((p, i) => {
           const Icono = ICONOS[p.clave];
           const elegido = i === activo;
           return (
-            <li key={p.clave} data-guia-paso data-activo={elegido || undefined} className={cn(
-              "relative flex items-center gap-3 overflow-hidden rounded-2xl border transition-colors duration-300",
-              elegido ? "border-white bg-white shadow-[0_14px_30px_-20px_rgba(15,60,90,0.45)]" : "border-transparent bg-transparent hover:bg-white/60",
-            )}>
-              <button
-                type="button"
-                onClick={() => elegir(i)}
-                aria-pressed={elegido}
-                className="group flex min-w-0 flex-1 items-center gap-4 py-4 pl-5 text-left"
-              >
-                <span data-guia-caja className="ccr-caja-icono relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl">
+            <li key={p.clave} data-guia-paso data-activo={elegido || undefined} style={{ gridColumn: i < mitad ? 1 : 3, gridRow: (i % mitad) + 1 }}>
+              <button type="button" onClick={() => elegir(i)} aria-pressed={elegido} className="group block w-full rounded-2xl text-left">
+                <span data-guia-caja className="ccr-caja-icono relative grid h-12 w-12 place-items-center rounded-2xl">
                   <span data-guia-relleno aria-hidden className="absolute inset-0 rounded-2xl" style={CAJA_ACTIVA} />
                   <Icono className="relative h-[22px] w-[22px]" strokeWidth={1.8} />
                 </span>
-                <span className="min-w-0 flex-1 self-center">
-                  <span className="block text-[18px] font-extrabold leading-snug text-[#1a2744]">{p.titulo}</span>
-                  <span className="mt-0.5 block text-[14.5px] leading-snug text-[#52627a]">{p.texto}</span>
-                </span>
+                <span className="mt-4 block text-[20px] font-extrabold leading-snug text-[#1a2744]">{p.titulo}</span>
+                <span className="mt-1.5 block text-[15px] leading-relaxed text-[#52627a]">{p.texto}</span>
               </button>
-              <Link href={p.href} className="mr-5 inline-flex shrink-0 items-center gap-1.5 py-3 text-[14px] font-bold text-[#009FD9] hover:underline">
+              <Link href={p.href} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-[#009FD9] hover:underline">
                 {p.cta}<ArrowRight className="h-4 w-4" />
               </Link>
-              {/* The action stays beside its title; the timer does not move rows. */}
-              {elegido && (
-                <span aria-hidden className="absolute inset-x-5 bottom-0 h-[3px] overflow-hidden rounded-full bg-[#e3f2fa]">
-                  <span key={activo} className="ccr-guia-progreso block h-full w-full origin-left rounded-full bg-[#009FD9]" style={{ animationDuration: `${duracion}s`, animationPlayState: corriendo && duracion ? "running" : "paused" }} />
-                </span>
-              )}
+              {/* Always there, so changing step moves nothing. */}
+              <span aria-hidden className={cn("mt-2 block h-[3px] w-full overflow-hidden rounded-full", elegido ? "bg-[#d9edf7]" : "bg-transparent")}>
+                {elegido && <span key={activo} className="ccr-guia-progreso block h-full w-full origin-left rounded-full bg-[#009FD9]" style={{ animationDuration: `${duracion}s`, animationPlayState: corriendo && duracion ? "running" : "paused" }} />}
+              </span>
             </li>
           );
         })}
@@ -236,7 +225,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
       </div>
 
       {/* El teléfono, con las cuatro pantallas fundiéndose. */}
-      <div ref={caja} data-b3 style={{ ["--b3" as string]: 3 }} className="relative flex flex-col items-center">
+      <div ref={caja} data-b3 style={{ ["--b3" as string]: 3, ["--guia-filas" as string]: mitad }} className="ccr-guia-telefono relative flex flex-col items-center">
         <div aria-hidden className="pointer-events-none absolute bottom-24 left-1/2 h-5 w-44 -translate-x-1/2 rounded-[50%] bg-[#1a2744]/10 blur-xl lg:bottom-2" />
         <div className="relative w-[262px] sm:w-[290px] lg:w-[296px]">
           <div aria-hidden className="absolute -left-[2px] top-[108px] h-8 w-[3px] rounded-l-sm bg-[#2b2f36]" />

@@ -21,7 +21,7 @@ for (const locale of ["es", "en"] as const) {
       await expect(page.locator('[data-chip="filters"]').filter({ visible: true }).first()).toBeVisible();
       // Only the number (owner 2026-12-23): «N resultados»; the card over the map already says what and where.
       await expect(page.locator("[data-results-title-row]")).toHaveCount(0);
-      await expect(page.locator("[data-results-count-row]").filter({ visible: true }).first()).toContainText(es ? /^\d[\d.]* resultados?(?! de)/ : /^\d[\d,]* results?(?! for)/);
+      await expect(page.locator("[data-results-count-row]").filter({ visible: true }).first()).toContainText(es ? /^\d[\d.]* .+ en / : /^\d[\d,]* .+ in /);
       await expect(page.locator("body")).not.toContainText(/Patrocinado|Sponsored/);
     });
 
