@@ -118,7 +118,7 @@ for(const locale of ['es','en'] as const)for(const section of SECTIONS)test(`fic
   const opts=page.locator('[data-place-directions-options]');
   // Antes de hidratar el toque se pierde: se repite hasta que el menú abre (nunca se alterna dos veces).
   await expect(async()=>{
-   if(!(await opts.count())){const box=(await cta.boundingBox())!;await page.mouse.click(box.x+box.width/2,box.y+box.height/2);}
+   if(!(await opts.count())){await cta.scrollIntoViewIfNeeded();const box=(await cta.boundingBox())!;await page.mouse.click(box.x+box.width/2,box.y+box.height/2);}
    await expect(opts).toBeVisible({timeout:1500});
   }).toPass({timeout:15000});
   // Apple Maps removed (owner 2026-11-27): Waze and Google Maps only.
