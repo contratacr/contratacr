@@ -180,7 +180,7 @@ const idiomas: Campo = {
 };
 /** Languages said without a level. The one of the conversation is not asked. */
 const TIENE_NIVEL = /\(|\d|\b(?:nativ\w*|native|matern\w*|mother|basic\w*|intermedi\w*|avanzad\w*|advanced|fluid\w*|fluent\w*|beginner|conversa\w*|bilingu\w*|nivel|level|poc[oa]|poquito|algo|little|some|bien|good|well|muy|very|regular|perfect\w*|profes\w*|escrit\w*|leid\w*|reading|written|b[12]|c[12]|a[12]|toeic)\b/;
-const sinNivel = (d: Datos, ctx: ToolContext) => lista(d.idiomas).filter((x) => !TIENE_NIVEL.test(plano(x)) && !(ctx.locale === "en" ? /^english\b/ : /^(?:espanol|castellano)\b/).test(plano(x)) && !/^(?:espanol|spanish)\b/.test(plano(x)));
+const sinNivel = (d: Datos, ctx: ToolContext) => lista(d.idiomas).filter((x) => !TIENE_NIVEL.test(plano(x)) && !{ en: /^english\b/, es: /^(?:espanol|castellano)\b/ }[ctx.locale].test(plano(x)) && !/^(?:espanol|spanish)\b/.test(plano(x)));
 const junto = (l: string[], en: boolean) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} ${en ? "and" : "y"} ${l.at(-1)}` : l[0] ?? "");
 const NIVEL = /\b(?:nativo|nativa|native|lengua materna|mother tongue|basic[oa]?|principiante|beginner|intermedi[oa]|intermediate|avanzad[oa]|advanced|fluido|fluida|fluent|bilingue|bilingual|conversacional|conversational|(?:un )?(?:poco|poquito)|a little|(?:muy )?bien|very well|regular|[abc][12])(?: (?:alto|bajo|high|low))?\b/;
 const nivel: Campo = {
@@ -298,7 +298,9 @@ async function escribirResumen(d: Datos, ctx: ToolContext): Promise<Datos> {
   const [propio] = r?.resumen ? await sostener([r.resumen], (x) => valeEnResumen(x, hechos, txt(d.dichos) || hechos), hechos, ctx) : [""];
   // What was left may say less than the plain one.
   const texto = una(propio && propio.length >= Math.min(simple.length, (r?.resumen ?? "").length * 0.6) ? propio : simple, 600);
-  return texto ? { ...d, resumen: texto, base: marca } : d;
+  // «Estudio Turismo» with nobody saying they still study: when it was is not known, so it is told as past.
+  const alDia = estudiosDe(d).some((e) => /present|actual/i.test(e.period)) ? texto : texto.replace(/(?<=^|[.,;] |\by )(e)studio(?= (?!de\b)\p{L})/giu, (_x, e: string) => `${e}studié`).replace(/\bI (?:am studying|study)\b/g, "I studied");
+  return alDia ? { ...d, resumen: alDia, base: marca } : d;
 }
 const SIN_CEDULA = dicho("No. El currículum va sin número de cédula ni de pasaporte.", "No. The resume goes without any ID or passport number.");
 export default definirFlujo({

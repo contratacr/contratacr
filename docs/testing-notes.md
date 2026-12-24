@@ -6,6 +6,15 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
+- [ ] Currículum en el asistente: contestar solo "ulacit" a los estudios. Sale el nombre completo con la sigla y pregunta qué estudió y en qué años, de una en una.
+- [ ] Currículum: contestar "no me acuerdo" u "Omitir" a los años. El resumen y el PDF salen sin guiones ni comas sueltas.
+- [ ] Currículum: en el resumen, escribir "no, es la Latina". Cambia solo la institución.
+- [ ] Cotización en el asistente, dictada: "Necesito cambiar tres tomas, la cédula es 1-0000-0000, el nombre es Carlos Mora, WhatsApp es 88888888, correo cliente arroba ejemplo.com". Pregunta solo el precio; el cliente queda completo y la cédula sale solo en los datos del cliente.
+- [ ] Idioma del documento (currículum, carta y cotización): con la app en inglés y el chat en español, el documento sale en inglés; el resumen lo dice y muestra cómo queda. El botón "En español" o "En inglés" lo cambia.
+- [ ] Idioma, después de entregado: escribir "en inglés" y confirmar hace una copia; el primer documento sigue igual en Mi panel.
+- [ ] Cotización hecha en inglés: el PDF, el nombre del archivo y el enlace público salen en inglés aunque quien la abre tenga la app en español. Una cotización anterior, sin idioma, sale en el de quien la mira.
+- [ ] Carta de renuncia sin decir el último día ni la empresa: los pregunta una vez cada uno y se pueden omitir.
+- [ ] Publicar empleo en el asistente sin decir el horario: lo pregunta una vez, después de la descripción.
 - [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.
 - [ ] Aviso de cookies con conexión lenta: tocar "Continuar" o la X apenas se ve lo quita de una vez y la elección queda guardada al terminar de cargar; no vuelve a salir. La X sigue guardando solo las necesarias.
 - [ ] /profesionales/electricidad y /profesionales/plomeria en el teléfono, primera visita: la lista abre más arriba si hace falta para que el botón de la primera tarjeta quede encima del aviso (el mapa conserva al menos el 30 %). En pantallas bajas (667 px o menos) con tarjeta de fotos el botón puede quedar debajo: se ve al subir la lista. Al responder, la lista no se mueve.

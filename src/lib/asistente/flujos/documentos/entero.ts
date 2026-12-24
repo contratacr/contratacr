@@ -3,7 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { cvParaIa, textoFuente } from "@/lib/cv/ia";
 import { QUOTE_MAX_ITEMS } from "@/lib/quotes";
 import { parrafoDicho, sinRespaldo, sostener } from "./afirmaciones";
-import { CORREO, dicho, mayuscula, plano, sinPunto, txt, una } from "./_comun";
+import { CORREO, di, dicho, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { enSusPalabras } from "./lector";
 import { CADA_RE, correoEn, enDolares, ivaDicho, telefonoEn } from "./lineas";
 import { numerosDichos } from "./numeros";
@@ -187,7 +187,7 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
     if (!/\p{L}{3}/u.test(trabajo) || !enSusPalabras(trabajo, fuente, 0.5)) return [];
     const n = Number(o.cantidad), p = o.precio === null || o.precio === "" ? NaN : Number(o.precio);
     const vale = n > 0 && n <= 9999 && cantidadDicha(n, fuente, cifras, previas), cantidad = vale ? n : 1, rara = !vale && n > 1 ? { rara: n } : {}, precio = p > 0 && cifras.has(p) ? p : null;
-    const descripcion = mayuscula(trabajo.replace(/^\d+\s+/, ""));
+    const descripcion = mayuscula(trabajo.replace(/^\d+\s+/, "").replace(/^(\p{L}+(?: las| los| the)?) (\d+) (?=\p{L}{3})/u, (x, a: string, k: string) => (cantidad > 1 && precio !== null && o.es_por_unidad !== false && Number(k) === cantidad ? `${a} ` : x)));
     if (cantidad > 1 && precio !== null) {
       // The message with the price says if it is of each one. Not said: it is asked, unless a later answer did.
       const i = mensajes.findIndex((m) => cifrasDe(m).has(precio)), t = plano(mensajes.slice(Math.max(0, i)).join(" . "));
@@ -232,7 +232,7 @@ const enColones = (t: string) => /₡|\b(?:colon(?:es)?|colón|crc|mil)\b/i.test
 /** What the reading of a quote leaves noted. `filas` turns the lines into the rows of the flow. */
 export async function cotizacionEntera(texto: string, donde: { datos: Datos; pregunta: string }, ctx: ToolContext, filas: (l: LineaLeida[]) => Datos, anotadas: Previa[] = []): Promise<Entero | null> {
   const d = donde.datos, charla = conMensaje(txt(d.charla), texto, donde.pregunta), mensajes = mensajesDe(charla), dichos = mensajes.join("\n");
-  const r = await leerTodo(SISTEMA_COTIZACION, `${ctx.locale === "en" ? "Write the works and the notes in ENGLISH." : "Escriba en español."}\n\n${anotadas.length ? `ASÍ QUEDARON LAS LÍNEAS ANTES DEL ÚLTIMO MENSAJE: ${JSON.stringify(anotadas.map((l) => ({ trabajo: l.descripcion, cantidad: l.cantidad, precio: l.precio })))}\n\n` : ""}LO QUE ESCRIBIÓ LA PERSONA:${charla}`, ctx, 1000);
+  const r = await leerTodo(SISTEMA_COTIZACION, `${di(ctx, "Escriba en español.", "Write the works and the notes in ENGLISH.")}\n\n${anotadas.length ? `ASÍ QUEDARON LAS LÍNEAS ANTES DEL ÚLTIMO MENSAJE: ${JSON.stringify(anotadas.map((l) => ({ trabajo: l.descripcion, cantidad: l.cantidad, precio: l.precio })))}\n\n` : ""}LO QUE ESCRIBIÓ LA PERSONA:${charla}`, ctx, 1000);
   const base: Datos = { ...d, charla };
   if (!r) return { datos: { ...base, sin_leer: "1" }, sinLeer: true };
   delete base.sin_leer;
@@ -278,13 +278,13 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   for (const k of ["rebaja", "rebaja_de", "sin_aplicar", "pendiente", "por_aclarar", "aclaracion"]) delete nuevo[k];
   if ((x.solo_nota !== true || sinCondicion) && !SOLO_NOTA.test(plano(dichos)) && (por > 0 && por < 100 && cifras.has(por) || monto > 0 && cifras.has(monto))) {
     const en = plano(cadena(x.solo_en, 120)).split(" ").filter((w) => w.length > 3), cual = en.length ? lineas.findIndex((l) => en.some((w) => plano(l.descripcion).includes(w))) : -1;
-    nuevo.rebaja_de = `${por > 0 ? `${por}%` : monto}${cual >= 0 ? `#${cual}` : ""}${ctx.locale === "en" ? "en" : ""}`; // Asked for by the person: it is taken off, and the summary shows it.
+    nuevo.rebaja_de = `${por > 0 ? `${por}%` : monto}${cual >= 0 ? `#${cual}` : ""}${di(ctx, "", "en")}`; // Asked for by the person: it is taken off, and the summary shows it.
     nuevo.rebaja = d.rebaja === "no" ? "no" : "si";
   } else if (d.rebaja === "si" && d.rebaja_de && !HABLA_DE_REBAJA.test(plano((d.sin_leer ? mensajes.slice(-2) : [texto]).join(" ")))) {
     // Already taken off, and this message does not talk about it: it stays, on the same work.
     const [de, resto = ""] = txt(d.rebaja_de).split("#"), suya = resto ? plano(anotadas[parseInt(resto)]?.descripcion ?? "") : "", cual = suya ? lineas.findIndex((l) => plano(l.descripcion) === suya) : -1;
     if (!resto || cual >= 0) { nuevo.rebaja_de = resto ? `${de}#${cual}${resto.endsWith("en") ? "en" : ""}` : de; nuevo.rebaja = "si"; }
-    else nuevo.por_aclarar = ctx.locale === "en" ? "Which work gets the discount?" : "¿A cuál trabajo se le hace el descuento?";
+    else nuevo.por_aclarar = di(ctx, "¿A cuál trabajo se le hace el descuento?", "Which work gets the discount?");
   }
   // The note already says how much came off; «10% off» next to it would read as another one.
   if (nuevo.rebaja === "si") { const e = JSON.parse(txt(nuevo.extras)) as { notas: string }; nuevo.extras = JSON.stringify({ ...e, notas: e.notas.split("\n").filter((n) => !/^(?:descuento (?:de(?:l)? )?)?\d+ ?% (?:de descuento|off|discount)\b/.test(plano(n))).join("\n") }); }
@@ -296,7 +296,7 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   if (pendiente && !contesta && !nuevo.por_aclarar) nuevo.sin_aclarar = pendiente; else delete nuevo.sin_aclarar;
   // Never a quantity in silence: what cannot be found in their words is asked.
   const sinCuenta = lineas.find((l) => (l as LineaLeida).rara);
-  if (sinCuenta && !d.por_aclarar && !nuevo.por_aclarar) nuevo.por_aclarar = ctx.locale === "en" ? `How many units is "${sinCuenta.descripcion}"?` : `¿Cuántas unidades son de "${sinCuenta.descripcion}"?`;
+  if (sinCuenta && !d.por_aclarar && !nuevo.por_aclarar) nuevo.por_aclarar = di(ctx, `¿Cuántas unidades son de "${sinCuenta.descripcion}"?`, `How many units is "${sinCuenta.descripcion}"?`);
   return { datos: nuevo, ...(mezcla ? { aviso: moneda === "USD" ? dicho("La cotización va en una sola moneda: dólares.", "The quote goes in a single currency: dollars.") : dicho("La cotización va en una sola moneda: colones.", "The quote goes in a single currency: colones.") } : {}) };
 }
 /** A correction that does not say how many or which. */

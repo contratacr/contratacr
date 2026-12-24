@@ -13,6 +13,7 @@ No se usan ni se guardan conversaciones de personas. "Local" es sin modelo: solo
 | 4 | 2026-12-23 | 40 (45 mensajes) | local, primer intento: 31 (78 %); leyendo las respuestas, 3 de esas estaban mal y 2 fallas eran de lo esperado | local: 40 (100 %) |
 | 5 | 2026-12-23 | 31 (41 mensajes) | local, primer intento: 24 (77 %) | local: 28 (90 %) |
 | 6 | 2026-12-23 | 48 (58 mensajes) | local, primer intento: 25 (52 %); leyendo las respuestas, unas 15 bien | local: 48 (100 %) |
+| 12 | 2026-12-24 | 12 con modelo, más pruebas unitarias | | sin nota: revisadas a mano |
 
 El "después" de la ronda 1 es local y el "antes" es de test: no son el mismo entorno, y las frases de la ronda ya se conocían
 al corregir. La reserva en su primer intento es la medida más honesta de cómo responde a frases nuevas.
@@ -157,6 +158,18 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
   respuesta sale sin ese dato hasta el mensaje siguiente; corregir lugar o medida cuando alguien busca un servicio ("perdón, Atenas"); currículum en otro idioma que el del chat.
 - En dólares falta: duplicar y editar, y en Pro los contratos, los complementos y el mensaje de aceptación, que siguen en colones. Resolverlo antes de encender las cotizaciones.
 - Sin correr: compilación completa, pruebas en navegador y guardar con cuenta en una base.
+
+## Ronda 12: campos completos, cotización dictada e idioma del documento (2026-12-24)
+- Currículum: el estudio se guarda en tres partes (qué, dónde, años) y se pregunta solo la que falta, una por una. "ulacit" queda "Universidad Latinoamericana de Ciencia y Tecnología (ULACIT)" con una
+  tabla fija de 55 instituciones (`flujos/documentos/instituciones.ts`); una sigla de varias se pregunta y una desconocida queda como la escribió. También se piden puesto, lugar, años y tareas de cada trabajo,
+  el nivel del idioma, el teléfono y el correo. Todo se puede omitir ("no me acuerdo"); se insiste una vez y después sale sin ese dato. "No, es la Latina" en el resumen cambia la institución.
+- Cotización dictada: nombre, WhatsApp y correo del cliente ("arroba", "punto", "at", "dot") los leen las reglas y no van al modelo. La cédula nunca se pide; si la dan, va solo en los datos del cliente.
+- Idioma del documento: empieza en el de la app, no en el del chat, y se cambia con "en inglés" o "en español" en cualquier momento; después de entregado, es una copia. La traducción se revisa por
+  partes (números, nombres, sin elogios); si una falla, no se entrega a medias. La cotización guarda su idioma en los renglones (`lang`) y el PDF y el enlace público salen en ese idioma.
+- Carta: pregunta una vez el último día y la empresa (renuncia), la empresa (empleo) y a quién va (otras), si no se dijeron. Empleo: pregunta una vez el horario si no aparece.
+- Con el modelo: 12 conversaciones nuevas (`ronda12` y otras seis), revisadas a mano sin lectores a ciegas, unas 470 neuronas. De ahí se corrigió: la empresa contestada no quedaba en la carta,
+  "estudio" en presente cuando no se dijo si sigue estudiando, y la cantidad repetida en el trabajo.
+- Sin correr: navegador, PDF visto, guardar con cuenta en una base.
 
 ## Abierto
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".

@@ -118,7 +118,7 @@ export function institucion(texto: string, respuesta = false): Hallada | null {
       if (a.sigla || /^(?:u|la|universidad) /.test(a.como) || a.como.includes(" ") || a.como.length > 5 || respuesta || a.como === "earth" || a.como === "incae") {
         const sede = !a.sigla && pais && !/^costa rica/.test(pais[1]) ? new RegExp(`^ (?:de|del|of) (?:la |el )?(${AQUI})\\b`).exec(sigue) : null;
         // The acronym after the name, «Universidad de Costa Rica (UCR)», goes with it.
-        const cola = new RegExp(`^(?: (?:de|of) costa rica\\b)?\\s*\\(?${a.fila[1] ? escapa(pliega(a.fila[1])) : "\\u0000"}\\)?(?![a-z0-9])`).exec(sigue)?.[0].length ?? /^ (?:de|of) costa rica\b/.exec(sigue)?.[0].length ?? 0;
+        const cola = new RegExp(`^(?: (?:de|of) costa rica\\b)?\\s*\\(?${a.fila[1] ? escapa(pliega(a.fila[1])) : "(?!)"}\\)?(?![a-z0-9])`).exec(sigue)?.[0].length ?? /^ (?:de|of) costa rica\b/.exec(sigue)?.[0].length ?? 0;
         const lugar = sede ? t0.slice(fin + sede[0].length - sede[1].length, fin + sede[0].length) : "";
         return { nombre: conSigla(a.fila) + (lugar ? `, ${nombreDeLugar(lugar)}` : ""), resto: `${t0.slice(0, i)} , ${t0.slice(fin + Math.max(cola, sede?.[0].length ?? 0))}` };
       }

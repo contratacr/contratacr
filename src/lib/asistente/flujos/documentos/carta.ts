@@ -183,13 +183,15 @@ const dijoDonde = (d: Datos) => { const t = suyos(d).replace(/\b(?:en|in)\s+(?:i
 const dijoAQuien = (d: Datos) => /\b(?:para|al|a|to|for|dirigid[ao] al?)\s+(?:(?:el|la|los|las|mi|mis|un|una|the|my|an?)\s+(?!que\b)|\p{Lu}|quien|whom)/u.test(suyos(d).replace(/^[\s\S]*?(?=\b(?:carta|letter)\b)/i, ""));
 const ultimoDia: Campo = {
   clave: "ultimo_dia", tipo: "texto", obligatorio: false, extraer: false, max: 200, etiqueta: dicho("Último día", "Last day"), mostrar: () => "",
-  aplica: (d) => d.tipo === "renuncia" && !!d.carta && !DIA.test(plano(mensajesDe(txt(d.charla)).join(" "))), pregunta: dicho("¿Cuál sería su último día de trabajo?", "What would your last day of work be?"),
+  pregunta: dicho("¿Cuál sería su último día de trabajo?", "What would your last day of work be?"),
 };
-const lugarQueFalta: Campo = { ...empresa, desvio: undefined, extraer: false, aplica: (d) => !!d.empresa || !!d.carta && (d.tipo === "renuncia" || d.tipo === "empleo") && !dijoDonde(d), pregunta: (d) => (d.tipo === "renuncia" ? dicho("¿En qué empresa o lugar trabaja?", "Which company or place do you work at?") : dicho("¿En qué empresa es?", "At which company?")) };
-const aQuien: Campo = { ...destinatario, obligatorio: false, aplica: (d) => !!d.destinatario || !!d.carta && d.tipo === "otra" && !dijoAQuien(d), pregunta: dicho("¿A quién va dirigida la carta?", "Who is the letter addressed to?") };
+const faltaElDia = (d: Datos) => !!d.ultimo_dia || d.tipo === "renuncia" && !!d.carta && !DIA.test(plano(mensajesDe(txt(d.charla)).join(" ")));
+const lugarQueFalta: Campo = { ...empresa, obligatorio: false, desvio: undefined, extraer: false, pregunta: (d) => (d.tipo === "renuncia" ? dicho("¿En qué empresa o lugar trabaja?", "Which company or place do you work at?") : dicho("¿En qué empresa es?", "At which company?")) };
+const aQuien: Campo = { ...destinatario, obligatorio: false, pregunta: dicho("¿A quién va dirigida la carta?", "Who is the letter addressed to?") };
 const camposEnteros = (d: Datos): Campo[] => [
   ...DE_IDIOMA, campoCharla, campoSinLeer, campoDichos, oculto("tipo"), ...(d.asunto ? [dado("asunto", "Asunto", "Subject", 90)] : []), ...(d.tipo === "empleo" ? [puesto] : d.puesto ? [{ ...puesto, obligatorio: false, extraer: false } as Campo] : []),
-  ...(d.anuncio ? [{ ...anuncio, extraer: false } as Campo] : []), contenido, ultimoDia, lugarQueFalta, aQuien, CAMPOS_DE_CUENTA.nombre,
+  ...(d.anuncio ? [{ ...anuncio, extraer: false } as Campo] : []), contenido, ...(faltaElDia(d) ? [ultimoDia] : []),
+  ...(d.empresa || d.carta && (d.tipo === "renuncia" || d.tipo === "empleo") && !dijoDonde(d) ? [lugarQueFalta] : []), ...(d.destinatario || d.carta && d.tipo === "otra" && !dijoAQuien(d) ? [aQuien] : []), CAMPOS_DE_CUENTA.nombre,
   ...(d.telefono ? [{ ...dado("telefono", "Teléfono", "Phone", 20), mostrar: (v) => txt(v).replace(/^(\d{4})(\d{4})$/, "$1-$2") } as Campo] : []), ...(d.correo ? [dado("correo", "Correo", "Email")] : []), texto, campoBase,
 ];
 
@@ -246,7 +248,11 @@ export default definirFlujo({
     // A pasted job post says what they ask for: it is kept apart from what the person tells.
     const d = donde.datos, pegado = esAnuncio(t) && DE_ANUNCIO.test(t);
     const chat = lenguaDe(d, ctx, pegado ? "" : t);
-    return cartaEntera(pegado ? di(ctx, "(pegó el anuncio del puesto)", "(pasted the job post)") : t, { ...donde, chat, idioma: idiomaDe(d, ctx), datos: pegado ? { ...d, anuncio: t.trim().slice(0, MAX_ANUNCIO) } : d }, ctx);
+    const r = await cartaEntera(pegado ? di(ctx, "(pegó el anuncio del puesto)", "(pasted the job post)") : t, { ...donde, chat, idioma: idiomaDe(d, ctx), datos: pegado ? { ...d, anuncio: t.trim().slice(0, MAX_ANUNCIO) } : d }, ctx);
+    // The answer to «¿en qué empresa?» or «¿a quién va dirigida?» stays, even if the reading left it out.
+    const k = ([["empresa", lugarQueFalta], ["destinatario", aQuien]] as const).find(([, c]) => { const p = typeof c.pregunta === "function" ? c.pregunta(d, ctx) : c.pregunta; return !!donde.pregunta && [p.es, p.en].some((x) => donde.pregunta.includes(x)); })?.[0], v = una(sinPunto(t.replace(/^\s*(?:trabajo\s+)?(?:en|para|a|es|at|to|for|in|it's|i work at)\s+/i, "")), 120);
+    if (r && !r.otra && !r.cancelar && k && !r.datos[k] && !DIA.test(plano(v)) && v.split(" ").length <= 8 && /\p{L}{2}/u.test(v) && !/[?]\s*$|^(?:no|nada|ya|si|omitir|skip|yes|none|soy|me|mi|my|i|quiero|agr[ée]gue\w*|ponga\w*|add)\b/i.test(t.trim())) r.datos[k] = mayuscula(v);
+    return r;
   },
   directa: directaDe(),
   chipsDeResumen: chipsDeIdioma,

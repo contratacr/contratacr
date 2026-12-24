@@ -154,4 +154,4 @@ export function filaDeTraduccion(d: Datos, piezas: readonly string[], a: Idioma,
 }
 /** The other language, as something to tap on the summary. */
 export const chipsDeIdioma = (d: Datos, ctx: ToolContext): Texto2[] => [PEDIRLO[otro(idiomaDe(d, ctx))]];
-export const OFRECE_COPIA = (d: Datos, ctx: ToolContext) => { const o = otro(idiomaDe(d, ctx)); return ctx.locale === "en" ? ` If you also want it in ${NOMBRE_DE[o].en}, say "in ${NOMBRE_DE[o].en}" and I'll make a copy.` : ` Si también lo quiere en ${NOMBRE_DE[o].es}, dígame "en ${NOMBRE_DE[o].es}" y hago una copia.`; };
+export const OFRECE_COPIA = (d: Datos, ctx: ToolContext) => { const o = otro(idiomaDe(d, ctx)); return dicho(` Si también lo quiere en ${NOMBRE_DE[o].es}, dígame "en ${NOMBRE_DE[o].es}" y hago una copia.`, ` If you also want it in ${NOMBRE_DE[o].en}, say "in ${NOMBRE_DE[o].en}" and I'll make a copy.`)[ctx.locale]; };

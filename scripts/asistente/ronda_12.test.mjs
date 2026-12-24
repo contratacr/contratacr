@@ -108,7 +108,7 @@ test('the dictated quote: client, WhatsApp and e-mail are taken, and only the pr
   const e=JSON.stringify(c.estado.datos.lineas)+String(c.estado.datos.charla??'');assert.doesNotMatch(e,/0000|88888888|arroba|ejemplo/);
   if(modelo)assert.doesNotMatch(JSON.stringify(pedidos),/0000-?0000|88888888|ejemplo\.com/,'private data does not go to the model');
   await c.dice('15 mil cada una');for(let i=0;i<4&&c.ultima.kind==='question';i++)await c.dice(/IVA/.test(c.ultima.text)?'sin iva':'omitir');
-  assert.equal(c.ultima.kind,'confirm',c.ultima.text);assert.match(campo(c,'Cliente'),/Carlos Mora\n8888-8888\ncliente@ejemplo\.com/);assert.match(campo(c,'Cédula del cliente'),/100000000/);assert.match(campo(c,'Total')||campo(c,'Total, sin IVA'),/45/);
+  assert.equal(c.ultima.kind,'confirm',c.ultima.text);assert.match(campo(c,'Cliente'),/Carlos Mora\n8888-8888\ncliente@ejemplo\.com/);assert.match(campo(c,'Cédula del cliente'),/1-0000-0000/);assert.match(campo(c,'Total')||campo(c,'Total, sin IVA'),/45/);
   guardadas=[];const r=await crea(cotizacion,c);assert.ok(r.ok,r.error);const b=guardadas[0];assert.equal(b.clientCedula,'100000000');assert.equal(b.clientEmail,'cliente@ejemplo.com');assert.equal(b.clientPhone,'88888888');assert.equal(b.documentLang,'es');assert.doesNotMatch(JSON.stringify([b.items,b.notes]),/0000|Carlos/);
  }
 });
@@ -173,6 +173,7 @@ test('a letter that would come out incomplete asks for what is missing, once',as
  const L={accion:'seguir',tipo:'renuncia',asunto:'',firma:'Karla Jiménez',para:'',puesto:'cajera',empresa:'',hay_contenido:true,parrafos:['Por este medio presento mi renuncia al puesto de cajera.','Agradezco la oportunidad que me dieron durante este tiempo.']};
  const c=conversar(motor,carta,con([L]));await c.abre('carta de renuncia, soy Karla Jiménez, cajera, agradezco la oportunidad que me dieron durante este tiempo');
  assert.match(c.ultima.text,/último día/);await c.dice('omitir');assert.match(c.ultima.text,/empresa o lugar/);await c.dice('no sé');assert.equal(c.ultima.kind,'confirm',c.ultima.text);
+ const e=conversar(motor,carta,con([L]));await e.abre('carta de renuncia, soy Karla Jiménez, cajera, agradezco la oportunidad que me dieron durante este tiempo');await e.dice('el 15 de enero');assert.match(e.ultima.text,/empresa o lugar/);await e.dice('Super Las Palmas');assert.equal(e.ultima.kind,'confirm',e.ultima.text);assert.equal(e.estado.datos.empresa,'Super Las Palmas');
 });
 test('the quote keeps the language it was made in; without it, the one of who looks at it',()=>{
  const i=sanitizeQuoteItems([{description:'X',quantity:1,unit_price:10,lang:'en'},{description:'Y',quantity:1,unit_price:10}]);assert.ok(i.every(x=>x.lang==='en'));assert.equal(idiomaDeQuote({items:i},'es'),'en');
