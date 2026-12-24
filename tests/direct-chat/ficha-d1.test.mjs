@@ -29,7 +29,7 @@ const STUBS = {
   "@/lib/directory/owner-notices": "export const notifyReviewReceived=async()=>{};export const notifyReviewReplied=async()=>{};export const notifyReservationReceived=async()=>{};",
   "@/lib/pro/workspace-user": "export const proWorkspaceMember=async()=>null;export const safeGetUser=async()=>globalThis.__user;", "@/lib/directory/place-photo-store": "const m=new Map();const s={name:'supabase',put:async(k,b,t)=>{m.set(k,{bytes:b,contentType:t});return 'created';},get:async(k)=>m.get(k)??{bytes:new Uint8Array([1]),contentType:'image/webp'},remove:async()=>{}};export const uploadPlacePhotoStore=async()=>s;export const placePhotoStoreOf=async()=>s;",
   "@/lib/after-response": "export const despuesDeResponder=(p)=>{Promise.resolve(p).catch(()=>{});};",
-  "@/lib/directory/d1": "export const readDirectoryCopy=async(n)=>n==='place_page'?globalThis.__page:null;export const renewDirectoryPage=async()=>{};export const hideFromDirectoryCopy=async()=>{};",
+  "@/lib/directory/d1": "export const readDirectoryCopy=async(n)=>n==='place_page'?globalThis.__page:null;export const renewDirectoryPage=async()=>{};export const renewDirectoryPlace=async()=>{};export const hideFromDirectoryCopy=async()=>{};",
   "next/headers": "export const cookies=async()=>globalThis.__jar;export const headers=async()=>new Headers();",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;",
 };
@@ -70,13 +70,13 @@ const base = await (async () => {
    create table profiles(id uuid primary key,full_name text,is_disabled boolean default false);create table professionals(id uuid primary key,profile_id uuid);
    create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';
    create function pro_entitled(p_actor uuid) returns boolean language sql as 'select true';create function pro_has_module(p_owner uuid,p_module text) returns boolean language sql as 'select true';`);
-  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "286", "287", "288", "289", "538", "540", "541", "547", "581", "603", "604", "720"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
+  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
   const other = readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8");
   for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on all tables in schema public to service_role;grant all on profiles,professionals,reviews to service_role;grant execute on all functions in schema public to service_role;");
   // The listings only have the columns that 810 copies: their real tables are in guardados-d1.test.mjs.
   for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`);
-  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
+  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -124,7 +124,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -419,7 +419,7 @@ test("every write of these tables in the application goes through writeArea", ()
   const TABLE = new RegExp(`from\\('(${TABLES.join("|")})'\\)\\s*\\.(update|insert|upsert|delete)`), files = readdirSync("src", { recursive: true }).filter((f) => /\.tsx?$/.test(f)); let found = 0;
   for (const f of files) {
     const lines = readFileSync(`src/${f}`, "utf8").split("\n");
-    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(near.includes("writeArea('"), `${f}:${i + 1}`); });
+    lines.forEach((l, i) => { if (/^\s*(\/\/|\*)/.test(l) || !(RPC.test(l) || TABLE.test(l))) return; found++; const near = lines.slice(Math.max(0, i - 12), i + 1).join("\n"); assert.ok(/writeArea\(\[?'/.test(near), `${f}:${i + 1}`); });
   }
   assert.ok(found >= 20, String(found));
 });
@@ -491,7 +491,7 @@ test("another account, a former manager and nobody cannot write, and the copy st
 
 test("the browser roles cannot call the functions, and undoing 812 leaves the reviews working and 809 ready to be undone", async () => {
   for (const role of ["anon", "authenticated"]) { await pg.exec(`reset role;set role ${role}`); for (const sql of ["select area_sync_rows('dir_place_media','{}')", "select area_sync_list('pro_menu_items')", "select area_sync_changes('ficha')", "select * from area_sync_log"]) await assert.rejects(pg.query(sql), /permission denied/, sql); }
-  await pg.exec("reset role"); await pg.exec(readFileSync("docs/infra/rollback/812_place_copies.sql", "utf8"));
+  await pg.exec("reset role"); for (const f of ["813_business_copies", "812_place_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync%' and tgrelid::regclass::text=any($1))+(select count(*) from area_sync_tables where area='ficha')+(select count(*) from area_sync_state where area='ficha') n", [TABLES])).n), 0);
   await pg.exec("set role service_role"); const t = Date.now(); for (let i = 0; i < 4; i++) assert.equal((await app.syncArea(globalThis.__d1, rpc, "resenas", HOST, () => t + i * 60_000)).reason, undefined); assert.equal(state("complete", "resenas"), "1");
   assert.notEqual((await app.syncArea(globalThis.__d1, rpc, "ficha", HOST, () => t)).reason, undefined); assert.notEqual(state("complete"), "1");

@@ -56,13 +56,13 @@ const base = await (async () => {
    create table profiles(id uuid primary key,full_name text,is_disabled boolean default false);create table professionals(id uuid primary key,profile_id uuid);
    create table reviews(id uuid primary key,professional_id uuid,client_id uuid,moderation_status text);create function content_is_held(text,uuid) returns boolean language sql as 'select false';`);
   const migration = (n) => readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8");
-  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "286", "287", "288", "289", "538", "540", "541", "547", "581", "603", "604", "720"]) await pg.exec(migration(n));
+  for (const n of ["270", "271", "272", "273", "274", "275", "276", "277", "280", "282", "284", "286", "287", "288", "289", "538", "540", "541", "547", "548", "581", "603", "604", "720"]) await pg.exec(migration(n));
   await pg.exec(readFileSync("docs/pro/sql/vehicles-catalog-local.sql", "utf8"));
   await pg.exec(migration("310").split("-- ===== dir-listing-photos-bucket-local.sql")[0]); await pg.exec(migration("599"));
   const other = readFileSync("docs/infra/por-aplicar/808_area_copies.sql", "utf8");
   for (const [, t] of other.matchAll(/\('(\w+)','\w+','\{[\w,]+\}'/g)) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)})`);
   await pg.exec("grant select on profiles to service_role");
-  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
+  await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`docs/infra/por-aplicar/${f}.sql`, "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -98,7 +98,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -331,5 +331,5 @@ test("the browser roles cannot call the functions, and undoing 810 leaves the re
   await pg.exec(readFileSync("docs/infra/rollback/810_saved_copies.sql", "utf8"));
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync%' and tgrelid::regclass::text like any(array['dir_saved%','dir_listing%']))+(select count(*) from area_sync_tables where area='guardados')+(select count(*) from area_sync_state where area='guardados') n")).n), 0);
   await pg.exec("set role service_role"); const t = Date.now(); for (let i = 0; i < 3; i++) assert.equal((await app.syncArea(globalThis.__d1, rpc, "resenas", HOST, () => t + i * 60_000)).reason, undefined); assert.equal(state("complete", "resenas"), "1");
-  await pg.exec("reset role"); for (const f of ["812_place_copies", "809_review_copies", "808_area_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
+  await pg.exec("reset role"); for (const f of ["813_business_copies", "812_place_copies", "809_review_copies", "808_area_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
 });

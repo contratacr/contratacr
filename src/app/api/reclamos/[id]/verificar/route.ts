@@ -22,6 +22,6 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
  const parsed=claimVerifyCodeSchema.safeParse({...(raw&&typeof raw==='object'?raw:{}),claimId:id});if(!parsed.success)return dirFail(400,'code_format','Escriba los 6 dígitos.');
  const {code,...rest}=parsed.data;
  const codeHash=await hashClaimCode(pepper,id,code);
- const result=await writeArea('resenas',()=>createAdminClient().rpc('dir_claim_verify_code',{p_actor:user.id,p_input:{...rest,codeHash}}));
+ const result=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_claim_verify_code',{p_actor:user.id,p_input:{...rest,codeHash}}));
  return result.error?dirDbError(result.error):dirOk(result.data);
 }

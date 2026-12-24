@@ -63,6 +63,7 @@ import {reviewReactionCounts} from '@/lib/directory/review-reactions';
 import {areaRead,readArea} from '@/lib/data-d1';
 import {readReviews,reviewStarsFromCopy} from '@/lib/directory/d1/reviews';
 import {placeParts,type PlaceParts} from '@/lib/directory/d1/place';
+import {readBusiness} from '@/lib/directory/d1/business';
 import { hasAuthCookie } from '@/lib/session/cookie';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
@@ -169,6 +170,8 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const copy=await copyOf(slug),live=copy?.live;
  // The reviews have a copy of their own (docs/infra/resenas-d1.md; off by default, and then this is `db`).
  const rdb=readReviews(db);
+ // So do the hours and details of the business (docs/infra/negocio-d1.md); its main data goes through publicRpc in `load`.
+ const bdb=readBusiness(db);
  // The other blocks have one too (docs/infra/ficha-d1.md; off by default, and then `parts` is null): one question for all of them. What
  // the public copy already answered is not asked again. That one is only for visitors without a session, because it can be behind.
  const parts:Promise<Partial<PlaceParts>|null>|null=copy?(live!.photoMeta||live!.reservation||live!.menu?placeParts(slug,['claim','photos','reservation','menu']):null)
@@ -212,11 +215,11 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   (vertical==='restaurant'||vertical==='cafe_bar')&&(!copy||live!.menu)?block('menu',()=>db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
   listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
   viewer,
-  copy?have(copy.hoursSource):place.hours.length?start(db.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
+  copy?have(copy.hoursSource):place.hours.length?start(bdb.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
   eventsP,orderP,brandP,
   (RESERVATION_VERTICALS as readonly string[]).includes(vertical)&&(!copy||live!.reservation)?block('reservation',()=>db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
   aboutP,offersP,manageReadP,businessP,photoMetaP,
-  copy?have(copy.attributes):place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
+  copy?have(copy.attributes):place.status==='published'?viewer.then(u=>bdb.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
   place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeIdP.then(id=>id?placeStreetViews([id],db):null),
   copy?have(copy.messages):place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?block('messages',()=>db.rpc('dir_place_messaging_ok',{p_place:c.data!.id as string})):null):Promise.resolve(null),
   distributionP,brandFullP,reactionsP,ownReviewP,

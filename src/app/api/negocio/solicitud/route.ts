@@ -1,6 +1,7 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {writeArea} from '@/lib/data-d1';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -29,8 +30,8 @@ export async function POST(req:Request){
   if((drafts.count??0)>=MAX_OPEN)return dirFail(429,'too_many_requests','Ya tiene varias solicitudes en revisión. Espere la respuesta del equipo.');
  }
  const placeId=await requestPlaceId(user.id,built.actionId);
- const r=await db.rpc('dir_place_mutate',{p_actor:user.id,p_input:{action:'create',actionId:built.actionId,placeId,revision:0,
-  source:{id:'owner'},place:{...built.place,slug:requestPlaceSlug(String(built.place.name),placeId)}}});
+ const r=await writeArea(['resenas','negocio'],()=>db.rpc('dir_place_mutate',{p_actor:user.id,p_input:{action:'create',actionId:built.actionId,placeId,revision:0,
+  source:{id:'owner'},place:{...built.place,slug:requestPlaceSlug(String(built.place.name),placeId)}}}));
  if(r.error)return dirDbError(r.error);
  return dirOk({ok:true,status:'pending'});
 }

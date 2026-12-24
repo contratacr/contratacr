@@ -1,6 +1,7 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {lecturaDirecta,lugaresDelAsistente} from './assistant-places';
+import {readBusiness} from './d1/business';
 import {comparePrices,searchPriceItems} from './price-compare-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {directoryAnswer,planDirectoryCall,type DirectoryToolBackend,type DirectoryToolResult,type ToolLocale} from './assistant-tools';
@@ -18,7 +19,7 @@ export const directoryToolBackend:DirectoryToolBackend={
   return (await lugaresDelAsistente(vertical,{province,abierto:!!openNow,texto:q||undefined}))?.slice(0,limit)??null;
  },
  async getPlace(slug){
-  const r=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
+  const r=await readBusiness(createAdminClient()).rpc('dir_place_public',{p_slug:slug});
   return r.error?null:(r.data as PublicPlace|null);
  },
  async searchPriceItems(q,vertical){if(!lecturaDirecta())return null;const r=await searchPriceItems(q,vertical,5);return r.ok?r.result:null;},

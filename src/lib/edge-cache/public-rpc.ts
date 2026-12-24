@@ -4,6 +4,7 @@ import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {despuesDeResponder} from '@/lib/after-response';
 import {readCopy} from '@/lib/directory/read-directory';
+import {businessFromCopy} from '@/lib/directory/d1/business';
 import {placeFromCopy} from '@/lib/directory/d1/place';
 import {cacheArgs,readWithShared} from '@/lib/directory/shared-kinds';
 import {peekThroughCache,readChangedOnly,readThroughCache,type CachedRpc,type LastGoodStore,type PublicRpcOptions,type RpcError,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
@@ -55,8 +56,9 @@ async function readBrand(args:Record<string,unknown>):Promise<{data:unknown;erro
 const source:RpcSource={
  lastGood,
  async call(name,args){
-  // Photos and brands from their private copy (docs/infra/ficha-d1.md; off by default): behind this cache, like the database.
-  const own=await placeFromCopy(name,args);if(own)return own;
+  // Photos, brands and the page of a place from their private copies (docs/infra/ficha-d1.md, negocio-d1.md; off by default): behind this
+  // cache, like the database.
+  const own=await placeFromCopy(name,args)??await businessFromCopy(name,args);if(own)return own;
   if(name==='dir_brand_public')return readBrand(args);
   // The copy in Cloudflare D1 first (docs/infra/directorio-d1.md; off by default): null = not there, ask the database.
   const copy=await readCopy(name,args);if(copy)return copy;

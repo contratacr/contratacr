@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -14,5 +14,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  guardados:{sync:'SAVED_D1_SYNC',read:'SAVED_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_saved_lists','dir_saved_list_items','dir_listing_saves','dir_listings']},
  // The rest of the page of a place (docs/infra/ficha-d1.md): photos, brand, menu, events, offers, reservations, description, order button.
  ficha:{sync:'PLACE_D1_SYNC',read:'PLACE_D1_READ',compareDays:1,own:true,needs:['resenas'],tables:['dir_place_media','dir_brands','dir_place_brands','dir_reservation_settings','dir_events','dir_place_offers','dir_place_about','dir_place_order_links','pro_menu_settings','pro_menu_sections','pro_menu_items']},
+ // The data of a business (docs/infra/negocio-d1.md): contact, address, hours, details. Its name, section and state are in `resenas`, its photos in `ficha`.
+ negocio:{sync:'BUSINESS_D1_SYNC',read:'BUSINESS_D1_READ',compareDays:7,own:true,needs:['resenas','ficha'],tables:['dir_data_sources','dir_place_details','dir_place_attribute_answers']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

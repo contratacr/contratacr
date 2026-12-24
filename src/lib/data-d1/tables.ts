@@ -1,7 +1,7 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
 // and docs/infra/por-aplicar/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
-// 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md); the tests areas-d1, resenas-d1,
-// guardados-d1 and ficha-d1 of tests/direct-chat fail if they differ.
+// 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
+// 813_business_copies.sql, negocio-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1 and negocio-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -27,16 +27,16 @@ export const TABLES:Record<string,Columns>={
  dir_review_helpful_votes:columns('review_id:id voter_id:id active:bool'),
  dir_review_reply_history:columns('id:num review_id:id revision:num at:id'),
  review_reactions:columns('review_kind:text review_id:id user_id:id reaction:text'),
- dir_place_managers:columns('id:id place_id:id user_id:id status:text'),
+ dir_place_managers:columns('id:id place_id:id user_id:id status:text role:text'),
  dir_places:columns('id:id slug:text name:text vertical_id:text status:text verification_level:text rating_avg:num rating_count:num locality:text admin_area_1:text admin_area_2:text claim_status:text currency:text lat:num lng:num'),
- dir_verticals:columns('id:text active:bool requires_license:bool name_es:text name_en:text'),
+ dir_verticals:columns('id:text active:bool requires_license:bool name_es:text name_en:text path_es:text path_en:text'),
  // What people save. The log of changes, and the seller and the exact place of a listing, stay in the source.
  dir_saved_lists:columns('id:id owner_id:id name:text status:text share_token:text revision:num created_at:id'),
  dir_saved_list_items:columns('list_id:id place_id:id added_at:id removed_at:id'),
  dir_listing_saves:columns('listing_id:id profile_id:id created_at:id'),
  dir_listings:columns('id:id public_code:text vertical:text status:text moderation_status:text title:text price_minor:num currency:text expires_at:id'),
  // The rest of the page of a place. Who moderated and why, who edited, and the fingerprint of a photo stay in the source.
- dir_place_media:columns('id:id place_id:id kind:text url:text origin:text uploader_id:id status:text category:text caption:text sort:num photo_store:text path_1600:text path_800:text path_320:text attribution:json created_at:id'),
+ dir_place_media:columns('id:id place_id:id kind:text url:text origin:text uploader_id:id status:text category:text caption:text sort:num photo_store:text path_1600:text path_800:text path_320:text attribution:json created_at:id alt_es:text alt_en:text'),
  dir_brands:columns('id:id slug:text name:text website:text description_es:text description_en:text status:text merged_into:id claim_status:text'),
  dir_place_brands:columns('place_id:id brand_id:id'),
  dir_reservation_settings:columns('place_id:id enabled:bool waitlist_enabled:bool party_max:num horizon_days:num min_notice_minutes:num slots:json'),
@@ -48,6 +48,12 @@ export const TABLES:Record<string,Columns>={
  pro_menu_sections:columns('id:id place_id:id name_es:text name_en:text description_es:text description_en:text sort:num status:text created_at:id'),
  pro_menu_items:columns(`id:id section_id:id name_es:text name_en:text description_es:text description_en:text price_minor:num dietary:json availability:text available_from:id available_until:id
   photo_url:text photo_alt_es:text photo_alt_en:text sort:num status:text created_at:id`),
+ // The data of a business. dir_place_details is a view of the source (813): what dir_places lacks here, with its hours and the source of
+ // each field. Its history and receipts, and the notes of the sources, stay in the source.
+ dir_place_details:columns(`id:id name_normalized:text country_code:text admin_area_3:text address_line:text location_precision:text phone:text website:text email:text attributes:json revision:num
+  updated_at:id hours:json sources:json`),
+ dir_place_attribute_answers:columns('place_id:id key:text user_id:id answer:text'),
+ dir_data_sources:columns('id:text name:text kind:text license:text attribution:text url:text public_attribution:bool'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

@@ -54,8 +54,8 @@ export const cuenta={
     snapshot:{id:p.id,profileId:p.profileId,slug:p.slug,fullName:p.fullName,businessName:p.businessName,avatarUrl:p.avatarUrl??undefined,categoryIcon:p.categoryIcon,categoryId:p.categoryId,provinceName:p.provinceName,cantonName:p.cantonName,ratingAvg:p.ratingAvg,reviewCount:p.reviewCount,hourlyRate:p.hourlyRate,isVerified:p.verificationStatus==='verified',videoconsulta:p.videoconsulta,coverage:p.coverage}};
   }
   if(cosa==='negocio'){
-   const {createAdminClient}=await import('@/lib/supabase/admin');
-   const p=(await createAdminClient().rpc('dir_place_public',{p_slug:tramo})).data as {name?:string}|null;if(!p?.name)return null;
+   const {createAdminClient}=await import('@/lib/supabase/admin'),{readBusiness}=await import('@/lib/directory/d1/business');
+   const p=(await readBusiness(createAdminClient()).rpc('dir_place_public',{p_slug:tramo})).data as {name?:string}|null;if(!p?.name)return null;
    const r=ctx.user?await servidor.consulta(async()=>(await import('@/app/api/listas/route')).GET,`/api/listas?slug=${encodeURIComponent(tramo)}`,ctx):null;
    return {id:tramo,nombre:p.name,guardado:!!(r?.data as Listas|undefined)?.items?.some(x=>x.name!==ESTADO&&x.hasPlace)};
   }

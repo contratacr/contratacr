@@ -1,9 +1,9 @@
 import type {D1Database} from '@/lib/directory/d1/read';
-import {sourceHost} from '@/lib/directory/d1/sync';
+import {sourceHost,type SourceRpc} from '@/lib/directory/d1/sync';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {NotInCopy,answerFromCopy,rowsFromCopy,type AreaOptions,type Call} from './read';
-import {readState,takeAreaChanges} from './sync';
+import {quietAreas,readState,takeAreaChanges,withoutPending} from './sync';
 import {AREAS,type Area} from './areas';
 
 // The work of index.ts with the copies in Cloudflare D1. Loaded only when an area is on: see the note there.
@@ -48,33 +48,42 @@ export const rowsOfArea=(area:Area,what:string,queries:readonly {sql:string;args
 const holdArea=(db:D1Database,area:Area,since=Date.now())=>withPromiseTimeout(db.prepare("update copy_state set v=?1 where area=?2 and k='hold'").bind(String(since),area).run(),READ_TIMEOUT_MS).then(()=>true,()=>false);
 
 /** See writeArea (index.ts). */
-export async function writeBoth<T>(area:Area,write:()=>PromiseLike<T>):Promise<T>{
+export async function writeBoth<T>(areas:readonly Area[],write:()=>PromiseLike<T>):Promise<T>{
  const db=await database();if(!db)return write();
- await holdArea(db,area,Date.now()-1);// before any question that follows the write, also within the same millisecond
+ const since=Date.now()-1;// before any question that follows the write, also within the same millisecond
+ await Promise.all(areas.map(a=>holdArea(db,a,since)));
  try{return await write();}
- // With the areas it needs: a place that was published a moment ago and saved now is seen in the list too.
- finally{if(!await refreshCopies([area,...AREAS[area].needs??[]]))await wroteApart(area,true);}
+ // With the areas they need: a place that was published a moment ago and saved now is seen in the list too.
+ finally{if(!await refreshCopies(areas,areas.flatMap(a=>AREAS[a].needs??[])))await wroteApart(areas[0]!,true);}
 }
 
-/** See refreshAreas (index.ts). */
-export async function refreshCopies(wanted:readonly Area[]):Promise<boolean>{
+/** See refreshAreas (index.ts). `also`: areas that probably did not change; one question for all of them says which did. */
+export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=[]):Promise<boolean>{
  const db=await database();if(!db)return true;
- const done=await Promise.all(wanted.map(async area=>{
+ const client=createAdminClient({timeoutMs:REFRESH_MS}),source=sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
+ const rpc:SourceRpc=async(name,args)=>{const a=await client.rpc(name,args);if(a.error)throw new Error(`${name} ${a.error.code??''} ${a.error.message}`);return a.data;};
+ const failed=(area:Area,e:unknown)=>{
+  console.error('[areas-d1] refresh left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');
+  return holdArea(db,area);
+ };
+ const refresh=async(area:Area)=>{
   const begun=Date.now();
   try{
-   const client=createAdminClient({timeoutMs:REFRESH_MS});
    await withPromiseTimeout((async()=>{
     const st=await readState(db,area);
-    if(st.get('source')!==sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL))return;// not loaded yet, or of another database: never read
-    const r=await takeAreaChanges(db,async(name,args)=>{const a=await client.rpc(name,args);if(a.error)throw new Error(`${name} ${a.error.message}`);return a.data;},
-     area,Number(st.get('walk_run')??0),()=>Date.now()-begun>REFRESH_MS,Date.now,false);
+    if(st.get('source')!==source)return;// not loaded yet, or of another database: never read
+    const r=await takeAreaChanges(db,rpc,area,Number(st.get('walk_run')??0),()=>Date.now()-begun>REFRESH_MS,Date.now,false);
     if(!r.caughtUp)throw new Error('more changes than time');
    })(),REFRESH_MS,'area copy: refresh timeout');
    return true;
-  }catch(e){
-   console.error('[areas-d1] refresh left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');
-   return holdArea(db,area);
-  }
- }));
- return done.every(Boolean);
+  }catch(e){return failed(area,e);}
+ };
+ const maybe=[...new Set(also)].filter(a=>!wanted.includes(a));
+ const others=async()=>{
+  let quiet:Area[]=[];
+  if(maybe.length>1)try{quiet=await withPromiseTimeout(quietAreas(db,rpc,maybe,source,Date.now,false),REFRESH_MS,'area copy: refresh timeout');}
+  catch(e){if(!withoutPending(e))return Promise.all(maybe.map(a=>failed(a,e)));}
+  return Promise.all(maybe.filter(a=>!quiet.includes(a)).map(refresh));
+ };
+ return (await Promise.all([...wanted.map(refresh),others()])).flat().every(Boolean);
 }

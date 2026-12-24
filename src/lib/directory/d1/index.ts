@@ -1,5 +1,6 @@
 import 'server-only';
 import {withPromiseTimeout} from '@/lib/promise-timeout';
+import {createAdminClient} from '@/lib/supabase/admin';
 import {cardsFromCopy,nearFromCopy,pageFromCopy,sitemapFromCopy,zoneFromCopy} from './pages';
 import {renewStatements} from './pages-store';
 import {facetsFromCopy,searchFromCopy,statsFromCopy,type D1Database,type SearchArgs} from './read';
@@ -66,5 +67,11 @@ export async function renewDirectoryPage(slug:string):Promise<void>{
  if(process.env.DIRECTORY_D1_READ!=='1')return;
  const db=await directoryDatabase();if(!db)return;
  try{await withPromiseTimeout(db.batch(renewStatements(db,slug,Date.now())),READ_TIMEOUT_MS,'directory copy: renewal timeout');}
+ catch(e){console.warn('[directorio-d1] page left to the next run',e instanceof Error?e.message.slice(0,160):'failed');}
+}
+/** The same after the business edited its own data, known by its id. Nothing, not even a question, while the copy is off. */
+export async function renewDirectoryPlace(placeId:string):Promise<void>{
+ if(process.env.DIRECTORY_D1_READ!=='1')return;
+ try{const r=await createAdminClient().from('dir_places').select('slug').eq('id',placeId).maybeSingle();if(r.data)await renewDirectoryPage(r.data.slug as string);}
  catch(e){console.warn('[directorio-d1] page left to the next run',e instanceof Error?e.message.slice(0,160):'failed');}
 }

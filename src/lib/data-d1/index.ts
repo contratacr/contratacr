@@ -1,7 +1,7 @@
 import type {Call} from './read';
 import {AREAS,AREA_NAMES,type Area} from './areas';
 
-// The copies of the catalogue, events, e-mail, audit, reviews and saved lists in Cloudflare D1 for the server (docs/infra/areas-d1.md). Each
+// The copies of the catalogue, events, e-mail, audit and directory in Cloudflare D1 for the server (docs/infra/areas-d1.md). Each
 // area has its own switch, off by default. Off, `readArea` hands back the same client it was given. On, whatever the copy does not
 // answer, or when it is old, slow or fails, the same query goes to the database. Server only, like supabase/admin.ts, and like
 // it without the "server-only" marker: the e-mail modules are also loaded by plain Node tests.
@@ -32,15 +32,16 @@ export function readArea<T extends Client>(area:Area,db:T):Pick<T,'from'>{
 
 /** What a person writes, in both places: the database first (it is still the source), then the copy, before answering. The copy
  * is held back before the write: if this Worker stops halfway, the pages go to the database until the next run. It is refreshed
- * after an error too, because a write that ran out of time may have been saved. Off: only the write, as always. */
-export async function writeArea<T>(area:Area,write:()=>PromiseLike<T>):Promise<T>{
- const copy=on(area)?await import('./copy').catch(()=>null):null;
- return copy?copy.writeBoth(area,write):write();
+ * after an error too, because a write that ran out of time may have been saved. Several areas: a write that changes all of
+ * them. Off: only the write, as always. */
+export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLike<T>):Promise<T>{
+ const areas=([area].flat() as Area[]).filter(on),copy=areas.length?await import('./copy').catch(()=>null):null;
+ return copy?copy.writeBoth(areas,write):write();
 }
 
 /** After an edit saved by the server: copied now, without waiting for the next minute. If that fails, the pages go back to the
  * database until the next complete run. Nothing while the area is off. Never throws. False: neither could be done. */
 export async function refreshAreas(...areas:Area[]):Promise<boolean>{
  const wanted=(areas.length?areas:AREA_NAMES).filter(on);if(!wanted.length)return true;
- return import('./copy').then(m=>m.refreshCopies(wanted)).catch(()=>false);
+ return import('./copy').then(m=>areas.length?m.refreshCopies(wanted):m.refreshCopies([],wanted)).catch(()=>false);
 }

@@ -22,7 +22,7 @@ export async function POST(req:Request){
  const parsed=body.safeParse(raw);if(!parsed.success)return dirFail(400,'code_format','Escriba los 6 dígitos.');
  const {placeId,code}=parsed.data;
  const codeHash=await hashClaimCode(pepper,ownerPhoneCodeKey(placeId),code);
- const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_owner_phone_verify',{p_actor:user.id,p_input:{placeId,codeHash}}));
+ const r=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_owner_phone_verify',{p_actor:user.id,p_input:{placeId,codeHash}}));
  if(r.error)return isMissingFunction(r.error)?dirFail(503,'migration_missing'):dirDbError(r.error);
  return dirOk(r.data);
 }

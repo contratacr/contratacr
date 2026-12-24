@@ -50,7 +50,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const now = Date.now();
     const from = crDay(now - (days - 1) * DAY), prevFrom = crDay(now - (2 * days - 1) * DAY);
     const sinceIso = new Date(now - days * DAY).toISOString();
-    const places = () => db.from("dir_places").select("id", { count: "exact", head: true });
+    const places = () => readArea("resenas", db).from("dir_places").select("id", { count: "exact", head: true });
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
       readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
@@ -86,7 +86,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all", client?:
     const ids = [...perPlace.keys()];
     const placeRows = ids.length
       ? await readAdminRowsByIds<{ id: string; slug: string; name: string; vertical_id: string }>(ids, (batch, a, b) =>
-        db.from("dir_places").select("id, slug, name, vertical_id").in("id", batch).order("id").range(a, b))
+        readArea("resenas", db).from("dir_places").select("id, slug, name, vertical_id").in("id", batch).order("id").range(a, b))
       : { data: [], error: null };
     if (placeRows.error) throw placeRows.error;
     const byId = new Map((placeRows.data ?? []).map(p => [p.id, p]));

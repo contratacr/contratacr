@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {writeArea} from '@/lib/data-d1';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -20,7 +21,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login');
  let raw:unknown;try{raw=await proBoundedJson(req,512);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await createAdminClient().rpc('dir_place_attribute_answer',{p_actor:user.id,p_input:{slug,key:body.data.key,answer:body.data.answer}});
+ const r=await writeArea('negocio',()=>createAdminClient().rpc('dir_place_attribute_answer',{p_actor:user.id,p_input:{slug,key:body.data.key,answer:body.data.answer}}));
  if(r.error){const h=r.error.hint&&HINTS[r.error.hint];if(h)return dirFail(h[0],h[1]);return dirFail(r.error.code==='P0002'?404:r.error.code==='22023'?400:503,r.error.code==='P0002'?'not_found':r.error.code==='22023'?'invalid':'unavailable');}
  return dirOk(r.data);
 }

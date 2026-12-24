@@ -8,7 +8,8 @@ import {photoStaffDecisionSchema} from '@/lib/directory/place-photos';
 import {photoDbError} from '@/lib/directory/place-photos-server';
 import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from '@/lib/directory/place-features';
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
-import {writeArea} from '@/lib/data-d1';
+import {readArea,writeArea} from '@/lib/data-d1';
+import {staffSearchFromCopy} from '@/lib/directory/d1/business';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
 import {placeRequestDecisionSchema,placeRequestQueue} from '@/lib/directory/place-request';
@@ -90,13 +91,13 @@ export async function POST(req:Request){
   const built=buildPlaceCreateInput(raw);
   if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
   if(!DIR_HEALTH_ENABLED&&built.input.place.vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
-  const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))}));
+  const r=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_admin_place_create',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(built.input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  // 2026-11-27: publish or reject a requested place (draft → published / removed) with the ordinary status action.
  if(rawKind==='place_request'){
   const f=placeRequestDecisionSchema.safeParse(raw);if(!f.success)return dirFail(400,'invalid','Revise los datos.');
-  const r=await writeArea('resenas',()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
+  const r=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc('dir_place_mutate',{p_actor:admin.id,p_input:{action:'status',actionId:f.data.actionId,placeId:f.data.placeId,revision:f.data.revision,
    source:{id:'contratacr'},status:f.data.decision==='publish'?'published':'removed'}}));
   if(r.error)return dirDbError(r.error);
   await hideFromDirectoryCopy(r.data);
@@ -108,7 +109,7 @@ export async function POST(req:Request){
   const f=photoStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:_k,...input}=f.data;void _k;
-  const r=await writeArea('ficha',()=>createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+  const r=await writeArea(['ficha','negocio'],()=>createAdminClient().rpc('dir_admin_photo_moderate',{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?photoDbError(r.error):dirOk(r.data);
  }
  if(typeof rawKind==='string'&&rawKind in FEATURE_STAFF_RPC){
@@ -121,7 +122,7 @@ export async function POST(req:Request){
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await writeArea('resenas',()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);
@@ -136,12 +137,14 @@ async function placeSearch(raw:string){
  const q=normalizeName(raw);
  if(q.length<2)return dirOk({items:[]});
  const db=createAdminClient();
- const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,locality,admin_area_1,admin_area_2,rating_avg,rating_count,updated_at')
+ // Whoever asks was already checked as an administrator (GET). The copy: docs/infra/negocio-d1.md, off by default.
+ const copied=await staffSearchFromCopy(q,25);
+ const r=copied?{data:copied,error:null}:await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,locality,admin_area_1,admin_area_2,rating_avg,rating_count,updated_at')
   .ilike('name_normalized',`%${q.replace(/ /g,'%')}%`).order('name').order('id').limit(25);
  if(r.error)return dirDbError(r.error);
  const places=r.data??[];
  const ids=places.map(p=>p.id as string);
- const managers=ids.length?await db.from('dir_place_managers').select('place_id,user_id,role').in('place_id',ids).eq('status','active'):{data:[],error:null};
+ const managers=ids.length?await readArea('resenas',db).from('dir_place_managers').select('place_id,user_id,role').in('place_id',ids).eq('status','active'):{data:[],error:null};
  if(managers.error)return dirDbError(managers.error);
  const userIds=[...new Set((managers.data??[]).map(m=>m.user_id as string))];
  const people=userIds.length?await db.from('profiles').select('id,full_name,email').in('id',userIds):{data:[],error:null};
