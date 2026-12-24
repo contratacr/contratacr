@@ -325,10 +325,19 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Comparación con el commit 3380f45d sobre las conversaciones anteriores (700, corrida completa sobre el código final, 19 distintas). La lectura de corridas intermedias mostró fallas propias, ya corregidas y sin nota: "se llama…" y "please say that" quedaban como habilidad, una orden sobre el despido quedaba como trabajo, un trabajo contado donde se piden estudios se guardaba como estudio, y tomar el cliente en cualquier cotización dejaba confirmar una con un trabajo sin leer.
 - Pruebas: `scripts/asistente/ronda_24.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
+## Ronda 25: los montos de una cotización (2026-12-24)
+- neuronas: 0 (ronda de tarde, antes de las 18:00). Nada pasó por el modelo: todo lo de abajo son las reglas, que corren cuando el modelo no contesta.
+- `flujos/documentos/condiciones.ts`: el adelanto, la forma de pago, la vigencia y la garantía se sacan del mensaje y se guardan en su lugar. Ya no son precio de un renglón, cliente ni "cambio sin aplicar". El adelanto en porcentaje o "la mitad" se calcula sobre el total de cada momento.
+- Unidades regaladas dichas junto con los trabajos, descuento sobre un trabajo que no es un renglón (se pregunta), "para X" en "¿agrega otro?", "300 mil sí" (no cambia nada), "make that $950", y en inglés un monto como "1200" sin moneda se pregunta.
+- Un renglón que todavía dice regalo, descuento o adelanto no se puede confirmar sin contestar.
+- Conversaciones: `ronda25-2026-12-24.json` (18, escritas antes de tocar el código) y `ronda25b-2026-12-24.json` (20, de otro agente sin ver el código, leídas solo después de la nota).
+- Lectura a ciegas (lector aparte, A y B revueltos, solo los casos con diferencias), nota de 1 a 5, antes y después: las 18 de la ronda 1,33 y 4,78 (mejor 18); ronda 24b, las 4 cotizaciones, 1,50 y 4,25; reserva, las 12 que cambiaron de 20, 2,17 y 2,17 (mejor 4, igual 5, peor 3), con un monto mal en 2 antes y en 4 después. Con la reserva se corrigieron esas causas, después de la nota.
+- Pruebas: `scripts/asistente/ronda_25.test.mjs`. Se cambió lo esperado en la 18 de la ronda 20 (mayúscula de "Garantía"). Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
+
 ## Abierto
-- Rondas 15 a 24 sin medir con el modelo: correr primero `charlas/ronda24b-2026-12-24.json`, `ronda24` y `ronda23`, y las de las líneas siguientes.
+- Rondas 15 a 25 sin medir con el modelo: correr primero `charlas/ronda24b-2026-12-24.json`, `ronda25b`, `ronda25`, `ronda24` y `ronda23`, y las de las líneas siguientes.
 - Currículum sin modelo, relatos largos dictados: siguen perdiendo trabajos y dejando frases como puesto o lugar (reserva de la 24: 1,89 de 5). Lo que las arregla es el modelo; las reglas quedan como respaldo.
-- Sin modelo, cotizaciones: el nombre del cliente dicho en "¿agrega otro?" sigue quedando como cambio sin aplicar (salvo tras un regalo); "300 mil sí" con un cambio pendiente reemplaza el precio del único renglón (ronda 17, 34, también antes); el adelanto en palabras ("treinta por ciento") no se calcula y "vale ocho días" queda en 15.
+- Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - De las rondas 15 a 22, correr primero `charlas/ronda22-2026-12-24.json` (la 5 y la 30 traducen), `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
