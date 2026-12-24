@@ -344,7 +344,7 @@ jobs:
           node scripts/ci/validate-supabase-target.mjs db SUPABASE_DB_URL "$TEST_SUPABASE_PROJECT_REF"
 
       - name: IO diagnostic (test, read only)
-        if: ${{ inputs.io_diagnostic == true && inputs.target == 'test' }}
+        if: ${{ inputs.io_diagnostic == true && inputs.target == 'test' && inputs.dry_run == true }}
         env:
           PGOPTIONS: "-c default_transaction_read_only=on -c statement_timeout=60000 -c lock_timeout=5000"
         run: |
@@ -353,6 +353,12 @@ jobs:
           sudo apt-get install -y -qq postgresql-client >/dev/null
           psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/supabase-io-diagnostic.sql | tee io-diagnostic.txt
           { echo '```'; cat io-diagnostic.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # The monitor of the provider reads pg_stat_statements every minute; full of thousands of test statements, it leaves the small
+      # test database without processor (2026-12-24). Statistics only, no data. The guard above already refused production.
+      - name: Clear the statement statistics (test only)
+        if: ${{ inputs.io_diagnostic == true && inputs.target == 'test' && inputs.dry_run == false }}
+        run: psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -c "set statement_timeout='300s'" -c "select extensions.pg_stat_statements_reset() is not null as cleared"
 
       # Directory trim on TEST only (2026-12-14, docs/infra/directory-lean.md): test keeps a ~300 place sample, the full
       # directory and its import bookkeeping live as gzip JSONL in the artifact, in R2 (dir-archive/) and on the owner's Mac.
