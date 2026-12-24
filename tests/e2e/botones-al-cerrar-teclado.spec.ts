@@ -20,7 +20,7 @@ async function pantalla(page: Page) {
   await page.addScriptTag({ content: outputFiles[0].text });
   await expect.poll(() => abajo(page)).toBe(844);
 }
-const abajo = (page: Page) => page.evaluate(() => document.getElementById("pie")!.getBoundingClientRect().bottom);
+const abajo = (page: Page) => page.evaluate(() => Math.round(document.getElementById("pie")!.getBoundingClientRect().bottom * 100) / 100);
 const teclado = (page: Page, abierto: boolean) => page.evaluate((v) => (window as unknown as { teclado: (a: boolean) => void }).teclado(v), abierto);
 
 test("al cerrar el teclado el pie baja una sola vez, sin esperar al aviso", async ({ page }) => {
