@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Gorro de la ventana de Navidad (2026-12-24)
+
+- En la ventana "¡Feliz Navidad!" el gorro va puesto sobre el símbolo, como en el encabezado; antes salía suelto a la izquierda.
+
 ## Encabezados, «Postularme» y cartas con espacios sin llenar (2026-12-24)
 
 - Todo encabezado va en UNA línea; lo que no cabe termina en "...". Con flecha o equis, el título va al centro; a la izquierda solo en las secciones principales, junto al logo. Las conversaciones siguen con foto y nombre a la izquierda.

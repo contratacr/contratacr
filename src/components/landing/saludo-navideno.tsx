@@ -51,7 +51,8 @@ export function SaludoNavideno() {
             <h2 className="text-[28px] font-extrabold leading-tight text-[#162543]">{t("titulo")}</h2>
             <p className="mx-auto mt-2.5 max-w-[320px] text-[15.5px] leading-relaxed text-[#43536b]">{t("texto")}</p>
             <button type="button" onClick={salir} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-6 text-[16px] font-bold text-white">{t("boton")}</button>
-            <ContrataCRLogo className="mt-5 justify-center" />
+            {/* Al ancho del logo: el gorro se ancla a la izquierda de esta caja; estirada, quedaba lejos del símbolo. */}
+            <ContrataCRLogo className="mx-auto mt-5 w-fit" />
           </div>
         </>
       )}
