@@ -4,7 +4,7 @@
 //   main: every page and route except what the Pro and aux Workers serve.
 //   pro:  the Pro space pages (/dashboard/pro, /pro-preview), plus the shared root, locale and dashboard layouts, and the
 //         social images (opengraph-image, twitter-image), which carry @vercel/og (resvg.wasm, about 0.6 MB gzip).
-//   aux:  only routes that draw no page: /api/pro, the assistant and the two server PDFs (public CV, application document),
+//   aux:  only routes that draw no page: /api/pro, the assistant and the three server PDFs (public CV, application document, own CV),
 //         which carry the Node build of jspdf (about 0.27 MB gzip); /api/pro is about a third of the Pro code.
 // In the main build each social image file becomes a stub with the same metadata exports (size, alt, contentType), so the
 // pages still print their og:image tags; the image itself is drawn by the Pro Worker (cloudflare-worker.js SOCIAL_IMAGE_PATH).
@@ -24,7 +24,7 @@ const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$
 // The assistant (/api/asistente) and the guided answer it reuses (/api/ai-assistant) live together on aux: one imports the other.
 const AUX_DIRS = [/^api\/pro(\/|$)/, /^api\/asistente(\/|$)/, /^api\/ai-assistant(\/|$)/, /^api\/direct-chat\/voz(\/|$)/, /^api\/archivos(\/|$)/, /^api\/aseguradoras(\/|$)/, /^api\/tiempo-real(\/|$)/, /^logos-negocio(\/|$)/];
 const SOCIAL_IMAGE = /(^|\/)(opengraph-image|twitter-image)\.(tsx?|jsx?)$/;
-const AUX_FILES = [/^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/, /^api\/support\/guest\/\[id\]\/archivo\/route\.ts$/];
+const AUX_FILES = [/^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/, /^api\/support\/guest\/\[id\]\/archivo\/route\.ts$/, /^api\/cv\/documento\/\[id\]\/route\.ts$/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 // The assistant's tools (src/lib/asistente) reuse some route handlers in process, e.g. crear_solicitud calls
 // POST /api/projects. Those files stay in the aux build too (the main Worker still serves their paths); found by scanning

@@ -26,10 +26,10 @@ const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_
 // The social images (…/opengraph-image, …/twitter-image) are drawn by the Pro Worker since 2026-12-24: @vercel/og (about
 // 0.6 MB gzip) no longer fitted in the aux Worker next to the assistant.
 const SOCIAL_IMAGE_PATH = /\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$/;
-// Aux Worker: routes that draw no page. /api/pro, the assistant and the two server PDFs (public CV, application document):
-// the Node build of jspdf stays out of the page Workers. Also the private files, the business logos, the insurers list and the
+// Aux Worker: routes that draw no page. /api/pro, the assistant and the three server PDFs (public CV, application document, own
+// CV or letter from the assistant): the Node build of jspdf stays out of the page Workers. Also the private files, the business logos, the insurers list and the
 // permission of the realtime channel (2026-12-24): each route handler carries its own copy of the libraries (about 200 KB).
-const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz|archivos|aseguradoras|tiempo-real)(?:\/|$)|^\/logos-negocio\/|^\/api\/support\/guest\/[^/]+\/archivo\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
+const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz|archivos|aseguradoras|tiempo-real)(?:\/|$)|^\/logos-negocio\/|^\/api\/support\/guest\/[^/]+\/archivo\/?$|^\/api\/cv\/documento\/[^/]+\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
 // The short CV link contratacr.com/<slug>/cv (and /en/…, /@…) is rewritten by the middleware to /profesionales/<slug>/cv,
 // which only the aux Worker has: same pattern and the same site-section exclusion as src/middleware.ts (cvCorto).
 const SHORT_CV = /^\/(?:(en)\/)?@?([a-z0-9][a-z0-9-]{2,80})\/cv\/?$/;
