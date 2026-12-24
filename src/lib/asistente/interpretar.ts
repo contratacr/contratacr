@@ -60,9 +60,12 @@ const ME_COTIZAN=/\b(?:me (?:cotic\w*|cotiz\w*|pas\w* (?:un )?precio)|cotizacion
 /** «Cotización para Soda La Esquina»: two words with capitals that are not a place. */
 const PARA_NOMBRE=/\b(?:[Cc]otizaci[oó]n|COTIZACI[OÓ]N|[Pp]roforma|[Qq]uote|[Ee]stimate)\s+(?:para|pa|for)\s+(?:(?:el|la|the)\s+)?(?:(?:don|do[ñn]a|se[ñn]ora?|mrs?|ms)\.?\s+)?(?!(?:San|Santa|Santo|Playa|Puerto|Ciudad|Costa|Barrio)\b)\p{Lu}[\p{L}.]+\s+(?:(?:de|del|la|el|los|las)\s+)?\p{Lu}/u;
 const COBRA=/\bcada \w+ (?:a |en )?\d|\d(?:[\d.,]*)(?: mil| colones)? (?:cada|c u|por (?:visita|dia|semana|hora|metro|mes)|el metro|la hora|el dia|each|per|a (?:week|day|visit))\b|\b(?:mano de obra|materiales|instalacion|labor|materials)\b.{0,20}\d|\bhay que cobrar\w*|\bvoy a cobrar\w*|\bcobrarle\b/;
+/** «Le voy a hacer una mesa a un señor y le voy a cobrar ochenta mil»: their work, with their price. */
+const LE_COBRO=/\b(?:les? (?:voy a cobrar|vamos a cobrar|cobro|cobramos|cobraria|estoy cobrando)|(?:im|i am|ill|i will|were|we) (?:\w+ ){1,12}and (?:charge|charging) (?:him|her|them)|(?:ill|i will|im going to|i am going to|gonna|i)(?: be)? (?:charge|charging) (?:him|her|them|the (?:client|customer|guy|lady)))\b.{0,20}\b(?:\d[\d.,]*|(?:\w+ ){1,4}(?:mil|colones|dolares|dollars|bucks|hundred|thousand))\b/;
 /** The person makes the quote for a client of theirs; they are not looking for who does the work. */
 export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):boolean{
  const t=fold(text);if(ME_COTIZAN.test(t))return false;
+ if(LE_COBRO.test(t)&&!/\b(?:cuanto|que precio|how much|what (?:price|should))\b/.test(t))return true;
  if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
  if(PARA_NOMBRE.test(text))return true;
  // «Ocupo una cotización, hago rótulos»: who does the work is who quotes it.

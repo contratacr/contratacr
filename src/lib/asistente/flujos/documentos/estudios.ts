@@ -67,6 +67,7 @@ const aFila = (p: Partes): Fila => ({ ...(p.titulo ? { estudio: p.titulo } : {})
 
 /** Every study of a message: «bachillerato en el liceo 2010, administración en la ulacit 2015 a 2019 y un curso de Excel en el INA». */
 export function estudiosDichos(texto: string, hoy: number, en = false): Fila[] {
+  texto = texto.replace(/^\s*(?:(?:yo|i|solo|s[oó]lo|only|just)\s+)*(?:llegu[eé]\s+(?:a|hasta)|(?:estudi[eé]|hice|fui)\s+hasta|(?:went|got|studied|made\s+it)\s+(?:up\s+)?to)\s+(?:(?:el|la|the)\s+)?/iu, "").replace(/(?:\s*,)?\s+(?:nada\s+m[aá]s|no\s+m[aá]s|nom[aá]s|solamente|[uú]nicamente|only|that['’]?s\s+(?:it|all))\s*[.!]*$/iu, "");
   const lineas = texto.split(/\n+|;\s*|\.\s+(?=\p{L})/u).map((x) => x.trim()).filter((x) => /[\p{L}\d]{2}/u.test(x)), filas: Fila[] = [];
   for (const linea of lineas) {
     // A comma separates parts or studies; «y» separates studies only after a place or a year.
@@ -80,6 +81,10 @@ export function estudiosDichos(texto: string, hoy: number, en = false): Fila[] {
     });
     let fila: Fila | null = null;
     trozos.forEach((x, i) => {
+      // «One year of community college, didn't finish»: said, and it is not another study.
+      if (i && fila && /^(?:(?:i\s+)?(?:didn['’]?t|did\s+not|never)\s+finish(?:ed)?(?:\s+it)?|no\s+(?:l[oa]\s+)?termin[eé])$/iu.test(sinPunto(x))) return;
+      // «Studying nursing at UNA, third year»: how far they are in that one.
+      if (i && fila?.estudio && /^(?:(?:voy|estoy)\s+(?:por|en)\s+)?(?:el\s+|my\s+|in\s+)*(?:(?:primer|segundo|tercer|cuarto|quinto)\s+año|(?:first|second|third|fourth|fifth|final|last)\s+year|(?:voy\s+)?por\s+la\s+mitad|halfway(?:\s+through)?)$/iu.test(sinPunto(x))) { if (!fila.fechas) fila.fechas = en ? "Present" : "Actualidad"; return; }
       const p = partirEstudio(x, hoy, { en, respuesta: trozos.length > 1 || lineas.length === 1 });
       // «Título, Bellas Artes, 2015»: a name after the title is the place.
       if (i && p.titulo && !p.lugar && !p.cuales && fila?.estudio && !fila.lugar && !fila.cuales && /^\s*(?:en\s+(?:el|la)\s+|at\s+)?\p{Lu}/u.test(x) && !/^(?:tecnico|bachiller|curso|licencia|maestria|diplomado|certifica|course|degree|diploma)/.test(plano(p.titulo))) { p.lugar = nombreDeLugar(p.titulo); p.titulo = ""; }
@@ -108,9 +113,11 @@ export const comoEntrada = (f: Fila): CvEntry[] => {
   const t = hay(f.estudio) ? f.estudio! : "", l = hay(f.lugar) ? f.lugar! : "", p = hay(f.fechas) ? f.fechas! : "";
   return t || l ? [{ title: t || l, organization: t ? l : "", period: p, description: "" }] : [];
 };
+/** With no school told («high school», «no»), its years say nothing. */
+const SECUNDARIA = /^(?:(?:el|la|a|my) )?(?:colegio|bachiller(?:ato)?|secundaria|high school)(?: (?:diploma|completo|completa|graduate))?$/;
 /** Which part is worth asking. */
 export const pideLugar = (f: Fila) => (!viejo(f) || !estudioDicho(f.estudio ?? "").organization) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || !!f.cuales || !!f.fechas);
-export const pideFechas = (f: Fila) => (!viejo(f) || !estudioDicho(f.estudio ?? "").period) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || hay(f.lugar));
+export const pideFechas = (f: Fila) => !(hay(f.estudio) && f.lugar === NADA && SECUNDARIA.test(plano(f.estudio!))) && (!viejo(f) || !estudioDicho(f.estudio ?? "").period) && !SOLO_ASI.test(plano(f.estudio ?? "")) && (hay(f.estudio) || hay(f.lugar));
 const parteQueFalta = (f: Fila) => (!f.estudio ? "estudio" : !f.lugar && pideLugar(f) ? "lugar" : !f.fechas && pideFechas(f) ? "fechas" : null);
 export const incompleta = (f: Fila) => !!parteQueFalta(f);
 const COLEGIO = /^(?:liceo|colegio|cindea|escuela|ctp)\b|high school$/;

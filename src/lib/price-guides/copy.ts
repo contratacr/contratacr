@@ -363,6 +363,14 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
       ["Para qué se necesita el informe y con qué urgencia.", "What the report is for and how soon you need it."],
     ],
   },
+  tutorias: {
+    question: ["¿Cuánto cuesta una tutoría en Costa Rica?", "How much does tutoring cost in Costa Rica?"],
+    factors: [
+      ["La materia y el nivel: escuela, colegio o universidad.", "The subject and the level: elementary, high school or university."],
+      ["Si es individual o en grupo.", "Whether it is private or in a group."],
+      ["Si es virtual, en un centro o a domicilio.", "Whether it is online, at a center or at your home."],
+    ],
+  },
 };
 
 const pick = ([es, english]: Pair, locale: string) => ({ es, en: english })[locale] ?? es;

@@ -285,13 +285,27 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Comparación con el commit 89115b37: 1.711 conversaciones y frases, solas, después de una lista y dentro de una cotización. Se leyeron las diferencias y se corrigieron siete fallas propias.
 - Pruebas: `scripts/asistente/ronda_21.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
+## Ronda 22: cambiar un documento terminado, y la gente que escribe por voz (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó (tope diario agotado hasta las 18:00).
+- Lo abierto de la 21, por la causa: lo que estudia ahora va a estudios; una lista de habilidades o idiomas no es un trabajo (`ajenoAlTrabajo` en `cv-reglas.ts`); "No era octubre, fue noviembre 2021" corrige la fecha (`correccion.ts`, `fechas.ts`); un puesto en mayúsculas se escribe normal; "$45, 6 visits" guarda el monto y pregunta el trabajo; "Hacer currículum para Hotel Sol" no pone el hotel como puesto, y "para aplicar a guarda de seguridad" sí es el puesto.
+- Documento ya terminado: "déjelo como estaba" vuelve a lo de antes (`EstadoDeFlujo.anterior`, `motor.ts`). Quitar, cambiar y agregar funcionan con el resumen a la vista.
+- Montos: "treinta y cuatro mil quinientos" y "a mil quinientos el metro" se leen enteros (`quote-ai.ts`); "6 tomacorrientes a 8500, …" es cada uno; "a 60 mil los dos" es por los dos; "14 pages at $18 a page" son 14; "deje la sala en 90 mil" cambia el precio y ya no queda en la nota (`lineas.ts`, `cotizacion.ts`).
+- Currículum: un trabajo contado después de otro ya no lo borra; "soy responsable y tengo licencia" no es un nombre; una orden o una despedida no quedan como habilidad ni como trabajo.
+- Precios: si preguntan por un trabajo que la guía no tiene ("root canal", "castración de un perro"), lo dice y nombra los que sí tienen precio, sin montos (`sinPrecio` en `ver_precios.ts`). Antes daba los rangos de otros trabajos. Un servicio con alias (tutorías) mostraba la lista vacía.
+- Fuentes de las guías, leídas de 8:00 a 17:00: 48 precios nuevos con enlace y fecha; de 44 a 45 servicios, de 68 a 71 trabajos y de 19 a 27 con precio típico. Detalle en `docs/directory/guias-de-precios.md`.
+- Conversaciones: `charlas/ronda22-2026-12-24.json`, 40 (20 y 20), escritas antes de mirar el código. Al primer intento estaban bien 12; ahora 38, y 2 (la 5 y la 30) piden traducir, que necesita el modelo: se comprueba solo que sin él no se guarda nada en el idioma equivocado.
+- Lo esperado que se ajustó: el formato de las fechas en la 11 y la 25, y una expresión más amplia en la 36. En la ronda 19, siete casos tenían cantidades de la guía anterior.
+- Comparación con el commit 6663e893: 620 conversaciones anteriores, 118 distintas.
+- Lectura a ciegas (un lector aparte, A y B al azar): de 151 (las 40 y 111 distintas), mejor la nueva 93, iguales 49, mejor la anterior 9. En las 40, "bien" pasó de 9 a 28 y "mal" de 25 a 2. Las que empeoraron se leyeron y se corrigieron seis causas; esos arreglos son posteriores a la lectura. De las 111 anteriores, 46 siguen "mal" (antes 69).
+- Pruebas: `scripts/asistente/ronda_22.test.mjs`. Sin comprobar: el modelo, la traducción, el navegador, el PDF y la app con sesión.
+
 ## Abierto
-- Rondas 15 a 21 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
+- Rondas 15 a 22 sin medir con el modelo: correr primero `charlas/ronda22-2026-12-24.json` (la 5 y la 30 traducen), `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: ningún servicio nuevo llega a 5 fuentes. Lo que falta está en `docs/directory/guias-de-precios.md`; se lee solo de 8:00 a 17:00.
-- Currículum sin modelo: una lista de habilidades o idiomas ("fluent English, native Spanish") cuando se pregunta por otro trabajo se toma como un trabajo, y pregunta dónde fue. "No era octubre, fue noviembre 2021" no corrige la fecha. Un puesto en mayúsculas ("MESERO") queda en mayúsculas.
-- Currículum sin modelo, dato falso que ya pasaba antes de la ronda 21: lo que la persona estudia ahora ("estudio enfermería en la universidad desde 2024", "I'm studying tourism at the university") queda como un trabajo en "Universidad". Debe ir a estudios.
-- Cotización: "$45, 6 visits" sin haber dicho el trabajo, y luego "each", pide el precio de "Cada uno".
+- Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Toca otra vez en la ronda 26. Revisar el examen de la vista: un precio publicado de ₡5.000 puede ser menor que el mínimo regulado.
+- Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
+- Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
+- Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".

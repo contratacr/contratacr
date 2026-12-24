@@ -67,11 +67,27 @@ const CIENTOS: Record<string, number> = { cien: 100, doscientos: 200, tresciento
 /** «35 rojos»: a red one is a bill of a thousand. With another colour named, it is a colour. */
 export const conRojos = (t: string) => (/\b(?:azul|verde|negr|blanc|amarill|gris|rosad|morad|caf[eé]s?\b)/i.test(t) ? t : t.replace(/(\d ?)(rojos?)\b/gi, (_x, n: string, r: string) => `${n}${"mil".padEnd(r.length)}`));
 /** «1 millón 250 mil», «6 mil 500 el metro», «28 mil quinientos»: one amount, not two. «15 mil 500 vasos» stays as it was. */
-const MONTO_COMPUESTO = /(?<![\d.,\p{L}])(?:(\d{1,3}|un) mill(?:[oó]n|ones) (?:y )?(?=\d{1,3} ?mil\b))?(\d{1,3}) ?mil(?: (\d{3}|cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos)(?=\s*(?:$|[,.;:)]|(?:cada|c\/u|el|la|por|colones|y|per|an?|the|each|m[aá]s|plus)\b)))?(?![\d\p{L}])/giu;
-const juntarMonto = (t: string) => conRojos(t).replace(MONTO_COMPUESTO, (x, m?: string, k?: string, c?: string) => (m || c ? String((m && /^un$/i.test(m) ? 1 : Number(m ?? 0)) * 1e6 + Number(k) * 1000 + (c ? CIENTOS[c.toLowerCase()] ?? Number(c) : 0)) : x));
+const MONTO_COMPUESTO = /(?<![\d.,\p{L}])(?:(\d{1,3}|un) mill(?:[oó]n|ones) (?:y )?(?=\d{1,3} ?mil\b))?(\d{1,3}) ?mil(?: (\d{3}|cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos)(?=\s*(?:$|[,.;:)]|(?:cada|c\/u|el|la|por|colones|y|que|per|an?|the|each|m[aá]s|plus)\b)))?(?![\d\p{L}])/giu;
+export const juntarMonto = (t: string) => conRojos(t).replace(MONTO_COMPUESTO, (x, m?: string, k?: string, c?: string) => (m || c ? String((m && /^un$/i.test(m) ? 1 : Number(m ?? 0)) * 1e6 + Number(k) * 1000 + (c ? CIENTOS[c.toLowerCase()] ?? Number(c) : 0)) : x));
+
+const UNIDAD_DICHA = ["", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"], DECENA_DICHA = ["", "diez", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+const CENTENA_DICHA = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"], UNIDAD_EN = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], DECENA_EN = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const lista = (x: string[]) => x.filter(Boolean).join("|"), DOS_CIFRAS = String.raw`(?:(${lista(DECENA_DICHA)})(?:\s+y\s+(${lista(UNIDAD_DICHA)}))?|(${lista(UNIDAD_DICHA)}))`;
+const Y_UNIDAD = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_DICHA.slice(3))})\s+y\s+(${lista(UNIDAD_DICHA)})([oa])?(?!\p{L})`, "giu"), CON_CENTENA = new RegExp(String.raw`(?<!\p{L})(${lista(CENTENA_DICHA)})(?:\s+(?:(\d{1,2})|${DOS_CIFRAS}))?\s+(?=mil(?!\p{L}))`, "giu"), DECENA_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_DICHA)})\s+(?=mil(?!\p{L}))`, "giu"), DECENA_INGLES = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_EN)})[\s-]+(${lista(UNIDAD_EN)})(?!\p{L})`, "giu");
+const UNIDAD_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(UNIDAD_DICHA.slice(2))})\s+(?=mil(?!\p{L}))`, "giu"), DE_ONCE = ["once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve"], TRECE_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(DE_ONCE)})\s+(?=mil(?!\p{L}))`, "giu");
+const lugar = (l: string[], x?: string) => (x ? Math.max(0, l.indexOf(x.toLowerCase())) : 0);
+/** «Treinta y cuatro mil quinientos», «veintidós mil», «ciento cincuenta mil», «forty-five»: the whole number in digits, before anything reads a piece of it. */
+export const numerosEnteros = (t: string): string => t.replace(/diecis[eé]is/gi, "dieciseis")
+  .replace(/(?<!\p{L})veinti(un[oa]?|[uú]n|d[oó]s|tr[eé]s|cuatro|cinco|s[eé]is|siete|ocho|nueve)(?!\p{L})/giu, (_, u: string) => String(20 + (/^[uú]n/i.test(u) ? 1 : lugar(UNIDAD_DICHA, u.normalize("NFD").replace(/[\u0300-\u036f]/g, "")))))
+  .replace(Y_UNIDAD, (_, d: string, u: string) => String(lugar(DECENA_DICHA, d) * 10 + lugar(UNIDAD_DICHA, u)))
+  .replace(CON_CENTENA, (_, c: string, n?: string, d?: string, u?: string, u2?: string) => `${lugar(CENTENA_DICHA, c) * 100 + Number(n ?? 0) + lugar(DECENA_DICHA, d) * 10 + lugar(UNIDAD_DICHA, u ?? u2)} `)
+  .replace(DECENA_MIL, (_, d: string) => `${lugar(DECENA_DICHA, d) * 10} `).replace(UNIDAD_MIL, (_, u: string) => `${lugar(UNIDAD_DICHA, u)} `).replace(TRECE_MIL, (_, u: string) => `${11 + lugar(DE_ONCE, u)} `)
+  .replace(DECENA_INGLES, (_, d: string, u: string) => String(lugar(DECENA_EN, d) * 10 + lugar(UNIDAD_EN, u)))
+  // «A mil quinientos el metro»: the thousand that is said without its one.
+  .replace(/(^|[,;:]\s*|(?<!\p{L})(?:a|en|por|son|es|vale|valen|cuesta|cuestan|cobro|cobra|cobran)\s+)mil(?=\s+(?:cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos|colones|cada|el|la|por|c\/u)(?!\p{L}))/giu, (_, a: string) => `${a}1 mil`);
 
 export function paraElMotor(detalle: string): string {
-  return juntarMonto(detalle.replace(TELEFONO, " ").replace(DOLARES, " "))
+  return juntarMonto(numerosEnteros(detalle).replace(TELEFONO, " ").replace(DOLARES, " "))
     .replace(/\b[a-z]+\b/gi, (w) => (Object.hasOwn(EN_INGLES, w.toLowerCase()) ? String(EN_INGLES[w.toLowerCase()]) : w))
     .replace(/\bthousand\b/gi, "mil").replace(/\bmillion\b/gi, "millones")
     .replace(/\b(?:each|apiece|per unit)\b/gi, "cada uno").replace(/\s+/g, " ").trim();

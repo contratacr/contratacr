@@ -112,7 +112,7 @@ export type Hecho=
 export type Lectura={datos:Datos;/** Questions the person has nothing for. */omitidos?:readonly string[];/** Does not know what was asked. */noSabe?:boolean;/** Has finished. */listo?:boolean;/** It is not about this. */otra?:boolean;/** grupo: straight to what is next, without asking for another row. */avanza?:boolean;aviso?:Texto2};
 /** The document as it is after reading everything the person wrote (see `entero`). */
 export type Entero={datos:Datos;/** The last message calls it off. */cancelar?:boolean;/** The last message is about something else. */otra?:boolean;/** The model did not answer: `datos` only remembers the message. */sinLeer?:boolean;aviso?:Texto2};
-export type Reglas={datos:Datos;aviso?:Texto2;/** Next: the same open question, «another one?» of this list, or whatever is missing. */sigue?:'igual'|{otra:string};/** Skipped before, and asked again. */reabre?:string};
+export type Reglas={datos:Datos;aviso?:Texto2;/** Next: the same open question, «another one?» of this list, or whatever is missing. */sigue?:'igual'|{otra:string};/** Skipped before, and asked again. */reabre?:string;/** Said that they have none («sin estudios»): not asked. */omite?:string[]};
 export type Flujo={
  /** snake_case, unique: also the name of the tool. */
  id:string;
@@ -146,7 +146,7 @@ export type Flujo={
  soloEntero?:(texto:string,datos:Datos)=>boolean;
  /** With `entero`: what the rules alone are sure of when the model does not answer (dollars, a name next to a position, «the phone is
   *  wrong»). null = the rest of the engine reads the message. */
- reglas?:(texto:string,datos:Datos,ctx:ToolContext,donde:{clave:string|null;fila:Fila|null;otra:boolean;inicio:boolean})=>Reglas|null|Promise<Reglas|null>;
+ reglas?:(texto:string,datos:Datos,ctx:ToolContext,donde:{clave:string|null;fila:Fila|null;/** The row of the list that `fila` completes. */indice?:number;otra:boolean;inicio:boolean})=>Reglas|null|Promise<Reglas|null>;
  /** Hidden answers of `reglas` that wait for a clarification: once the model reads the conversation they are not needed. */
  deReglas?:readonly string[];
  /** Which messages `lector` reads, when it is not every open answer. */

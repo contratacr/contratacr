@@ -62,3 +62,16 @@ export function juntarFechas(antes: string, ahora: string): string {
   const [i, f] = fin(ahora) ? [ini(antes), fin(ahora)] : [ini(ahora), fin(antes)];
   return i && f && a(i) <= a(f) ? `${i} – ${f}` : ahora;
 }
+
+const suelta = (t: string): { mes: number; anio: string } | null => {
+  const m = re(String.raw`^\s*(?:(?:de|del|en|in)\s+)?(?:${M})?\s*(?:(?:de|del|of)\s+)?(${ANIO})?\s*$`).exec(t);
+  return m && (m[1] || m[2]) ? { mes: m[1] ? mesDe(m[1]) : 0, anio: m[2] ?? "" } : null;
+};
+/** «No era octubre, fue noviembre del 2021» over «10/2021 – 03/2024». null = that date is not there, or is there twice. */
+export function otraFecha(fechas: string, era: string, es: string): string | null {
+  const a = suelta(era), b = suelta(es); if (!a || !b) return null;
+  const partes = fechas.split(" – "), van = partes.flatMap((p, i) => { const m = /^(?:(\d\d)\/)?(\d{4})$/.exec(p); return m && (!a.mes || Number(m[1] ?? 0) === a.mes) && (!a.anio || m[2] === a.anio) ? [{ i, mes: m[1] ?? "", anio: m[2] }] : []; });
+  if (van.length !== 1) return null;
+  const [{ i, mes, anio }] = van, nuevoMes = b.mes ? String(b.mes).padStart(2, "0") : mes;
+  return partes.map((p, k) => (k === i ? `${nuevoMes ? `${nuevoMes}/` : ""}${b.anio || anio}` : p)).join(" – ");
+}

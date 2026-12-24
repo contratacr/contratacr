@@ -74,6 +74,8 @@ export type EstadoDeFlujo={
  hecho?:boolean;
  /** What preparar() was run with, and the fields it wrote. */
  preparado?:{huella:string;claves:string[]};
+ /** The document as it was before the last change made on its summary: «déjelo como estaba». */
+ anterior?:Record<string,unknown>;
 };
 /** What a question of a flow needs on screen besides its text. */
 export type PedidoDeFlujo={estado:EstadoDeFlujo;subida?:{campo:string;tipo:'solicitud'|'promocion';max:number};/** What the assistant does with the answer, said only while it is really taking long. */trabajando?:string};
