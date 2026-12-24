@@ -4,13 +4,13 @@ import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { PantallaFija } from "@/components/util/pantalla-fija";
+import { tableroTraeSuBuscador } from "@/lib/marketplace-url";
 
 export function MarketplaceSectionLayoutShell({ children }: { children: React.ReactNode }) {
   const segment = useSelectedLayoutSegment();
   const pathname = usePathname();
   const isPublishPage = segment === "publicar";
-  const isEditPage = pathname.endsWith("/editar");
-  const usesContextualMarketplaceSearch = !isPublishPage && !isEditPage;
+  const usesContextualMarketplaceSearch = tableroTraeSuBuscador(pathname);
   // Las LISTAS (/empleos, /promociones) no desplazan la página: el cascarón mide la
   // pantalla y se desplaza la lista (regla data-ccr-tablero-fijo en layout.tsx).
   // Se decide por la ruta, en el servidor, para que llegue en el primer pintado.
