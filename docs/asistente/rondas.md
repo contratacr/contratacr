@@ -220,12 +220,27 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Cotización: el nombre de la persona se conserva con el del negocio. En el PDF, el enlace público y el detalle lo regalado dice "Sin costo". Con el IVA incluido va solo el total, con el IVA en una nota: antes el Subtotal no coincidía con la suma de los renglones. Eso aplica a todas las cotizaciones, no solo a las del asistente.
 - Pruebas: `scripts/asistente/ronda_16.test.mjs`. Sin correr: el modelo, el navegador y el PDF visto.
 
+## Ronda 17: los documentos a la vista y 64 conversaciones nuevas (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó. Los documentos salieron de los formularios reales con lecturas simuladas y de los mismos generadores de la app, y se miraron como imagen, en español y en inglés.
+- Cotización (PDF, página pública y detalle, 8 casos): la descripción se cortaba a los 140 caracteres y el cliente a los 80; el PDF quitaba el final de algunos nombres de cliente ("Condominio Vista Azul" salía "Condominio Vista"). La cantidad
+  dice también el precio de cada uno ("3 × ₡15.500"). En inglés los colones van con coma. La página pública ahora trae el número y el título de la nota. El teléfono y el correo del cliente siguen solo en el PDF: el enlace es público.
+- Más de 20 renglones: los que sobraban se perdían sin decirlo y el total quedaba corto. El resumen dice cuáles quedaron fuera.
+- Currículum y carta (6 currículums y 4 cartas, más uno de dos páginas): un mensaje de más de 2.500 caracteres perdía el final (estudios e idiomas). "Native english", "Inglés basico" y "Buen día, Don Rolando" se escriben bien.
+- Conversaciones: `charlas/ronda17-2026-12-24.json`, 64 (32 y 32), con lo esperado en `e`, escrito antes, y en `v` lo que se comprueba sin modelo. Al primer intento 20 tenían una falla en las reglas. La 33 ("una cotización de catering") era ambigua y se aflojó lo esperado.
+- Causas: nombres de documentos mal escritos ("curiculo", "oja de vida", "resme", "qoute"); montos dichos en partes ("1 millón 250 mil", "28 mil quinientos", "35 rojos"); "2005-2023" leído como teléfono; "tax is separate"; "from X through Y"; el teléfono fijo buscaba celulares.
+- Sin modelo, además: "ahora sí", "va" o "looks good" ya no son nota, cambio ni cliente; "para un cliente" no es el trabajo; "les rebajo 25 mil" no suma un renglón; "¿y eso cuánto cuesta?" dentro de un documento contesta que es gratis.
+- `conversar.mjs --local` no arrancaba desde que `data-d1` es una carpeta: corregido en `_carga.mjs`.
+- Pruebas: `scripts/asistente/ronda_17.test.mjs`. Sin comprobar: el modelo, la copia traducida de un documento, y las pantallas dentro de la app con sesión.
+
 ## Abierto
-- Rondas 15 y 16 sin medir con el modelo: repetir currículum, cotización y generales con conversaciones nuevas cuando haya neuronas.
+- Rondas 15 a 17 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, cuando haya neuronas.
+- Sin modelo, un currículum contado con texto libre todavía toma frases sueltas como puesto ("mi mamá me está llamando").
+- "Automatic car" después de pedir clases de manejo busca mecánicos; "San Pedro" solo no se reconoce como lugar; "y también el correo" después de cambiar el teléfono busca oficinas de correos.
+- "Make an invoice for a client" no explica que aquí se hacen cotizaciones.
+- El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
-- "Cambiar el teléfono fijo de la casa" busca reparación de celulares.

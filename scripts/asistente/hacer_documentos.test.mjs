@@ -30,11 +30,11 @@ test('cotización: todo en un mensaje, en español, con el total antes de confir
  await c.abre('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una y mano de obra 40 mil, más IVA, WhatsApp 8888-7777, válida 30 días');
  const r=await dice(c,'Omitir').catch(()=>c.ultima);
  assert.equal(r.kind,'confirm',r.text);
- assert.equal(valorDe(r,'Trabajos'),'Tomas: 3 × ₡15 000 = ₡45 000\nMano de obra: ₡40 000');
+ assert.equal(valorDe(r,'Trabajos'),'Tomas: 3 × ₡15.000 = ₡45.000\nMano de obra: ₡40.000');
  assert.equal(valorDe(r,'Cliente'),'Rosa Mora\n8888-7777');
- assert.equal(valorDe(r,'Total'),'₡96 050');assert.equal(valorDe(r,'IVA (13 %)'),'₡11 050');assert.equal(valorDe(r,'Vale por'),'30 días');
+ assert.equal(valorDe(r,'Total'),'₡96.050');assert.equal(valorDe(r,'IVA (13 %)'),'₡11.050');assert.equal(valorDe(r,'Vale por'),'30 días');
  const h=await c.confirma(registro);
- assert.equal(h.ok,true,h.error);assert.match(h.text,/N\.º 0001 para Rosa Mora es de ₡96 050/);
+ assert.equal(h.ok,true,h.error);assert.match(h.text,/N\.º 0001 para Rosa Mora es de ₡96\.050/);
  assert.equal(h.archivo.generar.tipo,'cotizacion');assert.ok(s.docs.has(h.archivo.generar.datos.id));
  assert.deepEqual(s.pedidos[0].items,[{description:'Tomas',quantity:3,unit_price:15000},{description:'Mano de obra',quantity:1,unit_price:40000}]);
  assert.equal(s.pedidos[0].taxMode,'mas_iva');assert.equal(s.pedidos[0].clientPhone,'88887777');assert.equal(s.pedidos[0].validDays,30);
@@ -50,16 +50,16 @@ test('cotización: paso a paso; un precio que falta se pregunta y no se inventa'
  r=await dice(c,'45 mil');assert.match(r.text,/Para quién/);
  r=await dice(c,'Para Hotel Las Brisas');assert.match(r.text,/incluyen el IVA/);
  r=await dice(c,'Sin IVA');r=await dice(c,'garantía de 3 meses');
- assert.equal(r.kind,'confirm',r.text);assert.equal(valorDe(r,'Total, sin IVA'),'₡125 000');assert.equal(valorDe(r,'Nota'),'Garantía de 3 meses.');assert.equal(valorDe(r,'Vale por'),'15 días');
+ assert.equal(r.kind,'confirm',r.text);assert.equal(valorDe(r,'Total, sin IVA'),'₡125.000');assert.equal(valorDe(r,'Nota'),'Garantía de 3 meses.');assert.equal(valorDe(r,'Vale por'),'15 días');
 });
 test('cotización: corregir en el resumen y después de entregarla, sobre la misma',async()=>{
  const s=servidorFalso(),c=charla(cot,ctxDe(pro));
  await c.abre('Cotización para Luis Rojas: pintar sala 80 mil y reparar portón 45 mil, IVA incluido');await dice(c,'Omitir');
- let r=await dice(c,'el portón a 50 mil');assert.equal(valorDe(r,'Total'),'₡130 000');
- r=await dice(c,'agregue limpieza final 10 mil');assert.equal(valorDe(r,'Total'),'₡140 000');
- r=await dice(c,'quite la limpieza');assert.equal(valorDe(r,'Total'),'₡130 000');
+ let r=await dice(c,'el portón a 50 mil');assert.equal(valorDe(r,'Total'),'₡130.000');
+ r=await dice(c,'agregue limpieza final 10 mil');assert.equal(valorDe(r,'Total'),'₡140.000');
+ r=await dice(c,'quite la limpieza');assert.equal(valorDe(r,'Total'),'₡130.000');
  const a=await c.confirma(registro);assert.equal(a.ok,true,a.error);
- r=await dice(c,'cambie la sala a 90 mil');assert.equal(valorDe(r,'Total'),'₡140 000');
+ r=await dice(c,'cambie la sala a 90 mil');assert.equal(valorDe(r,'Total'),'₡140.000');
  r=await dice(c,'el cliente es Luisa Rojas');assert.equal(valorDe(r,'Cliente'),'Luisa Rojas');
  const b=await c.confirma(registro);assert.equal(b.ok,true,b.error);
  assert.equal(b.archivo.generar.datos.id,a.archivo.generar.datos.id);assert.equal(s.docs.size,1);
@@ -86,7 +86,7 @@ test('cotización: en inglés; sin cuenta se piden los datos y la sesión va al 
  servidorFalso();const c=charla(cot,ctxDe(visitante,{locale:'en'}));
  await c.abre('Make a quote for Mary Smith: 3 outlets at 15,000 each and labor 40,000, tax included');
  const r=await dice(c,'Skip');assert.equal(r.kind,'confirm',r.text);
- assert.equal(valorDe(r,'Work'),'Outlets: 3 × ₡15 000 = ₡45 000\nLabor: ₡40 000');assert.equal(valorDe(r,'Client'),'Mary Smith');assert.equal(r.card.pideSesion,true);
+ assert.equal(valorDe(r,'Work'),'Outlets: 3 × ₡15,000 = ₡45,000\nLabor: ₡40,000');assert.equal(valorDe(r,'Client'),'Mary Smith');assert.equal(r.card.pideSesion,true);
  const d=charla(cot,ctxDe(cliente));const n=await d.abre('hacer una cotización');assert.equal(n.kind,'answer');assert.match(n.text,/perfil profesional/);assert.equal(n.href,'/registro/profesional');
 });
 test('cotización: quien quiere que le coticen no entra aquí',()=>{
