@@ -461,7 +461,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/analytics\/professional-ready$/, owner: "meta-growth-runtime.spec.ts" },
   { match: /^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, owner: "product-contract.spec.ts" },
   { match: /^\/api\/health$/, owner: "health.spec.ts" },
-  { match: /^\/api\/(?:notifications|saved)$/, owner: "mis-datos-por-el-servidor.spec.ts" },
+  { match: /^\/api\/(?:notifications|saved|me\/(?:profile|professional|actor-photos))$/, owner: "mis-datos-por-el-servidor.spec.ts" },
 ];
 
 function ownership(route: string, rules: OwnershipRule[]) {
