@@ -12,6 +12,7 @@ import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema,type PlaceInboxThr
 import {writeArea} from '@/lib/data-d1';
 import {inboxFromCopy,readContacts} from '@/lib/directory/d1/contacts';
 import {businessPlaces} from '@/lib/directory/business-access';
+import {closedAccount} from '@/lib/directory/closed-account';
 import {contarConversacionesDeNegocioSinLeer} from '@/lib/directory/place-unread-count';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -47,12 +48,6 @@ async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>
  }
  return rows.map(r=>{const m=meta.get(r.placeSlug);return {...r,placeVertical:m?.vertical??'',placeLogo:m?logos.get(m.id)??null:null};})
   .sort((a,b)=>b.lastMessageAt.localeCompare(a.lastMessageAt));
-}
-/** A closed account can still hold an open session: it reads and writes nothing here (as businessContext does for a business). */
-async function closedAccount(db:Db,id:string):Promise<Response|null>{
- const p=await db.from('profiles').select('is_disabled').eq('id',id).maybeSingle();
- if(p.error)return dirFail(503,'unavailable','No disponible en este momento.');
- return !p.data||p.data.is_disabled?dirFail(403,'forbidden','Sin acceso.'):null;
 }
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;

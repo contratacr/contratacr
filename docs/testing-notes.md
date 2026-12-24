@@ -18,6 +18,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Ficha pública de un negocio propio: aparece el bloque para administrarla; con otra cuenta, no.
 - [ ] Pro, información de la marca: guardar y volver a guardar sin recargar no da error de versión.
 
+## Negocios, reseñas y preguntas de una cuenta eliminada (2026-12-24, SQL 817 por aplicar)
+- [ ] Con la 817 aplicada, eliminar una cuenta de prueba que es la única que administra un negocio: el negocio queda sin reclamar con su ficha igual, otra cuenta puede reclamarlo, y las reseñas, preguntas y respuestas de esa persona ya no se ven. Lo que contestó como negocio sigue.
+- [ ] Cerrar una cuenta de prueba con la sesión abierta en otra pestaña: en esa pestaña, "Mi negocio" lleva a iniciar sesión y el globo de Mensajes sale sin número al recargar.
+
 ## Reservas y reportes de una cuenta eliminada (2026-12-24, SQL 815 por aplicar)
 
 - [ ] Con una cuenta de prueba: reservar una mesa para otro día, tener una reserva pasada y mandar un reporte de un negocio. Eliminar la cuenta. El negocio ve la futura cancelada y en las dos "Cuenta eliminada", sin teléfono, correo ni nota; la hora y la cantidad siguen.

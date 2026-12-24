@@ -1,7 +1,7 @@
 import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
-import { getSessionMfa } from "@/lib/auth/session-mfa";
+import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
 import { PWA_STARTUP_IMAGES } from "@/lib/pwa-startup";
 import { headers, cookies } from "next/headers";
@@ -172,6 +172,8 @@ export default async function LocaleLayout({
   if (supabase && initialUser && !initialMfa.required) {
     try {
       const conDirectorio = sitemapSections().length > 0;
+      // Una cuenta cerrada con la sesión abierta no lleva número. Es la respuesta de getSessionMfa: no consulta otra vez.
+      const cerrada = await sessionClosed();
       const [{ data }, { data: unreadNotifications }, { data: professionalRow }, { data: guardados }, { data: prosGuardados }, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
         supabase
           .from("profiles")
@@ -194,8 +196,8 @@ export default async function LocaleLayout({
         supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
         // Cada conteo con su propio plazo corto: si tarda, el globo lo pide el navegador como antes, sin arrastrar
         // la foto, el nombre ni los guardados de arriba.
-        withPromiseTimeout(contarMensajesDirectosSinLeer(supabase, initialUser.id), 700, "layout-dm-unread-timeout").catch(() => null),
-        conDirectorio ? withPromiseTimeout(contarSinLeerParaElDiseno(createAdminClient(), initialUser.id), 700, "layout-place-unread-timeout").catch(() => null) : Promise.resolve(0),
+        cerrada ? Promise.resolve(0) : withPromiseTimeout(contarMensajesDirectosSinLeer(supabase, initialUser.id), 700, "layout-dm-unread-timeout").catch(() => null),
+        conDirectorio && !cerrada ? withPromiseTimeout(contarSinLeerParaElDiseno(createAdminClient(), initialUser.id), 700, "layout-place-unread-timeout").catch(() => null) : Promise.resolve(0),
       ]), 2_500, "layout-account-bootstrap-timeout");
       if (mensajesDirectos !== null && mensajesNegocios !== null) initialDirectMessageUnread = mensajesDirectos + mensajesNegocios;
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;

@@ -23,7 +23,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,DIRECTORIO_D1:globalThis.__dir}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({auth:{getClaims:async()=>({data:{claims:globalThis.__claims},error:null})}});", "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`,
-  "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`,
+  "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/auth/session-mfa": "export const sessionClosed=async()=>Boolean(globalThis.__closed);",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/pro/route-common": `export const proSameOrigin=()=>true;export const proBoundedJson=(r)=>r.json();export const proBoundedForm=(r)=>r.formData();export class ProBodyError extends Error{};export const proRouteHeaders={};export const sniffImage=()=>null;export const proActor=async()=>${USER}?{user:${USER},db:globalThis.__db}:{error:new Response(null,{status:401})};`,
   "@/lib/directory/owner-notices": "export const notifyReviewReceived=async()=>{};export const notifyReviewReplied=async()=>{};export const notifyReservationReceived=async()=>{};",
@@ -318,6 +318,18 @@ test("no queue, number or decision for anyone but an administrator with the seco
 
 test("a manager who leaves, or a brand that is taken away, stops appearing with the next minute", async () => {
   await on(); await admin(`update dir_place_managers set status='revoked',revoked_at=now(),revoke_reason='left' where user_id='${SARA}';update dir_brand_managers set status='revoked' where user_id='${SARA}'`); await minute(); as(SARA); asked.length = 0; assert.deepEqual((await businesses()).places, []); assert.deepEqual((await ok(await app.brand.GET(get()))).brands, []); assert.deepEqual(left(), []);
+});
+
+test("when an account is deleted (815 and 817), its claims and permissions leave the copy with the next minute", async () => {
+  const file = (n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}`).find((f) => existsSync(f)); await admin(["815_records_end_with_the_account.sql", "817_claims_end_with_the_account.sql"].map((n) => readFileSync(file(n), "utf8")).join(";"));
+  await on(); const rows = rowsOf, has = (id) => TABLES.filter((t) => JSON.stringify(rows(t)).includes(id));
+  assert.ok(has(ANA).length); await admin(`delete from profiles where id in('${ANA}','${SARA}')`); await minute(); for (const id of [ANA, SARA]) assert.ok(!rows("dir_claim_states").some((r) => r.claimant_id === id)); assert.ok(!rows("dir_brand_managers").some((r) => r.user_id === SARA && r.status === "active"));
+  const waiting = (await pg.query("select id from dir_brand_claims where status='open' order by id")).rows.map((r) => r.id); assert.deepEqual(rows("dir_brand_claims_waiting").map((r) => r.id).sort(), waiting);
+  as(LUIS); assert.ok((await businesses()).places.length, "those of another person stay");
+});
+
+test("a closed account with an open session is sent to sign in by the pages of a business", async () => {
+  as(LUIS); globalThis.__closed = true; try { await assert.rejects(app.businessPage("es", "/perfil")); } finally { globalThis.__closed = false; } assert.ok((await app.businessPage("es", "/perfil")).places.length);
 });
 
 test("only these files read the copy, and every write of these tables passes through it", async () => {

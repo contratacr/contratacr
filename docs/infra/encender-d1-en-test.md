@@ -36,8 +36,9 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 814 | colas del panel, reservas y mensajes al negocio (después de la 813) |
 | 815 | reservas y reportes de una cuenta eliminada (`contactos-d1.md`, sección 7). Está en `docs/infra/por-aplicar`; no enciende nada y va después de la 814 |
 | 816 | reclamos y encargados (`reclamos-d1.md`). Va después de la 814 y no depende de la 815 |
+| 817 | reclamos, permisos, reseñas y preguntas de una cuenta eliminada (`reclamos-d1.md`, sección 7). Está en `docs/infra/por-aplicar`; no enciende nada y va después de la 815 |
 
-La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
+La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815 y la 817), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
 ## 4. Conectar, sin copiar
 
@@ -100,6 +101,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC` o `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 14 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 816, 814, 813, 812, 810, 809, 808 |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 14 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 816, 814, 813, 812, 810, 809, 808. La 817 y la 815 no son de la copia: solo si hace falta, la 817 antes que la 815 |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.
