@@ -19,22 +19,22 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 
 ## 2. Que no se vea atrasado
 
-La copia puede ir hasta un minuto atrás y el canal avisa al instante. Por eso el navegador pide `fresco=1`, que contesta Supabase como siempre, durante los dos minutos que siguen a: abrir la página (quizá desde un push), una señal de cualquiera de los dos canales, un `notificationsChanged` y volver a la pestaña con canal (`src/lib/notifications/mis-avisos.ts`). La copia contesta el resto, que es el sondeo de una pestaña quieta. Una página abierta con la versión anterior no manda `fresco`: hasta recargar puede tardar un minuto más.
+La copia va normalmente hasta un minuto atrás (si la corrida falla, se acepta con hasta 10 minutos) y el canal avisa al instante. Por eso el navegador pide `fresco=1`, que contesta Supabase como siempre, durante los dos minutos que siguen a: abrir la página (quizá desde un push), una señal de cualquiera de los dos canales, un `notificationsChanged` y volver a mirarla (foco, visibilidad o volver a la app) (`src/lib/notifications/mis-avisos.ts`). La copia contesta el resto, que es el sondeo de una pestaña quieta. Una página abierta con la versión anterior no manda `fresco`: hasta recargar puede tardar un minuto más.
 
 ## 3. Permisos
 
-La copia no tiene RLS. Antes de leerla se comprueba en vivo lo que hoy pone la base:
+La copia no tiene RLS. Con `NOTICES_D1_READ` encendida, antes de contestar (también con `fresco=1`) se comprueba en vivo lo que hoy pone la base:
 
 | Regla | Prueba (`tests/direct-chat/avisos-d1.test.mjs`) |
 |---|---|
 | Cada quien ve, cuenta, marca y borra solo lo suyo; sin sesión, nada | "another account cannot…" (apagado y encendido) |
-| Una cuenta cerrada no lee | "a closed account reads nothing…" |
+| Una cuenta cerrada no lee, marca ni borra | "a closed account reads nothing…" |
 | Segundo factor para quien lo tiene y para todo administrador | "the notices of the panel…" |
 | `admin_attention` solo para un administrador activo | la misma |
 
-Si no se puede comprobar la cuenta, o la copia está vieja, incompleta o falla, se contesta desde Supabase con los mismos filtros.
+Si la copia está vieja, incompleta o falla, se contesta desde Supabase con los mismos filtros. Si no se puede comprobar la cuenta, se contesta 503 y la pantalla se queda como estaba.
 
-**Diferencia al encender:** hoy una cuenta cerrada con la sesión todavía abierta puede leer sus avisos propios por esta ruta; leyendo de la copia recibe 401. Con `fresco=1` y al escribir sigue como antes.
+**Con todo apagado sigue como antes:** una cuenta cerrada con la sesión todavía abierta puede leer, marcar y borrar sus propios avisos por esta ruta. Al encender la lectura recibe 401.
 
 ## 4. Cuenta eliminada
 
@@ -57,6 +57,6 @@ No se mueve ningún dato: Supabase siempre está completo.
 
 ## 7. Consumo y sin comprobar
 
-Encendido, una lectura de la copia todavía pregunta a Supabase por la cuenta y una fila de `profiles`: no baja la carga; prepara la mudanza. Cada marcar o borrar pide además los cambios pendientes y detiene la copia un instante para todos (contestan desde Supabase). Los avisos en masa suman una nota corta por fila.
+Encendido, cada lectura y escritura todavía pregunta a Supabase por la cuenta y una fila de `profiles`: no baja la carga; prepara la mudanza. Cada marcar o borrar pide además los cambios pendientes y detiene la copia un instante para todos (contestan desde Supabase). Los avisos en masa suman una nota corta por fila.
 
 **Sin comprobar:** la 823 en el Postgres alojado, la D1 real, el tamaño y tiempo de la primera copia, navegadores y teléfonos.

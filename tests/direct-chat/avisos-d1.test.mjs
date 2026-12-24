@@ -218,7 +218,11 @@ test("marking and deleting are in the database first and in the copy when the an
 test("a closed account reads nothing from the copy", async () => {
   await on();
   await pg.exec(`reset role;update profiles set is_disabled=true where id='${ANA}';set role service_role`);
-  for (const v of VIEWS) assert.equal((await get(ANA, v)).status, 401, v);
+  for (const v of VIEWS) for (const q of [v, `${v}&fresco=1`]) assert.equal((await get(ANA, q)).status, 401, q);
+  const before = await source();
+  assert.equal(await send(ANA, "PATCH", { todas: true }), 401);
+  assert.equal(await send(ANA, "DELETE", { todas: true }), 401);
+  assert.deepEqual(sorted(await source()), sorted(before));
 });
 
 test("the notices of the panel are only for an active administrator with the second factor", async () => {
@@ -279,7 +283,8 @@ test("undoing 823 leaves the notices and the push as they were", async () => {
 
 test("the browser asks the database right after a change and when the page opens", async () => {
   const listeners = {}, now = Date.now;
-  globalThis.window = { addEventListener: (n, f) => { listeners[n] = f; } };
+  const add = (n, f) => { listeners[n] = f; };
+  globalThis.window = { addEventListener: add }; globalThis.document = { addEventListener: add };
   let t = now(); Date.now = () => t;
   try {
     const client = await bundle("export * from './src/lib/notifications/mis-avisos';");
@@ -288,5 +293,6 @@ test("the browser asks the database right after a change and when the page opens
     t += 3 * 60_000; assert.deepEqual(await asks(), [false, false]);
     listeners.notificationsChanged(); assert.deepEqual(await asks(), [true, true]);
     t += 3 * 60_000; client.marcarCambioDeAvisos(); assert.deepEqual(await asks(), [true, true]);
-  } finally { Date.now = now; delete globalThis.window; }
+    for (const event of ["focus", "pageshow", "visibilitychange", "contratacr:app-resume"]) { t += 3 * 60_000; listeners[event](); assert.deepEqual(await asks(), [true, true], event); }
+  } finally { Date.now = now; delete globalThis.window; delete globalThis.document; }
 });

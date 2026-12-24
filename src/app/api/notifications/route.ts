@@ -1,5 +1,5 @@
 import { areaRead, writeArea } from "@/lib/data-d1";
-import { lectorDeLaCopia } from "@/lib/notifications/copia";
+import { cuentaCerrada, lectorConCopia } from "@/lib/notifications/copia";
 import { avisar } from "@/lib/realtime/emitir";
 import { idList, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
 
@@ -22,14 +22,12 @@ const MAX_IDS = 100;
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const vista = params.get("vista") ?? "lista";
-  // Right after a change the browser asks with `fresco`: the copy may be a minute behind.
-  const copia = areaRead("avisos") && params.get("fresco") !== "1" ? await lectorDeLaCopia(req) : null;
-  if (copia instanceof Response) return copia;
-  const mio = copia ?? await ownReader({ req });
+  // With the copy on, a closed account gets nothing. Right after a change the browser asks with `fresco`: the database answers.
+  const mio = areaRead("avisos") ? await lectorConCopia(req, params.get("fresco") === "1") : await ownReader({ req });
   if (mio instanceof Response) return mio;
   const { db, userId } = mio;
   // What the database does by itself (RLS) and the copy does not: notices of the panel, only for an active administrator.
-  const sinPanel = !!copia && !copia.admin;
+  const sinPanel = "admin" in mio && !mio.admin;
   const leer = (columnas: string) => {
     const consulta = db.from("notifications").select(columnas).eq("user_id", userId);
     return sinPanel ? consulta.neq("type", "admin_attention") : consulta;
@@ -66,6 +64,8 @@ export async function PATCH(req: Request) {
   const mio = await ownWriter(req, "avisos");
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
+  const cerrada = areaRead("avisos") ? await cuentaCerrada(userId, req) : null;
+  if (cerrada) return cerrada;
   const marcar = db.from("notifications").update({ read: true }).eq("user_id", userId);
   const ids = idList(body.ids, MAX_IDS);
   const consulta = body.todas === true ? marcar.eq("read", false)
@@ -83,6 +83,8 @@ export async function DELETE(req: Request) {
   const mio = await ownWriter(req, "avisos");
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
+  const cerrada = areaRead("avisos") ? await cuentaCerrada(userId, req) : null;
+  if (cerrada) return cerrada;
   const borrar = db.from("notifications").delete().eq("user_id", userId);
   const ids = idList(body.ids, MAX_IDS);
   const consulta = body.todas === true ? borrar : ids ? borrar.in("id", ids) : null;
