@@ -88,10 +88,11 @@ test.describe("invitación a publicar un proyecto", () => {
     await salir(300);
     await expect(aviso).toHaveCount(0);
     await salir(3_300);
-    await expect(aviso).toContainText("¿No se abrió el chat?");
+    await expect(aviso).toContainText("¿Logró comunicarse?");
     await expect(aviso.locator("[data-whatsapp-de-nuevo]")).toHaveAttribute("href", "https://wa.me/50688888888?text=Hola");
-    expect((await aviso.boundingBox())!.height).toBeLessThanOrEqual(90);
-    expect(await aviso.getByRole("link", { name: "Publicar solicitud", exact: true }).getAttribute("href")).toContain("/publicar-solicitud");
+    // A window: a tap outside does not close it.
+    await page.mouse.click(8, 200);
+    await expect(aviso.getByRole("button", { name: "Publicar solicitud", exact: true })).toBeVisible();
     await aviso.getByRole("button", { name: "Cerrar" }).click();
     await expect(aviso).toHaveCount(0);
   });

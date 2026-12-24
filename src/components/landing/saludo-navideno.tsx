@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ContrataCRLogo } from "@/components/brand/brand-logo";
 import { EscenaNavidena } from "@/components/landing/escena-navidena";
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
-import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { VentanaDeDecision } from "@/components/ui/ventana-de-decision";
 import { hayAlguienEnTurno, alCambiarElTurno } from "@/lib/turno-en-pantalla";
 import "./saludo-navideno.css";
 
@@ -42,35 +39,21 @@ export function SaludoNavideno() {
   const visible = listo && !turnoAjeno;
   useEffect(() => { if (visible) try { localStorage.setItem(VISTO, "1"); } catch { /* sin almacenamiento */ } }, [visible]);
   if (!visible) return null;
-  return <Ventana titulo={t("titulo")} texto={t("texto")} boton={t("boton")} cerrar={t("cerrar")} onCerrar={() => setListo(false)} />;
-}
-
-function Ventana({ titulo, texto, boton, cerrar, onCerrar }: { titulo: string; texto: string; boton: string; cerrar: string; onCerrar: () => void }) {
-  const botonRef = useRef<HTMLButtonElement | null>(null);
-  const salir = useRef(onCerrar);
-  useEffect(() => { salir.current = onCerrar; });
-  useCerrarConAtras(true, onCerrar);
-  useEffect(() => {
-    const soltar = lockBodyScroll();
-    const antes = document.activeElement as HTMLElement | null;
-    botonRef.current?.focus({ preventScroll: true });
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") salir.current(); };
-    window.addEventListener("keydown", tecla);
-    return () => { window.removeEventListener("keydown", tecla); soltar(); antes?.focus?.({ preventScroll: true }); };
-  }, []);
-  return createPortal(
-    <div className="ccr-navidad-fondo fixed inset-0 z-[10060] grid touch-none place-items-center bg-[#050d20]/70 p-5" onClick={(e) => { if (e.target === e.currentTarget) onCerrar(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="saludo-navideno-titulo" data-saludo-navideno="" className="ccr-navidad-tarjeta relative w-full max-w-[400px] overflow-hidden rounded-[28px] bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
-        <EscenaNavidena />
-        <button type="button" aria-label={cerrar} onClick={onCerrar} className="absolute right-3 top-3 z-10 grid h-11 w-11 place-items-center rounded-full bg-[#07142f]/70 text-white"><X className="h-5 w-5" aria-hidden /></button>
-        <div className="px-6 pb-6 pt-5 text-center">
-          <h2 id="saludo-navideno-titulo" className="text-[28px] font-extrabold leading-tight text-[#162543]">{titulo}</h2>
-          <p className="mx-auto mt-2.5 max-w-[320px] text-[15.5px] leading-relaxed text-[#43536b]">{texto}</p>
-          <button ref={botonRef} type="button" onClick={onCerrar} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-6 text-[16px] font-bold text-white outline-none focus-visible:ring-4 focus-visible:ring-[#009FD9]/30">{boton}</button>
-          <ContrataCRLogo className="mt-5 justify-center" />
-        </div>
-      </div>
-    </div>,
-    document.body,
+  const salir = () => setListo(false);
+  return (
+    <VentanaDeDecision etiqueta={t("titulo")} cerrar={t("cerrar")} onCerrar={salir} tocarAfuera atributos={{ "data-saludo-navideno": "" }}
+      claseFondo="ccr-navidad-fondo bg-[#050d20]/70" className="ccr-navidad-tarjeta overflow-hidden rounded-[28px] p-0" claseX="bg-[#07142f]/70 text-white hover:bg-[#07142f]">
+      {() => (
+        <>
+          <EscenaNavidena />
+          <div className="px-6 pb-6 pt-5 text-center">
+            <h2 className="text-[28px] font-extrabold leading-tight text-[#162543]">{t("titulo")}</h2>
+            <p className="mx-auto mt-2.5 max-w-[320px] text-[15.5px] leading-relaxed text-[#43536b]">{t("texto")}</p>
+            <button type="button" onClick={salir} className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-6 text-[16px] font-bold text-white">{t("boton")}</button>
+            <ContrataCRLogo className="mt-5 justify-center" />
+          </div>
+        </>
+      )}
+    </VentanaDeDecision>
   );
 }

@@ -788,9 +788,13 @@
     "linkCopied": "Link copied",
     "linksWebsite": "Website",
     "masOpciones": {
-      "whatsapp": "Chat didn't open?",
+      "whatsapp": "Did you get in touch?",
+      "whatsappCuerpo": "If the chat did not open, you can try again or post a free request to get proposals.",
+      "si": "Yes, thanks",
       "deNuevo": "Open WhatsApp again",
       "texto": "Want to compare more options?",
+      "cuerpo": "Post a free request and get proposals from several professionals.",
+      "no": "No, thanks",
       "boton": "Post a request"
     },
     "cerrar": "Close",

@@ -788,9 +788,13 @@
     "linkCopied": "Enlace copiado",
     "linksWebsite": "Sitio web",
     "masOpciones": {
-      "whatsapp": "¿No se abrió el chat?",
+      "whatsapp": "¿Logró comunicarse?",
+      "whatsappCuerpo": "Si el chat no se abrió, puede intentarlo de nuevo o publicar una solicitud gratis para recibir propuestas.",
+      "si": "Sí, gracias",
       "deNuevo": "Abrir WhatsApp de nuevo",
       "texto": "¿Quiere comparar más opciones?",
+      "cuerpo": "Publique una solicitud gratis y reciba propuestas de varios profesionales.",
+      "no": "No, gracias",
       "boton": "Publicar solicitud"
     },
     "cerrar": "Cerrar",

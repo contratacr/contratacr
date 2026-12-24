@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1638,
-    "controls": 7137,
+    "files": 1639,
+    "controls": 7136,
     "pages": 163,
     "handlers": 487,
-    "components": 901,
+    "components": 902,
     "hooks": 38,
     "specs": 764
   },
@@ -39417,26 +39417,10 @@
       "methods": [],
       "controls": [
         {
-          "line": 62,
-          "tag": "div",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(e) => { if (e.target === e.currentTarget) onCerrar(); }}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 65,
-          "tag": "button",
-          "label": "{cerrar}",
-          "handler": "{onCerrar}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 69,
+          "line": 52,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{onCerrar}",
+          "handler": "{salir}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -85778,25 +85762,33 @@
       "methods": [],
       "controls": [
         {
-          "line": 22,
-          "tag": "a",
+          "line": 16,
+          "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{whatsapp}",
+          "handler": "{() => salir(() => { onCerrar(); router.push(href); })}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 22,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onCerrar}",
+          "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
           "line": 23,
-          "tag": "Link",
+          "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{href}",
+          "handler": "{onCerrar}",
+          "destination": "{whatsapp}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
           "line": 25,
           "tag": "button",
-          "label": "{t(\"cerrar\")}",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onCerrar}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
@@ -89485,15 +89477,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 225,
-          "tag": "button",
-          "label": "{t(\"cerrar\")}",
-          "handler": "{() => void handle(\"not_now\")}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 242,
+          "line": 198,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void handle(\"hired\")}",
@@ -89501,7 +89485,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 254,
+          "line": 201,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void handle(\"not_hired\")}",
@@ -89509,7 +89493,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 257,
+          "line": 202,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void handle(\"no_response\")}",
@@ -89517,7 +89501,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 261,
+          "line": 204,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void handle(\"not_now\")}",
@@ -89525,19 +89509,11 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 280,
-          "tag": "button",
-          "label": "{t(\"cerrar\")}",
-          "handler": "{() => { setSinRespuesta(null); lifecycleRef.current?.schedule(500); }}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 292,
+          "line": 219,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setSinRespuesta(null)}",
-          "destination": "{`${prefijoDeIdioma(locale)}${rutaDeBusqueda({ q: sinRespuesta.servicio })}`}",
+          "handler": "{(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); salir(() => { setSinRespuesta(null); window.location.assign(destino); }); }}",
+          "destination": "{destino}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -93487,6 +93463,45 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/ui/ventana-de-decision.tsx",
+      "kind": "Componente",
+      "group": "UI compartida",
+      "route": null,
+      "exports": [
+        "VentanaDeDecision"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 58,
+          "tag": "div",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(e) => { if (tocarAfuera && e.target === e.currentTarget) onCerrar(); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 61,
+          "tag": "button",
+          "label": "{cerrar}",
+          "handler": "{onCerrar}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/interaction-surfaces.spec.ts",
+        "tests/e2e/calidad-general.spec.ts",
+        "tests/e2e/recent-visual-regression.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/ui/verification-info.tsx",
       "kind": "Componente",
       "group": "Verificación",
@@ -95742,47 +95757,47 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 103,
+          "line": 104,
           "title": "\"la cotización sin sesión vuelve a la página que la abrió\""
         },
         {
-          "line": 112,
+          "line": 113,
           "title": "\"un perfil que no existe, abierto desde la portada, ofrece volver al inicio\""
         },
         {
-          "line": 126,
+          "line": 127,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 128,
+          "line": 129,
           "title": "\"una reseña muestra el nombre público en una línea y la fecha junto a las estrellas\""
         },
         {
-          "line": 151,
+          "line": 152,
           "title": "\"el panel precarga Mis proyectos y Cotizaciones: entrar no muestra esqueleto\""
         },
         {
-          "line": 163,
+          "line": 164,
           "title": "\"el menú del admin agrupa las secciones y muestra Contactos\""
         },
         {
-          "line": 190,
+          "line": 191,
           "title": "\"cuenta por la IP real de Cloudflare: cambiar x-forwarded-for no lo salta\""
         },
         {
-          "line": 191,
+          "line": 192,
           "title": "!esLocal()"
         },
         {
-          "line": 211,
+          "line": 212,
           "title": "\"la primera foto sale del propio sitio y se pide con la página\""
         },
         {
-          "line": 212,
+          "line": 213,
           "title": "await directoryEnabled(page.request)"
         },
         {
-          "line": 224,
+          "line": 225,
           "title": "\"la cinta de marcas nunca deja un hueco: lo que se ve no salta al reiniciar\""
         }
       ]
@@ -108936,35 +108951,39 @@
       "cases": [
         {
           "line": 26,
-          "title": "\"contact follow-up is readable and dismissible without blocking the page\""
+          "title": "\"contact follow-up is readable and a window the person closes by deciding\""
         },
         {
-          "line": 68,
+          "line": 72,
           "title": "\"a review with only stars asks before closing the follow-up form\""
         },
         {
-          "line": 92,
+          "line": 96,
           "title": "\"contact follow-up shows pending confirmations one at a time\""
         },
         {
-          "line": 134,
+          "line": 138,
           "title": "\"closing the review form without publishing asks the server for the single reminder\""
         },
         {
-          "line": 157,
+          "line": 161,
           "title": "\"«Pregúnteme después» deja de preguntar en esa visita aunque queden pendientes\""
         },
         {
-          "line": 184,
+          "line": 188,
           "title": "\"contact follow-up names phone and email contact methods\""
         },
         {
-          "line": 206,
+          "line": 210,
           "title": "\"an anonymous review intent continues through login\""
         },
         {
-          "line": 224,
+          "line": 228,
           "title": "\"la reseña sin cuenta exige la cookie del contacto\""
+        },
+        {
+          "line": 267,
+          "title": "'back means \"later\" and stays on the page'"
         }
       ]
     },

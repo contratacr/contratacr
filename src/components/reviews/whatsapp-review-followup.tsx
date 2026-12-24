@@ -8,7 +8,8 @@ import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { alCambiarElTurno, hayAlguienEnTurno } from "@/lib/turno-en-pantalla";
-import { Search, Star, X } from "lucide-react";
+import { Search, Star } from "lucide-react";
+import { BOTON_DECISION_PRINCIPAL, BOTON_DECISION_SECUNDARIO, BOTON_DECISION_TERCERO, VentanaDeDecision } from "@/components/ui/ventana-de-decision";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -144,24 +145,10 @@ export function WhatsAppReviewFollowUp() {
   const method = followUp?.contact_method ?? "whatsapp";
   const title = followUp ? t("titulo", { nombre: followUp.professional_name }) : "";
   const subtitle = followUp ? [t("comoContactaste", { metodo: t(`metodo.${method}`) }), service].filter(Boolean).join(" · ") : "";
-  // min-h-11! (important): the app search route resets button min-height to 0 (globals.css,
-  // body.ccr-native-app.ccr-native-search-route), which beat the plain min-h-11 from 229f84f68 and left 16 px buttons.
-  const boton = "inline-flex min-h-11! w-full items-center justify-center rounded-full px-3 text-sm font-bold leading-none transition-colors disabled:opacity-60";
-  const botonSecundario = "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]";
   const pendingLabel = pendingCount > 1 ? t("pendientes", { n: pendingCount }) : "";
 
-  // La tarjeta flota en el borde inferior. En la app ahí vive la barra de
-  // navegación, y la tarjeta le tapaba los toques: quien tocaba «Empleos» le
-  // respondía la tarjeta. Se intentó resolver por CSS —primero con
-  // `.ccr-native-app`, después con `--ccr-aviso-barra-app`— pero ninguna de las
-  // dos está puesta con certeza en el momento en que la tarjeta aparece. Se
-  // MIDE la barra, que es lo único que no depende de en qué orden llegan las
-  // clases. Sin barra (la web) el alto es 0 y la tarjeta no se mueve.
-  const [altoBarra, setAltoBarra] = useState(0);
-  // Y se aparta cuando hay algo abierto ENCIMA. Esta tarjeta vive en z-145, por
-  // encima de los modales (z-100): mientras estaba abierta le comía los toques
-  // al asistente y a cualquier ventana. Es un recordatorio pasivo —puede
-  // esperar—, así que se esconde mientras haya un diálogo y vuelve al cerrarlo.
+  // Desde 2026-12-24 es una ventana en el centro (dueño: que la persona decida ahí). No sale mientras haya otra ventana
+  // abierta: puede esperar, y vuelve cuando la otra se cierra.
   const [hayVentana, setHayVentana] = useState(false);
 
   // Y también se aparta cuando el aviso de notificaciones PIDIÓ el turno, aunque
@@ -177,9 +164,6 @@ export function WhatsAppReviewFollowUp() {
   useEffect(() => {
     if (!followUp && !sinRespuesta) return;
     const medir = () => {
-      const barra = document.querySelector<HTMLElement>(".ccr-native-bottom-nav");
-      const alto = barra ? barra.getBoundingClientRect().height : 0;
-      setAltoBarra((previo) => (Math.abs(previo - alto) > 1 ? alto : previo));
       // Solo cuenta una ventana que SE VE. El menú lateral vive montado y
       // escondido en todas las pantallas (role="dialog"): contándolo, la tarjeta
       // se asomaba medio segundo y se escondía para siempre.
@@ -193,14 +177,8 @@ export function WhatsAppReviewFollowUp() {
       setHayVentana((previo) => (previo === ajena ? previo : ajena));
     };
     medir();
-    const observador = new ResizeObserver(medir);
-    const barra = document.querySelector(".ccr-native-bottom-nav");
-    if (barra) observador.observe(barra);
-    window.addEventListener("resize", medir);
     const repaso = window.setInterval(medir, 500);
     return () => {
-      observador.disconnect();
-      window.removeEventListener("resize", medir);
       window.clearInterval(repaso);
     };
   }, [followUp, sinRespuesta]);
@@ -208,96 +186,43 @@ export function WhatsAppReviewFollowUp() {
   return (
     <>
       {followUp && pantallaTranquila && !hayVentana && !turnoAjeno && (
-        <section
-          role="dialog"
-          aria-label={t("aria")}
-          // La tarjeta se sienta SOBRE la barra de navegación, no encima de
-          // ella: en la app se pintaba justo en el borde inferior con z-145 y
-          // se comía los toques de la barra —quien tocaba «Empleos» le
-          // respondía la tarjeta—. `--ccr-native-live-bottom-nav-height` vale
-          // 0 fuera de la app, así que en la web nada cambia.
-          className="ccr-seguimiento-servicio ccr-entrada fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--ccr-barra-app,0px))] z-[145] rounded-2xl border border-[#d9e8f2] bg-white p-4 shadow-[0_18px_55px_-18px_rgba(26,39,68,0.38)] sm:inset-x-auto sm:bottom-[calc(1.5rem+var(--ccr-barra-app,0px))] sm:right-6 sm:w-[390px] sm:p-5"
-          // La medida entra como variable, no como `bottom` a secas: así se
-          // conserva el margen distinto de escritorio (`sm:`), que un estilo en
-          // línea habría pisado.
-          style={{ "--ccr-barra-app": `${altoBarra}px` } as React.CSSProperties}
-        >
-          <button
-            type="button"
-            onClick={() => void handle("not_now")}
-            aria-label={t("cerrar")}
-            className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[#8a96aa] hover:bg-[#f2f6f9] hover:text-[#162543]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-          <div className="pr-8">
-            {pendingLabel && <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[#009FD9]">{pendingLabel}</p>}
-            <p className="text-[17px] font-black leading-6 text-[#162543]">{title}</p>
-            <p className="mt-1 text-[13px] leading-5 text-[#667085]">{subtitle}</p>
-          </div>
-          {/* Alturas FIJAS (h-11), no mínimas: en la búsqueda de la app una regla
-              global quita la altura mínima a los botones (globals.css) y la
-              tarjeta salía aplastada. Pastillas como el resto de la app. */}
-          <div className="mt-4 grid gap-2">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handle("hired")}
-              className={`${boton} gap-2 bg-[#009FD9] text-white hover:bg-[#0089bb]`}
-            >
-              <Star className="h-4 w-4 shrink-0" />
-              {t("si")}
-            </button>
-            {/* Dos «no» distintos: no haberlo contratado no dice nada malo del
-                profesional; que no contestara, sí. */}
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" disabled={submitting} onClick={() => void handle("not_hired")} className={`${boton} ${botonSecundario}`}>
-                {t("no")}
-              </button>
-              <button type="button" disabled={submitting} onClick={() => void handle("no_response")} className={`${boton} ${botonSecundario}`}>
-                {t("sinRespuesta")}
-              </button>
-            </div>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => void handle("not_now")}
-              className={`${boton} text-[#667085] hover:text-[#162543]`}
-            >
-              {t("aunNo")}
-            </button>
-          </div>
-        </section>
+        <VentanaDeDecision key={followUp.id} etiqueta={t("aria")} cerrar={t("cerrar")} onCerrar={() => void handle("not_now")} className="ccr-seguimiento-servicio">
+          {() => (
+            <>
+              <div className="px-7 text-center">
+                {pendingLabel && <p className="mb-1.5 text-[12.5px] font-bold text-[#007fae]">{pendingLabel}</p>}
+                <p className="break-words text-[20px] font-extrabold leading-snug text-[#162543]">{title}</p>
+                <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#5b6b82]">{subtitle}</p>
+              </div>
+              <div className="mt-5 grid gap-2">
+                <button type="button" disabled={submitting} onClick={() => void handle("hired")} className={BOTON_DECISION_PRINCIPAL}><Star className="h-4 w-4 shrink-0" />{t("si")}</button>
+                {/* Dos «no» distintos: no haberlo contratado no dice nada malo del profesional; que no contestara, sí. */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" disabled={submitting} onClick={() => void handle("not_hired")} className={BOTON_DECISION_SECUNDARIO}>{t("no")}</button>
+                  <button type="button" disabled={submitting} onClick={() => void handle("no_response")} className={BOTON_DECISION_SECUNDARIO}>{t("sinRespuesta")}</button>
+                </div>
+                <button type="button" disabled={submitting} onClick={() => void handle("not_now")} className={BOTON_DECISION_TERCERO}>{t("aunNo")}</button>
+              </div>
+            </>
+          )}
+        </VentanaDeDecision>
       )}
 
       {sinRespuesta && !followUp && pantallaTranquila && !hayVentana && !turnoAjeno && (
-        <section
-          role="dialog"
-          aria-label={t("aria")}
-          className="ccr-seguimiento-servicio ccr-entrada fixed inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+var(--ccr-barra-app,0px))] z-[145] rounded-2xl border border-[#d9e8f2] bg-white p-4 shadow-[0_18px_55px_-18px_rgba(26,39,68,0.38)] sm:inset-x-auto sm:bottom-[calc(1.5rem+var(--ccr-barra-app,0px))] sm:right-6 sm:w-[390px] sm:p-5"
-          style={{ "--ccr-barra-app": `${altoBarra}px` } as React.CSSProperties}
-        >
-          <button
-            type="button"
-            onClick={() => { setSinRespuesta(null); lifecycleRef.current?.schedule(500); }}
-            aria-label={t("cerrar")}
-            className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[#8a96aa] hover:bg-[#f2f6f9] hover:text-[#162543]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-          <div className="pr-8">
-            <p className="text-[17px] font-black leading-6 text-[#162543]">{t("graciasTitulo")}</p>
-            <p className="mt-1 text-[13px] leading-5 text-[#667085]">{t("graciasCuerpo", { servicio: sinRespuesta.servicio })}</p>
-          </div>
-          <a
-            href={`${prefijoDeIdioma(locale)}${rutaDeBusqueda({ q: sinRespuesta.servicio })}`}
-            onClick={() => setSinRespuesta(null)}
-            className={`${boton} mt-4 gap-2 bg-[#009FD9] text-white hover:bg-[#0089bb]`}
-          >
-            <Search className="h-4 w-4 shrink-0" />
-            <span className="break-words">{t("verOtros")}</span>
-          </a>
-        </section>
+        <VentanaDeDecision etiqueta={t("aria")} cerrar={t("cerrar")} onCerrar={() => { setSinRespuesta(null); lifecycleRef.current?.schedule(500); }} className="ccr-seguimiento-servicio">
+          {(salir) => {
+            const destino = `${prefijoDeIdioma(locale)}${rutaDeBusqueda({ q: sinRespuesta.servicio })}`;
+            return (
+              <>
+                <p className="px-7 text-center text-[20px] font-extrabold leading-snug text-[#162543]">{t("graciasTitulo")}</p>
+                <p className="mt-1.5 text-center text-[14.5px] leading-relaxed text-[#5b6b82]">{t("graciasCuerpo", { servicio: sinRespuesta.servicio })}</p>
+                <a href={destino} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); salir(() => { setSinRespuesta(null); window.location.assign(destino); }); }} className={`${BOTON_DECISION_PRINCIPAL} mt-5`}>
+                  <Search className="h-4 w-4 shrink-0" /><span className="break-words">{t("verOtros")}</span>
+                </a>
+              </>
+            );
+          }}
+        </VentanaDeDecision>
       )}
 
       {reviewTarget && (
