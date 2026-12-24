@@ -16,8 +16,8 @@ import { CategoryIcon } from "@/lib/visuals/section-icon";
 
 // Index of the price guides (owner 2026-12-22): the services that have one, by category. Static data, no database.
 const COPY = {
-  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios publicados por negocios y medios de Costa Rica, con el enlace a cada fuente.", updated: "Actualizado el", reference: "Precios de referencia", typical: "Precio típico", top: "Trabajos con más precios", request: "Publicar una solicitud" },
-  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Prices published by businesses and media in Costa Rica, with a link to every source.", updated: "Updated on", reference: "Reference prices", typical: "Typical price", top: "Jobs with the most prices", request: "Post a request" },
+  es: { title: "Guías de precios", h1: "¿Cuánto cuesta un servicio en Costa Rica?", intro: "Precios publicados por negocios y medios de Costa Rica, con el enlace a cada fuente.", updated: "Actualizado el", reference: "Precios publicados", typical: "Precio típico", jobs: ["trabajo", "trabajos"], top: "Trabajos con más precios", request: "Publicar una solicitud" },
+  en: { title: "Price guides", h1: "How much does a service cost in Costa Rica?", intro: "Prices published by businesses and media in Costa Rica, with a link to every source.", updated: "Updated on", reference: "Published prices", typical: "Typical price", jobs: ["job", "jobs"], top: "Jobs with the most prices", request: "Post a request" },
 } as const;
 const copyFor = (locale: string) => COPY[locale as keyof typeof COPY] ?? COPY.es;
 
@@ -29,6 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 const jobDetail = (job: PriceJob, locale: string) => job.level === "range"
   ? `${copyFor(locale).typical}: ${money(job.typical, job.currency, locale === "en")} ${unitLabel(job.unit, locale === "en")}` : copyFor(locale).reference;
+
+/** Row of a service: its first typical price, or how many jobs have published prices. */
+function guideDetail(guide: PriceGuide, locale: string) {
+  const [first] = guide.jobs, n = guide.jobs.length, c = copyFor(locale), en = locale === "en";
+  return first.level === "range" ? `${jobDetail(first, locale)} · ${first[en ? "en" : "es"]}` : `${c.reference}: ${n} ${c.jobs[n === 1 ? 0 : 1]}`;
+}
 
 /** First block of the index: one job with a typical price per service, most sources first. We have no visit figures, so it does not say "popular". */
 const TOP_JOBS = PRICE_GUIDES.flatMap((guide) => guide.jobs.filter((job) => job.level === "range").slice(0, 1).map((job) => ({ guide, job }))).sort((a, b) => b.job.count - a.job.count).slice(0, 6);
@@ -47,21 +53,22 @@ export default async function PriceGuidesPage({ params }: { params: Promise<{ lo
     <DirectoryShell footer="full" section={{ title: c.title }}>
       <SectionHeaderTitle title={c.title} fallbackHref="/" tambienEnLaWeb />
       <DatosEstructurados datos={guideBreadcrumbs(locale, [{ name: c.title, path: "/guias-de-precios" }])} />
-      <main id="contenido" data-price-guides className="mx-auto max-w-3xl px-4 pb-12 pt-5 text-[#162543] sm:pt-10">
+      <main id="contenido" data-price-guides className="mx-auto max-w-5xl px-4 pb-12 pt-5 text-[#162543] sm:pt-10">
         <h1 className="text-[26px] font-extrabold leading-tight sm:text-4xl">{c.h1}</h1>
         <p className="mt-3 text-[16px] leading-7 text-[#52627a]">{c.intro}</p>
         <p className="mt-1 text-[14px] text-[#52627a]">{c.updated} {dateLabel(PRICE_GUIDES_UPDATED, en)}</p>
         <GuideSearch items={items} en={en}>
         <section aria-labelledby="guias-destacadas" data-price-guides-top className="mt-8">
           <h2 id="guias-destacadas" className="mb-3 text-xl font-extrabold">{c.top}</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {TOP_JOBS.map(({ guide, job }) => (
               <li key={`${guide.service}-${job.id}`}>
-                <Link href={`${priceGuidePath(guide.service)}#${job.id}`} prefetch={false} data-price-top-job={job.id} className="ccr-toque flex h-full min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 hover:bg-[#f8fbfd]">
-                  <CategoryIcon id={guide.service} size="sm" />
+                <Link href={`${priceGuidePath(guide.service)}#${job.id}`} prefetch={false} data-price-top-job={job.id} className="ccr-toque flex h-full items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm hover:bg-[#f8fbfd]">
+                  <CategoryIcon id={guide.service} size="md" />
                   <span className="min-w-0 flex-1 break-words">
                     <span className="block text-[15px] font-semibold leading-5">{jobName(job)}</span>
-                    <span className="mt-0.5 block text-[14px] leading-5 tabular-nums text-[#52627a]">{jobDetail(job, locale)}</span>
+                    {job.level === "range" && <span className="mt-1.5 block leading-6 tabular-nums"><span className="text-[19px] font-extrabold">{money(job.typical, job.currency, en)}</span> <span className="text-[14px] text-[#52627a]">{unitLabel(job.unit, en)}</span></span>}
+                    <span className="block text-[13px] leading-5 tabular-nums text-[#52627a]">{c.typical}</span>
                   </span>
                 </Link>
               </li>
@@ -71,14 +78,14 @@ export default async function PriceGuidesPage({ params }: { params: Promise<{ lo
         {groups.map(([id, guides]) => (
           <section key={id} aria-labelledby={`guias-${id}`} data-price-guides-group={id} className="mt-8">
             <h2 id={`guias-${id}`} className="mb-3 text-xl font-extrabold">{getCategoryGroupLabel(id, locale)}</h2>
-            <ul className="space-y-2">
+            <ul className="grid gap-2 md:grid-cols-2">
               {guides.map((guide) => (
                 <li key={guide.service}>
-                  <Link href={priceGuidePath(guide.service)} data-price-guide={guide.service} className="ccr-toque flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 hover:bg-[#f8fbfd]">
+                  <Link href={priceGuidePath(guide.service)} data-price-guide={guide.service} className="ccr-toque flex h-full min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 hover:bg-[#f8fbfd]">
                     <CategoryIcon id={guide.service} size="sm" />
                     <span className="min-w-0 flex-1 break-words">
                       <span className="block text-[15px] font-semibold leading-5">{getCategoryLabel(guide.service, locale)}</span>
-                      <span className="mt-0.5 block text-[14px] leading-5 tabular-nums text-[#52627a]">{guide.jobs.map(jobName).join(" · ")}</span>
+                      <span className="mt-0.5 block text-[14px] leading-5 tabular-nums text-[#52627a]">{guideDetail(guide, locale)}</span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>

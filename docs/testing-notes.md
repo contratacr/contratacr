@@ -4166,3 +4166,16 @@ Medido en test antes del cambio (app emulada con "ContrataCRMic/1", iPhone WebKi
 - [ ] Pasos con íconos (cotización, currículum, carta, currículum guiado, solicitud, pedir cotización, empleo, promoción, reclamar y registrar un negocio): un ícono por paso, el actual en azul, y al tocar "Siguiente" el paso que quedó atrás recibe su check verde. Al volver atrás los checks se conservan. En la cotización, si se borra un dato obligatorio, ese paso pierde el check.
 - [ ] Los pasos caben en un teléfono de 320 px de ancho, también con 8 o 9 pasos, en español y en inglés.
 - [ ] Currículum o carta con el asistente: tocar "Nuevo", entrar al asistente y deslizar hacia atrás una vez vuelve a "¿Cómo quiere hacer su currículum?"; otra vez, a la lista. Sin un paso muerto. Falta revisar en iPhone el parpadeo al volver.
+
+## Guías de precios: más precios y orden nuevo (2026-12-24)
+
+Antes: 29 servicios, 34 trabajos y 15 con precio típico. Ahora: 33 servicios, 50 trabajos y 20 con precio típico. Guías nuevas: electricidad, cerrajería, techos y mecánica.
+
+- [ ] `/guias-de-precios/plomeria`, `/mecanica` y `/reparacion-computadoras` en teléfono y computadora: primero la tarjeta con el precio típico, la barra de bajo a alto y los botones; después qué cambia el precio y los demás trabajos.
+- [ ] `/guias-de-precios/electricidad` y `/cerrajeria`: no muestran un precio típico (menos de cinco fuentes), solo cada precio con su fuente, IVA y fecha.
+- [ ] En una guía, "Ver las N fuentes" abre la lista; cada enlace abre la página de la fuente en otra pestaña y el monto coincide.
+- [ ] "Publicar una solicitud" abre el formulario con el servicio ya elegido.
+- [ ] Índice `/guias-de-precios`: tarjetas destacadas con el precio grande, servicios en dos columnas en computadora y una en teléfono; ningún texto cortado a 320 px, en español y en inglés.
+- [ ] Buscar "aceite", "cerradura" y "destaqueo" en el índice: aparece el trabajo correcto y abre la guía en ese trabajo.
+- [ ] Búsqueda de mecánica, mudanzas, aire acondicionado, fumigación y reparación de computadoras: la fila de la guía muestra el precio típico; en electricidad solo el nombre de la guía.
+- [ ] Asistente: "cuánto cobra un plomero" dice de ₡25.000 a ₡42.500 y "cuánto cobra un cerrajero" lleva a la guía sin inventar un monto.

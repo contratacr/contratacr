@@ -8,10 +8,18 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 
 - Índice: buscador de trabajos (filtra la lista que ya trae la página, sin consultas), "Trabajos con más precios" y las categorías con sus servicios y trabajos. No dice "populares" porque no tenemos cifras de visitas.
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
-- Entradas: búsqueda, perfil y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
+- Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño: 29 servicios y 34 trabajos, 15 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-24): 33 servicios y 50 trabajos, 20 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
+
+Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
+
+Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
+
+- Sin guía: gypsum, remodelación, pisos y cerámica, herrería y portones (varios sitios, un mismo operador), paneles solares, carpintería, cuido de niños y de adultos mayores.
+- Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m² y goteras, hora de electricista y de plomero, limpieza profunda y después de construir, corte de zacate por m², alineado y tramado.
+- Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 ### Diseño: montos propios de cotizaciones (sin construir)
 

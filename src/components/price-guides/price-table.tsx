@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { unitLabel } from "@/lib/price-guides/format";
 import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guides";
 
@@ -15,67 +16,68 @@ function amount(s: PriceSource, currency: PriceJob["currency"], en: boolean) {
   return s.from ? `${en ? "from" : "desde"} ${value}` : value;
 }
 
-function Sources({ job, en, open }: { job: PriceJob; en: boolean; open?: boolean }) {
-  const list = (
-    <ul className="space-y-3.5 pt-1" data-price-sources>
+/** One row per published price: amount, source with its link, VAT and date. Columns on wide screens, a block on phones. */
+function Sources({ job, en }: { job: PriceJob; en: boolean }) {
+  return (
+    <ul className="divide-y divide-[#eef2f6]" data-price-sources>
       {job.sources.map((s, n) => (
-        <li key={`${s.url}-${n}`} className="text-[14px] leading-5 text-[#52627a]">
-          <span className="font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>{" · "}
-          <a href={s.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
-          {" · "}{TAX[s.tax][i(en)]}{" · "}
-          {s.published ? `${en ? "published" : "publicado"} ${dateLabel(s.published, en)}` : `${en ? "no publication date, read" : "sin fecha de publicación, leído"} ${dateLabel(s.readOn, en)}`}
+        <li key={`${s.url}-${n}`} className="grid gap-x-4 gap-y-0.5 py-3 text-[14px] leading-5 text-[#52627a] sm:grid-cols-[11rem_minmax(0,1fr)_12rem]">
+          <span className="text-[15px] font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>
+          <span className="min-w-0 break-words">
+            <a href={s.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
+            <span className="block">{TAX[s.tax][i(en)]}</span>
+          </span>
+          <span>{s.published
+            ? `${en ? "Published" : "Publicado"} ${dateLabel(s.published, en)}`
+            : `${en ? "No publication date. Read" : "Sin fecha de publicación. Leído"} ${dateLabel(s.readOn, en)}`}</span>
         </li>
       ))}
     </ul>
   );
-  if (open) return list;
+}
+
+/** Low and high at the ends, the typical price as a mark between them. The drawing repeats the figures, so it is hidden from readers. */
+function RangeBar({ job, en }: { job: PriceJob & { level: "range" }; en: boolean }) {
+  const place = job.high > job.low ? Math.round(((job.typical - job.low) / (job.high - job.low)) * 100) : 50;
   return (
-    <details className="group">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the ${job.count} sources` : `Ver las ${job.count} fuentes`}</summary>
-      {list}
-    </details>
+    <div className="mt-4">
+      <div aria-hidden className="relative mx-2 h-2 rounded-full bg-[#cdeefb]">
+        <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-[#009FD9] shadow-sm" style={{ left: `${place}%` }} />
+      </div>
+      <dl className="mt-2.5 flex justify-between gap-4 text-[14px] leading-5 text-[#52627a]">
+        <div><dt>{en ? "Low" : "Bajo"}</dt><dd className="text-[15px] font-bold tabular-nums text-[#162543]">{money(job.low, job.currency, en)}</dd></div>
+        <div className="text-right"><dt>{en ? "High" : "Alto"}</dt><dd className="text-[15px] font-bold tabular-nums text-[#162543]">{money(job.high, job.currency, en)}</dd></div>
+      </dl>
+    </div>
   );
 }
 
-/** The jobs with a range: a table on wide screens; on phones each job is a block with its three figures. */
-export function PriceTable({ jobs, en, caption }: { jobs: PriceJob[]; en: boolean; caption: string }) {
-  const head = en ? ["Job", "Low", "Typical", "High"] : ["Trabajo", "Bajo", "Típico", "Alto"];
+/**
+ * One job. With 5 or more sources: the typical price, its range and the sources folded. With 2 to 4: every published price
+ * in view and never a typical one. `featured` is the first card of the guide; `children` are its buttons.
+ */
+export function PriceJobCard({ job, en, featured = false, children }: { job: PriceJob; en: boolean; featured?: boolean; children?: ReactNode }) {
+  const range = job.level === "range", Title = featured ? "h2" : "h3";
   return (
-    <table data-price-table className="block w-full text-left sm:table">
-      <caption className="sr-only">{caption}</caption>
-      <thead className="hidden sm:table-header-group">
-        <tr className="border-b border-[#d7e1ea] text-[13px] font-semibold text-[#52627a]">{head.map((h, n) => <th key={h} scope="col" className={n ? "px-3 py-2 text-right" : "py-2 pr-3"}>{h}</th>)}</tr>
-      </thead>
-      {jobs.map((job) => job.level === "range" && (
-        <tbody key={job.id} id={job.id} data-price-job={job.id} className="block scroll-mt-20 border-b border-[#e5e9ee] py-4 sm:table-row-group sm:py-0">
-          <tr className="grid grid-cols-3 gap-y-2 sm:table-row">
-            <th scope="row" className="col-span-3 text-left text-[17px] font-bold leading-6 text-[#162543] sm:pr-3 sm:pt-4">
-              {job[en ? "en" : "es"]} <span className="block text-[14px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span>
-            </th>
-            {([["low", job.low], ["typical", job.typical], ["high", job.high]] as const).map(([key, value], n) => (
-              <td key={key} className={`align-top tabular-nums sm:px-3 sm:pt-4 sm:text-right ${key === "typical" ? "text-[17px] font-extrabold text-[#162543]" : "text-[15px] font-semibold text-[#334155]"}`}>
-                <span className="block text-[13px] font-medium text-[#52627a] sm:hidden">{head[n + 1]}</span>{money(value, job.currency, en)}
-              </td>
-            ))}
-          </tr>
-          <tr className="block sm:table-row"><td colSpan={4} className="block sm:table-cell sm:pb-3"><Sources job={job} en={en} /></td></tr>
-        </tbody>
-      ))}
-    </table>
-  );
-}
-
-/** Jobs with 2 to 4 sources: their individual figures, never a typical price. */
-export function ReferencePrices({ jobs, en }: { jobs: PriceJob[]; en: boolean }) {
-  return (
-    <ul className="divide-y divide-[#e5e9ee]">
-      {jobs.map((job) => (
-        <li key={job.id} id={job.id} data-price-reference={job.id} className="scroll-mt-20 py-4 first:pt-1">
-          <h3 className="text-[17px] font-bold leading-6 text-[#162543]">{job[en ? "en" : "es"]}</h3>
-          <p className="mb-1 text-[14px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</p>
-          <Sources job={job} en={en} open />
-        </li>
-      ))}
-    </ul>
+    <article id={job.id} {...(range ? { "data-price-job": job.id } : { "data-price-reference": job.id })} className={`scroll-mt-20 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5 ${featured ? "shadow-sm" : ""}`}>
+      <Title className="text-[17px] font-bold leading-6">{job[en ? "en" : "es"]}</Title>
+      {range ? (
+        <>
+          <p className="mt-2 text-[14px] leading-5 text-[#52627a]">{en ? "Typical price" : "Precio típico"}</p>
+          <p className="tabular-nums"><span className={`font-extrabold leading-tight ${featured ? "text-[32px] sm:text-[40px]" : "text-[26px]"}`}>{money(job.typical, job.currency, en)}</span> <span className="text-[15px] font-medium text-[#52627a]">{unitLabel(job.unit, en)}</span></p>
+          <RangeBar job={job} en={en} />
+          <details className="mt-2">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center text-[14px] font-semibold text-[#007aa0] hover:underline">{en ? `See the ${job.count} sources` : `Ver las ${job.count} fuentes`}</summary>
+            <Sources job={job} en={en} />
+          </details>
+        </>
+      ) : (
+        <>
+          <p className="mb-1 text-[14px] leading-5 text-[#52627a]">{en ? `Published prices, ${unitLabel(job.unit, en)}` : `Precios publicados, ${unitLabel(job.unit, en)}`}</p>
+          <Sources job={job} en={en} />
+        </>
+      )}
+      {children && <div className="mt-3 border-t border-[#eef2f6] pt-4">{children}</div>}
+    </article>
   );
 }

@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { PriceTable, ReferencePrices, dateLabel } from "@/components/price-guides/price-table";
+import { PriceJobCard, dateLabel } from "@/components/price-guides/price-table";
 import { GuideProfessionals, guideProfessionals } from "@/components/price-guides/guide-professionals";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
@@ -13,16 +13,17 @@ import { getCategoryGroupId, getCategoryLabel } from "@/lib/data/categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { guideBreadcrumbs } from "@/lib/price-guides/breadcrumbs";
 import { guideFactors, guideQuestion } from "@/lib/price-guides/copy";
-import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, hasRange, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
+import { PRICE_GUIDES, PRICE_GUIDES_UPDATED, money, priceGuideFromSlug, priceGuidePath } from "@/lib/price-guides/guides";
 import { guideQuestions } from "@/lib/price-guides/questions";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
+import { CategoryIcon } from "@/lib/visuals/section-icon";
 
 type Params = { params: Promise<{ locale: string; servicio: string }> };
 const COPY = {
   es: {
-    index: "Guías de precios", updated: "Actualizado el", ranges: "Precios por trabajo", references: "Precios de referencia",
-    referencesNote: "Hay menos de cinco fuentes, así que mostramos cada precio publicado y no un precio típico.",
-    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los precios de arriba.", validFrom: "rige desde",
+    index: "Guías de precios", updated: "Actualizado el", jobs: "Más precios por trabajo",
+    referencesNote: "Cuando hay menos de cinco fuentes, mostramos cada precio publicado y no un precio típico.",
+    official: "Referencia oficial", officialNote: "Es una tarifa o un mínimo fijado por una institución. No forma parte de los demás precios.", validFrom: "rige desde",
     factors: "Qué cambia el precio", how: "Cómo obtuvimos estos precios",
     howBody: [
       "Leímos precios publicados en Costa Rica por negocios, medios y guías locales. Cada fuente cuenta una sola vez.",
@@ -35,9 +36,9 @@ const COPY = {
     description: "Precios publicados en Costa Rica, con la fuente y la fecha de cada uno.",
   },
   en: {
-    index: "Price guides", updated: "Updated on", ranges: "Prices by job", references: "Reference prices",
-    referencesNote: "There are fewer than five sources, so we show each published price instead of a typical one.",
-    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the prices above.", validFrom: "in force since",
+    index: "Price guides", updated: "Updated on", jobs: "More prices by job",
+    referencesNote: "With fewer than five sources, we show each published price instead of a typical one.",
+    official: "Official reference", officialNote: "It is a fee or a minimum set by an institution. It is not part of the other prices.", validFrom: "in force since",
     factors: "What changes the price", how: "How we got these prices",
     howBody: [
       "We read prices published in Costa Rica by businesses, media and local guides. Each source counts once.",
@@ -66,7 +67,9 @@ export default async function PriceGuidePage({ params }: Params) {
   const guide = priceGuideFromSlug(servicio);
   if (!guide) notFound();
   const c = copyFor(locale), en = locale === "en", name = getCategoryLabel(guide.service, locale), question = guideQuestion(guide.service, locale);
-  const ranges = guide.jobs.filter((j) => j.level === "range"), references = guide.jobs.filter((j) => j.level === "reference");
+  // The jobs with a typical price come first in the data, so the first card is the best supported figure of the service.
+  const [first, ...rest] = guide.jobs;
+  const hasReference = guide.jobs.some((j) => j.level === "reference");
   const factors = guideFactors(guide.service, locale);
   const group = getCategoryGroupId(guide.service);
   const others = PRICE_GUIDES.filter((g) => g.service !== guide.service && getCategoryGroupId(g.service) === group);
@@ -88,21 +91,26 @@ export default async function PriceGuidePage({ params }: Params) {
           <nav aria-label={en ? "Breadcrumbs" : "Migas de pan"} className="mb-3 hidden text-[14px] text-[#52627a] lg:block">
             <Link href="/guias-de-precios" className="font-semibold text-[#007aa0] hover:underline">{c.index}</Link> <span aria-hidden>›</span> {name}
           </nav>
-          <h1 className="text-[26px] font-extrabold leading-tight sm:text-4xl">{question}</h1>
-          <p className="mb-5 mt-3 text-[14px] text-[#52627a]">{c.updated} {dateLabel(PRICE_GUIDES_UPDATED, en)}</p>
-          {actions}
+          <div className="flex items-start gap-3 sm:gap-4">
+            <CategoryIcon id={guide.service} size="lg" className="mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <h1 className="break-words text-[26px] font-extrabold leading-tight sm:text-4xl">{question}</h1>
+              <p className="mt-2 text-[14px] text-[#52627a]">{c.updated} {dateLabel(PRICE_GUIDES_UPDATED, en)}</p>
+            </div>
+          </div>
+          <div className="mt-5"><PriceJobCard job={first} en={en} featured>{actions}</PriceJobCard></div>
+          {hasReference && <p className="mt-3 text-[14px] leading-5 text-[#52627a]">{c.referencesNote}</p>}
         </header>
-        {hasRange(guide) && (
-          <section aria-labelledby="guia-precios">
-            <h2 id="guia-precios" className="mb-2 text-xl font-extrabold">{c.ranges}</h2>
-            <PriceTable jobs={ranges} en={en} caption={question} />
+        {factors.length > 0 && (
+          <section aria-labelledby="guia-factores">
+            <h2 id="guia-factores" className="mb-2 text-xl font-extrabold">{c.factors}</h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-[16px] leading-7 text-[#334155]">{factors.map((f) => <li key={f}>{f}</li>)}</ul>
           </section>
         )}
-        {references.length > 0 && (
-          <section aria-labelledby="guia-referencia" data-price-references>
-            <h2 id="guia-referencia" className="text-xl font-extrabold">{c.references}</h2>
-            <p className="mb-3 mt-1 text-[15px] leading-6 text-[#52627a]">{c.referencesNote}</p>
-            <ReferencePrices jobs={references} en={en} />
+        {rest.length > 0 && (
+          <section aria-labelledby="guia-precios" data-price-more-jobs>
+            <h2 id="guia-precios" className="mb-3 text-xl font-extrabold">{c.jobs}</h2>
+            <div className="space-y-3">{rest.map((job) => <PriceJobCard key={job.id} job={job} en={en} />)}</div>
           </section>
         )}
         {guide.official.length > 0 && (
@@ -116,12 +124,6 @@ export default async function PriceGuidePage({ params }: Params) {
                 </li>
               ))}
             </ul>
-          </section>
-        )}
-        {factors.length > 0 && (
-          <section aria-labelledby="guia-factores">
-            <h2 id="guia-factores" className="mb-2 text-xl font-extrabold">{c.factors}</h2>
-            <ul className="list-disc space-y-1.5 pl-5 text-[16px] leading-7 text-[#334155]">{factors.map((f) => <li key={f}>{f}</li>)}</ul>
           </section>
         )}
         <GuideProfessionals title={`${c.pros} ${name}`} list={pros} service={guide.service} />
@@ -143,8 +145,16 @@ export default async function PriceGuidePage({ params }: Params) {
         {actions}
           <section aria-label={c.more} data-price-guides-related>
             {others.length > 0 && <h2 className="mb-2 text-xl font-extrabold">{c.more}</h2>}
-            <ul className="grid gap-x-6 sm:grid-cols-2">{others.map((g) => <li key={g.service}><Link href={priceGuidePath(g.service)} prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{getCategoryLabel(g.service, locale)}</Link></li>)}</ul>
-            <Link href="/guias-de-precios" prefetch={false} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{c.all}</Link>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {others.map((g) => (
+                <li key={g.service}>
+                  <Link href={priceGuidePath(g.service)} prefetch={false} className="ccr-toque flex h-full min-h-[56px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] font-semibold leading-5 hover:bg-[#f8fbfd]">
+                    <CategoryIcon id={g.service} size="sm" /><span className="min-w-0 flex-1 break-words">{getCategoryLabel(g.service, locale)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link href="/guias-de-precios" prefetch={false} className="mt-2 inline-flex min-h-11 items-center text-[15px] font-semibold text-[#007aa0] hover:underline">{c.all}</Link>
           </section>
       </main>
     </DirectoryShell>
