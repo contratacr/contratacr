@@ -164,7 +164,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
           const Icono = ICONOS[p.clave];
           const elegido = i === activo;
           return (
-            <li key={p.clave} data-guia-paso data-activo={elegido || undefined} style={{ gridColumn: i < mitad ? 1 : 3, gridRow: (i % mitad) + 1 }}>
+            <li key={p.clave} data-guia-paso data-activo={elegido || undefined} className="self-start pt-8" style={{ gridColumn: i < mitad ? 1 : 3, gridRow: (i % mitad) + 1 }}>
               <button type="button" onClick={() => elegir(i)} aria-pressed={elegido} className="group block w-full rounded-2xl text-left">
                 <span data-guia-caja className="ccr-caja-icono relative grid h-12 w-12 place-items-center rounded-2xl">
                   <span data-guia-relleno aria-hidden className="absolute inset-0 rounded-2xl" style={CAJA_ACTIVA} />

@@ -29,7 +29,7 @@ export async function WhyContratacr() {
           <h2 className="text-3xl font-extrabold text-[#1a2744] sm:text-4xl">{t.rich("guia.titulo", {
             // Owner 2026-12-24: the brand's own lettering (the logo's outlined wordmark, without the symbol), inside the title.
             // eslint-disable-next-line @next/next/no-img-element -- small vector of the brand, the same file as the logo
-            marca: () => <img src="/brand/wordmark-light.svg" alt="ContrataCR" width={105} height={24} className="inline-block h-[1.12em] w-auto align-[-0.24em]" />,
+            marca: () => <img src="/brand/wordmark-light.svg" alt="ContrataCR" width={105} height={24} className="inline-block h-[1.3em] w-auto align-[-0.3em]" />,
           })}</h2>
         </div>
         <GuiaDeLaApp pasos={pasos} />
