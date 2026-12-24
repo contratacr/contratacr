@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Listas de una cuenta eliminada (2026-12-24, migración 811)
+
+- Al eliminar una cuenta, sus listas terminan y el enlace compartido deja de abrir; también se van sus anuncios guardados. Las listas de otras personas siguen igual. Prueba: `tests/direct-chat/listas-de-cuenta-eliminada.test.mjs`.
+
 ## Asistente, ronda 17: documentos (2026-12-24)
 
 - [ ] Cotización con 3 unidades de algo: el PDF, el enlace público y el detalle dicen "3 × ₡15.500" y el mismo total. En inglés, "₡15,500".
