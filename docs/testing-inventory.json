@@ -39417,7 +39417,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 52,
+          "line": 53,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{salir}",
@@ -107616,15 +107616,15 @@
       "file": "tests/e2e/saludo-navideno.spec.ts",
       "cases": [
         {
-          "line": 14,
+          "line": 16,
           "title": "\"sale el 24, se cierra y no vuelve\""
         },
         {
-          "line": 27,
+          "line": 29,
           "title": "`no sale fuera de esos días (${fecha})`"
         },
         {
-          "line": 33,
+          "line": 35,
           "title": "\"atrás cierra la ventana y se queda en la portada\""
         }
       ]

@@ -3,6 +3,8 @@ import { waitForInteractivePage } from "./helpers";
 
 // Saludo de Navidad (dueño, 2026-12-23): ventana con el árbol en la portada, solo el 24 y el 25 (hora de Costa Rica) y una sola vez.
 async function portada(page: Page, fecha: string) {
+  // The greeting stays away from automated browsers so it does not cover other tests; here it is what is being tested.
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
   await page.clock.install({ time: new Date(fecha) });
   await page.goto("/");
   await waitForInteractivePage(page);

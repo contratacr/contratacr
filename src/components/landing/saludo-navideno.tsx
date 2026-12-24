@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ContrataCRLogo } from "@/components/brand/brand-logo";
 import { EscenaNavidena } from "@/components/landing/escena-navidena";
 import { VentanaDeDecision } from "@/components/ui/ventana-de-decision";
-import { hayAlguienEnTurno, alCambiarElTurno } from "@/lib/turno-en-pantalla";
+import { hayAlguienEnTurno, tomarElTurno } from "@/lib/turno-en-pantalla";
 import "./saludo-navideno.css";
 
 /** 24 y 25 de diciembre de 2026, hora de Costa Rica. */
@@ -23,22 +23,23 @@ const seVe = (el: Element) => (el.checkVisibility?.({ opacityProperty: true, vis
 export function SaludoNavideno() {
   const t = useTranslations("saludoNavideno");
   const [listo, setListo] = useState(false);
-  const turnoAjeno = useSyncExternalStore(alCambiarElTurno, hayAlguienEnTurno, () => false);
   useEffect(() => {
     const ahora = Date.now();
-    if (ahora < DESDE || ahora >= HASTA) return;
+    // Automated browsers: it would cover every test of these two days (its own spec turns this off).
+    if (ahora < DESDE || ahora >= HASTA || navigator.webdriver) return;
     try { if (localStorage.getItem(VISTO)) return; } catch { return; }
-    const ocupada = () => document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || [...document.querySelectorAll('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio')].some(seVe);
+    const ocupada = () => hayAlguienEnTurno() || document.visibilityState !== "visible" || document.documentElement.classList.contains("ccr-native-first-run-pending") || [...document.querySelectorAll('[role="dialog"],[data-cookie-banner],.ccr-seguimiento-servicio')].some(seVe);
     const id = window.setInterval(() => {
       if (ocupada()) return;
       window.clearInterval(id);
+      // It keeps the turn for the rest of this visit: closing it must not bring up "¿Contrató a …?" right after.
+      tomarElTurno();
       setListo(true);
     }, 1_500);
     return () => window.clearInterval(id);
   }, []);
-  const visible = listo && !turnoAjeno;
-  useEffect(() => { if (visible) try { localStorage.setItem(VISTO, "1"); } catch { /* sin almacenamiento */ } }, [visible]);
-  if (!visible) return null;
+  useEffect(() => { if (listo) try { localStorage.setItem(VISTO, "1"); } catch { /* sin almacenamiento */ } }, [listo]);
+  if (!listo) return null;
   const salir = () => setListo(false);
   return (
     <VentanaDeDecision etiqueta={t("titulo")} cerrar={t("cerrar")} onCerrar={salir} tocarAfuera atributos={{ "data-saludo-navideno": "" }}
