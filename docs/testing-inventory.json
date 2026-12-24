@@ -90564,7 +90564,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 838,
+          "line": 847,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -90572,7 +90572,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 905,
+          "line": 914,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n              setAreaSearching(true);\n              window.dispatchEvent(new CustomEvent(\"ccr:search-this-area\"));\n            }}",
@@ -90580,7 +90580,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 922,
+          "line": 931,
           "tag": "button",
           "label": "{t(\"centerOnMe\")}",
           "handler": "{() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}",
@@ -90588,7 +90588,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 993,
+          "line": 1002,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -90596,7 +90596,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 997,
+          "line": 1006,
           "tag": "div",
           "label": "{tBusqueda(\"filters.title\")}",
           "handler": "",
@@ -90604,7 +90604,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1002,
+          "line": 1011,
           "tag": "EnlaceDeFiltro",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -90612,7 +90612,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1004,
+          "line": 1013,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -107630,15 +107630,15 @@
           "title": "\"in the app the loading sheet and the results have the same height, from any screen\""
         },
         {
-          "line": 59,
+          "line": 66,
           "title": "`the skeleton cards and the results are the same size (${nombre})`"
         },
         {
-          "line": 92,
+          "line": 99,
           "title": "\"a search from the home shows the loading frame at once\""
         },
         {
-          "line": 103,
+          "line": 110,
           "title": "\"the small copy of an older photo, and the way back to the original\""
         }
       ]

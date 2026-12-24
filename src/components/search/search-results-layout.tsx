@@ -354,6 +354,15 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
   // sync when rotation or DevTools changes the available height.
   const [currentSnapPoints, setCurrentSnapPoints] = useState<readonly number[]>(SSR_SNAP_POINTS);
   const draggingRef = useRef(false);
+  // Nothing glides until the person touches the screen: in the app the header height changes just after the results arrive and
+  // the correction was animated, so the sheet appeared lower and rose (owner 2026-12-24: it must simply be there).
+  const [tocada, setTocada] = useState(false);
+  useEffect(() => {
+    const alTocar = () => setTocada(true);
+    window.addEventListener("pointerdown", alTocar, { capture: true, once: true });
+    window.addEventListener("keydown", alTocar, { capture: true, once: true });
+    return () => { window.removeEventListener("pointerdown", alTocar, true); window.removeEventListener("keydown", alTocar, true); };
+  }, []);
   const startRef = useRef({ y: 0, h: CARD_PEEK });
   const muestrasRef = useRef<Muestra[]>([]);
   const curRef = useRef<number>(alturaInicial);
@@ -823,7 +832,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
             // Never negative: the sheet only ever moves down from its laid-out place, so it never rises under the
             // floating search card (the settle has no overshoot either).
             transform: transformDeHoja(heightFr),
-            transition: dragging ? "none" : SHEET_TRANSITION,
+            transition: dragging || !tocada ? "none" : SHEET_TRANSITION,
             // Promoted only while the finger moves it (the settle is a plain transform transition).
             willChange: dragging ? "transform" : undefined,
           }}
