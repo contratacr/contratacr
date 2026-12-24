@@ -6,6 +6,7 @@ import {getCategoryLabel} from '@/lib/data/categories';
 import {formatServicePrice,unidadParaCategoria,unidadesDeTarifa,type PricingType,type UnidadDeTarifa} from '@/lib/pricing';
 import {MAX_MONEY_AMOUNT} from '@/lib/forms/numeric-validation';
 import type {ToolContext} from '@/lib/asistente/types';
+import {CATEGORY_LIMIT_MESSAGE,categoriesChangeAllowed} from '@/lib/profile-categories-limit';
 
 /** Add a service, or change its price: one object per service in `professionals.services`, as services-editor.tsx saves it. */
 const DESCRIPCION_MAX=2000; // SERVICE_DESCRIPTION_MAX_LENGTH
@@ -45,10 +46,12 @@ async function guardar(d:Datos,ctx:ToolContext){
   ...(experiencia&&experiencia!==mesesDe(previo)?{years:Math.floor(experiencia/12),months:experiencia%12,startedAt:inicio.toISOString().slice(0,7)}:{}),
   category:id,active:previo?.active??true};
  const professions=f.professions.includes(id)?f.professions:[...f.professions,id];
+ // The same limit as the panel: a profile cannot grow above it (profile-categories-limit.ts).
+ if(!categoriesChangeAllowed(f.professions,professions))return {ok:false as const,error:l(ctx,CATEGORY_LIMIT_MESSAGE.es,CATEGORY_LIMIT_MESSAGE.en)};
  const ok=await cuenta.guardarFicha(f.id,{professions,category_id:professions[0]??null,services:previo?f.services.map(s=>s===previo?info:s):[...f.services,info]},ctx);
  return ok?{ok:true as const,previo}:{ok:false as const,error:NO_GUARDO(ctx)};
 }
-const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver mis servicios','See my services')});
+const enlace=(ctx:ToolContext)=>({href:`${prefijo(ctx)}/dashboard/profesional?tab=services`,ctaLabel:l(ctx,'Ver categorías y servicios','See categories and services')});
 
 export const agregar_servicio=definirFlujo({
  id:'agregar_servicio',interrumpe:false,

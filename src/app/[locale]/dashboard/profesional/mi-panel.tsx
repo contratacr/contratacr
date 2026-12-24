@@ -297,7 +297,7 @@ const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = {
   applications: { es: "Mis postulaciones", en: "My applications" },
   connections: { es: "Volver a contratar", en: "Hire again" },
   photos: { es: "Casos de éxito", en: "Success stories" },
-  services: { es: "Mis servicios", en: "My services" },
+  services: { es: "Categorías y servicios", en: "Categories and services" },
   saved: { es: "Favoritos", en: "Favorites" },
   mis_reservas: { es: "Mis reservas", en: "My reservations" },
   soporte: { es: "Soporte", en: "Support" },

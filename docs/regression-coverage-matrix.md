@@ -126,7 +126,7 @@ parpadeos, saltos · **Manual** = se revisa a mano antes de publicar.
 | Qué | Cómo | Estado |
 | --- | --- | --- |
 | Cada sección carga con esqueleto y sin cuerpo en blanco | UI + Visual | Automática |
-| Mis servicios: agregar, editar descripción y precio, foto, menús contenidos | UI + BD | Automática |
+| Categorías y servicios: agregar categoría, editar descripción y precio, foto, menús contenidos | UI + BD | Automática |
 | Mi perfil: bio, zonas, teléfonos, foto, redes | UI + BD | Automática |
 | Casos de éxito, favoritos, guías | UI + BD | Automática |
 | Cotizaciones: listado, crear, PDF, enlace público `/cotizacion/<código>` y `/c/<código>` | `cotizaciones.spec.ts` (montos con IVA, panel, PDF real, enlace sin sesión y noindex, borrar) | **Cubierto** (1-oct-2026) |

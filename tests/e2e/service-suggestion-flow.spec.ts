@@ -42,7 +42,7 @@ test.describe("service requests require an explicit profile save", () => {
       const picker = page.getByTestId("services-add-picker");
       // Safari can take the tap before the panel hydrates (the button is server-rendered): repeat until the catalogue opens.
       await expect(async () => {
-        await page.getByRole("button", { name: "Agregar servicio", exact: true }).click();
+        await page.getByRole("button", { name: "Agregar categoría", exact: true }).click();
         await expect(picker).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
       await picker.getByRole("button", { name: "Solicitar servicio", exact: true }).click();

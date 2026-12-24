@@ -355,8 +355,8 @@ async function ocultarDelBuscador() {
 /** Pasos 2 y 3 del registro de profesional: servicio, lugar, WhatsApp y publicar. */
 async function completarPerfilProfesional(page: Page) {
   const main = page.locator("main");
-  await main.getByRole("button", { name: "Busque su servicio" }).click();
-  await page.getByPlaceholder("Buscar servicio...").fill("Desarrollo web");
+  await main.getByRole("button", { name: "Busque su categoría" }).click();
+  await page.getByPlaceholder("Buscar categoría...").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
   // «Ubicación del servicio»: la misma pieza del panel (AttentionModalities).
   const ubicacion = main.locator('[data-field="location"]');
@@ -489,7 +489,7 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   await escribirCodigo(page, alta.codigo!);
 
   // 3. Paso 2: la tarifa va junto al servicio, con su texto corto.
-  await main.getByRole("button", { name: "Busque su servicio" }).waitFor({ timeout: 30_000 });
+  await main.getByRole("button", { name: "Busque su categoría" }).waitFor({ timeout: 30_000 });
   await expect(main.getByText("¿Desde cuánto cobra?")).toBeVisible();
   await expect(main.getByText(/su perfil dirá "Consultar precio"/)).toBeVisible();
 
@@ -499,8 +499,8 @@ test("registro de profesional: contraseña, provincia, tarifa, fijo, abre arriba
   const ubicacion = main.locator('[data-field="location"]');
   const agregarZona = ubicacion.getByRole("button", { name: "Agregar zona", exact: true });
   await expect(agregarZona).toHaveCount(0);
-  await main.getByRole("button", { name: "Busque su servicio" }).click();
-  await page.getByPlaceholder("Buscar servicio...").fill("Desarrollo web");
+  await main.getByRole("button", { name: "Busque su categoría" }).click();
+  await page.getByPlaceholder("Buscar categoría...").fill("Desarrollo web");
   await page.getByRole("button", { name: /^Desarrollo web/ }).or(page.getByRole("option", { name: /^Desarrollo web/ })).first().click();
 
   // 5. Sin lugar de base no se puede continuar.

@@ -12,7 +12,7 @@ export function pickerGroupLabel(groupId: string, locale: string, directoryOn: b
 }
 
 /**
- * The groups of a service picker (registration, my services, publish a request). Directory on: the headings of the category
+ * The groups of a service picker (registration, categories and services, publish a request). Directory on: the headings of the category
  * tree, same names and order as Categorías; a business type (an account registered as a restaurant or a vet keeps its
  * category) is under its own heading. A heading with nothing to pick is not offered. Directory off: the catalogue groups.
  */

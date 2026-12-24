@@ -4030,3 +4030,17 @@ Nada cambia a la vista. Pruebas: `tests/direct-chat/mis-datos.test.mjs` y `tests
 - [ ] Asistente, resumen antes de confirmar: dice "Revise que todo sea cierto. No se guarda nada hasta que usted confirme." (es y en).
 - [ ] Asistente, currículum: "no, solo ese" pasa a los estudios; "manejo de caja" queda completo; lo que la persona es va con "Soy puntual". Carta: no repite el mismo dato.
 - [ ] Asistente: debajo de la caja de escribir, una línea gris pequeña "El asistente puede equivocarse. Revise la información importante." (en inglés "The assistant can make mistakes. Check important information."), en la pantalla del asistente y en la ventana flotante; no se corta ni tapa el botón de enviar con el teclado abierto.
+
+## Categorías y servicios (2026-12-23)
+
+- [ ] Mi panel: la fila y el título de la sección dicen "Categorías y servicios" (en inglés "Categories and services"), en teléfono y computadora. La dirección sigue siendo `?tab=services`.
+- [ ] Categorías y servicios: debajo del título, "Elija lo que mejor describe su negocio o su oficio. Agregue lo que hace dentro de cada categoría, con su precio."; el botón dice "Agregar categoría"; sin categorías, "Aún no tiene categorías" y "Agregue al menos una categoría para aparecer en la búsqueda."
+- [ ] Agregar categoría: la ventana se titula "Agregar categoría", el buscador "Buscar categoría...", sin resultados "No encontramos esa categoría", la flecha "Volver a categorías". La lista y los grupos son los mismos de antes.
+- [ ] Ventana de una categoría: el campo de arriba dice "Categoría" con "Cambiar" y, debajo, "Describa lo que hace dentro de esta categoría, con su precio."; el texto se titula "Sus servicios"; "Precio desde" y "Precio a consultar" siguen igual; "Trabajo en esta categoría desde". Al guardar, los datos de antes se conservan.
+- [ ] Tarjeta de una categoría: "Hacer principal" dice después "Ahora es su categoría principal..."; el basurero dice "Quitar categoría" y confirma con "Eliminar categoría".
+- [ ] Límite de 5 categorías: con 5 o más, "Agregar categoría" no abre la lista y muestra "Puede tener hasta 5 categorías. Quite una para agregar otra." Al quitar una, vuelve a abrir. Un perfil que ya tenía más de 5 conserva todas y puede editar, ocultar, cambiar el orden y quitar.
+- [ ] Registro "Ofrecer mis servicios": el paso se llama "Categoría"; "Su categoría principal" con "Elija lo que mejor describe su negocio o su oficio."; "Busque su categoría"; "Agregar otra categoría". Con 5 elegidas el botón se cambia por el aviso del límite.
+- [ ] Complete su perfil: "Agregue sus categorías", "Complete sus servicios y precios" y "Describa sus servicios" abren la misma sección y el mismo campo que antes.
+- [ ] Guías de Mi panel: la guía se llama "Categorías y servicios" y sus pasos hablan de "Agregar categoría". Casos de éxito sin categorías: "Primero agregue sus categorías en Categorías y servicios."
+- [ ] Asistente: "agregar un servicio" con 5 categorías contesta el aviso del límite y no guarda; "abrir mis servicios" lleva a "Categorías y servicios". Cambiar el precio de una categoría que ya tiene sigue funcionando.
+- [ ] No cambió: la pestaña "Servicios" del perfil público, "Servicios" y "Categorías" del menú, "Elija el servicio" al publicar una solicitud y "Solicitar servicio" para sugerir uno nuevo.

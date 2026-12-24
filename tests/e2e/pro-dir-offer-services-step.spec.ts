@@ -66,8 +66,8 @@ async function typeCode(page:Page){
 /** Service, location and publish: the steps after the account, the same for e-mail and Google/Apple accounts. */
 async function publishProfile(page:Page,email:string){
  const main=page.locator('main');
- await main.getByRole('button',{name:'Busque su servicio'}).click();
- await page.getByRole('dialog').getByRole('textbox',{name:'Buscar servicio...',exact:true}).fill('Desarrollo web');
+ await main.getByRole('button',{name:'Busque su categoría'}).click();
+ await page.getByRole('dialog').getByRole('textbox',{name:'Buscar categoría...',exact:true}).fill('Desarrollo web');
  await page.getByRole('button',{name:/^Desarrollo web/}).or(page.getByRole('option',{name:/^Desarrollo web/})).first().click();
  const location=main.locator('[data-field="location"]');
  await location.getByRole('switch',{name:/Atiendo a domicilio/}).click();

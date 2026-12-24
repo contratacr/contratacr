@@ -51,7 +51,7 @@ test("las secciones de Mi panel cargan una sola vez y la lista no brinca", async
 
     await page.locator("[data-ccr-section-back]").filter({ visible: true }).first().click();
     await abrir("services");
-    const agregar = page.getByRole("button", { name: "Agregar servicio" }).filter({ visible: true }).first();
+    const agregar = page.getByRole("button", { name: "Agregar categoría" }).filter({ visible: true }).first();
     await expect(agregar).toBeVisible();
     await page.waitForTimeout(700);
     const antes = (await agregar.boundingBox())!.y;

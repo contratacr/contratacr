@@ -37,6 +37,7 @@ import { AutoSaveHint } from "@/components/dashboard/auto-save-hint";
 import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
+import { MAX_PROFILE_CATEGORIES, canAddCategory, categoriesChangeAllowed } from "@/lib/profile-categories-limit";
 
 export type ProService = {
   id: string;
@@ -214,6 +215,9 @@ export function ServicesEditor({
   const [professions, setProfessions] = useState<string[]>(seedProfessions);
   // Per-service INFO objects (one per service/category — consolidated on edit).
   const [services, setServices] = useState<ProService[]>(initialServices);
+  // What is stored: the limit of categories compares every save against it.
+  const savedProfessionsRef = useRef<string[]>(seedProfessions);
+  const [limitNotice, setLimitNotice] = useState(false);
 
   // Service picker (modal): used for both adding and changing a service.
   const [pickerMode, setPickerMode] = useState<"add" | "change" | null>(null);
@@ -297,7 +301,7 @@ export function ServicesEditor({
   function ensureAtLeastOneActiveService(nextProfessions: string[], nextServices: ProService[]): boolean {
     if (activeServiceCountForState(nextProfessions, nextServices) > 0) return true;
     setSaved(false);
-    setFormError("Debe mantener al menos un servicio activo.");
+    setFormError(t("keepOneActive"));
     return false;
   }
 
@@ -307,6 +311,12 @@ export function ServicesEditor({
     options: { intent?: "section" | "internal" } = {},
   ): Promise<boolean> {
     if (!ensureAtLeastOneActiveService(nextProfessions, nextServices)) return false;
+    // At most MAX_PROFILE_CATEGORIES categories. A profile that already had more keeps editing and removing; it cannot grow.
+    if (!categoriesChangeAllowed(savedProfessionsRef.current, nextProfessions)) {
+      setSaved(false);
+      setFormError(t("limitReached", { max: MAX_PROFILE_CATEGORIES }));
+      return false;
+    }
     setFormError(null);
     setSaving(true);
     const supabase = createClient();
@@ -328,6 +338,7 @@ export function ServicesEditor({
         .update(update)
         .eq("id", professionalId);
       if (error) throw error;
+      savedProfessionsRef.current = nextProfessions;
 
       void fetch("/api/analytics/professional-ready", { method: "POST" }).then(async response => {
         if (response.ok) trackMetaConversion((await response.json()).metaConversion);
@@ -353,6 +364,7 @@ export function ServicesEditor({
   // (price/description/años), so the pro is never left on an "what now?" state.
   function addService(id: string) {
     if (!id || professions.includes(id)) return;
+    if (!canAddCategory(professions)) { closePicker(); setLimitNotice(true); return; }
     closePicker();
     setPendingNewCategory(id);
     openEditInfo(id);
@@ -494,6 +506,7 @@ export function ServicesEditor({
 
   useLayoutEffect(() => {
     if (focusField === "services" && focusKey) {
+      if (!canAddCategory(professions)) { setLimitNotice(true); return; }
       setPickerMode("add");
       setPickerQuery("");
       setActivePickerGroupId(null);
@@ -691,7 +704,11 @@ export function ServicesEditor({
   const addServiceButton = (
     <button
       type="button"
-      onClick={() => { setPickerMode("add"); setPickerQuery(""); setActivePickerGroupId(null); }}
+      // With the limit reached the button explains instead of opening the catalogue.
+      onClick={() => {
+        if (!canAddCategory(professions)) { setLimitNotice(true); return; }
+        setLimitNotice(false); setPickerMode("add"); setPickerQuery(""); setActivePickerGroupId(null);
+      }}
       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6"
     >
       <Plus className="h-4 w-4" /> {t("addProfession")}
@@ -703,6 +720,11 @@ export function ServicesEditor({
       {dialogNode}
       {formError && !formOpen ? (
         <p className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-600">{formError}</p>
+      ) : null}
+      {limitNotice && canAddCategory(professions) === false ? (
+        <p role="status" data-testid="categories-limit-notice" className="rounded-lg border border-[#dbe7ef] bg-[#f2fafe] px-3 py-2 text-sm font-medium text-[#162543]">
+          {t("limitReached", { max: MAX_PROFILE_CATEGORIES })}
+        </p>
       ) : null}
 
       {professions.length === 0 ? (
@@ -882,6 +904,7 @@ export function ServicesEditor({
                   <ChevronRight className="h-3.5 w-3.5" />
                 </span>
               </button>
+              <p className="mt-2 text-xs leading-5 text-[#68778d]">{t("formHelp")}</p>
             </div>
 
             <div>
