@@ -32,7 +32,7 @@ const app = await import(file);
 const AREAS = ["actividad", "envios", "costos"], HERE = AREAS.flatMap((a) => app.AREAS[a].tables);
 
 const migration = (n) => readFileSync(`supabase/migrations/${n}.sql`, "utf8");
-const m822 = readFileSync("docs/infra/por-aplicar/822_activity_send_cost_copies.sql", "utf8"), undo822 = readFileSync("docs/infra/rollback/822_activity_send_cost_copies.sql", "utf8");
+const m822 = readFileSync("supabase/migrations/822_activity_send_cost_copies.sql", "utf8"), undo822 = readFileSync("docs/infra/rollback/822_activity_send_cost_copies.sql", "utf8");
 const base = await (async () => {
   const all = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort((a, b) => parseInt(a) - parseInt(b)).map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"));
   const bare = (sql) => sql.replace(/\s+references\s+[\w.]+\s*(\(\w+\))?(\s+on delete (set null|cascade))?/gi, "").replace(/uuid_generate_v4/g, "gen_random_uuid");

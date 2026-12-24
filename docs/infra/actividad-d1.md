@@ -8,7 +8,7 @@ Fecha: 2026-12-24. Lo que faltaba del paso 5 de `salida-de-supabase.md`. **Apaga
 | `envios` | `email_deliveries`, `email_delivery_suppressions`, `email_cuota_diaria`, `admin_campaign_sends` | `SENDS_D1_SYNC`, `SENDS_D1_READ` | panel: correos fallidos en Salud, total del mes, vista de campañas |
 | `costos` | `admin_cost_services`, `admin_cost_entries` | `COSTS_D1_SYNC`, `COSTS_D1_READ` | panel: costos y gasto en Meta |
 
-SQL: `docs/infra/por-aplicar/822_activity_send_cost_copies.sql` (reversa en `docs/infra/rollback`). D1: `0013_activity_sends_costs.sql`.
+SQL: `supabase/migrations/822_activity_send_cost_copies.sql` (reversa en `docs/infra/rollback`). D1: `0013_activity_sends_costs.sql`.
 
 **Nunca se copian** el texto (`payload`) ni el asunto de un correo, el testigo de un intento (`attempt_token`) ni lo que se manda a Meta.
 

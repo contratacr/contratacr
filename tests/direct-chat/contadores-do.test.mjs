@@ -64,7 +64,7 @@ const app = await import(file);
 
 // ── Supabase: the tables and functions of 580 and 599 ──
 const m580 = readFileSync("supabase/migrations/580_dir_place_activity.sql", "utf8"), m599 = readFileSync("supabase/migrations/599_dir_listing_financing_metrics.sql", "utf8");
-const m821 = readFileSync("docs/infra/por-aplicar/821_visit_counter_ids.sql", "utf8"), undo821 = readFileSync("docs/infra/rollback/821_visit_counter_ids.sql", "utf8");
+const m821 = readFileSync("supabase/migrations/821_visit_counter_ids.sql", "utf8"), undo821 = readFileSync("docs/infra/rollback/821_visit_counter_ids.sql", "utf8");
 const create = (sql, name) => sql.match(new RegExp(`create table if not exists public\\.${name}\\([\\s\\S]*?\\n\\);`))[0].replace(/\s+references\s+public\.\w+\(\w+\)(\s+on delete cascade)?/g, "");
 const fn = (sql, name) => sql.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\nend \\$\\$;|create or replace function public\\.${name}\\([\\s\\S]*?\\$\\$;`))[0];
 const base = await (async () => {

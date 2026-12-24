@@ -1,4 +1,4 @@
--- Undoes 821 (docs/infra/por-aplicar/821_visit_counter_ids.sql): the two functions answer as in 580 and 599. With the
+-- Undoes 821 (supabase/migrations/821_visit_counter_ids.sql): the two functions answer as in 580 and 599. With the
 -- objects still on, nothing reaches them without the id: turn COUNTERS_DO_WRITE off first.
 begin;
 

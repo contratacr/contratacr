@@ -10,7 +10,7 @@ Fecha: 2026-12-24. La opción recomendada de `contadores-propuesta.md`, para fic
 | Contar y leer desde las rutas | `src/lib/counters/server.ts` |
 | Traer el historial, comparar y borrar (cron de cada minuto del Worker principal) | `src/lib/counters/sync.ts` |
 | Resumen diario y estado, en la base privada | `cloudflare/d1/datos/migrations/0012_visit_counters.sql` |
-| Las funciones que cuentan contestan además cuál ficha o anuncio y el día | `docs/infra/por-aplicar/821_visit_counter_ids.sql` |
+| Las funciones que cuentan contestan además cuál ficha o anuncio y el día | `supabase/migrations/821_visit_counter_ids.sql` |
 | Enlace al desplegar | `scripts/cloudflare/counters-binding.mjs` |
 
 - **Escribir:** primero Supabase, como siempre. Si la visita es de las que cuentan (ficha publicada, anuncio visible, no es del propio negocio), el servidor la manda al objeto, después de contestar. El objeto aplica su propia regla: una vez por aparato, medida y día. Guarda solo la huella (HMAC), tres días, y el total de cada día sin límite de tiempo, como la base.
