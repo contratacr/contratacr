@@ -153,7 +153,7 @@ test('back to the first need, a loose date, and a guess that keeps the area',asy
 test('from the test site: rain is the roof, and «they» is not the first of the list',async()=>{
  assert.match((await (await chat()).di('es que se me esta metiendo el agua cuando llueve')).text,/[Tt]echos/);
  const c=await chat({'do they speak english?':{accion:'detalle_de_uno',numero:'1',tema:'otro'}}),a=await c.di('i need a painter in san jose');assert.ok(a.titulos.length>1);
- const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/Noted/);
+ const r=await c.di('do they speak english?');assert.equal(r.href??null,null);assert.match(r.text,/profiles do not say it/);
 });
 test('a corrected quantity is never lost, even without a model',async()=>{
  const c=await chat();await c.di('quiero hacer una cotizacion para Hotel Mar Azul, limpiar 12 cuartos a 8 mil cada uno');

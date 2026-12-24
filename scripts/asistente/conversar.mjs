@@ -9,7 +9,7 @@ const args=process.argv.slice(2),opcion=n=>{const i=args.indexOf('--'+n);return 
 const url=opcion('url'),local=args.includes('--local'),solo=opcion('solo');
 if(!url&&!local){console.error('Falta --url <sitio> o --local');process.exit(1);}
 const {memoriaDelChat}=local?{}:await cargar(new URL('../../',import.meta.url))('lib/asistente/memoria-del-chat.ts');
-const ruta=local?await (await import('./_ruta-local.mjs')).rutaLocal({ia:opcion('ia')}):null;
+const ruta=local?await (await import('./_ruta-local.mjs')).rutaLocal({ia:opcion('ia'),guiada:true}):null;
 const memoria=memoriaDelChat??(await import('../../src/lib/asistente/memoria-del-chat.ts')).memoriaDelChat;
 const charlas=JSON.parse(readFileSync(new URL(args[0],import.meta.url),'utf8')),espera=ms=>new Promise(r=>setTimeout(r,ms));
 if(local)console.log=(p=>(...a)=>String(a[0]).startsWith('[asistente] interpret')?process.env.VER&&p('   ·',...a):String(a[0]).startsWith('[asistente]')?undefined:p(...a))(console.log);

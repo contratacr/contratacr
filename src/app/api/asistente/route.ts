@@ -13,7 +13,7 @@ import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/regis
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
-import {cortesia,respuestaFija} from '@/lib/asistente/limites';
+import {cortesia,respuestaFija,sinPreambulo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
@@ -22,7 +22,7 @@ import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/li
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
-import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -226,7 +226,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text,history}=presupuestoDeTexto(entero,limpiarHistorial(raw.history));
+  const {text,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
   let otra:ToolResult|null=null,yaLeida:Accion|null=null;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
@@ -292,7 +292,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   }
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
    if(!accion&&!loPide&&!vuelta&&necesitaLeerse(text,decision,memoria)){
@@ -313,6 +313,13 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     // «Ocupo una muchacha para la soda»: the form of that, with what the message already says.
     decision={idioma:decision.idioma,via:'flujo',flujo:accion.id,...(accion.id==='crear_solicitud'&&decision.via==='flujo'&&decision.datos?{datos:decision.datos}:{})};accion=null;
    }
+   // About ContrataCR and with no fixed answer: the guided one, and if it has none, that is said.
+   if(accion?.a==='fija'&&accion.tema==='guiada'){
+    const r=await guiada(req,{message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:[]},locale);
+    return Response.json({replies:r?.understood&&!r.replies.some(x=>'items' in x&&x.items?.length)?r.replies:[respuestaFija('ccr_sin_dato',locale)],group:'general'},{headers});
+   }
+   // A question is not «I did not understand»: the profiles do not say it, or it is not ours to answer.
+   if(accion?.a==='otra_cosa'&&memoria&&/\?\s*$/.test(text)&&decision.via==='pregunta')accion={a:'fija',tema:'ccr_sin_dato'};
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
    // A guess and nothing before it: one question.
    if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};

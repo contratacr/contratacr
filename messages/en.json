@@ -4483,6 +4483,7 @@
     "precioLugar": "I do not have that price published and I do not want to give you a wrong amount. Ask the place directly: tell me which one and I will give you the phone or the address.",
     "deCual": "Which one?",
     "sinCategoria": "That is not among the things I can search on ContrataCR. Tell me what kind of professional or business would do it and I will look for it.",
+    "esteOficio": "That falls under {que}: write to any of the ones above and tell them what is going on.",
     "noLoDicen": "The profiles do not say it, so I cannot promise it. Ask the one you like before hiring, or put it in a free request so they answer it along with the price.",
     "formularioCerrado": "Done, we stop here. Nothing was saved.",
     "limiteDelDia": "You have reached today's message limit. What you wrote stays in this chat as long as you do not close the page: tomorrow you can continue where we left off.",

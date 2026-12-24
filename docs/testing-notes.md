@@ -53,6 +53,17 @@ Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.
 - [ ] Registro de profesional: "Su categoría principal" explica el tope de 5 y que los servicios y precios se agregan después; en la lista dice "¿No ve su categoría?" y "Sugerir categoría". Con 5 ya no deja agregar otra.
 - [ ] Crear negocio: dice "Categoría del negocio" en vez de "Sección".
 
+## Asistente, ronda 14 (2026-12-24)
+
+- [ ] Currículum: contar dos trabajos, estudios y varias habilidades, y luego "quite la vagoneta" (o una de ellas). Se va solo eso; lo demás sigue igual.
+- [ ] Currículum, carta y cotización: cerrar con "tuanis, así déjelo", "ya con eso, Dios le pague" o "brilliant, cheers for that" muestra el resumen final. No lo cancela.
+- [ ] Currículum: si se contesta otra cosa cuando pregunta un dato de un trabajo o un estudio, no lo vuelve a preguntar.
+- [ ] Carta: "del 5 al 20 de enero" y luego "es hasta el 31". El 20 no vuelve a salir.
+- [ ] Cotización: "ocupo una cotización, hago rótulos" abre la cotización, no una solicitud.
+- [ ] Cotización: "5 horas de DJ, 175 mil" y seguir sin aclarar. Lo toma como el total y el resumen lo dice en "Revise esto". Con "gracias" y un renglón sin precio, queda lista con "Precio por confirmar" en la nota.
+- [ ] Con una lista de profesionales abierta: "¿ustedes cobran comisión?", "¿puedo borrar una reseña mala?", "¿yo le escribo o ustedes le avisan?", "¿mi número lo ven todos?". Contesta eso, sin otra lista ni "Anotado".
+- [ ] "Tengo un olor a quemado cuando prendo la ducha": primero el aviso de seguridad y luego electricistas. "¿Ocupo electricista o fontanero?" contesta cuál.
+
 ## Asistente, ronda 13 (2026-12-24)
 
 - [ ] Currículum: dictar el teléfono en palabras ("ocho ocho ocho ocho, cuarenta y cinco, doce"). Queda 8888-4512.

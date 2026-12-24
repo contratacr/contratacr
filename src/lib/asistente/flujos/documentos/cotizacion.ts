@@ -106,6 +106,8 @@ function campoDePrecio(l: LineaC, usd = false): Campo {
         { id: String(m), es: `Cada unidad (${dinero(m * l.cantidad)} en total)`, en: `Each one (${dinero(m * l.cantidad)} in total)`, alias: ["cada una", "cada uno", "cada unidad", "por unidad", "por cada una", "la unidad", "each", "each one", "per unit", "apiece"] },
         { id: `=${m}`, es: `Todas juntas (${dinero(m)} en total)`, en: `All together (${dinero(m)} in total)`, alias: ["en total", "todas", "todos", "todas juntas", "por todas", "por todo", "juntas", "el total", "total", "all", "in total", "all together", "for all", "together"] },
       ],
+      // Not answered: the amount they gave, for all of them, and the summary says so.
+      porDefecto: () => `=${m}`,
       mostrar: () => "",
     };
   }
@@ -438,6 +440,19 @@ export async function corregirCotizacion(texto: string, d: Datos, ctx: Parameter
   return null;
 }
 
+/** «Gracias», with a price never given: the lines that have one make the quote, and the note says which is still to be priced. */
+function alCerrar(d: Datos, ctx: ToolContext): Datos {
+  const l = filas(d), suyo = (x: LineaC) => txt(d[claveDePrecio(x)]), sin = l.filter((x) => x.precio === null && !x.duda && !suyo(x)), n: Datos = { ...d };
+  for (const x of l) if (x.precio === null && x.duda && !suyo(x)) n[claveDePrecio(x)] = `=${x.duda}`;
+  if (sin.length && sin.length < l.length) {
+    const e = extrasEn(d), nota = di(ctx, `Precio por confirmar: ${sin.map((x) => x.descripcion).join(", ")}.`, `Price to be confirmed: ${sin.map((x) => x.descripcion).join(", ")}.`);
+    n.lineas = l.filter((x) => !sin.includes(x)).map(aFila); n.extras = JSON.stringify({ ...e, notas: [e.notas, nota].filter(Boolean).join("\n") });
+  }
+  return n;
+}
+/** The amounts taken as the total of several units because nobody said it: shown until they do. */
+const supuestos = (d: Datos, en: boolean): string => filas(d).filter((l) => l.duda && txt(d[claveDePrecio(l)]) === `=${l.duda}` && !JUNTAS.test(plano(txt(d.charla)))).map((l) => (en ? `I took ${dineroDe(d, l.duda!)} as the price of all ${l.cantidad} of "${l.descripcion}". If it is for each one, tell me.` : `Tomé ${dineroDe(d, l.duda!)} como el precio de las ${l.cantidad} unidades de "${l.descripcion}". Si es por cada una, dígamelo.`)).join("\n");
+const JUNTAS = /\b(?:junt[oa]s|en total|together|in total|por tod[oa]s?|for all)\b/;
 /** What is optional is offered here, once and all together: it is never a question of its own. */
 function puedeAgregar(d: Datos, en: boolean): string {
   const e = extrasEn(d); if (!d.charla || e.notas) return "";
@@ -457,6 +472,7 @@ export default definirFlujo({
   impide: async (_d, ctx) => (ctx.user && !ctx.user.isProfessional && !ctx.user.isAdminPro ? { text: di(ctx, "Las cotizaciones se hacen con un perfil profesional, y su cuenta todavía no lo tiene. Crearlo es gratis.", "Quotes are made with a professional profile, and your account does not have one yet. Creating it is free."), href: `${di(ctx, "", "/en")}/registro/profesional`, ctaLabel: di(ctx, "Crear mi perfil", "Create my profile") } : null),
   campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoContacto, campoCharla, campoSinLeer, campoDichos, campoRebajaDe, campoSinAplicar, pendiente, campoMoneda, campoPorAclarar, sinAclarar, lineas, { ...aclaracionDe(d), obligatorio: true }, ...filas(d).filter((l) => l.precio === null).map((l) => campoDePrecio(l, esUsd(d))), rebaja, cliente, campoCedula, d.charla ? { ...iva, obligatorio: false, callado: true } : iva, ...(d.quien ? [quien] : []), extras],
   documento: { campo: "documento", esSuyo: (id, ctx) => suyo("cotizacion", id, ctx) },
+  alCerrar,
   corregir: corregirCotizacion,
   siempre: sobreLasLineas,
   directa: dictadoDeCotizacion,
@@ -473,6 +489,7 @@ export default definirFlujo({
       ...(sin ? [] : [{ label: "Subtotal", value: dineroDe(d, t.base) }, { label: en ? "VAT (13%)" : "IVA (13 %)", value: dineroDe(d, t.iva) }]),
       { label: sin && !sinDecir ? (en ? "Total, no VAT" : "Total, sin IVA") : "Total", value: dineroDe(d, t.total) },
       ...(sinDecir ? [{ label: en ? "VAT" : "IVA", value: en ? "Not specified. The document says so." : "No especificado. El documento lo dice así." }] : []),
+      ...(supuestos(d, en) ? [{ label: en ? "Please check" : "Revise esto", value: supuestos(d, en) }] : []),
       { label: en ? "Valid for" : "Vale por", value: en ? `${e.dias} ${e.dias === 1 ? "day" : "days"}` : `${e.dias} ${e.dias === 1 ? "día" : "días"}` },
       ...filaDeTraduccion(d, piezasDeCotizacion(d), idiomaDe(d, ctx), desdeDe(d, ctx), ctx, (f) => { const x = enDocumento(d, f); return [...x.trabajos.map((l) => l.descripcion), x.notas].filter(Boolean).join("\n"); }),
       ...(puedeAgregar(d, en) ? [{ label: en ? "You can add" : "Puede agregar", value: puedeAgregar(d, en) }] : []),

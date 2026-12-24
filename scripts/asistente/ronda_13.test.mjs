@@ -117,10 +117,10 @@ test('whose phone it is, and a name is not a job',async()=>{
  await c.abre('resume please, i am a driver, Kwame Mensah, Liberia');await c.dice('shuttle driver for Sol y Sabana since 2023, drove tourists');await c.dice('done, cheers');
  assert.equal(c.ultima.kind,'confirm',c.ultima.text);assert.doesNotMatch(campo(c,'Experience'),/Kwame/);
 });
-test('a price not cleared up yet is asked again with its amount',async()=>{
+test('a price not cleared up is not asked again: it goes with its amount, and the summary says how it was read',async()=>{
  const dj=(p)=>[{trabajo:'Horas de dj con equipo',cantidad:5,precio:p,es_por_unidad:true}],c=conversar(motor,cotizacion,con([Q({lineas:dj(175000),cliente:'Asociación Irazú'}),Q({lineas:dj(0),cliente:'Asociación Irazú'})]));
  await c.abre('cotización para Asociación Irazú: 5 horas de dj con equipo 175 mil');assert.match(c.ultima.text,/175.000/);
- await c.dice('la fiesta es el sabado en Tres Rios');assert.match(c.ultima.text,/175.000 son por cada unidad/);
+ await c.dice('la fiesta es el sabado en Tres Rios');assert.equal(c.ultima.kind,'confirm',c.ultima.text);assert.match(campo(c,'Total'),/175.000/);assert.match(campo(c,'Revise esto'),/175.000.*5 unidades/);
 });
 test('questions about one\'s own profile are not searches',()=>{
  const o={pagina:'en',user:null,anterior:null};

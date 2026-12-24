@@ -181,11 +181,27 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
   el nombre de la persona como trabajo, "done, cheers", el monto por aclarar que se olvidaba y las preguntas sobre el propio perfil. Las conversaciones de esta tanda ya se usaron: la próxima medida necesita otras.
 - El modelo se llamó desde node con el enlace remoto de wrangler (`--ia wrangler:<config>`), sin servidor. Unas 8 100 neuronas.
 
+## Ronda 14: las tres causas de fondo (2026-12-24)
+- Se leyeron las respuestas de las rondas 12 y 13 y se atacó lo que más puntos quitaba, no los casos sueltos:
+  1. Cada mensaje rehacía el documento desde cero. Ahora el currículum y la carta le llegan al modelo como quedaron, y solo se va lo que el último mensaje nombra. La carta no vuelve a traer un dato corregido.
+  2. El documento no terminaba. Los cierres se reconocen por sus palabras, en cualquier orden; "así déjelo" con más palabras ya no lo cancela. Lo que se contestó con otra cosa no se repregunta.
+     En la cotización, un solo monto para varias unidades se pregunta una vez, se toma como total y el resumen lo dice ("Revise esto"); un renglón sin precio queda en la nota como "Precio por confirmar".
+  3. Una pregunta se tomaba como búsqueda o como "Anotado". Costo, contacto, reseñas, garantía y datos propios tienen respuesta fija (`limites.ts`, con lo que dice el centro de ayuda), la reconozca una regla o el modelo; también trámites y despedidas.
+- 8 conversaciones para corregir (`ronda14-2026-12-24.json`) y 14 sin ver hasta medir (`ronda14b-2026-12-24.json`), escritas por otro agente. Otro lector puso la nota con los pares revueltos.
+- Nota de 1 a 5, antes y después: currículum 1,81 y 2,31 (4); carta 3,25 y 4,50 (2); cotización 2,31 y 3,56 (4); preguntas generales 2,19 y 3,13 (4); todas 2,27 y 3,21 (14).
+  Mejor 13, peor 1. Documentos terminados 5 y 8 de 10; datos no dichos 2 y 2; montos malos 5 y 1; datos perdidos 10 y 5 (en los que no terminaron casi no se contaron).
+- Cuidado al leerla: son 14 conversaciones y un solo lector. En la corrida de antes, 5 conversaciones tuvieron llamadas de 10 s o más y en la de después ninguna; sin esas 5, 2,00 y 2,89 (9).
+  No se compara con la nota de la ronda 13: son otras conversaciones, otro lector, y las preguntas sobre ContrataCR ahora salen con su respuesta real y no con una marca.
+- Corregido DESPUÉS de medir (sin nota nueva): "Va, asi esta pura vida" quedó impreso como función de un trabajo; una orden sobre el documento ("please change the year") se anotó como estudio; cierres "sorted, thanks mate" y "that reads well".
+- `conversar.mjs` con `CACHE_IA=<carpeta>` guarda cada respuesta del modelo: repetir la misma petición no gasta.
+- Unas 2 820 neuronas. Con lo anterior, el día UTC 2026-12-24 va por unas 58 700 de 60 000: no queda para otra ronda hasta las 18:00 de Costa Rica.
+
 ## Abierto
-- Una cantidad con un solo precio ("5 horas de dj, 175 mil") se pregunta hasta que contesten; "el humo regáleselos" deja el renglón sin precio.
+- "El humo regáleselos", "el diseño se lo regalo": pregunta el precio y después lo deja como "Precio por confirmar"; tendría que ir sin costo.
 - "No IVA line, it's included" muestra igual el desglose del IVA.
-- Currículum: "tres temporadas, de octubre a enero" y "March to July 2024 and again 2025" pierden los meses; una licencia vencida sale sin decirlo; "nada de francés" sale como idioma.
-- Trámites ajenos (DIMEX) y "thanks" dentro de una búsqueda de empleo repiten el aviso de la búsqueda; el precio por hora en inglés a veces no se entiende.
+- Currículum, lo más flojo: "since last november" no se guarda y se repregunta; "salí en 2022" se leyó como que entró ese año; "no recuerdo el año" vuelve a preguntarlo; lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
+- Cotización: el teléfono de quien cobra a veces queda como el del cliente, y se pierde el nombre de la persona si también dio el del negocio.
+- Generales: cómo crear una cuenta, cómo dejar una reseña y si dan factura salen con otra respuesta; un detalle importante (silla de ruedas, si son termitas) se ignora; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).

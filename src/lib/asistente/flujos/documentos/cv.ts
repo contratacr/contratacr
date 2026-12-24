@@ -320,6 +320,8 @@ export default definirFlujo({
   chipsDeResumen: chipsDeIdioma,
   review: (d, ctx) => { const a = idiomaDe(d, ctx), desde = desdeDe(d, ctx); return filaDeTraduccion(d, piezasDeCv(d, desde, a), a, desde, ctx, (f) => { const x = cvEnIdioma(cvDe(d, desde), a, f); return [x.titular, ...x.experiencia.map((e) => e.title), ...x.educacion.map((e) => e.title), x.habilidades.join(", "), x.resumen].filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join("\n"); }); },
   pide: ["trabajos", "estudios", "habilidades", "idiomas", "nivel", "telefono", "correo"],
+  // «Ana Mora, Sámara, 8888 0571»: without the reading it would be taken for a job.
+  soloEntero: (t, d) => !d.trabajos && t.trim().split(/\s+/).length > 3 && /\d{4}[ -]?\d{4}|@/.test(t),
   apunta: (t, d, pregunta) => ({ ...d, charla: conMensaje(txt(d.charla), t, pregunta) }),
   lector: leerCv,
   siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },

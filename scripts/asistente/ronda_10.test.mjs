@@ -67,8 +67,9 @@ test('«that\'s all» does not choose «all together»',async()=>{
  const linea={trabajo:'Trimming palm trees',cantidad:7,precio:7000,es_por_unidad:false};
  const c=conversar(motor,cotizacion,{...con(Q({lineas:[linea],cliente:'David Keller',iva:'sin'})),locale:'en'});
  await c.abre('quote for a customer, David Keller: trimming 7 palm trees, 7000, no tax');assert.match(c.ultima.text,/each one or for all 7/);
- await c.dice("that's all, thanks");assert.equal(c.ultima.kind,'question');assert.match(c.ultima.text,/each one or for all 7/);
- await c.dice('each one');assert.match(JSON.stringify(c.ultima.card.fields),/49/);
+ const o=conversar(motor,cotizacion,{...con(Q({lineas:[linea],cliente:'David Keller',iva:'sin'})),locale:'en'});await o.abre('quote for a customer, David Keller: trimming 7 palm trees, 7000, no tax');await o.dice('each one');assert.match(JSON.stringify(o.ultima.card.fields),/49/);
+ // They are done: it goes as they gave it, and the summary says how it was read (round 14).
+ await c.dice("that's all, thanks");assert.equal(c.ultima.kind,'confirm');assert.match(JSON.stringify(c.ultima.card.fields),/Please check.*all 7/);
  assert.equal(lineasLeidas([{...linea}],['trimming 7 palm trees, 7000 per tree'])[0].precio,null);
  assert.equal(lineasLeidas([{...linea,es_por_unidad:true}],['trimming 7 palm trees, 7000 per tree'])[0].precio,7000);
 });
