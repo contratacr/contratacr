@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { guestAccessEligible, validGuestAccess, GUEST_ACCESS_SECONDS } from "@/lib/support/guest-access";
-import { firmarAdjuntos } from "@/lib/support/adjuntos";
+import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest, ctx: Context) {
   const { data: messages, error } = await access.db.from("support_ticket_messages")
     .select("id, body, sender_role, created_at, attachments").eq("ticket_id", id).order("created_at", { ascending: true });
   if (error) return json({ error: "unavailable" }, 503);
-  return json({ ticket: { subject: access.ticket.subject, status: access.ticket.status }, messages: await firmarAdjuntos(access.db, messages ?? []) });
+  return json({ ticket: { subject: access.ticket.subject, status: access.ticket.status }, messages: await firmarAdjuntos(access.db, messages ?? [], id) });
 }
 
 export async function POST(req: NextRequest, ctx: Context) {

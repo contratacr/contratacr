@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -23,7 +24,7 @@ export async function GET(req:Request){
   const r=await a.db.rpc('pro_document_branding_read',{p_actor:a.user.id});if(r.error)return proDbError(r.error,'La marca cambió.');
   const branding=documentBrandingSchema.parse(r.data);
   if(raw.logo==='1'){
-   if(!branding.logo)return proFail(404,'Sin logo.');const file=await a.db.storage.from(DOCUMENT_LOGO_BUCKET).download(branding.logo.path);if(file.error||!file.data)return proFail(503,'No se pudo abrir el logo.');
+   if(!branding.logo)return proFail(404,'Sin logo.');const file=await fileBucket(a.db, DOCUMENT_LOGO_BUCKET).download(branding.logo.path);if(file.error||!file.data)return proFail(503,'No se pudo abrir el logo.');
    const bytes=new Uint8Array(await file.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==branding.logo.sha256)return proFail(503,'No se pudo comprobar el logo.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Security-Policy':"sandbox; default-src 'none'",'Cross-Origin-Resource-Policy':'same-origin'}});
   }
@@ -43,7 +44,7 @@ export async function POST(req:Request){
    if(normalized.mimeType!=='image/jpeg')return proFail(400,'El logo debe ser una imagen (JPG, PNG o WebP).');
    if(normalized.bytes.length>1048576)return proFail(400,'El logo debe pesar como máximo 1 MB.');
    const path=await a.db.rpc('pro_document_branding_logo_path',{p_actor:a.user.id,p_file:input.actionId});if(path.error)return proDbError(path.error,'La marca cambió.');
-   const stored=await a.db.storage.from(DOCUMENT_LOGO_BUCKET).upload(String(path.data),normalized.bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el logo. Reintente: no se duplicará.');
+   const stored=await fileBucket(a.db, DOCUMENT_LOGO_BUCKET).upload(String(path.data),normalized.bytes,{contentType:'image/jpeg',upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el logo. Reintente: no se duplicará.');
    logo={path:String(path.data),sha256:createHash('sha256').update(normalized.bytes).digest('hex'),bytes:normalized.bytes.length};
   }
   const r=await a.db.rpc('pro_document_branding_save',{p_actor:a.user.id,p_input:{actionId:input.actionId,revision:input.revision,theme:input.theme,displayName:input.displayName,tagline:input.tagline,footer:input.footer,logo,...(input.template?{template:input.template}:{})}});

@@ -65,4 +65,6 @@ export const RUTAS_DEL_SITIO = new Set([
   "sitemap.xml", "robots.txt", "favicon.ico", "manifest.json",
   // Sitemap del directorio (/sitemap-directorio/sitemap/<n>.xml).
   "sitemap-directorio",
+  // Logos públicos de los negocios (/logos-negocio/<hash>.webp).
+  "logos-negocio",
 ]);

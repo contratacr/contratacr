@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -25,7 +26,7 @@ export async function GET(req:Request){
   if(q.view==='client'){const r=await a.db.rpc('pro_client_journal_read',{p_actor:reader,p_request:q.requestId});if(r.error)return proDbError(r.error,'La bitácora cambió.');return Response.json(clientJournalSchema.parse(r.data),{headers});}
   const r=await a.db.rpc('pro_client_journal_photo',{p_actor:reader,p_request:q.requestId,p_file:q.fileId});if(r.error)return proDbError(r.error,'La bitácora cambió.');if(!r.data)return proFail(404,'Foto no disponible.');
   const meta=z.object({objectPath:z.string().regex(/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/),name:z.string().min(1).max(160),mimeType:z.literal('image/jpeg'),sizeBytes:z.number().int().positive(),sha256:z.string().regex(/^[a-f0-9]{64}$/)}).parse(r.data);
-  const object=await a.db.storage.from('pro-daily-log-files').download(meta.objectPath);if(object.error||!object.data||object.data.size!==meta.sizeBytes)return proFail(503,'No se pudo recuperar la foto.');
+  const object=await fileBucket(a.db, 'pro-daily-log-files').download(meta.objectPath);if(object.error||!object.data||object.data.size!==meta.sizeBytes)return proFail(503,'No se pudo recuperar la foto.');
   const bytes=new Uint8Array(await object.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return proFail(503,'La foto no coincide.');
   return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Disposition':'inline; filename="foto.jpg"','Cross-Origin-Resource-Policy':'same-origin'}});
  }catch{return proFail(503,'No se pudo cargar la bitácora.');}

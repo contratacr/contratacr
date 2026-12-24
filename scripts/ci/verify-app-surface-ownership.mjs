@@ -86,6 +86,14 @@ const handlerRules = [
   // Multivertical directory (local Pro): search/facets, place report, claims (mock OTP), contacts and reviews,
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
+  // Realtime channel permission (docs/infra/tiempo-real-do.md): who may listen is covered by tests/direct-chat/tiempo-real-do.test.mjs.
+  [/^\/api\/tiempo-real$/, "shared-channel.spec.ts"],
+  // Approved insurers for the search filters and the profile form (docs/infra/areas-d1.md; tests/direct-chat/areas-d1.test.mjs).
+  [/^\/api\/aseguradoras$/, "otros-valores.spec.ts"],
+  // Files in R2 (docs/infra/archivos-r2.md): who may read each one is covered by tests/direct-chat/archivos-r2.test.mjs.
+  [/^\/api\/archivos\/chat$/, "direct-chat.spec.ts"],
+  [/^\/api\/(?:archivos\/soporte|support\/guest\/\[id\]\/archivo)$/, "support-guest-access.spec.ts"],
+  [/^\/logos-negocio\/\[\.\.\.ruta\]$/, "pro-dir-photos.spec.ts"],
   [/^\/api\/(?:fotos-lugar\/\[id\]|lugar\/\[slug\]\/fotos)$/, "pro-dir-photos.spec.ts"],
   // «Vista de la calle» (Mapillary, 2026-11-27; off in the UI since the owner's «fotos de los negocios o nada»): the image redirect
   // answers 404 for a bad id or a place without a street view.

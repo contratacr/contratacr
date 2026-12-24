@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {createHash} from 'node:crypto';
 import {z} from 'zod';
@@ -20,7 +21,7 @@ async function ownerDownload(db:ReturnType<typeof createAdminClient>,actor:strin
  if(access.error)return proDbError(access.error,conflict);if(!access.data)return proFail(404,'Adjunto no disponible.');
  const meta=bidPortalFileDownloadSchema.parse(access.data),extension=meta.mimeType==='application/pdf'?'.pdf':'.jpg';
  if(meta.objectPath.split('/')[0]!==actor||meta.objectPath.split('/')[1]!==file.data.fileId+extension)return proFail(503,'No se pudo comprobar el adjunto.');
- const download=await db.storage.from('pro-bid-portal-files').download(meta.objectPath);
+ const download=await fileBucket(db, 'pro-bid-portal-files').download(meta.objectPath);
  if(download.error||!download.data||download.data.size!==meta.sizeBytes)return proFail(503,'No se pudo abrir el adjunto.');
  const bytes=new Uint8Array(await download.data.arrayBuffer());if(digest(bytes)!==meta.sha256)return proFail(503,'No se pudo comprobar el adjunto.');
  const encoded=encodeURIComponent(meta.name).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());

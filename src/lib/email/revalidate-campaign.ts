@@ -1,6 +1,7 @@
 import { MOBILE_APP_CAMPAIGN } from "./mobile-app-campaign";
 import type { CampaignHistory } from "./campaign-policy";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { lifecycleCandidate, type LifecycleAccount, type LifecycleProfessional } from "./lifecycle-policy";
 
 /** Deferred emails are evaluated again immediately before dispatch. Completing
@@ -15,7 +16,7 @@ export async function queuedCampaignEligible(email: string, campaign: string): P
   const [pro,history,bajas,projects,auth,mobile] = await Promise.all([
     db.from("professionals").select("*").eq("profile_id",userId).maybeSingle(),
     db.from("admin_campaign_sends").select("profile_id,email,campana,status,enviado_en,rebote_en").eq("profile_id",userId).neq("campana",campaign),
-    db.from("email_bajas").select("correo").ilike("correo",email),
+    readArea("correo", db).from("email_bajas").select("correo").ilike("correo",email),
     db.from("projects").select("id").eq("client_id",userId).limit(1),
     db.auth.admin.getUserById(userId),
     campaign === "descargar-app-2026" ? db.rpc("has_used_mobile_app",{p_user_id:userId}) : Promise.resolve({data:false,error:null}),

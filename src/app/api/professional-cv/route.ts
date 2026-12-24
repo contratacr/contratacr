@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { scanUpload } from '@/lib/moderation/files';
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     let kind; try { kind = cvFileType(bytes, file.name); } catch (e) { return fail(e instanceof Error ? e.message : 'Archivo inválido.', 400); }
     try { await scanUpload(bytes); } catch { return fail('El archivo no pudo superar el análisis. Intente más tarde.', 422); }
     const version = crypto.randomUUID(), path = `${c.user!.id}/${c.id}/${version}.${kind.extension}`;
-    const store = c.db.storage.from(CV_BUCKET);
+    const store = fileBucket(c.db, CV_BUCKET);
     const uploaded = await store.upload(path, bytes, { contentType: kind.mime, upsert: false, cacheControl: '0' });
     if (uploaded.error) return fail('No se pudo guardar el archivo.', 503);
     const row = { professional_id: c.id, path, mime: kind.mime, size: bytes.length, visible: true, version };
@@ -43,7 +44,7 @@ async function mutate(req: Request, removing: boolean) {
     let body; try { body = JSON.parse(new TextDecoder().decode(await boundedBody(req, 2048))); } catch { return fail('Solicitud inválida.', 400); }
     if (!c.row || c.row.version !== body?.version) return fail(mensajeDeError(req, { es: "El CV cambió. Recargue la página e intente de nuevo.", en: "The CV changed. Reload the page and try again." }), 409);
     if (removing) {
-      const removed = await c.db.storage.from(CV_BUCKET).remove([c.row.path]);
+      const removed = await fileBucket(c.db, CV_BUCKET).remove([c.row.path]);
       if (removed.error) return fail('No se pudo retirar el archivo. Intente nuevamente.', 503);
       const result = await c.db.from('professional_cv_files').delete().eq('professional_id', c.id).eq('version', body.version).select('professional_id').maybeSingle();
       if (result.error || !result.data) return fail(mensajeDeError(req, { es: "El CV cambió. Recargue la página e intente de nuevo.", en: "The CV changed. Reload the page and try again." }), 409);

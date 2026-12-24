@@ -4,23 +4,29 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { prepararTiempoReal } from "@/lib/supabase/realtime-auth";
 import { watchTabInUse } from "@/lib/tab-in-use";
+import { areaEnCanal, escucharCanal, type EstadoDelCanal } from "@/lib/realtime/canal";
+import type { Area, Senal } from "@/lib/realtime/senales";
 
 /** The header is mounted again on every screen: closing and opening the channel each time wrote to the database each time. */
 const LINGER_MS = 5_000;
 /** What was read just before joining may lack a change of that moment: the usual poll runs once more before slowing down. */
 const TRUST_AFTER_MS = 65_000;
 
-type Entry<T> = { listeners: Set<(change: T) => void>; live: () => boolean; retry: () => void; close: () => void; closing: ReturnType<typeof setTimeout> | null };
+type Entry<T> = { listeners: Set<(change: T) => void>; live: () => boolean; own: () => boolean; retry: () => void; close: () => void; closing: ReturnType<typeof setTimeout> | null };
 
 /**
  * One realtime channel per person and tab, however many components listen (docs/infra/supabase-io-budget.md 2.7 and 2.8).
  * It is open only while the tab is in use (tab-in-use.ts). When it opens again `reopened` tells the listeners to read once,
  * so nothing that arrived meanwhile is lost.
+ *
+ * `own`: with its area switched on (docs/infra/tiempo-real-do.md) the changes come through the site's own WebSocket, and this
+ * channel opens only while that one does not work.
  */
-export function sharedChannel<T>({ topic, listen, reopened }: {
+export function sharedChannel<T>({ topic, listen, reopened, own }: {
   topic: (userId: string) => string;
   listen: (channel: RealtimeChannel, userId: string, tell: (change: T) => void) => RealtimeChannel;
   reopened: T;
+  own?: { area: Area; heard: (signal: Senal, userId: string, tell: (change: T) => void) => void };
 }) {
   const entries = new Map<string, Entry<T>>();
   let openings = 0;
@@ -34,12 +40,15 @@ export function sharedChannel<T>({ topic, listen, reopened }: {
     let joinedBefore = false;
     let opening = false;
     let closed = false;
+    const viaOwn = own && areaEnCanal(own.area) ? own : null;
+    let state: EstadoDelCanal | null = viaOwn && "espera";
+    let ownSince = 0;
     const connect = () => {
-      if (channel || opening || closed) return;
+      if (channel || opening || closed || (state && state !== "respaldo")) return;
       opening = true;
       void prepararTiempoReal(supabase, userId).then((ready) => {
         opening = false;
-        if (!ready || channel || closed || !tab.inUse()) return;
+        if (!ready || channel || closed || !tab.inUse() || (state && state !== "respaldo")) return;
         // A topic of its own per opening: the SDK reuses channels by topic, and one still closing rejects new callbacks.
         const own = listen(supabase.channel(`${topic(userId)}-${Date.now()}-${++openings}`), userId, tell);
         channel = own;
@@ -66,10 +75,20 @@ export function sharedChannel<T>({ topic, listen, reopened }: {
     const tab = watchTabInUse((inUse) => {
       if (!inUse) { disconnect(); return; }
       connect();
-      tell(reopened);
+      if (!state || state === "respaldo") tell(reopened);
+    });
+    const stopOwn = viaOwn && escucharCanal(userId, {
+      senal: (signal) => { if (signal.tema === viaOwn.area) viaOwn.heard(signal, userId, tell); },
+      alDia: (first) => { if (!first) tell(reopened); },
+      estado: (next) => {
+        state = next;
+        ownSince = next === "abierto" ? Date.now() : 0;
+        if (next === "abierto") disconnect(); else if (next === "respaldo" && tab.inUse()) { connect(); tell(reopened); }
+      },
     });
     if (tab.inUse()) connect();
-    return { listeners, live: () => joinedAt > 0 && Date.now() - joinedAt > TRUST_AFTER_MS, retry: () => { if (tab.inUse()) connect(); }, closing: null, close: () => { closed = true; tab.stop(); disconnect(); } };
+    const trusted = (since: number) => since > 0 && Date.now() - since > TRUST_AFTER_MS;
+    return { listeners, live: () => trusted(joinedAt) || trusted(ownSince), own: () => state === "abierto", retry: () => { if (tab.inUse()) connect(); }, closing: null, close: () => { closed = true; stopOwn?.(); tab.stop(); disconnect(); } };
   }
 
   return {
@@ -87,6 +106,8 @@ export function sharedChannel<T>({ topic, listen, reopened }: {
     },
     /** Changes are arriving by themselves: the safety poll can be slow. */
     live: (userId: string) => entries.get(userId)?.live() ?? false,
+    /** They arrive through the site's own WebSocket. */
+    own: (userId: string) => entries.get(userId)?.own() ?? false,
   };
 }
 

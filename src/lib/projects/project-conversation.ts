@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { avisarBandeja, avisarMensajePorId } from "@/lib/realtime/emitir";
 
 /**
  * La conversación de /mensajes entre el cliente y UN profesional, con la solicitud como origen (contexts, migración
@@ -38,6 +39,7 @@ export async function ensureProjectConversation(db: Db, input: {
       void _a; void _b;
       ({ error } = await db.from("direct_conversations").update(sinBorrado).eq("id", row.id));
     }
+    avisarBandeja([input.clientId, input.professionalProfileId], row.id);
     return { id: row.id, blocked: false };
   }
   const { data: blocked } = await db.from("direct_conversations").select("id")
@@ -54,6 +56,7 @@ export async function ensureProjectConversation(db: Db, input: {
   let { data: inserted, error } = await db.from("direct_conversations").insert({ ...base, contexts: [origin] }).select("id").single();
   if (error) ({ data: inserted, error } = await db.from("direct_conversations").insert(base).select("id").single());
   if (error || !inserted) return null;
+  avisarBandeja([input.clientId, input.professionalProfileId], (inserted as { id: string }).id);
   return { id: (inserted as { id: string }).id, blocked: false };
 }
 
@@ -80,5 +83,6 @@ export async function postCardMessage(db: Db, input: {
   if (!message?.id) return null;
   const { error: cardError } = await db.from("direct_messages").update({ card: input.card }).eq("id", message.id);
   if (cardError) console.error("[project-conversation] card not saved (650 pending?):", cardError.message);
+  avisarMensajePorId(db, input.conversationId, input.senderId);
   return message.id;
 }

@@ -10,7 +10,7 @@ type Handler=(r:Request)=>Promise<Response>;
 function load(file:string,mocks:Record<string,unknown>,globals:Record<string,unknown>={}){
  const box={exports:{} as Record<string,Handler>};
  runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
- {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/supabase/get-user"?sessionDoor:name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
+ {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/supabase/get-user"?sessionDoor:name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:name==="@/lib/data-d1"?{readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{}}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
  return box.exports;
 }
 const headers={"Cache-Control":"private, no-store"};
@@ -135,7 +135,7 @@ test('@contract verification uploads never save a file or case after a scanner r
   '@/lib/verification/review-scope':{identityReviewBoundary:async()=>null},'@/lib/verification/review-eligibility':{canRequestIdentityReview:()=>true},
   '@/lib/supabase/server':{createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'qa',email:'qa@example.test'}}})}})},'@/lib/supabase/admin':{createAdminClient:()=>db},
   '@/lib/rate-limit':{enforceRateLimit:()=>null},'@/lib/cedula':{cleanId:(v:string)=>v,detectIdType:()=> 'fisica'},'@/lib/upload-validation':{DOC_KINDS:[],IMAGE_KINDS:['png'],MIME_FOR:{png:'image/png'},validateUpload:()=>({ok:true,kind:'png'})},
-  '@/lib/support/adjuntos':{BUCKET_SOPORTE:'support-attachments'},'@/lib/verification/documents':{documentCaseId:()=> 'case'},'@/lib/moderation/files':{scanUpload:async()=>{scans++;throw Error('Scanner rejected file');}}
+  '@/lib/files':{fileBucket:()=>{throw Error('unused');}},'@/lib/support/adjuntos':{BUCKET_SOPORTE:'support-attachments'},'@/lib/verification/documents':{documentCaseId:()=> 'case'},'@/lib/moderation/files':{scanUpload:async()=>{scans++;throw Error('Scanner rejected file');}}
  },{File,Buffer});
  const form=new FormData();form.set('identity',new File([new Uint8Array([1,2,3])],'synthetic.png',{type:'image/png'}));
  const response=await route.POST(new Request('https://example.test/api/verification/documents',{method:'POST',body:form}));

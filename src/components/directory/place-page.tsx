@@ -1,4 +1,5 @@
 import { verticalName } from "@/lib/directory/section-name";
+import {logoUrl} from '@/lib/files/logos';
 import {createElement,type ReactNode} from 'react';
 import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
@@ -365,7 +366,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Owner 2026-12-10: the business's logo; without one, its first real photo; without either, its monogram. Never a stock
  // photo or street view. A logo is not a photo: it never joins the gallery, the cover or the photo count (kind 'logo').
  // `media` comes ordered by `sort`, so a logo the owner uploads (sort 0) wins over an imported one (sort 100).
- const logo=place.media.find(m=>m.kind==='logo')?.url??null;
+ const savedLogo=place.media.find(m=>m.kind==='logo')?.url,logo=savedLogo?logoUrl(savedLogo):null;
  const avatarClass=`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#EBF5FB] ${profileIdentityAvatarClass}`;
  // Phone cover (2026-12-09, Yelp pattern): only with a real photo of the place (the first non-menu one when it exists).
  const coverPhoto=published?photos[0]??null:null;

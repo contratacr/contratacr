@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
 import {quoteLineDecideSchema} from '@/lib/pro/quote-line-decisions';
@@ -16,7 +17,7 @@ export async function GET(req:Request){
   if('image' in q){
    const line=z.string().uuid().safeParse(q.image);if(!line.success)return proFail(400,'Consulta inválida.');
    const r=await a.db.rpc('pro_quote_line_image',{p_actor:a.user.id,p_publication:publication.data,p_line:line.data});if(r.error)return proDbError(r.error,conflict);if(!r.data)return proFail(404,'Sin imagen.');
-   const meta=imageSchema.parse(r.data);const object=await a.db.storage.from('pro-catalog-images').download(meta.objectPath);if(object.error||!object.data)return proFail(503,'No se pudo recuperar la imagen.');
+   const meta=imageSchema.parse(r.data);const object=await fileBucket(a.db, 'pro-catalog-images').download(meta.objectPath);if(object.error||!object.data)return proFail(503,'No se pudo recuperar la imagen.');
    const bytes=new Uint8Array(await object.data.arrayBuffer());if(bytes.length!==meta.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return proFail(503,'La imagen no coincide.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Content-Security-Policy':"sandbox; default-src 'none'",'Cross-Origin-Resource-Policy':'same-origin'}});
   }

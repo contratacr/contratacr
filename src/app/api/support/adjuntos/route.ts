@@ -1,3 +1,5 @@
+import { fileBucket } from "@/lib/files";
+import { attachmentUrl } from "@/lib/files/access";
 import { scanUpload } from "@/lib/moderation/files";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -66,7 +68,7 @@ export async function POST(req: Request) {
 
   const name = nombreSeguro(file.name);
   const path = `${ticketId}/${user.id}/${Date.now()}-${crypto.randomUUID()}-${name}`;
-  const { error } = await db.storage.from(BUCKET_SOPORTE).upload(path, clean, { contentType: mime, upsert: false });
+  const { error } = await fileBucket(db, BUCKET_SOPORTE).upload(path, clean, { contentType: mime, upsert: false });
   if (error) {
     // El detalle técnico (p. ej. «Bucket not found» si falta la migración 227)
     // va al registro; a la persona, un mensaje que entienda.
@@ -74,6 +76,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo subir el archivo. Intente de nuevo en un momento.", en: "The file could not be uploaded. Try again in a moment." }) }, { status: 500 });
   }
 
-  const { data: firmado } = await db.storage.from(BUCKET_SOPORTE).createSignedUrl(path, 60 * 60);
-  return NextResponse.json({ attachment: { path, name, type: mime, size: file.size, url: firmado?.signedUrl ?? null } });
+  const propia = attachmentUrl(BUCKET_SOPORTE, path);
+  const { data: firmado } = propia ? { data: null } : await fileBucket(db, BUCKET_SOPORTE).createSignedUrl(path, 60 * 60);
+  return NextResponse.json({ attachment: { path, name, type: mime, size: file.size, url: propia ?? firmado?.signedUrl ?? null } });
 }

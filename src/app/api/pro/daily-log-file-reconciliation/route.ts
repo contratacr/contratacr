@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
@@ -52,7 +53,7 @@ export async function POST(req:Request){
   if(JSON.stringify(attempt.input)!==JSON.stringify(input)||file.ownerId!==a.user.id||reservation.objectPath!==a.user.id+'/'+input.fileId+(file.mimeType==='application/pdf'?'.pdf':'.jpg'))return fail(503,'No se pudo comprobar la reserva.');if(attempt.result)return responseFor(attempt);
   let reason:'missing_object'|'mismatch'|'unavailable'|null=null;
   try{
-   const object=await a.db.storage.from('pro-daily-log-files').download(reservation.objectPath);
+   const object=await fileBucket(a.db, 'pro-daily-log-files').download(reservation.objectPath);
    if(object.error||!object.data){const code=String(object.error?.statusCode??'');reason=code==='404'||code==='400'&&/not found|does not exist/i.test(object.error?.message??'')?'missing_object':'unavailable';}
    else if(object.data.size!==file.sizeBytes)reason='mismatch';
    else{const bytes=new Uint8Array(await object.data.arrayBuffer());if(createHash('sha256').update(bytes).digest('hex')!==file.sha256)reason='mismatch';}

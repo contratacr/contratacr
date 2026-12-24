@@ -22,6 +22,7 @@ import { searchProfessionals } from "@/lib/queries/professionals";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { CONTRATACR_PRODUCT_KNOWLEDGE } from "@/lib/ai/product-knowledge";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { createClient } from "@/lib/supabase/server";
 import { LONG_TEXT_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { primaryPricingLabel } from "@/lib/pricing";
@@ -249,7 +250,7 @@ function sanitizeHistory(value: unknown): HistoryMessage[] {
 // asistente. Cinco minutos, el mismo acuerdo que ya tiene la búsqueda.
 const catalogoCacheado = cleanCache(
   async () => {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await readArea("catalogo", createAdminClient())
       .from("categories")
       .select("id, name, name_en, is_hidden")
       .eq("is_hidden", false)

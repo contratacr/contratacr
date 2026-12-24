@@ -1,6 +1,7 @@
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -38,6 +39,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(r.error)return dirDbError(r.error);
  despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
  const data=r.data as {replayed:boolean;threads:{threadId:string;slug:string;name:string}[]};
+ avisarHilosDeNegocio(db,data.threads.map(t=>t.threadId),user.id);
  const pepper=dirPepper('DIR_VISITOR_PEPPER');
  if(!data.replayed&&pepper){
   const visitor=await hmacHex(pepper,'activity:'+(await dirDeviceId(true))!);

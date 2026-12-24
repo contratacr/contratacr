@@ -2,6 +2,7 @@ import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { ALL_CATEGORIES } from "@/lib/data/categories";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { formatFullPersonName } from "@/lib/display-name";
@@ -47,12 +48,13 @@ export async function GET(request: Request) {
   const filterCanton = (url.searchParams.get("canton") ?? "").trim().slice(0, 20);
 
   const db = createAdminClient();
+  const catalog = readArea("catalogo", db);
   const [prosRes, categoriesRes, groupsRes] = await Promise.all([
     readAllAdminRows((from, to) => db
       .from("professionals")
       .select("id, slug, business_name, profile_id, profiles(full_name, avatar_url), category_id, professions, provincia_id, canton_id, search_provincias, search_cantones, coverage_country, verification_status, is_banned").order("id").range(from, to)),
-    readAllAdminRows((from, to) => db.from("categories").select("id, name, name_en, group_id, is_hidden").order("id").range(from, to)),
-    readAllAdminRows((from, to) => db.from("category_groups").select("id, label, sort_order, is_hidden").order("id").range(from, to)),
+    readAllAdminRows((from, to) => catalog.from("categories").select("id, name, name_en, group_id, is_hidden").order("id").range(from, to)),
+    readAllAdminRows((from, to) => catalog.from("category_groups").select("id, label, sort_order, is_hidden").order("id").range(from, to)),
   ]);
 
   if (prosRes.error || categoriesRes.error || groupsRes.error) {

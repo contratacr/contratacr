@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { assertSafeSupabaseRuntime } from "@/lib/security/supabase-target";
 import { boundedSupabaseFetch, directorySupabaseFetch, listingsSupabaseFetch, placeExtrasSupabaseFetch } from "@/lib/supabase/bounded-fetch";
 import { reportSupabaseFetch } from "@/lib/supabase/report-fetch";
+import { conAvisos } from "@/lib/realtime/observar";
 
 /** `directory`: the section readers (dir_search, dir_facets, dir_section_filter_stats): their long limit and their own breaker.
  * `placeExtras`: the optional blocks of a place page, which never block the place's own read.
@@ -15,6 +16,6 @@ export function createAdminClient(opts?: { directory?: boolean; placeExtras?: bo
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false }, global: { fetch: opts?.reports ? reportSupabaseFetch() : opts?.directory ? directorySupabaseFetch() : opts?.placeExtras ? placeExtrasSupabaseFetch() : opts?.listings ? listingsSupabaseFetch() : boundedSupabaseFetch(opts?.timeoutMs) }, db: { retry: false } }
+    { auth: { autoRefreshToken: false, persistSession: false }, global: { fetch: opts?.reports ? reportSupabaseFetch() : opts?.directory ? directorySupabaseFetch() : opts?.placeExtras ? placeExtrasSupabaseFetch() : opts?.listings ? listingsSupabaseFetch() : conAvisos(boundedSupabaseFetch(opts?.timeoutMs)) }, db: { retry: false } }
   );
 }

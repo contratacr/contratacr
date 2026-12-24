@@ -7,7 +7,8 @@ import { notifyUserOfReply } from "@/lib/support-notify";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { sendNotificationPush } from "@/lib/push/notify";
 import { buildSupportCloseMessage, supportCloseReason } from "@/lib/support/close-reasons";
-import { adjuntosValidos, firmarAdjuntos } from "@/lib/support/adjuntos";
+import { adjuntosValidos } from "@/lib/support/adjuntos";
+import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
 
 const STATUSES = ["open", "in_progress", "resolved"];
 

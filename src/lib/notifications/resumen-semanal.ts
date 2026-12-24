@@ -1,4 +1,5 @@
 import type { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
 import { enlaceDeBaja, firmaDeBaja, firmaValida, normalizarCorreo } from "@/lib/email/baja";
@@ -99,7 +100,7 @@ export async function enviarResumenSemanal(admin: Admin, { simular = false, ahor
     const { data } = await admin.from("profiles").select("id, email, full_name, is_disabled").in("id", profileIds);
     for (const p of data ?? []) perfiles.set(p.id, p);
   }
-  const { data: bajas } = await admin.from("email_bajas").select("correo");
+  const { data: bajas } = await readArea("correo", admin).from("email_bajas").select("correo");
   const fuera = new Set((bajas ?? []).map((b) => normalizarCorreo(b.correo)));
 
   let enviados = 0;

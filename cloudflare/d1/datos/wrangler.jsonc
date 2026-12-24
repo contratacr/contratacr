@@ -1,0 +1,23 @@
+// Only to create the tables of the catalogue, events, e-mail and audit copies (docs/infra/areas-d1.md), never to deploy a Worker:
+//   npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
+// Private data: its own database, apart from the public directory. Test and production never share one. The ids below are
+// placeholders until the databases exist.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "datos-d1-migrations",
+  "compatibility_date": "2026-07-29",
+  "d1_databases": [
+    {
+      "binding": "DATOS_D1_TEST",
+      "database_name": "contratacr-datos-test",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    },
+    {
+      "binding": "DATOS_D1_PRODUCTION",
+      "database_name": "contratacr-datos",
+      "database_id": "00000000-0000-4000-8000-000000000002",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

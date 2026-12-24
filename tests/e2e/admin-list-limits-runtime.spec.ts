@@ -74,6 +74,7 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/auth/admin":{getApiAdmin:async()=>options.authorized===false?null:{id:"admin"}},
     "@/lib/moderation/admin":{getModerationAdmin:async()=>options.authorized===false?null:{id:"admin"},getIdentityAdmin:async()=>options.authorized===false?null:{id:"admin"},getSupportAdmin:async()=>options.authorized===false?null:{id:"admin"},moderationAccess:async()=>options.authorized===false?null:{admin:{id:"admin"},db}},
     "@/lib/supabase/admin":{createAdminClient:()=>db},
+    "@/lib/data-d1":{readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{}},
     "@/lib/data/categories":{ALL_CATEGORIES:[],CATEGORY_GROUPS:[],getCategoryLabel:(id:string)=>id,autoEnglishCategoryLabel:(s:string)=>s},
     "@/lib/data/cr-geography":geography,
     "@/lib/jobs/empleador":load("src/lib/jobs/empleador.ts"),
@@ -84,7 +85,7 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/moderation/reviews":{validateReviewText:()=>({ok:true})},
     "@/lib/cache/professional-revision":{invalidateProfessionalCache:async()=>{}},
     "@/lib/support/current-names":{withCurrentSupportNames:async(_db:any,tickets:any,messages:any=[])=>({tickets,messages})},
-    "@/lib/support/adjuntos":{firmarAdjuntos:async(_db:any,rows:any)=>rows},
+    "@/lib/support/firmar-adjuntos":{firmarAdjuntos:async(_db:any,rows:any)=>rows},
     "@/lib/profiles/current-names":{getCurrentProfileNames:async()=>new Map()},
     "@/lib/display-name":load("src/lib/display-name.ts"),
   };

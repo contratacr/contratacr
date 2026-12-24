@@ -1,3 +1,4 @@
+import { readArea } from "@/lib/data-d1";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ALL_CATEGORIES, CATEGORY_GROUP_ICON_KEYS, CATEGORY_GROUP_LABELS_EN, CATEGORY_GROUPS, autoEnglishCategoryLabel, resolveCategoryGroupIconKey } from "@/lib/data/categories";
 import { hasBrokenVisibleText, repairVisibleText } from "@/lib/text/repair-visible-text";
@@ -14,7 +15,7 @@ export type ApprovedCatalog = {
 };
 
 export async function buildApprovedCatalog(): Promise<ApprovedCatalog> {
-  const db = createAdminClient();
+  const db = readArea("catalogo", createAdminClient());
   const { data: suggestions, error: suggestionsError } = await db
     .from("category_suggestions")
     .select("id, label, suggested_name")

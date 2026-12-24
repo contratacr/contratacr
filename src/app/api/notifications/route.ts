@@ -1,3 +1,4 @@
+import { avisar } from "@/lib/realtime/emitir";
 import { idList, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +60,7 @@ export async function PATCH(req: Request) {
         : null;
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { error } = await consulta;
+  if (!error) avisar(userId, { tema: "avisos", que: "cambio" }); // the person's other tabs and devices
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
 
@@ -71,5 +73,6 @@ export async function DELETE(req: Request) {
   const consulta = body.todas === true ? borrar : ids ? borrar.in("id", ids) : null;
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const { error } = await consulta;
+  if (!error) avisar(userId, { tema: "avisos", que: "cambio" }); // the person's other tabs and devices
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

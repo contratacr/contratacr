@@ -1,3 +1,5 @@
+import { fileBucket } from "@/lib/files";
+import { attachmentUrl, CHAT_BUCKET as BUCKET } from "@/lib/files/access";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { scanUpload } from "@/lib/moderation/files";
 import { NextResponse } from "next/server";
@@ -11,7 +13,6 @@ import { mensajeDeError } from "@/lib/api-errors";
 
 export const runtime = "nodejs";
 
-const BUCKET = "direct-message-attachments";
 const MAX_BYTES = 4 * 1024 * 1024;
 
 type ConversationRow = {
@@ -82,20 +83,21 @@ export async function POST(req: Request) {
 
   const name = safeFileName(file.name);
   const path = `${conversationId}/${user.id}/${Date.now()}-${crypto.randomUUID()}-${name}`;
-  const { error: uploadError } = await db.storage.from(BUCKET).upload(path, clean, {
+  const { error: uploadError } = await fileBucket(db, BUCKET).upload(path, clean, {
     contentType: mime,
     upsert: false,
   });
   if (uploadError) return respuestaDeFallo(req, "direct-chat/attachments", uploadError);
 
-  const { data: signed } = await db.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+  const own = attachmentUrl(BUCKET, path);
+  const { data: signed } = own ? { data: null } : await fileBucket(db, BUCKET).createSignedUrl(path, 60 * 60);
   return NextResponse.json({
     attachment: {
       path,
       name,
       type: mime,
       size: file.size,
-      url: signed?.signedUrl ?? null,
+      url: own ?? signed?.signedUrl ?? null,
     },
   });
 }

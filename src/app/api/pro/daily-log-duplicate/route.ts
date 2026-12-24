@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
@@ -49,12 +50,12 @@ export async function POST(req:Request){
    const check=await a.db.rpc('pro_daily_log_duplicate_stage',{p_actor:a.user.id,p_action:input.actionId});if(check.error)return dbError(check.error);stage=stageSchema.parse(check.data);if(stage.attempt.phase!=='pending')return await proof();
    const expected=stage.attempt.input.files.find(f=>f.targetFileId===object.fileId),owner=stage.attempt.source.ownerId;
    const ext=object.file.mimeType==='application/pdf'?'.pdf':'.jpg';if(!expected||object.sourcePath!==owner+'/'+expected.sourceFileId+ext||object.targetPath!==owner+'/'+object.fileId+ext||object.file.sha256!==expected.sha256||object.file.ownerId!==owner)return fail(503,'No se pudo verificar la reserva.');
-   const source=await a.db.storage.from('pro-daily-log-files').download(object.sourcePath);if(source.error||!source.data)return fail(503,'No se pudo leer el archivo original.');if(source.data.size!==object.file.sizeBytes)return fail(503,'El archivo original no coincide.');const bytes=new Uint8Array(await source.data.arrayBuffer());if(bytes.length!==object.file.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==expected.sha256)return fail(503,'El archivo original no coincide.');
+   const source=await fileBucket(a.db, 'pro-daily-log-files').download(object.sourcePath);if(source.error||!source.data)return fail(503,'No se pudo leer el archivo original.');if(source.data.size!==object.file.sizeBytes)return fail(503,'El archivo original no coincide.');const bytes=new Uint8Array(await source.data.arrayBuffer());if(bytes.length!==object.file.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==expected.sha256)return fail(503,'El archivo original no coincide.');
    const beforePut=await a.db.rpc('pro_daily_log_duplicate_stage',{p_actor:a.user.id,p_action:input.actionId});if(beforePut.error)return dbError(beforePut.error);if(stageSchema.parse(beforePut.data).attempt.phase!=='pending')return await proof();
-   const put=await a.db.storage.from('pro-daily-log-files').upload(object.targetPath,bytes,{contentType:object.file.mimeType,upsert:false});
+   const put=await fileBucket(a.db, 'pro-daily-log-files').upload(object.targetPath,bytes,{contentType:object.file.mimeType,upsert:false});
    if(put.error&&!['409','Duplicate','400'].includes(String(put.error.statusCode)))return fail(503,'No se pudo preparar la copia.');
    // Verify also on success: lost ACK/colliding path never authorizes overwrite/delete.
-   const copied=await a.db.storage.from('pro-daily-log-files').download(object.targetPath);if(copied.error||!copied.data)return fail(503,'No se pudo verificar la copia.');if(copied.data.size!==object.file.sizeBytes)return fail(503,'La copia no coincide.');const canonical=new Uint8Array(await copied.data.arrayBuffer());if(canonical.length!==object.file.sizeBytes||createHash('sha256').update(canonical).digest('hex')!==expected.sha256)return fail(503,'La copia no coincide.');
+   const copied=await fileBucket(a.db, 'pro-daily-log-files').download(object.targetPath);if(copied.error||!copied.data)return fail(503,'No se pudo verificar la copia.');if(copied.data.size!==object.file.sizeBytes)return fail(503,'La copia no coincide.');const canonical=new Uint8Array(await copied.data.arrayBuffer());if(canonical.length!==object.file.sizeBytes||createHash('sha256').update(canonical).digest('hex')!==expected.sha256)return fail(503,'La copia no coincide.');
    const verified=await a.db.rpc('pro_daily_log_duplicate_stage',{p_actor:a.user.id,p_action:input.actionId,p_file:object.fileId,p_verified:true});if(verified.error)return dbError(verified.error);if(stageSchema.parse(verified.data).attempt.phase!=='pending')return await proof();
   }
   const finished=await a.db.rpc('pro_daily_log_duplicate_finish',{p_actor:a.user.id,p_action:input.actionId});if(finished.error)return dbError(finished.error);return await proof();

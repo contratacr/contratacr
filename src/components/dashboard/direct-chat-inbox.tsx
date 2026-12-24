@@ -15,6 +15,7 @@ import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
 import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-chat/message-dates";
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
+import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
@@ -275,7 +276,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const canalAbierto = useNotLongHidden();
+  const aLaVista = useNotLongHidden();
   const nativeApp = useNativeApp();
   const userId = user?.id ?? null;
   const initialPendingDraft = useMemo(() => buildPendingDraft(searchParams, user?.id, isEn), [isEn, searchParams, user?.id]);
@@ -971,6 +972,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       if (attachment.previewUrl) URL.revokeObjectURL(attachment.previewUrl);
     });
   }, []);
+  // Site's own WebSocket (docs/infra/tiempo-real-do.md). Off, or while it does not work, the Supabase channel below runs as always.
+  const porCanalPropio = useMensajesPorCanal({
+    userId, hilo: activeId && activeId !== DRAFT_CONVERSATION_ID ? activeId : null,
+    leerLista: () => void loadConversations(true), leerHilo: (id) => void loadThread(id, true),
+    alMarcar: (hasta, leidos) => setMessages((actuales) => marcarHasta(actuales, userId, hasta, leidos && vistosVisibles.current)),
+  });
+  const canalAbierto = aLaVista && !porCanalPropio;
   useEffect(() => {
     // Dos minutos con la pestaña oculta: el canal se cierra; al volver se abre y al unirse vuelve a pedir la lista y el hilo.
     if (!user || !canalAbierto) return;

@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {proPhotoBytes,proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {z} from 'zod';
@@ -22,7 +23,7 @@ export async function GET(req:Request){
   if(q.view==='image'){
    const productId=z.string().min(1).max(160).parse(q.productId);const r=await a.db.rpc('pro_product_image_read',{p_user:a.user.id,p_product:productId});if(r.error)return proDbError(r.error,'El artículo cambió.');if(!r.data)return proFail(404,'Sin imagen.');
    const meta=z.object({objectPath:z.string(),sha256:z.string(),sizeBytes:z.number().int().positive()}).parse(r.data);
-   const object=await a.db.storage.from(bucket).download(meta.objectPath);if(object.error||!object.data)return proFail(503,'No se pudo recuperar la imagen.');
+   const object=await fileBucket(a.db, bucket).download(meta.objectPath);if(object.error||!object.data)return proFail(503,'No se pudo recuperar la imagen.');
    const bytes=new Uint8Array(await object.data.arrayBuffer());if(bytes.length!==meta.sizeBytes||createHash('sha256').update(bytes).digest('hex')!==meta.sha256)return proFail(503,'La imagen no coincide.');
    return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(bytes.length),'Cross-Origin-Resource-Policy':'same-origin'}});
   }
@@ -44,14 +45,14 @@ export async function POST(req:Request){
    try{const raw=decodeDeliveryPhotoBase64(input.data);if(raw.length>WORK_FILE_MAX_BYTES)throw Error();jpeg=await proPhotoBytes(raw,{quality:82});}
    catch(error){return proFail(400,proPhotoRefusal(error)??'Use una imagen JPEG, PNG o WebP de hasta '+Math.round(WORK_FILE_MAX_BYTES/1048576)+' MB.');}
    const imageId=crypto.randomUUID(),objectPath=a.user.id+'/'+imageId+'.jpg';
-   const put=await a.db.storage.from(bucket).upload(objectPath,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});if(put.error)return proFail(503,'No se pudo guardar la imagen.');uploaded=objectPath;
+   const put=await fileBucket(a.db, bucket).upload(objectPath,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});if(put.error)return proFail(503,'No se pudo guardar la imagen.');uploaded=objectPath;
    payload={action:'set_image',actionId:input.actionId,productId:input.productId,revision:input.revision,imageId,objectPath,sha256:createHash('sha256').update(jpeg).digest('hex'),sizeBytes:jpeg.length};
   }else payload=input;
   const r=await a.db.rpc('pro_product_details_mutate',{p_user:a.user.id,p_input:payload});
-  if(r.error){if(uploaded)await a.db.storage.from(bucket).remove([uploaded]);if(r.error.code==='P0002')return proFail(404,'El artículo ya no está disponible.');return proDbError(r.error,'El artículo cambió. Actualice antes de guardar.');}
+  if(r.error){if(uploaded)await fileBucket(a.db, bucket).remove([uploaded]);if(r.error.code==='P0002')return proFail(404,'El artículo ya no está disponible.');return proDbError(r.error,'El artículo cambió. Actualice antes de guardar.');}
   const result=r.data as {detail:unknown;previousPath:string|null;replayed?:boolean};
-  if(result.replayed&&uploaded)await a.db.storage.from(bucket).remove([uploaded]);
-  if(result.previousPath&&!result.replayed)await a.db.storage.from(bucket).remove([result.previousPath]);
+  if(result.replayed&&uploaded)await fileBucket(a.db, bucket).remove([uploaded]);
+  if(result.previousPath&&!result.replayed)await fileBucket(a.db, bucket).remove([result.previousPath]);
   return Response.json({detail:productDetailSchema.parse(result.detail)},{headers});
- }catch{if(uploaded)await a.db.storage.from(bucket).remove([uploaded]).catch(()=>null);return proFail(503,'No se pudo comprobar el guardado. Reintente.');}
+ }catch{if(uploaded)await fileBucket(a.db, bucket).remove([uploaded]).catch(()=>null);return proFail(503,'No se pudo comprobar el guardado. Reintente.');}
 }

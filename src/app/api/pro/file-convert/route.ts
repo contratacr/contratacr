@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {createHash} from 'node:crypto';
 import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -33,7 +34,7 @@ export async function POST(req:Request){
   const done=await a.db.rpc('pro_file_transfers_read',{p_actor:a.user.id,p_kind:'convert',p_limit:50});if(done.error)return proFail(503,'No se pudo comprobar el historial.');
   const prior=(done.data as {items:Array<{actionId:string;itemKey:string;status:string;targetFileId:string|null;name:string;mode:'simulated'|'service'}>}).items.find(r=>r.actionId===input.actionId&&r.itemKey===input.fileId);
   if(prior?.status==='done'&&prior.targetFileId)return Response.json(convertResultSchema.parse({mode:prior.mode,fileId:prior.targetFileId,name:prior.name,simulated:prior.mode==='simulated',replayed:true}),{headers});
-  const object=await a.db.storage.from(input.scope==='company'?'pro-company-files':'pro-work-files').download(row.object_path);
+  const object=await fileBucket(a.db, input.scope==='company'?'pro-company-files':'pro-work-files').download(row.object_path);
   if(object.error||!object.data)return proFail(503,'No se pudo leer el archivo.');const bytes=Buffer.from(await object.data.arrayBuffer());
   if(bytes.length!==row.size_bytes||digest(bytes)!==row.sha256)return proFail(503,'El archivo almacenado no coincide.');
   let converter;try{converter=officeConverter(process.env,undefined,req.headers.get('accept-language')?.toLowerCase().startsWith('en')??false);}catch(error){return Response.json({error:'El servicio de conversión no está configurado.',reason:error instanceof ConvertError?error.code:'not_configured'},{status:409,headers});}

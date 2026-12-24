@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { avisarBandeja } from "@/lib/realtime/emitir";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { mensajeDeError } from "@/lib/api-errors";
 
@@ -72,6 +73,7 @@ export async function POST(req: Request) {
     .update({ status: "blocked", blocked_by: user.id })
     .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${profileId}),and(client_id.eq.${profileId},professional_profile_id.eq.${user.id})`)
     .neq("status", "blocked");
+  avisarBandeja([user.id, profileId]);
 
   // Aviso al equipo: un bloqueo es una señal de abuso y se revisa en 24 h.
   const { data: pro } = await admin.from("professionals").select("id, slug, business_name, profiles(full_name)").eq("profile_id", profileId).maybeSingle();
@@ -105,5 +107,6 @@ export async function DELETE(req: Request) {
   await admin.from("direct_conversations").update({ status: "open", blocked_by: null })
     .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`)
     .eq("status", "blocked").eq("blocked_by", user.id);
+  avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });
 }

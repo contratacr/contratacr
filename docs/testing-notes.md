@@ -4,6 +4,39 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Tiempo real sin Supabase (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por área (`docs/infra/tiempo-real-do.md`).
+
+- [ ] Apagado, con dos cuentas: un mensaje llega sin recargar, sube el globo, sale "recibido" y "visto"; un aviso nuevo flota y mueve la campana.
+- [ ] Encendido en test: lo mismo, en web, iPhone y Android. En *Red* → *WS* hay una sola conexión, a `/api/tiempo-real`, y ninguna a Supabase.
+- [ ] Encendido: editar y eliminar un mensaje, bloquear y desbloquear, archivar, y confirmaciones de lectura apagadas (el otro ve "recibido", nunca "visto").
+- [ ] Encendido: pasar a otra app 1 min y 5 min, bloquear el teléfono, quitar y volver a poner internet. Al volver está todo, sin repetidos ni parpadeos.
+- [ ] Encendido: una tercera cuenta no se entera de nada de esa conversación.
+- [ ] Encendido: cerrar sesión y entrar con otra cuenta en el mismo navegador; solo llega lo de la nueva.
+- [ ] Encendido, con 11 pestañas: la última también recibe mensajes (usa Supabase).
+- [ ] Encendido: seguir a un profesional; su campana sube en cerca de un minuto (no al instante).
+- [ ] Volver a apagar: al recargar todo sigue llegando.
+
+## Catálogo, errores, bajas de correo y auditoría en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por área (`docs/infra/areas-d1.md`).
+
+- [ ] Apagado: los filtros de búsqueda y el perfil profesional muestran las aseguradoras aprobadas en el panel, con y sin sesión, en web y en la app (ahora salen de `/api/aseguradoras`).
+- [ ] Encendido en test, catálogo: en el panel cambiar el nombre de un servicio, crear un grupo, aprobar y rechazar una sugerencia y una aseguradora; cada cambio se ve al recargar el panel y en el sitio.
+- [ ] Encendido, con dos cuentas: cada una ve solo los servicios que ella sugirió.
+- [ ] Encendido, correo: darse de baja con el enlace y comprobar que esa dirección ya no sale entre los pendientes de una campaña.
+- [ ] Encendido, auditoría: editar los datos de una cuenta desde el panel; el cambio sale en su historial al recargar.
+- [ ] Poner `CATALOG_D1_READ=0`: todo sigue igual.
+
+## Archivos en R2 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.md`).
+
+- [ ] Apagado: abrir y descargar adjuntos de chat y de soporte, CV, documento de una postulación y logos de negocios, en web y en la app.
+- [ ] Encendido en test: lo mismo; copiar la dirección de un adjunto y abrirla con otra cuenta y sin sesión (no abre); borrar el mensaje y volver a abrirla (no abre); adelantar una nota de voz en iPhone.
+- [ ] Caso de soporte sin cuenta: el adjunto abre desde el enlace del correo y no desde otro navegador.
+
 ## Fotos en grande, pestañas que se deslizan y CV (2026-12-24)
 
 - Mi perfil > Datos básicos: "Cambiar portada" responde al tocarlo (la fila de la foto de perfil lo tapaba).

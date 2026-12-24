@@ -1,3 +1,4 @@
+import {logoUrl} from '@/lib/files/logos';
 import { verticalName } from "@/lib/directory/section-name";
 import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -44,7 +45,7 @@ export async function GET(req:Request){
    .or('kind.eq.logo,origin.in.(owner,user)').order('sort',{ascending:true});
   // Logos first, then photos; the first one per place wins. A failed lookup only leaves the section avatar.
   const media=((m.data??[]) as {place_id:string;kind:string;url:string}[]).sort((a,b)=>(a.kind==='logo'?0:1)-(b.kind==='logo'?0:1));
-  for(const x of media)if(!photos.has(x.place_id))photos.set(x.place_id,{url:x.url,kind:x.kind==='logo'?'logo':'photo'});
+  for(const x of media)if(!photos.has(x.place_id))photos.set(x.place_id,{url:logoUrl(x.url),kind:x.kind==='logo'?'logo':'photo'});
  }
  const en=sp.get('locale')==='en';
  return dirOk({items:rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,

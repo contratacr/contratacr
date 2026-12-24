@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import { AnchoredDropdown } from "@/components/ui/anchored-dropdown";
 import { INSURERS } from "@/lib/data/insurers";
 import { OTRA_ASEGURADORA, esValorLibre, textoDeValorLibre, valorLibre } from "@/lib/data/otros-valores";
-import { createClient } from "@/lib/supabase/client";
+import { loadApprovedInsurers } from "@/lib/data/approved-insurers";
 
 // Chip/autocomplete for aseguradoras, fed only by an official approved list
 // (static list in code + admin-approved additions from the DB). One that is not
@@ -37,9 +37,7 @@ export function AseguradorasInput({ value, onChange }: Props) {
   useEffect(() => {
     (async () => {
       try {
-        const supabase = createClient();
-        const { data } = await supabase.from("insurers").select("id, label").eq("approved", true);
-        if (Array.isArray(data)) setApproved(data.map((d) => ({ id: d.id as string, label: d.label as string })));
+        setApproved(await loadApprovedInsurers());
       } catch {
         // The static list still works if the table is unavailable in an older environment.
       }

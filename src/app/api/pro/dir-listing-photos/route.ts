@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimitKey} from '@/lib/rate-limit';
@@ -100,7 +101,7 @@ export async function POST(req:Request){
   const media=listingMediaSchema.parse(toListingMediaInput(processed.photo,{altEs,altEn}));
 
   // Store the three variants. Never overwrite: an existing object (earlier attempt) must hold the same bytes.
-  const bucket=a.db.storage.from(PHOTO_BUCKET),created:string[]=[];
+  const bucket=fileBucket(a.db, PHOTO_BUCKET),created:string[]=[];
   const cleanup=async()=>{if(created.length){const removed=await bucket.remove(created);if(removed.error)console.error('[dir-listing-photos] orphan objects',created);}};
   const put=async(v:PhotoVariant)=>{
    const up=await bucket.upload(v.path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'});

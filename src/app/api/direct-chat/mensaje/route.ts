@@ -1,3 +1,4 @@
+import { fileBucket } from "@/lib/files";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
 import { NextResponse } from "next/server";
@@ -5,6 +6,7 @@ import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
@@ -124,6 +126,7 @@ export async function PATCH(req: Request) {
     .eq("id", mensaje.id);
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
   await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
 
@@ -138,6 +141,7 @@ export async function DELETE(req: Request) {
     ocultos.add(userId);
     const { error } = await db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id);
     if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+    avisarBandeja(userId, conversacion.id);
     return NextResponse.json({ ok: true, scope: "me" });
   }
 
@@ -157,7 +161,7 @@ export async function DELETE(req: Request) {
   const rutas = Array.isArray(mensaje.attachment_urls)
     ? mensaje.attachment_urls.flatMap((item) => (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string" ? [(item as { path: string }).path] : []))
     : [];
-  if (rutas.length) await db.storage.from(ATTACHMENT_BUCKET).remove(rutas);
+  if (rutas.length) await fileBucket(db, ATTACHMENT_BUCKET).remove(rutas);
   // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
@@ -175,5 +179,6 @@ export async function DELETE(req: Request) {
     if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
   }
   await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, scope: "everyone" });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { privateHeaders as headers } from "@/lib/moderation/admin";
 
 export const dynamic="force-dynamic";
@@ -19,7 +20,7 @@ export async function GET() {
     {key:"push_failed",label:"Push fallidos · últimas 24 h",query:()=>db.from("notification_push_outbox").select("id",{count:"exact",head:true}).eq("status","failed").gte("created_at",since)},
     {key:"push_stale",label:"Push pendientes hace más de 10 min",query:()=>db.from("notification_push_outbox").select("id",{count:"exact",head:true}).in("status",["pending","processing"]).lt("created_at",stale)},
     {key:"push_suppressed",label:"Push suprimidos · últimas 24 h",query:()=>db.from("notification_push_outbox").select("id",{count:"exact",head:true}).eq("status","suppressed").gte("created_at",since)},
-    {key:"errors",label:"Errores de la app · últimas 24 h",query:()=>db.from("client_errors").select("id",{count:"exact",head:true}).gte("created_at",since)},
+    {key:"errors",label:"Errores de la app · últimas 24 h",query:()=>readArea("eventos",db).from("client_errors").select("id",{count:"exact",head:true}).gte("created_at",since)},
     {key:"deletions",label:"Eliminaciones pendientes o fallidas",query:()=>db.from("account_deletion_requests").select("id",{count:"exact",head:true}).in("status",["pending","processing","failed"])},
     {key:"reports",label:"Reportes abiertos hace más de 24 h",query:()=>db.from("reports").select("id",{count:"exact",head:true}).eq("status","open").lt("created_at",since)},
     {key:"email_failed",label:"Correos fallidos · últimas 24 h",query:()=>db.from("email_deliveries").select("id",{count:"exact",head:true}).eq("status","failed").gte("created_at",since)},

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cerrarCanales } from "@/lib/realtime/emitir";
 import { processAccountDeletion } from "@/lib/account-deletion/process";
 
 function isTransientDeletionError(error: unknown) {
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
   // If cleanup needs a retry, prevent new sessions while the account remains
   // hidden. The finalizer removes this Auth user once its own assets are gone.
   const { error: banError } = await admin.auth.admin.updateUserById(user.id, { ban_duration: "876000h" });
+  cerrarCanales(user.id);
   if (banError) {
     console.error("[account-delete] Could not block new sessions before cleanup", {
       requestId,

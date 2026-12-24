@@ -2,6 +2,7 @@ import { straightDoubleQuotes } from "@/lib/display-quotes";
 import { createHash } from "node:crypto";
 import { serviceSuggestionEditorLink } from "@/lib/service-suggestion-request";
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
+import { readArea } from "@/lib/data-d1";
 import { refreshApprovedCatalog } from "@/lib/data/approved-catalog-cache";
 import { APPROVED_SUGGESTION_LINK } from "@/lib/notification-link";
 import { NextResponse } from "next/server";
@@ -61,18 +62,19 @@ export async function GET(req: Request) {
 
   const status = new URL(req.url).searchParams.get("status") ?? "pending";
   const db = createAdminClient();
-  const groups = await getAdminGroups(db);
+  const catalog = readArea("catalogo", db);
+  const groups = await getAdminGroups(catalog);
 
   if (status === "catalog") {
     let rows: DbCategory[] | null = null;
-    const full = await readAllAdminRows((from, to) => db
+    const full = await readAllAdminRows((from, to) => catalog
       .from("categories")
       .select("id, name, name_en, group_id, is_hidden, es_salud, supports_videoconsulta")
       .order("name", { ascending: true }).order("id").range(from, to));
     rows = full.data;
 
     if (full.error && /name_en|group_id|is_hidden|schema cache|PGRST204|could not find/i.test(full.error.message)) {
-      const fallback = await readAllAdminRows((from, to) => db
+      const fallback = await readAllAdminRows((from, to) => catalog
         .from("categories")
         .select("id, name, es_salud, supports_videoconsulta")
         .order("name", { ascending: true }).order("id").range(from, to));
@@ -124,13 +126,13 @@ export async function GET(req: Request) {
     });
   }
 
-  let q = db.from("category_suggestions").select("*").order("created_at", { ascending: false });
+  let q = catalog.from("category_suggestions").select("*").order("created_at", { ascending: false });
   if (status === "pending" || status === "approved" || status === "rejected") q = q.eq("status", status);
   const qResult = await readAllAdminRows((from, to) => q.order("id").range(from, to));
   let data = qResult.data;
   const qError = qResult.error;
   if (qError && isMissingColumnError(qError, "status")) {
-    const fallback = await readAllAdminRows((from, to) => db.from("category_suggestions").select("*").order("created_at", { ascending: false }).order("id").range(from, to));
+    const fallback = await readAllAdminRows((from, to) => catalog.from("category_suggestions").select("*").order("created_at", { ascending: false }).order("id").range(from, to));
     data = fallback.data;
     if (fallback.error) {
       console.error("[admin/categories] failed to fetch suggestions", fallback.error);
@@ -150,7 +152,7 @@ export async function GET(req: Request) {
   const suggestedByIds = [...new Set(suggestionRows.map((row) => row.suggested_by).filter(Boolean) as string[])];
   let englishById = new Map<string, string>();
   if (ids.length) {
-    const english = await readAdminRowsByIds(ids, (batch, from, to) => db.from("categories").select("id, name_en").in("id", batch).order("id").range(from, to));
+    const english = await readAdminRowsByIds(ids, (batch, from, to) => catalog.from("categories").select("id, name_en").in("id", batch).order("id").range(from, to));
     englishById = new Map((english.data ?? [])
       .filter((row) => row.id && row.name_en)
       .map((row) => [row.id, row.name_en as string]));
@@ -168,7 +170,7 @@ export async function GET(req: Request) {
       .map((row) => [row.profile_id as string, row]));
   }
 
-  const clarificationLinks = ids.length ? await readAdminRowsByIds(ids, (batch, from, to) => db.from("service_suggestion_requests")
+  const clarificationLinks = ids.length ? await readAdminRowsByIds(ids, (batch, from, to) => catalog.from("service_suggestion_requests")
     .select("suggestion_id,profile_id,clarification_ticket_id").in("suggestion_id", batch).not("clarification_ticket_id", "is", null).order("suggestion_id").order("profile_id").range(from, to)) : { data: [], error: null };
   if (clarificationLinks.error) return NextResponse.json({ error: "No se pudieron consultar las aclaraciones." }, { status: 503 });
   const ticketIds = (clarificationLinks.data ?? []).map(r => r.clarification_ticket_id).filter((id): id is string => !!id);
@@ -178,12 +180,12 @@ export async function GET(req: Request) {
   ]) : [{ data: [], error: null }, { data: [], error: null }];
   if (clarificationTickets.error || clarificationReplies.error) return NextResponse.json({ error: "No se pudieron consultar las respuestas." }, { status: 503 });
 
-  const { count: pendingCount } = await db
+  const { count: pendingCount } = await catalog
     .from("category_suggestions")
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
   const legacyPendingCount = qError && isMissingColumnError(qError, "status")
-    ? await db
+    ? await catalog
         .from("category_suggestions")
         .select("id", { count: "exact", head: true })
         .eq("approved", false)
@@ -746,7 +748,7 @@ function isNotificationsTypeConstraintError(error: NotificationInsertError | nul
   return /notifications_type_check|constraint .*notifications_type_check|violates check constraint/i.test(error.message ?? "");
 }
 
-async function getAdminGroups(db: ReturnType<typeof createAdminClient>): Promise<Array<{ id: string; label: string; labelEn?: string; iconKey?: string; sortOrder?: number }>> {
+async function getAdminGroups(db: Pick<ReturnType<typeof createAdminClient>, "from">): Promise<Array<{ id: string; label: string; labelEn?: string; iconKey?: string; sortOrder?: number }>> {
   let dbGroups: DbCategoryGroup[] = [];
   const res = await readAllAdminRows((from, to) => db
     .from("category_groups")

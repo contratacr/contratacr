@@ -1,3 +1,4 @@
+import { fileBucket } from '@/lib/files';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
@@ -36,7 +37,7 @@ export async function POST(req:Request){
   if(r.error)return proDbError(r.error,'La papelera cambió. Actualice y revise de nuevo.');
   const data=z.object({objectPaths:z.array(z.string().regex(PRO_DOC_PATH)).max(5000).default([])}).passthrough().parse(r.data);
   const own=data.objectPaths.filter(path=>path.startsWith(a.user.id+'/'));
-  const bucket=a.db.storage.from(scope==='work'?'pro-work-files':'pro-company-files');
+  const bucket=fileBucket(a.db, scope==='work'?'pro-work-files':'pro-company-files');
   // Storage removes in chunks; a failed chunk leaves an unreachable object (no row points to it), never a broken file.
   for(let at=0;at<own.length;at+=100)await bucket.remove(own.slice(at,at+100)).catch(()=>null);
   return Response.json(purgeResultSchema.parse({receipt:(r.data as {receipt:unknown}).receipt,replayed:(r.data as {replayed?:boolean}).replayed}),{headers});
