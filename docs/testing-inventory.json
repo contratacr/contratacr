@@ -5026,7 +5026,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 258,
+          "line": 262,
           "tag": "Link",
           "label": "{copy.back}",
           "handler": "",
@@ -5034,7 +5034,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 394,
+          "line": 398,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -10829,11 +10829,13 @@
       "group": "Promociones",
       "route": "/api/offers",
       "exports": [
+        "GET",
         "POST",
         "PATCH",
         "DELETE"
       ],
       "methods": [
+        "GET",
         "POST",
         "PATCH",
         "DELETE"
