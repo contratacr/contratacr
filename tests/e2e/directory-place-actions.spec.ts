@@ -89,9 +89,14 @@ for(const locale of ['es','en'] as const)for(const section of SECTIONS)test(`fic
  await expect(page.locator('[data-place-header] [data-place-avatar]')).toHaveCount(1);
  await expect(page.locator('[data-place-photo-placeholder]')).toHaveCount(0);
  // The card keeps its actions; «Reseñar» lives only inside Reseñas (owner 2026-11-26), not in the card; no fixed bottom bar.
- await expect(chips).toBeVisible();
  await expect(chips.locator('[data-place-write-review]')).toHaveCount(0);
- await expect(page.locator('[data-place-mobile-bar]')).toHaveCount(0);
+ // Phones (owner 2026-12-10): the contact actions are a bar at the foot, all of them with somewhere to go.
+ if(mobile){
+  const foot=page.locator('.ccr-barra-accion').filter({visible:true});
+  await expect(foot).toHaveCount(1);
+  expect(await foot.locator('a,button').count()).toBeGreaterThan(0);
+  for(const a of await foot.locator('a').all()){const h=await a.getAttribute('href');expect(h,'botón sin enlace').toBeTruthy();expect(h).not.toBe('#');}
+ }else await expect(chips).toBeVisible();
  // 2026-12-14 (Yelp, two stacked cards): «Planifique su visita» holds only the place's ONE primary action (Reservar,
  // Pedir…) when it has one; call, WhatsApp, directions and website are rows of the second card.
  if(!mobile){
@@ -134,19 +139,18 @@ for(const locale of ['es','en'] as const)test(`ficha: estrellas de reseña, pest
  await gotoOK(page,(await link.getAttribute('href'))!);
  const en=locale==='en';
  // Pestañas: Reseñas, Información y Ubicación siempre; sin desbordar.
- // 2026-11-27: Información and Ubicación (no Contacto tab); the page opens on its first tab, like the professional profile.
- for(const id of ['info','location','reviews'])await expect(page.locator(`[data-place-tab="${id}"]`)).toBeVisible();
- await expect(page.locator('[data-place-tab="info"]')).toHaveText(en?'Information':'Información');
- await expect(page.locator('[data-place-tab="location"]')).toHaveText(en?'Location':'Ubicación');
- await expect(page.locator('[data-place-tab="contact"]')).toHaveCount(0);
- await expect(page.locator('[data-place-tab]').first()).toHaveAttribute('aria-selected','true');
- await expect(page.locator('[data-place-tab="more"]')).toHaveCount(0);
+ // 2026-12-10: one page with its sections; the tabs take you to each one. Información first, with the location inside it.
+ const tabs=page.locator('[data-spy-tab]');
+ for(const id of ['informacion','seccion-resenas'])await expect(page.locator(`[data-spy-tab="${id}"]`)).toBeVisible();
+ await expect(tabs.first()).toHaveAttribute('data-spy-tab','informacion');
+ await expect(tabs.first()).toHaveAttribute('aria-current','true');
+ await expect(page.locator('#informacion').getByRole('heading',{name:en?'Location':'Ubicación'}).first()).toBeAttached();
  // «¿Ya visitó este lugar?» (2026-11-27: the professional profile's own write card): a tap on the third star rates 3.0 and
  // opens the comment.
- const reviewsTab=page.locator('[data-place-tab="reviews"]');
- await expect(async()=>{await reviewsTab.click({timeout:2000});await expect(reviewsTab).toHaveAttribute('aria-selected','true',{timeout:1000});}).toPass({timeout:30000});
+ const reviewsTab=page.locator('[data-spy-tab="seccion-resenas"]');
+ await expect(async()=>{await reviewsTab.click({timeout:2000});await expect(reviewsTab).toHaveAttribute('aria-current','true',{timeout:1000});}).toPass({timeout:30000});
  const prompt=page.locator('[data-place-review-form][data-ready]');
- await expect(prompt).toContainText(en?'Have you been here?':'¿Ya visitó este lugar?');
+ await expect(prompt).toContainText(en?/^Review /:/^Deje su reseña de /);
  await expect(prompt.getByRole('button',{name:en?/^[1-5] stars$/:/^[1-5] estrellas$/})).toHaveCount(5);
  await expect(async()=>{
   await prompt.getByRole('button',{name:en?'3 stars':'3 estrellas',exact:true}).click({timeout:1500});

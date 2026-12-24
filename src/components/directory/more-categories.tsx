@@ -1,6 +1,6 @@
 "use client";
 import { CandadoDeFondo } from "@/hooks/use-candado-de-fondo";
-import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, Briefcase, ChevronRight, FileText, Megaphone } from "lucide-react";
@@ -62,7 +62,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
             <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </Link>
         )}
-        <h1 className="text-[19px] font-extrabold leading-6">{t("Más categorías", "More categories")}</h1>
+        <h1 className={CABECERA_TITULO}>{t("Más categorías", "More categories")}</h1>
       </header>
       <div className="mx-auto w-full max-w-xl flex-1 space-y-5 px-4 pb-28 pt-4">
         {groups.map((g) => (

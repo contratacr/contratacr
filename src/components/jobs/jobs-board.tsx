@@ -38,7 +38,6 @@ import { ScrollRail } from "@/components/ui/scroll-rail";
 import { Modal } from "@/components/ui/modal";
 import { JobPostForm } from "@/components/jobs/job-post-form";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { MenuEmpleo } from "@/components/jobs/menu-empleo";
 import { enlaceEmpleo, idCoincide, rutaEmpleo } from "@/lib/marketplace-url";
@@ -46,7 +45,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { COMMON_JOB_TITLES, EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, formatJobSalary, jobMatchesSearch, type JobPost, WORKPLACE_TYPES } from "@/lib/jobs";
 import { employmentTypeLabel, experienceLevelLabel, marketplaceLocale, type MarketplaceLocale, workplaceTypeLabel } from "@/lib/marketplace-copy";
 import { marketplaceReturnLabelKey, safeMarketplaceReturnHref } from "@/lib/navigation/marketplace-return";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 
@@ -395,7 +394,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   return <CandidatoProvider value={candidato}><main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">
-        <header className={cn(CABECERA_FILA_FINAL, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
+        <header className={cn(CABECERA_FILA_FICHA, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
           <Link
             href={detailBackHref}
             data-native-back="job-detail"
@@ -794,10 +793,7 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
 // Ni el número ni el correo están en la página: se piden al tocar.
 function JobContactActions({ job, isOwner, userId, soloContacto = false, escritorio = false }: { job: JobPost; isOwner: boolean; userId: string | null; soloContacto?: boolean; escritorio?: boolean }) {
   const locale = marketplaceLocale(useLocale());
-  const nativeApp = useNativeApp();
-  const copy = JOBS_COPY[locale];
-  const nombre = job.employer_name || copy.professionalFallback;
-  const showPrimary = nativeApp || !!job.employer_has_whatsapp;
+  // UNA SOLA ACCIÓN PRINCIPAL: «Postularme» (dueño 2026-12-24). Escribirle a quien publica vive DENTRO de «Postularme».
   if (isOwner) return null;
 
   // En la franja pegada al fondo los botones miden 48 px, lo mismo que
@@ -810,60 +806,23 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
   const alto = soloContacto || escritorio ? "h-12" : "h-11";
   const letra = soloContacto || escritorio ? "text-base font-semibold" : "text-sm font-bold";
   const secundario = `w-full ${alto} ${letra} rounded-full border border-[#d7e1ea] bg-white px-3 text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb]`;
-  const escribir = showPrimary && (
-    <DirectChatLauncher
-      professionalId={job.employer_id}
-      professionalName={nombre}
-      contextTitle={job.title}
-      contextKind="empleo"
-      analyticsSource="jobs"
-      intent="job"
-      jobId={job.id}
-      tone="outline"
-      className={`${alto} ${letra} w-full rounded-full`}
-    />
-  );
-  // En la FICHA la franja de abajo lleva SOLO lo que contacta: escribir y
-  // llamar, uno a cada lado. Guardar no contacta a nadie —es una acción sobre
-  // la publicación— y vive arriba, junto al «...», igual que en la ficha del
-  // profesional. Mezclados, la franja tenía tres botones y el que de verdad
-  // importa quedaba del mismo tamaño que el de archivar para después.
   if (escritorio) {
-    // En computadora: WhatsApp y Guardar, cada uno a su ancho, en la fila de
-    // acciones. «Llamar» no va aquí: desde una computadora no se llama —el
-    // enlace abre, en el mejor caso, una aplicación que casi nadie tiene
-    // configurada—, y guardar para después sí es lo que se hace cuando se
-    // revisan varias vacantes.
+    // En computadora: «Postularme» y Guardar, cada uno a su ancho, en la fila de acciones.
     return (
       <>
         <PostularmeBoton job={job} className="h-12 w-auto min-w-[9.5rem] px-6 text-base font-semibold" />
-        {showPrimary && (
-          <DirectChatLauncher
-            professionalId={job.employer_id}
-            professionalName={nombre}
-            contextTitle={job.title}
-            contextKind="empleo"
-            analyticsSource="jobs"
-            intent="job"
-            jobId={job.id}
-            tone="outline"
-            className="h-12 w-auto min-w-[9.5rem] rounded-full px-6 text-base font-semibold"
-          />
-        )}
         <SaveItemButton grande className="w-auto px-6" itemType="job" itemId={job.id} snapshot={jobSaveSnapshot(job, locale)} userId={userId} />
       </>
     );
   }
   if (soloContacto) {
-    // Escribir a la izquierda, llamar a la derecha: dos acciones, un renglón.
     return (
-      <div className={cn("grid w-full gap-2", showPrimary ? "grid-cols-2" : "grid-cols-1")}><PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />{escribir}</div>
+      <PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />
     );
   }
   return (
     <div className="w-full space-y-2">
       <PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />
-      {escribir}
       {/* Fuera de la ficha —en la lista— la acción que funciona se lleva la
           línea entera y lo secundario comparte la de abajo. */}
       <div className="grid grid-cols-1 gap-2">

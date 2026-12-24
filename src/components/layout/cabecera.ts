@@ -11,24 +11,25 @@
 // la marca, cuando está, queda pegada a él (globals.css, data-ccr-menu-burger); y todos los títulos van a 19 px, como la escala de la marca.
 export const CABECERA_FILA = "flex min-h-16 items-center gap-2 px-4";
 
-// TODO TÍTULO EMPIEZA EN EL MISMO PUNTO (dueño 2026-12-23): a 42 px del borde, donde empieza la marca junto al menú, con
-// flecha o con ☰, en cada pantalla y dentro del menú. Al cambiar de sección el título no se mueve.
-// LA EXCEPCIÓN son las páginas finales (dueño 2026-12-23, más tarde): la ficha de UN empleo, una promoción o una solicitud lleva la
-// flecha a la izquierda y el título al centro (CABECERA_FILA_FINAL).
-export const CABECERA_FILA_FICHA = "relative flex min-h-16 items-center justify-start pl-[42px] pr-14";
-export const CABECERA_FILA_FINAL = "relative flex min-h-16 items-center justify-center px-14 text-center";
+// DÓNDE VA EL TÍTULO (dueño 2026-12-24): a la IZQUIERDA solo junto a la marca, en las secciones principales (SectionBrand).
+// Toda pantalla o ventana con flecha (o equis) lo lleva al CENTRO. Las conversaciones, con la foto o el dibujo de quien
+// habla, siguen como en cualquier chat: foto y nombre a la izquierda.
+export const CABECERA_FILA_FICHA = "relative flex min-h-16 items-center justify-center px-14 text-center";
 // El control absoluto de esas filas: el dibujo de 20 px queda a 16 px del borde, igual que el ☰.
 export const CABECERA_BOTON_FICHA = "absolute left-1.5 top-1/2 -translate-y-1/2";
 
 export const CABECERA_BOTON =
   "ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9]";
 
-export const CABECERA_TITULO = "min-w-0 break-words text-[19px] font-extrabold leading-6 text-[#162543]";
+// UNA SOLA LÍNEA, SIEMPRE (dueño 2026-12-24): lo que no cabe termina en «...». El texto entero lo sigue leyendo el lector de
+// pantalla. No se achica la letra ni se parte en renglones en ninguna cabecera.
+export const CABECERA_TITULO = "min-w-0 truncate text-[19px] font-extrabold leading-6 text-[#162543]";
 
 // El dibujo dentro del botón: 20 px. Con 24 o 28 la flecha pesaba más que el
 // título al que acompaña.
 export const CABECERA_GLIFO = "h-5 w-5";
 
-// Las columnas de la cabecera «flecha · título · acciones»: el título empieza a 42 px del borde (con px-4 y el botón
-// corrido -ml-2.5). Como objeto de estilo y no como clase: ver la nota en `focused-header.tsx`.
-export const COLUMNAS_CABECERA = { gridTemplateColumns: "26px minmax(0, 1fr) auto" } as const;
+// Las columnas de la cabecera «flecha · título · acciones»: los lados se reparten por igual, así que el título queda al
+// centro de la pantalla; si es largo, se corta antes de tocar las acciones. Como objeto de estilo y no como clase: ver la
+// nota en `focused-header.tsx`.
+export const COLUMNAS_CABECERA = { gridTemplateColumns: "1fr minmax(0, auto) 1fr" } as const;

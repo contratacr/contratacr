@@ -121,7 +121,7 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
  try{
   const cvId=await cvDocument(f.candidate);
   await signIn(page,baseURL!,f.candidate);
-  // The job detail: «Postularme» next to WhatsApp ; preparing the resume and the letter is only inside «Postularme».
+  // The job detail: «Postularme» alone (writing to the employer lives inside it) ; preparing the resume and the letter is only inside «Postularme».
   await expectInstantLoad(page,`/es/empleos/${f.jobId}`);
   await expect(page.getByTestId('job-postularme').filter({visible:true}).first()).toBeVisible();
   await expect(page.getByTestId('preparar-postulacion')).toHaveCount(0);

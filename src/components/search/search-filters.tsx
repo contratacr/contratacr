@@ -123,8 +123,8 @@ function FilterSheet({
         style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}
         className={cn("relative z-10 w-full max-w-xl overflow-hidden rounded-t-[22px] bg-white shadow-2xl lg:rounded-[18px]", ancla && "ccr-filtro-anclado")}
       >
-        <div className="flex items-center justify-between border-b border-[#eef2f6] px-5 py-4">
-          <h2 className={CABECERA_TITULO}>{title}</h2>
+        <div className="flex items-center justify-between gap-2 border-b border-[#eef2f6] px-5 py-4 max-lg:pl-14 max-lg:text-center">
+          <h2 className={cn(CABECERA_TITULO, "flex-1")}>{title}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -224,8 +224,8 @@ function MultiFilterSheetContent({
       <button type="button" aria-label={tControl("close")} className={cn("absolute inset-0 bg-[#071426]/55", ancla && "ccr-filtro-anclado-velo")} onClick={onClose} />
       <section role="dialog" aria-modal="true" aria-label={title} style={ancla ? ({ "--ccr-anc-x": `${Math.round(Math.min(ancla.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - 368))}px`, "--ccr-anc-y": `${Math.round(ancla.bottom + 8)}px` } as React.CSSProperties) : undefined}
         className={cn("relative z-10 w-full max-w-xl overflow-hidden rounded-t-[22px] bg-white shadow-2xl lg:rounded-[18px]", ancla && "ccr-filtro-anclado")}>
-        <div className="flex items-center justify-between border-b border-[#eef2f6] px-5 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b border-[#eef2f6] px-5 py-4 max-lg:pl-14 max-lg:text-center">
+          <div className="min-w-0 flex-1">
             <h2 className={CABECERA_TITULO}>{title}</h2>
             {draftValues.length > 0 && <p className="mt-0.5 text-xs font-semibold text-[#64748b]">{tControl("selectedCount", { count: draftValues.length })}</p>}
           </div>

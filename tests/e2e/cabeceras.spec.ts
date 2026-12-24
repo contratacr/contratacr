@@ -11,10 +11,10 @@ import { E2E_USERS } from "./seed";
 //
 // La regla, toda junta: fila de 64; primer control de 40×40 a 16 px del borde;
 // el título a 19 (CABECERA_TITULO). Desde el 23-dic-2026 el ☰ o la flecha van primero (caja a 6 px, dibujo a 16) y la
-// marca o el título empiezan a 42 px; en la ficha de un empleo, una promoción o una solicitud el título va al centro.
+// marca o el título empiezan a 42 px; con flecha, el título va al centro y en una sola línea (24-dic-2026).
 const REGLA = { fila: 64, control: { x: 6, tamano: 40 }, marca: { x: 42, tamano: 32 }, titulo: "19px" };
 
-type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null };
+type Cabecera = { mismaFila: boolean | null; fila: number; control: { x: number; w: number; h: number } | null; marca: { x: number; w: number; h: number } | null; titulo: string | null; desvio: number | null; cortado: boolean; renglones: number | null };
 
 async function medirCabecera(page: import("playwright/test").Page): Promise<Cabecera> {
   await page.waitForTimeout(800);
@@ -39,6 +39,9 @@ async function medirCabecera(page: import("playwright/test").Page): Promise<Cabe
       control: caja(control),
       marca: caja(marca),
       titulo: titulo ? getComputedStyle(titulo).fontSize : null,
+      desvio: titulo ? (() => { const r = titulo.getBoundingClientRect(); return Math.round(Math.abs(r.x + r.width / 2 - window.innerWidth / 2)); })() : null,
+      cortado: !!titulo && titulo.scrollWidth > titulo.clientWidth + 1,
+      renglones: titulo ? Math.round(titulo.getBoundingClientRect().height / 24) : null,
     };
   });
 }
@@ -54,6 +57,8 @@ function revisar(nombre: string, c: Cabecera) {
     expect({ x: c.marca.x, w: c.marca.w, h: c.marca.h }, `«${nombre}» dibuja la marca en otro sitio o con otro tamaño`)
       .toEqual({ x: REGLA.marca.x, w: REGLA.marca.tamano, h: REGLA.marca.tamano });
   }
+  if (!c.marca && c.desvio !== null) expect(c.desvio, `«${nombre}» lleva flecha y su título no está al centro`).toBeLessThanOrEqual(c.cortado ? 40 : 2);
+  if (c.renglones !== null) expect(c.renglones, `«${nombre}» parte el título en varios renglones`).toBe(1);
   if (c.titulo) expect(c.titulo, `«${nombre}» escribe el título con otro cuerpo`).toBe(REGLA.titulo);
   // La flecha y el título van en la MISMA fila. Así se vio «Ofrecer mis
   // servicios»: la rejilla sin columnas apilaba la flecha arriba y el título

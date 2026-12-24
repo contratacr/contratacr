@@ -302,7 +302,7 @@ export function Modal({
             // grande: una flecha a la derecha se lee como "siguiente".
             conFlecha && "sm:items-center sm:justify-start sm:gap-2",
             hojaMovil && "max-sm:touch-none",
-            fullscreenMobile && "max-sm:min-h-16 max-sm:justify-start max-sm:py-2 max-sm:pl-[42px] max-sm:pr-14",
+            fullscreenMobile && "max-sm:min-h-16 max-sm:py-2",
           )}
         >
           {/* Con flecha, la salida se dibuja ANTES del título en el propio orden
@@ -310,11 +310,11 @@ export function Modal({
               ni siquiera llegó a generarse en el CSS— y una flecha a la derecha
               del título se lee como "siguiente", no como "atrás". */}
           {conFlecha && salida}
-          <div className={cn("min-w-0 px-10 text-center", fullscreenMobile && "max-sm:px-0 max-sm:text-left", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
+          <div className={cn("min-w-0 px-10 text-center", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
             {/* En formularios del teléfono la cabecera es UNA línea —flecha, título y
                 nada más—, para que mida lo mismo en todas las ventanas. El título
                 se recorta con «…». Los avisos centrados permiten varias líneas. El subtítulo aparece de 640 px en adelante. */}
-            <h2 className={cn("leading-tight text-[#162543]", mobilePresentation === "center" ? "whitespace-normal break-words" : "break-words sm:whitespace-normal", mobilePresentation === "center" ? "text-lg font-bold" : CABECERA_TITULO)}>{title}</h2>
+            <h2 className={cn("leading-tight text-[#162543]", mobilePresentation === "center" ? "break-words text-lg font-bold" : CABECERA_TITULO)}>{title}</h2>
             {subtitle && <p className="mt-0.5 hidden text-xs text-[#6b7280] sm:block">{subtitle}</p>}
           </div>
           {/* El «···» se ancla SOLO él a la derecha: envolviéndolo junto a la

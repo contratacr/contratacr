@@ -6,7 +6,7 @@ import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { contentIsHeld } from "@/lib/moderation/visibility";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { getLocale, getTranslations } from "next-intl/server";
-import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -186,7 +186,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] sm:bg-white">
       {/* Phones (owner 2026-11-27): the same bar as a live job, «← Empleo», instead of a «← Volver» link inside the
           page. Desktop has no back arrow at all (the browser's is next to the address). */}
-      <header className={cn(CABECERA_FILA_FINAL, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+      <header className={cn(CABECERA_FILA_FICHA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
         <Link href={volverHref} data-native-back="closed-job" aria-label={volverTexto} className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}>
           <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
         </Link>

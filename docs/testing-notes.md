@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Encabezados, «Postularme» y cartas con espacios sin llenar (2026-12-24)
+
+- Todo encabezado va en UNA línea; lo que no cabe termina en "...". Con flecha o equis, el título va al centro; a la izquierda solo en las secciones principales, junto al logo. Las conversaciones siguen con foto y nombre a la izquierda.
+- Empleos: en la ficha y en las tarjetas hay un solo botón principal, "Postularme". Escribir a quien publica está dentro, arriba: "¿Tiene preguntas antes de postularse?". También aparece en la app si el anunciante no tiene WhatsApp, y después de enviar la postulación.
+- Una carta o un CV del generador con texto entre [corchetes] ya no se puede enviar: se avisa qué falta.
+
 ## Listas de una cuenta eliminada (2026-12-24, migración 811)
 
 - Al eliminar una cuenta, sus listas terminan y el enlace compartido deja de abrir; también se van sus anuncios guardados. Las listas de otras personas siguen igual. Prueba: `tests/direct-chat/listas-de-cuenta-eliminada.test.mjs`.

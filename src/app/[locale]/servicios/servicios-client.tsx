@@ -30,7 +30,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, COLUMNAS_CABECERA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { menuGroups, type MenuItem } from "@/lib/directory/category-menu";
 import { reponer, volverAPantallaAnterior } from "@/lib/volver-por-historial";
@@ -360,21 +360,19 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         <section data-services-mobile="" className="mx-auto min-h-[100dvh] w-full bg-[#f4f7fa] pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
           <header ref={cabeceraRef} className={cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
             {mobileGroup ? (
-              <div className={cn(CABECERA_FILA_FICHA, hayVerTodo(mobileGroup) && "pr-[88px]")}>
+              <div className="grid min-h-16 items-center px-4" style={COLUMNAS_CABECERA}>
                 <button
                   type="button"
                   onClick={volverDelGrupo}
                   data-native-back="service-group"
-                  className={cn(CABECERA_BOTON, CABECERA_BOTON_FICHA)}
+                  className={cn(CABECERA_BOTON, "-ml-2.5 justify-self-start")}
                   aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}
                 >
                   <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
                 </button>
-                {/* One line always (owner 2026-12-22): the size follows the length of the name and the width of the phone. */}
                 <h1
                   data-group-title
-                  className={cn(CABECERA_TITULO, "whitespace-nowrap")}
-                  style={{ fontSize: `min(19px, calc((100vw - ${hayVerTodo(mobileGroup) ? 136 : 102}px) / ${(mobileGroup.label.length * 0.57).toFixed(2)}))` }}
+                  className={cn(CABECERA_TITULO, "px-1 text-center")}
                 >{mobileGroup.label}</h1>
                 {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
                     the group name. Only for a group with trades: a heading made only of places has no professional search. */}
@@ -383,7 +381,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                     href={verTodo(mobileGroup)}
                     data-group-see-all=""
                     aria-label={en ? `See all of ${mobileGroup.label}` : `Ver todo en ${mobileGroup.label}`}
-                    className="absolute right-3 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-xl px-2 text-[15px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
+                    className="-mr-1 inline-flex min-h-10 items-center justify-self-end whitespace-nowrap rounded-xl px-2 text-[15px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
                   >
                     {en ? "See all" : "Ver todo"}
                   </Link>

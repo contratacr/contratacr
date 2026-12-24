@@ -1,5 +1,6 @@
 import { normalizeCv, sameCvEntry, type CvEntry } from "./model";
 import { parseCvDates } from "./dates";
+import { PLACEHOLDER } from "./por-completar";
 import type { Diseno } from "./diseno";
 import { sinVineta, textoPlano } from "./texto-rico";
 
@@ -374,7 +375,6 @@ export function cartaInicial(cv: CvDocumento, vacante: { puesto?: string; empres
 export type Aviso = { id: string; nivel: "falta" | "mejora"; texto: Record<Idioma, string> };
 
 const VERBOS = /^(?:[•\-–]\s*)?(instal|lider|dirig|gestion|coordin|desarroll|dise[nñ]|implement|cre[eé]|logr|aument|reduj|mejor|atend|repar|constru|vend|capacit|organic|supervis|administr|optimic|negoci|plane|install|led|manag|coordinat|develop|design|implement|creat|achiev|increas|reduc|improv|serv|repair|built|sold|train|organiz|supervis|administer|optimiz|negotiat|plann|integrat|defin|expand|set ?up|partner|migrat|automat|launch|deliver|defin[ií]|integr[eé]|ampli[eé]|automatic[eé]|migr[eé]|lanc[eé])/i;
-const PLACEHOLDER = /\[[^\]]+\]/;
 
 export function revisarCv(cv: CvDocumento): Aviso[] {
   const avisos: Aviso[] = [];

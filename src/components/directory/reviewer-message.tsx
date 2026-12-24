@@ -35,7 +35,7 @@ export function ReviewerMessage({reviewId,locale,messagesHref}:{reviewId:string;
     <textarea value={text} onChange={e=>setText(e.target.value)} rows={3} maxLength={2000} required className={`w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-[#162543] ${ring}`}/></label>
    <p className="text-xs text-[#52627a]">{t('Un solo mensaje hasta que la persona responda. No pida que cambie o borre su reseña.','One message until the person answers. Do not ask them to change or delete their review.')}</p>
    {error&&<p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-   <div className="flex flex-wrap gap-2"><button type="submit" disabled={state==='sending'||!text.trim()} className={`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 text-sm font-semibold text-white disabled:opacity-60 ${ring}`}>{t('Enviar mensaje privado','Send private message')}</button>
+   <div className="flex flex-wrap gap-2"><button type="submit" disabled={state==='sending'||!text.trim()} className={`inline-flex min-h-11 items-center rounded-full bg-[#009fd9] px-5 text-sm font-semibold text-white disabled:opacity-60 ${ring}`}>{t('Enviar mensaje privado','Send private message')}</button>
     <button type="button" onClick={()=>setOpen(false)} className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 text-sm font-semibold ${ring}`}>{t('Cancelar','Cancel')}</button></div>
   </form>}
  </div>;

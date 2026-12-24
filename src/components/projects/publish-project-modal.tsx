@@ -524,7 +524,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       >
         {/* La cabecera tambien enciende: el enganche ya media las dos orillas
             y aqui solo se estaba usando la de abajo. */}
-        <div className={cn("relative flex min-h-16 shrink-0 items-center gap-3 border-b border-[#e5e7eb] py-2 pl-[42px] pr-14 transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
+        <div className={cn("relative flex min-h-16 shrink-0 items-center justify-center gap-3 border-b border-[#e5e7eb] px-14 py-2 text-center sm:text-left transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
           <div className="min-w-0">
             <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>

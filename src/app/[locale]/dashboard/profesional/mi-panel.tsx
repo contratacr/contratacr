@@ -358,8 +358,7 @@ export default function DashboardPage() {
   const simpleCopy=useTranslations("ProSimple");
   const directoryOn = useSiteFeatures().directorySections.length > 0;
   const tieneReservas = useTieneReservas(user?.id, directoryOn);
-  // Directory on (owner, 2026-11-27: texts are never cut): titles and row names wrap instead of «…». Production keeps «…».
-  const tituloCabecera = directoryOn ? CABECERA_TITULO.replace(/\btruncate\b/, "whitespace-normal break-words") : CABECERA_TITULO;
+  const tituloCabecera = cn(CABECERA_TITULO, "px-2 text-center");
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const router = useRouter();
   // Query-only Pro history can outlive Next's cached router tree across reloads.
@@ -2232,7 +2231,7 @@ export default function DashboardPage() {
                   </button>
                   {supportThreadTitle ? (
                     <h2 className={cn(tituloCabecera, "flex items-baseline gap-1.5")}>
-                      <span className={"min-w-0 break-words"}>{supportThreadTitle}</span>
+                      <span className="min-w-0 truncate">{supportThreadTitle}</span>
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (

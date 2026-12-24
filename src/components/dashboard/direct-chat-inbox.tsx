@@ -1977,7 +1977,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           <div className="min-w-0 flex-1">
             {activePerson?.profileHref ? (
               <button type="button" onClick={openActiveProfile} className={cn(CABECERA_TITULO, "flex !min-h-0 max-w-full items-center gap-0.5 text-left transition hover:text-[#009FD9]")}>
-                <span className="min-w-0 break-words">{activePerson.name}</span>
+                <span className="min-w-0 truncate">{activePerson.name}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#8ea0b5]" />
               </button>
             ) : (

@@ -47,7 +47,7 @@ import { MenuProyecto } from "@/components/projects/menu-proyecto";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
-import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FINAL, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { CategoryIcon } from "@/lib/visuals/section-icon";
@@ -703,7 +703,7 @@ export function ProjectsBoard({
             derecha, guardar. «Volver a proyectos» era un enlace suelto dentro
             del contenido, que es donde nadie busca cómo salir. */}
         {detalle ? (
-          <div className={CABECERA_FILA_FINAL}>
+          <div className={CABECERA_FILA_FICHA}>
             <Link
               // Desde el panel, la flecha devuelve a la lista exacta de donde
               // se vino (pestaña y etapa); sin origen, al tablero.

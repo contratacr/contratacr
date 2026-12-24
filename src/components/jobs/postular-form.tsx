@@ -10,6 +10,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { cn } from "@/lib/utils";
 import { ownFetch } from "@/lib/session/own-fetch";
 import { Button } from "@/components/ui/button";
+import { useNativeApp } from "@/hooks/use-native-app";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { CABECERA_BOTON, CABECERA_BOTON_FICHA, CABECERA_FILA_FICHA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -76,6 +77,8 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 }) {
   useBarraAccionFija();
   const router = useRouter();
+  const nativeApp = useNativeApp();
+  const puedeEscribir = nativeApp || job.hasWhatsApp;
   const cvs = documentos.filter((d) => d.tipo === "cv");
   const cartas = documentos.filter((d) => d.tipo === "carta");
   const existe = (sel: string | undefined, lista: DocumentoPropio[]) => !!sel && (!sel.startsWith("doc:") || lista.some((d) => `doc:${d.id}` === sel));
@@ -171,6 +174,13 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-4 max-sm:pb-2" data-testid="postular-form">
+      {/* Escribir antes de postularse vive aquí, arriba y en segundo plano (dueño 2026-12-24): afuera competía con «Postularme». */}
+      {puedeEscribir && (
+        <section className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl bg-[#f4f9fc] px-4 py-3" data-testid="postular-whatsapp">
+          <p className="text-sm font-semibold text-[#43536b]">{en ? "Questions before applying?" : "¿Tiene preguntas antes de postularse?"}</p>
+          <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} tone="outline" className="h-11 rounded-full px-5 text-sm font-bold" />
+        </section>
+      )}
       <PrepararPostulacion tieneCv={cvs.length > 0} ocupado={!!saliendo} alIr={(tipo) => void irAlGenerador(tipo)} />
 
       {/* ── 1. El CV: obligatorio ── */}
@@ -232,16 +242,6 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
         <p className="mt-1 text-right text-xs text-[#68778d]">{nota.length}/{MAX_NOTA}</p>
       </section>
 
-      {job.hasWhatsApp && (
-        <section className={TARJETA} data-testid="postular-whatsapp">
-          <p className="text-sm font-bold">{en ? "Questions before applying?" : "¿Tiene preguntas antes de postularse?"}</p>
-          <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Write to the employer. We prepare the message and you review it before sending. Your resume only goes with the application." : "Escríbale a quien publica. Le preparamos el mensaje y usted lo revisa antes de enviarlo. Su currículum solo se envía con la postulación."}</p>
-          <div className="mt-3 max-w-xs">
-            <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} tone="outline" className="h-11 w-full rounded-full text-sm font-bold" />
-          </div>
-        </section>
-      )}
-
       {/* A dónde va la postulación (dueño, 22-dic-2026). */}
       <p className="px-1 text-[13px] leading-5 text-[#52627a]" data-testid="postular-destino">
         {en ? `When you submit, ${job.employerName || "the employer"} receives your resume, letter, answers and note in ContrataCR. We notify you if the status changes.` : `Al enviarla, ${job.employerName || "quien publica"} recibe en ContrataCR su currículum, su carta, sus respuestas y su nota. Le avisamos si cambia el estado.`}
@@ -258,6 +258,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 
 function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo; enviada: PostulacionEnviada; en: boolean; enlaceCvPublico: string | null; alCambiar: () => void }) {
   const { dialogNode, confirm, showMessage } = useAppDialog();
+  const nativeApp = useNativeApp();
   const [retirando, setRetirando] = useState(false);
   const retirada = enviada.status === "withdrawn";
   async function retirar() {
@@ -293,7 +294,7 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
         </section>
       )}
       {!retirada && enviada.note && <section className={TARJETA}><h2 className="font-bold">{en ? "Your note" : "Su nota"}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#43536b]">{enviada.note}</p></section>}
-      {!retirada && job.hasWhatsApp && (
+      {!retirada && (nativeApp || job.hasWhatsApp) && (
         <section className={TARJETA}>
           <p className="text-sm font-bold">{en ? "Also write to the employer" : "Escribir también a quien publica"}</p>
           <div className="mt-3 max-w-xs">

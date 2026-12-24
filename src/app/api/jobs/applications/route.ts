@@ -10,6 +10,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
+import { quedaPorCompletar } from "@/lib/cv/por-completar";
 import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
@@ -181,6 +182,8 @@ export async function POST(req: Request) {
     // Con el cliente de la sesión: RLS asegura que el documento es de quien se postula.
     const { data: doc } = UUID.test(id) ? await supabase.from("cv_documents").select("id, tipo, titulo, datos").eq("id", id).eq("tipo", "cv").maybeSingle() : { data: null };
     if (!doc || !documentoValido(doc.datos, "cv")) return json({ error: en ? "Choose one of your resumes." : "Elija uno de sus currículums.", field: "cv" }, 400);
+    // Un modelo con espacios sin llenar no sale (dueño 2026-12-24): quien publica recibiría «[su logro principal]».
+    if (quedaPorCompletar((doc.datos as Borrador).cv)) return json({ error: en ? "Your resume still has [bracketed] text to fill in. Finish it and send your application again." : "A su CV le falta completar lo que está entre [corchetes]. Complételo y vuelva a enviar la postulación.", field: "cv" }, 400);
     Object.assign(fila, { cv_source: "builder", cv_document_id: doc.id, cv_snapshot: doc.datos });
     etiquetaCv = String(doc.titulo || "").trim() || etiquetaCv;
   } else if (fuenteCv === "upload") {
@@ -204,6 +207,7 @@ export async function POST(req: Request) {
     const id = String(form.get("letterDocumentId") ?? "");
     const { data: doc } = UUID.test(id) ? await supabase.from("cv_documents").select("id, tipo, titulo, datos").eq("id", id).eq("tipo", "carta").maybeSingle() : { data: null };
     if (!doc || !documentoValido(doc.datos, "carta")) { await limpiar(); return json({ error: en ? "Choose one of your letters." : "Elija una de sus cartas.", field: "carta" }, 400); }
+    if (quedaPorCompletar((doc.datos as Borrador).carta)) { await limpiar(); return json({ error: en ? "Your letter still has [bracketed] text to fill in. Finish it and send your application again." : "A su carta le falta completar lo que está entre [corchetes]. Complétela y vuelva a enviar la postulación.", field: "carta" }, 400); }
     Object.assign(fila, { letter_source: "builder", letter_document_id: doc.id, letter_snapshot: doc.datos });
     etiquetaCarta = String(doc.titulo || "").trim() || (en ? "Cover letter" : "Carta de presentación");
   } else if (fuenteCarta === "upload") {
