@@ -742,3 +742,26 @@ test("phone browser: the message box sits at the bottom, without the app bar's e
   expect(await caja.evaluate((el) => innerHeight - el.querySelector("textarea")!.getBoundingClientRect().bottom)).toBeLessThan(40);
   expect(await page.locator("html").evaluate((html) => { html.classList.add("ccr-native-app"); return parseFloat(getComputedStyle(document.querySelector("[data-assistant-form]")!).paddingBottom); }), "the app keeps the room for its bar").toBeGreaterThan(90);
 });
+
+test("keyboard open: the message box sits right above it, in the browser and in the app", async ({ page }, testInfo) => {
+  test.skip(!isMobileProject(testInfo), "Only phones have an on-screen keyboard.");
+  await gotoOK(page, "/asistente");
+  const caja = page.locator("[data-assistant-form]");
+  await expect(caja).toBeVisible();
+  for (const app of [false, true]) {
+    // Set and measured in one go: the viewport watcher clears a simulated keyboard on its next pass. The page ends where the
+    // keyboard starts (iOS scrolls it there, Android shrinks it), so the gap is measured to its bottom edge.
+    const medida = await caja.evaluate((form, app) => {
+      const root = document.documentElement;
+      root.classList.toggle("ccr-native-app", app);
+      const cerrado = getComputedStyle(form).paddingBottom;
+      root.toggleAttribute("data-keyboard-open", true);
+      const hueco = innerHeight - form.querySelector("textarea")!.parentElement!.getBoundingClientRect().bottom;
+      root.toggleAttribute("data-keyboard-open", false);
+      return { hueco, cerrado, despues: getComputedStyle(form).paddingBottom };
+    }, app);
+    expect(medida.hueco, JSON.stringify(medida)).toBeGreaterThanOrEqual(app ? 7 : 0);
+    expect(medida.hueco, JSON.stringify(medida)).toBeLessThanOrEqual(14);
+    expect(medida.despues, "closed, it is as before").toBe(medida.cerrado);
+  }
+});

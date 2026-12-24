@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Copy, Play, Square } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Copy, Loader2, Play, Square } from "lucide-react";
 import { copiarTexto } from "@/lib/copiar-texto";
+import { alternarLectura, detenerLectura, estadoDeLectura, suscribirLectura } from "@/lib/voz/leer-en-voz-alta";
 
 const BOTON = "relative grid h-8 w-8 place-items-center rounded-full text-[#5b6b80] transition after:absolute after:-inset-1.5 after:content-[''] hover:bg-[#eef3f7] hover:text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]";
 const noSubscribe = () => () => {};
@@ -16,40 +17,23 @@ function useCopiar(texto: string) {
   return { copiado, copiar: async () => setCopiado(await copiarTexto(texto)) };
 }
 
-/** Under each answer: copy it and listen to it. The voice is the phone's own: free, immediate and nothing is sent. */
+/** Under each answer: copy it and listen to it, with the server's voice or, when it cannot answer, the phone's own. */
 export function AccionesDeRespuesta({ texto, lang }: { texto: string; lang: "es" | "en" }) {
   const { copiado, copiar } = useCopiar(texto);
-  const puedeLeer = useSyncExternalStore(noSubscribe, () => "speechSynthesis" in window, () => false);
-  const [leyendo, setLeyendo] = useState(false);
-  const lectura = useRef<SpeechSynthesisUtterance | null>(null);
-  useEffect(() => () => { if (lectura.current) { lectura.current = null; window.speechSynthesis.cancel(); } }, []);
+  const id = useId();
+  const enCliente = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const fase = useSyncExternalStore(suscribirLectura, () => { const e = estadoDeLectura(); return e.id === id ? e.fase : "quieto"; }, () => "quieto" as const);
+  useEffect(() => () => { if (estadoDeLectura().id === id) detenerLectura(); }, [id]);
+  const activo = fase !== "quieto";
   const en = lang === "en";
-  function leer() {
-    const habla = window.speechSynthesis;
-    const seguia = lectura.current;
-    lectura.current = null;
-    habla.cancel();
-    setLeyendo(false);
-    if (seguia) return;
-    const u = new SpeechSynthesisUtterance(texto);
-    const voces = habla.getVoices();
-    const deseadas = en ? ["en-US", "en"] : ["es-CR", "es-MX", "es-US", "es-419", "es"];
-    const voz = deseadas.map((l) => voces.find((v) => v.lang.replace("_", "-").startsWith(l))).find(Boolean);
-    u.lang = voz?.lang ?? (en ? "en-US" : "es-MX");
-    if (voz) u.voice = voz;
-    u.onend = u.onerror = () => { if (lectura.current === u) { lectura.current = null; setLeyendo(false); } };
-    lectura.current = u;
-    setLeyendo(true);
-    habla.speak(u);
-  }
   return (
     <span className="-ml-1.5 inline-flex items-center gap-2.5" data-acciones-de-mensaje>
       <button type="button" data-copiar-mensaje onClick={() => void copiar()} aria-label={copiado ? (en ? "Copied" : "Copiado") : en ? "Copy answer" : "Copiar respuesta"} className={BOTON}>
         {copiado ? <Check className="h-[17px] w-[17px] text-[#007bb0]" aria-hidden /> : <Copy className="h-[17px] w-[17px]" aria-hidden />}
       </button>
-      {puedeLeer && (
-        <button type="button" data-escuchar-mensaje onClick={leer} aria-pressed={leyendo} aria-label={leyendo ? (en ? "Stop reading" : "Detener la lectura") : en ? "Listen to the answer" : "Escuchar respuesta"} className={BOTON}>
-          {leyendo ? <Square className="h-[15px] w-[15px] fill-current" aria-hidden /> : <Play className="h-[17px] w-[17px]" aria-hidden />}
+      {enCliente && (
+        <button type="button" data-escuchar-mensaje onClick={() => alternarLectura(id, texto, lang)} aria-pressed={activo} aria-busy={fase === "esperando"} aria-label={activo ? (en ? "Stop reading" : "Detener la lectura") : en ? "Listen to the answer" : "Escuchar respuesta"} className={BOTON}>
+          {fase === "esperando" ? <Loader2 className="h-[17px] w-[17px] animate-spin motion-reduce:animate-none" aria-hidden /> : activo ? <Square className="h-[15px] w-[15px] fill-current" aria-hidden /> : <Play className="h-[17px] w-[17px]" aria-hidden />}
         </button>
       )}
     </span>

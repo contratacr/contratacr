@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { Briefcase, BriefcaseBusiness, ClipboardList, ImagePlus, FileSignature, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -23,6 +24,8 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
   const searchParams = useSearchParams();
   const arrastre = useRef<{ y: number } | null>(null);
   const hojaRef = useRef<HTMLDivElement | null>(null);
+  // The phone's back closes the sheet instead of leaving the screen with it open.
+  useCerrarConAtras(abierta, onCerrar);
 
   useEffect(() => {
     if (!abierta) return;

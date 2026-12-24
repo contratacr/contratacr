@@ -10,17 +10,17 @@ export const dynamic = "force-dynamic";
  * PATCH {publico: id | null}: el que se abre en /profesionales/<perfil>/cv.
  * DELETE {id}. Uno solo, con su PDF: ./[id].
  */
-const invalida = () => ownFail(400, "Solicitud inválida.");
+const invalida = (req: Request) => ownFail(400, "Solicitud inválida.", req);
 type Documento = { id: string; tipo: "cv" | "carta"; titulo: string; datos: Record<string, unknown> };
 const esDocumento = (v: unknown): v is Documento =>
   isObject(v) && isUuid(v.id) && (v.tipo === "cv" || v.tipo === "carta") && typeof v.titulo === "string" && isObject(v.datos);
 
-export async function GET() {
-  const mio = await ownReader();
+export async function GET(req: Request) {
+  const mio = await ownReader({ req });
   if (mio instanceof Response) return mio;
   const { data, error } = await mio.db.from("cv_documents").select("id,tipo,titulo,datos,updated_at,publico")
     .eq("user_id", mio.userId).order("updated_at", { ascending: false }).limit(40);
-  return error ? ownDbFail(error) : ownJson({ items: data });
+  return error ? ownDbFail(error, req) : ownJson({ items: data });
 }
 
 /** Lo propio se actualiza; lo que no existe se crea; un id de otra persona no se toca y se rechaza. */
@@ -40,27 +40,27 @@ export async function PUT(req: Request) {
   const mio = await ownWriter(req, "cv-documentos", { maxBytes: 1_500_000 });
   if (mio instanceof Response) return mio;
   const { documentos } = mio.body;
-  if (!Array.isArray(documentos) || !documentos.length || documentos.length > 40 || !documentos.every(esDocumento)) return invalida();
+  if (!Array.isArray(documentos) || !documentos.length || documentos.length > 40 || !documentos.every(esDocumento)) return invalida(req);
   const errores = await Promise.all(documentos.map((d) => guardar(mio.db, mio.userId, d)));
   const error = errores.find(Boolean);
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
 
 export async function PATCH(req: Request) {
   const mio = await ownWriter(req, "cv-documentos");
   if (mio instanceof Response) return mio;
   const { publico } = mio.body;
-  if (publico !== null && !isUuid(publico)) return invalida();
+  if (publico !== null && !isUuid(publico)) return invalida(req);
   // La función usa la persona de la sesión y contesta falso si el documento no es suyo o no es un currículum.
   const { data, error } = await mio.db.rpc("set_public_cv_document", { p_id: publico });
-  if (error) return ownDbFail(error);
-  return data === true ? ownJson({ ok: true }) : ownFail(404, "Documento no disponible.");
+  if (error) return ownDbFail(error, req);
+  return data === true ? ownJson({ ok: true }) : ownFail(404, "Documento no disponible.", req);
 }
 
 export async function DELETE(req: Request) {
   const mio = await ownWriter(req, "cv-documentos");
   if (mio instanceof Response) return mio;
-  if (!isUuid(mio.body.id)) return invalida();
+  if (!isUuid(mio.body.id)) return invalida(req);
   const { error } = await mio.db.from("cv_documents").delete().eq("id", mio.body.id).eq("user_id", mio.userId);
-  return error ? ownDbFail(error) : ownJson({ ok: true });
+  return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

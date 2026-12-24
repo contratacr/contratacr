@@ -1,6 +1,5 @@
 "use client";
 
-import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { rutaPromocion } from "@/lib/marketplace-url";
 import { useState } from "react";
 import { useLocale } from "next-intl";
@@ -31,7 +30,6 @@ export function OfferOwnerActions({ offer, professionalId, serviceOptions, fromP
   const locale = marketplaceLocale(useLocale());
   const copy = OWNER_ACTION_COPY[locale];
   const [editing, setEditing] = useState(false);
-  useCerrarConAtras(editing, () => setEditing(false));
   const editHref = `/promociones/${offer.id}/editar${fromPanel ? "?from=panel" : ""}`;
 
   return (
@@ -61,7 +59,7 @@ export function OfferOwnerActions({ offer, professionalId, serviceOptions, fromP
       </div>
 
       {editing && (
-        <Modal onClose={() => setEditing(false)} title={copy.edit} subtitle={copy.subtitle} size="lg" bodyClassName="bg-white px-0 py-0">
+        <Modal historial={false} onClose={() => setEditing(false)} title={copy.edit} subtitle={copy.subtitle} size="lg" bodyClassName="bg-white px-0 py-0">
           <OfferForm
             onCancel={() => setEditing(false)}
             professionalId={professionalId}

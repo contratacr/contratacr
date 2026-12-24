@@ -1,6 +1,7 @@
 "use client";
 
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 
 import { useState, useRef, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
@@ -270,6 +271,8 @@ export function ClientRegistrationModal({
     reset();
     onClose();
   }
+  // Back closes the window instead of leaving the page with it open.
+  useCerrarConAtras(open, handleClose);
 
   // Cedula lookup removed — form uses manual name fields only.
   // Re-activate when api.digital.go.cr credentials are available:

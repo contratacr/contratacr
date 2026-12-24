@@ -43,7 +43,7 @@ export default function OnboardingPage() {
   // users see the cards.
   useEffect(() => {
     if (authLoading) return;
-    if (!user) { if (!isSigningOut()) router.push("/login"); return; }
+    if (!user) { if (!isSigningOut()) router.replace("/login"); return; }
     if (completing.current) return;
     // /auth/callback already established that this is a brand-new account when it
     // sent the person here with ?new=1: no need for another round trip before the
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
       if (cancelled) return;
       if (done) {
         if ((role === "professional" || user.user_metadata?.intended_role === "professional") && !hasProfessionalProfile) {
-          window.location.assign(withBar(`${prefijoDeIdioma(locale)}/registro/profesional`));
+          window.location.replace(withBar(`${prefijoDeIdioma(locale)}/registro/profesional`));
           return;
         }
         // Heal the metadata flag (best-effort) so the proxy stops sending this account
@@ -97,7 +97,8 @@ export default function OnboardingPage() {
         // Directo al panel único: /dashboard/cliente solo redirige (otra carga
         // de documento y un salto más en JS) y la cuenta existente miraba el
         // lienzo en blanco todo ese tiempo. Misma pestaña que elige esa ruta.
-        window.location.assign(withBar(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`));
+        // replace (as below): this screen only forwards an existing account; «atrás» must not land on it again.
+        window.location.replace(withBar(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`));
         return;
       }
       const pendingPath = pendingRegistrationPath(user.user_metadata);
@@ -150,7 +151,7 @@ export default function OnboardingPage() {
 
     // Google and Apple verify identity, not a contact number. Both roles finish
     // the existing registration form before the account is marked complete.
-    window.location.assign(withBar(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
+    window.location.replace(withBar(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
       : `${prefijoDeIdioma(locale)}/registro/cliente`));
   }
 

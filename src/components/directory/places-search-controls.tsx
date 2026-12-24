@@ -1,5 +1,6 @@
 'use client';
 import { withPendingResults } from "@/lib/search/results-pending";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import {FILTER_CHIP,FILTER_CHIP_IDLE,FILTER_CHIP_ON} from '@/components/search/filter-chip-classes';
 import {useSearchParams} from 'next/navigation';
 import {usePendingQuery} from '@/lib/ui/pending-query';
@@ -246,6 +247,8 @@ export function PlacesFiltersDrawer({title,closeLabel,children}:{title:string;cl
  const [open,setOpen]=useState(false);
  const panel=useRef<HTMLDivElement>(null);
  const {onClick,onSubmitCapture}=useInPlace(()=>setOpen(false));
+ // Back closes the drawer instead of leaving the section; the filters applied in it rewrite the address, which stays.
+ useCerrarConAtras(open,()=>setOpen(false),{sigueDireccion:true});
  useEffect(()=>{
   const show=()=>setOpen(true);
   window.addEventListener(OPEN_DIR_FILTERS,show);
@@ -264,7 +267,7 @@ export function PlacesFiltersDrawer({title,closeLabel,children}:{title:string;cl
   <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dir-filters-title" className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col border-t-[length:var(--ccr-app-safe-top,0px)] border-t-transparent bg-white shadow-xl outline-none">
    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#eef2f6] px-4">
     <h2 id="dir-filters-title" className="text-base font-bold text-[#162543]">{title}</h2>
-    <button type="button" onClick={()=>setOpen(false)} aria-label={closeLabel} className="-mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543]"><X className="h-[18px] w-[18px]"/></button>
+    <button type="button" onClick={()=>setOpen(false)} data-native-back="filters" aria-label={closeLabel} className="-mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543]"><X className="h-[18px] w-[18px]"/></button>
    </div>
    <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">
     {children}

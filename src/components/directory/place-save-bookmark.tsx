@@ -1,5 +1,6 @@
 "use client";
 import { withBar } from "@/components/layout/tap-feedback";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bookmark, X } from "lucide-react";
@@ -19,6 +20,8 @@ export function PlaceSaveBookmark({ slug, name, locale, className = "" }: { slug
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Back closes the picker instead of leaving the results with it open.
+  useCerrarConAtras(open, () => setOpen(false));
   useEffect(() => {
     if (open && dialogRef.current) return manageModalFocus(dialogRef.current, () => setOpen(false));
   }, [open]);

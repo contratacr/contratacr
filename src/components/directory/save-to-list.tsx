@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {Bookmark,Check,X} from 'lucide-react';
 import {featureReasonText,type SavedList} from '@/lib/directory/place-features';
@@ -38,6 +39,8 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
   const label=name??document.querySelector('h1')?.textContent?.trim();
   if(label)rememberViewedPlace({slug,name:label,area,image});
  },[slug,name,area,image,variant]);
+ // Back closes the picker instead of leaving the page with it open.
+ useCerrarConAtras(open,()=>setOpen(false));
  useEffect(()=>{if(!open)return;closeRef.current?.focus();const k=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[open]);
  // The button shows «Guardado» as soon as the person is known to have the place somewhere: load once on mount.
  useEffect(()=>{if(signedIn&&variant==='pill')void load();},[signedIn,variant]);// eslint-disable-line react-hooks/exhaustive-deps

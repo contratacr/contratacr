@@ -6,6 +6,16 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 ## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
 
+- [ ] Aviso de cookies en la web, primera visita: sale con el primer cuadro de la página, no segundos después, y no se mueve al terminar de cargar. Con una elección ya guardada no aparece ni un instante, tampoco al recargar.
+- [ ] Aviso de cookies con conexión lenta: tocar "Continuar" o la X apenas se ve lo quita de una vez y la elección queda guardada al terminar de cargar; no vuelve a salir. La X sigue guardando solo las necesarias.
+- [ ] /profesionales/electricidad y /profesionales/plomeria en el teléfono, primera visita: la lista abre más arriba si hace falta para que el botón de la primera tarjeta quede encima del aviso (el mapa conserva al menos el 30 %). En pantallas bajas (667 px o menos) con tarjeta de fotos el botón puede quedar debajo: se ve al subir la lista. Al responder, la lista no se mueve.
+- [ ] Lista abierta del todo con el aviso puesto: la última tarjeta y su botón quedan por encima del aviso.
+- [ ] Ficha de un profesional en el teléfono, primera visita: el aviso sale encima de la franja de contacto desde el principio, sin saltar.
+- [ ] App: el aviso de cookies sale igual que antes, después de la bienvenida.
+- [ ] iPhone, teclado abierto: la caja de escribir queda pegada (8 a 10 px) a lo que haya encima del teclado, igual en el asistente (página y ventana flotante), Mensajes y soporte. Revisar en Safari, en la web agregada a la pantalla de inicio (barra gris con flechas) y en el app (sin barra).
+- [ ] Asistente con el teclado abierto: el aviso "El asistente puede equivocarse" se oculta; al cerrar el teclado vuelve todo a su sitio, sin brincos.
+- [ ] Mensajes y soporte: al escribir de la segunda línea en adelante la conversación no tiembla; la caja crece una línea a la vez y el último mensaje sigue a la vista. Si se estaba leyendo más arriba, escribir no mueve la lista.
+- [ ] Android (Chrome y app): con el teclado abierto la caja queda a 8 px del teclado en el asistente, Mensajes y soporte.
 - [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
 - [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
 - [ ] "Solicitar cotización" con sesión: llega siempre a Mensajes, tenga o no la app el profesional (que recibe push o correo). Sin sesión abre WhatsApp, como antes.
@@ -16,6 +26,11 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Opciones de elegir una entre tres o más, en lista desplegable: precio y cuándo puede empezar (propuesta), impuesto y vigencia (cotización), tipo de salario y tipo de pregunta (empleo), preguntas con opciones (postularme). "Sí / No" queda en dos botones iguales.
 - [ ] Ficha de un empleo, una promoción o una solicitud: flecha a la izquierda y título al centro. En las secciones el título sigue a la izquierda.
 - [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
+- [ ] Asistente, "Escuchar respuesta": en español suena una voz natural (Celeste) y en inglés otra (Luna). Mientras llega, el botón gira sin cambiar de tamaño ni mover nada; otro toque la detiene.
+- [ ] Escuchar otra respuesta corta la anterior; nunca suenan dos voces. Repetir la misma respuesta empieza de inmediato y no hace otra petición a `/api/asistente/lectura`.
+- [ ] Sin conexión, con el servidor lento (más de 4 segundos) o pasado el tope (6 por minuto, 20 por día por conexión, 40 por día en total), lee la voz del teléfono.
+- [ ] iPhone real, Safari y app: la primera lectura suena, también la de la voz del teléfono; probar con el interruptor de silencio, al bloquear la pantalla y al dictar justo después (la lectura se detiene).
+- [ ] Se oye bien "₡25 000" (colones), una lista (con pausas) y una respuesta larga (termina con "El resto está en la pantalla"); no se leen enlaces ni emojis.
 
 ## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
 
@@ -65,6 +80,33 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] En /en: la pestaña de una solicitud sin título dice "Request | ContrataCR"; el enlace del currículum de un perfil que no existe responde "Resume not available."; con Pro encendido, los títulos de confirmar suscripción, invitación a licitar y pago en línea salen en inglés.
 - [ ] Listas desplegables: una opción larga se ve completa en dos renglones y el campo crece; con una opción corta el campo mide lo mismo que antes (44 px).
 - [ ] Textos de ejemplo más cortos, que caben en un renglón en el teléfono: dirección al agregar un lugar de trabajo, nombre al completar el perfil, nombre del servicio, certificación y título de la solicitud.
+## «Atrás» en ventanas, menú, hojas y formularios (ronda de QA 2026-12-23)
+
+Regla: «atrás» (flecha del navegador, gesto del teléfono, botón de Android) da UN paso, nunca deja la pantalla en blanco y, después de cerrar algo con su X, el siguiente «atrás» no se queda sin hacer nada.
+
+- [ ] Ventanas comunes (aviso de confirmación, detalle de un aviso, vista de una cotización, guías del panel, descripción de un servicio, ajustar foto, portada, compartir perfil, invitación a reseñar, importar de Instagram, enviar mensaje): abrir y tocar «atrás» cierra la ventana y deja la pantalla; abrir, cerrar con la X y tocar «atrás» sale de la pantalla en un solo paso.
+- [ ] Una confirmación encima de otra ventana: «atrás» cierra solo la confirmación; otro «atrás» cierra la ventana.
+- [ ] Menú ☰ del teléfono: «atrás» lo cierra y se queda en la página; cerrado con la X, el siguiente «atrás» sale de la página. En /servicios, /empleos y /promociones (tienen dos barras) pasa lo mismo, con un solo «atrás».
+- [ ] Menú ☰: tocar una opción abre su pantalla y «atrás» vuelve a la página anterior con el menú cerrado. Cambiar de idioma con el menú abierto y cerrarlo deja la página en el idioma nuevo.
+- [ ] App (Android e iPhone): con el menú abierto, deslizar desde el borde o el botón «atrás» lo cierra; con «Filtros» abierto, lo mismo, y no se sale de la sección.
+- [ ] App Android: con una ventana abierta encima de una pantalla con flecha, el botón «atrás» cierra la ventana (no actúa sobre la flecha de la pantalla de atrás).
+- [ ] Filtros de /buscar (los que abren hoja o panel), el buscador y los filtros de Empleos, Promociones y Solicitudes en el teléfono, el cajón de filtros de los lugares: «atrás» los cierra y lo elegido queda aplicado, también en la dirección.
+- [ ] Asistente (ventana): sin cambios en esta ronda. Ir a un resultado desde el asistente y volver con «atrás» lo abre otra vez con la conversación, y «adelante» sigue llevando al resultado. Pendiente: que «atrás» lo cierre en el teléfono sin perder ese «adelante».
+- [ ] Asistente a pantalla completa: con el historial de conversaciones abierto, «atrás» cierra el historial.
+- [ ] Menú «···» de un perfil, negocio, empleo, promoción o solicitud en el teléfono: «atrás» cierra la hoja. Sus opciones siguen funcionando: compartir, reportar, y en un negocio «Guardar» sin sesión lleva a iniciar sesión y «Sugerir un cambio» y «Reportar» abren su formulario.
+- [ ] Reportar y bloquear: «atrás» cierra la ventana. Después de bloquear desde un empleo, promoción o solicitud, «Listo» vuelve al listado (no se queda en la ficha).
+- [ ] Dejar reseña (con algo escrito pregunta antes de cerrar), registro de cliente en ventana, «No puede contactarse a sí mismo», guardar en lista (ficha y tarjeta de resultados), «Cómo llegar» en el teléfono, vista de calle, compartir y código QR de «Yo», aviso de notificaciones y la hoja «+» de la app: «atrás» los cierra.
+- [ ] Publicar promoción y publicar empleo (página): «atrás» en el paso N va al paso N-1 con lo escrito intacto; en el primer paso sale a la pantalla anterior en un solo paso, y si hay algo escrito pregunta antes («Seguir editando» deja todo igual). La flecha del teléfono hace lo mismo que «Atrás». «Cancelar» vuelve a la pantalla anterior y «atrás» desde ahí no reabre el formulario.
+- [ ] Publicar promoción o empleo: al publicar se abre la ficha y «atrás» desde ella no vuelve al formulario.
+- [ ] Editar promoción o empleo (abre en el resumen): «atrás» sale; «Editar» una fila y «atrás» vuelve al resumen.
+- [ ] Publicar o editar promoción o empleo en ventana (Mi panel, tableros): «atrás» sube un paso y desde el primero cierra la ventana, preguntando si hay cambios. Un solo «atrás» por paso (antes había dos dueños de la misma ventana).
+- [ ] Nueva cotización (Mi panel → Cotizaciones, el chat y /cotizar): «atrás» sube un paso; desde el primero cierra el editor, y en /cotizar vuelve a la pantalla anterior preguntando si hay algo escrito. «Editar» desde la revisión y «atrás» vuelve a la revisión.
+- [ ] Publicar solicitud (página): «atrás» desde el primer paso vuelve UNA pantalla (no dos).
+- [ ] Iniciar sesión: después de entrar, «atrás» no muestra otra vez la pantalla de inicio de sesión. Lo mismo al terminar «Completar perfil», el código de verificación, la bienvenida y el registro de cliente.
+- [ ] Mi panel sin sesión manda a iniciar sesión y «atrás» desde ahí no vuelve a rebotar al panel.
+- [ ] Cambios hechos dentro de una ventana que dejan la pantalla sin guardar (por ejemplo elegir portada en el perfil): al cerrar la ventana, «atrás» pregunta antes de salir.
+- [ ] Espacio Pro (/dashboard/pro, mi proyecto, cotizaciones recibidas, panel del negocio, pestañas Pro del panel): sus ventanas siguen como antes, sin cambios en «atrás».
+- [ ] Repetir lo principal en inglés, en Safari de iPhone y a 1440 px (en computadora los menús pequeños junto a su botón no agregan paso de «atrás»).
 
 ## Cómo mantener este archivo
 
@@ -74,6 +116,27 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 4. Marcar `[x]` solo cuando se verificó a mano en test; con fecha si es útil. Al subir algo a producción, mover su bloque a "Verificado en producción" al final o borrarlo.
 5. Cada área tiene: comportamiento actual, quitado, dispositivos y casos límite. Los chequeos generales están en "Chequeos transversales".
 6. No guardar secretos ni datos personales aquí.
+
+## Datos privados y errores en inglés (2026-12-23, revisión de seguridad)
+
+- [ ] Perfil con "mostrar solo el nombre del negocio": en la búsqueda, en el perfil público, en la tarjeta para compartir y en Mensajes sale el nombre del negocio; el nombre de la persona no aparece en ninguna parte de la página ni en la respuesta de `/api/buscar/results` y `/api/professionals/<slug>`. Un perfil sin esa opción se ve igual que antes.
+- [ ] Buscar por el nombre de la persona no encuentra un perfil que solo muestra el nombre del negocio; por el nombre del negocio sí.
+- [ ] Mi panel → Mis publicaciones: las promociones y los empleos cargan igual (misma lista, mismo orden, postulaciones con su nombre). Al editar una promoción o un empleo, el campo de WhatsApp trae el número guardado en esa publicación; si no tenía uno propio, el de la cuenta.
+- [ ] "Mis promociones" y "Mis empleos" (profesional y cuenta de cliente con empleos): cargan y se editan como antes; el número de la publicación se conserva al guardar sin tocarlo.
+- [ ] Tablero de empleos y detalle de un empleo, sin sesión y con sesión: cargan igual; el botón de WhatsApp aparece cuando la vacante tiene número propio o la cuenta tiene uno; el número solo se obtiene al tocar el botón.
+- [ ] Detalle de una promoción (enlace largo y enlace corto, publicada y cerrada): carga igual; el dueño la edita desde ahí con su número.
+- [ ] Postularse a un empleo: la pantalla carga y el botón de WhatsApp sale cuando corresponde.
+- [ ] Perfil público: el número de seguidores sale igual que antes.
+- [ ] Mensajes: un profesional abre el chat de una solicitud abierta del tablero, de una que le enviaron a él y de una en la que lo eligieron; el cliente abre el chat con el profesional elegido. Con el id de una solicitud privada de otro profesional o ya cerrada y sin relación, responde "Solicitud no encontrada".
+- [ ] Cotizaciones: crear una cotización para una solicitud y "enviar a una solicitud" funcionan con las solicitudes que el profesional atiende (abierta en el tablero, enviada a él, adjudicada, o con conversación, propuesta o cotización previa); con otra solicitud responde "Solicitud no encontrada".
+- [ ] "Olvidé mi contraseña" (producción y test): el enlace del correo abre el mismo sitio desde el que se pidió y permite crear la contraseña. Con un correo con guion bajo (`ana_mora@...`) llega igual.
+- [ ] Registro: el aviso de "correo ya registrado" sigue saliendo con un correo existente, en mayúsculas o minúsculas.
+- [ ] Contactar al cliente de una solicitud por WhatsApp: funciona; al pasar de 20 en una hora con la misma cuenta avisa que hay demasiadas solicitudes.
+- [ ] Pro: adjuntar una foto o un PDF en los mensajes de un trabajo y en los comentarios de una tarea de subcontratista; reintentar el mismo envío no duplica ni falla.
+- [ ] En `/en`: los errores al publicar o cambiar una promoción o un empleo, enviar una propuesta, cotizar, bloquear a alguien, subir una imagen, pedir revisión de identidad, consultar una cédula y activar notificaciones salen en inglés. En español siguen de "usted".
+- [ ] Un fallo del servidor en solicitudes, propuestas, cotizaciones o mensajes muestra "No pudimos completar la acción. Inténtelo de nuevo." (o su versión en inglés), sin texto técnico.
+- [ ] Aviso de vacante nueva: dice "Abra el empleo y escríbale por WhatsApp a quien lo publicó."
+- [ ] Subir una imagen sin servicio de imágenes configurado: "La subida de imágenes no está disponible en este momento. Inténtelo más tarde."
 
 ## Chequeos transversales (repetir en cada área)
 
@@ -3903,7 +3966,7 @@ Regla en todo el sitio: una opción sale solo si algún resultado la cumple y si
 - **Dictado** (asistente, cotización y CV): se graba el audio y `/api/asistente/voz` lo pasa a texto con Workers AI; el audio no se guarda. Probar en iPhone dos y tres dictados seguidos, cancelar, silencio y sin permiso.
 - **Mensajes**: un solo micrófono, el de la nota de voz. Grabar varias seguidas.
 - **«Cerca de mí»** pide la ubicación, la convierte en cantón en el teléfono y la escribe en el mensaje. Sin permiso quedan las provincias. «Usar mi ubicación» sale cuando el asistente pregunta la zona.
-- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa la voz del teléfono.
+- **Copiar y escuchar** bajo cada respuesta; en el teléfono, dejar apretada una burbuja muestra «Copiar». La lectura usa una voz natural y, si no está disponible, la del teléfono.
 - **Teléfono**: el asistente abre a pantalla completa y enviar es una flecha hacia arriba.
 - **Límites**: 60 búsquedas por minuto por conexión (antes 10; varias personas comparten conexión).
 - Pruebas: `tests/e2e/barra-de-voz.spec.ts`, `scripts/asistente/cerca_de_mi.test.mjs`, `tests/direct-chat/barra-de-voz.test.mjs`.
@@ -4107,3 +4170,4 @@ Medido en test antes del cambio (app emulada con "ContrataCRMic/1", iPhone WebKi
 - [ ] Pasos con íconos (cotización, currículum, carta, currículum guiado, solicitud, pedir cotización, empleo, promoción, reclamar y registrar un negocio): un ícono por paso, el actual en azul, y al tocar "Siguiente" el paso que quedó atrás recibe su check verde. Al volver atrás los checks se conservan. En la cotización, si se borra un dato obligatorio, ese paso pierde el check.
 - [ ] Los pasos caben en un teléfono de 320 px de ancho, también con 8 o 9 pasos, en español y en inglés.
 - [ ] Currículum o carta con el asistente: tocar "Nuevo", entrar al asistente y deslizar hacia atrás una vez vuelve a "¿Cómo quiere hacer su currículum?"; otra vez, a la lista. Sin un paso muerto. Falta revisar en iPhone el parpadeo al volver.
+- [ ] Búsqueda en el teléfono: al tocar una categoría o buscar escribiendo, el contenedor de resultados sube una sola vez, suave, mientras cargan los cards, y se queda. No se encoge ni crece al cerrarse el teclado (app de iPhone y Android). Entre dos búsquedas seguidas igual. Al volver atrás no se anima.

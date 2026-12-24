@@ -19,6 +19,9 @@ import { Modal } from "@/components/ui/modal";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
 import { SelectMenu } from "@/components/ui/select-menu";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { caminoAlVolver, caminoHacia, pasoAnterior } from "@/lib/camino-de-pasos";
+import { enEspacioPro } from "@/lib/espacio-pro";
 import { Button } from "@/components/ui/button";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -240,7 +243,9 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     return null;
   }
   // Una cotización que llega escrita (copia, sin terminar o de antes de entrar) abre donde falta algo, o ya en la revisión.
-  const [paso, setPaso] = useState(() => (inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1));
+  // `camino`: the steps from the one the editor opened on to the one on screen (lib/camino-de-pasos.ts).
+  const [camino, setCamino] = useState<number[]>(() => [inicial ? numero(buscarFallo()?.paso ?? "revisar") : 1]);
+  const paso = camino[camino.length - 1];
   const pasoActual = pasos[paso - 1];
   const pasoSinCompletar = porPasos ? buscarFallo()?.paso : undefined;
   const enRevision = pasoActual === "revisar";
@@ -253,9 +258,27 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   const pasoPintado = useRef(paso);
   function irA(n: number, desdeRevision = false) {
     setError(null); setFallo(null); setVieneDeRevisar(desdeRevision);
-    setPaso(Math.max(1, Math.min(n, pasos.length)));
+    const destino = Math.max(1, Math.min(n, pasos.length));
+    // «Editar» opens its step on top of the review, to come back to it; any other move follows the path.
+    setCamino((actual) => (desdeRevision ? [...actual, destino] : caminoHacia(actual, destino)));
   }
-  const atras = () => irA(vieneDeRevisar ? pasos.length : paso - 1);
+  const atras = () => irA(vieneDeRevisar ? pasos.length : pasoAnterior(camino) ?? paso - 1);
+  // The browser's back and the phone's gesture go up ONE step, like «Atrás», and from the step the editor opened on they
+  // close it like the X (which asks before losing what was written). Each step is one entry of the history
+  // (lib/cerrar-con-atras.ts). The Pro editor keeps the history model of its space.
+  const conHistorial = open && !proForm && !enEspacioPro();
+  usePasosConAtras({
+    camino: porPasos ? camino.map((n) => n - 1) : [0],
+    activo: conHistorial,
+    sigueDireccion: true,
+    alVolver: (n) => {
+      if (n === null) { closeEditor(); return; }
+      const nuevo = caminoAlVolver(camino, n + 1);
+      setError(null); setFallo(null);
+      setVieneDeRevisar(n + 1 !== pasos.length && pasoAnterior(nuevo) === pasos.length);
+      setCamino(nuevo);
+    },
+  });
   function siguiente() {
     if (conIaOcupada) return;
     const f = buscarFallo();
@@ -371,7 +394,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   ].filter((f) => f !== null) : [];
 
   return (
-    <ModalComponent className="ccr-ventana-pagina" open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
+    <ModalComponent className="ccr-ventana-pagina" historial={false} open={open} onClose={salir} title={t("editorTitle")} ariaLabel={proForm?t("editorTitle"):undefined} size="lg" mobilePresentation="fullscreen" closeLabel={t("close")}
       footerNotice={error ? <p role={proForm?"alert":undefined} className="text-sm font-semibold text-red-600">{error}</p> : undefined}
       footerClassName="px-4 sm:flex sm:justify-end sm:gap-3 sm:px-6"
       // Todos los pasos con el mismo alto en computadora: la ventana no crece ni se encoge al avanzar.

@@ -35,8 +35,10 @@ function isNativeFullscreenPath(pathname: string) {
 function dismissTopMostNativeOverlay() {
   // Screens that render their own in-app back control keep owning the gesture,
   // so back returns to the list instead of leaving the screen behind.
-  const inAppBack = document.querySelector<HTMLElement>("[data-native-back]");
-  if (inAppBack && inAppBack.getBoundingClientRect().width > 0) {
+  // The one on top: the first in the document may be a closed menu's (it stays mounted, invisible) or the arrow of the
+  // screen behind an open window, and tapping that one left the window open or left the screen.
+  const inAppBack = visibleNativeBackControl("[data-native-back]");
+  if (inAppBack) {
     inAppBack.click();
     return true;
   }

@@ -980,7 +980,8 @@ export default function DashboardPage() {
     if (!authLoading && !user && !isSigningOut()) {
       const query = searchParams.toString();
       const destination = `/dashboard/profesional${query ? `?${query}` : ""}`;
-      router.push(`/login?redirect=${encodeURIComponent(destination)}`);
+      // replace: «atrás» from sign-in must not come back to a panel that sends there again.
+      router.replace(`/login?redirect=${encodeURIComponent(destination)}`);
     }
   }, [user, authLoading, router, searchParams]);
 

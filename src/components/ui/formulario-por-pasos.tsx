@@ -38,7 +38,7 @@ export function ProgresoDePasos({ paso, pasos, hechos, falta, onElegir, en = fal
           const hecho = !actual && n !== falta && (hechos ? hechos.has(n) : n < Math.max(alcanzado, paso));
           const cuerpo = (
             <>
-              <span className="relative inline-flex rounded-full bg-white p-0.5">
+              <span className="relative z-[1] inline-flex rounded-full bg-white p-0.5">
                 <IconoMejorado icon={icono} tamano="sm" activo={actual} className={compacto ? "h-7 w-7" : undefined} glyphClassName={cn(!actual && !hecho && "opacity-50")} />
                 {hecho && (
                   <span data-paso-hecho className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-[#079455] text-white ring-2 ring-white">

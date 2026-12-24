@@ -10,6 +10,8 @@ import {listaAbierta,manageModalFocus} from "@/lib/modal-focus";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
+import { enEspacioPro } from "@/lib/espacio-pro";
 
 // Shared modal/dialog primitive — the single source of truth for the app's modal
 // chrome (used by "Nuevo servicio", "Agregar profesión", "Publicar proyecto",
@@ -80,6 +82,13 @@ interface ModalProps {
    * titulo se leia como parte de el.
    */
   cabeceraCentrada?: boolean;
+  /**
+   * The window has ONE entry of the history while it is open, so the browser's back and the phone's gesture close it (the
+   * same `onClose` as the X) instead of leaving the page with the window on top. Pass `false` when the caller already owns
+   * the entries of this window (`usePasosConAtras`, `useSelectorConAtras`, a form by steps inside): two owners are two
+   * entries, and back would seem to do nothing once. The Pro space keeps its own history model and never gets one.
+   */
+  historial?: boolean;
 }
 
 /**
@@ -125,10 +134,13 @@ export function Modal({
   hideHeader = false,
   accionCabecera,
   cabeceraCentrada = false,
+  historial = true,
 }: ModalProps) {
   // El <body> no existe al renderizar en el servidor.
   const effectiveManaged=useRef(false);
   const montado = useSyncExternalStore(subscribeMounted, () => true, () => false);
+  // `sigueDireccion`: a close that also rewrites the address (a window opened by `?tab=`) leaves it on the page's own entry.
+  useCerrarConAtras(Boolean(open) && montado && historial && !enEspacioPro(), onClose, { sigueDireccion: true });
   useLayoutEffect(() => {
     if (!open) return;
     // Looked at on the way down: by the time the key reaches `onKey` the list may already have closed itself.

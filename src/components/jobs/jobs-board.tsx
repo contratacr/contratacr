@@ -610,7 +610,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       </div>
     </div>}
     {publishOpen && currentProfessionalId && (
-      <Modal onClose={() => setPublishOpen(false)} title={copy.publishJob} size="lg" bodyClassName="bg-white px-0 py-0">
+      <Modal historial={false} onClose={() => setPublishOpen(false)} title={copy.publishJob} size="lg" bodyClassName="bg-white px-0 py-0">
         <JobPostForm
           onCancel={() => setPublishOpen(false)}
           professionalId={currentProfessionalId}
@@ -626,7 +626,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       </Modal>
     )}
     {editingJob && currentProfessionalId && (
-      <Modal onClose={() => setEditingJob(null)} title={copy.editJob} size="lg" bodyClassName="bg-white px-0 py-0">
+      <Modal historial={false} onClose={() => setEditingJob(null)} title={copy.editJob} size="lg" bodyClassName="bg-white px-0 py-0">
         <JobPostForm
           onCancel={() => setEditingJob(null)}
           professionalId={currentProfessionalId}

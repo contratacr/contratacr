@@ -15,6 +15,7 @@ import { CatalogoDelServidor } from "@/components/util/catalogo-del-servidor";
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from "@/lib/mobile-onboarding";
 import { catalogoParaElCliente } from "@/lib/data/server-category-catalog";
 import { EARLY_MENU_TAP_SCRIPT } from "@/lib/early-menu-tap";
+import { COOKIE_NOTICE_PREPAINT, COOKIE_NOTICE_PREPAINT_CSS } from "@/lib/privacy/cookie-notice-prepaint";
 import { DIRECCIONES_DE_SERVICIO } from "@/lib/data/category-slug";
 import { elegirOficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 import { getSupplyCounts, MIN_SUPPLY_FOR_LANDING } from "@/lib/queries/supply";
@@ -440,6 +441,9 @@ body:has(.ccr-error-screen) .ccr-navbar-spacer{display:none}
         <style dangerouslySetInnerHTML={{ __html: APP_LINK_COVER_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: APP_LINK_PREPAINT }} />
         <script dangerouslySetInnerHTML={{ __html: EARLY_MENU_TAP_SCRIPT }} />
+        {/* After the script that marks the native app: the cookie notice from the first frame, web only. */}
+        <style dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_PREPAINT_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: COOKIE_NOTICE_PREPAINT }} />
         {/* Movimiento fase 2 (2026-12-16): en una carga completa con transición (tarjeta de resultado → ficha por un
             <a> simple), el destino de la foto recibe su nombre antes del primer cuadro. Ver src/lib/motion/transiciones.ts. */}
         <script

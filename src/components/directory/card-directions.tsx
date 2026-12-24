@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { MapPinned, X } from "lucide-react";
 import { DirectionsIcon } from "@/components/icons/directions-icon";
@@ -30,6 +31,8 @@ export function CardDirections({ id, name, maps, en, className, withMap = true }
 export function DirectionsSheet({ id, name, maps, en, withMap, onClose, optionsAttr = false, anchor = null }: { id?: string; name: string; maps: { google: string; waze: string }; en: boolean; withMap: boolean; onClose: () => void; optionsAttr?: boolean; /** The button that opened it: from lg (computers) the choices drop from it as a small menu instead of the phone sheet. */ anchor?: HTMLElement | null }) {
   // Decided once, when it opens (a click, so never during hydration): computers get the menu, phones and tablets the sheet.
   const [desktop] = useState(() => !!anchor && typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+  // The sheet (phones and tablets) closes with back instead of leaving the page; the small menu of computers keeps no entry.
+  useCerrarConAtras(!(desktop && anchor), onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { onClose(); if (desktop) anchor?.focus(); } };
     document.addEventListener("keydown", onKey);

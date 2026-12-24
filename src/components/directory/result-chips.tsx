@@ -72,7 +72,7 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
   <div onClick={e=>e.stopPropagation()} onPointerDown={arrastrar} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
    <AgarreDeHoja className="lg:hidden"/>
    <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 max-lg:touch-none max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:px-24 max-lg:py-0"><h2 className="text-[18px] font-extrabold max-lg:text-center">{title}</h2>
-    <button type="button" data-filters-close onClick={()=>close(onClose)} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
+    <button type="button" data-filters-close data-native-back="filters" onClick={()=>close(onClose)} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
    <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
    {footer&&<div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">{footer}</div>}
   </div>

@@ -844,6 +844,7 @@ export function ServicesEditor({
       {/* ── Edit a service's information ──────────────────────────────── */}
       {formOpen && (
         <Modal
+          historial={false}
           onClose={cancelForm}
           mobilePresentation="fullscreen"
           // Más ancha en computadora: a 512 px el formulario se sentía de
@@ -1081,6 +1082,7 @@ export function ServicesEditor({
       {/* ── Service picker (same catalog for add + change) ─────────────── */}
       {pickerMode && (
         <Modal
+          historial={false}
           onClose={() => { closePicker(); if (focusField?.startsWith("service")) onFocusClosed?.(); }}
           // La barra de arriba dice en qué nivel estás, como en la app: dentro de
           // una categoría el título es la categoría y la flecha sube al listado;

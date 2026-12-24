@@ -269,6 +269,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   return (
     <Modal
       manageFocus
+      historial={false}
       open
       onClose={onClose}
       onBack={enTelefono && paso > 0 ? atras : undefined}
