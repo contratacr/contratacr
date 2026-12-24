@@ -43,7 +43,7 @@ La búsqueda por texto recorre la sección con las mismas reglas de la base. No 
 - Todo lo que la base rechazaría: el error lo sigue dando ella.
 - La ficha completa para quien tiene sesión, y las fichas cerradas de forma permanente o que no están en la copia.
 - En la ficha sin sesión, solo los bloques que ese lugar tenga: reseñas, precios (siempre en gasolineras), marca, reservas, menú y fotos con el nombre de quien las subió.
-- Reclamar, reservar y escribir reseñas.
+- Reclamar, reservar y escribir reseñas. Leer las reseñas tiene su propia copia, privada y con su variable: `resenas-d1.md`.
 - Los límites de uso de `/api/directorio/*`, que escriben en la base.
 
 ## 5. Sincronización

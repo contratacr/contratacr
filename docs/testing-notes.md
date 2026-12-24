@@ -4343,3 +4343,18 @@ Antes: 29 servicios, 34 trabajos y 15 con precio típico. Ahora: 33 servicios, 5
 - [ ] Mensajes en iPhone: deslizar hacia atrás desde un chat vuelve un solo paso. Desde la lista: chat, lista, pantalla anterior. Desde un aviso: chat, lista, pantalla anterior. Desde el chat a un perfil: perfil, chat, lista. Desde un perfil al chat: vuelve al perfil. También después de recargar la página dentro del chat.
 - [ ] Mensajes en iPhone, caso sin arreglo posible: abrir el chat desde un enlace y deslizar sin haber tocado nada lleva a la pantalla anterior, no a la lista (el iPhone ignora los pasos agregados sin un toque).
 - [ ] Asistente abierto desde Currículum en iPhone: esperar a que el teléfono recargue la app (o recargar) y deslizar hacia atrás. Currículum aparece una sola vez, con su pantalla de carga si hace falta; el asistente no vuelve a verse.
+
+## Reseñas del directorio en D1 (2026-12-24)
+
+Apagado por defecto (`REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`). Guía: `docs/infra/resenas-d1.md`. Las pruebas locales comparan las respuestas; esto se revisa en test, primero apagado y después encendido, y debe verse igual.
+
+- [ ] Ficha de un negocio con más de 20 reseñas, sin sesión: la nota, las barras por estrellas, los cuatro órdenes y "ver más" muestran lo mismo que con la variable apagada.
+- [ ] Con sesión: escribir una reseña y recargar; aparece de una vez, con la nota y la cantidad nuevas. Editarla y recargar; dice "editada".
+- [ ] Sin cuenta, después de contactar al negocio desde el mismo teléfono: la reseña aparece al recargar.
+- [ ] Tocar "Útil" y cada reacción, quitarlas y recargar: queda como se dejó. En la reseña propia o en un negocio propio no se puede.
+- [ ] Mi negocio, Reseñas: responder y editar la respuesta; se ve de una vez ahí, en "Sin responder" y en la ficha.
+- [ ] Otra cuenta y un encargado que ya no está activo no ven el editor de respuestas en la ficha ni la lista en Mi negocio.
+- [ ] Panel: ocultar una reseña y una respuesta; dejan de verse en la ficha al recargar. Restaurarlas las devuelve.
+- [ ] Aprobar un reclamo o crear un negocio con código: la persona ve enseguida las opciones de responder.
+- [ ] "Yo": la cantidad y la lista de "Mis reseñas" coinciden con las de antes.
+- [ ] Con la variable de lectura en 0 otra vez, todo sigue igual y no falta ninguna reseña escrita mientras estuvo encendida.
