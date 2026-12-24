@@ -98,6 +98,10 @@ jobs:
       EMAIL_D1_READ: ${{ vars.EMAIL_D1_READ }}
       AUDIT_D1_SYNC: ${{ vars.AUDIT_D1_SYNC }}
       AUDIT_D1_READ: ${{ vars.AUDIT_D1_READ }}
+      # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): one switch per area, off unless 1. Without any of them its
+      # Worker is not deployed and scripts/cloudflare/realtime-binding.mjs changes nothing.
+      TIEMPO_REAL_AVISOS: ${{ vars.TIEMPO_REAL_AVISOS }}
+      TIEMPO_REAL_CHAT: ${{ vars.TIEMPO_REAL_CHAT }}
       # The assistant's directory answers have their own switch per GitHub Environment (they read the D1 copy, never a new
       # search in the database); without it they follow the listings.
       ASSISTANT_TOOLS_VAR: ${{ vars.DIR_ASSISTANT_TOOLS_ENABLED }}
@@ -447,6 +451,23 @@ jobs:
             echo "::warning::$LIMITES_WORKER was not deployed: rate limits stay in Postgres."
           fi
 
+      # Realtime in Durable Objects (docs/infra/tiempo-real-do.md): OFF until the GitHub environment has TIEMPO_REAL_AVISOS=1 or
+      # TIEMPO_REAL_CHAT=1. Before the other three, which bind to it. If it fails none is bound and Supabase Realtime stays.
+      - name: "Realtime: deploy the Durable Object Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && (vars.TIEMPO_REAL_AVISOS == '1' || vars.TIEMPO_REAL_CHAT == '1') }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CANAL_WORKER: ${{ env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && 'contratacr-tiempo-real' || 'contratacr-tiempo-real-preview' }}
+        run: |
+          # Deployed only when its code changed: a deploy disconnects every open channel.
+          tag="v-$(cat cloudflare-worker-tiempo-real.js wrangler.tiempo-real.jsonc src/lib/realtime/senales.ts | sha256sum | cut -c1-16)"
+          live=$(npx wrangler versions list --name "$CANAL_WORKER" --json 2>/dev/null | node scripts/cloudflare/latest-version-tag.mjs)
+          if [ "$live" = "$tag" ] || npx wrangler deploy -c wrangler.tiempo-real.jsonc --name "$CANAL_WORKER" --tag "$tag"; then
+            echo "TIEMPO_REAL_WORKER=$CANAL_WORKER" >> "$GITHUB_ENV"
+          else
+            echo "::warning::$CANAL_WORKER was not deployed: realtime stays in Supabase."
+          fi
+
       # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
       - name: "Split Workers: deploy the Pro Worker and its secrets"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
@@ -466,6 +487,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.pro.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.pro.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.pro.jsonc
           npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
@@ -489,6 +511,7 @@ jobs:
           fi
           node scripts/cloudflare/directory-d1-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.aux.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.aux.jsonc
           node scripts/cloudflare/data-d1-binding.mjs wrangler.aux.jsonc
           npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR
@@ -528,6 +551,7 @@ jobs:
         run: |
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/directory-d1-binding.mjs wrangler.jsonc; fi
           node scripts/cloudflare/rate-limit-binding.mjs wrangler.jsonc
+          node scripts/cloudflare/realtime-binding.mjs wrangler.jsonc
           node scripts/cloudflare/files-r2-binding.mjs wrangler.jsonc
           if [ "$EFFECTIVE_SPLIT" = "true" ]; then node scripts/cloudflare/data-d1-binding.mjs wrangler.jsonc; fi
           npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:${ASSISTANT_TOOLS_VAR:-$EFFECTIVE_LISTINGS_ENABLED}" $TEST_TIMING_VAR

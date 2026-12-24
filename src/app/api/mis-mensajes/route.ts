@@ -3,6 +3,7 @@ import {z} from 'zod';
 import {despuesDeResponder} from '@/lib/after-response';
 import {drainPushOutbox} from '@/lib/push/worker';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -79,5 +80,6 @@ export async function POST(req:Request){
  const r=await createAdminClient().rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data});
  // To the phone now, not on the next round of the schedule.
  if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
+ if(!r.error)avisarHilosDeNegocio(createAdminClient(),[(body.data as {threadId?:unknown}).threadId],user.id);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

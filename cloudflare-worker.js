@@ -11,6 +11,7 @@ import { outageActive, runOutageWatch } from "./src/lib/outage-watch";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 import { brakeRobot } from "./src/lib/robot-brake";
 import { anotarVisita } from "./src/lib/en-vivo/anotar";
+import { abrirCanal } from "./src/lib/realtime/puerta";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
 const isolateBootedAt = Date.now();
@@ -97,6 +98,9 @@ const worker = {
     }
     if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return env.PRO_WORKER.fetch(request);
     if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
+    // Realtime channel (docs/infra/tiempo-real-do.md): a WebSocket, which a Next route cannot answer. Off: 404.
+    const channel = await abrirCanal(request, env, ctx, handler.fetch);
+    if (channel) return channel;
     // No stored anonymous page may answer for the 503 page while maintenance is on.
     if (env?.MAINTENANCE === "1") return handler.fetch(request, env, ctx);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the

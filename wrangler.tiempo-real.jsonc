@@ -1,0 +1,17 @@
+// Realtime Worker (docs/infra/tiempo-real-do.md): only the CanalDePersona Durable Object, no crons, no public
+// URL, no secrets. The name below is the test one; the production deploy (main branch only) passes --name contratacr-tiempo-real.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "contratacr-tiempo-real-preview",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "cloudflare-worker-tiempo-real.js",
+  "compatibility_date": "2026-07-29",
+  "durable_objects": {
+    "bindings": [{ "name": "TIEMPO_REAL", "class_name": "CanalDePersona" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CanalDePersona"] }],
+  "observability": {
+    "enabled": false
+  }
+}

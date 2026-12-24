@@ -39,6 +39,7 @@ import { NativeFirstRunOnboarding } from "@/components/mobile/native-first-run-o
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
+import { areasParaElNavegador } from "@/lib/realtime/areas-server";
 import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
 import { TransicionDePagina } from "@/components/util/transicion-de-pagina";
@@ -224,10 +225,13 @@ export default async function LocaleLayout({
   // eslint-disable-next-line react-hooks/purity
   const initialDownloadDismissed = Number((await cookies()).get(DOWNLOAD_DISMISS_COOKIE)?.value ?? 0) > Date.now();
   const prices = await pricesComparable();
+  // Realtime in Durable Objects (docs/infra/tiempo-real-do.md). Off: nothing is written in the page.
+  const enTiempoReal = await areasParaElNavegador();
   return (
     <AppIntlProvider messages={messages} locale={locale}>
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices }}>
+      {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
       <GlobalActionLoading />
       <TapFeedback />
       <TransicionDePagina />

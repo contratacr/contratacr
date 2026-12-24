@@ -26,6 +26,8 @@ import { sendNotificationPush } from "@/lib/push/notify";
 import { notifyRecipientOutsideApp, usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { despuesDeResponder } from "@/lib/after-response";
+import { areaEncendida } from "@/lib/realtime/areas-server";
+import { avisar, avisarBandeja, avisarMensaje } from "@/lib/realtime/emitir";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 
 type ConversationRow = {
@@ -188,11 +190,17 @@ async function enrichConversations(db: ReturnType<typeof createAdminClient>, row
 
 function marcarRecibidos(db: ReturnType<typeof createAdminClient>, userId: string, conversationIds: string[]) {
   if (!conversationIds.length) return;
-  despuesDeResponder(Promise.resolve(db.from("direct_messages")
-    .update({ delivered_at: new Date().toISOString() })
+  const ahora = Date.now();
+  const marcar = db.from("direct_messages")
+    .update({ delivered_at: new Date(ahora).toISOString() })
     .in("conversation_id", conversationIds)
     .neq("sender_id", userId)
-    .is("delivered_at", null)), "direct-chat:recibido");
+    .is("delivered_at", null);
+  // Whose messages were just delivered, only to tell them (docs/infra/tiempo-real-do.md).
+  despuesDeResponder(areaEncendida("chat") ? Promise.resolve(marcar.select("conversation_id, sender_id")).then(({ data }) => {
+    const de = new Map((data ?? []).map((m) => [String(m.conversation_id), String(m.sender_id)]));
+    for (const [c, persona] of de) avisar(persona, { tema: "chat", que: "recibido", c, a: ahora });
+  }) : Promise.resolve(marcar), "direct-chat:recibido");
 }
 
 export async function GET(req: Request) {
@@ -294,6 +302,11 @@ export async function GET(req: Request) {
     if (readError || unreadError) {
       return respuestaDeFallo(req, "direct-chat", readError ?? unreadError);
     }
+    // Only what really changed is told: this route also runs because of a signal, and must not answer it with another.
+    const nuevos = ((messages ?? []) as unknown as (DirectMessageRow & { delivered_at?: string | null })[]).filter((m) => m.sender_id !== user.id);
+    const visto = veoVistos && nuevos.some((m) => !m.read_at);
+    if (visto || nuevos.some((m) => !m.delivered_at)) avisar(otraParte, { tema: "chat", que: visto ? "visto" : "recibido", c: id, a: Date.parse(readAt) });
+    if (Number(conversation.client_id === user.id ? conversation.client_unread_count : conversation.professional_unread_count) > 0) avisarBandeja(user.id, id);
     const [enriched] = await enrichConversations(db, [conversation]);
     const visibles = ((messages ?? []) as unknown as DirectMessageRow[]).map((m) => (
       !veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m
@@ -533,6 +546,7 @@ export async function POST(req: Request) {
   if (conversation.status === "blocked") return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
   // Opening the composer is not permission to deliver a suggested greeting.
   if (openConversation) {
+    avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversation.id);
     return NextResponse.json({ ok: true, conversationId: conversation.id, created: conversationCreated });
   }
   // Nota de voz: ya subida por /api/direct-chat/voz (aux) con una llave de ESTA conversación. El texto del mensaje es
@@ -588,6 +602,7 @@ export async function POST(req: Request) {
       if (!citaError) (msg as Record<string, unknown>).reply_to_id = replyToId;
     }
   }
+  avisarMensaje(conversation, user.id);
   // El mensaje interno es un CANAL DE CONTACTO más, como WhatsApp o la
   // llamada, y no se medía: el chat solo existe en la app, así que sin esto
   // no había forma de saber si la app sirve para algo. Solo el primero de la
@@ -701,6 +716,7 @@ export async function PATCH(req: Request) {
       .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
       .eq("id", conversationId);
     if (error) return respuestaDeFallo(req, "direct-chat", error);
+    avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     return NextResponse.json({ ok: true, unblocked: true });
   }
 
@@ -749,6 +765,7 @@ export async function PATCH(req: Request) {
         .eq("id", conversationId));
     }
     if (blockError) return respuestaDeFallo(req, "direct-chat", blockError);
+    avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
     // la otra persona deja de verse también en búsqueda y tableros.
     const otro = conversation.client_id === user.id ? conversation.professional_profile_id : conversation.client_id;
@@ -779,11 +796,13 @@ export async function PATCH(req: Request) {
       .update({ [campo]: leido ? 0 : 1, updated_at: now })
       .eq("id", conversationId);
     if (errorDeLectura) return respuestaDeFallo(req, "direct-chat", errorDeLectura);
+    avisarBandeja(user.id, conversationId);
     return NextResponse.json({ ok: true, read: leido });
   }
   const archiveField = conversation.client_id === user.id ? "client_archived_at" : "professional_archived_at";
   const { error } = await db.from("direct_conversations").update({ [archiveField]: archived ? now : null, updated_at: now }).eq("id", conversationId);
   if (error) return respuestaDeFallo(req, "direct-chat", error);
+  avisarBandeja(user.id, conversationId);
   return NextResponse.json({ ok: true });
 }
 
@@ -809,5 +828,6 @@ export async function DELETE(req: Request) {
   const now = new Date().toISOString();
   const { error } = await db.from("direct_conversations").update({ [deleteField]: now, updated_at: now }).eq("id", conversationId);
   if (error) return respuestaDeFallo(req, "direct-chat", error);
+  avisarBandeja(user.id, conversationId);
   return NextResponse.json({ ok: true });
 }

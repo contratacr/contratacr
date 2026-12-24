@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {avisarHilosDeNegocio} from '@/lib/realtime/emitir';
 import {businessContext} from '@/lib/directory/business-access';
 import {MESSAGE_REFUSED,messageTextOk,reviewerMessageSchema} from '@/lib/directory/place-messages';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
@@ -27,5 +28,6 @@ export async function POST(req:Request){
  const body=reviewerMessageSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
  const r=await db.rpc('dir_place_message_to_reviewer',{p_actor:actor,p_input:body.data});
+ if(!r.error)avisarHilosDeNegocio(db,[(r.data as {threadId?:unknown}|null)?.threadId],actor);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

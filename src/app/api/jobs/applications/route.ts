@@ -14,6 +14,7 @@ import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
+import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
 import { ESTADOS_POSTULACION, MAX_NOTA, normalizarPreguntas, textoDeRespuesta, validarRespuestas, type TarjetaPostulacion } from "@/lib/jobs/postulacion";
@@ -245,6 +246,7 @@ export async function POST(req: Request) {
   if (conversationId) await db.from("job_applications").update({ conversation_id: conversationId }).eq("id", applicationId);
   await db.from("job_application_drafts").delete().eq("user_id", user.id).eq("job_id", jobId);
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
+  avisar(duenoProfileId, { tema: "avisos", que: "nuevo" });
   const tituloEmpleo = String(job.title ?? "su empleo");
   despuesDeResponder(avisarPorCorreoSinApp({
     destinatarios: [duenoProfileId], eventId: applicationId,
@@ -292,6 +294,7 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
     p_card: card,
   });
   if (error) throw error;
+  avisarMensaje({ id: conversationId, client_id: userId, professional_profile_id: professionalProfileId }, userId);
   return conversationId;
 }
 
@@ -329,6 +332,7 @@ export async function PATCH(req: Request) {
     if (error) return json({ error: en ? "We could not withdraw it. Try again." : "No se pudo retirar. Inténtelo nuevamente." }, 500);
     if (archivos.length) await fileBucket(db, CV_BUCKET).remove(archivos);
     despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
+    avisar(duenoDeEmpleo(jobRow).profileId, { tema: "avisos", que: "nuevo" });
     return json({ ok: true, status: "withdrawn" });
   }
   if (!esEmpleador || !(ESTADOS_POSTULACION as readonly string[]).includes(status)) {
@@ -337,6 +341,7 @@ export async function PATCH(req: Request) {
   if (status === app.status) return json({ ok: true, status });
   const { error } = await db.from("job_applications").update({ status }).eq("id", id);
   if (error) return json({ error: en ? "We could not change the status." : "No se pudo cambiar el estado." }, 500);
+  avisar(app.applicant_id as string | null, { tema: "avisos", que: "nuevo" });
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
   // Quien usa solo la página no recibe avisos en el teléfono: las respuestas que está esperando le llegan por correo.
   const noticia = ({ shortlisted: "Lo preseleccionaron", hired: "Lo eligieron", rejected: "Ya hay respuesta" } as Record<string, string>)[status];

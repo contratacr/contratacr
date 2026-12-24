@@ -4,6 +4,7 @@ import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cerrarCanales } from "@/lib/realtime/emitir";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 
 // Current disabled state (best-effort; column from migration 034).
@@ -56,6 +57,7 @@ export async function POST(req: Request) {
   }
   if (error) return respuestaDeFallo(req, "account/disable", error);
 
+  if (action === "disable") cerrarCanales(user.id);
   // Out of the public search (or back in it) now, not in five minutes.
   await invalidateProfessionalCache().catch(() => undefined);
   return NextResponse.json({ ok: true, disabled: action === "disable" });

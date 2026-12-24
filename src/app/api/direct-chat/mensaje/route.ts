@@ -6,6 +6,7 @@ import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { avisarBandeja, avisarHilo } from "@/lib/realtime/emitir";
 import { validateDirectMessage } from "@/lib/moderation/messages";
 import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
@@ -125,6 +126,7 @@ export async function PATCH(req: Request) {
     .eq("id", mensaje.id);
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
   await corregirVistaPrevia(db, conversacion, mensaje, moderacion.message || "Archivo adjunto");
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, body: moderacion.message, edited_at: editadoEn });
 }
 
@@ -139,6 +141,7 @@ export async function DELETE(req: Request) {
     ocultos.add(userId);
     const { error } = await db.from("direct_messages").update({ hidden_for: [...ocultos] }).eq("id", mensaje.id);
     if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);
+    avisarBandeja(userId, conversacion.id);
     return NextResponse.json({ ok: true, scope: "me" });
   }
 
@@ -176,5 +179,6 @@ export async function DELETE(req: Request) {
     if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
   }
   await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
+  avisarHilo(conversacion, userId);
   return NextResponse.json({ ok: true, scope: "everyone" });
 }
