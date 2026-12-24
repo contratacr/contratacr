@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {defineTool,params} from '@/lib/asistente/define';
 import {allowsAuth} from '@/lib/asistente/permiso';
-import {soloCortesia,temaFijo} from '@/lib/asistente/limites';
+import {cuentaUnDespido,soloCortesia,temaFijo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,noEntendiEsto,partesDeZona} from '@/lib/asistente/flujos/leer';
@@ -640,7 +640,8 @@ async function turnoSolo(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolConte
  }
  const repetir=async()=>c?pregunta(f,c,e,datos,ctx):seguir(f,{...e,datos},ctx);
  // Emergencies, other people's data, instructions: the fixed answers win also in the middle of a flow.
- if(temaFijo(texto))return {via:'duda',pregunta:await repetir()};
+ // In a document, a dismissal that is only told is part of what they are telling.
+ if(temaFijo(texto)&&!(f.documento&&temaFijo(texto)==='limite-legal'&&cuentaUnDespido(texto)))return {via:'duda',pregunta:await repetir()};
  // «¿Cuánto cuesta esto?»: the flow has the answer.
  if((PREGUNTA.test(t)||/\?\s*$/.test(texto))&&(!enPausa||!c)){const suyo=await f.siempre?.(texto,datos,ctx,c?.clave??'');if(suyo?.aviso&&suyo.datos===datos)return listo(c?await pregunta(f,c,e,datos,ctx,di(ctx,suyo.aviso)):{kind:'question',text:`${di(ctx,suyo.aviso)} ${di(ctx,{es:'Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.',en:'Your summary is still above: confirm it whenever you want, or tell me what to change.'})}`,flujo:{estado:{...e,datos,campo:null},trabajando:di(ctx,LEYENDO)}});}
 

@@ -3,6 +3,7 @@ import type { ToolContext } from "@/lib/asistente/types";
 import { sinRepetir, sinRespaldo, soloNegado, sostener, valeEnResumen } from "./afirmaciones";
 import { CORREO, mayuscula, plano, sinPunto, txt, una } from "./_comun";
 import { filaLeida, mezclarEstudios, periodoDicho } from "./estudios";
+import { cortarCorrido } from "./corrido";
 import { juntarFechas, olvidos } from "./fechas";
 import { periodoEn } from "./historia";
 import { institucionesDe } from "./instituciones";
@@ -50,8 +51,10 @@ function fechasDeEse(f: Fila, filas: Fila[], trozos: string[]): boolean {
 /** «Me fui en 2022» read as «2022» or «desde 2022»: with nobody saying they started that year, it is when they left. */
 function alSalir(fechas: string, mensajes: string[]): string {
   const m = /^((?:\d\d\/)?(\d{4}))(?: – Present)?$/.exec(fechas); if (!m) return fechas;
-  const dichas = mensajes.flatMap((x) => x.split(/[.;,\n]+/)).filter((c) => c.includes(m[2])).map((c) => periodoEn(c).fechas);
-  const fin = dichas.find((f) => /^(?:hasta|until) /.test(f)); return fin && dichas.every((f) => /^(?:hasta|until) /.test(f)) ? fin : fechas;
+  // In a dictation with no punctuation the other jobs are in the same sentence: only what is said around that year counts.
+  const dichas = mensajes.flatMap((x) => x.split(/[.;,\n]+/)).flatMap(cortarCorrido).filter((c) => c.includes(m[2])).map((c) => periodoEn(c).fechas);
+  const sale = (f: string) => /^(?:hasta|until) /.test(f) && f.includes(m[2]);
+  const fin = dichas.find(sale); return fin && dichas.every(sale) ? fin : fechas;
 }
 /** The dates somebody said they do not remember are closed: of the job or the study named last before saying it, or of the only one without them. */
 function cerrarOlvidadas(filas: Fila[], estudios: Fila[], trozos: string[]): void {
@@ -126,7 +129,8 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
     if (k >= 0) { const [a] = libres.splice(k, 1); for (const p of ["puesto", "lugar", "fechas", "funciones"]) if (a[p] && !f[p] && !(puedeIrse(a) && a[p] !== "-")) f[p] = a[p]; }
   }
   if (filas.length < deAntes.length) for (const a of deAntes) if (!puedeIrse(a) && a.lugar && !esNombre(a.lugar) && !esNombre(a.puesto) && !filas.some((f) => enSusPalabras(a.lugar, `${f.lugar ?? ""} ${f.puesto ?? ""}`, 0.5))) filas.push(a);
-  for (const f of filas) if (f.fechas && f.fechas !== "-") { f.fechas = alSalir(f.fechas, mensajes); const a = previos.find((x) => x.fechas && x.fechas !== "-" && (x.lugar && x.lugar !== "-" ? x.lugar === f.lugar : x.puesto === f.puesto)); if (a) f.fechas = juntarFechas(a.fechas, f.fechas); }
+  for (const f of filas) if (f.fechas && f.fechas !== "-") { // The year somebody left is the one of the job that already ends then, never the start of the current one.
+ const otroCierra = /– Present$/.test(f.fechas) && filas.some((x) => x !== f && x.fechas?.endsWith(`– ${f.fechas!.slice(0, f.fechas!.indexOf(" –"))}`)); if (!otroCierra) f.fechas = alSalir(f.fechas, mensajes); const a = previos.find((x) => x.fechas && x.fechas !== "-" && (x.lugar && x.lugar !== "-" ? x.lugar === f.lugar : x.puesto === f.puesto)); if (a) f.fechas = juntarFechas(a.fechas, f.fechas); }
   for (const f of filas) if (f.fechas && f.fechas !== "-" && !fechasDeEse(f, filas, trozos) && !previos.some((a) => a.fechas === f.fechas)) {
     // Years corrected without naming the job: the ones that share a year with those already noted.
     const suya = previos.find((a) => a.puesto && a.puesto === f.puesto || a.lugar && a.lugar === f.lugar), n = cifrasDe(suya?.fechas ?? "");

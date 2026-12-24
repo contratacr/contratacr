@@ -2,7 +2,7 @@ import { definirFlujo, type Campo, type Datos, type Fila, type Lectura, type Reg
 import type { ToolContext } from "@/lib/asistente/types";
 import { campoDocumento, di, dicho, mayuscula, nombreTras, sinGritar, plano, sinPunto, txt, una, CORREO } from "./_comun";
 import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, enDias, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
-import { telefonosDe } from "./de-quien";
+import { telefonosDe, unidadesRegaladas } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSobran, campoSinLeer, cotizacionEntera } from "./entero";
 import { QUITA, campoDichos, recordar } from "./lector";
@@ -576,6 +576,8 @@ const ENREDO = /\d[^,]*,|,.*\d|^(?:a|per|por|la|el) [^,]*,|\bincluded\b/i;
 const SOLO_CUENTA = /^(?:units?|unidad(?:es)?|piezas?|pieces?|metros|meters|horas|hours)$/;
 const SIN_DECIR_CUAL = /^(?:(?:entonces|bueno|pongale|ponga|diga|ok|pues|mejor|digamos|put|then|so|well|just|por|per|a|el|la|the|todo|incluido|cada|each|semana|week|quincena|mes|month|dia|day|hora|hour|visita|visit|persona|person|units?|unidad(?:es)?|piezas?|pieces?) ?)+$|^(?:otro trabajo|(?:el |la |the )?(?:trabajo|todo|total|mano de obra|labor|job|work|precio|price|cobro|son|serian|it is|its|i charge|about|como)\b.*)$/;
 /** What the rules read by themselves when the model did not answer: amounts in dollars or without a currency, a discount, a wrong detail. */
+/** A person, or a place that hires: «Condominio Los Robles», «Hotel Vista Azul». */
+const paraEse = (t: string): string => personaSola(t) || (/^(?:condominio|hotel|restaurante|soda|residencial|edificio|asociaci[oó]n|escuela|colegio|iglesia|finca|villas?|cabinas|apartamentos)(?:\s+(?:(?:de|del|la|los|las)\s+)*\p{Lu}[\p{L}'-]*){1,4}$/iu.test(sinPunto(t).trim()) ? sinPunto(t).trim() : "");
 export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolContext, { clave, otra, inicio }: { clave: string | null; otra: boolean; inicio: boolean }): Promise<Reglas | null> {
   texto = enDias(texto);
   const hay = lineasDe(d), t = plano(texto), c = clienteDe(d), sigue: Reglas["sigue"] = otra ? "igual" : undefined;
@@ -587,6 +589,17 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
     if (seVuelveAPedir(mal.dato)) { const v = valorCorrecto(mal.dato, texto); return v ? { datos: pone(mal.dato, v), sigue } : { datos: { ...pone(mal.dato, ""), corrige: mal.dato }, reabre: "correccion" }; }
     if (mal.dato === "precio" && hay.length && !/\d/.test(mal.resto)) { const i = hay.length === 1 ? 0 : lineaNombrada(texto, hay); return i < 0 ? { datos: d, aviso: dicho(`¿Cuál precio? Tengo: ${enUnaLinea(d)}. Dígamelo con el nombre del trabajo, por ejemplo: "${hay[0].descripcion} a ${esUsd(d) ? "$90" : "35 mil"}".`, `Which price? I have: ${enUnaLinea(d)}. Tell me with the name of the work, for example: "${hay[0].descripcion} at ${esUsd(d) ? "$90" : "35,000"}".`), sigue } : { datos: conLineas(d, hay.map((l, k) => (k === i ? { ...l, precio: null } : l))) }; }
   }
+  const libres = hay.length ? unidadesRegaladas(texto, hay, lineaNombrada(texto, hay)) : null;
+  if (libres) {
+    const l = hay[libres.i], con = hay.flatMap((x, k) => (k === libres.i ? [{ ...x, cantidad: x.cantidad - libres.n }, { ...x, cantidad: libres.n, precio: 0 }] : [x]));
+    const { sin_aplicar: _, pendiente: __, ...x } = d; void _; void __;
+    return { datos: conLineas(x, con), aviso: dicho(`Dejé ${libres.n} sin costo y cobro ${l.cantidad - libres.n} de "${l.descripcion}".`, `I left ${libres.n} at no charge and I am charging ${l.cantidad - libres.n} of "${l.descripcion}".`), sigue };
+  }
+  // The client's name, said while a change is still pending, is the client and not one more change.
+  if (clave === "pendiente" && !c.nombre && personaSola(texto)) return { datos: { ...d, cliente: personaSola(texto) } };
+  // «Marielos Vindas», «it is for Carol Jensen», after the works: who the quote is for.
+  const paraQuien = !inicio && hay.length && !c.nombre && !/\d/.test(texto) && (clave?.startsWith("lineas") || clave === "cliente") ? paraEse(texto.replace(/^\s*(?:(?:it['’]?s|it is|this is|es)\s+)?(?:para|for)\s+/i, "")) : "";
+  if (paraQuien) return { datos: { ...d, cliente: paraQuien }, aviso: dicho(`Cliente: ${paraQuien}.`, `Client: ${paraQuien}.`) };
   if (d.monto_suelto) {
     const { monto_suelto: suelto, ...x } = d;
     if (hay.length || clave !== "lineas") return reglasDeCotizacion(texto, x, ctx, { clave, otra, inicio });

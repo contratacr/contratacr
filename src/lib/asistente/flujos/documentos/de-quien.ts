@@ -48,6 +48,21 @@ export function regaladas(descripciones: string[], trozos: string[]): boolean[] 
   return libre;
 }
 
+const SOLTAR = /\b(?:waive[sd]?|regal\w*|no (?:le |les |se |te )?(?:voy a )?cobr\w*|sin (?:costo|cobrar\w*|cargo)|gratis|(?:va|corre) por (?:mi )?cuenta(?: mia)?|de cortesia|free|no charge|on (?:me|the house)|throw(?:ing)? in)\b/;
+const CUANTAS: Record<string, number> = { un: 1, una: 1, uno: 1, one: 1, dos: 2, two: 2, tres: 3, three: 3 };
+/** «La tercera va por cuenta mía», «waive one»: some units of a work go free. Which work, only when it cannot be another one. */
+export function unidadesRegaladas(texto: string, lineas: { descripcion: string; cantidad: number; precio: number | null }[], nombrada: number): { i: number; n: number } | null {
+  const t = limpio(texto);
+  if (!SOLTAR.test(t) || DEPENDE.test(t) || SI_COBRA.test(t) || /\?\s*$/.test(t) || /\d{3}|[$₡%]/.test(t) || t.split(/\s+/).length > 14) return null;
+  const ordinal = /\b(?:el|la|the) (?:segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|second|third|fourth|fifth|last)\b/.test(t);
+  const dicho = /\b(un[ao]?|one|dos|two|tres|three|[1-9])\b(?! (?:mas|more)\b)/.exec(t)?.[1];
+  const n = ordinal ? 1 : dicho ? CUANTAS[dicho] ?? Number(dicho) : 0;
+  if (!n) return null;
+  const varias = lineas.flatMap((l, k) => (l.cantidad > n && l.precio ? [k] : []));
+  const i = nombrada >= 0 ? nombrada : varias.length === 1 ? varias[0]! : -1;
+  return i >= 0 && varias.includes(i) ? { i, n } : null;
+}
+
 const PERSONA = /(?<!\p{L})(?:(?:[Yy]o\s+)?[Ss]oy|YO SOY|SOY|[Mm]e llamo|[Mm]i nombre es|[Ii]['’]?m|I am|[Mm]y name is|[Mm]y name['’]s|[Tt]his is)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3}(?:\s+(?:del Carmen|del Rosario|del Socorro|de los [AÁ]ngeles|de Jes[uú]s|de la O)(?:\s+\p{Lu}\p{L}+){0,2})?)(?!\p{L})/gu;
 const SIN_NOMBRE = /\b(?:quit\w*|borr\w*|sin|no (?:pong\w*|inclu\w*|sal\w*)|remove|delete|without|leave out|(?:dont|do not) (?:put|include|show))\b.{0,14}\b(?:mi|my) (?:nombre|name)\b/;
 /** The name somebody gave as theirs, when none of `sabidos` (their business, the client) already has it. */

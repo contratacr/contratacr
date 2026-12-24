@@ -39,6 +39,10 @@ const TEMAS:[RegExp,TemaDelSitio][]=[
  [r('^(?!.*\\b(?:pantalla|screen|bateria|battery)\\b).*(?:\\b(?:ven?|vean|see|sees|show\\w*|public\\w*|muestr\\w*|comparten?|share\\w*)\\b.{0,20}\\b(?:mi|my) (?:\\w+ )?(?:telefono|numero|whatsapp|phone|number)\\b(?! (?:mal|wrong))|\\b(?:mi|my) (?:\\w+ )?(?:telefono|numero|whatsapp|phone|number)\\b.{0,24}\\b(?:public[oa]?|visible|privad[oa]|private|shown|a la vista)\\b)'),'mi_telefono'],
  // Somebody was paid and did not do the work: not a search for another one.
  [r(`^(?=.*\\b(?:le (?:habia )?(?:pague|pagado|di|adelante)|ya (?:le )?pague|(?:i )?(?:already )?(?:paid|gave) (?:him|her|them)|took my (?:money|deposit))\\b)(?=.*\\b(?:no (?:llego|vino|aparecio|volvio|termino)|nunca (?:llego|vino|volvio)|never (?:showed|came|finished)|didnt (?:show|come|finish)|dejo (?:botado|a medias)|se fue con)\\b)`),'no_llego_y_cobro'],
+ [r(`^(?=.*\\b(?:adelant[eo]|anticipo|deposit|pague (?:la mitad|una parte|todo|por adelantado)|paid (?:half|a deposit|upfront|in advance))\\b)(?=.*(?:\\bno (?:me )?(?:contesta\\w*|responde\\w*|aparece\\w*|ha (?:llegado|entregado|hecho)|hizo|entrego|entregaron)\\b|\\bnunca (?:me )?(?:lo |la )?(?:entrego|entregaron|hizo|hicieron|contesto)\\b|\\b(?:stopped (?:answering|replying|responding)|never (?:delivered|did|answered)|disappeared|vanished|ghosted)\\b|\\bse (?:desaparecio|perdio)\\b))`),'no_llego_y_cobro'],
+ [r('^(?:(?:y|and|pero) )*(?:(?:quiero|necesito|i want|i need) (?:que )?(?:me )?(?:devuelv\\w* (?:la |mi )?(?:plata|dinero)|my money back)|(?:como|how) (?:hago para |can i |do i )?(?:que me devuelvan|recupero|recuperar|get) (?:la |mi |el |my )?(?:plata|dinero|money|deposit)(?: back)?)$'),'no_llego_y_cobro'],
+ // «¿Tiene algún costo?» on its own: nothing else it could be about than using the site.
+ [/^(?:(?:y|and|ok|pero) )*(?:(?:eso |esto )?(?:tiene (?:algun )?(?:costo|precio)|cuesta algo)|(?:is there|are there) (?:a |any )?(?:charge|fee|cost)s?(?: for (?:that|this|it))?|does (?:it|that|this) cost (?:anything|money))$/,'costo'],
  // Using it without Spanish.
  [r('\\b(?:can i|is it|does (?:it|this)|how).{0,40}\\b(?:(?:i )?(?:do not|dont|cant|cannot) speak spanish|without (?:speaking )?spanish)\\b|^(?!.*\\b(?:busco|necesito|ocupo)\\b).*\\bno hablo espanol\\b'),'sin_espanol'],
  // Who does not answer: a professional, and never an e-mail or a request.
@@ -74,6 +78,7 @@ const COLA:[RegExp,TemaDelSitio][]=[
 ];
 /** After an answer about the site: «¿y si ya no quiero estar?», «can I put it back up later?». */
 const DESPUES:[RegExp,TemaDelSitio,readonly TemaDelSitio[]|null][]=[
+ [/^(?:(?:y|and|pero) )*(?:la |mi |the |my )?(?:plata|dinero|money|deposit|adelanto)$/,'no_llego_y_cobro',['no_contesta','no_llego_y_cobro']],
  [/\b(?:ya no quiero (?:estar|seguir|la cuenta)|me quiero (?:salir|ir|borrar)|quiero salirme|(?:want|decide) to (?:leave|quit)|dont want (?:it|to be here) anymore)\b/,'eliminar_cuenta',null],
  [/\b(?:otra vez|de nuevo|again|back up|volver a (?:ponerl[oa]|publicarl[oa]|subirl[oa]|abrirl[oa])|reabrir\w*|reopen|repost)\b/,'republicar',['cerrar','duracion','editar_solicitud']],
 ];
