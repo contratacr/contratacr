@@ -164,6 +164,7 @@ const COPY = {
     reset: "Nuevo chat",
     resetHint: "Limpia esta conversacion y empiece de cero.",
     placeholder: "Escriba qué necesita",
+    puedeFallar: "El asistente puede equivocarse. Revise la información importante.",
     usarUbicacion: "Usar mi ubicación",
     sinUbicacion: {
       permiso: "No tengo permiso para ver su ubicación. Puede activarlo en los ajustes del teléfono o elegir la provincia:",
@@ -191,6 +192,7 @@ const COPY = {
     reset: "New chat",
     resetHint: "Clear this conversation and start fresh.",
     placeholder: "Tell us what you need",
+    puedeFallar: "The assistant can make mistakes. Check important information.",
     usarUbicacion: "Use my location",
     sinUbicacion: {
       permiso: "I don't have permission to see your location. You can turn it on in your phone settings or choose the province:",
@@ -1028,6 +1030,8 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
             </button>
           </form>
+          {/* One quiet line, as chat assistants show under the box (owner 2026-12-23). It wraps; never cut. */}
+          <p data-asistente-aviso className="mt-1.5 text-center text-[11px] leading-4 text-[#5b6b80]">{copy.puedeFallar}</p>
         </footer>
       </div>
     </section>

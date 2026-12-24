@@ -255,6 +255,7 @@ function AssistantScreenContent() {
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.5} />}
           </button>
         </div>
+        <p data-asistente-aviso className="mt-1.5 text-center text-[11px] leading-4 text-[#5b6b80]">{copy.puedeFallar}</p>
       </form>
 
       {panel && (
