@@ -4,7 +4,7 @@ import {allowsAuth} from '@/lib/asistente/permiso';
 import {soloCortesia,temaFijo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
-import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,partesDeZona} from '@/lib/asistente/flujos/leer';
+import {cantonesDe,extraerValor,fold,formaValida,leerOpcion,leerOpciones,leerValor,mostrarValor,noEntendi,noEntendiEsto,partesDeZona} from '@/lib/asistente/flujos/leer';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {Accion,FlujoAbierto} from '@/lib/asistente/interpretar';
 import type {Campo,Datos,Fila,Flujo,Hecho,Opcion,Texto2,Valor} from '@/lib/asistente/flujos/tipos';
@@ -25,7 +25,7 @@ export type RespuestaDirecta={campo:string;valor:string[]};
 
 const di=(ctx:Pick<ToolContext,'locale'>,t:Texto2)=>t[ctx.locale];
 const SI=/^(?:si|claro|correcto|ok|dale|yes|yep|sure|y)(?: (?:si|claro|por favor|porfa|please|agregar|agregue|quiero|otr[oa]|mas|add|one|more|another|senor|gracias))*$/,NO=/^(?:no|ninguna?|nada mas|solo es[eoa]s?|(?:just|only) (?:that|this) one|eso es todo|eso nada mas|ya no|ya esta|ya estuvo|ya|listo|asi esta bien|nope|none|that is all|that ?s all|no more|done)(?: (?:eso|es|todo|nada|mas|gracias|solo|ya|esta|asi|bien|that|s|is|all|thanks|more|hay|tengo|tuve|solo es[eoa]s?|solo (?:tuve|tengo) es[eoa]s?|solo uno|ese es el unico|fue el unico|ningun[oa]? ?(?:otr[oa]|mas)|he tenido (?:otr[oa]|mas)|(?:just|only) (?:that|this) one|only one|just one))*$/;
-const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|(?:ya no )?mejor (?:lo|la) dejo(?: asi| ahi| para despues)?|ya no (?:lo |la )?(?:ocupo|necesito|publico|publique)|(?:actually )?(?:dont|do not) post it|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
+const CANCELAR=/^(cancelar|cancele|cancelelo|cancelar todo|salir|olvidelo|dejelo asi|ya no quiero|no quiero seguir|(?:actually )?(?:mejor|better) (?:no|not)|(?:ya no )?mejor (?:lo|la) dejo(?: asi| ahi| para despues)?|ya no (?:lo |la )?(?:ocupo|necesito|publico|publique)|(?:actually )?(?:dont|do not) post it|cancel|cancel it|stop|quit|exit|never mind|nevermind|forget it|(?:mejor (?:no )?)?(?:despues|luego|mas tarde|otro dia|manana) (?:lo|la) (?:hago|sigo|termino|veo)|mejor (?:no )?(?:despues|luego|mas tarde|otro dia)|maybe later|i ?ll (?:do|finish) it later|i (?:dont|do not) want (?:to continue|it anymore|this anymore))(?: (?:muchas )?gracias| thanks| thank you| por favor| please)?$/;
 const LUEGO=/^(?:(?:mejor|bueno|ok|gracias|better) )*(?:(?:despues|luego|mas tarde|otro dia|manana|al rato) (?:lo |la )?(?:termino|sigo|continuo|seguimos|completo)|(?:lo |la )?(?:termino|sigo|continuo|completo) (?:despues|luego|mas tarde|otro dia|manana|al rato)|i ?ll (?:finish|continue) (?:it )?later)(?: (?:gracias|thanks))?$/;
 /** «Ya no, mejor déjelo así», «no, olvídelo», «ok cancel that»: the way out with other words around it. */
 const YA_NO=/^(?:(?:no|ya|gracias|thanks|mejor|bueno|ok|sabe que|ay|es que|pensandolo bien|actually|sorry|perdon|disculpe|you know what) )*(?:(?:dejelo|dejemoslo|dejela|dejemosla|olvidelo|olvidemoslo|olvidese|cancelelo|cancele|cancelar|cancel|forget)(?: (?:it|that|this|eso|todo|asi|ahi|no mas|nomas|por ahora|for now|about|la solicitud|el curriculum|la carta|la cotizacion|la publicacion))*|(?:ya no|no) (?:lo |la )?(?:quiero|ocupo|necesito)(?: (?:nada|hacerl[oa]|seguir|publicar(?:l[oa])?|la solicitud|continuar))?)(?: (?:gracias|por favor|porfa|thanks|please))*$/;
@@ -46,7 +46,7 @@ export const loDeja=(texto:string,opcional=false):boolean=>{const t=fold(texto);
 /** What comes after leaving, when it asks for something else; null when it only gives the reason. */
 export function dejaYPregunta(texto:string):string|null{
  const m=/^\s*([^.;!?]{2,60}?)\s*[,.;!]+\s*(?:y |pero |and |but )?([\s\S]{6,})$/u.exec(texto);if(!m||!loDeja(m[1]!))return null;
- const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
+ const t=fold(m[2]!);return /\?\s*$/.test(m[2]!)||/^(?:yo )?(?:hay|busco|ocupo|necesito|quiero|donde|quien|cuanto|como|cual|que|tienen|digame|muestreme|mejor busque|is there|are there|do you|i need|looking for|find|where|who|how|what|which|show me)\b/.test(t)?m[2]!.trim():null;
 }
 /** «Actually just looking for a babysitter for one night in Tamarindo», in the middle of a vacancy: the need, to look for it. */
 export function mejorBusca(texto:string,locale:'es'|'en'):string|null{
@@ -89,7 +89,7 @@ const SIN_ESO=/^(?:(?:no|aun no|todavia no) (?:lo |la |los |las )?tengo(?: \w+){
 /** «Enséñeme cómo va», «ya hágalo así»: the document with what there is, without the optional questions left. */
 const VERLO=/^(?:(?:ok|bueno|ya|si|y|a ver|please|and|so|well|can you|can i|puede|puedo|podria|quiero|me) )*(?:(?:ensene|muestre|deje|dejeme|let me|show)(?:me|melo|mela|lo|la)?|verl[oa]|ver|see|hagal[oa]|termine(?:l[oa])?|finish|asi dejel[oa]|dejel[oa] asi)(?: (?:me|it|lo|la|ver|see|como|how|va|quedando|quedo|quedaria|esta|it|is|looks?|going|ya|now|asi|el|the|my|mi|curriculum|cv|resume|carta|letter|documento|document|que|lleva|hasta|ahora|so|far|por|favor|please|like|that|this|de|una|vez))*$/;
 const TERMINA=/^(?:no )?(?:eso es todo|nada mas|solo eso|asi esta bien|that ?s all|that is all|nothing else|no more)$/;
-const NO_ENTIENDE=/^(?:no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
+const NO_ENTIENDE=/^(?:no se que (?:poner|decir|escribir)|i (?:dont|don t|do not) know what to (?:put|say|write)|no (?:le )?entiendo|no entendi|(?:y )?que (?:significa|quiere decir|es)(?: eso| esto)?|what does (?:that|this|it) mean|what is that|i (?:dont|don t|do not) (?:get it|understand))(?: (?:eso|esto|la pregunta|that|this))?$|^(?:y )?(?:que (?:me recomienda\w*|me aconseja\w*|le pongo|pongo|puedo poner|debo poner|deberia poner)|what (?:should|do|can) i (?:put|write|say))\b.{0,20}$/;
 /** Back to what was being done: the same question again. */
 const VOLVER=/^(?:(?:ok|bueno|listo|ahora si|now) )*(?:sigamos|seguimos|sigo|continuemos|continuar|volvamos|volver|volviendo|back to|lets continue|let s continue|continue)\b.{0,40}$/;
 /** Another need said in the middle of an open answer: «espere, antes busque un dentista en Liberia». A person who looks for a job is
@@ -100,8 +100,13 @@ function esOtraNecesidad(texto:string,t:string,datos:Datos,ctx:ToolContext):bool
  return ANTES_DE.test(t)||/^(?:busco|busque(?:me)?|donde|find|where)\b/.test(t)&&!!lugarEnFrase(texto);
 }
 const CAMBIAR=/^(?:quiero |deseo |i want to |please )?(?:cambiar|cambie|corregir|corrija|editar|modificar|change|edit|fix)\b ?(?:algo|something|la respuesta|the answer)?(?: ?(.*))?$/;
+/** «Espere, se me quema el arroz», «sorry, my phone is ringing»: the person stops for a moment and answers nothing. */
+const UN_MOMENTO=/^(?:(?:ay|uy|ok|no|perdon|disculpe|sorry|oh) )*(?:espere(?:me|se)?|aguante|(?:deme )?un (?:momento|momentito|segundo|minuto|toque)|ya (?:vuelvo|vengo|regreso)|hold on|(?:give me )?(?:one|a) (?:second|moment|minute|sec)|just a (?:second|sec|minute|moment)|wait|be right back|brb)\b ?/,LO_INTERRUMPE=/^(?:(?:ay|uy|perdon|disculpe|sorry|oh|que) )*(?:(?:es )?que )?(?:(?:mi|el|la|un|una|my|the|a) )?(?:\w+ ){0,3}(?:(?:me|nos) (?:esta|estan) (?:llamando|hablando|buscando)|se (?:me )?(?:esta )?(?:quem|cay|reg|derram)\w*|(?:is|are) (?:ringing|barking|crying|calling|burning|knocking))\b/;
+/** «Ya volví», «ok back»: the same question again. */
+const AQUI_ESTOY=/^(?:(?:ok|listo|bueno|ay|perdon|disculpe|sorry|alright|now) )*(?:ya (?:volvi|regrese|llegue|estoy(?: aqui| de vuelta)?)|(?:i ?m )?back(?: now)?|aqui estoy|de vuelta|volvi)(?: (?:gracias|thanks))?$/;
+const interrumpe=(texto:string,t:string,documento:boolean)=>{const m=UN_MOMENTO.exec(t),resto=m?t.slice(m[0].length):t;return !/\?\s*$/.test(texto)&&t.split(' ').length<=14&&(!!m&&(!resto||/^(?:por favor|porfa|please|gracias)$/.test(resto))||(!!m||documento)&&LO_INTERRUMPE.test(resto));};
 const CORRIGE=/^(?:no,? |wait,? |espere,? |oops,? perdon,? |mejor |en realidad |disculpe,? |sorry,? |actually,? )/;
-const PREGUNTA=/^(¿|(que(?! (?:tenga|sea|sepa|pueda|este|hable|viva|maneje|trabaje|venga|traiga|incluya|lleve|cocine|cuide|limpie|no)n?\b)|cual|cuales|como|cuando|cuanto|cuanta|cuantos|por que|para que|quien|donde|se puede|puedo|es gratis|hay que|tengo que|what|which|how|when|why|who|where|can i|do i|is it|does|should i)\b)/;
+const PREGUNTA=/^(¿|(?:(?:wait|hold on|hey|espere|una pregunta) )*(que(?! (?:tenga|sea|sepa|pueda|este|hable|viva|maneje|trabaje|venga|traiga|incluya|lleve|cocine|cuide|limpie|no)n?\b)|cual|cuales|como|cuando|cuanto|cuanta|cuantos|por que|para que|quien|donde|se puede|puedo|es gratis|hay que|tengo que|what|which|how|when|why|who|where|can i|do i|is it|does|should i)\b)/;
 
 const camposDe=async(f:Flujo,datos:Datos,ctx:ToolContext)=>typeof f.campos==='function'?f.campos(datos,ctx):f.campos;
 const opcionesDe=async(c:Campo,datos:Datos,ctx:ToolContext):Promise<readonly Opcion[]>=>typeof c.opciones==='function'?c.opciones(datos,ctx):c.opciones??[];
@@ -557,6 +562,8 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const mal=await problemaDe(a,o.respuesta.valor,datos,ctx);
   return mal?listo(await pregunta(f,a,e,datos,ctx,di(ctx,mal))):avanzar({datos:{...datos,[a.clave]:o.respuesta.valor}});
  }
+ if(c&&t&&!e.hecho&&(interrumpe(texto,t,!!f.documento)||AQUI_ESTOY.test(t)||t==='ya'&&!e.otra&&(!!e.fila&&Object.keys(e.fila).length>0||c.tipo==='texto'&&c.obligatorio!==false)))
+  return listo(await pregunta(f,c,{...e,veces:undefined},datos,ctx,AQUI_ESTOY.test(t)||t==='ya'?'':di(ctx,{es:'Con gusto, aquí le espero.',en:'No rush, I will wait here.'})));
  // The language of the document, or a value corrected on the summary: at any moment, and the question that was open stays.
  const ya=t&&!o.sinDirecta?f.directa?.(texto,datos,ctx,{campo:e.hecho?null:c?.clave??null,hecho:!!e.hecho}):null;
  if(ya&&ya.texto===undefined){
@@ -646,6 +653,8 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   if(resto.length<3)return listo(await pregunta(f,c,e,datos,ctx,di(ctx,NO_LO_VEO)));
  }
  if(c&&NO_ENTIENDE.test(t))return listo(await pregunta(f,c,e,datos,ctx,c.ayuda?di(ctx,c.ayuda):''));
+ // «¿Dónde compro llavines en Heredia?» in the middle of a quote: a question, never one more line.
+ if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&/^(?:y |and )?(?:donde|where)\b.*\b(?:compr\w*|venden?|consig\w*|encuentro|hay|buy|get|find|sells?)\b/.test(t))return {via:'duda',pregunta:await repetir()};
  if(c&&(c.tipo==='texto'||c.tipo==='grupo')&&esOtraNecesidad(texto,t,datos,ctx))return {via:'duda',pregunta:await repetir()};
  const conModelo=await leerAbierta(f,campos,datos,c,e,texto,t,ctx);
  if(conModelo==='otra')return {via:'duda',pregunta:await repetir()};
@@ -807,7 +816,7 @@ export async function turno(f:Flujo,previo:EstadoDeFlujo,texto:string,ctx:ToolCo
   const abierta=largo&&(Object.keys(con).length===Object.keys(datos).length||/^[a-z]+(?:ar|er|ir)\b/.test(t))?campos.find(x=>x!==c&&x.tipo==='texto'&&(x.min??0)>=20&&x.obligatorio!==false&&con[x.clave]===undefined&&aplica(x,con,ctx)):undefined;
   if(abierta&&!await problemaDe(abierta,texto.trim(),con,ctx))con[abierta.clave]=texto.trim();
   const dijo=await anotado(campos,datos,con,ctx),suelto=!dijo&&!duda&&palabras>=3&&!SOSPECHA.test(t)?conNota(f,con,texto):null;
-  return listo(await pregunta(f,c,{...e},suelto??con,ctx,dijo||di(ctx,suelto?ANOTADO:!duda&&c.tipo==='texto'&&c.min&&texto.trim().length<c.min?CORTO:noEntendi(c))));
+  return listo(await pregunta(f,c,{...e},suelto??con,ctx,dijo||di(ctx,suelto?ANOTADO:!duda&&c.tipo==='texto'&&c.min&&texto.trim().length<c.min?CORTO:noEntendiEsto(c,texto))));
  }
  const mal=await problemaDe(c,v,datos,ctx);
  if(mal){

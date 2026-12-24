@@ -4,7 +4,7 @@ import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
-import {flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {flujoDe,esDocumento,flujoDePantalla} from '@/lib/asistente/flujos/registro';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
@@ -84,6 +84,7 @@ const CON_ESTO=/\b(con esto|con eso|with this|with that)\b/;
 /** «No, perdón, un pintor», «y un electricista»: another need in the same place. */
 const CONTINUA=/^(?:(?:no|pero|but|perdon|mejor|mas bien|y|tambien|ahora|and|also|actually|sorry|instead|or|o)\b ?)+/;
 /** «How about Tamarindo», «y Moravia»: only the place changes, and it may be a town. */
+const SOLO_VEHICULO=/^(?:(?:un|una|a|an|en|in|con|with|es|it is|its|para|for|de|carro|carros|car|cars|auto|moto|motorcycle|camion|truck|pickup|4x4|suv|automatic[oa]?|manual|stick shift|pequen[oa]|small|grande|big|marchas|cambios) ?)+$/,DE_VEHICULOS=new Set(['clases_manejo','autoescuela','alquiler_vehiculos','lavado_vehiculos']);
 const Y_EN=/^(?:(?:and |y |pero |but |ok )*(?:how about|what about|que tal|mejor|y|and)(?: en| in)?) (.{3,40}?)(?: hay)?$/;
 /** «La página no me deja subir fotos»: something of ContrataCR fails, and support has to know. */
 /** Things the guide of their section does not price: a tattoo is not a haircut, and dog food is not a visit to the vet. */
@@ -107,7 +108,7 @@ const solicitudDe=(h:Hilo,text:string,lugar:Lugar|null)=>{
  return {texto:[...h.textos,text].join('. '),datos:{...(h.plan.categoria?{servicio:h.plan.categoria.id}:{}),...(zona?{zona:zonaDe(zona)}:{}),...(detalle?{detalle}:{})}};
 };
 
-export function decidir(text:string,o:{/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
+export function decidir(text:string,o:{/** The last list was of jobs in general. */empleo?:string|null;/** What the person wrote before, oldest first. */anteriores?:readonly string[];pagina:'es'|'en';user:AssistantUser|null;anterior?:string|null;slug?:string|null;path?:string}):Decision{
  const idioma=idiomaDelMensaje(text,o.pagina,o.anterior),t=fold(text);
  const tema=temaFijo(text)??cortesia(text);if(tema)return {idioma,via:'fija',tema};
  if(pideCerrarSolicitud(text))return {idioma,via:'guiada'};
@@ -190,8 +191,16 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
  if(charla)return {idioma,via:'fija',tema:charla,...(charla==='precios'&&!antes.length&&nucleo(t,PALABRAS_DE_PRECIO)?{producto:true}:{})};
  if(plan.tool==='buscar_opciones'&&plan.objetivo&&!plan.lugar&&CERCA.test(t))return {idioma,via:'pregunta',lugar:null,que:plan.objetivo.etiqueta[idioma]};
  // More about the same need: the list keeps its service and its zone.
+ // «Busco trabajo» and then «cocinera en Liberia»: the position they want, not somebody to hire.
+ const deEmpleo=(antes.length||o.empleo!=null)&&plan.tool==='buscar_opciones'&&plan.objetivo&&t.split(' ').length<=6&&!/\b(?:ocup\w*|busc\w*|necesit\w*|contrat\w*|need|looking|find|hire|un|una|an?|donde|where)\b/.test(t)?planBusqueda(o.empleo!=null?`busco trabajo${o.empleo?` en ${o.empleo}`:''}`:antes.at(-1)!,idioma):null;
+ if(deEmpleo?.tool==='buscar_empleos'&&deEmpleo.input.puesto==='empleo'){
+  const frase=plan.lugar?lugarEnFrase(text)?.frase:null,puesto=nucleo(frase?` ${t} `.replace(` ${frase} `,' '):t);
+  if(puesto)return {idioma,via:'herramienta',tool:'buscar_empleos',input:{...deEmpleo.input,puesto,lugar:plan.lugar?.etiqueta??deEmpleo.input.lugar??''},confianza:'alta',plan:null};
+ }
  const hilo=plan.tool==='buscar_opciones'&&!PAIS.test(t)?hiloDe(antes,idioma):null;
  if(hilo){
+  // «Automatic car» after driving lessons: which car, not its repair.
+  if(SOLO_VEHICULO.test(t)&&plan.objetivo&&!plan.lugar&&DE_VEHICULOS.has(hilo.plan.objetivo?.servicio??'')){const input={...hilo.plan.input,lugar:hilo.lugar?.etiqueta??''};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,lugar:hilo.lugar}};}
   if(QUE_TENGA.test(t)){const input=hilo.plan.input;return {idioma,via:'herramienta',tool:'buscar_opciones',input:{...input,lugar:hilo.lugar?.etiqueta??'',detalle:'sí'},confianza:'alta',plan:{...hilo.plan,lugar:hilo.lugar}};}
   const pueblo=plan.lugar||plan.objetivo?null:lugarDe(Y_EN.exec(t)?.[1]??'');
   if(pueblo){const input={...hilo.plan.input,lugar:pueblo.etiqueta};return {idioma,via:'herramienta',tool:'buscar_opciones',input,confianza:'alta',plan:{...hilo.plan,input,lugar:pueblo}};}
@@ -212,7 +221,7 @@ export function decidir(text:string,o:{/** What the person wrote before, oldest 
   if(tablero&&tablero.tool!=='buscar_opciones'){const input={...tablero.input,lugar:plan.lugar.etiqueta};return {idioma,via:'herramienta',tool:tablero.tool,input,confianza:'alta',plan:{...tablero,input,lugar:plan.lugar}};}
  }
  // A short answer («Heredia», «para hoy») goes with what the person asked before.
- if(o.anterior&&text.length<60&&!temaFijo(o.anterior)){
+ if(o.anterior&&text.length<60&&!temaFijo(o.anterior)&&!esDocumento(flujoDe(o.anterior)?.id??'')){
   const junto=planConAnterior(text,o.anterior,idioma);
   if(junto.aporta&&junto.plan.confianza==='alta')return {idioma,via:'herramienta',tool:junto.plan.tool,input:junto.plan.input,confianza:'alta',plan:junto.plan};
  }

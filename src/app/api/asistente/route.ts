@@ -15,8 +15,9 @@ import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto
 import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija,sinPreambulo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
-import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {conLugar,lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
+import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
@@ -227,7 +228,10 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
+  const {text:escrito,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
+  // A short message read with the ones before it (completar.ts): «Poás», «y también el correo».
+  const completos=contexto==='publico'?completarTodos(anteriores,locale):anteriores,anterior=completos.at(-1)??null;
+  let text=contexto==='publico'?completar(escrito,completos,locale):escrito;
   let otra:ToolResult|null=null,yaLeida:Accion|null=null;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
@@ -276,9 +280,17 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
+  // «San Rafael» is in twelve cantons: the one of the last search, or it is asked.
+  const varios=contexto==='publico'&&!enFlujo?lugarPorPreguntar(text,locale,memoria?.input.lugar,escrito):null,cual=varios&&!('texto' in varios)?varios:null;
+  if(varios&&'texto' in varios)text=varios.texto;
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
-  let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior:previo,anteriores,slug:apertura.slug,path:apertura.path}):null;
+  let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior,anteriores:completos,empleo:memoria?.tool==='buscar_empleos'&&memoria.input.puesto==='empleo'?memoria.input.lugar??'':null,slug:apertura.slug,path:apertura.path}):null;
+  if(cual&&decision&&!forzado&&(decision.via==='herramienta'&&!!decision.input.lugar||decision.via==='pregunta'&&!!decision.lugar)){
+   console.log('[asistente] propose',JSON.stringify({path:'lugar',n:cual.sitios.length,surface:apertura.surface}));
+   return Response.json({replies:[{kind:'question',text:copia('cualLugar',{lugar:cual.nombre}),chips:cual.sitios.slice(0,8).map(l=>({label:l.etiqueta,text:conLugar(text,cual.frase,l.etiqueta)}))}],group:'buscar'},{headers});
+  }
+  if(cual&&!cual.habitual&&decision?.via==='flujo'&&decision.datos?.zona){const {zona:_,...sin}=decision.datos;void _;decision={...decision,datos:sin};}
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
   const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
@@ -373,7 +385,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    }
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   const result=await iniciar(flujo,(decision.texto??String(raw.text??'').trim()).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   const result=await iniciar(flujo,(decision.texto??(text===escrito?String(raw.text??'').trim():text)).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    return Response.json({replies:[enIdioma(result,locale)],group:'crear'},{headers});
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});

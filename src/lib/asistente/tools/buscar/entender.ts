@@ -60,9 +60,39 @@ function aLugar(s:LocationSuggestion):Lugar{
 }
 function exacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
  const f=fold(frase);if(f.length<3)return null;
- const hits=searchLocations(frase).filter(s=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f));
+ const todos=searchLocations(frase),hits=todos.filter(s=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f));
  const pool=soloAdministrativo?hits.filter(s=>s.kind==='province'||s.kind==='canton'):hits;
- return pool[0]??null;
+ // «Escalante», «Flamingo»: the short name of a neighbourhood or a beach.
+ return pool[0]??(!soloAdministrativo&&f.length>6&&f!=='hermosa'?todos.find(s=>s.kind==='place'&&[`barrio ${f}`,`playa ${f}`].includes(fold(s.label)))??null:null);
+}
+/** Said without its canton, these are nearly always the same one; the answer names the canton («San Pedro, Montes de Oca»). */
+const HABITUAL:Record<string,string>={'san pedro':'Montes de Oca',guadalupe:'Goicoechea',zapote:'San José',sabanilla:'Montes de Oca',uruca:'San José'};
+/** Every canton with a place of that name. A canton wins over the few districts called like it, unless the name is everywhere (San Rafael, San Isidro). */
+const seLlama=(s:LocationSuggestion,f:string)=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f||fold(n).startsWith(`${f} de `));
+function llamados(nombre:string):Lugar[]{
+ const f=fold(nombre);if(f.length<3||APODOS[f])return [];
+ const hits=searchLocations(nombre).filter(s=>seLlama(s,f));if(!hits.some(s=>fold(s.label)===f||s.searchAliases?.some(n=>fold(n)===f)))return [];
+ if(hits.some(s=>s.type==='province'))return [];
+ const l=[...new Map(hits.map(s=>[s.id,s])).values()];
+ return l.some(s=>s.kind==='canton')&&l.length<5?[]:l.map(s=>conSuCanton({...aLugar(s),etiqueta:fold(s.label).startsWith(`${f} de `)?s.label.slice(0,nombre.length):s.label}));
+}
+const conSuCanton=(l:Lugar):Lugar=>({...l,etiqueta:`${l.etiqueta}, ${l.canton===l.etiqueta?l.provincia:l.canton}`});
+/** The exact name of a place, not a word that looks like one («gracias» is not Grecia). */
+export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!exacto(t,false);
+export type LugarDudoso={/** As it is called: «San Rafael». */nombre:string;/** As it is in the folded text, with its province if it was said. */frase:string;sitios:Lugar[];/** The one it nearly always is. */habitual:Lugar|null};
+/** «San Rafael» is in twelve cantons: which ones it can be. null = no place, or only one with that name. */
+export function lugarDudoso(text:string):LugarDudoso|null{
+ const hit=lugarEnFrase(text)??(fold(text).split(' ').length<=4?lugarEnFrase(`en ${text}`):null);if(!hit)return null;
+ const enP=PROVINCIAS.find(p=>hit.frase.endsWith(` ${fold(p.label)}`)),nombre=enP?hit.frase.slice(0,-fold(enP.label).length).replace(/(?: de| en)? *$/,''):hit.frase;
+ let sitios=llamados(nombre);
+ if(enP){sitios=sitios.filter(l=>l.provinciaId===enP.id);if(sitios.some(l=>l.canton===enP.label||l.etiqueta===`${l.canton}, ${enP.label}`))return null;}
+ if(sitios.length<2)return null;
+ return {nombre:sitios[0]!.etiqueta.split(',')[0]!,frase:hit.frase,sitios,habitual:enP?null:sitios.find(l=>l.canton===HABITUAL[fold(nombre)])??null};
+}
+/** The message with that place said in full: «un plomero en San Rafael» → «un plomero en San Rafael, Oreamuno». */
+export function conLugar(text:string,frase:string,etiqueta:string):string{
+ const letra:Record<string,string>={a:'[aá]',e:'[eé]',i:'[ií]',o:'[oó]',u:'[uúü]',n:'[nñ]'},r=new RegExp(frase.split(' ').map(w=>[...w].map(c=>letra[c]??c).join('')).join('[\\s,.]+'),'i');
+ return r.test(text)?text.replace(r,()=>etiqueta):`${text.trim()} en ${etiqueta}`;
 }
 function distancia(a:string,b:string){
  const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)] as number[]);
@@ -103,7 +133,7 @@ function conCanton(text:string,provincia:Lugar,frase:string):{lugar:Lugar;frase:
 export function lugarDe(text:string):Lugar|null{
  // «La Unión», «La Cruz», «El Guarco»: the article is part of the name.
  const tal=exacto(text,false);if(tal)return aLugar(tal);
- const suyo=enProvincia(text);if(suyo)return suyo.lugar;
+ const suyo=enProvincia(text)??enCanton(text);if(suyo)return suyo.lugar;
  const f=fold(text).replace(/^(en|de|por|cerca de|para|zona de|el|la|in|near|around|at)\s+/,'').replace(/\s+(costa rica|cr)$/,'').trim();
  if(!f)return null;
  for(const p of PROVINCIAS){const hit=conCanton(f,aLugar(p),fold(p.label));if(hit?.frase===f)return hit.lugar;}
@@ -119,7 +149,7 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
- const hit=enProvincia(text)??buscarLugar(text);
+ const hit=enProvincia(text)??enCanton(text)??buscarLugar(text);
  return hit&&!hit.lugar.cantonId?conCanton(text,hit.lugar,hit.frase)??hit:hit;
 }
 /** «San Rafael de Alajuela»: of the places with that name, the one in that province. */
@@ -136,6 +166,22 @@ function enProvincia(text:string):{lugar:Lugar;frase:string}|null{
  }
  return null;
 }
+/** «San Rafael de Oreamuno», «San Pedro, Poás»: of the places with that name, the one in that canton. */
+function enCanton(text:string):{lugar:Lugar;frase:string}|null{
+ const f=fold(text);
+ for(const c of CANTONES){
+  const cn=fold(c.label);if(!` ${f} `.includes(` ${cn} `))continue;
+  const m=new RegExp(`\\b((?:[a-z]+ ){1,4}?)(?:de |en )?${cn}\\b(?: (?:de )?${fold(nombreProvincia(c.provinceId))}\\b)?`).exec(f);if(!m)continue;
+  const w=f.slice(0,m.index+m[1]!.length).trim().split(' ').filter((x,i,l)=>!(i===l.length-1&&(x==='de'||x==='en'))),coma=new RegExp(`,\\s*${cn}`).test(normalizeText(text));
+  // One word alone may be a common one («hospital San José»): only with its comma.
+  for(let n=Math.min(4,w.length);n>=(coma?1:2);n--){
+   const nombre=w.slice(-n).join(' ');if(nombre===cn)continue;
+   const s=searchLocations(nombre).filter(x=>x.type!=='province'&&seLlama(x,nombre)),suyo=s.find(x=>x.id===c.id&&x.kind!=='canton');
+   if(suyo){const l={...aLugar(suyo),etiqueta:s.length>1&&fold(suyo.label).startsWith(`${nombre} de `)?suyo.label.slice(0,nombre.length):suyo.label},i=f.lastIndexOf(nombre,m.index+m[1]!.length);return {lugar:s.length>1?conSuCanton(l):l,frase:f.slice(i,m.index+m[0].length)};}
+  }
+ }
+ return null;
+}
 function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
  const f=fold(text);
  const words=f.split(' ');
@@ -144,8 +190,10 @@ function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
    const frase=words.slice(i,i+n).join(' ');
    // «para» is also a district (Pará): only with its accent.
    if(frase==='para'&&!/par[áÁ]/i.test(text))continue;
+   // «Quiero flores»: the flowers, not the canton.
+   if(frase==='flores'&&/^(?:(?:hola|buenas|quiero|quisiera|busco|ocupo|necesito|comprar|mandar|enviar|regalar|unas|las|ramos?|arreglos?|de) )*flores\b/.test(f))continue;
    const s=porApodo(frase)??exacto(frase,admin)??(fuzzy&&i===from&&n<=3?parecido(frase):null);
-   if(s)return {lugar:aLugar(s),frase};
+   if(s)return {lugar:HABITUAL[frase]&&!APODOS[frase]?llamados(frase).find(l=>l.canton===HABITUAL[frase])??aLugar(s):aLugar(s),frase};
   }
   return null;
  };
@@ -210,7 +258,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const cuando=has(p,['ahora','ahorita','ya mismo','en este momento','right now','now'])?'ahora':has(p,['hoy','today'])?'hoy':has(p,['mañana','manana','tomorrow'])?'mañana':'';
  if(!o.soloServicio&&(has(p,EMPLEO)||TRABAJO_PARA.test(fold(text)))){
   const f=filtrosDeEmpleo(text);
-  const puesto=nucleo(sinLugar.replace(DE_QUIEN_ES,' ').replace(PARA_QUIEN,' ').replace(LO_QUE_SEA,' '),['trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
+  const puesto=nucleo(sinLugar.replace(DE_QUIEN_ES,' ').replace(PARA_QUIEN,' ').replace(LO_QUE_SEA,' '),['yo','trabajo','trabajos','empleo','empleos','vacante','vacantes','puesto','plaza','plazas','oferta','ofertas','contratan','contratando','brete','chamba','chance','chances','trabajar','remoto','remota','teletrabajo','hibrido','presencial','medio','tiempo','completo','temporal','contrato','pasantia','experiencia','sin','aplicar','aplico','postularme','postular','apply','applying','solo','only','años','ano','anos','año',
    'job','jobs','work','working','from','desde','remote','part','full','time','hiring','vacancies','openings','as','experience','no','without'])||'';
   return {tool:'buscar_empleos',input:{puesto:puesto||'empleo',lugar:lugarTxt,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience},confianza:'alta',objetivo,categoria,lugar};
  }

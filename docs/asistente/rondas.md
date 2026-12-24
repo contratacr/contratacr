@@ -232,11 +232,22 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - `conversar.mjs --local` no arrancaba desde que `data-d1` es una carpeta: corregido en `_carga.mjs`.
 - Pruebas: `scripts/asistente/ronda_17.test.mjs`. Sin comprobar: el modelo, la copia traducida de un documento, y las pantallas dentro de la app con sesión.
 
+## Ronda 18: mensajes cortos, lugares repetidos y volver a un documento (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó.
+- Un mensaje corto se lee con los anteriores (`completar.ts`): "y también el correo" después de cambiar el teléfono es la cuenta; "el de Poás" después de "un pintor en San Pedro" es ese San Pedro; "Montes de Oca" y luego "un dentista" es una sola búsqueda. "Automatic car" después de clases de manejo sigue en clases.
+- Lugares: un barrio o distrito solo se reconoce ("Pavas", "Escalante"). Si el nombre está en varios cantones, pregunta cuál y ofrece hasta ocho. Con una necesidad, San Pedro, Guadalupe, Zapote, Sabanilla y La Uruca buscan en el más usado y dicen el cantón ("San Pedro, Montes de Oca"). Los formularios tampoco adivinan: piden el cantón.
+- "Hágame una factura" dice que aquí se hacen cotizaciones, no facturas electrónicas, y ofrece hacerla.
+- Currículum sin modelo: una frase ("mi mamá me está llamando", "he hecho de todo") ya no se guarda como puesto; se pregunta otra vez. "Quiero trabajar de guía" sí deja el puesto.
+- Rampas: construir una es un trabajo de construcción, sin aviso de accesibilidad; "farmacia con rampa" sigue siendo una farmacia.
+- Además: "espere un momento" dentro de un documento, "no, el otro" en una lista, "no esas, una panadería", "¿cómo se paga?", cuidadores de mascotas en inglés y "quiero flores", que buscaba en el cantón Flores.
+- Conversaciones: `charlas/ronda18-2026-12-24.json`, 40 (20 y 20), con lo esperado escrito antes. Al primer intento fallaban 23; ahora ninguna. Se ajustó lo esperado en 13, 15, 24, 30, 36 y 40: en 24 y 30 los montos en dólares necesitan el modelo y quedaron en `m`; en las otras la respuesta era correcta y la comprobación muy estrecha.
+- Comparación con test: 1.578 conversaciones y frases (4.763 turnos): las de todas las rondas y unas 160 frases nuevas, solas y después de una lista. Se leyeron las diferencias, y salieron varias fallas propias que se corrigieron.
+- Pruebas: `scripts/asistente/ronda_18.test.mjs`. Sin comprobar: el modelo, el navegador y la app con sesión.
+
 ## Abierto
-- Rondas 15 a 17 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, cuando haya neuronas.
-- Sin modelo, un currículum contado con texto libre todavía toma frases sueltas como puesto ("mi mamá me está llamando").
-- "Automatic car" después de pedir clases de manejo busca mecánicos; "San Pedro" solo no se reconoce como lugar; "y también el correo" después de cambiar el teléfono busca oficinas de correos.
-- "Make an invoice for a client" no explica que aquí se hacen cotizaciones.
+- Rondas 15 a 18 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
+- Sin modelo, una cotización en dólares no se lee: queda anotada hasta el próximo mensaje.
+- "La Fortuna" y "El Coco" buscan bien, pero la respuesta dice San Carlos y Carrillo.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".

@@ -2,7 +2,7 @@ import {getCantonsByProvince,getCantonById,getProvinceById} from '@/lib/data/cr-
 import {getCategoryLabel} from '@/lib/data/categories';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {fechaDelTexto} from '@/lib/asistente/fechas';
-import {lugarDe,lugarEnFrase,type Lugar} from '@/lib/asistente/tools/buscar/entender';
+import {lugarDe,lugarDudoso,lugarEnFrase,type Lugar} from '@/lib/asistente/tools/buscar/entender';
 import {colones,fechaValida,lista,montos} from '@/lib/asistente/tools/crear/_comun';
 import type {Campo,Fila,Opcion,Texto2,Valor} from '@/lib/asistente/flujos/tipos';
 import type {ToolContext} from '@/lib/asistente/types';
@@ -100,7 +100,7 @@ export function leerValor(c:Campo,texto:string,ctx:ToolContext,opciones:readonly
   case 'texto':return t.slice(0,c.max??2000);
   case 'opcion':return c.varias?leerOpciones(t,opciones,c.solas):leerOpcion(t,opciones);
   case 'categoria':return leerOpcion(t,opciones)??objetivoDe(t,ctx.locale)?.servicio??null;
-  case 'zona':{if(partesDeZona(t))return t;const l=lugarDe(t)??lugarEnFrase(t)?.lugar;return l?zonaDe(l):null;}
+  case 'zona':{if(partesDeZona(t))return t;if(lugarDudoso(t))return null;const l=lugarDe(t)??lugarEnFrase(t)?.lugar;return l?zonaDe(l):null;}
   case 'fecha':return leerFecha(t,ctx.today.date);
   // «450» after a price question is not 450 mil: it stays as said and the validation asks when it makes no sense.
   case 'monto':{const m=montos(t.replace(/₡|crc|colones/gi,' '))[0];return m?String(m):null;}
@@ -116,7 +116,7 @@ export function extraerValor(c:Campo,texto:string,ctx:ToolContext,opciones:reado
  switch(c.tipo){
   case 'opcion':return c.varias?leerOpciones(texto,opciones,c.solas,true):leerOpcion(texto,opciones,true);
   case 'categoria':{const z=lugarEnFrase(texto);return objetivoDe(z?` ${fold(texto)} `.replace(` ${z.frase} `,' '):texto,ctx.locale)?.servicio??null;}
-  case 'zona':{const l=lugarEnFrase(texto)?.lugar;return l?zonaDe(l):null;}
+  case 'zona':{const x=lugarDudoso(texto);if(x&&!x.habitual)return null;const l=lugarEnFrase(texto)?.lugar;return l?zonaDe(l):null;}
   case 'fecha':return leerFecha(texto,ctx.today.date);
   case 'telefono':return leerTelefono(texto);
   case 'correo':return leerCorreo(texto);
@@ -133,6 +133,12 @@ const NO_ENTENDI:Partial<Record<Campo['tipo'],Texto2>>={
  telefono:{es:'Escriba un número de 8 dígitos.',en:'Type an 8-digit number.'},
  correo:{es:'Ese correo no parece completo.',en:'That email does not look complete.'},
 };
+/** «San Rafael» as an answer: a known place, in several cantons. */
+export function noEntendiEsto(c:Campo,texto:string):Texto2{
+ const x=c.tipo==='zona'?lugarDudoso(texto):null;if(!x)return noEntendi(c);
+ const l=[...new Set(x.sitios.map(s=>s.canton).filter(Boolean))].slice(0,6).join(', ');
+ return {es:`Hay varios lugares llamados ${x.nombre}. Escriba el cantón, por ejemplo: ${l}.`,en:`There are several places called ${x.nombre}. Type the canton, for example: ${l}.`};
+}
 export const noEntendi=(c:Campo)=>c.noEntendi??NO_ENTENDI[c.tipo]??{es:'No entendí la respuesta.',en:'I did not understand the answer.'};
 
 /** The reader accepts it back as it is: what arrives from the browser or the model has the right shape. */

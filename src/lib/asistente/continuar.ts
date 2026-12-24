@@ -25,7 +25,7 @@ export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
 }
 const SOBRE_ELLOS=/^(?:(?:y|and|pero|but) )?(?:cual(?:es)?|algun[oa]s?|which|do they|does (?:it|he|she|any)|do any|tienen?|is (?:it|he|she)|are they|ell[oa]s|ese|esa|esos|esas|sera)\b/;
 /** The message itself says it is another need: «mejor un pintor», «ocupo una floristería», «electricista». */
-const NUEVA=/^(?:(?:no|y|e|o|ahora|tambien|ademas|mejor|bueno|ok|entonces|actually|now|and|or|also|instead) )*(?:(?:ocupo|ocupamos|busco|necesito|quiero|hay|deme|i need|i want|looking for|find me|need) (?:a |al )?(?:un |una |unos |unas |algun |alguna |an? |some )?|(?:un|una|algun|alguna|an?) )(?!que |q |[a-z]+(?:en|an) )[a-z]/;
+const NUEVA=/^(?:(?:no|y|e|o|ahora|tambien|ademas|mejor|bueno|ok|entonces|perdon|disculpe|digo|es[oae]s?|actually|now|and|or|also|instead|sorry|wait|i mean|not|that|those) )*(?:(?:ocupo|ocupamos|busco|necesito|quiero|hay|deme|i need|i want|looking for|find me|need) (?:a |al )?(?:un |una |unos |unas |algun |alguna |an? |some )?|(?:un|una|algun|alguna|an?) )(?!que |q |[a-z]+(?:en|an) )[a-z]/;
 const cambiaDeTema=(d:Decision|null,m:Memoria|null)=>!!m&&m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&fold(d.input.que??'')!==fold(m.input.que??'');
 function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
  const t=fold(text),n=t.split(' ').length,certeza=certezaDe(text,d.idioma);
@@ -58,6 +58,8 @@ const DATO_SUELTO=/^(?:(?:es |son |seria |it is |its |y |and )?(?:para|por|en|el
 /** Without the model: what keeps the context. null = the decision of the rules stands. */
 export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|null{
  if(!m)return d?.via==='herramienta'&&d.tool==='buscar_opciones'&&certezaDe(text,d.idioma)==='dudosa'&&fold(text).split(' ').length>3?{a:'duda',que:objetivoDe(text,d.idioma)!.etiqueta[d.idioma]}:null;
+ // «Cocinera en Liberia», after jobs in general: that position.
+ if(m.tool==='buscar_empleos'&&m.input.puesto==='empleo'&&d?.via==='herramienta'&&d.tool==='buscar_empleos'&&d.input.puesto!=='empleo'&&!/^(?:tengo|no|con|sin|se|i have|with|without)\b/.test(fold(text))&&objetivoDe(d.input.puesto??'',d.idioma))return null;
  // «En Escazú, que lo cuiden en mi casa»: the same need in the place they just said.
  if(m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.input.lugar&&fold(d.input.lugar)!==fold(m.input.lugar??'')&&fold(d.input.que??'')===fold(m.input.que??''))return null;
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
