@@ -113,6 +113,11 @@ test("own account and professional profile: another account is neither read nor 
     expect(despues.profile).toMatchObject({ full_name: "Ana Guardada", confirmaciones_de_lectura: false });
     expect(despues.professional).toMatchObject({ bio: "Guardada por el servidor" });
     expect(await de(beto)).toEqual(antes);
+    // «Completar perfil» tells a repeated identity number from any other failure by the database code.
+    const cedula = `1${String(Date.now()).slice(-8)}`;
+    await db().from("profiles").update({ cedula }).eq("id", beto.id).throwOnError();
+    const repetida = await ir("/api/me/profile", "PATCH", { values: { cedula } });
+    expect([repetida.status(), (await repetida.json()).code]).toEqual([409, "23505"]);
   } finally { await cleanupDisposableAccount(ana); await cleanupDisposableAccount(beto); }
 });
 
@@ -181,5 +186,29 @@ test("the screens work through the server and keep what they show when it fails"
     expect((await lectura).status()).toBe(200);
 
     expect(vistas).toEqual([]);
+  } finally { await cleanupDisposableAccount(cuenta); }
+});
+
+// Every request to the server checks the session again, so Mi perfil sends the whole professional row at once
+// (it used to be six requests one after another).
+test("saving Mi perfil writes the professional profile with a single request", async ({ page, context, baseURL }) => {
+  test.setTimeout(120_000);
+  let cuenta: DisposableAccount | undefined;
+  try {
+    cuenta = await createDisposableAccount({ prefix: "mis-datos-guardar", professional: true });
+    await entrar(context, baseURL!, cuenta);
+    await gotoOK(page, "/es/dashboard/profesional?tab=profile");
+    const seccion = page.locator("#sec-basic");
+    const bio = seccion.locator("textarea").first();
+    if (!(await bio.isVisible().catch(() => false))) await seccion.locator("button").first().click();
+    const texto = "Descripción guardada en una sola petición desde Mi perfil.";
+    await bio.fill(texto);
+    const escrituras: string[] = [];
+    page.on("request", (r) => { if (r.method() === "PATCH" && new URL(r.url()).pathname === "/api/me/professional") escrituras.push(r.postData() ?? ""); });
+    const guardar = page.getByTestId("profile-save-basic");
+    await guardar.click();
+    await expect(guardar).toBeHidden();
+    expect(escrituras).toHaveLength(1);
+    expect((await db().from("professionals").select("bio").eq("id", cuenta.professionalId!).single().throwOnError()).data).toMatchObject({ bio: texto });
   } finally { await cleanupDisposableAccount(cuenta); }
 });

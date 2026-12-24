@@ -611,70 +611,32 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
         ...ubicacion.base,
         address: address || null,
       };
-      // The OTHER optional identity columns. These may not all be migrated on every
-      // environment, so they're saved best-effort (a missing column is ignored) — and,
-      // crucially, SEPARATELY from `workplaces` (below) so a missing column here can
-      // NEVER drop the saved locations.
       const cleanBusinessName = limitText(businessName.trim(), NAME_MAX_LENGTH);
-      const businessIdentityFields = {
-        business_name: cleanBusinessName || null,
-      };
-      const identityFields = {
+      const cleanCv = normalizeCv(cvProfile);
+      const cvChanged = JSON.stringify(cleanCv) !== savedCvRef.current;
+
+      // One request for the whole professional row: every request is a round trip to the server, which checks the session
+      // again. A refusal saves none of it and says so (the form stays dirty).
+      const { data: savedRows, error: professionalError } = await saveMyProfessional(professionalId, {
+        ...baseUpdate,
+        ...ubicacion.lugares,
         ...ubicacion.cobertura,
+        business_name: cleanBusinessName || null,
         insurance_networks: insurers,
         call_phone: allowPhoneCall ? callPhone.trim() || whatsapp.trim() || null : null,
         allow_phone_call: allowPhoneCall,
         // Sin campo en el formulario, el correo guardado pasa tal cual: ni se
         // pide ni se borra.
         contact_email: initial.contact_email ?? null,
-      };
-
-      // 1) Core fields — guaranteed columns; a failure here is a real error.
-      const { error: baseError } = await saveMyProfessional(professionalId, baseUpdate);
-      if (baseError) throw baseError;
+        videoconsulta: effectiveVideoConsult,
+        // Each certification keeps its profession tag.
+        certifications: cleanCerts,
+        ...(cvChanged ? { cv_profile: cleanCv } : {}),
+      });
+      if (professionalError || !savedRows?.length) throw professionalError ?? new Error("no row");
+      savedCvRef.current = JSON.stringify(cleanCv);
 
       await savePendingPhoto();
-
-      // 2) LOCATIONS — saved in their OWN update so an unrelated, possibly-unmigrated
-      // optional column (contact_email, coverage_*, …) can NEVER drop them. This was
-      // the persistence bug: `workplaces` was bundled with those columns and the
-      // all-or-nothing fallback silently re-saved WITHOUT it (and showed "Guardado").
-      // `search_*` are the denormalized arrays that power location search; if they
-      // aren't migrated we retry with just `workplaces` — the essential bit — so the
-      // locations always persist. A genuine failure (e.g. RLS) is surfaced, never
-      // swallowed into a false confirmation.
-      let { error: locError } = await saveMyProfessional(professionalId, ubicacion.lugares);
-      if (locError && /search_provincias|search_cantones|could not find|PGRST204|schema cache/i.test(locError.message)) {
-        ({ error: locError } = await saveMyProfessional(professionalId, { workplaces: ubicacion.lugares.workplaces }));
-      }
-      if (locError) throw locError;
-
-      const { error: businessError } = await saveMyProfessional(professionalId, businessIdentityFields);
-      if (businessError) throw businessError;
-
-      // 3) Other optional identity columns — best-effort, NEVER fatal. A not-yet-migrated
-      // column (or any error here) must not abort the save: the core + locations already
-      // persisted, and throwing would leave the whole form `dirty` (which kept firing the
-      // "unsaved changes" beforeunload warning even though the zones saved). Log only.
-      const { error: idError } = await saveMyProfessional(professionalId, identityFields);
-      if (idError) console.warn("[profile-editor] optional identity columns not saved:", idError.message);
-
-      // Videoconsulta is a visible client-facing capability, so save it independently
-      // from the best-effort optional identity bundle above.
-      const { error: videoError } = await saveMyProfessional(professionalId, { videoconsulta: effectiveVideoConsult });
-      if (videoError) throw videoError;
-
-      // Persist certifications in their OWN update so an unrelated optional column
-      // can never drop them (that was the "not saving" bug). Each keeps its
-      // profession tag. Surface errors instead of confirming an incomplete save.
-      const { error: certSaveError } = await saveMyProfessional(professionalId, { certifications: cleanCerts });
-      if (certSaveError) throw certSaveError;
-      const cleanCv = normalizeCv(cvProfile);
-      if (JSON.stringify(cleanCv) !== savedCvRef.current) {
-        const { data: cvRows, error: cvError } = await saveMyProfessional(professionalId, { cv_profile: cleanCv });
-        if (cvError || !cvRows?.length) throw cvError ?? new Error("no row");
-        savedCvRef.current = JSON.stringify(cleanCv);
-      }
 
       // Social links — store ONLY clean usernames, valid + non-empty. The write
       // result is CHECKED so "Guardado" is never shown on a silent failure: if the

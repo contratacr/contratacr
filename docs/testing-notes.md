@@ -4602,3 +4602,4 @@ Nada debe verse distinto. Usar una cuenta que ya tenga datos (ficha completa) y 
 - [ ] Registro nuevo con correo, Google y Apple, como cliente y como profesional; y entrar con una cuenta que ya existe: cae en su panel.
 - [ ] Cuenta con verificación en dos pasos: pide el código y después carga el panel y guarda.
 
+- [ ] Mi perfil: guardar manda una sola petición para la ficha (antes seis, una tras otra). Se nota más rápido. Si la base rechaza algún dato, no se guarda ninguno y la pantalla dice que no se pudo guardar.
