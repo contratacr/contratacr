@@ -11,7 +11,7 @@ Fecha: 2026-12-24. Paso 5 de `salida-de-supabase.md`. **Apagado por defecto**: s
 | Correo | `email_bajas` | campañas, avisos por correo, resumen semanal, correos del ciclo de vida | enlace de baja, aviso de Brevo |
 | Auditoría | `user_action_audit` | historial de datos de una cuenta, en el panel | `auditUserAction`, el trigger `audit_user_row_change`, limpieza y eliminación de cuenta |
 
-Las reseñas del directorio usan esta misma base y sincronización, con sus variables `REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`: `resenas-d1.md`.
+Las reseñas del directorio usan esta misma base y sincronización, con sus variables `REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`: `resenas-d1.md`. Los guardados y listas también, con `SAVED_D1_SYNC` y `SAVED_D1_READ`: `guardados-d1.md`.
 
 **Siguen leyéndose de Supabase, a propósito:** lo que decide una escritura (¿ya existe?, ¿está pendiente?), la revisión de "solicitud ya convertida en empleo", los nombres que otras consultas traen unidos (`categories(name)`, `provincias(name)`) y las funciones SQL.
 

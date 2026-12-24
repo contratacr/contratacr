@@ -39,6 +39,18 @@ Apagado: nada debe cambiar. Se enciende por área (`docs/infra/areas-d1.md`).
 - [ ] Encendido, auditoría: editar los datos de una cuenta desde el panel; el cambio sale en su historial al recargar.
 - [ ] Poner `CATALOG_D1_READ=0`: todo sigue igual.
 
+## Guardados y listas en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende con `SAVED_D1_READ` (`docs/infra/guardados-d1.md`).
+
+- [ ] Apagado: guardar y quitar un negocio desde su ficha y desde una tarjeta, y verlo en Guardados y en Mi panel.
+- [ ] Encendido en test: lo mismo, más crear, renombrar y borrar una lista; cada cambio se ve al recargar, sin esperar, en web y en la app.
+- [ ] Encendido: compartir una lista y abrir el enlace sin sesión: solo nombre y negocios. Dejar de compartir y recargar: ya no abre. Volver a compartir: el enlace viejo sigue sin abrir.
+- [ ] Encendido, con dos cuentas: ninguna ve las listas ni los anuncios guardados de la otra.
+- [ ] Encendido: ocultar un negocio desde el panel; sale al momento de las listas y del enlace compartido.
+- [ ] Encendido, vehículos e inmuebles (test): guardar un anuncio, archivarlo desde la cuenta que vende y comprobar que ya no sale en Guardados.
+- [ ] Poner `SAVED_D1_READ=0`: todo sigue igual.
+
 ## Archivos en R2 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.md`).
