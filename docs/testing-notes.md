@@ -10,6 +10,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Títulos: en todas las pantallas del teléfono el título empieza en el mismo punto que la marca (42 px), con flecha o con menú, y dentro del menú. Nada centrado (perfiles, negocios, empleos, promociones, solicitudes, publicar, registro, secciones del panel).
 - Datos básicos: vista de la portada con "Cambiar portada" y, encima, la foto de perfil con "Cambiar foto" y "Quitar". La foto de perfil no se ofrece como portada.
 - Currículum: se sube una vez; ver, llenar los datos con él, mostrarlo u ocultarlo, cambiarlo y quitarlo están en una sola tarjeta. Al elegir el archivo se sube de una vez. Los guiones locales tests/cv/*sharing* y *legacy* usan los botones anteriores.
+- Mis solicitudes: al final, "Mis postulaciones" con puesto, quien publica, fecha y estado (Recibida, En revisión, Preseleccionada, Descartada, Contratada); solo si hay alguna. Quien publica cambia el estado y aquí se ve el mismo. Con el empleo ya cerrado, la postulación se sigue abriendo (antes daba "no encontrado"). A quien no usa el app le llega un correo cuando lo preseleccionan, lo eligen o lo descartan.
 - Interruptores: texto a la izquierda e interruptor al borde derecho, a media altura; en computadora la fila no pasa de 32rem.
 
 ## Cómo mantener este archivo

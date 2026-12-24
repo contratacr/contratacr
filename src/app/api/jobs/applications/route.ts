@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
+import { getProfessionalDisplayName } from "@/lib/display-name";
+import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -80,6 +82,37 @@ async function leerArchivo(valor: FormDataEntryValue | null, en: boolean): Promi
 }
 
 /** El borrador: una fila por persona y empleo. La persona es la de la sesión; la base limita su tamaño. */
+/** Las postulaciones propias, con el estado que les va poniendo quien publica («Mis solicitudes»). */
+export async function GET(req: Request) {
+  const limitado = await enforceRateLimit(req, "postulaciones-propias", 60, 60_000);
+  if (limitado) return limitado;
+  const { user } = await usuario();
+  if (!user) return json({ error: "Inicie sesión." }, 401);
+  // Con la llave de servicio y SOLO las de esta cuenta: un empleo ya cerrado no se puede leer desde el navegador, y su
+  // postulación tiene que seguir diciendo a qué puesto fue.
+  const embedCliente = await embedEmpleadorCliente();
+  const { data, error } = await createAdminClient().from("job_applications")
+    .select(`id, status, created_at, job_posts!inner(id, title, status, application_deadline, professionals!job_posts_employer_id_fkey(business_name, profiles(full_name))${embedCliente})` as "*")
+    .eq("applicant_id", user.id).neq("status", "withdrawn")
+    .order("created_at", { ascending: false }).limit(50);
+  if (error) return json({ error: "No se pudieron cargar sus postulaciones." }, 503);
+  const hoy = new Date().toISOString().slice(0, 10);
+  type Empleo = { id: string; title: string | null; status: string; application_deadline: string | null; professionals?: unknown; employer_profiles?: unknown };
+  const applications = ((data ?? []) as unknown as Array<{ id: string; status: string; created_at: string; job_posts: Empleo | Empleo[] }>).flatMap((fila) => {
+    const empleo = primero(fila.job_posts);
+    if (!empleo) return [];
+    const pro = primero(empleo.professionals as { business_name?: string | null; profiles?: { full_name?: string | null } | { full_name?: string | null }[] | null } | null);
+    const cliente = primero(empleo.employer_profiles as { display_name?: string | null } | null);
+    const nombre = pro ? getProfessionalDisplayName(primero(pro.profiles)?.full_name || "", pro.business_name || undefined).primaryDesktop : cliente?.display_name;
+    return [{
+      id: fila.id, jobId: empleo.id, title: repairVisibleText(String(empleo.title ?? "")), employer: repairVisibleText(nombre || ""),
+      status: fila.status, createdAt: fila.created_at,
+      closed: empleo.status !== "published" || (!!empleo.application_deadline && String(empleo.application_deadline) < hoy),
+    }];
+  });
+  return json({ applications });
+}
+
 export async function PUT(req: Request) {
   const mio = await ownWriter(req, "postulacion-borrador", { maxBytes: 32_768 });
   if (mio instanceof Response) return mio;
@@ -274,7 +307,7 @@ export async function PATCH(req: Request) {
   const db = createAdminClient();
   const embedCliente = await embedEmpleadorCliente();
   const { data: app } = await db.from("job_applications")
-    .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, professionals!job_posts_employer_id_fkey(profile_id)${embedCliente})` as "*")
+    .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, title, professionals!job_posts_employer_id_fkey(profile_id)${embedCliente})` as "*")
     .eq("id", id).maybeSingle();
   const jobRow = (Array.isArray(app?.job_posts) ? app?.job_posts[0] : app?.job_posts) as Parameters<typeof duenoDeEmpleo>[0];
   if (!app) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);
@@ -303,5 +336,20 @@ export async function PATCH(req: Request) {
   const { error } = await db.from("job_applications").update({ status }).eq("id", id);
   if (error) return json({ error: en ? "We could not change the status." : "No se pudo cambiar el estado." }, 500);
   despuesDeResponder(drainPushOutbox({ limit: 10 }), "jobs-application:drain");
+  // Quien usa solo la página no recibe avisos en el teléfono: las respuestas que está esperando le llegan por correo.
+  const noticia = ({ shortlisted: "Lo preseleccionaron", hired: "Lo eligieron", rejected: "Ya hay respuesta" } as Record<string, string>)[status];
+  if (noticia && app.applicant_id) {
+    const puesto = repairVisibleText(String((jobRow as { title?: string | null } | null)?.title ?? "")) || "este empleo";
+    const empleoId = String((jobRow as { id?: string } | null)?.id ?? "");
+    despuesDeResponder(avisarPorCorreoSinApp({
+      destinatarios: [String(app.applicant_id)], eventId: `${id}:${status}`,
+      asunto: status === "rejected" ? `Respuesta a su postulación a "${puesto}"` : `${noticia} para "${puesto}"`,
+      titular: status === "rejected" ? `Quien publicó "${puesto}" no continuará con su postulación.` : `${noticia} para "${puesto}".`,
+      parrafos: [status === "rejected" ? "Gracias por postularse. Hay más empleos publicados en ContrataCR." : "Quien publicó el empleo puede escribirle por Mensajes en ContrataCR."],
+      boton: { texto: "Ver mi postulación", ruta: `/empleos/${empleoId}/postular` },
+      porQue: "Le llega porque se postuló a un empleo en ContrataCR.",
+      campana: "aviso-postulacion",
+    }), "jobs-application:correo-postulante");
+  }
   return json({ ok: true, status });
 }

@@ -25,6 +25,7 @@ import "@/components/dashboard/movimiento-panel.css";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { ExpandableText } from "@/components/ui/expandable-text";
+import { MisPostulaciones } from "@/components/jobs/mis-postulaciones";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { SavedProfessionalsTab } from "@/components/professionals/saved-professionals-tab";
 import { useAuth } from "@/hooks/use-auth";
@@ -600,6 +601,7 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
               })}
             </div>
           )}
+          {user && <MisPostulaciones userId={user.id} />}
         </div>
       )}
 

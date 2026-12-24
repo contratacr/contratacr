@@ -38,9 +38,10 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(ruta)}`);
 
   const embedCliente = await embedEmpleadorCliente();
-  const [{ data: job }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
+  const camposDelEmpleo = `id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, contact_whatsapp, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*";
+  const [{ data: visible }, { data: docs }, { data: borrador }, { data: enviada }] = await Promise.all([
     supabase.from("job_posts")
-      .select(`id, title, description, requirements, responsibilities, status, application_deadline, screening_questions, employer_id, contact_whatsapp, professionals!job_posts_employer_id_fkey(id, profile_id, business_name, profiles(full_name))${embedCliente}` as "*")
+      .select(camposDelEmpleo)
       .eq("id", jobId).maybeSingle(),
     supabase.from("cv_documents").select("id, tipo, titulo, updated_at").order("updated_at", { ascending: false }).limit(40),
     supabase.from("job_application_drafts").select("datos").eq("job_id", jobId).eq("user_id", user.id).maybeSingle(),
@@ -48,6 +49,9 @@ export default async function PostularPage({ params }: { params: Promise<{ id: s
       .select("id, status, created_at, note, answers, cv_source, letter_source, conversation_id")
       .eq("job_id", jobId).eq("applicant_id", user.id).maybeSingle(),
   ]);
+  // Un empleo cerrado solo lo lee quien lo publicó: a quien se postuló le daba «no encontrado» justo al abrir el aviso de su
+  // postulación. Con una postulación propia se lee aquí, con la llave de servicio.
+  const job = visible ?? (enviada ? (await createAdminClient().from("job_posts").select(camposDelEmpleo).eq("id", jobId).maybeSingle()).data : null);
   if (!job) notFound();
   const empleador = (Array.isArray(job.professionals) ? job.professionals[0] : job.professionals) as { id?: string; profile_id?: string; business_name?: string | null; profiles?: { full_name?: string | null } | null } | null;
   const empleadorCliente = (Array.isArray(job.employer_profiles) ? job.employer_profiles[0] : job.employer_profiles) as { profile_id?: string; display_name?: string | null } | null;
