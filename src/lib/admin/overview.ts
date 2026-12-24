@@ -7,6 +7,7 @@ import { getCategoryLabel } from "@/lib/data/categories";
 import { formatFullPersonName } from "@/lib/display-name";
 import { BUSINESS_CONTACT_METRICS } from "@/lib/admin/business-analytics";
 import { placeActivitySummary } from "@/lib/counters/server";
+import { readArea } from "@/lib/data-d1";
 
 // ── Server-side aggregation for the admin "Resumen" (overview) dashboard. ──
 // Real counts + daily series derived from professionals / profiles / contacts.
@@ -88,7 +89,7 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
       // más visible del panel. Lo que de verdad mide que el app sirvió es el
       // momento en que alguien decide escribirle a un profesional, y hoy eso
       // pasa por WhatsApp o por teléfono.
-      readAllAdminRows((from, to) => admin.from("interaction_events").select("created_at, event_type, source, metadata, professional_id, viewer_user_id").in("event_type", ["whatsapp_click", "phone_click", "email_click"]).gte("created_at", new Date(prev30).toISOString()).order("created_at", { ascending: false }).order("id").range(from, to)),
+      readAllAdminRows((from, to) => readArea("actividad", admin).from("interaction_events").select("created_at, event_type, source, metadata, professional_id, viewer_user_id").in("event_type", ["whatsapp_click", "phone_click", "email_click"]).gte("created_at", new Date(prev30).toISOString()).order("created_at", { ascending: false }).order("id").range(from, to)),
       businessContactsKpi(admin, now),
     ]);
 

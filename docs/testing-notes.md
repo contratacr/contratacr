@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Actividad, envíos y costos desde la copia (2026-12-24, apagado; `ACTIVITY_D1_*`, `SENDS_D1_*`, `COSTS_D1_*`, `docs/infra/actividad-d1.md`)
+
+- [ ] Panel: Contactos, ficha de una cuenta, resumen, informes y medición: mismas cifras antes y después.
+- [ ] Panel, costos: agregar, editar y borrar un gasto se ve de una vez; el total del mes no cambia al encender.
+- [ ] Panel, correo y Salud: fallidos, total del mes y vista de campañas como antes. Ningún correo sale dos veces ni deja de salir.
+
 ## Contadores de visitas y clics en Cloudflare (2026-12-24, apagado; `COUNTERS_DO_*`, `docs/infra/contadores-do.md`)
 
 - [ ] Con todo apagado: abrir una ficha y un anuncio, tocar "Llamar" y WhatsApp; "Estadísticas" suma como antes.

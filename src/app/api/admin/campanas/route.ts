@@ -25,13 +25,14 @@ async function readAll<T>(query: (from: number, to: number) => PromiseLike<{ dat
   }
 }
 
-async function campaignState(db: Admin) {
+/** `history`: the panel reads it from the copy; what decides a send reads the database. */
+async function campaignState(db: Admin, sends: Pick<Admin, "from"> = db) {
   const [professionals, history, bajas] = await Promise.all([
     readAll((from, to) => db.from("professionals")
       .select("profile_id,slug,review_count,created_at,profiles!inner(email,full_name,is_disabled)")
       .eq("review_count", 0).eq("is_banned", false).eq("oculto_del_buscador", false)
       .eq("profiles.is_disabled", false).neq("profiles.role", "admin").not("slug", "is", null).order("profile_id").range(from, to)),
-    readAll((from, to) => db.from("admin_campaign_sends")
+    readAll((from, to) => sends.from("admin_campaign_sends")
       .select("email, campana, status, enviado_en, abierto_en, click_en, rebote_en")
       .order("id").range(from, to)),
     readAll((from, to) => readArea("correo", db).from("email_bajas").select("correo").order("correo").range(from, to)),
@@ -122,7 +123,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Esta campaña de correo se retiró; el recordatorio se gestiona dentro de la app." }, { status: 410 });
   }
   try {
-    const state = await campaignState(createAdminClient());
+    const db = createAdminClient();
+    const state = await campaignState(db, readArea("envios", db));
     return NextResponse.json({
       clients: state.clients.length, adminEmail: admin.email, porTanda: POR_TANDA,
       campana: REVIEW_CAMPAIGN.key, enviados: state.enviados, sinConfirmar: state.sinConfirmar,

@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 
 /**
  * Una sola puerta para todo el correo del app.
@@ -115,7 +116,8 @@ export async function serviciosDeCorreo(resumen: ResumenDeCuota) {
   const mes = `${resumen.dia.slice(0, 7)}-01`;
   const cuentasDesde = (dia: string) => admin.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", `${dia}T00:00:00Z`);
   const [enviados, hoy, delMes] = await Promise.all([
-    admin.from("email_cuota_diaria").select("enviados").gte("dia", mes),
+    // Only for the panel; whether something may be sent is always asked to the database (resumenDeCuota).
+    readArea("envios", admin).from("email_cuota_diaria").select("enviados").gte("dia", mes),
     cuentasDesde(resumen.dia), cuentasDesde(mes),
   ]);
   const error = enviados.error ?? hoy.error ?? delMes.error;

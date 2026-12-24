@@ -24,7 +24,7 @@ export async function GET() {
     {key:"errors",label:"Errores de la app · últimas 24 h",query:()=>readArea("eventos",db).from("client_errors").select("id",{count:"exact",head:true}).gte("created_at",since)},
     {key:"deletions",label:"Eliminaciones pendientes o fallidas",query:()=>db.from("account_deletion_requests").select("id",{count:"exact",head:true}).in("status",["pending","processing","failed"])},
     {key:"reports",label:"Reportes abiertos hace más de 24 h",query:()=>db.from("reports").select("id",{count:"exact",head:true}).eq("status","open").lt("created_at",since)},
-    {key:"email_failed",label:"Correos fallidos · últimas 24 h",query:()=>db.from("email_deliveries").select("id",{count:"exact",head:true}).eq("status","failed").gte("created_at",since)},
+    {key:"email_failed",label:"Correos fallidos · últimas 24 h",query:()=>readArea("envios",db).from("email_deliveries").select("id",{count:"exact",head:true}).eq("status","failed").gte("created_at",since)},
     {key:"files",label:"Archivos señalados en cuarentena",query:()=>db.from("moderation_files").select("id",{count:"exact",head:true}).eq("status","quarantined")},
     {key:"retention",label:"Limpieza de auditoría sin programación automática",query:()=>db.from("moderation_retention_state").select("id",{count:"exact",head:true}).eq("scheduled",false)},
     {key:"retention_stale",label:"Limpieza de auditoría sin ejecución en 48 h",query:()=>db.from("moderation_retention_state").select("id",{count:"exact",head:true}).or(`last_run_at.is.null,last_run_at.lt.${new Date(Date.now()-48*3600000).toISOString()}`)},

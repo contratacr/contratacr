@@ -27,6 +27,7 @@ export function value(kind:ColumnKind,v:unknown,column:string):string|number{
  if(kind==='bool'&&typeof v==='boolean')return +v;
  if(kind==='num'&&typeof v==='number')return v;
  if(kind==='text'&&typeof v==='string')return v;
+ if(kind==='date'&&typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v))return v;
  if(kind==='id'&&typeof v==='string'){
   if(UUID.test(v))return v.toLowerCase();
   const t=TIME.exec(v);if(t){const f=(t[2]??'').replace(/0+$/,'');return `${t[1]}${f&&'.'+f}+00:00`;}
@@ -52,7 +53,7 @@ export function translate(table:string,calls:readonly Call[]){
    case 'eq':where.push(`${quote(c)}=${bind(value(kind(c),a[1],c))}`);break;
    case 'neq':where.push(`${quote(c)}<>${bind(value(kind(c),a[1],c))}`);break;
    case 'gt':case 'gte':case 'lt':case 'lte':{
-    const k=kind(c);if(k!=='id'&&k!=='num')no(c);
+    const k=kind(c);if(k!=='id'&&k!=='num'&&k!=='date')no(c);
     where.push(`${quote(c)}${{gt:'>',gte:'>=',lt:'<',lte:'<='}[name]}${bind(value(k,a[1],c))}`);break;}
    case 'in':{
     const k=kind(c);if(!Array.isArray(a[1])||(k!=='id'&&k!=='text'))no(c);

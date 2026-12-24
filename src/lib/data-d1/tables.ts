@@ -4,9 +4,9 @@
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
 // reclamos-d1, anuncios-d1 and tableros-d1 of tests/direct-chat fail if they differ.
-//  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
+//  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
-export type ColumnKind='id'|'text'|'num'|'bool'|'json';
+export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
 export {AREAS,AREA_NAMES,type Area} from './areas';
 type Columns=Record<string,ColumnKind>;
 const columns=(spec:string):Columns=>Object.fromEntries(spec.trim().split(/\s+/).map(x=>x.split(':') as [string,ColumnKind]));
@@ -94,6 +94,15 @@ export const TABLES:Record<string,Columns>={
  board_jobs:columns('id:id owner_id:id created_at:id ends_on:text page:json'),
  board_offers:columns('id:id owner_id:id created_at:id ends_on:text page:json'),
  board_requests:columns('id:id owner_id:id created_at:id page:json'),
+ interaction_events:columns('id:id created_at:id event_type:text professional_id:id viewer_user_id:id visitor_hash:text source:text locale:text category_id:text metadata:json legacy_source:text'),
+ app_journey_events:columns('event_id:id action:text target:text section:text value:num viewer_user_id:id visitor_hash:text runtime:text created_at:id'),
+ growth_conversion_events:columns('event_id:text is_baseline:bool action:text audience:text actor_hash:text attribution:json status:text attempts:num next_attempt_at:id locked_at:id sent_at:id delivery_mode:text created_at:id'),
+ email_deliveries:columns('id:id event_key:text recipient:text purpose:text level:text user_id:id professional_id:id verification_sequence:num campaign:text status:text attempts:num available_at:id expires_at:id created_at:id lease_until:id reserved_day:date provider_id:text accepted_at:id delivered_at:id bounced_at:id opened_at:id clicked_at:id last_error:text'),
+ email_delivery_suppressions:columns('recipient:text reason:text created_at:id'),
+ email_cuota_diaria:columns('dia:date nivel:text enviados:num actualizado_en:id'),
+ admin_campaign_sends:columns('id:id campana:text email:text enviado_en:id entregado_en:id abierto_en:id click_en:id rebote_en:id status:text profile_id:id'),
+ admin_cost_services:columns('service_id:text monthly_usd:num annual_usd:num since:date usage_note:text usage_updated_at:id notes:text updated_at:id'),
+ admin_cost_entries:columns('id:id kind:text service_id:text vendor:text description:text amount:num currency:text spent_on:date quantity:num notes:text created_by:id created_at:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

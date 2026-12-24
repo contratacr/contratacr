@@ -5,6 +5,7 @@ import { readAllAdminRows, readAllRowsAfter } from "@/lib/admin/read-all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProvinceById } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
+import { readArea } from "@/lib/data-d1";
 
 // ── Comprehensive admin analytics ("Analítica"). Real aggregation across users,
 // professionals, marketplace activity, interactions and support.
@@ -258,13 +259,13 @@ async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core>
     return (after ? query.gt("id", after) : query).order("id").limit(limit);
   }, (row) => row.id));
   const eventsQ = start(() => readAllRowsAfter((after, limit) => {
-    let query = db.from("interaction_events").select("id, event_type, source, created_at, category_id, metadata, professional_id, viewer_user_id, visitor_hash").in("event_type", [...REPORT_EVENT_TYPES]);
+    let query = readArea("actividad", db).from("interaction_events").select("id, event_type, source, created_at, category_id, metadata, professional_id, viewer_user_id, visitor_hash").in("event_type", [...REPORT_EVENT_TYPES]);
     // The week view shows at most 30 days (contacts, demand); only «Todo el tiempo» needs the whole history.
     if (!allTime) query = query.gte("created_at", since30);
     return (after ? query.gt("id", after) : query).order("id").limit(limit);
   }, (row) => row.id));
   const hiresQ = start(() => readAllAdminRows((from, to) => {
-    const query = db.from("growth_conversion_events").select("created_at, actor_hash").eq("is_baseline", false).eq("action", "service_hire_confirmed");
+    const query = readArea("actividad", db).from("growth_conversion_events").select("created_at, actor_hash").eq("is_baseline", false).eq("action", "service_hire_confirmed");
     return (allTime ? query : query.gte("created_at", since30)).order("event_id").range(from, to);
   }, { wave: 1 }));
   const followupsQ = start(() => readAllRowsAfter((after, limit) => {
