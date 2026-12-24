@@ -93,3 +93,7 @@ Si el caso alto fuera el real, lo primero es no avisar a quien no tiene conexió
 - `tiempo-real-navegador.test.mjs`: conexión, respaldo, esperas, dormir y volver, con reloj y WebSocket falsos.
 
 **Sin comprobar:** navegadores e iPhone o Android de verdad; el despliegue y la migración en Cloudflare; el WebSocket a través del Worker compilado con OpenNext; Supabase Realtime real como respaldo; el tamaño final del Worker principal; el consumo.
+
+## Reparto entre Workers (2026-12-24)
+
+`/api/tiempo-real`, `/api/archivos/*`, `/api/aseguradoras`, `/logos-negocio/*` y `/api/support/guest/<id>/archivo` corren en el Worker auxiliar (`AUX_PATH` y `select-worker-routes.mjs`): cada ruta nueva lleva su propia copia de las bibliotecas (unos 200 KB) y el principal pasaba de su tope. El WebSocket lo sigue abriendo el principal, que pide el permiso al auxiliar.

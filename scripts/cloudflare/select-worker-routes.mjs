@@ -22,9 +22,9 @@ const APP = "src/app";
 const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/];
 // Aux Worker folders and files (keep in sync with AUX_PATH in cloudflare-worker.js).
 // The assistant (/api/asistente) and the guided answer it reuses (/api/ai-assistant) live together on aux: one imports the other.
-const AUX_DIRS = [/^api\/pro(\/|$)/, /^api\/asistente(\/|$)/, /^api\/ai-assistant(\/|$)/, /^api\/direct-chat\/voz(\/|$)/];
+const AUX_DIRS = [/^api\/pro(\/|$)/, /^api\/asistente(\/|$)/, /^api\/ai-assistant(\/|$)/, /^api\/direct-chat\/voz(\/|$)/, /^api\/archivos(\/|$)/, /^api\/aseguradoras(\/|$)/, /^api\/tiempo-real(\/|$)/, /^logos-negocio(\/|$)/];
 const SOCIAL_IMAGE = /(^|\/)(opengraph-image|twitter-image)\.(tsx?|jsx?)$/;
-const AUX_FILES = [/^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/];
+const AUX_FILES = [/^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/, /^api\/support\/guest\/\[id\]\/archivo\/route\.ts$/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 // The assistant's tools (src/lib/asistente) reuse some route handlers in process, e.g. crear_solicitud calls
 // POST /api/projects. Those files stay in the aux build too (the main Worker still serves their paths); found by scanning

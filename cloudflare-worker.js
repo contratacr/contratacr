@@ -27,8 +27,9 @@ const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_
 // 0.6 MB gzip) no longer fitted in the aux Worker next to the assistant.
 const SOCIAL_IMAGE_PATH = /\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$/;
 // Aux Worker: routes that draw no page. /api/pro, the assistant and the two server PDFs (public CV, application document):
-// the Node build of jspdf stays out of the page Workers.
-const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz)(?:\/|$)|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
+// the Node build of jspdf stays out of the page Workers. Also the private files, the business logos, the insurers list and the
+// permission of the realtime channel (2026-12-24): each route handler carries its own copy of the libraries (about 200 KB).
+const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant|direct-chat\/voz|archivos|aseguradoras|tiempo-real)(?:\/|$)|^\/logos-negocio\/|^\/api\/support\/guest\/[^/]+\/archivo\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
 // The short CV link contratacr.com/<slug>/cv (and /en/…, /@…) is rewritten by the middleware to /profesionales/<slug>/cv,
 // which only the aux Worker has: same pattern and the same site-section exclusion as src/middleware.ts (cvCorto).
 const SHORT_CV = /^\/(?:(en)\/)?@?([a-z0-9][a-z0-9-]{2,80})\/cv\/?$/;
@@ -97,10 +98,11 @@ const worker = {
       if (closed) return closed;
     }
     if (env?.PRO_WORKER && (PRO_PATH.test(pathname) || SOCIAL_IMAGE_PATH.test(pathname))) return env.PRO_WORKER.fetch(request);
-    if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
-    // Realtime channel (docs/infra/tiempo-real-do.md): a WebSocket, which a Next route cannot answer. Off: 404.
-    const channel = await abrirCanal(request, env, ctx, handler.fetch);
+    // Realtime channel (docs/infra/tiempo-real-do.md): a WebSocket, which a Next route cannot answer. Off: 404. The route that
+    // gives the permission is in the aux Worker, so this goes before the forwarding.
+    const channel = await abrirCanal(request, env, ctx, env?.AUX_WORKER ? (permission) => env.AUX_WORKER.fetch(permission) : handler.fetch);
     if (channel) return channel;
+    if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
     // No stored anonymous page may answer for the 503 page while maintenance is on.
     if (env?.MAINTENANCE === "1") return handler.fetch(request, env, ctx);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the
