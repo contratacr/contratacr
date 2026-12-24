@@ -8,6 +8,9 @@
   "workers_dev": false,
   "preview_urls": false,
   "main": "cloudflare-worker-pro.js",
+  // Whitespace and local names are shortened in the upload (2026-12-24, docs/infra/prod-worker-split.md, "Peso"): without
+  // it wrangler prints again, unminified, the bundle that OpenNext had already minified. Function names are kept (keep_names).
+  "minify": true,
   "compatibility_date": "2026-07-29",
   "compatibility_flags": ["nodejs_compat"],
   "assets": {

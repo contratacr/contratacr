@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "contratacr",
   "main": "cloudflare-worker.js",
+  // Whitespace and local names are shortened in the upload (2026-12-24, docs/infra/prod-worker-split.md, "Peso"): without
+  // it wrangler prints again, unminified, the bundle that OpenNext had already minified. Function names are kept (keep_names).
+  "minify": true,
   "triggers": {
     "crons": ["* * * * *"]
   },

@@ -2,6 +2,8 @@
 
 > **24-dic-2026:** las imágenes sociales (`opengraph-image`) pasaron del Worker aux al Worker Pro, que tenía más de 1 600 KiB libres; el aux ya no alcanzaba (4 807 de 4 800 KiB). Donde este documento dice que las dibuja el aux, ahora es el Pro (`SOCIAL_IMAGE_PATH` en `cloudflare-worker.js`).
 
+> **24-dic-2026, peso:** los tres Workers se suben minificados y el PDF del CV propio (`/api/cv/documento/<id>`) pasó al aux. Tamaños al día en «Peso»; las tablas de abajo son la historia.
+
 Estado al 2026-12-14: todo está listo en el código de `test`. **Producción no cambia hasta que el dueño apruebe la promoción de `test` a `main`.** Esta página es la lista de verificación para ese día.
 
 ## Por qué
@@ -40,13 +42,42 @@ Referencias:
 
 `/api/pro/*`, que eran unas 280 rutas, pasó al Worker aux. El Worker Pro solo sirve las páginas del espacio Pro y sus archivos bajo `/_pro`.
 
+## Peso (2026-12-24)
+
+Medición local, con las banderas del «Production split dry run» y valores inventados (`wrangler deploy --dry-run`, gzip):
+
+| Worker | Antes | Después | Presupuesto |
+| --- | --- | --- | --- |
+| Principal | 7 205 KiB | 6 086 KiB | 7 200 KiB |
+| Pro | 6 716 KiB | 6 175 KiB | 6 900 KiB |
+| Aux | 4 079 KiB | 3 443 KiB | 4 800 KiB |
+
+- **`"minify": true` en los tres `wrangler*.jsonc`** (unos 830 KiB menos en el principal). OpenNext ya entregaba el código sin espacios, pero al subirlo wrangler lo volvía a escribir con espacios y saltos de línea. Los nombres de funciones y clases se conservan (`keep_names`, valor de fábrica). En los registros de error, la línea y la columna son las del archivo minificado. Si algo fallara solo en Cloudflare, se quita esa línea y se vuelve a publicar.
+- **`/api/cv/documento/<id>` al aux** (unos 290 KiB menos en el principal). Era la única ruta del principal que cargaba la versión Node de jspdf; el aux ya la tenía por los otros dos PDF.
+
+### Ver qué ocupa el espacio
+
+Después de `npm run cloudflare:build`, en una **copia desechable** (el script de selección borra archivos):
+
+```
+node scripts/ci/worker-size-report.mjs [carpeta de la construcción] [filas]
+```
+
+Lista las bibliotecas, las carpetas y los archivos más grandes, y los que se repiten en muchas rutas. El gzip por archivo es aproximado; el que cuenta es la línea «Total Upload» de `wrangler deploy --dry-run`.
+
+Lo que queda en el principal, por si hace falta más espacio:
+- Cada ruta (`route.ts` o página) suma unos 7 KiB (3 gzip) propios de Next, aunque no haga nada: son 205. Pasar las 45 de `/api/admin` al aux ahorraría al menos 125 KiB gzip.
+- `cloudinary` con `lodash`: unos 58 KiB gzip. Los usan `/api/upload`, borrar la cuenta y dos rutas de administración; salen solo si se mueven todas juntas.
+- `sharp` y lo que trae: unos 50 KiB gzip en el principal y en el aux. Nunca corre en Cloudflare, pero Next lo incluye en la construcción.
+- `zod`, el cliente de Supabase y los textos de `messages/` están entre 3 y 6 veces, porque Next arma por separado páginas, rutas y middleware.
+
 ## Qué sirve cada Worker
 
 | Worker | Rutas |
 | --- | --- |
 | Principal (`contratacr`) | Todo lo demás. Mantiene las rutas de zona actuales (`contratacr.com/*`, `www.contratacr.com/*`) y los crons. |
 | Pro (`contratacr-pro`) | `/dashboard/pro…` y `/pro-preview…` (con o sin `/es` o `/en`), y `/_pro/*` (sus propios archivos de build). |
-| Aux (`contratacr-aux`) | `/api/pro/*`; `/api/asistente` y `/api/ai-assistant` (el asistente único reutiliza la respuesta guiada en el mismo proceso); cualquier ruta que termine en `/opengraph-image` o `/twitter-image`; `/profesionales/<slug>/cv` y su enlace corto `/<slug>/cv`; `/api/jobs/applications/<id>/documento`; `/api/direct-chat/voz` (subir y escuchar notas de voz del chat, R2 privado). |
+| Aux (`contratacr-aux`) | `/api/pro/*`; `/api/asistente` y `/api/ai-assistant` (el asistente único reutiliza la respuesta guiada en el mismo proceso); cualquier ruta que termine en `/opengraph-image` o `/twitter-image`; `/profesionales/<slug>/cv` y su enlace corto `/<slug>/cv`; `/api/jobs/applications/<id>/documento`; `/api/direct-chat/voz` (subir y escuchar notas de voz del chat, R2 privado); `/api/cv/documento/<id>` (PDF del CV o la carta propios); y las de «Reparto entre Workers» en `tiempo-real-do.md`. |
 
 El principal reenvía esas rutas por **service bindings** (`PRO_WORKER`, `AUX_WORKER`). Ver `PRO_PATH`, `AUX_PATH` e `isAuxPath` en `cloudflare-worker.js`.
 
@@ -190,6 +221,7 @@ La corrida quedó en rojo solo en el paso «place pages answer on the live site�
 
 ## Mantenimiento
 
+- `tests/ci/worker-routes.test.mjs` corre el script de selección sobre una copia y compara: cada dirección va a un Worker que tiene su ruta, el principal no guarda rutas ajenas y ninguna suya carga la versión Node de jspdf.
 - Una página o API nueva de Pro va bajo `/dashboard/pro`, `/pro-preview` o `/api/pro`. Si no, hay que actualizar en el mismo cambio `PRO_PATH`/`AUX_PATH` en `cloudflare-worker.js` y `scripts/cloudflare/select-worker-routes.mjs`.
 - Un `opengraph-image` nuevo debe dejar `size`, `alt` y `contentType` como literales, o como `OG_TAMANO`/`OG_TIPO`. Si no, el script no puede escribir el stub y el build falla con un mensaje claro.
 - Las suites locales (Pro Local, Regression) corren la app sin separar. La separación se prueba con:

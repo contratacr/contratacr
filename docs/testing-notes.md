@@ -4368,3 +4368,17 @@ Apagado por defecto (`REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`). Guía: `docs/infra/
 - [ ] Aprobar un reclamo o crear un negocio con código: la persona ve enseguida las opciones de responder.
 - [ ] "Yo": la cantidad y la lista de "Mis reseñas" coinciden con las de antes.
 - [ ] Con la variable de lectura en 0 otra vez, todo sigue igual y no falta ninguna reseña escrita mientras estuvo encendida.
+
+## Workers más livianos (2026-12-24)
+
+Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker auxiliar. Nada debe verse distinto. Detalle: `docs/infra/prod-worker-split.md`, "Peso".
+
+- [ ] Asistente, con sesión: hacer un currículum y una carta, y descargar los dos PDF. Abren, con tildes y ñ, y con el nombre de archivo correcto. En la conversación se ve el dibujo del documento.
+- [ ] El mismo enlace de descarga sin sesión o con otra cuenta no muestra el documento. Con una cuenta con verificación en dos pasos pendiente, la pide.
+- [ ] CV público de un profesional y documento de una postulación: se descargan igual que antes.
+- [ ] Portada, un perfil, `/restaurantes`, la ficha de un negocio, `/empleos` y `/solicitudes`, en español y en inglés: cargan completas y sin error en la consola.
+- [ ] Entrar, abrir Mi panel, mandar un mensaje con foto y publicar una solicitud.
+- [ ] Mi negocio (Pro): abrir trabajos, cotizaciones y un documento para imprimir.
+- [ ] Compartir un perfil por WhatsApp: sale la imagen.
+- [ ] Panel de administración: abrir usuarios, casos y servicios.
+- [ ] Tareas automáticas: llega un aviso al teléfono y el resumen o recordatorio del día.
