@@ -46,10 +46,10 @@ const ADELANTOS: [Adelanto["tipo"], RegExp][] = [
 ];
 
 const UNIDAD = String.raw`(?<u>d[ií]as?|days?|semanas?|weeks?|mes(?:es)?|months?)`;
-const VIGE = String.raw`(?:(?:she|he|they)\s+wants{0,1}\s+(?:it\s+)?)?(?:(?:le\s+)?(?:doy|tiene|damos)\s+)?(?:(?:(?:la\s+)?(?:cotizaci[oó]n|proforma|oferta)|(?:the\s+)?(?:quote|offer)(?:\s+is)?)\s+)?(?:(?:es|esta|it['’]{0,1}s|it\s+is)\s+)?(?:vigencia|validez|v[aá]lid[ao]|vigente|vale|valga|valid|good)`;
+const VIGE = String.raw`(?:(?:she|he|they)\s+wants{0,1}\s+(?:it\s+)?)?(?:(?:le\s+)?(?:doy|tiene|damos|deme|denme|pon|ponga|p[oó]ngale|put|make\s+it|give\s+it)\s+)?(?:(?:(?:la\s+)?(?:cotizaci[oó]n|proforma|oferta)|(?:the\s+)?(?:quote|offer)(?:\s+is)?)\s+)?(?:(?:es|esta|it['’]{0,1}s|it\s+is)\s+)?(?:vigencia|validez|v[aá]lid[ao]|vigente|vale|valga|valid|good)`;
 const VIGENCIAS = [
   re(String.raw`${VIGE}(?:\s+(?:de|por|es|es\s+de|for))?\s*:?\s*(?<n>${N})\s+${UNIDAD}(?:\s+(?:de\s+)?(?:vigencia|validez))?`),
-  re(String.raw`(?:(?:le\s+)?(?:doy|damos)\s+)?(?<n>${N})\s+${UNIDAD}\s+(?:de\s+)?(?:vigencia|validez)`),
+  re(String.raw`(?:(?:le\s+)?(?:doy|damos|deme|denme|pon|ponga|p[oó]ngale)\s+)?(?<n>${N})\s+${UNIDAD}\s+(?:de\s+)?(?:vigencia|validez)`),
 ];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];

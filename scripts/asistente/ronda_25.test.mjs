@@ -26,6 +26,13 @@ test('what was said late keeps the money right',async()=>{
  assert.deepEqual(lineas(dos),[[1,150],[12,5]]);
 });
 
+test('no amount and no quantity is dropped, and a gift is not ignored',async()=>{
+ const q=await cobra('es','hacer una cotización','cambio de llantas delanteras dos a 42 mil cada una mas alineado 12000','para Randall Mora','listo','listo');
+ assert.deepEqual(lineas(q),[[2,42000],[1,12000]]);
+ const en=await cobra('en','make a quote','10 private spanish lessons at 12000 each first one is free','student is Karen Liu','done','done');
+ assert.deepEqual(lineas(en),[[9,12000],[1,0]]);
+});
+
 test('a deposit and a validity are never a price, a client or a pending change',async()=>{
  const q=await cobra('es','hacer una cotización','son 4 llantas a 55 mil cada una','adelanto de cien mil colones para pedirlas','vigencia un mes','no','Raúl Pérez','listo');
  assert.deepEqual(lineas(q),[[4,55000]]);assert.equal(q.clientName,'Raúl Pérez');assert.equal(q.validDays,30);assert.match(q.notes,/100\.000/);

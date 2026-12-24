@@ -68,6 +68,8 @@ function montoAntes(t: string): string {
 export function soloTrabajo(texto0: string, cliente = ""): string {
   // «Translation of 14 pages at $18 a page», «traducción de 14 páginas a 5 mil la página»: fourteen of them.
   let texto = juntarMonto(numerosEnteros(texto0)).replace(/(?:(\p{L}{3,})\s+(of|de)\s+)?(?<![\d.,])(\d{1,4})\s+(\p{L}{3,}?)(e?s)\s+(?:a|at|for|por)\s+([$₡]?\s*\d+(?:[.,]\d+)*(?:\s*mil)?)(?:\s+colones)?\s*(?:\/|\s(?:an?|per|each|la|el|por|cada)\s)\s*(\p{L}{3,})(?!\p{L})/giu, (x, que: string | undefined, de: string, n: string, cosa: string, fin: string, monto: string, una: string) => (plano(una) === plano(cosa) || plano(una) === plano(`${cosa}e`) ? `${n} ${cosa}${fin}${que ? ` ${de} ${que.toLowerCase()}` : ""} a ${monto} cada uno` : x));
+  // «Llantas delanteras, dos a 42 mil cada una»: how many, said in a word before the price.
+  texto = texto.replace(/^\s*(\p{L}[\p{L} ]{2,60}?)\s+(dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d{1,3})\s+(?=a\s+₡?\s*\d+(?:[.,]\d+)*(?:\s*mil)?(?:\s+colones)?\s+cada\s+un[oa](?!\p{L}))/iu, (x, que: string, n: string) => (/(?:^|\s)(?:cuarto|piso|casa|apartamento|local|n[uú]mero|son|de|x|a|y)$/i.test(que) || /^\d/.test(que) ? x : `${UNIDADES[n.toLowerCase()] ?? n} ${que} `));
   // «AC maintenance 25,000 per unit and there are 3 units», «remote control 2 at 15 thousand each»: how many, said after.
   const contadas = texto.replace(/^(\p{L}[^\d,;]{2,60}?)\s+((?:(?:a|at)\s+)?[₡$]?\s*\d+(?:[.,]\d+)*(?:\s*(?:mil|thousand))?(?:\s+colones)?\s+(?:per unit|each|apiece|cada\s+un[oa]|por unidad))\s*(?:,|\s(?:and|y))?\s+(?:there\s+are|son|hay)\s+(\d{1,3})(?:\s+\p{L}+)?\s*$/iu, (_x, que: string, monto: string, n: string) => `${n} ${que} ${/^(?:a|at)\s/i.test(monto) ? monto : `a ${monto}`}`)
     .replace(/(^|[,;]|\d(?:\s*(?:mil|thousand)(?!\p{L}))?(?:\s+colones)?)\s+(\p{L}[\p{L} ]{2,60}?)\s+(\d{1,3})\s+(?=(?:a|at)\s+[₡$]?\s*\d+(?:[.,]\d+)*(?:\s*(?:mil|thousand))?(?:\s+colones)?\s+(?:each|apiece|cada\s+un[oa])(?!\p{L}))/giu, (x, antes: string, que: string, n: string) => (/\b(?:room|floor|bay|unit|apartment|number|cuarto|piso|casa|apartamento|local|n[uú]mero|son|de|x)$/i.test(que) || /^(?:y|and)$/i.test(que) ? x : `${antes}${antes && antes !== "," && antes !== ";" ? "," : ""} ${n} ${que} `));
@@ -93,7 +95,7 @@ export function soloTrabajo(texto0: string, cliente = ""): string {
   t = t.replace(/(\d|\bmil|\bthousand|\beach|\bcolones)\s+and\s+/gi, "$1 y ").replace(/(?<=\p{L})\s+and\s+(?=₡?\s*\d)/giu, " y ").replace(/\s+(?:at|for|is|es)\s+(?=[₡\d])/gi, " a ").replace(/(₡\d+|\d{4,}|\bmil)\s+for\s+(?=\p{L})/giu, "$1 por ");
   // «200 metros de zacate a 1500 el metro», «tarjetas 100 unidades a 150»: el precio es de cada uno.
   t = t.replace(/(\d|\bmil)\s+(?:colones\s+)?(?:el|la|por|per|an?)\s+(?:metro(?:\s+(?:cuadrado|lineal))?|m2|m²|kilo|hora|d[ií]a|pieza|litro|saco|meter|hour|day|piece)\b/gi, "$1 cada uno")
-    .replace(/(cada uno)\s+(?:and\s+)?(?:plus|m[aá]s)\s+(?!(?:el\s+)?(?:iva|impuestos?|tax|vat))(?=\p{L})/giu, "$1, ")
+    .replace(/(cada un[oa])\s+(?:and\s+)?(?:plus|m[aá]s)\s+(?!(?:el\s+)?(?:iva|impuestos?|tax|vat))(?=\p{L})/giu, "$1, ")
     .replace(/(\p{L}{3,})\s+(\d+)\s+(?:unidades|units)\b/giu, "$2 $1").replace(/\ba\s+(\d{3})(?=\s+(?:cada|c\/u|each))/gi, "a ₡$1");
   return sinPunto(paraElMotor(t.replace(/\s+([,.;])/g, "$1").replace(/([,;])\s*(?=[,;])/g, "")).replace(/^\s*(?:de|por|for|of)\s+/i, ""));
 }
@@ -125,7 +127,9 @@ export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolC
     // Un monto que el modelo dejó por fuera es peor que una descripción larga: ahí manda el motor.
     if (r && !r.sinUbicar.length) return conRegalos(r.rows.map((x) => ({ descripcion: x.description.slice(0, QUOTE_MAX_DESCRIPTION), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) })), texto);
   }
-  return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
+  // An amount without a name, next to works that have one, stays: dropping it would make a total that is not what they said.
+  const conNombre = solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
+  return conNombre.length ? solo.lineas : conNombre;
 }
 
 const TIEMPOS = String.raw`(?:semanas|meses|visitas|d[ií]as|horas|veces|sesiones|unidades|weeks|months|visits|days|hours|times|sessions|units)`;
@@ -236,7 +240,7 @@ export function extrasDe(texto: string, d: Extras = SIN_EXTRAS): Extras {
   return { telefono: telefono || d.telefono, correo: correo || d.correo, dias: dias >= 1 && dias <= 90 ? dias : d.dias, ...(d.adelanto ? { adelanto: d.adelanto } : {}), notas: [d.notas, nota].filter(Boolean).join("\n").slice(0, 1000) };
 }
 
-const TROZOS = /(\s*(?:[,;]|\.(?!\d))\s*|\s+(?:(?:y|and)\s+(?:aparte\s+|adem[aá]s\s+)?|pero\s+|but\s+|plus\s+|aparte\s+|adem[aá]s\s+)|\s+(?=(?:with|con)\s+(?:the|el|la)\s+(?:first|primer|[uú]ltim|last)))/iu;
+const TROZOS = /(\s+(?=(?:the\s+)?first\s+(?:one|lesson|class|visit)(?!\p{L}))|\s*(?:[,;]|\.(?!\d))\s*|\s+(?:(?:y|and)\s+(?:aparte\s+|adem[aá]s\s+)?|pero\s+|but\s+|plus\s+|aparte\s+|adem[aá]s\s+)|\s+(?=(?:with|con)\s+(?:the|el|la)\s+(?:first|primer|[uú]ltim|last)))/iu;
 const EL_ULTIMO = /\b(?:el|la|the|with the|con el|con la) (?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|first|second|third|fourth|fifth|last)\b/;
 /**
  * «Cuatro aires a 25 mil y el cuarto se lo regalo y aparte una recarga de 30 mil»: the works, and which units of one of them go free.

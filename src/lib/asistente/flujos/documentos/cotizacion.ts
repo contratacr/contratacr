@@ -194,7 +194,7 @@ export function clienteDictado(t: string): { nombre: string; telefono: string; c
   return { nombre, telefono, correo, resto: resto.replace(/(?:\s*[,;])+(\s*[,;.])/g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").replace(/\s+/g, " ") };
 }
 const deTodos = directaDe({ conCedula: true });
-const PARA_QUIEN = /^\s*(?:(?:y|and|ah|ok|no\s+m[aá]s|nada\s+m[aá]s|apunte\s+que|nothing\s+else)[\s,]+|[^,;.\d]{0,30}\b(?:apunte|anote)\s+que\s+)*(?:(?:es|va|it['’]?s|it\s+is|this\s+is|the\s+quote\s+is|la\s+cotizaci[oó]n\s+es)\s+)?(?:para|pa|for|(?:(?:el|la|the)\s+)?(?:client[ea]|client|customer)(?:\s+(?:es|is|se\s+llama))?:?|a\s+nombre\s+de)\s+(.{2,80}?)\s*[.!]*$/iu;
+const PARA_QUIEN = /^\s*(?:(?:y|and|ah|ok|no\s+m[aá]s|nada\s+m[aá]s|apunte\s+que|nothing\s+else)[\s,]+|[^,;.\d]{0,30}\b(?:apunte|anote)\s+que\s+)*(?:(?:es|va|it['’]?s|it\s+is|this\s+is|the\s+quote\s+is|la\s+cotizaci[oó]n\s+es)\s+)?(?:para|pa|for|(?:(?:el|la|the)\s+)?(?:client[ea]|client|customer|student)(?:\s+name)?(?:\s+(?:es|is|se\s+llama))?:?|a\s+nombre\s+de)\s+(.{2,80}?)\s*[.!]*$/iu;
 /** «Para Maureen», «for the Parkers». */
 const UNO_SOLO = /^(?:(?:the\s+)\p{Lu}\p{Ll}+s|(?!(?:Navidad|Christmas|Monday|Friday|Saturday|Sunday|Lunes|Viernes|S[aá]bado|Domingo|Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Setiembre|Septiembre|Octubre|Noviembre|Diciembre)$)\p{Lu}\p{Ll}{2,})$/u;
 /** «Sorry, make that $950»: another price, not another work. */
@@ -204,8 +204,15 @@ const OTRO_MAS = /^(?:(?:si|yes|ok)[ ,]+)?(?:agrego|agregar|quiero agregar|add)\
 const MONTO_Y_SI = /^\W*(?:(?:si|yes)[\s,]+[₡$]?\s*\d[\d.,]*(?:\s*(?:mil|thousand|k))?(?:\s+colones)?|[₡$]?\s*\d[\d.,]*(?:\s*(?:mil|thousand|k))?(?:\s+colones)?[\s,]+(?:si|yes))\W*$/;
 /** Said where something else was being asked: who the quote is for, or an amount with a yes and no work to put it on. */
 function aparte(texto: string, d: Datos, donde: { campo: string | null }): { datos: Datos; aviso: Texto2 } | null {
-  const hay = lineasDe(d); if (!hay.length || donde.campo?.startsWith("precio_") || donde.campo === "rebaja") return null;
+  const hay = lineasDe(d);
+  // «Es para don Gerardo de la ferretería», before any work: the client, never a work to price.
+  const antesDeTodo = !hay.length && donde.campo === "lineas" ? /^\s*(?:es\s+)?para\s+((?:don|do[ñn]a)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)?)(?:\s+(?:de|del)\s+[^,;.\d]{3,30})?\s*[.!]*$/iu.exec(texto)?.[1] : "";
+  if (antesDeTodo) return { datos: { ...d, cliente: sinGritar(antesDeTodo) }, aviso: dicho(`Anotado el cliente: ${antesDeTodo}.`, `Client noted: ${antesDeTodo}.`) };
+  if (!hay.length || donde.campo?.startsWith("precio_") || donde.campo === "rebaja") return null;
   if (OTRO_MAS.test(plano(texto))) return { datos: d, aviso: dicho("Dígame el trabajo y cuánto cobra.", "Tell me the work and how much you charge.") };
+  // «Nota que no incluye llavines», with a change still pending: it is the note, not an answer to that question.
+  const anotar = donde.campo === "pendiente" && /^\s*(?:nota|note)\b/i.test(texto) ? notaDicha(texto).nota : "";
+  if (anotar) { const e = extrasGuardados(d); return { datos: { ...d, extras: JSON.stringify({ ...e, notas: [e.notas, anotar].filter(Boolean).join("\n").slice(0, 1000) }) }, aviso: dicho(`Anotado en la nota: ${anotar}`, `Added to the note: ${anotar}`) }; }
   const otro = EN_VEZ.exec(texto)?.[1];
   if (otro) {
     const suelto = Number(otro.replace(/[$\s,]/g, "")), n = montosDe(otro.replace("$", ""))[0] ?? (esUsd(d) || suelto >= 500 ? suelto : 0);
@@ -669,6 +676,8 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
   const paraEl = nombreTras(texto, DE_QUIEN), sinSuyo = paraEl ? texto.replace(new RegExp(String.raw`^\s*(?:(?:es|it['’]?s|this is)\s+)?(?:para|for)\s+(?:(?:el|la|los|las|the)\s+)?${paraEl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\s*[,:]?\s*`, "iu"), "") : texto;
   const conRegalo = hablaDeDolares(texto) || texto.includes("$") ? null : conUnidadesGratis(trabajoDictado(inicio ? sinSuyo.replace(ORDEN, "") : sinSuyo), paraEl || c.nombre);
   if (conRegalo && hay.length + conRegalo.length <= QUOTE_MAX_ITEMS) return { datos: conLineas(loDemas(texto, d), [...hay, ...conRegalo.map((x) => ({ ...x, descripcion: mayuscula(x.descripcion) }))]), sigue: { otra: "lineas" } };
+  // A gift was said among the works and it could not be told of which: nothing is confirmed until it is.
+  if (!hay.length && !conRegalo && esRegalo(texto) && !texto.includes("$")) { const l = lineasDichas(inicio ? sinSuyo.replace(ORDEN, "") : sinSuyo, paraEl || c.nombre).lineas; if (l.length && l.every((x) => x.precio && !esRegalo(x.descripcion))) return { datos: { ...conLineas(loDemas(texto, d), l.map((x) => ({ ...x, descripcion: mayuscula(x.descripcion) }))), sin_aplicar: una(texto, 200) } }; }
   // «…y hágale un 10 % de descuento solo a la mano de obra»: the works on one side, the discount on the other. Never a line.
   const rebajado = !hay.length && !hablaDeDolares(texto) && !texto.includes("$") ? conDescuentoAparte(inicio ? texto.replace(ORDEN, "") : texto, ctx.locale === "en") : null;
   if (rebajado) return { datos: { ...conLineas(loDemas(texto, d), rebajado.lineas), ...rebajado.datos }, sigue: { otra: "lineas" } };

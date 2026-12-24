@@ -332,6 +332,7 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Un renglón que todavía dice regalo, descuento o adelanto no se puede confirmar sin contestar.
 - Conversaciones: `ronda25-2026-12-24.json` (18, escritas antes de tocar el código) y `ronda25b-2026-12-24.json` (20, de otro agente sin ver el código, leídas solo después de la nota).
 - Lectura a ciegas (lector aparte, A y B revueltos, solo los casos con diferencias), nota de 1 a 5, antes y después: las 18 de la ronda 1,33 y 4,78 (mejor 18); ronda 24b, las 4 cotizaciones, 1,50 y 4,25; reserva, las 12 que cambiaron de 20, 2,17 y 2,17 (mejor 4, igual 5, peor 3), con un monto mal en 2 antes y en 4 después. Con la reserva se corrigieron esas causas, después de la nota.
+- Segunda reserva, después de lo anterior (`ronda25c-2026-12-24.json`, 16 de otro agente; lector aparte, las 11 que cambiaron): 1,73 y 3,73 (mejor 9, igual 2, peor 0), un monto mal antes y uno después (la primera clase gratis). Después, sin nota: ese caso, una cantidad y un monto sin nombre que se perdían ("dos a 42 mil cada una más alineado 12000"), "deme 8 días", "student is X" y una nota dicha con un cambio pendiente.
 - Pruebas: `scripts/asistente/ronda_25.test.mjs`. Se cambió lo esperado en la 18 de la ronda 20 (mayúscula de "Garantía"). Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
 ## Abierto
