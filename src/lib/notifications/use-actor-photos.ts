@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { ownRequest } from "@/lib/session/own-fetch";
 
 // Las fotos ya resueltas viven fuera del componente y en el navegador: al volver
 // a Notificaciones las filas se pintan con la foto desde el primer cuadro, en vez
@@ -68,45 +68,14 @@ export function useActorPhotos(items: ConDatos[]) {
 
     let cancelado = false;
     void (async () => {
-      const supabase = createClient();
-      const profesionalPorPropuesta: Record<string, string> = {};
-      if (idsPropuesta.size > 0) {
-        const { data } = await supabase.from("proposals").select("id, professional_id").in("id", [...idsPropuesta]);
-        for (const fila of (data ?? []) as Array<{ id: string; professional_id: string | null }>) {
-          if (fila.professional_id) {
-            profesionalPorPropuesta[fila.id] = fila.professional_id;
-            idsProfesional.add(fila.professional_id);
-          }
-        }
-      }
-      const perfilPorProfesional: Record<string, string> = {};
-      if (idsProfesional.size > 0) {
-        const { data } = await supabase.from("professionals").select("id, profile_id").in("id", [...idsProfesional]);
-        for (const fila of (data ?? []) as Array<{ id: string; profile_id: string | null }>) {
-          if (fila.profile_id) {
-            perfilPorProfesional[fila.id] = fila.profile_id;
-            idsPerfil.add(fila.profile_id);
-          }
-        }
-      }
-      if (idsPerfil.size === 0 || cancelado) return;
-      const { data: perfiles } = await supabase.from("profiles").select("id, avatar_url").in("id", [...idsPerfil]);
-      if (cancelado) return;
-
-      const fotoPorPerfil: Record<string, string> = {};
-      for (const fila of (perfiles ?? []) as Array<{ id: string; avatar_url: string | null }>) {
-        if (fila.avatar_url) fotoPorPerfil[fila.id] = fila.avatar_url;
-      }
-      const siguiente: Record<string, string> = { ...fotoPorPerfil };
-      for (const [idProfesional, idPerfil] of Object.entries(perfilPorProfesional)) {
-        if (fotoPorPerfil[idPerfil]) siguiente[idProfesional] = fotoPorPerfil[idPerfil];
-      }
-      for (const [idPropuesta, idProfesional] of Object.entries(profesionalPorPropuesta)) {
-        if (siguiente[idProfesional]) siguiente[idPropuesta] = siguiente[idProfesional];
-      }
-      for (const [id, url] of Object.entries(siguiente)) cacheFotos.set(id, url);
+      const primeros = (ids: Set<string>) => [...ids].slice(0, 200);
+      const { data } = await ownRequest<{ photos: Record<string, string> }>("/api/me/actor-photos", {
+        method: "POST", body: { proposals: primeros(idsPropuesta), professionals: primeros(idsProfesional), profiles: primeros(idsPerfil) },
+      });
+      if (!data || cancelado) return;
+      for (const [id, url] of Object.entries(data.photos)) cacheFotos.set(id, url);
       guardarAlmacen();
-      setFotos((previas) => ({ ...previas, ...siguiente }));
+      setFotos((previas) => ({ ...previas, ...data.photos }));
     })();
 
     return () => {
