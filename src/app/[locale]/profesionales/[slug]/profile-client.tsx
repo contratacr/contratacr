@@ -814,7 +814,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     ...(directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
     { id: "resenas",        label: t("tabs.resenas") },
     // Directory on (owner 2026-12-10): the same tab name as a business page for the pictures.
-    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: unaPagina ? t("tabPhotos") : t("tabs.casos") }] : []),
+    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
     ...(publicOffers.length > 0 ? [{ id: "promociones" as Tab, label: t("tabPromotions") }] : []),
     ...(EMPLEOS_VISIBLE && publicJobs.length > 0 ? [{ id: "empleos" as Tab, label: t("tabJobs") }] : []),
     // La formación vuelve a tener pestaña propia: solo aparece si hay algo que mostrar.
@@ -1787,7 +1787,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={!unaPagina && tabEfectiva !== "casos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div className={cn("flex flex-col gap-6", unaPagina && "max-lg:gap-4")}>
                       <div>
-                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{unaPagina ? t("tabPhotos") : t("tabs.casos")}</h2>
+                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{t("tabs.casos")}</h2>
                         <p className="text-sm text-[#68778d]">{t("casosSubtitle", { name: nombreDeSaludo(professional.fullName) })}</p>
                       </div>
                       {hasCasos ? (

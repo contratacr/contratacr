@@ -800,7 +800,6 @@
     },
     "experienceYears": "{years, plural, one {# year} other {# years}} of experience",
     "previewHeader": "Preview",
-    "tabPhotos": "Photos",
     "tabPromotions": "Promotions",
     "tabJobs": "Jobs",
     "openProfilePhoto": "View profile photo",
