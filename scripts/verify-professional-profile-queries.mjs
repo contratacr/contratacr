@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ts from 'typescript';
+import * as publicName from '../src/lib/professionals/public-name.ts';
 
 const source = ts.transpileModule(readFileSync(new URL('../src/lib/queries/professionals.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -76,6 +77,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/data/cr-geography') return { getProvinceById: id => ({ name: id }), PROVINCES: [] };
       if (name === '@/lib/pricing') return { deriveDisplayPricing: () => ({ type: 'quote' }) };
       if (name === '@/lib/text/repair-visible-text') return { repairVisibleText: value => value };
+      if (name === '@/lib/professionals/public-name') return publicName;
       if (name === '@/lib/cloudinary') return { cldThumb: value => value };
       if (name === '@/lib/r2-image-url') return { r2Thumb: value => value };
       if (name === '@/lib/promise-timeout') return { withPromiseTimeout: p => p };
