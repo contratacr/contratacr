@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "guides": [
   {
    "service": "plomeria",
@@ -10,7 +10,7 @@
      "en": "Unclogging one pipe (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 5,
+     "count": 7,
      "sources": [
       {
        "name": "Destaqueos Rayo",
@@ -57,6 +57,16 @@
        "readOn": "2026-12-23"
       },
       {
+       "name": "Técnicos a Domicilio CR",
+       "url": "https://tecnicosadomiciliocr.com/destaqueos",
+       "type": "negocio",
+       "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
        "name": "Tanques Sépticos Baraticos",
        "url": "https://tanquesbaraticos.com/limpieza-de-tanques-precios-tres-rios-en-cartago/",
        "type": "negocio",
@@ -65,12 +75,23 @@
        "zone": "Tres Ríos",
        "published": "2024-12-09",
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "Tanques Sépticos Económicos, hasta 25 metros",
+       "url": "https://tanqueseconomicos.com/destaqueo-de-tuberias-profesional-en-costa-rica/",
+       "type": "negocio",
+       "low": 40000,
+       "high": 60000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-11-03",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
      "low": 25000,
-     "typical": 25000,
-     "high": 30000
+     "typical": 30000,
+     "high": 42500
     },
     {
      "id": "tanque-pequeno",
@@ -78,7 +99,7 @@
      "en": "Cleaning a small septic tank, about 1,000 liters",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 4,
      "sources": [
       {
        "name": "Destaqueos Otárola",
@@ -90,6 +111,16 @@
        "zone": "Costa Rica",
        "published": "2024-05-31",
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "Tanques Sépticos Económicos",
+       "url": "https://tanqueseconomicos.com/que-costo-tiene-la-limpieza-de-un-tanque-septico/",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2025-10-17",
+       "readOn": "2026-12-24"
       },
       {
        "name": "Fontaneros 506",
@@ -111,6 +142,70 @@
        "zone": "Tres Ríos",
        "published": "2024-12-09",
        "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "griferia",
+     "es": "Cambio de un grifo o grifería",
+     "en": "Replacing a faucet",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-plomero-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 20000,
+       "high": 40000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-05-31",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Técnicos a Domicilio CR, sin la grifería",
+       "url": "https://tecnicosadomiciliocr.com/destaqueos",
+       "type": "negocio",
+       "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "fuga",
+     "es": "Reparación de una fuga de agua",
+     "en": "Repairing a water leak",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Técnicos a Domicilio CR, llave de paso, sin materiales",
+       "url": "https://tecnicosadomiciliocr.com/destaqueos",
+       "type": "negocio",
+       "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/plomero",
+       "type": "guia",
+       "low": 20000,
+       "high": 60000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -396,8 +491,19 @@
      "en": "Installing a mini split unit",
      "unit": "equipo",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
+      {
+       "name": "Fix Now, solo mano de obra",
+       "url": "https://fix-now.net/servicios/tecnico-aire-acondicionado",
+       "type": "guia",
+       "low": 40000,
+       "high": 80000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
       {
        "name": "Anuncio en WellFred",
        "url": "https://app.wellfred.com/categories/appliance-ac-repair/installation/mini-split-ac-installation",
@@ -450,7 +556,10 @@
        "readOn": "2026-12-23"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 70000,
+     "typical": 95000,
+     "high": 95000
     },
     {
      "id": "ac-mantenimiento",
@@ -506,7 +615,7 @@
      "en": "Fumigating a house for common insects (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 5,
      "sources": [
       {
        "name": "Trumix",
@@ -514,10 +623,10 @@
        "type": "negocio",
        "low": 35000,
        "from": true,
-       "tax": "no_indica",
+       "tax": "incluido",
        "zone": "GAM",
        "published": "2026-12-09",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Pink Poodle CR",
@@ -531,14 +640,135 @@
       },
       {
        "name": "EcoPlagas",
-       "url": "https://www.800fumigar.com/",
+       "url": "https://ecoplagas.cr/precios",
        "type": "negocio",
        "low": 39900,
+       "from": true,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/fumigador",
+       "type": "guia",
+       "low": 20000,
+       "high": 60000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Pest Control Costa Rica, cucaracha americana, una sesión",
+       "url": "https://pestcontrolcostarica.com/precios/",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "range",
+     "low": 38000,
+     "typical": 40000,
+     "high": 40000
+    },
+    {
+     "id": "cucaracha-alemana",
+     "es": "Tratamiento de cucaracha alemana, dos visitas",
+     "en": "German cockroach treatment, two visits",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Trumix",
+       "url": "https://trumix.net/cuanto-cuesta-fumigar-casa-costa-rica/",
+       "type": "negocio",
+       "low": 76000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "GAM",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Pest Control Costa Rica",
+       "url": "https://pestcontrolcostarica.com/precios/",
+       "type": "negocio",
+       "low": 85000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "pulgas",
+     "es": "Tratamiento de pulgas, dos visitas",
+     "en": "Flea treatment, two visits",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Trumix",
+       "url": "https://trumix.net/cuanto-cuesta-fumigar-casa-costa-rica/",
+       "type": "negocio",
+       "low": 80000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "GAM",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Pest Control Costa Rica",
+       "url": "https://pestcontrolcostarica.com/precios/",
+       "type": "negocio",
+       "low": 85000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "avispas",
+     "es": "Retiro de un nido de avispas (precio inicial)",
+     "en": "Removing a wasp nest (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Pest Control Costa Rica",
+       "url": "https://pestcontrolcostarica.com/precios/",
+       "type": "negocio",
+       "low": 45000,
        "from": true,
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Trumix",
+       "url": "https://trumix.net/cuanto-cuesta-fumigar-casa-costa-rica/",
+       "type": "negocio",
+       "low": 55000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "GAM",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -635,6 +865,39 @@
        "zone": "Alajuela",
        "published": null,
        "readOn": "2026-12-23"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "jardin-visita",
+     "es": "Mantenimiento básico de un jardín",
+     "en": "Basic garden maintenance",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Fix Now, solo la chapea",
+       "url": "https://fix-now.net/servicios/jardinero",
+       "type": "guia",
+       "low": 10000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/servicios-de-jardineria-en-costa-rica-que-incluyen-y-cuanto-cuestan",
+       "type": "guia",
+       "low": 30000,
+       "high": 70000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-13",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -784,7 +1047,7 @@
      "en": "Small move or hauling (starting price)",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 5,
      "sources": [
       {
        "name": "Mudanzas Cartago, camión por 2 horas",
@@ -809,6 +1072,17 @@
        "readOn": "2026-12-23"
       },
       {
+       "name": "Destino CR, flete pequeño",
+       "url": "https://destino-cr.com/precio-de-servicio-de-fletes-y-mudanzas/",
+       "type": "negocio",
+       "low": 25000,
+       "high": 40000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-12-04",
+       "readOn": "2026-12-24"
+      },
+      {
        "name": "Mudanzas M&H",
        "url": "https://www.mudanzasmyh.com/ServicioDeMudanzasCostaRica",
        "type": "negocio",
@@ -818,6 +1092,53 @@
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "Arpo Movers, flete pequeño",
+       "url": "https://arpomovers.com/",
+       "type": "negocio",
+       "low": 65000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-16",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "range",
+     "low": 25000,
+     "typical": 32500,
+     "high": 40000
+    },
+    {
+     "id": "mudanza-casa",
+     "es": "Mudanza de un apartamento o una casa pequeña",
+     "en": "Moving an apartment or a small house",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Destino CR, mudanza pequeña",
+       "url": "https://destino-cr.com/precio-de-servicio-de-fletes-y-mudanzas/",
+       "type": "negocio",
+       "low": 65000,
+       "high": 100000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": "2026-12-04",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Arpo Movers",
+       "url": "https://arpomovers.com/",
+       "type": "negocio",
+       "low": 150000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-12-16",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -2069,7 +2390,7 @@
      "en": "Wiping and reinstalling a computer",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 5,
      "sources": [
       {
        "name": "Pavas Computer",
@@ -2091,9 +2412,44 @@
        "zone": "Heredia",
        "published": null,
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "PCtodoCR",
+       "url": "https://pctodocr.com/categoria/servicios-tecnicos",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-tecnico-de-computadoras-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 15000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-06-19",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/tecnico-computadora",
+       "type": "guia",
+       "low": 15000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 15000,
+     "typical": 15000,
+     "high": 20000
     },
     {
      "id": "mantenimiento-compu",
@@ -2101,7 +2457,7 @@
      "en": "Computer maintenance",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Reparación de Computadoras CR, limpieza y pasta térmica",
@@ -2123,6 +2479,400 @@
        "zone": "San José",
        "published": null,
        "readOn": "2026-12-23"
+      },
+      {
+       "name": "PCtodoCR, laptop",
+       "url": "https://pctodocr.com/categoria/servicios-tecnicos",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "PCtodoCR, computadora de escritorio",
+       "url": "https://pctodocr.com/categoria/servicios-tecnicos?page=2",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "virus-compu",
+     "es": "Eliminación de virus de una computadora",
+     "en": "Removing viruses from a computer",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "PCtodoCR, con optimización",
+       "url": "https://pctodocr.com/categoria/servicios-tecnicos?page=2",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Reparación de Computadoras CR, con optimización",
+       "url": "https://www.reparaciondecomputadorascr.com/",
+       "type": "negocio",
+       "low": 12000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "electricidad",
+   "jobs": [
+    {
+     "id": "electricista-visita",
+     "es": "Visita de diagnóstico de un electricista",
+     "en": "Diagnostic visit by an electrician",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Smart, se abona al trabajo",
+       "url": "https://smart.cr/pages/revision-e-instalacion-electrica",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Control Eléctrico CR",
+       "url": "https://www.controlelectricocr.com/",
+       "type": "negocio",
+       "low": 30000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "electrico-sencillo",
+     "es": "Cambio de un tomacorriente, apagador o lámpara, sin materiales",
+     "en": "Replacing an outlet, switch or light fixture, materials not included",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Fix Now, instalaciones simples",
+       "url": "https://fix-now.net/servicios/electricista",
+       "type": "guia",
+       "low": 15000,
+       "high": 50000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Técnicos a Domicilio CR",
+       "url": "https://tecnicosadomiciliocr.com/electricidad",
+       "type": "negocio",
+       "low": 39900,
+       "high": 59800,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "cerrajeria",
+   "jobs": [
+    {
+     "id": "puerta-cerrada",
+     "es": "Apertura de la puerta de una casa",
+     "en": "Opening the door of a house",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Cerrajeros CR, puerta cerrada de golpe",
+       "url": "https://cerrajeroscr.com/precios/",
+       "type": "negocio",
+       "low": 10000,
+       "high": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Cerrajería en San José",
+       "url": "https://cerrajeriaensanjose.com/",
+       "type": "negocio",
+       "low": 20000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2025-09-03",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Técnicos a Domicilio CR",
+       "url": "https://tecnicosadomiciliocr.com/cerrajeria",
+       "type": "negocio",
+       "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "cambio-cerradura",
+     "es": "Cambio de una cerradura, sin la cerradura",
+     "en": "Replacing a lock, lock not included",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Cerrajeros CR",
+       "url": "https://cerrajeroscr.com/precios/",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Técnicos a Domicilio CR",
+       "url": "https://tecnicosadomiciliocr.com/cerrajeria",
+       "type": "negocio",
+       "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "abrir-carro",
+     "es": "Apertura de un carro cerrado (precio inicial)",
+     "en": "Opening a locked car (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Cerrajeros CR",
+       "url": "https://cerrajeroscr.com/precios/",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-12-09",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Cerrajería en San José",
+       "url": "https://cerrajeriaensanjose.com/",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2025-09-03",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "techos",
+   "jobs": [
+    {
+     "id": "limpieza-canoas",
+     "es": "Limpieza de las canoas del techo",
+     "en": "Cleaning the roof gutters",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/hojalatero",
+       "type": "guia",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Techos CR",
+       "url": "https://techoscr.com/precios/",
+       "type": "negocio",
+       "low": 25000,
+       "high": 70000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "mecanica",
+   "jobs": [
+    {
+     "id": "cambio-aceite",
+     "es": "Cambio de aceite de un carro",
+     "en": "Oil change for a car",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Autopits, promoción de apertura, según Delfino",
+       "url": "https://delfino.cr/2025/03/autopits-abre-su-taller-numero-17-en-grecia",
+       "type": "prensa",
+       "low": 18000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Grecia",
+       "published": "2025-03-12",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "MiCarroCR, aceite mineral",
+       "url": "https://micarrocr.com/servicios",
+       "type": "guia",
+       "low": 15000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Todo Frenos, vehículo liviano",
+       "url": "https://www.todofrenoscr.com/",
+       "type": "negocio",
+       "low": 22000,
+       "from": true,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/mecanico",
+       "type": "guia",
+       "low": 15000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "MiCarroCR, aceite sintético",
+       "url": "https://micarrocr.com/servicios",
+       "type": "guia",
+       "low": 30000,
+       "high": 50000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Repuestos La Guaca, según Delfino",
+       "url": "https://delfino.cr/2024/10/claves-para-optimizar-el-presupuesto-vehicular-y-ahorrar-en-el-mantenimiento-antes-de-la-inspeccion-tecnica-vehicular",
+       "type": "prensa",
+       "low": 20000,
+       "high": 60000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2024-10-10",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "range",
+     "low": 22000,
+     "typical": 22500,
+     "high": 30000
+    },
+    {
+     "id": "frenos",
+     "es": "Cambio de pastillas de freno, con mano de obra",
+     "en": "Replacing brake pads, labor included",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Fix Now, trabajo de frenos",
+       "url": "https://fix-now.net/servicios/mecanico",
+       "type": "guia",
+       "low": 30000,
+       "high": 80000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "KixCar, delanteras de un Toyota Hilux 2018",
+       "url": "https://www.kixcar.com/cr/comunidad/post/cada-cuanto-cambiar-los-frenos-de-un-toyota-hilux-2018-en-costa-rica-6af1867feb61629af38a6aba",
+       "type": "guia",
+       "low": 55000,
+       "high": 95000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-11-12",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"

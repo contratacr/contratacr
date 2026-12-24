@@ -46,3 +46,22 @@ test('the figures the assistant says are the ones of the published guides', asyn
   const lee = (f) => JSON.parse(readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8'));
   assert.deepEqual(lee('summary.json'), summarize(lee('data.json')));
 });
+
+test('every published figure says its source, link, date, unit, currency and tax, and nothing official enters a range', () => {
+  const lee = (f) => readFileSync(new URL(`../../src/lib/price-guides/${f}`, import.meta.url), 'utf8');
+  const { guides, updated } = JSON.parse(lee('data.json'));
+  const units = [...lee('format.ts').match(/type PriceUnit = ([^;]+);/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const ids = new Set();
+  for (const g of guides) for (const j of g.jobs) {
+    assert.ok(!ids.has(j.id), `repeated ${j.id}`); ids.add(j.id);
+    assert.ok(units.includes(j.unit), `${j.id}: ${j.unit}`); assert.ok(['CRC', 'USD'].includes(j.currency)); assert.ok(j.es && j.en);
+    assert.ok(j.count >= (j.level === 'range' ? 5 : 2) && j.count <= j.sources.length, `${j.id}: ${j.count}`);
+    if (j.level === 'range') assert.ok(j.low <= j.typical && j.typical <= j.high, j.id); else assert.equal('typical' in j, false);
+    for (const s of j.sources) {
+      assert.ok(s.name.trim().length > 1, j.id); assert.match(s.url, /^https:\/\/[^\s]+$/, `${j.id}: ${s.url}`);
+      assert.match(s.readOn, /^\d{4}-\d{2}-\d{2}$/); assert.ok(s.readOn <= updated); if (s.published) assert.match(s.published, /^\d{4}-\d{2}(-\d{2})?$/);
+      assert.ok(['incluido', 'mas_iva', 'no_indica', 'exento'].includes(s.tax)); assert.ok(['negocio', 'anuncio', 'guia', 'prensa'].includes(s.type)); assert.ok(s.zone);
+      assert.ok(s.low > 0 && (s.high == null || s.high > s.low), `${j.id}: ${s.name}`);
+    }
+  }
+});

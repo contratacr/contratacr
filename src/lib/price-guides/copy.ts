@@ -54,8 +54,9 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   jardineria: {
-    question: ["¿Cuánto cuesta el zacate para un jardín en Costa Rica?", "How much does lawn grass cost in Costa Rica?"],
+    question: ["¿Cuánto cuesta un jardinero en Costa Rica?", "How much does a gardener cost in Costa Rica?"],
     factors: [
+      ["El tamaño del jardín y cada cuánto se le da mantenimiento.", "The size of the garden and how often it is maintained."],
       ["El tipo de zacate.", "The type of grass."],
       ["La cantidad y la distancia de entrega.", "The amount and the delivery distance."],
       ["La preparación del terreno y la instalación, que se cobran aparte.", "Preparing the ground and installing it, which are charged separately."],
@@ -233,11 +234,45 @@ export const GUIDE_COPY: Record<string, { question: Pair; factors: readonly Pair
     ],
   },
   reparacion_computadoras: {
-    question: ["¿Cuánto cuesta formatear una computadora en Costa Rica?", "How much does it cost to wipe and reinstall a computer in Costa Rica?"],
+    question: ["¿Cuánto cuesta reparar o formatear una computadora en Costa Rica?", "How much does it cost to repair or reinstall a computer in Costa Rica?"],
     factors: [
       ["Si hay que respaldar los archivos.", "Whether your files need a backup."],
       ["Los repuestos, que se cobran aparte.", "Parts, which are charged separately."],
       ["Si lo hacen en el taller o van a su casa.", "Whether it is done at the shop or at your home."],
+    ],
+  },
+  electricidad: {
+    question: ["¿Cuánto cuesta un electricista en Costa Rica?", "How much does an electrician cost in Costa Rica?"],
+    factors: [
+      ["Si es una revisión, un cambio sencillo o cableado nuevo.", "Whether it is a check, a simple replacement or new wiring."],
+      ["El estado de la instalación y del tablero eléctrico.", "The condition of the wiring and the electrical panel."],
+      ["Los materiales: varios negocios cobran aparte el tomacorriente, la lámpara o el breaker.", "The materials: several businesses charge separately for the outlet, light fixture or breaker."],
+      ["Si aceptan descontar la visita cuando usted aprueba el trabajo.", "Whether the visit is deducted when you approve the work."],
+    ],
+  },
+  cerrajeria: {
+    question: ["¿Cuánto cuesta un cerrajero en Costa Rica?", "How much does a locksmith cost in Costa Rica?"],
+    factors: [
+      ["La hora: de noche y en la madrugada suele costar más.", "The time: nights and early mornings usually cost more."],
+      ["Si la puerta solo se cerró de golpe o está con llave.", "Whether the door just slammed shut or is locked with a key."],
+      ["El tipo de cerradura, que casi siempre se cobra aparte.", "The type of lock, which is almost always charged separately."],
+      ["La distancia hasta su casa o su carro.", "The distance to your home or car."],
+    ],
+  },
+  techos: {
+    question: ["¿Cuánto cuesta limpiar las canoas del techo en Costa Rica?", "How much does roof gutter cleaning cost in Costa Rica?"],
+    factors: [
+      ["La altura de la casa y la inclinación del techo.", "The height of the house and the slope of the roof."],
+      ["Los metros de canoa y qué tan tapadas están.", "The length of the gutters and how clogged they are."],
+      ["Si además hay que reparar goteras, uniones o bajantes.", "Whether leaks, joints or downspouts also need repair."],
+    ],
+  },
+  mecanica: {
+    question: ["¿Cuánto cuesta el cambio de aceite y otros trabajos de mecánica en Costa Rica?", "How much do an oil change and other car repairs cost in Costa Rica?"],
+    factors: [
+      ["El tipo de aceite: el sintético cuesta más que el mineral.", "The type of oil: synthetic costs more than mineral."],
+      ["La marca, el modelo y el tamaño del motor.", "The make, model and engine size."],
+      ["Si el precio incluye el filtro, los repuestos y la mano de obra.", "Whether the price includes the filter, parts and labor."],
     ],
   },
 };
