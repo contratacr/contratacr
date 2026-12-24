@@ -24,7 +24,7 @@ La primera aplica `0001` a `0003`; la segunda, `0001` a `0008`.
 
 ## 3. SQL de Supabase
 
-Se aplican con el flujo de siempre. La 808 a la 813 ya están en `supabase/migrations`; la 814 espera en `docs/infra/por-aplicar` y se mueve con `git mv` al aplicarla:
+Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migrations`:
 
 | Número | Trae |
 |---|---|

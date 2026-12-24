@@ -23,7 +23,7 @@ Necesita `REVIEWS_D1_SYNC`, `PLACE_D1_SYNC`, `BUSINESS_D1_SYNC` y `QUESTIONS_D1_
 
 ## 2. Piezas
 
-Puerta: `src/lib/directory/d1/queues.ts`. Lecturas: `queues-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0007_queues.sql`. SQL: `docs/infra/por-aplicar/814_queue_contact_copies.sql`; reversa, en `docs/infra/rollback`. No agrega preguntas por minuto a Supabase: entra en la misma de todas las áreas. Sin la 814 o la 0007, esta área no copia y contesta Supabase; las demás siguen igual.
+Puerta: `src/lib/directory/d1/queues.ts`. Lecturas: `queues-copy.ts`. Tablas de D1: `cloudflare/d1/datos/migrations/0007_queues.sql`. SQL: `supabase/migrations/814_queue_contact_copies.sql`; reversa, en `docs/infra/rollback`. No agrega preguntas por minuto a Supabase: entra en la misma de todas las áreas. Sin la 814 o la 0007, esta área no copia y contesta Supabase; las demás siguen igual.
 
 La 814 crea un índice sobre `dir_place_actions`: recorre la tabla una vez y detiene sus escrituras mientras tanto. El mismo archivo trae las reservas y los mensajes (`contactos-d1.md`). Aplicarla en un rato tranquilo.
 
