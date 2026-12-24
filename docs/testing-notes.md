@@ -4,6 +4,13 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Reservas y reportes de una cuenta eliminada (2026-12-24, SQL 815 por aplicar)
+
+- [ ] Con una cuenta de prueba: reservar una mesa para otro día, tener una reserva pasada y mandar un reporte de un negocio. Eliminar la cuenta. El negocio ve la futura cancelada y en las dos "Cuenta eliminada", sin teléfono, correo ni nota; la hora y la cantidad siguen.
+- [ ] El enlace privado de esa reserva ya no abre, y su campo vuelve a estar libre.
+- [ ] Panel, reportes: el reporte abierto sigue con su texto, sin correo y sin "con sesión".
+- [ ] Cerrar la cuenta en un teléfono y dejar abierta la sesión en otro: en el otro, los mensajes con negocios no cargan ni se pueden responder.
+
 ## Listas de una cuenta eliminada (2026-12-24, migración 811)
 
 - Al eliminar una cuenta, sus listas terminan y el enlace compartido deja de abrir; también se van sus anuncios guardados. Las listas de otras personas siguen igual. Prueba: `tests/direct-chat/listas-de-cuenta-eliminada.test.mjs`.

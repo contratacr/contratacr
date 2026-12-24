@@ -34,6 +34,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 812 | resto de la ficha pública |
 | 813 | datos del negocio, preguntas y visitas, y la pregunta única de cada minuto |
 | 814 | colas del panel, reservas y mensajes al negocio (después de la 813) |
+| 815 | reservas y reportes de una cuenta eliminada (`contactos-d1.md`, sección 7). Está en `docs/infra/por-aplicar`; no enciende nada y va después de la 814 |
 
 La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna de las seis, el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

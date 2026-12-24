@@ -285,6 +285,11 @@ test("a decision over something that changed is refused, and the next read is al
   assert.equal((await app.staff.POST(post({ kind: "event", actionId: act(), eventId: EVENT, decision: "approve", expectedRevision: 1 }))).status, 409); asked.length = 0; assert.equal((await queue("queue=events&filter=new")).items.find((e) => e.id === EVENT).revision, 2); assert.ok(!asked.includes("dir_admin_event_queue"));
 });
 
+test("with 815, a report of a deleted account loses its person in the queue too, also when it had no e-mail", async () => {
+  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const seen = () => rowsOf("dir_open_reports").filter((r) => [REPORT, uid(322)].includes(r.id)).map((r) => [r.contact_email, r.signed_in]); assert.deepEqual(seen(), [["reporta@correo.test", true], [null, true]]);
+  await admin(`delete from profiles where id in('${ANA}','${EVA}')`); await app.refreshAreas(); assert.deepEqual(seen(), [[null, false], [null, false]]);
+});
+
 test("a new report reaches the queue in the next minute", async () => {
   await on(); as(EVA); await ok(await app.report.POST(post({ reportId: uid(5001), kind: "other", message: "Cambió de local hace poco" }), params("soda-uno"))); await minute(); as(ADMIN); asked.length = 0; assert.equal((await queue("queue=reports")).items.at(-1).message, "Cambió de local hace poco"); assert.ok(!asked.includes("dir_admin_report_queue"));
 });
