@@ -18,6 +18,24 @@ test("la IA de cotizaciones pide sesión", async ({ request }) => {
 test.describe("@seeded cotización con IA", () => {
   test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
 
+  test("«Nueva cotización» pregunta cómo hacerla y atrás vuelve a esa pregunta", async ({ page }) => {
+    await resetAuth(page);
+    await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
+    await gotoOK(page, "/dashboard/profesional?tab=quotes");
+    await waitForInteractivePage(page);
+    await expect(page.getByTestId("cotizacion-nueva")).toHaveCount(1, { timeout: 20_000 });
+    await page.getByTestId("cotizacion-nueva").click();
+    const como = page.getByTestId("cotizacion-como");
+    await expect(como.getByTestId("cotizacion-con-ia")).toContainText("Hacerla con el asistente");
+    await como.getByTestId("cotizacion-manual").click();
+    await expect(page.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "cliente");
+    await page.goBack();
+    await expect(page.locator("[data-form-paso]")).toHaveCount(0);
+    await expect(como).toBeVisible();
+    await como.getByTestId("cotizacion-con-ia").click();
+    await expect(page.getByTestId("cotizacion-ia")).toBeVisible();
+  });
+
   test("llena el formulario, señala el precio que falta y se puede deshacer", async ({ page }) => {
     await resetAuth(page);
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
@@ -32,7 +50,7 @@ test.describe("@seeded cotización con IA", () => {
     await expect(page.getByTestId("cotizacion-ia-llenar")).toBeDisabled();
     await caja.locator("textarea").fill(DETALLE);
     await page.getByTestId("cotizacion-ia-llenar").click();
-    await expect(caja.getByRole("alert")).toContainText("La IA no está disponible");
+    await expect(caja.getByRole("alert")).toContainText("El asistente no está disponible");
     await expect(caja.locator("textarea")).toHaveValue(DETALLE);
 
     responde = true;

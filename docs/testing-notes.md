@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Búsquedas, cotizaciones y asistente (2026-12-23, noche)
+
+- [ ] App: la primera búsqueda de la sesión (desde Inicio, Servicios o una sección) abre la lista con el mismo alto durante la carga y con los resultados.
+- [ ] Cotizaciones: un solo botón "Nueva cotización"; dentro, "Hacerla con el asistente" y "Llenarla por mi cuenta", cada una con su ícono. Atrás desde el formulario vuelve a las dos opciones.
+- [ ] En currículum, carta, cotizaciones, ayuda y Cómo funciona se dice "asistente" y no "IA". Términos, Privacidad y las autorizaciones de datos conservan "inteligencia artificial".
+
 ## Volver, encabezados, fotos, currículum e interruptores (2026-12-23, noche)
 
 - Volver deslizando en el navegador del teléfono: Mi panel → Ver perfil → deslizar vuelve a Mi panel (no a Inicio). El gesto propio queda solo en el app; en el navegador se usa el del teléfono. Revisar en un iPhone real con Safari.

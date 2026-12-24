@@ -30,6 +30,29 @@ test("the frame and the results share the card, the sheet and the filters button
   expect(antes.filtros?.[2]).toBe(despues.filtros?.[2]);
 });
 
+// Owner 2026-12-23: in the app, the first search of a session drew the loading sheet with another height than its results.
+test("in the app the loading sheet and the results have the same height, from any screen", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "ccr_platform", value: "native", url: baseURL! }]);
+  await page.addInitScript(() => {
+    localStorage.setItem("ccr:native-first-run-onboarding:v12", "1");
+    (window as unknown as { Capacitor: unknown }).Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios", platform: "ios", Plugins: {}, isPluginAvailable: () => false };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/servicios"); await waitForInteractivePage(page);
+  await page.route("**/*", async (r) => { if (r.request().headers()["rsc"]) await new Promise((z) => setTimeout(z, 1200)); await r.continue().catch(() => {}); });
+  const hoja = (marco: boolean) => page.evaluate((m) => {
+    const e = [...document.querySelectorAll(".ccr-search-bottom-sheet")].find((x) => !!x.closest("[data-search-pending]") === m && x.getClientRects().length);
+    const r = e?.getBoundingClientRect(); return r ? [r.top, r.height].map(Math.round) : null;
+  }, marco);
+  await page.evaluate(() => { [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => /^\/profesionales\/[a-z-]+$/.test(a.getAttribute("href") ?? ""))!.click(); });
+  await expect(page.locator("[data-search-pending]")).toBeVisible();
+  const antes = await hoja(true);
+  await expect(page.locator("[data-search-pending]")).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(700);
+  expect(antes).not.toBeNull();
+  expect(antes).toEqual(await hoja(false));
+});
+
 // Owner 2026-12-23: «el contenedor se hace más pequeño». The skeleton cards have the place and width of the real ones and are never
 // taller than the first; the cards keep their height from their first frame; the order filter is there from the tap.
 for (const [nombre, ancho, alto] of [["computer", 1440, 900], ["phone", 390, 844]] as const) {
