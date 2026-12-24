@@ -347,7 +347,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   }
 
   const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]";
-  const rotulo = "mb-2 block text-[13px] font-bold text-[#162543]";
+  const rotulo = "mb-1.5 block text-sm font-medium text-[#374151]";
   // `shadow-sm`: la MISMA tarjeta que publicar empleo y publicar promoción. Sin
   // ella, las tarjetas de esta ventana eran las únicas planas del app y la
   // ventana parecía de otro producto.

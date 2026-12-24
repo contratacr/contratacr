@@ -213,12 +213,12 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
             {modo !== "visit" && (
               <div className={cn("mt-4 grid gap-4", modo === "range" && "sm:grid-cols-2")}>
                 <label className="block">
-                  <span className="mb-1 block text-sm font-semibold text-[#43536b]">{modo === "range" ? t.minimo : t.monto}</span>
+                  <span className="mb-1.5 block text-sm font-medium text-[#374151]">{modo === "range" ? t.minimo : t.monto}</span>
                   <input inputMode="numeric" autoComplete="off" name="price" value={miles(precio)} onChange={(e) => setPrecio(digits(e.target.value))} aria-invalid={error?.field === "price"} className={input} placeholder={miles("25000")} />
                 </label>
                 {modo === "range" && (
                   <label className="block">
-                    <span className="mb-1 block text-sm font-semibold text-[#43536b]">{t.maximo}</span>
+                    <span className="mb-1.5 block text-sm font-medium text-[#374151]">{t.maximo}</span>
                     <input inputMode="numeric" autoComplete="off" name="priceMax" value={miles(maximo)} onChange={(e) => setMaximo(digits(e.target.value))} aria-invalid={error?.field === "priceMax"} className={input} placeholder={miles("40000")} />
                   </label>
                 )}
