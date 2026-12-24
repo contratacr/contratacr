@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1 and tableros-d1 of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1 and avisos-d1 (823_notice_copies.sql, avisos-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -103,6 +103,8 @@ export const TABLES:Record<string,Columns>={
  admin_campaign_sends:columns('id:id campana:text email:text enviado_en:id entregado_en:id abierto_en:id click_en:id rebote_en:id status:text profile_id:id'),
  admin_cost_services:columns('service_id:text monthly_usd:num annual_usd:num since:date usage_note:text usage_updated_at:id notes:text updated_at:id'),
  admin_cost_entries:columns('id:id kind:text service_id:text vendor:text description:text amount:num currency:text spent_on:date quantity:num notes:text created_by:id created_at:id'),
+ // Private: the text of a notice may carry part of a message. Whose they are is decided by the route (lib/notifications/copia.ts).
+ notifications:columns('id:id user_id:id type:text title:text message:text data:json read:bool created_at:id'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

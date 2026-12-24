@@ -1,3 +1,5 @@
+import { areaRead, writeArea } from "@/lib/data-d1";
+import { lectorDeLaCopia } from "@/lib/notifications/copia";
 import { avisar } from "@/lib/realtime/emitir";
 import { idList, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
 
@@ -7,11 +9,12 @@ export const dynamic = "force-dynamic";
  * MIS AVISOS. Leer los propios, marcarlos como leídos y borrarlos; nada más: el
  * texto, el tipo y la fecha los escribe el servidor.
  *
- * GET ?vista=lista[&limite=100] | sin-leer | total | desde&fecha=ISO | ultima | resena
+ * GET ?vista=lista[&limite=100] | sin-leer | total | desde&fecha=ISO | ultima | resena    [&fresco=1]
  * PATCH  {todas:true} | {ids:[…]} | {ticketId}
  * DELETE {todas:true} | {ids:[…]}
  *
  * Los mensajes del chat también están: un aviso por conversación, que se lee al abrir el chat (migración 806).
+ * Se escribe siempre en la base; la lectura puede salir de la copia en D1 (docs/infra/avisos-d1.md), salvo con `fresco=1`.
  */
 const COLUMNAS = "id,type,title,message,data,read,created_at";
 const MAX_IDS = 100;
@@ -19,11 +22,22 @@ const MAX_IDS = 100;
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const vista = params.get("vista") ?? "lista";
-  const mio = await ownReader({ req });
+  // Right after a change the browser asks with `fresco`: the copy may be a minute behind.
+  const copia = areaRead("avisos") && params.get("fresco") !== "1" ? await lectorDeLaCopia(req) : null;
+  if (copia instanceof Response) return copia;
+  const mio = copia ?? await ownReader({ req });
   if (mio instanceof Response) return mio;
   const { db, userId } = mio;
-  const leer = (columnas: string) => db.from("notifications").select(columnas).eq("user_id", userId);
-  const contar = () => db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("read", false);
+  // What the database does by itself (RLS) and the copy does not: notices of the panel, only for an active administrator.
+  const sinPanel = !!copia && !copia.admin;
+  const leer = (columnas: string) => {
+    const consulta = db.from("notifications").select(columnas).eq("user_id", userId);
+    return sinPanel ? consulta.neq("type", "admin_attention") : consulta;
+  };
+  const contar = () => {
+    const consulta = db.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("read", false);
+    return sinPanel ? consulta.neq("type", "admin_attention") : consulta;
+  };
 
   if (vista === "total" || vista === "desde") {
     let consulta = contar();
@@ -59,7 +73,8 @@ export async function PATCH(req: Request) {
       : isUuid(body.ticketId) ? marcar.eq("type", "support_reply").eq("read", false).contains("data", { ticketId: body.ticketId })
         : null;
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
-  const { error } = await consulta;
+  // In the database first, then in the copy, before answering.
+  const { error } = await writeArea("avisos", () => consulta);
   if (!error) avisar(userId, { tema: "avisos", que: "cambio" }); // the person's other tabs and devices
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }
@@ -72,7 +87,8 @@ export async function DELETE(req: Request) {
   const ids = idList(body.ids, MAX_IDS);
   const consulta = body.todas === true ? borrar : ids ? borrar.in("id", ids) : null;
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
-  const { error } = await consulta;
+  // In the database first, then in the copy, before answering.
+  const { error } = await writeArea("avisos", () => consulta);
   if (!error) avisar(userId, { tema: "avisos", que: "cambio" }); // the person's other tabs and devices
   return error ? ownDbFail(error, req) : ownJson({ ok: true });
 }

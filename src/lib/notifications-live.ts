@@ -1,6 +1,6 @@
 "use client";
 
-import { contarAvisos, leerAvisos } from "@/lib/notifications/mis-avisos";
+import { contarAvisos, leerAvisos, marcarCambioDeAvisos } from "@/lib/notifications/mis-avisos";
 import { LIVE_FRESH_MS, POLL_FRESH_MS, sharedChannel } from "@/lib/supabase/shared-channel";
 
 /** La campana avisa cuando abre o cierra su lista, para que el aviso flotante no quede encima. */
@@ -58,6 +58,7 @@ function traerNuevo(userId: string, avisar: (cambio: Cambio) => void) {
   clearTimeout(porTraer.get(userId));
   porTraer.set(userId, setTimeout(() => {
     porTraer.delete(userId);
+    marcarCambioDeAvisos();
     void leerAvisos<Aviso>(userId, "vista=ultima").then((filas) => {
       const aviso = filas?.[0], fecha = aviso ? Date.parse(aviso.created_at) : 0;
       const conocido = ultimoVisto.get(userId) ?? Date.now() - 2 * 60_000;
@@ -80,6 +81,7 @@ export function anunciarCambioDeAvisos() {
 /** Cada cambio llega a `alCambiar` y, junto con los demás, como «notificationsChanged»: con eso basta para volver a pedir. */
 export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) => void = () => {}) {
   return canal.subscribe(userId, (cambio) => {
+    marcarCambioDeAvisos();
     alCambiar(cambio);
     if (cambio.tipo === "resync") anunciarCambioDeAvisos();
   });

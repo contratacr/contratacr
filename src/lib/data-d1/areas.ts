@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -33,5 +33,8 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  actividad:{sync:'ACTIVITY_D1_SYNC',read:'ACTIVITY_D1_READ',compareDays:7,tables:['interaction_events','app_journey_events','growth_conversion_events']},
  envios:{sync:'SENDS_D1_SYNC',read:'SENDS_D1_READ',compareDays:1,tables:['email_deliveries','email_delivery_suppressions','email_cuota_diaria','admin_campaign_sends']},
  costos:{sync:'COSTS_D1_SYNC',read:'COSTS_D1_READ',compareDays:7,tables:['admin_cost_services','admin_cost_entries']},
+ // The notices of each person (docs/infra/avisos-d1.md). Written only in the database, where the push is born; the queue of the
+ // push and the tokens of the phones are not copied.
+ avisos:{sync:'NOTICES_D1_SYNC',read:'NOTICES_D1_READ',compareDays:1,own:true,tables:['notifications']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

@@ -11,7 +11,7 @@ const out = await build({
   plugins: [{ name: "fakes", setup(b) {
     b.onResolve({ filter: /supabase\/client$|realtime-auth$|mis-avisos$/ }, () => ({ path: "x", namespace: "fake" }));
     b.onLoad({ filter: /.*/, namespace: "fake" }, () => ({ contents: `export const createClient = () => globalThis.__db; export const prepararTiempoReal = async () => true;
-      export const leerAvisos = async (u, q) => { globalThis.__leidos.push(q); return globalThis.__ultimo; }; export const contarAvisos = async () => 0;` }));
+      export const leerAvisos = async (u, q) => { globalThis.__leidos.push(q); return globalThis.__ultimo; }; export const contarAvisos = async () => 0; export const marcarCambioDeAvisos = () => {};` }));
   } }],
 });
 const ANA = "00000001-0000-4000-8000-000000000000";
