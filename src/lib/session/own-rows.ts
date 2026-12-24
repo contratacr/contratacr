@@ -64,3 +64,18 @@ export function ownDbFail(error: { code?: string; message?: string }, req?: Requ
   const code = error.code ?? "";
   return ownFail(code === "42501" ? 403 : code === "23505" ? 409 : /^2[23]/.test(code) ? 400 : 503, undefined, req);
 }
+
+/** For a write whose screen tells one database error from another: the answer of ownDbFail plus its code, never its text. */
+export async function ownDbFailWithCode(error: { code?: string; message?: string }, req?: Request): Promise<Response> {
+  const answer = ownDbFail(error, req);
+  const body = await answer.json() as Record<string, unknown>;
+  return ownJson({ code: error.code ?? "", ...body }, answer.status);
+}
+
+/** The `values` a person sends to change their row: a non-empty object with only the columns in `allowed`. */
+export function ownValues(body: Record<string, unknown>, allowed: ReadonlySet<string>, req: Request): Record<string, unknown> | Response {
+  const { values } = body;
+  if (!isObject(values) || !Object.keys(values).length) return ownFail(400, "Solicitud inválida.", req);
+  // The database refuses the whole change when one column is not allowed; so does the route, before asking.
+  return Object.keys(values).every((column) => allowed.has(column)) ? values : ownJson({ error: inLanguage("No se pudo completar la operación.", req), code: "42501" }, 403);
+}

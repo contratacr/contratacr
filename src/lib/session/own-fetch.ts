@@ -21,3 +21,26 @@ export async function ownFetch<T = { ok: true }>(path: string, { userId, method 
     return null;
   }
 }
+
+export type OwnResult<T> = { data: T; error: null } | { data: null; error: { code: string; message: string } };
+
+/**
+ * Like ownFetch, for the screens that tell one failure from another: the answer has the shape the database client gave them.
+ * `code` is the database code when the route passes it on (else empty); `message` carries it too, with the HTTP status.
+ */
+export async function ownRequest<T>(path: string, { userId, method = "GET", body }: { userId?: string; method?: "GET" | "POST" | "PATCH"; body?: unknown } = {}): Promise<OwnResult<T>> {
+  const failed = (code: string, status: number): OwnResult<T> => ({ data: null, error: { code, message: `${code} http ${status}`.trim() } });
+  try {
+    const { data } = await createClient().auth.getSession();
+    if (!data.session || (userId && data.session.user.id !== userId)) return failed("", 401);
+    const response = await fetch(path, {
+      method, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout?.(60_000),
+      ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    if (response.ok) return { data: await response.json() as T, error: null };
+    const answer = await response.json().catch(() => null) as { code?: unknown } | null;
+    return failed(typeof answer?.code === "string" ? answer.code : "", response.status);
+  } catch {
+    return failed("", 0);
+  }
+}
