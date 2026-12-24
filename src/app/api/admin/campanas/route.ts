@@ -5,6 +5,7 @@ import { enlaceDeBaja } from "@/lib/email/baja";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readArea } from "@/lib/data-d1";
 import { brandedEmailDocument, sendBrevoEmail } from "@/lib/email/send";
 import { LIFECYCLE_CAMPAIGNS } from "@/lib/email/lifecycle-policy";
 import { FOLLOWUP_CATALOG, FOLLOWUP_ENABLED_KINDS } from "@/lib/email/seguimiento-policy";
@@ -33,7 +34,7 @@ async function campaignState(db: Admin) {
     readAll((from, to) => db.from("admin_campaign_sends")
       .select("email, campana, status, enviado_en, abierto_en, click_en, rebote_en")
       .order("id").range(from, to)),
-    readAll((from, to) => db.from("email_bajas").select("correo").order("correo").range(from, to)),
+    readAll((from, to) => readArea("correo", db).from("email_bajas").select("correo").order("correo").range(from, to)),
   ]);
   const now = Date.now();
   const clients = professionals.flatMap((pro) => {
@@ -189,7 +190,7 @@ export async function POST(request: Request) {
           .eq("review_count", 0).eq("is_banned", false).eq("oculto_del_buscador", false)
           .eq("profiles.is_disabled", false).neq("profiles.role", "admin").eq("profiles.email", client.email)
           .not("slug", "is", null).limit(1),
-          db.from("email_bajas").select("correo").ilike("correo", client.email).limit(1),
+          readArea("correo", db).from("email_bajas").select("correo").ilike("correo", client.email).limit(1),
           db.from("admin_campaign_sends").select("rebote_en").ilike("email", client.email).not("rebote_en", "is", null).limit(1),
         ]);
         if (currentError || bajaError || reboteError) throw currentError ?? bajaError ?? reboteError;

@@ -1,6 +1,7 @@
 import { fileBucket } from "@/lib/files";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { refreshAreas } from "@/lib/data-d1";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
@@ -100,6 +101,7 @@ export async function processAccountDeletion(requestId: string) {
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
     await invalidateProfessionalCache().catch(() => undefined);
+    await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties);
     return { status: "completed" as const };
   } catch (error) {
