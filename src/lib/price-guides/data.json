@@ -21,7 +21,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-12-15",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Grupo Soluciones Modernas",
@@ -32,7 +32,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Destaqueos y Fumigaciones LyM",
@@ -43,7 +43,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-12-15",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Destaqueos Otárola",
@@ -54,7 +54,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2024-05-31",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Técnicos a Domicilio CR",
@@ -74,7 +74,7 @@
        "tax": "mas_iva",
        "zone": "Tres Ríos",
        "published": "2024-12-09",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Tanques Sépticos Económicos, hasta 25 metros",
@@ -110,7 +110,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2024-05-31",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Tanques Sépticos Económicos",
@@ -131,7 +131,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-11-25",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Tanques Sépticos Baraticos",
@@ -141,7 +141,7 @@
        "tax": "mas_iva",
        "zone": "Tres Ríos",
        "published": "2024-12-09",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -233,7 +233,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-10-27",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Century 21 Costa Rica",
@@ -244,7 +244,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-11",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Build Tropical",
@@ -255,7 +255,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-08-08",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "IACON",
@@ -276,7 +276,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-12-13",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Costa Rica House Builder",
@@ -287,7 +287,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Coldwell Banker Costa Rica",
@@ -298,7 +298,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -323,7 +323,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-10-27",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Century 21 Costa Rica",
@@ -334,7 +334,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-11",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Decentra Homes",
@@ -344,7 +344,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-12-13",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "IACON",
@@ -366,7 +366,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Coldwell Banker Costa Rica",
@@ -377,7 +377,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Build Tropical",
@@ -388,7 +388,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-08-08",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -413,7 +413,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-06-01",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Propiedades Advice",
@@ -424,7 +424,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-11-16",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Teletica",
@@ -435,7 +435,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-07-23",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -463,7 +463,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-06-03",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Fix Now, solo mano de obra",
@@ -474,7 +474,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -512,7 +512,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Viclima",
@@ -523,7 +523,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Caribe Frío",
@@ -533,7 +533,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-10-01",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Setecpro, precio de oferta",
@@ -543,7 +543,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Setecpro",
@@ -553,7 +553,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -577,7 +577,7 @@
        "tax": "incluido",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Viclima",
@@ -588,7 +588,7 @@
        "tax": "mas_iva",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Setecpro",
@@ -598,7 +598,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -636,7 +636,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": "2026-12-14",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "EcoPlagas",
@@ -816,7 +816,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Servicio Técnico Esquivel",
@@ -853,7 +853,7 @@
        "tax": "no_indica",
        "zone": "Poás",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Enzacatadora",
@@ -864,7 +864,7 @@
        "tax": "no_indica",
        "zone": "Alajuela",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -914,7 +914,7 @@
      "en": "House cleaning by the hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 5,
+     "count": 4,
      "sources": [
       {
        "name": "Q Costa Rica",
@@ -924,17 +924,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": "2026-11-05",
-       "readOn": "2026-12-23"
-      },
-      {
-       "name": "Numbeo",
-       "url": "https://www.numbeo.com/cost-of-living/country_result.jsp?country=Costa+Rica",
-       "type": "guia",
-       "low": 2500,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2026-12-16",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Anuncio en WellFred",
@@ -944,7 +934,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Camarón",
@@ -955,7 +945,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-05-27",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Broomday",
@@ -966,13 +956,10 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-06-13",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
-     "level": "range",
-     "low": 2500,
-     "typical": 3500,
-     "high": 5000
+     "level": "reference"
     }
    ],
    "official": [
@@ -1020,7 +1007,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Segucam",
@@ -1030,7 +1017,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -1058,7 +1045,7 @@
        "tax": "no_indica",
        "zone": "Cartago",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Anuncio en Camarón",
@@ -1069,7 +1056,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Destino CR, flete pequeño",
@@ -1091,7 +1078,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Arpo Movers, flete pequeño",
@@ -1166,7 +1153,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Todo en Autos",
@@ -1176,7 +1163,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Prime Wash CR",
@@ -1186,7 +1173,7 @@
        "tax": "no_indica",
        "zone": "GAM",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Lavaditico",
@@ -1196,7 +1183,49 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "lavado-completo",
+     "es": "Lavado de un carro por dentro y por fuera",
+     "en": "Car wash, inside and out",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Auto Detailing CR, a domicilio",
+       "url": "https://autodetailingcr.com/lavado-a-domicilio/",
+       "type": "negocio",
+       "low": 12000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Lavaditico, sedán, pagando en efectivo o SINPE",
+       "url": "https://lavaditico.com/",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "RM Car Studio, no indica el tamaño del carro",
+       "url": "https://www.rmcarstudio.com/",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -1223,7 +1252,7 @@
        "tax": "no_indica",
        "zone": "Alajuela",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Manos que Curan",
@@ -1233,7 +1262,7 @@
        "tax": "no_indica",
        "zone": "Tibás",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Masajes Anka",
@@ -1243,7 +1272,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-08-12",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "The Spa Sabana",
@@ -1253,7 +1282,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Salterra Wellness",
@@ -1263,7 +1292,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1293,7 +1322,7 @@
        "tax": "mas_iva",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Skal",
@@ -1303,7 +1332,7 @@
        "tax": "no_indica",
        "zone": "Santa Ana",
        "published": "2026-08-14",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Manos que Curan",
@@ -1313,7 +1342,7 @@
        "tax": "no_indica",
        "zone": "Tibás",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "SOMA",
@@ -1323,7 +1352,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Fisiobox",
@@ -1333,7 +1362,7 @@
        "tax": "no_indica",
        "zone": "Escazú",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "NeuroFT",
@@ -1343,7 +1372,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-01-25",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1373,7 +1402,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "The Tarot Nails",
@@ -1383,7 +1412,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Vainilla",
@@ -1393,7 +1422,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-12-12",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Pura Essenza Nails",
@@ -1403,7 +1432,7 @@
        "tax": "no_indica",
        "zone": "Zapote",
        "published": "2026-10-20",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Moments The Nails Place, con manicure",
@@ -1413,7 +1442,7 @@
        "tax": "no_indica",
        "zone": "Escazú",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1444,7 +1473,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Talentico",
@@ -1455,7 +1484,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-06-03",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Life Photo, 30 fotos",
@@ -1465,7 +1494,7 @@
        "tax": "no_indica",
        "zone": "Escazú",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Pablo Beluna, sesión de pareja",
@@ -1476,7 +1505,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-03-10",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "MV Fotografía, en estudio",
@@ -1486,7 +1515,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1517,7 +1546,7 @@
        "tax": "mas_iva",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "JRC Consulting Group",
@@ -1528,7 +1557,7 @@
        "tax": "incluido",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "S&B Asociados, plan empresarial",
@@ -1538,7 +1567,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "FacturaSimple, guía para negocios",
@@ -1549,7 +1578,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-03-29",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Rappi, guía para negocios",
@@ -1560,7 +1589,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1603,7 +1632,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-08",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "GoPuntoLegal",
@@ -1614,7 +1643,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-07-17",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Costa Rica Consejos",
@@ -1625,7 +1654,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-07-30",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "JRC Consulting Group",
@@ -1635,7 +1664,7 @@
        "tax": "incluido",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Bufete de Costa Rica",
@@ -1646,7 +1675,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-21",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1689,7 +1718,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-07-27",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "El Financiero",
@@ -1700,7 +1729,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-10-18",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Perro Tico, hasta 10 kg",
@@ -1710,7 +1739,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Dogbar, baño y corte",
@@ -1721,7 +1750,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -1738,8 +1767,18 @@
      "en": "Consultation with a lawyer",
      "unit": "hora",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
+      {
+       "name": "Lexco, consulta de 1 hora",
+       "url": "https://www.lexcocr.com/service-page/consulta-legal",
+       "type": "negocio",
+       "low": 75000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
       {
        "name": "La Nación",
        "url": "https://www.nacion.com/life-hacks/cuanto-cuesta-divorciarse-en-costa-rica-claves/CKWGIWCLUBDHPPXSTNSQLUCYJY/story/",
@@ -1749,17 +1788,18 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-03-30",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
-       "name": "Bufete de Costa Rica",
-       "url": "https://bufetedecostarica.com/divorcio-por-mutuo-acuerdo-en-costa-rica/",
-       "type": "negocio",
-       "low": 102548,
-       "tax": "incluido",
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-abogado-en-costa-rica-guia-de-honorarios-2026",
+       "type": "guia",
+       "low": 50000,
+       "high": 150000,
+       "tax": "no_indica",
        "zone": "Costa Rica",
-       "published": "2026-04-21",
-       "readOn": "2026-12-23"
+       "published": null,
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -1808,7 +1848,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-09-18",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Clínica Casa Bienestar",
@@ -1818,7 +1858,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-11-26",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Psicología Hoy, promedio de San José",
@@ -1828,7 +1868,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": "2026-09-28",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Thompson Psicología",
@@ -1838,7 +1878,7 @@
        "tax": "no_indica",
        "zone": "Escazú",
        "published": "2026-09-22",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -1868,7 +1908,7 @@
        "tax": "incluido",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "PJS Salud Integral",
@@ -1878,7 +1918,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Monitor Nutricional, directorio",
@@ -1888,7 +1928,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": "2026-05-29",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Nayi Nutrición",
@@ -1898,7 +1938,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -1926,7 +1966,7 @@
        "tax": "no_indica",
        "zone": "Alajuela",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Krla Salon",
@@ -1937,7 +1977,7 @@
        "tax": "no_indica",
        "zone": "Limón",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Olaizza's Studio Salon",
@@ -1947,7 +1987,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Chic Beauty",
@@ -1958,7 +1998,7 @@
        "tax": "no_indica",
        "zone": "Limón",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Almivar Beauty Center",
@@ -1968,7 +2008,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Juvens Salón, maquillaje básico",
@@ -1978,7 +2018,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Dushi Salón",
@@ -1988,7 +2028,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Rivalbo",
@@ -1999,7 +2039,7 @@
        "tax": "no_indica",
        "zone": "Alajuela",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -2029,7 +2069,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-04-03",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Indexa Web",
@@ -2040,7 +2080,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-12-15",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Fénix Estudio, 5 páginas",
@@ -2051,7 +2091,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-08-31",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "AraWeb CR",
@@ -2062,7 +2102,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-06-05",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Crovana, según Luminon Studios",
@@ -2073,7 +2113,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-10-14",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -2103,7 +2143,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Barber Club CR",
@@ -2113,7 +2153,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Krla Salon",
@@ -2124,7 +2164,7 @@
        "tax": "no_indica",
        "zone": "Limón",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Maynor Barber Studio",
@@ -2134,7 +2174,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Karlita HairStyles",
@@ -2144,7 +2184,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Dream Home",
@@ -2154,7 +2194,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Hibiscus Barbería & Salón",
@@ -2164,7 +2204,7 @@
        "tax": "no_indica",
        "zone": "Alajuela",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -2193,8 +2233,8 @@
        "low": 8000,
        "tax": "mas_iva",
        "zone": "Cartago",
-       "published": "2025-12-02",
-       "readOn": "2026-12-23"
+       "published": "2025-06-25",
+       "readOn": "2026-12-24"
       },
       {
        "name": "Perrutribu, según El Financiero",
@@ -2203,8 +2243,8 @@
        "low": 10000,
        "tax": "no_indica",
        "zone": "San José",
-       "published": "2025-12-02",
-       "readOn": "2026-12-23"
+       "published": "2025-06-25",
+       "readOn": "2026-12-24"
       },
       {
        "name": "Best For Pets",
@@ -2214,7 +2254,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Perro Tico, según El Financiero",
@@ -2223,8 +2263,8 @@
        "low": 15000,
        "tax": "no_indica",
        "zone": "Costa Rica",
-       "published": "2025-12-02",
-       "readOn": "2026-12-23"
+       "published": "2025-06-25",
+       "readOn": "2026-12-24"
       },
       {
        "name": "Hotel Roof, según El Financiero",
@@ -2233,8 +2273,8 @@
        "low": 16000,
        "tax": "no_indica",
        "zone": "San José",
-       "published": "2025-12-02",
-       "readOn": "2026-12-23"
+       "published": "2025-06-25",
+       "readOn": "2026-12-24"
       },
       {
        "name": "Ruffinn",
@@ -2245,7 +2285,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Dogmático Boutique Hotel & Spa, según El Financiero",
@@ -2254,8 +2294,8 @@
        "low": 18100,
        "tax": "mas_iva",
        "zone": "Santa Ana",
-       "published": "2025-12-02",
-       "readOn": "2026-12-23"
+       "published": "2025-06-25",
+       "readOn": "2026-12-24"
       }
      ],
      "level": "range",
@@ -2286,7 +2326,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-08-12",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "El Financiero",
@@ -2297,46 +2337,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2025-10-18",
-       "readOn": "2026-12-23"
-      }
-     ],
-     "level": "reference"
-    }
-   ],
-   "official": []
-  },
-  {
-   "service": "topografia",
-   "jobs": [
-    {
-     "id": "topo-lote",
-     "es": "Levantamiento de un lote o terreno pequeño",
-     "en": "Survey of a small lot",
-     "unit": "trabajo",
-     "currency": "CRC",
-     "count": 2,
-     "sources": [
-      {
-       "name": "Topógrafos Costa Rica",
-       "url": "https://topografoscostarica.com/",
-       "type": "negocio",
-       "low": 50000,
-       "high": 300000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": null,
-       "readOn": "2026-12-23"
-      },
-      {
-       "name": "Consultécnicos, lote de 200 a 500 m²",
-       "url": "https://www.consultecnicosms.com/post/cuanto-cobra-un-topografo-en-costa-rica",
-       "type": "negocio",
-       "low": 112000,
-       "high": 330000,
-       "tax": "no_indica",
-       "zone": "Costa Rica",
-       "published": "2026-10-20",
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -2363,7 +2364,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "FMP, hasta 430 palabras",
@@ -2373,7 +2374,7 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       }
      ],
      "level": "reference"
@@ -2400,7 +2401,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Reparación de Computadoras CR, con respaldo de datos",
@@ -2411,7 +2412,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "PCtodoCR",
@@ -2468,7 +2469,7 @@
        "tax": "no_indica",
        "zone": "Heredia",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "Pavas Computer, precio de oferta",
@@ -2478,7 +2479,7 @@
        "tax": "no_indica",
        "zone": "San José",
        "published": null,
-       "readOn": "2026-12-23"
+       "readOn": "2026-12-24"
       },
       {
        "name": "PCtodoCR, laptop",
@@ -2598,6 +2599,38 @@
        "type": "negocio",
        "low": 39900,
        "high": 59800,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "electricista-hora",
+     "es": "Electricista por hora",
+     "en": "Electrician by the hour",
+     "unit": "hora",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/cuanto-cobra-un-electricista-en-costa-rica-en-2026",
+       "type": "guia",
+       "low": 15000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Técnicos a Domicilio CR, primera hora con la visita; cada hora adicional ₡19.900",
+       "url": "https://tecnicosadomiciliocr.com/electricidad",
+       "type": "negocio",
+       "low": 39900,
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
@@ -2757,6 +2790,39 @@
       }
      ],
      "level": "reference"
+    },
+    {
+     "id": "gotera",
+     "es": "Reparación de una gotera",
+     "en": "Roof leak repair",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Técnicos a Domicilio CR, sin materiales",
+       "url": "https://tecnicosadomiciliocr.com/",
+       "type": "negocio",
+       "low": 39900,
+       "high": 59800,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Techos CR",
+       "url": "https://techoscr.com/precios/",
+       "type": "negocio",
+       "low": 35000,
+       "high": 180000,
+       "tax": "no_indica",
+       "zone": "GAM",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -2872,6 +2938,644 @@
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": "2026-11-12",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "clases_manejo",
+   "jobs": [
+    {
+     "id": "curso-manejo",
+     "es": "Curso de manejo para principiantes, de 18 a 20 horas",
+     "en": "Beginner driving course, 18 to 20 hours",
+     "unit": "curso",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Escuela de Manejo Sánchez, 20 horas, precio de promoción",
+       "url": "https://www.escuelademanejosanchez.com/",
+       "type": "negocio",
+       "low": 180000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Ruta 218, 18 horas de contado, más matrícula de ₡15.000",
+       "url": "https://ruta218.com/",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Mi Escuela de Manejo, 20 horas",
+       "url": "https://miescuelademanejo.com/clases-de-manejo-para-prueba-de-manejo/",
+       "type": "negocio",
+       "low": 240000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-12-23",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "odontologia",
+   "jobs": [
+    {
+     "id": "limpieza-dental",
+     "es": "Limpieza dental",
+     "en": "Dental cleaning",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Los Odontólogos",
+       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-02-27",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "resina-dental",
+     "es": "Resina dental (calza)",
+     "en": "Dental filling (composite resin)",
+     "unit": "unidad",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Los Odontólogos",
+       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
+       "type": "negocio",
+       "low": 30000,
+       "high": 45000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-02-27",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Sonrisa Para Todos",
+       "url": "https://www.sonrisaparatodos.com/tratamientos/",
+       "type": "negocio",
+       "low": 33000,
+       "high": 46000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-10-14",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 35000,
+       "high": 50000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "extraccion-dental",
+     "es": "Extracción de una pieza dental, sin contar cordales",
+     "en": "Tooth extraction, not counting wisdom teeth",
+     "unit": "unidad",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Los Odontólogos",
+       "url": "https://losodontologos.com/costa-rica/precios-san-jose/",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-02-27",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "reparacion_celulares",
+   "jobs": [
+    {
+     "id": "pantalla-iphone-11",
+     "es": "Cambio de pantalla de un iPhone 11",
+     "en": "iPhone 11 screen replacement",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "ReparaCell",
+       "url": "https://reparacell-cr.com/cuanto-cuesta-cambiar-pantalla-iphone-costa-rica/",
+       "type": "negocio",
+       "low": 33000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-14",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "iStore Costa Rica",
+       "url": "https://www.istore.cr/products/cambio-de-pantalla-de-iphone-11",
+       "type": "negocio",
+       "low": 34900,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "pantalla-iphone-13",
+     "es": "Cambio de pantalla de un iPhone 13",
+     "en": "iPhone 13 screen replacement",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "iStore Costa Rica",
+       "url": "https://www.istore.cr/products/cambio-de-pantalla-de-iphone-13",
+       "type": "negocio",
+       "low": 54900,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "ReparaCell",
+       "url": "https://reparacell-cr.com/cuanto-cuesta-cambiar-pantalla-iphone-costa-rica/",
+       "type": "negocio",
+       "low": 62000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-14",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "grua",
+   "jobs": [
+    {
+     "id": "grua-10km",
+     "es": "Grúa para un carro liviano, hasta 10 km",
+     "en": "Tow truck for a light car, up to 10 km",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Grúas 24 Costa Rica",
+       "url": "https://gruas24costarica.com/",
+       "type": "negocio",
+       "low": 14000,
+       "from": true,
+       "tax": "mas_iva",
+       "zone": "San José",
+       "published": "2026-12-10",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Grúas CR, directorio",
+       "url": "https://gruas-cr.com/en/",
+       "type": "guia",
+       "low": 15000,
+       "high": 30000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "musica",
+   "jobs": [
+    {
+     "id": "musica-mes",
+     "es": "Clases de música individuales, una por semana",
+     "en": "Private music lessons, one per week",
+     "unit": "mes",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Academia de Música Morazán, clases de 1 hora",
+       "url": "https://www.academiademusicamorazan.com/guitarra0",
+       "type": "negocio",
+       "low": 42000,
+       "tax": "incluido",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Escuela Superior de Piano, clases de 45 minutos",
+       "url": "https://www.pianocr.org/en",
+       "type": "negocio",
+       "low": 72500,
+       "tax": "no_indica",
+       "zone": "San José y Grecia",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Domprofuture, clases de 50 minutos",
+       "url": "https://domprofuture.com/precios-y-disciplinas/",
+       "type": "negocio",
+       "low": 80000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-09-26",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "entrenamiento_personal",
+   "jobs": [
+    {
+     "id": "entrenador-sesion",
+     "es": "Sesión con un entrenador personal",
+     "en": "Session with a personal trainer",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Instructor JP",
+       "url": "https://www.instructorjp.com/en/entrenamientopersonalsemanal",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Valle Central",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "El Financiero",
+       "url": "https://www.elfinancierocr.com/negocios/el-negocio-de-los-entrenadores-personales-en-costa/H6PKSMJ2JBH6TCSKYIEVIYII6E/story/",
+       "type": "prensa",
+       "low": 12000,
+       "high": 20000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-02-14",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "podologia",
+   "jobs": [
+    {
+     "id": "una-encarnada",
+     "es": "Tratamiento de una uña encarnada (precio inicial)",
+     "en": "Ingrown toenail treatment (starting price)",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "La Pradera, un lado de la uña",
+       "url": "https://www.lapraderabeauty.com/servicios/unas-encarnadas",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Pérez Zeledón",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Clínica VDG, cirugía",
+       "url": "https://www.jmondragon.com/",
+       "type": "negocio",
+       "low": 40000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "estetica_facial",
+   "jobs": [
+    {
+     "id": "limpieza-facial",
+     "es": "Limpieza facial profunda",
+     "en": "Deep facial cleansing",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Best Style",
+       "url": "https://www.salonbeststyle.com/service-page/limpieza-facial-profunda",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "La Maison Spa",
+       "url": "https://maison-spa.com/producto/deep-facial-cleansing/?lang=en",
+       "type": "negocio",
+       "low": 33000,
+       "tax": "mas_iva",
+       "zone": "Costa Rica",
+       "published": "2024-08-14",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "My Spa, para piel con acné",
+       "url": "https://myspa-cr.com/faciales/",
+       "type": "negocio",
+       "low": 47000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-10",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "depilacion",
+   "jobs": [
+    {
+     "id": "axilas-cera",
+     "es": "Depilación de axilas con cera",
+     "en": "Underarm waxing",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Desamparados",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Pelcor Centro de Belleza",
+       "url": "https://agendapro.com/mp/cr/depilacion-cejas-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Best Style",
+       "url": "https://www.salonbeststyle.com/service-page/depilaci%C3%B3n-de-axilas",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "My Spa",
+       "url": "https://myspa-cr.com/depilacion/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-04-10",
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "pestanas",
+   "jobs": [
+    {
+     "id": "lifting-pestanas",
+     "es": "Lifting de pestañas con tinte",
+     "en": "Lash lift with tint",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "The Lashes Study",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Estética Minerva",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 16000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    },
+    {
+     "id": "pestanas-volumen",
+     "es": "Extensiones de pestañas, volumen medio",
+     "en": "Lash extensions, medium volume",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "New Concept",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 23000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Muy Frida by Royner Campos",
+       "url": "https://www.fresha.com/lp/en/bt/eyebrows-and-lashes/in/costa-rica",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "optometria",
+   "jobs": [
+    {
+     "id": "examen-vista",
+     "es": "Examen general de la vista",
+     "en": "General eye exam",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Ópticas del Sol Uvita",
+       "url": "https://www.opticasdelsoluvita.com/service-page/examen-general-de-la-vista",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "Uvita",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Óptica del Valle",
+       "url": "https://www.opticasdelvalle.com/",
+       "type": "negocio",
+       "low": 10400,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "avaluos",
+   "jobs": [
+    {
+     "id": "avaluo-casa",
+     "es": "Avalúo de una propiedad residencial",
+     "en": "Appraisal of a residential property",
+     "unit": "trabajo",
+     "currency": "USD",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Díaz Peritajes",
+       "url": "https://www.diazperitajes.com/blog/cuanto-cuesta-un-avaluo-en-costa-rica/",
+       "type": "negocio",
+       "low": 300,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2026-11-30",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Tinsa, rango del mercado",
+       "url": "https://www.tinsa.cr/cuanto-cobra-un-perito-valuador-en-costa-rica/",
+       "type": "negocio",
+       "low": 300,
+       "high": 1000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-01-23",
        "readOn": "2026-12-24"
       }
      ],

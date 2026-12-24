@@ -5,6 +5,10 @@ import { money, type PriceJob, type PriceSource } from "@/lib/price-guides/guide
 const TAX: Record<PriceSource["tax"], readonly [string, string]> = {
   incluido: ["IVA incluido", "VAT included"], mas_iva: ["más IVA", "plus VAT"], no_indica: ["no indica si incluye IVA", "does not say if VAT is included"], exento: ["sin IVA", "no VAT"],
 };
+/** Who says the price, when it is not the business itself. */
+const TYPE: Partial<Record<PriceSource["type"], readonly [string, string]>> = {
+  guia: ["Guía", "Guide"], prensa: ["Nota de prensa", "News article"], anuncio: ["Anuncio", "Listing"],
+};
 const i = (en: boolean) => (en ? 1 : 0);
 
 export function dateLabel(date: string, en: boolean) {
@@ -25,7 +29,7 @@ function Sources({ job, en }: { job: PriceJob; en: boolean }) {
           <span className="text-[15px] font-bold tabular-nums text-[#162543]">{amount(s, job.currency, en)}</span>
           <span className="min-w-0 break-words">
             <a href={s.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{s.name}</a>
-            <span className="block">{TAX[s.tax][i(en)]}</span>
+            <span className="block">{TYPE[s.type] ? `${TYPE[s.type]![i(en)]}, ` : ""}{TAX[s.tax][i(en)]}</span>
           </span>
           <span>{s.published
             ? `${en ? "Published" : "Publicado"} ${dateLabel(s.published, en)}`
