@@ -41,9 +41,14 @@ function borradorDesde(q: Quote): BorradorDeCotizacion {
   };
 }
 
+/** Whether the assistant makes quotes in the chat (ASISTENTE_COTIZACIONES, answered with the list). While it does not, that
+ *  choice would only bring the person back here: «Nueva cotización» opens the editor at once. */
+let hazloConElAsistente = false;
+
 export async function cargarCotizaciones(): Promise<Quote[]> {
   const r = await fetch("/api/quotes");
   const d = await r.json();
+  hazloConElAsistente = d.conAsistente === true;
   const filas = Array.isArray(d.quotes) ? d.quotes : [];
   // Un renglón mal formado (items que no es lista) no puede romper la sección.
   return filas.map((q: Quote) => ({ ...q, items: Array.isArray(q.items) ? q.items : [] }));
@@ -82,6 +87,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
   // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
   const [eligiendo, setEligiendo] = useState(false);
+  const nueva = () => (hazloConElAsistente ? setEligiendo(true) : setEditor(true));
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);
@@ -157,7 +163,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           fila que en el resto del panel. */}
       <SectionHeadline subtitulo={tSub("quotes")}>
         {puedeCrear && (quotes?.length ?? 0) > 0 && (
-          <Button type="button" onClick={() => setEligiendo(true)} data-testid="cotizacion-nueva" className="h-auto min-h-11 w-full whitespace-normal px-5 text-center leading-tight sm:w-auto"><Plus className="h-4 w-4" />{t("new")}</Button>
+          <Button type="button" onClick={nueva} data-testid="cotizacion-nueva" className="h-auto min-h-11 w-full whitespace-normal px-5 text-center leading-tight sm:w-auto"><Plus className="h-4 w-4" />{t("new")}</Button>
         )}
       </SectionHeadline>
 
@@ -188,7 +194,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
           title={t("emptyTitle")}
           description={t("emptyBody")}
           action={puedeCrear ? (
-            <Button type="button" size="crear" onClick={() => setEligiendo(true)} data-testid="cotizacion-nueva">{t("new")}</Button>
+            <Button type="button" size="crear" onClick={nueva} data-testid="cotizacion-nueva">{t("new")}</Button>
           ) : undefined}
         />
       ) : (

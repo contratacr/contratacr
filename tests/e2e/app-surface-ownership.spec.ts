@@ -452,7 +452,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/(?:check-availability|professionals|buscar)(?:\/|$)/, owner: "search-results.spec.ts" },
   { match: /^\/api\/professional-cv$/, owner: "professional-cv-runtime.spec.ts" },
   { match: /^\/api\/cv\/ai\/(?:adaptar|mejorar|carta|crear)$/, owner: "cv-ia-runtime.spec.ts" },
-  { match: /^\/api\/cv\/documento\/\[id\]$/, owner: "asistente-documentos.spec.ts" },
+  { match: /^\/api\/cv\/documento(?:\/\[id\])?$/, owner: "asistente-documentos.spec.ts" },
   { match: /^\/\[locale\]\/profesionales\/\[slug\]\/cv$/, owner: "professional-cv-runtime.spec.ts" },
   { match: /^\/api\/analytics\/professional-ready$/, owner: "meta-growth-runtime.spec.ts" },
   { match: /^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, owner: "product-contract.spec.ts" },

@@ -5,6 +5,8 @@ test('content canvases stay white on public sections', async ({ page }) => {
   for (const route of ['/ayuda', '/servicios', '/registro', '/login', '/solicitudes', '/promociones', '/empleos', '/privacidad']) {
     await gotoOK(page, route);
     await expect(page.locator('main').first()).toBeVisible();
+    // The phone list of categories is white cards on the soft gray of the app (as in production).
+    if (route === '/servicios' && (page.viewportSize()?.width ?? 1280) < 1024) continue;
     const grayContainers = await page.locator('main').first().evaluate(main => {
       return [main, ...main.querySelectorAll('section, aside, form, div')].flatMap(element => {
         const style = getComputedStyle(element);

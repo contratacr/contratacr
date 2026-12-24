@@ -47,7 +47,10 @@ test('Solicitar cotización: un paso por atrás y ninguna entrada de más al cer
       await page.locator('[data-cotizacion-siguiente]').click(); await paso(k + 1);
     }
   };
-  await boton.click(); await paso(1); await hasta(3);
+  await boton.click(); await paso(1);
+  // Coming from the search of a service, the service is not asked again (owner, 2026-12-24).
+  await expect(form.locator('[data-cotizacion-servicios]')).toHaveCount(0);
+  await hasta(3);
   await page.locator(enTelefono(page) ? '[data-native-back="modal"]' : '[data-cotizacion-atras]').click(); await paso(2);
   await expect(form.locator('[aria-checked=true]')).toHaveCount(1);
   await hasta(3);
@@ -261,6 +264,8 @@ test('Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo es
   const pro = await createDisposableAccount({ prefix: 'atras-pro', professional: true });
   let id = '';
   try {
+    // A disposable professional is created suspended, and a suspended account cannot send proposals.
+    await db.from('professionals').update({ is_banned: false }).eq('id', pro.professionalId!).throwOnError();
     id = (await db.from('projects').insert({ client_id: client.id, title: 'Reparar una fuga', description: 'Una fuga en el baño.', category_id: 'plomeria', status: 'open', contact_mode: 'proposals', allow_direct_contact: true }).select('id').single().throwOnError()).data!.id;
     await loginAs(page, pro.email, pro.password);
     await empezar(page);

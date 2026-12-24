@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
       : nombres.get(row.professional_id as string) ?? null,
     ...(soloId !== null && row.professional_id === me.proId ? { professional_slug: me.proSlug } : {}),
   }));
-  return NextResponse.json({ quotes });
+  return NextResponse.json({ quotes, conAsistente: process.env.ASISTENTE_COTIZACIONES?.trim() === "on" });
 }
 
 /** El monto en rangos: el tamaño típico de una cotización sin guardar el

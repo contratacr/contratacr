@@ -159,7 +159,7 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       await expect(editor.locator('[data-resumen-fila="cliente"]')).toContainText("Cliente de la copia");
       await editor.getByRole("button", { name: "Trabajo y precios" }).click();
       await expect(page.getByRole("textbox", { name: "Descripción" }).nth(1)).toHaveValue("Tomacorriente doble");
-      await editor.getByRole("button", { name: "Revisar y crear" }).click();
+      await editor.locator("[data-pasos-siguiente]").click();
       await page.getByRole("button", { name: "Crear cotización" }).last().click();
       await expect(page.getByRole("dialog").getByRole("button", { name: /Descargar PDF/ })).toBeVisible({ timeout: 20_000 });
 
@@ -191,7 +191,6 @@ test.describe("@seeded cotizaciones: copia, nombres completos y WhatsApp con nom
       }
       // El campo del WhatsApp del cliente se encuentra por su etiqueta.
       await page.getByRole("button", { name: /Nueva cotización/ }).first().click();
-      await page.getByTestId("cotizacion-manual").click();
       await expect(page.getByRole("textbox", { name: "WhatsApp" })).toBeVisible();
     } finally {
       await borrarCotizaciones(page, titulo);

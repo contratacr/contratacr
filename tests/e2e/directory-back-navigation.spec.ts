@@ -46,12 +46,12 @@ async function openSection(page:Page){
  if(res.status()>=400){test.skip(true,'restaurantes no está activa en este entorno');return null;}
  await gotoOK(page,SECTION);
  await hydrated(page);
- const card=page.locator('a[href*="/negocios/"]').filter({visible:true}).first();
+ const card=page.locator('a[href*="/negocios/"]:not(.ccr-pin)').filter({visible:true}).first();
  if(!(await card.count())){test.skip(true,'sin lugares');return null;}
  return card;
 }
 async function tapCard(page:Page){
- const card=page.locator('a[href*="/negocios/"]').filter({visible:true}).first();
+ const card=page.locator('a[href*="/negocios/"]:not(.ccr-pin)').filter({visible:true}).first();
  await card.click();
  await page.waitForURL(onPlace,{timeout:45_000});
  await expect(back(page)).toBeVisible({timeout:20_000});
@@ -100,7 +100,8 @@ test.describe('salir de la ficha de negocio',()=>{
   await expectPath(page,p=>p===SECTION);
  });
 
- test('abierta directo, «Volver» lleva a la portada',async({page})=>{
+ // Owner 2026-12-10: the bar says «Volver a resultados», so opened directly it goes to the list of its category.
+ test('abierta directo, «Volver a resultados» lleva a la lista',async({page})=>{
   test.setTimeout(180_000);
   const card=await openSection(page);
   if(!card)return;
@@ -110,7 +111,7 @@ test.describe('salir de la ficha de negocio',()=>{
   await expect(back(fresh)).toBeVisible({timeout:20_000});
   await hydrated(fresh);
   await back(fresh).click();
-  await expectPath(fresh,p=>p==='/'||p==='/en',90_000);
+  await expectPath(fresh,p=>p===SECTION,90_000);
   await fresh.close();
  });
 
