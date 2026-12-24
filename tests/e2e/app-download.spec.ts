@@ -406,6 +406,9 @@ for (const locale of ['es', 'en'] as const) {
   await page.getByRole('button',{name:/Abrir menú|Abrir menu|Open menu/}).filter({visible:true}).first().click();
   await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveText(locale==='en'?'Download app':'Descargar app');
   await page.getByRole('button',{name:locale==='en'?'Español':'English',exact:true}).filter({visible:true}).click();
+  // The menu stays open, already in the other language (owner 2026-12-23); the notice is behind it.
+  await expect(page.getByTestId('mobile-menu-store-link').filter({visible:true})).toHaveText(locale==='en'?'Descargar app':'Download app');
+  await page.keyboard.press('Escape');
   await expect(notice.getByRole('link')).toHaveText(android?(locale==='en'?'Usar app':'Use app'):(locale==='en'?'Abrir app':'Open app'));
  });
 }

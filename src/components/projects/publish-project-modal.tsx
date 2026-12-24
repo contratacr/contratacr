@@ -9,6 +9,7 @@ import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { deslizarPaso, sacudirCampo } from "@/lib/motion/campo";
+import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -522,17 +523,17 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
       >
         {/* La cabecera tambien enciende: el enganche ya media las dos orillas
             y aqui solo se estaba usando la de abajo. */}
-        <div className={cn("relative flex shrink-0 items-center justify-center gap-3 border-b border-[#e5e7eb] px-14 py-4 transition-shadow sm:items-start sm:justify-between sm:px-6")}>
+        <div className={cn("relative flex min-h-16 shrink-0 items-center gap-3 border-b border-[#e5e7eb] py-2 pl-[42px] pr-14 transition-shadow sm:min-h-0 sm:items-start sm:justify-between sm:px-6 sm:py-4")}>
           {/* Solo el título. Lo de «quedó guardado» va en la franja de arriba. */}
-          <div className="min-w-0 text-center sm:text-left">
-            <h2 id="publish-project-title" className="text-lg font-bold text-[#162543]">{editar ? t("editTitle") : t("title")}</h2>
+          <div className="min-w-0">
+            <h2 id="publish-project-title" className={CABECERA_TITULO}>{editar ? t("editTitle") : t("title")}</h2>
             {desdeBorrador && <AvisoDeBorrador texto={t("borradorListo")} />}
           </div>
           <button
             type="button"
             onClick={() => { if (conPreguntas && !published && pasoActual > 0 && window.matchMedia("(max-width: 639px)").matches) atras(); else onClose(); }}
             data-native-back="publish-project"
-            className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
+            className="absolute left-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
           >
             {/* On phones the arrow goes back one step after the first one: its name says so. */}
             <span className="sr-only sm:hidden">{conPreguntas && !published && pasoActual > 0 ? t("atras") : t("dismiss")}</span>
