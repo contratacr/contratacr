@@ -97622,7 +97622,7 @@
           "title": "\"«Duplicar y editar» crea otra cotización con las mismas líneas\""
         },
         {
-          "line": 177,
+          "line": 180,
           "title": "\"el nombre largo del cliente se lee completo y el WhatsApp tiene nombre\""
         }
       ]
@@ -97897,19 +97897,19 @@
           "title": "'la sección no navega sola y «Volver» regresa a ella, también tras anclajes y el mapa grande'"
         },
         {
-          "line": 91,
+          "line": 92,
           "title": "'la flecha atrás del navegador sale de la ficha'"
         },
         {
-          "line": 104,
+          "line": 106,
           "title": "'abierta directo, «Volver a resultados» lleva a la lista'"
         },
         {
-          "line": 118,
+          "line": 120,
           "title": "'perfil profesional: «Volver» regresa a la lista'"
         },
         {
-          "line": 122,
+          "line": 124,
           "title": "true"
         }
       ]
@@ -98388,6 +98388,10 @@
         {
           "line": 82,
           "title": "!abrio"
+        },
+        {
+          "line": 86,
+          "title": "(await similar.count()) === 0"
         }
       ]
     },

@@ -80,7 +80,8 @@ test.describe('salir de la ficha de negocio',()=>{
   await tapCard(page);
   const before=await page.evaluate(()=>history.length);
   const avatar=page.locator('a[href="#resenas"], a[href="#fotos"]').filter({visible:true}).first();
-  if(await avatar.count()){await avatar.click();await page.waitForTimeout(300);}
+  // On phones this link is only for screen readers (1 px): it is activated, not tapped.
+  if(await avatar.count()){await avatar.evaluate(a=>(a as HTMLElement).click());await page.waitForTimeout(300);}
   expect(await page.evaluate(()=>history.length),'un anclaje de la página no crea entrada').toBe(before);
   await page.evaluate(()=>{location.hash='horario';});// an old pushed anchor (shared link, older build): still skipped
   if(await openLocationTab(page))for(const how of ['arrow','esc','back'] as const)await bigMapOpenClose(page,how);
@@ -93,7 +94,8 @@ test.describe('salir de la ficha de negocio',()=>{
   if(!(await openSection(page)))return;
   await tapCard(page);
   const avatar=page.locator('a[href="#resenas"], a[href="#fotos"]').filter({visible:true}).first();
-  if(await avatar.count()){await avatar.click();await page.waitForTimeout(300);}
+  // On phones this link is only for screen readers (1 px): it is activated, not tapped.
+  if(await avatar.count()){await avatar.evaluate(a=>(a as HTMLElement).click());await page.waitForTimeout(300);}
   // The big map closed with its arrow leaves no entry behind either.
   if(await openLocationTab(page))await bigMapOpenClose(page,'arrow');
   await page.goBack({waitUntil:'commit'}).catch(()=>{});
