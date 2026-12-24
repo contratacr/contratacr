@@ -62,15 +62,16 @@ function montoAntes(t: string): string {
   const n = [...t.matchAll(MONTO)].length; return n >= 2 && n === montosEn(t).length ? t.replace(MONTO, "$1 $3 $2") : t;
 }
 export function soloTrabajo(texto0: string, cliente = ""): string {
-  const texto = juntarMonto(numerosEnteros(texto0));
+  // «Translation of 14 pages at $18 a page», «traducción de 14 páginas a 5 mil la página»: fourteen of them.
+  const texto = juntarMonto(numerosEnteros(texto0)).replace(/(?:(\p{L}{3,})\s+(of|de)\s+)?(?<![\d.,])(\d{1,4})\s+(\p{L}{3,}?)(e?s)\s+(?:a|at|for|por)\s+([$₡]?\s*\d+(?:[.,]\d+)*(?:\s*mil)?)(?:\s+colones)?\s*(?:\/|\s(?:an?|per|each|la|el|por|cada)\s)\s*(\p{L}{3,})(?!\p{L})/giu, (x, que: string | undefined, de: string, n: string, cosa: string, fin: string, monto: string, una: string) => (plano(una) === plano(cosa) || plano(una) === plano(`${cosa}e`) ? `${n} ${cosa}${fin}${que ? ` ${de} ${que.toLowerCase()}` : ""} a ${monto} cada uno` : x));
   // «3 llantas a 45 mil»: each one.
-  const cada = texto.replace(/((?:^|[,;\s])(?:\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?!mil\b)\p{L}{3,}s\b(?:\s+(?!a\b|y\b|por\b|en\b)\p{L}+){0,3}\s+a\s+₡?\s*\d[\d.,]*(?:\s*mil\b)?)(?!\s*(?:mil|colones|cada|c\/u|por|la\s|el\s|each|\d))/giu, "$1 cada uno");
+  const cada = texto.replace(/((?:^|[,;\s])(?:\d{1,3}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?!mil\b)\p{L}{3,}s\b(?:\s+(?!a\b|y\b|por\b|en\b)\p{L}+){0,3}\s+a\s+₡?\s*\d+(?:[.,]\d+)*(?:\s*mil\b)?)(?![.,]?\d|\s*(?:mil|colones|cada|c\/u|por|l[ao]s?\s|el\s|en\s+total|total|juntos|juntas|todos|todas|each|\d))/giu, "$1 cada uno");
   // «3 rótulos de 45 mil», «2 lonas de 28 mil quinientos»: each one too.
   const cadaUno = cada.replace(/((?:^|[,;\s])(?:\d{1,3}|dos|tres|cuatro|cinco|seis)\s+(?!mil\b)\p{L}{3,}s(?:\s+(?!a\b|y\b|por\b|en\b|de\b)\p{L}+){0,2})\s+de\s+(₡?\s*(?:\d{1,3}\s*mil(?:\s+(?:\d{3}|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos))?|\d{1,3}[.,]\d{3}|\d{4,6}))(?!\s*(?:\d|mil|cada|c\/u|litros|metros|kilos|personas))(?![\p{L}\d])/giu, "$1 a $2 cada uno").replace(CLIENTE_SIN_NOMBRE, " ");
   let t = ` ${cadaUno} `.replace(/\b(?:whats?app|tel[eé]fono|tel|celular|cel|correo|email|e-mail|phone)\b(?:\s+(?:es|is))?\s*[:.]?\s*(?=\+?[\d(]|[^\s@,;]+@)/gi, " ").replace(CORREO, " ").replace(DIAS_RE, " ").replace(IVA_RE, " ").replace(CON_DESCUENTO, " ")
     // «Paint 2 rooms for $300»: dollars are asked again in colones, and the «for» is not part of the work.
     .replace(/\s+(?:for|at|por|a|en|de)\s+(?=(?:US)?\$\s*\d)/gi, " ");
-  if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|pa|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
+  if (cliente) t = t.replace(new RegExp(String.raw`(?:,\s*)?(?:para|pa|for|cliente:?|client:?|a nombre de|al?)\s+(?:(?:el|la|the)\s+)?(?:(?:se[ñn]ora?|client[ea]|doctora?|client|customer)\s+)?${cliente.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "gi"), " ");
   // «Son 5 ventanas», «it's 3 rooms»: the work is what comes after.
   t = t.replace(new RegExp(String.raw`^\s*(?:(?:bueno|vea|so|well|ok)[\s,]+)*(?:son|ser[ií]an|it['’]?s|it\s+is|they\s+are|they['’]?re|there\s+are)\s+(?=(?:\d{1,3}|${Object.keys(UNIDADES).join("|")}|two|three|four|five|six|seven|eight|nine|ten)\s+(?!mil(?!\p{L})|thousand|hundred|colones)\p{L}{3})`, "iu"), " ");
   // «A dos mil quinientos el metro»: one amount.
@@ -105,7 +106,7 @@ export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; c
   const cola = base.slice(montos.at(-1)!.end).replace(CADA_RE, " ");
   // «135 mil por los 3 cuartos»: la cola ya es la descripción de esa línea.
   const sueltas = /^\s*(?:[,;\n]|(?:y|and)\s)/i.test(cola) ? sinMontos(cola) : [];
-  const todas = [...motor.map((m) => ({ descripcion: m.description.slice(0, QUOTE_MAX_DESCRIPTION), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas], lineas = conRegalos(todas, texto);
+  const todas = [...motor.map((m) => ({ descripcion: m.description.replace(/\s*:\s*(metros?|m2|horas?|unidades|units|hours)$/i, ", $1").slice(0, QUOTE_MAX_DESCRIPTION), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas], lineas = conRegalos(todas, texto);
   return { lineas, claro: lineas.every((l) => l.descripcion.length <= 60 && !/[,;]/.test(l.descripcion) && !SIN_NOMBRE.test(l.descripcion)) };
 }
 export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolContext, "ia">): Promise<LineaC[]> {

@@ -33,7 +33,7 @@ const NO_TIENE = /^(omitir|skip|no recuerdo|no me acuerdo|no se|ninguno|ninguna|
 const SOLO_SI = /^(?:si|sip|claro|correcto|ok|okay|yes|yep|yeah|sure|asi es)$/;
 const oNada = (f: (t: string) => string | null) => (t: string) => (NO_TIENE.test(plano(t)) ? NADA : f(t));
 /** «Pues yo he hecho de todo», «se me fue la luz»: a sentence, not the name of a position. It is asked again instead of kept. */
-const ES_FRASE = /^(?:con|desde|since) |^(?:(?:pues|bueno|ay|mae|diay|vea|mire|fijese(?: que)?|es que|well|so) )*(?:yo|he|me|se|le|no|ya|nunca|jamas|es que|esta|estan|estoy|porque|todavia|ojala|i|we|they|he|she|it|my|never|because)\b(?! (?:chef|dj)\b)|\b(?:he|ha|i|i ve|we) (?:de todo|hecho|done|had|did|got|have)\b|\b(?:me|nos|se me) (?:esta|estan|cayo|fue|dejo)\b/;
+const ES_FRASE = /^(?:con|desde|since) |^(?:entonces|perdon|sorry|disculpe|ah no|oh|wait|no ponga|quite\w*|pongale|please|great|thanks|gracias|tengo|i have|dont|do not) |\b(?:perdon|sorry)\b|^(?:(?:pues|bueno|ay|mae|diay|vea|mire|fijese(?: que)?|es que|well|so) )*(?:yo|he|me|se|le|no|ya|nunca|jamas|es que|esta|estan|estoy|porque|todavia|ojala|i|we|they|he|she|it|my|never|because)\b(?! (?:chef|dj)\b)|\b(?:he|ha|i|i ve|we) (?:de todo|hecho|done|had|did|got|have)\b|\b(?:me|nos|se me) (?:esta|estan|cayo|fue|dejo)\b/;
 const esPuesto = (t: string) => !ES_FRASE.test(plano(t).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim());
 /** «Trabajé en una bananera»: the sentence says no position, but its place counts. */
 const DE_TRABAJO = /\b(?:traba[jg]\w*|labor\w*|estuve|estoy|work(?:ed)?|taught|started|weekends|waited|served|cooked|cleaned|drove|managed|atendi\w*|cocin(?:e|aba)|limpi(?:e|aba)|manej(?:e|aba))\b/;
@@ -56,6 +56,9 @@ async function leerTrabajos(texto: string, ctx: ToolContext): Promise<Trabajo[]>
   return suyos.map((t, i) => (suyos.length === solos.length ? { ...t, lugar: t.lugar || solos[i].lugar, fechas: t.fechas || solos[i].fechas, funciones: t.funciones || solos[i].funciones } : t));
 }
 const aFila = (t: Trabajo): Fila => Object.fromEntries(Object.entries(t).filter(([, v]) => v)) as Fila;
+/** «Para aplicar a guarda de seguridad», «for a call center job»: a position, not the company it goes to. */
+const POSTULA = /^(?:aplicar|postular\p{L}*|apply)\s+(?:al?|para|como|for|to|as)\s+(?:(?:el\s+)?puesto\s+de\s+|(?:un|una|an?|the)\s+)?(\p{L}[^,.;\n]{2,60})$/iu, TRABAJO_DE = /^(?:an?\s+|the\s+)?(\p{L}[\p{L} ]{2,40}?)\s+(?:jobs?|position|role)$/iu;
+const puestoPedido = (t: string): string => { const x = POSTULA.exec(t)?.[1]; return x && pareceCargo(x) && !empleador(x) ? x : TRABAJO_DE.exec(t)?.[1] ?? ""; };
 const DESTINO = /^(?:(?:poder\s+)?(?:mand[aá]r?|envi[aá]r?|llev[aá]r?|present[aá]r?|dej[aá]r?|aplicar|postular\p{L}*|enviarlo|send|apply|give|take|show)\p{L}*\s+(?:(?:it|esto|eso)\s+)?(?:al?|en|to|at)\s+)/iu;
 /** «Para Hotel Sol», «para mandarlo al Hotel Barceló»: where it goes, not the position. */
 const esDestino = (t: string) => DESTINO.test(t) || empleador(t.replace(/^(?:el|la|los|las|the)\s+/i, "")) && !pareceCargo(t);
@@ -129,7 +132,7 @@ const puesto: Campo = {
   noEntendi: dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier."),
   // «Brandon Hill, bartender»: only what comes after the name.
   leer: (t) => { const x = (nombreYResto(t)?.resto ?? t).replace(ANTES_DEL_PUESTO, ""); return esPuesto(x) && !/^\s*\d/.test(x) && !SOLO_SI.test(plano(x)) ? cargoSinGritar(mayuscula(una(sinPunto(x), 120))) : null; },
-  extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return cargoSinGritar(mayuscula(sinPunto(soy))); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) && !esDestino(m[1]) ? cargoSinGritar(mayuscula(sinPunto(m[1]))) : null; },
+  extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return cargoSinGritar(mayuscula(sinPunto(soy))); const pedido = PEDIDO.test(t) && m ? puestoPedido(sinPunto(m[1])) : ""; if (pedido && !/^(?:my|new|next|a|good|first|un|mi)$/i.test(pedido)) return cargoSinGritar(mayuscula(pedido)); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) && !esDestino(m[1]) ? cargoSinGritar(mayuscula(sinPunto(m[1]))) : null; },
   validar: (v) => (/\p{L}{3}/u.test(txt(v)) && !/^(?:I |yo )?(?:worked|trabaj[eé])\s/iu.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
 };
 const trabajos: Campo = {
@@ -191,7 +194,8 @@ const habilidades = (falta: boolean): Campo => ({
   desvio: (t) => { const x = listaDicha(t, 6); return x.length && x.every((i) => IDIOMA.test(plano(i))) ? { datos: { idiomas: x } } : null; },
   etiqueta: dicho("Habilidades", "Skills"),
   pregunta: dicho("¿Qué sabe hacer bien? Escríbalo separado por comas, por ejemplo: servicio al cliente, Excel, licencia B1.", "What are you good at? Separate with commas, for example: customer service, Excel, driver's license."),
-  leer: (t) => { const l = listaDicha(t).filter((x) => !esDatoPersonal(x)).map(cualidad); return l.length ? l : null; },
+  // «Can you take out the bank part?»: asked of the document, not something they can do.
+  leer: (t) => { if (/\?/.test(t) || /^(?:can|could|would|please|puede|podria|quite|quiteme|saque|borre|elimine|take out|remove|delete)\b|^(?:dale|dele|va|sale)$/.test(plano(sinPunto(t)))) return null; const l = listaDicha(t).filter((x) => !esDatoPersonal(x)).map(cualidad); return l.length ? l : null; },
 });
 const idiomas: Campo = {
   clave: "idiomas", tipo: "lista", obligatorio: false, max: 80, extraer: false, etiqueta: dicho("Idiomas", "Languages"),

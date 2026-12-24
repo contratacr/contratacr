@@ -40,7 +40,7 @@ export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string
  const cola=dicha.filter((w,x)=>!(x<2&&w.length>4&&/[aei]r(?:se|me|le)?$/.test(w)&&/^(?:un|una|unos|unas|el|la|los|las|mi)$/.test(dicha[x+1]??''))),i=cola.findIndex(w=>!NO_DICE.test(w));
  const fin=cola.slice(i).findIndex(w=>/^(?:en|in|para|for|si|con|y|and|cost|hoy|mas|menos)$/.test(w)),frase=i<0?[]:cola.slice(i,fin<0?undefined:i+fin);
  // What the thing is comes first in Spanish («corona dental») and last in English («piano lessons»).
- const cabeza=(locale==='en'?frase.at(-1):frase[0])??'';
+ const cabeza=frase.at(({en:-1} as Record<string,number>)[locale]??0)??'';
  // A verb or a word of the service itself («un dentista», «una limpieza») says the whole service.
  if(cabeza.length<4||VACIAS.has(cabeza)||cola.slice(0,i).some(w=>/^(?:hacer|arregl|repar|instal|cambi|revis|limpi|manten|repair|fix|install|clean|replace|change)/.test(w)))return '';
  const suyo=new Set(normalizeText(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')} ${trabajos.map(j=>`${j.es} ${j.en}`).join(' ')}`).replace(/[^a-z0-9]+/g,' ').split(' ').map(w=>w.slice(0,4)));

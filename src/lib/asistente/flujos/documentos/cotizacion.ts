@@ -145,6 +145,10 @@ const NUMEROS: Record<string, number> = { dos: 2, tres: 3, cuatro: 4, cinco: 5, 
 /** «Bueno vea, es que yo le voy a hacer una mesa a un señor y le voy a cobrar ochenta mil»: the work and its price, told out loud. */
 const YA_HECHO = /^(\s*(?:(?:bueno|vea|mire|diay|pues|yo|ok|so|well|i)[\s,.:]+)*)(?:les?\s+hic(?:e|imos)|hic(?:e|imos)|made|built|did)\s+/iu;
 const CONTADO = /^\s*(?:(?:bueno|vea|mire|diay|mae|pues|es\s+que|yo|a\s+ver|resulta\s+que|ok|so|well|look|see|i)[\s,.:]+)*(?:les?\s+)?(?:voy\s+a|vamos\s+a|tengo\s+que|i['’]?m\s+(?:going\s+to|gonna)|(?:am\s+)?going\s+to|i['’]?ll|will)\s+(?:a?[hs]?[aá]?cer(?:le|les)?|hac[eé]r(?:le|les)?|build|make|do)\s+(?=\p{L}|\d)(.{3,80}?)(?:\s+(?:a|para|for)\s+(?:un|una|mi|a|my|the)\s+(?:se[ñn]ora?|client[ea]|vecin[oa]|muchach[oa]|don|do[ñn]a|client|customer|guy|lady|man|woman|neighbou?r))?\s*(?:,|\s(?:y|and|pero|but)\s)+\s*(?:(?:les?|i['’]?ll|i['’]?m|i)\s+)?(?:(?:voy|vamos)\s+a\s+cobrar(?:les?)?|(?:estoy\s+)?cobrando|cobro|cobrar[eé]|cobrar[ií]a|(?:going\s+to\s+)?charg(?:e|ing))\s+(?:(?:him|her|them)\s+)?(?:(?:como|unos|about)\s+)?(\S.{0,60}?)\s*$/iu;
+/** «Bueno vea es que yo le voy a hacer una mesa a un señor y le voy a cobrar ochenta mil»: the table and its price. */
+const sinRodeos = (t: string) => t.replace(/^\s*(?:(?:bueno|vea|mire|diay|es\s+que|resulta\s+que|ok|so|well|look|the\s+thing\s+is)[\s,.]+)+/iu, "")
+  .replace(/^\s*(?:yo\s+)?(?:(?:le|les|se\s+l[eo])\s+)?(?:voy|vamos)\s+a\s+(?:h?a[csz]er(?:l[eo]s?)?)\s+(?=\p{L}{2})/iu, "").replace(/^\s*i['’]?m\s+(?:going\s+to|gonna)\s+(?:make|do|build)\s+(?=\p{L}{2})/iu, "")
+  .replace(/(?:\s+(?:a|para)\s+(?:un|una)\s+(?:se[ñn]or[a]?|client[ea]|muchach[oa]|vecin[oa]))?\s*,?\s+(?:y\s+)?(?:(?:le|les|se\s+l[oa]s?)\s+)?(?:voy|vamos)\s+a\s+(?:cobrar|dejar)(?:le|les)?\s+(?:en\s+)?(?=[₡$\d]|\p{L}+\s+(?:mil|y)\b)/giu, " a ").replace(/\s*,?\s+(?:and\s+)?i['’]?(?:m\s+(?:going\s+to|gonna)|ll)\s+charge\s+(?:him\s+|her\s+|them\s+)?(?=[$₡\d])/giu, " for ");
 const HAGO = /^[\s,.]*(?:(?:yo\s+)?(?:hago|hacemos|me\s+dedico\s+a|nos\s+dedicamos\s+a)|(?:i|we)\s+do)\s+(?=\p{L}{3})(\p{L})/iu, MAYOR = (_x: string, l: string) => l.toUpperCase();
 /** «Necesito cambiar tres somas»: the work is «Cambiar 3 tomas». */
 const contado = (t: string): string => {
@@ -223,7 +227,7 @@ const lineas: Campo = {
   // Solo del mensaje que pide la cotización; en los demás se contesta la pregunta o se corrige.
   extraer: async (t, ctx) => {
     const dicta = contado(t); if (!PEDIDO.test(t) && dicta === t) return null;
-    const cliente = nombreTras(t, DE_QUIEN), pedido = (dicta !== t ? dicta : notaDicha(t).resto.replace(ORDEN, "")).replace(HAGO, MAYOR).replace(/^\s*(?:una?|an?|este|this|the)?\s*(?:trabajo|job|brete|proyecto|project)\s*[,:]\s*/i, ""), trabajo = soloTrabajo(pedido, cliente);
+    const cliente = nombreTras(t, DE_QUIEN), pedido = sinRodeos(dicta !== t ? dicta : notaDicha(t).resto.replace(ORDEN, "")).replace(HAGO, MAYOR).replace(/^\s*(?:una?|an?|este|this|the)?\s*(?:trabajo|job|brete|proyecto|project)\s*[,:]\s*/i, ""), trabajo = soloTrabajo(pedido, cliente);
     if (!/\p{L}{3}/u.test(trabajo) || /^(?:para |pa |for |a )?(?:un |una |mi |a |my |el |la )?(?:nuev[oa] |new )?(?:cliente|clienta|client|trabajo|job|customer|por favor|please|gracias)$/i.test(trabajo)) return null;
     const l = await leerLineas(pedido, cliente, ctx);
     return l.length ? l.map(aFila) : null;
@@ -238,7 +242,7 @@ const sinAclarar: Campo = { clave: "sin_aclarar", tipo: "texto", generado: true,
 const quien: Campo = { clave: "quien", tipo: "texto", generado: true, extraer: false, max: 200, etiqueta: dicho("Quien cotiza", "Quote from"), pregunta: dicho("¿Quién hace la cotización?", "Who is the quote from?") };
 const verLineas = (d: Datos, ctx: Pick<ToolContext, "locale"> = { locale: "es" }) => lineasDe(d).map((l) => (l.precio === 0 ? `${l.descripcion}${l.cantidad === 1 ? "" : ` × ${l.cantidad}`}: ${di(ctx, "sin costo", "no charge")}` : l.precio === null ? (l.cantidad === 1 ? l.descripcion : `${l.descripcion} × ${l.cantidad}`) : l.cantidad === 1 ? `${l.descripcion}: ${dineroDe(d, l.precio ?? 0, ctx.locale === "en")}` : `${l.descripcion}: ${l.cantidad} × ${dineroDe(d, l.precio ?? 0, ctx.locale === "en")} = ${dineroDe(d, l.cantidad * (l.precio ?? 0), ctx.locale === "en")}`)).join("\n");
 
-const NO_ES_CLIENTE = /^(?:lleva|incluye|includes|it includes|van|son|con) |^(?:no|nada|nadie|ningun[oa]?|si|yes|yep|none|nobody|no one|nope|n\/a|no (?:se|tengo|importa|gracias|name)|eso es todo|nada mas|that s all|that\'?s all|i don\'?t know)$|^(?:looks? good|sounds good|that s it|that'?s it|ok|listo|termine|gracias|thanks?)\b|\b(?:gratis|for free|do (?:him|her|it)|mejor|actually|descuento|discount)\b/;
+const NO_ES_CLIENTE = /\bya no(?: va)?$|^no[ ,]|^(?:lleva|incluye|includes|it includes|van|son|con) |^(?:no|nada|nadie|ningun[oa]?|si|yes|yep|none|nobody|no one|nope|n\/a|no (?:se|tengo|importa|gracias|name)|eso es todo|nada mas|that s all|that\'?s all|i don\'?t know)$|^(?:looks? good|sounds good|that s it|that'?s it|ok|listo|termine|gracias|thanks?)\b|\b(?:gratis|for free|do (?:him|her|it)|mejor|actually|descuento|discount)\b/;
 const cliente: Campo = {
   clave: "cliente", tipo: "texto", max: 240, alias: ["nombre", "nombre del cliente", "clienta", "name"], etiqueta: dicho("Cliente", "Client"),
   pregunta: dicho("¿Para quién es la cotización? Con el nombre basta. Si quiere, agregue el WhatsApp o el correo.", "Who is the quote for? The name is enough. You can add their WhatsApp or email."),
@@ -598,7 +602,18 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
     const base = d.rebaja === "si" ? conLineas(d, hay) : d, { rebaja: _, ...x } = base; void _;
     return rebajadas(lineasDe(x), de, esUsd(d)) ? { datos: { ...x, rebaja_de: de } } : { datos: d, aviso: SIN_DESCUENTO, sigue };
   }
+  // «No, déjelos en mil quinientos» with several works: which one is asked, and the old amount is not confirmed behind it.
+  if ((!ctx.ia || t.split(" ").length > 9) && hay.length > 1 && clave === "cliente" && /^(?:(?:no|mejor|bueno|ok|y|sorry|actually)[ ,]+)*(?:dejel[oa]s?|deje|pongal[oa]s?|bajel[oa]s?|subal[oa]s?|leave (?:it|them)|keep (?:it|them)|make (?:it|them)) (?:(?:en|a|at)\b.*\b(?:\d+|mil|cien\w*|\w*cientos|quinientos|thousand)\b|(?:como|as|how|the way) )/.test(t) && montosDe(texto).length <= 1) return { datos: { ...d, sin_aplicar: una(sinPunto(texto), 240) } };
+  // «El andamio ya no»: that work goes out.
+  const fuera = hay.length > 1 && !/\d|\?/.test(texto) ? /^(?:(?:no|y|mejor|ah) )*(?:el |la |los |las |the )?(.{3,60}?) (?:ya no(?: va)?|mejor no|not anymore|no longer)$/.exec(t)?.[1] : "", va = fuera ? lineaNombrada(fuera, hay) : -1;
+  if (va >= 0) return { datos: conLineas(d, hay.filter((_, k) => k !== va)), aviso: dicho(`Quité "${hay[va].descripcion}".`, `I took out "${hay[va].descripcion}".`), sigue };
   // A name where the work is asked is who the quote is for.
+  // «No, leave the faucet at 30 like before», with the notes being asked: the price of that line, never a note.
+  const deja = hay.length ? /^(?:(?:h+m+|no|ay|mejor|sorry|ok|bueno|actually)[ ,]+)*(?:leave|keep|put|deje|dejeme|ponga|pongale) ((?:the|el|la|los|las) .{3,60}?) (?:at|to|en|a) [$₡]?(\d+(?:[.,]\d+)*)( mil)?(?: (?:cada|each|like|como|as|otra|again|que|colones|dolares|dollars)\b.*)?$/.exec(sinPunto(texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()) : null;
+  if (deja) { const k = lineaNombrada(deja[1], hay), n = deja[3] ? Number(deja[2].replace(",", ".")) * 1000 : Number(deja[2].replace(/[.,](?=\d{3}\b)/g, "").replace(",", ".")); if (k >= 0 && n > 0 && (esUsd(d) || n >= 500)) return { datos: conLineas(d, hay.map((l, x) => (x === k ? { ...l, precio: n } : l))), sigue }; }
+  // «Actually 16 pages», «mejor 16 páginas»: how many of the line that counts pages.
+  const mas = /^(?:(?:no|ay|perdon|sorry)[ ,]+)*(?:actually|mejor|better|make it|make that|en realidad|que sean|pongale)[ ,]+(\d{1,4}) ([a-z]{4,})$/.exec(t.replace(/['’]/g, " ")), cual = mas ? hay.flatMap((l, k) => (l.cantidad > 1 && plano(l.descripcion).split(/[^a-z]+/).includes(mas[2]) ? [k] : [])) : [];
+  if (mas && cual.length === 1 && Number(mas[1]) > 0) return { datos: conLineas(d, hay.map((l, k) => (k === cual[0] ? conOtraCantidad(l, Number(mas[1])) : l))), sigue };
   if (hay.length && !hablaDeDolares(texto) && !hablaDeColones(texto)) { const v = vezEnLineas(texto, hay, c.nombre); if (v) return "cliente" in v ? { datos: { ...d, cliente: armarCliente(v.cliente, c.telefono, c.correo) }, sigue } : { datos: conLineas(d, v.lineas), sigue }; }
   const persona = !inicio && (clave === "lineas" && !hay.length || clave?.startsWith("precio_")) ? personaSola(texto) : "";
   if (persona && c.nombre && plano(c.nombre) !== plano(persona)) return { datos: d, aviso: dicho(`La cotización va para ${c.nombre}. Si es otro cliente, escriba "para ${persona}".`, `The quote is for ${c.nombre}. If it is another client, type "for ${persona}".`), sigue };

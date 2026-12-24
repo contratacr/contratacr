@@ -131,10 +131,12 @@ export function trabajoDicho(texto: string): Trabajo {
 }
 const OTRO_TIEMPO = /(?:,|\s+(?:y|and))\s+(?:otros?\s+|another\s+)?(\d{1,2}|uno?|dos|tres|cuatro|cinco|seis|one|two|three|four|five|six)\s+(?:(a[ñn]os?|meses|years?|months?)\s+)?(?=(?:en|at|in|de|como|as)\s)/giu;
 /** Varios trabajos en un mensaje: uno por renglón, por punto y coma o con «luego…». */
-export function trabajosDichos(dicho: string): Trabajo[] {
+export function trabajosDichos(dicho0: string): Trabajo[] {
+  // «Sí, también en un hotel en 2022»: the yes is not the position. «Just the last one: Hospital…» neither.
+  const dicho = dicho0.replace(/^\s*(?:(?:just|only|solo|s[oó]lo|nada\s+m[aá]s)\s+)?(?:the\s+|el\s+|la\s+)?(?:last|latest|[uú]ltim[oa])(?:\s+(?:one|job|trabajo))?\s*:\s*/iu, "").replace(/^\s*(?:(?:s[ií]|claro|yes|yeah|yep)(?:\s*[,.]\s*|\s+(?=tambi[eé]n|also|and|y\s))|(?:tambi[eé]n|also)\s+(?=(?:en|at|in|de|como|as)\s))+/iu, "").replace(/^\s*(?:tambi[eé]n|also)\s+(?=(?:en|at|in|de|como|as)\s)/iu, "");
   // «3 años en un call center y 2 en una soda»: another job, with the unit said before.
   const texto = dicho.replace(OTRO_TIEMPO, (todo, n: string, u: string | undefined, i: number) => { const antes = [...dicho.slice(0, i).matchAll(/(a[ñn]os?|meses|years?|months?)(?!\p{L})/giu)].at(-1)?.[0]; return u || antes ? `; ${n} ${u ?? antes} ` : todo; });
-  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:ahora|actualmente|now|currently|desde\s+(?:el\s+)?\d{4}|since\s+\d{4})\b)|(?<=(?:19|20)\d{2})\s+(?:y|and)\s+(?:(?:luego|despu[eé]s|tambi[eé]n|then|also)\s+)?(?=(?:en|at|in)\s+(?!(?:19|20)\d{2}|total)[^,;.\n]{2,60}?(?:19|20)\d{2})|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
+  const trozos = texto.split(/\n+|;\s*|[.,]\s+(?=(?:luego|despu[eé]s|antes|tambi[eé]n trabaj|then|before that|after that)\b)|\s+(?:y|and)\s+(?=(?:antes\s+(?:de\s+eso\s+)?|before\s+that\s+)(?:fui\s+|i\s+was\s+)?(?:una?|an?|como|as)\s)|\s+(?:y|and)\s+(?=(?:ahora|actualmente|now|currently|desde\s+(?:el\s+)?\d{4}|since\s+\d{4})\b)|(?<=(?:19|20)\d{2})\s+(?:y|and)\s+(?:(?:luego|despu[eé]s|tambi[eé]n|then|also)\s+)?(?=(?:en|at|in)\s+(?!(?:19|20)\d{2}|total)[^,;.\n]{2,60}?(?:19|20)\d{2})|\s+(?:y|and)\s+(?=(?:de|como|as an?)\s+\p{L}+(?:\s+\p{L}+)?\s+(?:en|at)\s)/iu).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x));
   const todos = trozos.map(trabajoDicho);
   // Un trozo sin lugar ni fechas es la continuación del anterior («atendía clientes»).
   return todos.reduce<Trabajo[]>((out, t, i) => {

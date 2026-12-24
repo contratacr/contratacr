@@ -39,6 +39,10 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Asistente, "cuánto cuesta cambiar la pantalla de un iPhone 12": no da el precio de otro modelo.
 - [ ] Asistente, "¿cuánto cobra un topógrafo?": dice que no hay precio publicado y muestra quién lo hace.
 
+## Asistente, ronda 22: cambiar un documento terminado (2026-12-24)
+
+- [ ] Cotización "6 tomacorrientes a 8500, mano de obra 60 mil": 6 × ₡8.500. Con el resumen a la vista, cambiar un precio y luego "déjelo como estaba": vuelve al precio anterior. "¿cuánto cuesta una corona dental?": dice que no tiene ese precio y no da montos de otro trabajo.
+
 ## Asistente, ronda 21: preguntas sobre el sitio (2026-12-24)
 
 - [ ] "¿cuánto cuesta usar esto y cómo cierro mi solicitud?": contesta las dos cosas en un solo mensaje.

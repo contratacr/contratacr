@@ -81,6 +81,10 @@ export function estudiosDichos(texto: string, hoy: number, en = false): Fila[] {
     });
     let fila: Fila | null = null;
     trozos.forEach((x, i) => {
+      // «One year of community college, didn't finish»: said, and it is not another study.
+      if (i && fila && /^(?:(?:i\s+)?(?:didn['’]?t|did\s+not|never)\s+finish(?:ed)?(?:\s+it)?|no\s+(?:l[oa]\s+)?termin[eé])$/iu.test(sinPunto(x))) return;
+      // «Studying nursing at UNA, third year»: how far they are in that one.
+      if (i && fila?.estudio && /^(?:(?:voy|estoy)\s+(?:por|en)\s+)?(?:el\s+|my\s+|in\s+)*(?:(?:primer|segundo|tercer|cuarto|quinto)\s+año|(?:first|second|third|fourth|fifth|final|last)\s+year|(?:voy\s+)?por\s+la\s+mitad|halfway(?:\s+through)?)$/iu.test(sinPunto(x))) { if (!fila.fechas) fila.fechas = en ? "Present" : "Actualidad"; return; }
       const p = partirEstudio(x, hoy, { en, respuesta: trozos.length > 1 || lineas.length === 1 });
       // «Título, Bellas Artes, 2015»: a name after the title is the place.
       if (i && p.titulo && !p.lugar && !p.cuales && fila?.estudio && !fila.lugar && !fila.cuales && /^\s*(?:en\s+(?:el|la)\s+|at\s+)?\p{Lu}/u.test(x) && !/^(?:tecnico|bachiller|curso|licencia|maestria|diplomado|certifica|course|degree|diploma)/.test(plano(p.titulo))) { p.lugar = nombreDeLugar(p.titulo); p.titulo = ""; }

@@ -39,7 +39,7 @@ export const campoBase: Campo = { clave: "base", tipo: "texto", generado: true, 
 const NOMBRE = String.raw`((?:(?:[Dd]on|[Dd]oña|[Ss]r|[Ss]ra|[Ii]ng|[Ll]ic|[Mm]r|[Mm]rs|[Mm]s)\.?\s+)?\p{Lu}[\p{L}'’&-]*(?:\s+(?:(?:de|del|la|las|los|y|&)\s+)*\p{Lu}[\p{L}'’&-]*){0,5})`;
 const NO_ES_NOMBRE = /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|lunes|martes|miercoles|jueves|viernes|sabado|domingo|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|navidad|christmas)\b/;
 export function nombreTras(texto: string, antes: string): string {
-  const m = new RegExp(String.raw`(?:^|[^\p{L}])(?:${antes})\s*:?\s+(?:(?:el|la|los|las|the)\s+)?${NOMBRE}`, "u").exec(texto);
+  const m = new RegExp(String.raw`(?:^|[^\p{L}])(?:${antes})\s*:?\s+(?:(?:el|la|los|las|the)\s+)?(?:(?:se[ñn]ora?|client[ea]|doctora?|client|customer)\s+)?${NOMBRE}`, "u").exec(texto);
   const n = m ? sinPunto(m[1]) : "";
   return NO_ES_NOMBRE.test(plano(n)) ? "" : n;
 }

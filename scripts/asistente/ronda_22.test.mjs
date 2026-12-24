@@ -92,3 +92,39 @@ test('a treatment that the guide does not have is said so, without the amounts o
  assert.match(await uno('cuánto cobra un dentista'),/Limpieza dental: de ₡/);assert.match(await uno('cuánto cobran por quitar una muela'),/Extracción[^\n]*: de ₡/);
  assert.match(await uno('cuánto cuesta una tutoría de química'),/Tutoría académica por hora/);
 });
+
+test('what is not a name, a position or a skill never goes there',async()=>{
+ const cv=async(l,...t)=>{const g=await guarda(l,...t);assert.ok(g,t[0]);return g.cv;};
+ let d=await cv('es','hacer mi curriculum','de miscelánea','nunca he trabajado','noveno año','no, eso es todo','soy puntual y tengo licencia B1','omitir','Rosa Mora Vega','listo');
+ assert.equal(d.nombre,'Rosa Mora Vega');assert.match(d.habilidades.join(),/Puntual/);
+ // The position they apply for, and not «applying to».
+ d=await cv('es','quiero mi cv para postular a chofer de camión','me llamo Iván Rojas Mora, 8888 4455','de 2015 a 2020 en Transportes Mora, chofer, repartía mercadería','no','omitir','omitir','omitir','listo');
+ assert.match(d.titular,/^Chofer de cami/i);
+ // Two jobs told one after the other: the second one does not take the place of the first.
+ d=await cv('es','curriculum de cajera','trabajé en Súper La Canasta como 2 años, cobraba y acomodaba','y de 2018 a 2021 en una librería de Cartago, vendía útiles','cajera','no','omitir','omitir','omitir','listo');
+ assert.equal(d.experiencia.length,2);assert.match(JSON.stringify(d.experiencia),/Canasta.*2 años|2 años.*Canasta/);assert.match(JSON.stringify(d.experiencia),/Librer/i);
+ // An order about the document is not a skill.
+ d=await cv('en','resume for a cashier','I was a cashier at Mega Market from 2018 to 2021, rang up customers','no','high school, 2014','no','can you take out my last job?','skip','skip','done');
+ assert.ok(!(d?.habilidades??[]).some(x=>/take out/i.test(x)),JSON.stringify(d));
+});
+test('a quote: whose it is with their treatment, and a work that goes out',async()=>{
+ const d=await guarda('es','cotizar limpieza para la señora Marta Ruiz: 40 metros a mil quinientos el metro y transporte 12 mil','el transporte ya no','no','sin iva','listo');
+ assert.equal(d.clientName,'Marta Ruiz');assert.deepEqual(d.items.map(i=>[i.description,i.quantity,i.unit_price]),[['Limpieza, metros',40,1500]]);
+});
+test('«6 tomacorrientes a 8500, …» is each one, and «a 60 mil los dos» is both',async()=>{
+ const {lineasDichas}=await import('../../src/lib/asistente/flujos/documentos/lineas.ts'),de=t=>lineasDichas(t).lineas.map(l=>[l.cantidad,l.precio]);
+ assert.deepEqual(de('revisar tablero 45 mil, 6 lámparas a 8500, mano de obra 60000'),[[1,45000],[6,8500],[1,60000]]);assert.deepEqual(de('4 puertas a 12.500, pintura 30 mil'),[[4,12500],[1,30000]]);
+ assert.equal(de('pintar 2 cuartos a 60 mil los dos').reduce((n,[c,p])=>n+c*p,0),60000);
+});
+test('a price for each page, more of them, and a table told in a roundabout way',async()=>{
+ const de=async(l,...t)=>(await guarda(l,...t)).items.map(i=>[i.quantity,i.unit_price]);
+ assert.deepEqual(await de('en','quote for Mark Reed, typing of 9 pages at $12 a page','no','actually 11 pages','no','done'),[[11,12]]);
+ assert.deepEqual(await de('es','cotización para Ana Ruiz, corrección de 20 páginas a 2 mil la página y envío 3 mil','mejor 25 páginas','no','listo'),[[25,2000],[1,3000]]);
+ const g=await guarda('es','necesito una cotización','vea es que le voy a hacer un portón a una señora y le voy a cobrar noventa mil','doña Rita Soto','no','listo');
+ assert.deepEqual(g.items.map(i=>[i.description,i.unit_price]),[['Un portón',90000]]);
+});
+test('putting a price back, with its work named, is that price and never a note',async()=>{
+ const g=await guarda('es','cotización para Ana Ruiz, pintar sala 90 mil y puerta 25 mil','la sala a 95 mil','no, deje la sala en 90 mil como estaba','no','listo');
+ assert.deepEqual(g.items.map(i=>i.unit_price),[90000,25000]);assert.equal(g.notes,'');
+ const h=await guarda('en','quote for Mark Reed, paint the porch $300 and fix gate $80','no','leave the porch at $250','no','done');assert.deepEqual(h.items.map(i=>i.unit_price),[250,80]);
+});

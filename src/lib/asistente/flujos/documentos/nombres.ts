@@ -48,7 +48,7 @@ const DE_CORRIDO = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombr
 export function nombreYResto(t: string): { nombre: string; resto: string } | null {
   // By voice, with no comma: «me llamo Zaida Mora y yo trabajé cuidando…».
   const v = DE_CORRIDO.exec(t);
-  if (v && !CARGO.test(plano(v[1])) && !/^(?:una?|an?|the|de|del|from|muy|very|la|el)\s/i.test(v[1])) return { nombre: v[1].split(/\s+/).map((w, i) => (i && /^(?:de|del|la|las|los|y)$/i.test(w) ? w.toLowerCase() : /^\p{Lu}{2,}$/u.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : mayuscula(w))).join(" "), resto: t.slice(v[0].length) };
+  if (v && !CARGO.test(plano(v[1])) && !/^(?:una?|an?|the|de|del|from|muy|very|la|el)\s|\s(?:y|e|and|pero|but)$/i.test(v[1])) return { nombre: v[1].split(/\s+/).map((w, i) => (i && /^(?:de|del|la|las|los|y)$/i.test(w) ? w.toLowerCase() : /^\p{Lu}{2,}$/u.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : mayuscula(w))).join(" "), resto: t.slice(v[0].length) };
   const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:(?:me llamo|mi nombre es|my name is|name['’]?s|name is|nombre\s*:?|name\s*:?|yo soy|soy|i am|i['’]?m|this is)\s+)?([^,.;:\n\d|–—]{4,60}?)\s*[,;|–—\n]\s*(\S[\s\S]*)$/iu.exec(t); if (!m) return null;
   const n = clasificarNombre(m[1], /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre|my name|yo soy|soy|i am|i['’]?m)\s/i.test(t)); return (n === "nombre" || n === "duda") && !/^\p{Lu}\p{Ll}+ \p{Lu}/u.test(m[2]) ? { nombre: sinGritar(sinPunto(m[1])).replace(/^(?:do[ñn]a|don|lic(?:da)?\.?|sra?\.?|mrs?\.?|ms\.?)\s+(?=\p{Lu}\S+\s)/iu, ""), resto: m[2] } : null;
 }
