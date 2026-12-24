@@ -55,6 +55,19 @@ Apagado: nada debe cambiar. Se enciende con `SAVED_D1_READ` (`docs/infra/guardad
 - [ ] Encendido, vehículos e inmuebles (test): guardar un anuncio, archivarlo desde la cuenta que vende y comprobar que ya no sale en Guardados.
 - [ ] Poner `SAVED_D1_READ=0`: todo sigue igual.
 
+## Resto de la ficha pública en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende con `PLACE_D1_READ` (`docs/infra/ficha-d1.md`).
+
+- [ ] Apagado: la ficha de un restaurante con menú, fotos, eventos, ofertas, "Pedir" y reservas se ve igual, con y sin sesión, en web y en la app.
+- [ ] Encendido en test, como dueño: crear, editar y cancelar un evento; crear y terminar una oferta; cambiar la descripción, "Pedir" y las reservas; publicar y archivar un plato. Cada cambio se ve en la ficha al recargar, sin esperar.
+- [ ] Encendido, como dueño: subir una foto, ponerla de portada, cambiar el logo y quitar una foto; se ve al momento en Mi negocio › Fotos y en la ficha.
+- [ ] Encendido, como cliente: subir una foto a un negocio ajeno; sale en Yo como pendiente, no sale en la ficha, y aparece cuando el panel la aprueba. Otra cuenta no la ve antes.
+- [ ] Encendido, en el panel: ocultar un evento y una foto; desaparecen de la ficha y de `/eventos` al recargar (la imagen misma, hasta 5 minutos después, como hoy).
+- [ ] Encendido: ocultar un negocio; su ficha, su menú y sus eventos dejan de abrir.
+- [ ] Encendido: `/eventos` con cada filtro y `/marca/<cadena>` muestran lo mismo que antes.
+- [ ] Poner `PLACE_D1_READ=0`: todo sigue igual.
+
 ## Archivos en R2 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende por depósito (`docs/infra/archivos-r2.md`).

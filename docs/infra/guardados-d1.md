@@ -56,8 +56,8 @@ La copia no tiene RLS. La persona sale siempre de la sesión. Pruebas en `tests/
 
 Antes: la base `contratacr-datos-test`, la 808 y la 809 (`areas-d1.md`, sección 5; `resenas-d1.md`, sección 4).
 
-1. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc` (crea lo de `0003`).
-2. Pasar la 810 a `supabase/migrations` con el número que siga, después de la 809, y aplicarla con el flujo de siempre. Si las reseñas ya se copiaban, se comparan enteras otra vez y mientras tanto contesta Supabase.
+1. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc` (crea lo de `0003` y `0004`).
+2. Pasar la 810 a `supabase/migrations` con el número que siga, después de la 809, y aplicarla con el flujo de siempre. Si las reseñas ya se copiaban, se comparan enteras otra vez y mientras tanto contesta Supabase. Después, la 812 (`ficha-d1.md`): sin ella el código actual no copia los negocios.
 3. En el ambiente de GitHub, `REVIEWS_D1_SYNC=1` y `SAVED_D1_SYNC=1`, y desplegar.
 4. `node scripts/data-d1/compare.mjs --project=<ref> --areas=resenas,guardados` debe terminar en `0 differences`.
 5. `SAVED_D1_READ=1` y desplegar.
@@ -80,7 +80,7 @@ Cabe en el plan actual. Cada cambio agrega unas ocho idas a D1 y dos preguntas c
 
 ## 6. Pruebas
 
-- `node --test tests/direct-chat/guardados-d1.test.mjs`: las migraciones 270 a 277, 286, 310 (anuncios) y 599 reales, más la 808, la 809 y la 810, sobre un Postgres en memoria; las tablas de D1 sobre SQLite; las rutas y la página compartida, apagadas y encendidas.
+- `node --test tests/direct-chat/guardados-d1.test.mjs`: las migraciones 270 a 277, 286, 310 (anuncios) y 599 reales, más la 808, la 809, la 810 y la 812, sobre un Postgres en memoria; las tablas de D1 sobre SQLite; las rutas y la página compartida, apagadas y encendidas.
 - `node scripts/data-d1/compare.mjs --bench`: carga, cambios, comparación y estas lecturas en una D1 local de verdad (workerd). Resultado del 2026-12-24: 0 diferencias; con `--spoil`, 1.
 
 **Sin comprobar:** la D1 real y sus tiempos; la 810 en el Postgres alojado; las pantallas en un navegador; el tamaño final de los Workers; la subida de una foto repetida por su ruta (la prueba retira el anuncio cambiando su estado); que dos negocios guardados en el mismo instante salgan en el mismo orden (hoy Supabase tampoco lo fija).
