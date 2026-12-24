@@ -204,6 +204,8 @@ export function Modal({
         // Centrada, la SALIDA se queda a la IZQUIERDA en todos los tamaños,
         // que es donde ya estaba en el teléfono: la misma ventana tenía la
         // equis a un lado en el teléfono y al otro en computadora.
+        // A window that fills the phone is one more screen: arrow and title where every header has them (cabecera.ts).
+        fullscreenMobile && "max-sm:left-1.5",
         cabeceraCentrada && "sm:absolute sm:left-4 sm:right-auto sm:top-1/2 sm:-translate-y-1/2",
       )}
     >
@@ -287,6 +289,7 @@ export function Modal({
             // grande: una flecha a la derecha se lee como "siguiente".
             conFlecha && "sm:items-center sm:justify-start sm:gap-2",
             hojaMovil && "max-sm:touch-none",
+            fullscreenMobile && "max-sm:min-h-16 max-sm:justify-start max-sm:py-2 max-sm:pl-[42px] max-sm:pr-14",
           )}
         >
           {/* Con flecha, la salida se dibuja ANTES del título en el propio orden
@@ -294,7 +297,7 @@ export function Modal({
               ni siquiera llegó a generarse en el CSS— y una flecha a la derecha
               del título se lee como "siguiente", no como "atrás". */}
           {conFlecha && salida}
-          <div className={cn("min-w-0 px-10 text-center", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
+          <div className={cn("min-w-0 px-10 text-center", fullscreenMobile && "max-sm:px-0 max-sm:text-left", !cabeceraCentrada && "sm:px-0 sm:text-left")}>
             {/* En formularios del teléfono la cabecera es UNA línea —flecha, título y
                 nada más—, para que mida lo mismo en todas las ventanas. El título
                 se recorta con «…». Los avisos centrados permiten varias líneas. El subtítulo aparece de 640 px en adelante. */}

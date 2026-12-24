@@ -91825,7 +91825,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 166,
+          "line": 167,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openDropdown}",
@@ -91833,7 +91833,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 176,
+          "line": 177,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Clear service\" : \"Quitar servicio\"}",
           "handler": "{handleClear}",
@@ -91841,7 +91841,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 185,
+          "line": 186,
           "tag": "button",
           "label": "{placeholder ?? t(\"placeholderDefault\")}",
           "handler": "{openDropdown}",
@@ -91849,7 +91849,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 223,
+          "line": 224,
           "tag": "button",
           "label": "{t(\"back\")}",
           "handler": "{() => {\n                  if (activeGroupId && !query) setActiveGroupId(null);\n                  else { setOpen(false); setQuery(\"\"); setActiveGroupId(null); }\n                }}",
@@ -92734,7 +92734,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 243,
+          "line": 245,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClose}",
@@ -92742,7 +92742,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 246,
+          "line": 248,
           "tag": "div",
           "label": "{ariaLabel ?? (typeof title === \"string\" ? title : undefined)}",
           "handler": "",
