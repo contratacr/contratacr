@@ -537,6 +537,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       categoryId={servicioDeCotizacion}
       categoryName={categoryName || getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
       services={servicioFijo ? undefined : serviciosDeCotizacion}
+      servicioBuscado={activeCategory}
       isOwn={isOwn}
       onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
       className={messageButtonBarClass}
@@ -554,6 +555,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
         categoryId={servicioDeCotizacion}
         categoryName={categoryName || getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
         services={serviciosDeCotizacion}
+        servicioBuscado={activeCategory}
         isOwn={isOwn}
         onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
         className={`${messageButtonClass} !min-h-11 !text-[13px] lg:!min-h-9`}
