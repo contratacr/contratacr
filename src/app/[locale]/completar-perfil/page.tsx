@@ -46,7 +46,7 @@ export default function CompleteProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (!authLoading && !user && !isSigningOut()) router.push("/login");
+    if (!authLoading && !user && !isSigningOut()) router.replace("/login");
   }, [user, authLoading, router]);
 
   // Load existing profile; if cédula already present, skip this screen.
@@ -148,7 +148,8 @@ export default function CompleteProfilePage() {
     });
 
     const dest = next.startsWith("/") ? next.replace(/^\/[a-z]{2}(?=\/)/, "") : `/${next}`;
-    router.push(withBar(dest));
+    // The finished form leaves the history: «atrás» from the destination must not open it again.
+    router.replace(withBar(dest));
   }
 
   if (authLoading || !user || checking) {

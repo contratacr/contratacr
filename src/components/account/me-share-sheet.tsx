@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {Copy,Link2,MessageCircle,X} from 'lucide-react';
 
@@ -7,6 +8,8 @@ import {Copy,Link2,MessageCircle,X} from 'lucide-react';
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 export function MeSheet({open,title,onClose,children,closeLabel}:{open:boolean;title:string;onClose:()=>void;children:ReactNode;closeLabel:string}){
  const closeRef=useRef<HTMLButtonElement>(null);
+ // Back closes the sheet instead of leaving the page with it open.
+ useCerrarConAtras(open,onClose);
  useEffect(()=>{if(!open)return;closeRef.current?.focus();const k=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[open,onClose]);
  if(!open)return null;
  return <AlCuerpo><div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/40 sm:items-center" onClick={e=>{if(e.target===e.currentTarget)onClose();}}>

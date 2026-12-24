@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X, Flag, AlertCircle, ShieldAlert } from "lucide-react";
@@ -58,7 +59,13 @@ export function ReportProfileModal({ professionalName, professionalSlug, targetT
 
   // Al cerrar el «Reporte enviado», si además bloqueó, la pantalla reacciona
   // (la ficha pasa a «Bloqueaste a este usuario»; un tablero vuelve atrás).
-  const cerrar = () => { if (bloqueado) bloqueo?.onBloqueado?.(); onClose(); };
+  // Back closes the window instead of leaving the page with it open. After a block the screen may move to another page
+  // (a board goes back to its list): the entry of this window leaves first, or that step back would cancel the move.
+  const soltar = usePasosConAtras({ camino: [0], alVolver: () => cerrar() });
+  function cerrar() {
+    if (!bloqueado) { onClose(); return; }
+    soltar(() => { bloqueo?.onBloqueado?.(); onClose(); });
+  }
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", handler);

@@ -9,7 +9,7 @@ import { SEAL_BESIDE_NAME, VerifiedSeal } from "@/components/ui/verified-seal";
 export function VerificationExplanation({ open, onClose, audience = "professional" }: { open: boolean; onClose: () => void; audience?: "client" | "professional" }) {
   const t = useTranslations("verificationBadge");
   useCerrarConAtras(open, onClose);
-  return <Modal manageFocus open={open} onClose={onClose} title={t("title")} closeLabel={t("close")} size="sm" mobilePresentation="center">
+  return <Modal manageFocus historial={false} open={open} onClose={onClose} title={t("title")} closeLabel={t("close")} size="sm" mobilePresentation="center">
     <p className="text-sm leading-6 text-[#374151]">{t("description")}</p>
     <p className="mt-3 text-sm leading-6 text-[#68778d]">{t(audience === "client" ? "clientScope" : "scope")}</p>
     <button type="button" onClick={onClose} className="mt-5 w-full rounded-xl bg-[#009FD9] px-4 py-3 text-sm font-semibold text-white">{t("understood")}</button>

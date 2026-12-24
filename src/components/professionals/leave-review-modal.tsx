@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import { EtiquetaObligatoria } from "@/components/ui/etiqueta-campo";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
@@ -281,6 +282,8 @@ export function LeaveReviewModal({
     window.dispatchEvent(new CustomEvent("ccr:confirm-unsaved-action", { detail }));
     if (!detail.handled) onClose();
   }, [onClose]);
+  // The browser's back and the phone's gesture close the window like its X (asking first when something was written).
+  useCerrarConAtras(!embedded, requestClose);
 
   useEffect(() => {
     if (embedded) return;

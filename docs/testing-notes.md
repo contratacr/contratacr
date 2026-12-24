@@ -65,6 +65,33 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] En /en: la pestaña de una solicitud sin título dice "Request | ContrataCR"; el enlace del currículum de un perfil que no existe responde "Resume not available."; con Pro encendido, los títulos de confirmar suscripción, invitación a licitar y pago en línea salen en inglés.
 - [ ] Listas desplegables: una opción larga se ve completa en dos renglones y el campo crece; con una opción corta el campo mide lo mismo que antes (44 px).
 - [ ] Textos de ejemplo más cortos, que caben en un renglón en el teléfono: dirección al agregar un lugar de trabajo, nombre al completar el perfil, nombre del servicio, certificación y título de la solicitud.
+## «Atrás» en ventanas, menú, hojas y formularios (ronda de QA 2026-12-23)
+
+Regla: «atrás» (flecha del navegador, gesto del teléfono, botón de Android) da UN paso, nunca deja la pantalla en blanco y, después de cerrar algo con su X, el siguiente «atrás» no se queda sin hacer nada.
+
+- [ ] Ventanas comunes (aviso de confirmación, detalle de un aviso, vista de una cotización, guías del panel, descripción de un servicio, ajustar foto, portada, compartir perfil, invitación a reseñar, importar de Instagram, enviar mensaje): abrir y tocar «atrás» cierra la ventana y deja la pantalla; abrir, cerrar con la X y tocar «atrás» sale de la pantalla en un solo paso.
+- [ ] Una confirmación encima de otra ventana: «atrás» cierra solo la confirmación; otro «atrás» cierra la ventana.
+- [ ] Menú ☰ del teléfono: «atrás» lo cierra y se queda en la página; cerrado con la X, el siguiente «atrás» sale de la página. En /servicios, /empleos y /promociones (tienen dos barras) pasa lo mismo, con un solo «atrás».
+- [ ] Menú ☰: tocar una opción abre su pantalla y «atrás» vuelve a la página anterior con el menú cerrado. Cambiar de idioma con el menú abierto y cerrarlo deja la página en el idioma nuevo.
+- [ ] App (Android e iPhone): con el menú abierto, deslizar desde el borde o el botón «atrás» lo cierra; con «Filtros» abierto, lo mismo, y no se sale de la sección.
+- [ ] App Android: con una ventana abierta encima de una pantalla con flecha, el botón «atrás» cierra la ventana (no actúa sobre la flecha de la pantalla de atrás).
+- [ ] Filtros de /buscar (los que abren hoja o panel), el buscador y los filtros de Empleos, Promociones y Solicitudes en el teléfono, el cajón de filtros de los lugares: «atrás» los cierra y lo elegido queda aplicado, también en la dirección.
+- [ ] Asistente (ventana): sin cambios en esta ronda. Ir a un resultado desde el asistente y volver con «atrás» lo abre otra vez con la conversación, y «adelante» sigue llevando al resultado. Pendiente: que «atrás» lo cierre en el teléfono sin perder ese «adelante».
+- [ ] Asistente a pantalla completa: con el historial de conversaciones abierto, «atrás» cierra el historial.
+- [ ] Menú «···» de un perfil, negocio, empleo, promoción o solicitud en el teléfono: «atrás» cierra la hoja. Sus opciones siguen funcionando: compartir, reportar, y en un negocio «Guardar» sin sesión lleva a iniciar sesión y «Sugerir un cambio» y «Reportar» abren su formulario.
+- [ ] Reportar y bloquear: «atrás» cierra la ventana. Después de bloquear desde un empleo, promoción o solicitud, «Listo» vuelve al listado (no se queda en la ficha).
+- [ ] Dejar reseña (con algo escrito pregunta antes de cerrar), registro de cliente en ventana, «No puede contactarse a sí mismo», guardar en lista (ficha y tarjeta de resultados), «Cómo llegar» en el teléfono, vista de calle, compartir y código QR de «Yo», aviso de notificaciones y la hoja «+» de la app: «atrás» los cierra.
+- [ ] Publicar promoción y publicar empleo (página): «atrás» en el paso N va al paso N-1 con lo escrito intacto; en el primer paso sale a la pantalla anterior en un solo paso, y si hay algo escrito pregunta antes («Seguir editando» deja todo igual). La flecha del teléfono hace lo mismo que «Atrás». «Cancelar» vuelve a la pantalla anterior y «atrás» desde ahí no reabre el formulario.
+- [ ] Publicar promoción o empleo: al publicar se abre la ficha y «atrás» desde ella no vuelve al formulario.
+- [ ] Editar promoción o empleo (abre en el resumen): «atrás» sale; «Editar» una fila y «atrás» vuelve al resumen.
+- [ ] Publicar o editar promoción o empleo en ventana (Mi panel, tableros): «atrás» sube un paso y desde el primero cierra la ventana, preguntando si hay cambios. Un solo «atrás» por paso (antes había dos dueños de la misma ventana).
+- [ ] Nueva cotización (Mi panel → Cotizaciones, el chat y /cotizar): «atrás» sube un paso; desde el primero cierra el editor, y en /cotizar vuelve a la pantalla anterior preguntando si hay algo escrito. «Editar» desde la revisión y «atrás» vuelve a la revisión.
+- [ ] Publicar solicitud (página): «atrás» desde el primer paso vuelve UNA pantalla (no dos).
+- [ ] Iniciar sesión: después de entrar, «atrás» no muestra otra vez la pantalla de inicio de sesión. Lo mismo al terminar «Completar perfil», el código de verificación, la bienvenida y el registro de cliente.
+- [ ] Mi panel sin sesión manda a iniciar sesión y «atrás» desde ahí no vuelve a rebotar al panel.
+- [ ] Cambios hechos dentro de una ventana que dejan la pantalla sin guardar (por ejemplo elegir portada en el perfil): al cerrar la ventana, «atrás» pregunta antes de salir.
+- [ ] Espacio Pro (/dashboard/pro, mi proyecto, cotizaciones recibidas, panel del negocio, pestañas Pro del panel): sus ventanas siguen como antes, sin cambios en «atrás».
+- [ ] Repetir lo principal en inglés, en Safari de iPhone y a 1440 px (en computadora los menús pequeños junto a su botón no agregan paso de «atrás»).
 
 ## Cómo mantener este archivo
 

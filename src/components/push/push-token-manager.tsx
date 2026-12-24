@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { soltarElTurno, tomarElTurno } from "@/lib/turno-en-pantalla";
 import { createPortal } from "react-dom";
 import { PushNotifications, type Token } from "@capacitor/push-notifications";
@@ -300,6 +301,8 @@ export function PushTokenManager() {
     setPantalla(null);
     soltarElTurno();
   }, []);
+  // The phone's back closes the notice instead of leaving the screen with it on top.
+  useCerrarConAtras(!!pantalla && !loading && !!user && isNativeMobile(), dismissPrompt);
 
   const abrirPantalla = useCallback((motivo: Motivo, modo: Pantalla["modo"]) => {
     if (!user) return;

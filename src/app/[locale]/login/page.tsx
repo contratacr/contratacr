@@ -221,8 +221,8 @@ export default function LoginPage() {
     // había forma de llegar a su propio panel sin terminarlo.
     if (redirect && redirect !== "projects") {
       const dest = /^\/(es|en)(\/|$)/.test(redirect) ? redirect : rutaConIdioma(locale, redirect);
-      if (directoryOn) window.location.replace(withBar(withPostLoginActivity(dest)));
-      else window.location.assign(withBar(withPostLoginActivity(dest)));
+      // Replaces the sign-in screen in the history: «atrás» from where the person lands must not show it again.
+      window.location.replace(withBar(withPostLoginActivity(dest)));
       return;
     }
 
@@ -233,7 +233,7 @@ export default function LoginPage() {
         // lista, y conserva de dónde venía para la flecha de atrás.
         ? `/dashboard/profesional?tab=sent_projects&openPublish=1${desde === "proyectos" ? "&returnTo=/solicitudes" : ""}`
         : "/dashboard/profesional";
-    window.location.assign(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
+    window.location.replace(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
   }
 
   async function onSubmit(data: FormData) {

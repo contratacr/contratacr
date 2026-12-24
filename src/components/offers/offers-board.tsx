@@ -626,6 +626,7 @@ export function OffersBoard({
       </div>
       {publishOpen && currentProfessionalId && (
         <Modal
+          historial={false}
           onClose={() => setPublishOpen(false)}
           title={copy.publishOffer}
          
@@ -648,6 +649,7 @@ export function OffersBoard({
       )}
       {editingOffer && currentProfessionalId && (
         <Modal
+          historial={false}
           onClose={() => setEditingOffer(null)}
           title={copy.editOffer}
          

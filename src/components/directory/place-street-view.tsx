@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import { useCerrarConAtras } from "@/hooks/use-cerrar-con-atras";
 import { AlCuerpo } from "@/components/ui/al-cuerpo";
 import {X} from 'lucide-react';
 import {streetViewLabel,type StreetView} from '@/lib/directory/street-view';
@@ -53,6 +54,8 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
  const [open,setOpen]=useState(false);
  useDarkStatusBar(open);
  const trigger=useRef<HTMLButtonElement>(null),closeBtn=useRef<HTMLButtonElement>(null);
+ // Back closes the viewer instead of leaving the page with it open.
+ useCerrarConAtras(open,()=>setOpen(false));
  useEffect(()=>{
   if(!open)return;closeBtn.current?.focus();const back=trigger.current;
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false);};

@@ -53,6 +53,7 @@ import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 
 import { allLocationSuggestions, searchLocations, resolveLocation, locationSuggestionKey, locationSuggestionContext, type LocationSuggestion } from "@/lib/data/location-search";
+import { abrirCapa, type CapaAbierta } from "@/lib/cerrar-con-atras";
 import { lockBodyScroll, olvidarDesplazamientoGuardado } from "@/lib/body-scroll-lock";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-indicator";
@@ -1222,9 +1223,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // la pantalla nueva esté lista y entonces se quita sin animación. Si se
   // cerraba en el toque, por un instante se veía el inicio y después la sección.
   const esperandoPantalla = useRef<number | null>(null);
+  const capaDelMenu = useRef<CapaAbierta | null>(null);
   const cerrarCajon = useCallback((event?: React.MouseEvent<HTMLElement>) => {
     window.dispatchEvent(new Event("contratacr:close-ai"));
     const destino = event?.currentTarget?.tagName === "A" ? (event.currentTarget as HTMLAnchorElement).pathname : null;
+    // A link: the menu stays on screen until the new page is ready, but its entry of the history leaves now, so the new
+    // page goes right after this one («atrás» and «adelante» between the two, with nothing of the menu in between).
+    if (destino) capaDelMenu.current?.cerrar();
     // Abrir algo desde el menú es una navegación nueva: el candado del cuerpo
     // no debe devolver la altura vieja sobre la pantalla que entra.
     if (destino) olvidarDesplazamientoGuardado();
@@ -1440,6 +1445,16 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     const espera = window.setTimeout(() => { soltar = lockBodyScroll(); }, 260);
     return () => { window.clearTimeout(espera); soltar?.(); };
   }, [mobileOpen]);
+  // The browser's back and the phone's gesture close the menu instead of leaving the page with it open (one entry of the
+  // history while it is open, lib/cerrar-con-atras.ts). Only the copy on screen: sections mount a second navbar that is
+  // hidden at this width and opens with the same event, and two entries would make back seem to do nothing once.
+  useEffect(() => {
+    if (!mobileOpen || sobrePantalla || !mobileMenuRef.current?.getClientRects().length) return;
+    // `sigueDireccion`: the language button rewrites the address with the menu open; closing keeps the new one.
+    const capa = abrirCapa({ camino: [0], sigueDireccion: true, alVolver: () => setMobileOpen(false) });
+    capaDelMenu.current = capa;
+    return () => { capa.cerrar(); if (capaDelMenu.current === capa) capaDelMenu.current = null; };
+  }, [mobileOpen, sobrePantalla]);
   // Escape cierra el menú (teclado de computadora o de iPad).
   useEffect(() => {
     if (!mobileOpen) return;
@@ -3027,7 +3042,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 <Link href="/" aria-label="ContrataCR" onClick={(e) => { cerrarCajon(); irAlInicio(e); }} className="shrink-0">
                   <ContrataCRLogo />
                 </Link>
-                <button type="button" data-menu-close onClick={cerrarCajon} aria-label={t("closeMenu")} className="order-first -ml-2.5 grid h-10 w-10 shrink-0 place-items-center bg-transparent text-[#162543] transition-colors hover:text-[#009FD9]">
+                <button type="button" data-menu-close data-native-back="menu" onClick={cerrarCajon} aria-label={t("closeMenu")} className="order-first -ml-2.5 grid h-10 w-10 shrink-0 place-items-center bg-transparent text-[#162543] transition-colors hover:text-[#009FD9]">
                   {/* C20: the ☰ the person tapped turns into this X once the curtain lands (menu-movimiento.css). */}
                   <span className="ccr-menu-morph" aria-hidden><span /><span /><span /></span>
                 </button>

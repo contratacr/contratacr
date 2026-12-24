@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Bookmark,Flag,ImagePlus,Link2,PenLine,Share2} from 'lucide-react';
 import {useTranslations} from 'next-intl';
+import {trasHistorial} from '@/lib/cerrar-con-atras';
 import {MenuFicha,type OpcionFicha} from '@/components/ui/menu-ficha';
 import {CaraCompartir,useCompartir} from '@/components/ui/boton-compartir';
 import {PLACE_SAVED_EVENT,SaveToList} from './save-to-list';
@@ -28,10 +29,11 @@ export function PlaceFichaMenu({slug,name,locale,signedIn,loginHref,isManager,ve
   window.addEventListener('ccr:section-menu',onMenu);window.addEventListener(PLACE_SAVED_EVENT,onSaved);
   return()=>{window.removeEventListener('ccr:section-menu',onMenu);window.removeEventListener(PLACE_SAVED_EVENT,onSaved);};
  },[slug]);
- const toLogin=()=>window.location.assign(loginHref??'/login');
+ // After the menu's own history entry has left (ui/menu-ficha.tsx): a step back would cancel a navigation still on its way.
+ const toLogin=()=>trasHistorial(()=>window.location.assign(loginHref??'/login'));
  // The report form sits at the end of «Información»: going to #reportar opens that tab (PlaceTabs) and the form.
- const openForm=(hash:'#reportar'|'#sugerir-cambio')=>{if(window.location.hash===hash)history.replaceState(null,'',window.location.pathname+window.location.search);
-  window.location.replace(hash);};// replace: no history entry for an anchor inside the page
+ const openForm=(hash:'#reportar'|'#sugerir-cambio')=>trasHistorial(()=>{if(window.location.hash===hash)history.replaceState(null,'',window.location.pathname+window.location.search);
+  window.location.replace(hash);});// replace: no history entry for an anchor inside the page
  const opciones:OpcionFicha[]=[
   {id:'guardar',icono:<Bookmark className={`h-4 w-4 ${saved?'fill-current text-[#0089bb]':''}`}/>,texto:saved?t('Guardado','Saved'):t('Guardar','Save'),onSelect:()=>signedIn?window.dispatchEvent(new Event(SAVE_OPEN)):toLogin()},
   {id:'compartir',icono:<CaraCompartir dedo={<Share2 className="h-4 w-4"/>} raton={<Link2 className="h-4 w-4"/>}/>,texto:<CaraCompartir dedo={tMenu('share')} raton={tMenu('copyLink')}/>,etiqueta:tMenu('share'),

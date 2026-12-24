@@ -43,6 +43,8 @@ let programado = false;
 let ultima = 0;
 let propia = false;
 const esperan: (() => void)[] = [];
+/** Waiting for the page to be left with nothing open (cuandoNoHayaCapas). */
+const sinCapas: (() => void)[] = [];
 /** Lowest entry of a layer that closed on top of another one that stays open. */
 let sobra: number | null = null;
 let restauracion: ScrollRestoration | null = null;
@@ -87,6 +89,7 @@ function terminar() {
   restaurarModo();
   // One at a time: each may place its own entries, and the next one goes on top of them.
   while (esperan.length > 0 && !viaje && !programado) esperan.shift()!();
+  if (capas.length === 0 && !viaje && !programado && profundidad() === 0) for (const avisar of sinCapas.splice(0)) avisar();
 }
 function programar() {
   if (programado) return;
@@ -123,7 +126,7 @@ function empujar() {
 
 /** Makes the history match what is open. Runs again after every silent move until there is nothing to change. */
 function ajustar() {
-  if (viaje) return;
+  if (viaje || saleElDocumento) return;
   const capa = capas[capas.length - 1];
   const d = profundidad();
   const quitar = sobra;
@@ -181,7 +184,8 @@ onPopstateFirst((evento) => {
     // Another page: it is going away with everything on it, and everyone else must hear it.
     const abiertas = capas;
     capas = [];
-    for (const capa of abiertas.reverse()) { capa.viva = false; capa.alVolver(null); }
+    // A form that IS the page is not told to close: its «close» is leaving the page, and that would be a second step back.
+    for (const capa of abiertas.reverse()) { capa.viva = false; if (!capa.pagina) capa.alVolver(null); }
     if (d > 0) programar();
     restaurarModo();
     return;
@@ -261,6 +265,16 @@ export function hayCapaAbierta(): boolean {
   return capas.length > 0 && capas[capas.length - 1].i >= 0 && !capas[capas.length - 1].pagina;
 }
 
+/**
+ * Runs `luego` once, when nothing here owns an entry any more and the page is back on its own one. For the unsaved-changes
+ * guard: changes made INSIDE an open window could not place its sentinel (the window's entry was on top); it goes in when
+ * the window closes, or back would leave the page without asking. Returns how to stop waiting.
+ */
+export function cuandoNoHayaCapas(luego: () => void): () => void {
+  sinCapas.push(luego);
+  return () => { const i = sinCapas.indexOf(luego); if (i >= 0) sinCapas.splice(i, 1); };
+}
+
 /** An arrow is about to leave the page: every entry of the page leaves first. False when there was none. */
 export function soltarCapas(luego: () => void): boolean {
   if (typeof window === "undefined" || (profundidad() === 0 && !viaje)) return false;
@@ -291,6 +305,31 @@ export function marcarEntrada(tipo: "push" | "replace", estado: unknown, mismaDi
   const copia: Record<string, unknown> = { ...(estado as Record<string, unknown>) };
   if (n > 0) copia[MARCA_CAPA] = n; else delete copia[MARCA_CAPA];
   return copia;
+}
+
+// A NEW DOCUMENT IS ON ITS WAY (a window that closes and, in the same tap, sends the person to another page with
+// location.assign: «bloquear» → the list, a confirmation → sign-in). A step back in the history cancels a navigation that
+// has not arrived yet, so taking our entry out at that moment left the person where they were. While the document is
+// leaving nothing is moved: the entry stays behind and is skipped like any other leftover when the person comes back. If
+// the page is still here (the «navigation» was a download, or opened another app such as WhatsApp), the history is tidied
+// when the person comes back to it, or after a wait no real navigation lasts.
+// Only where the browser tells (Navigation API); elsewhere such callers release the entry first (`soltar`).
+const ESPERA_DEL_DOCUMENTO = 20_000;
+let saleElDocumento = 0;
+if (typeof window !== "undefined") {
+  const seQuedo = () => { window.clearTimeout(saleElDocumento); saleElDocumento = 0; programar(); };
+  const navegacion = (window as unknown as { navigation?: EventTarget }).navigation;
+  navegacion?.addEventListener?.("navigate", (evento) => {
+    const e = evento as Event & { hashChange?: boolean; navigationType?: string; downloadRequest?: string | null; destination?: { sameDocument?: boolean; url?: string } };
+    if (e.hashChange || e.downloadRequest != null || e.destination?.sameDocument !== false) return;
+    if ((e.navigationType !== "push" && e.navigationType !== "replace") || !/^https?:/i.test(e.destination.url ?? "")) return;
+    window.clearTimeout(saleElDocumento);
+    saleElDocumento = window.setTimeout(seQuedo, ESPERA_DEL_DOCUMENTO);
+  });
+  // Back from the page cache: that navigation is over, and no popstate tells about the entry it left on top.
+  window.addEventListener("pageshow", (evento) => { if (saleElDocumento || (evento as PageTransitionEvent).persisted) seQuedo(); });
+  // Back from the other app the link opened: the page never left.
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (saleElDocumento && document.visibilityState === "visible") seQuedo(); });
 }
 
 // Reloaded with something open: nobody owns those entries any more. They leave before the page draws its own.

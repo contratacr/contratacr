@@ -392,6 +392,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
 
       {draft && (
         <Modal
+          historial={false}
           onClose={closeDraft}
           title={draftIsEdit ? t("editCase") : t("newCase")}
           closeLabel={t("cancel")}
