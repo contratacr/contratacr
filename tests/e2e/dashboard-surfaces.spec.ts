@@ -271,7 +271,7 @@ test.describe("@seeded dashboard surfaces", () => {
     await expect(page).toHaveURL(/tab=sent_projects/);
     // En el teléfono el nombre de la sección lo pone la barra de arriba, no el
     // cuerpo: se mira la página entera.
-    await expectVisibleText(page.locator("body"), /Mis solicitudes|My requests/i);
+    await expectVisibleText(page.locator("body"), /Yo pedí ayuda|Help I asked for/i);
     expect(await page.evaluate(() => (window as Window & { __contratacrSoftNavigation?: string }).__contratacrSoftNavigation)).toBe("active");
 
     if (isMobileProject(test.info())) {
