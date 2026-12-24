@@ -41,8 +41,8 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as insurers from './src/app/api/admin/insurers/route';export * as approved from './src/app/api/aseguradoras/route';
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
-// The areas of the directory (809 to 816) have their own tests: resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1 and reclamos-d1.
-const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+// The areas of the directory (809 to 818) have their own tests: resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1, reclamos-d1 and anuncios-d1.
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {

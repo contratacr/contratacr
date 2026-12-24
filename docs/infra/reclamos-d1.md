@@ -76,6 +76,40 @@ Filas leídas en una D1 local: negocios de quien administra 60, 217; de quien no
 
 **Sin comprobar:** la D1 real y sus tiempos; la 816 en el Postgres alojado; las pantallas en un navegador; un código por correo de verdad.
 
-## 7. Al eliminar una cuenta
+## 7. Cuando una persona elimina su cuenta (817)
 
-Sin cambios todavía, tampoco en la copia: en Supabase quedan sus reclamos con su correo, nota y evidencia, los documentos en el almacenamiento privado, y su permiso de encargado activo, con el negocio marcado como reclamado. Hay que decidir qué pasa con un negocio cuyo único dueño se va antes de escribir ese SQL.
+`docs/infra/por-aplicar/817_claims_end_with_the_account.sql` (después de la 815; no depende de la 816; reversa del mismo nombre en `docs/infra/rollback`, antes que la de la 815). Al borrarse el perfil y en la misma transacción:
+
+| | Se borra o se cierra | Se conserva |
+|---|---|---|
+| Reclamos de negocios y de marcas | los abiertos quedan retirados. Todos pierden correo, nota, evidencia, documentos y códigos; se borra la revisión de teléfono | que hubo un reclamo, cómo, cuándo y qué se decidió |
+| Documentos (`dir-claim-documents`) | los archivos, antes que la cuenta, con la limpieza que ya hace cada eliminación (`account_deletion_storage_objects`, que ahora también los lista). Si falla, la cuenta no se borra y se reintenta | nada |
+| Permisos de encargado, de negocio y de marca | quedan inactivos en el momento | la fila, como historial |
+| Reseñas, preguntas y respuestas de la persona | igual que sus reseñas de profesionales, que se van con la cuenta: dejan de verse y de contar en el promedio, sin nombre ni texto, y nadie puede volver a publicarlas | la fila oculta |
+| Lo que contestó como negocio | nada; si estaba guardado con su nombre, pasa al del negocio | la respuesta |
+| Recibos (`dir_place_actions`) | los mismos datos, que se guardaban repetidos | qué se pidió |
+| Avisos dirigidos a ella | ya se borraban | |
+
+El negocio, después:
+
+| Quién queda activo | Resultado |
+|---|---|
+| Nadie | sin reclamar. Otra persona puede reclamarlo. La ficha y sus datos siguen; "Administrado por el negocio" se quita y una verificación hecha por el equipo se conserva |
+| Otro dueño o encargado | sigue reclamado por esa persona |
+| Solo un "manager" | sigue reclamado; no pasa a dueño. Puede seguir administrando; para ser dueño, reclama como cualquiera y decide el equipo |
+| Nadie, con la disputa de otra persona abierta | sigue en disputa hasta que el equipo decida; si la rechaza, queda sin reclamar |
+
+Una marca sin encargado activo también vuelve a sin reclamar. El historial sigue sin poder cambiarse: la única excepción es este borrado, y solo si la cuenta ya no existe. No toca cuentas eliminadas antes. Dos reglas de las tablas quedan más amplias aun después de la reversa, porque esos reclamos ya no tienen correo ni documentos.
+
+**Cuenta cerrada con la sesión abierta.** Hasta que se borra, recibe 403 en `/api/mis-reservas` y `/api/lugar/[slug]/mensajes`; las páginas de "Mi negocio" la mandan a iniciar sesión y el globo sale sin número. El layout y las páginas usan la respuesta que ya pide el segundo factor (`sessionClosed`, `src/lib/auth/session-mfa.ts`): al abrir una página no hay consultas nuevas; al pasar de una pantalla de "Mi negocio" a otra, sin layout, es una lectura de `profiles`. Las dos rutas hacen una lectura propia, solo cuando se llaman.
+
+Sin decidir: los reportes de reseñas que escribió la persona, las fotos que subió a la ficha de un negocio, los motivos que escribió el equipo, los borradores de negocio nunca publicados (siguen como borradores) y los anuncios de vehículos e inmuebles.
+
+Cuántos datos viejos hay (solo cuenta; no muestra a nadie):
+
+```
+select status,count(*) from dir_place_claims c where not exists(select 1 from profiles p where p.id=c.claimant_id) group by 1;
+select count(*) from dir_place_managers m where m.status='active' and not exists(select 1 from profiles p where p.id=m.user_id);
+```
+
+Prueba, con el proceso real de eliminación: `tests/direct-chat/reclamos-de-cuenta-eliminada.test.mjs`.

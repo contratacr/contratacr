@@ -23,7 +23,7 @@ const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>({});", "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`,
-  "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
+  "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/auth/session-mfa": "export const sessionClosed=async()=>false;", "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/pro/route-common": `export const proSameOrigin=()=>true;export const proBoundedJson=(r)=>r.json();export const proBoundedForm=(r)=>r.formData();export class ProBodyError extends Error{};export const proRouteHeaders={};export const sniffImage=()=>null;export const proActor=async()=>${USER}?{user:${USER},db:globalThis.__db}:{error:new Response(null,{status:401})};`,
   "@/lib/directory/owner-notices": "export const notifyReviewReceived=async()=>{};export const notifyReviewReplied=async()=>{};export const notifyReservationReceived=async()=>{};",

@@ -18,7 +18,7 @@ const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].f
 const { outputFiles } = await build({
   stdin: { resolveDir: ROOT, loader: "ts", contents: `
     export { safeGetUser } from "@/lib/supabase/get-user";
-    export { getSessionMfa } from "@/lib/auth/session-mfa";
+    export * from "@/lib/auth/session-mfa";
     export { enforceApiMfa } from "@/lib/auth/api-mfa";
     export { createClient } from "@/lib/supabase/server";
     export { middleware } from "@/middleware";
@@ -66,7 +66,7 @@ const claimsOf = (t) => JSON.parse(Buffer.from(t.split(".")[1], "base64url").toS
 let net, calls;
 function reset() {
   calls = [];
-  net = { keys: null, keysDown: false, authDown: false, blocked: new Set(), factors: new Map(), roles: new Map(), refresh: null, delay: 0 };
+  net = { keys: null, keysDown: false, authDown: false, blocked: new Set(), factors: new Map(), roles: new Map(), closed: new Set(), refresh: null, delay: 0 };
   globalThis.render = null;
   delete process.env.SESSION_LOCAL_VERIFY;
   app.resetSessionKeys?.();
@@ -89,7 +89,7 @@ globalThis.fetch = async (input, init) => {
     return json({ id: claims.sub, email: "x@example.test", user_metadata: {}, factors: net.factors.get(claims.sub) ?? [] });
   }
   if (path === "auth:token") return net.refresh ? json(net.refresh) : json({ error_code: "refresh_token_not_found", msg: "gone" }, 400);
-  if (path === "rest:profiles") return json([{ role: net.roles.get(url.searchParams.get("id")?.slice(3)) ?? "client", is_disabled: false }]);
+  if (path === "rest:profiles") { const id = url.searchParams.get("id")?.slice(3); return json([{ role: net.roles.get(id) ?? "client", is_disabled: net.closed.has(id) }]); }
   if (path === "rest:rpc/session_mfa_satisfied") return json(!net.factors.size);
   return json([]);
 };
@@ -209,6 +209,12 @@ if (NEW) {
     assert.equal((await app.enforceApiMfa(request("/api/listas", globalThis.jar.getAll()))).status, 403);
     net.factors.clear(); net.roles.set(ANA, "admin");
     assert.deepEqual(await mfa("aal2"), { userId: ANA, authenticated: true, isAdmin: true, enrolled: false, required: true });
+  });
+  test("a closed account with an open session is known without asking anything more in the same page", async () => {
+    signIn(await token()); assert.equal(await app.sessionClosed(), false); net.closed.add(ANA);
+    globalThis.render = new Map(); calls.length = 0; const answer = await app.getSessionMfa(), asked = [...calls]; assert.equal(await app.sessionClosed(), true); assert.deepEqual(calls, asked); assert.equal(asked.filter((c) => c === "rest:profiles").length, 1);
+    assert.deepEqual(answer, { userId: ANA, authenticated: true, isAdmin: false, enrolled: false, required: false }, "what the browser receives does not change");
+    globalThis.render = null; signIn(null); assert.equal(await app.sessionClosed(), false);
   });
   test("inside one page the answer is shared by the same token only, and never a failure", async () => {
     globalThis.render = new Map(); signIn(await token());

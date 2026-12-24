@@ -1,6 +1,7 @@
 import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proRouteHeaders,proSameOrigin} from '@/lib/pro/route-common';
+import {writeArea} from '@/lib/data-d1';
 import {proHasModule} from '@/lib/pro/api-access-module';
 import {LISTING_ERROR_HINTS} from '@/lib/directory/listing-schemas';
 import {dealerFinancingSchema,listingFinancingSchema} from '@/lib/directory/listing-inventory';
@@ -51,7 +52,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return fail(400,'invalid','Revise las condiciones.');}
   const parsed=listingFinancingSchema.safeParse(raw);
   if(!parsed.success)return fail(422,parsed.error.issues.some(i=>i.path.includes('providerName'))?'listing_financing_provider':'listing_financing_range','Revise las condiciones.');
-  const r=await a.db.rpc('dir_listing_financing_set',{p_actor:a.user.id,p_input:parsed.data});
+  const r=await writeArea('anuncios',()=>a.db.rpc('dir_listing_financing_set',{p_actor:a.user.id,p_input:parsed.data}));
   return r.error?dbError(r.error):Response.json(r.data,{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo comprobar el guardado. Reintente la misma operación.');}
 }

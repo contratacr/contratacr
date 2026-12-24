@@ -65,7 +65,7 @@ export async function POST(req:Request){
    let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return fail(400,'invalid','Revise la foto.');}
    const parsed=jsonActionSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise la foto.');
    const own=await ownListing(a.db,a.user.id,parsed.data.listingId);if(own.error)return own.error;
-   const result=await a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:parsed.data});
+   const result=await writeArea('anuncios',()=>a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:parsed.data}));
    return result.error?dbError(result.error):Response.json(result.data,{headers:proRouteHeaders});
   }
 
@@ -116,7 +116,7 @@ export async function POST(req:Request){
   }
 
   // A photo of another seller sends the listing to review: it leaves the saved listings at once (docs/infra/guardados-d1.md).
-  const result=await writeArea('guardados',()=>a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:{action:'add',actionId,listingId,media}}));
+  const result=await writeArea(['guardados','anuncios'],()=>a.db.rpc('dir_listing_media_mutate',{p_actor:a.user.id,p_input:{action:'add',actionId,listingId,media}}));
   if(result.error){
    // Remove what THIS request stored, unless the row exists after all (a parallel retry won): then the objects are in use.
    const row=await a.db.from('dir_listing_media').select('id').eq('id',photoId).maybeSingle();

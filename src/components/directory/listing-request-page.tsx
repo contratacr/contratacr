@@ -4,6 +4,7 @@ import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-fl
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {readListings} from '@/lib/directory/d1/listings';
 import {codeFromSegment,listingPath,mapPublicListing} from '@/lib/directory/listing-public';
 import {ACTION_TO_KIND,kindAllowed} from '@/lib/directory/listing-requests';
 import {DirectoryShell} from '@/components/directory/directory-shell';
@@ -21,7 +22,7 @@ import {getTranslations} from 'next-intl/server';
 export async function ListingRequestPage({vertical,locale,slug,accion}:{vertical:'vehiculos'|'inmuebles';locale:string;slug:string;accion:string|undefined}){
  if(!DIR_ENABLED||!DIRECTORY_LISTINGS_ENABLED)notFound();
  const code=codeFromSegment(slug);if(!code)notFound();
- const result=await createAdminClient().rpc('dir_listing_public',{p_code:code});
+ const result=await readListings(createAdminClient()).rpc('dir_listing_public',{p_code:code});
  if(result.error||!result.data)notFound();
  const listing=mapPublicListing(result.data as Record<string,unknown>);
  if(!listing||listing.vertical!==vertical)notFound();
