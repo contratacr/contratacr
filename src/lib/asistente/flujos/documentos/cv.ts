@@ -133,8 +133,7 @@ const puesto: Campo = {
   // «Brandon Hill, bartender»: only what comes after the name.
   leer: (t) => { const x = (nombreYResto(t)?.resto ?? t).replace(ANTES_DEL_PUESTO, ""); return esPuesto(x) && !/^\s*\d/.test(x) && !SOLO_SI.test(plano(x)) ? cargoSinGritar(mayuscula(una(sinPunto(x), 120))) : null; },
   extraer: (t) => { const m = /^(?:de|para(?: el puesto de| un puesto de| trabajar (?:de|como))?|como|as(?: an?)?|for(?: an?)?)\s+([^,.;\n]{3,60})/i.exec(t.replace(PEDIDO, "")); const soy = PEDIDO.test(t) ? SOY.exec(t.replace(PEDIDO, ""))?.[1] : null; if (soy) return cargoSinGritar(mayuscula(sinPunto(soy))); const pedido = PEDIDO.test(t) && m ? puestoPedido(sinPunto(m[1])) : ""; if (pedido && !/^(?:my|new|next|a|good|first|un|mi)$/i.test(pedido)) return cargoSinGritar(mayuscula(pedido)); return PEDIDO.test(t) && m && !/^(?:mi|un trabajo|una empresa|mí|my|work|jobs?|me)\b/i.test(m[1]) && !esDestino(m[1]) ? cargoSinGritar(mayuscula(sinPunto(m[1]))) : null; },
-  // A whole story that could not be taken apart is never the headline of a résumé.
-  validar: (v) => (/\p{L}{3}/u.test(txt(v)) && txt(v).trim().split(/\s+/).length <= 14 && !/^(?:I |yo )?(?:worked|trabaj[eé])\s/iu.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
+  validar: (v) => (/\p{L}{3}/u.test(txt(v)) && !/^(?:I |yo )?(?:worked|trabaj[eé])\s/iu.test(txt(v)) ? null : dicho("Dígame el puesto, por ejemplo: cajera.", "Tell me the position, for example: cashier.")),
 };
 const trabajos: Campo = {
   clave: "trabajos", tipo: "grupo", obligatorio: false, max: 12, etiqueta: dicho("Experiencia", "Experience"),

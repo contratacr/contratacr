@@ -48,7 +48,7 @@ test('each job of a dictated message keeps its own place',async()=>{
  assert.deepEqual(de('trabajé en un taller del 2015 al 2019, después en una soda hasta el 2023 y ahora por mi cuenta')[0].at(-1),['Por cuenta propia','Present']);
 });
 
-test('a long story is never the headline, and the name said in the middle of it is kept',async()=>{
+test('the name said in the middle of a long story is kept',async()=>{
  const {guardado,salida}=await documentoLocal(ruta,['make a resume','well so I have been thinking about this for a while and my name is Ana Brooks and I have done a little bit of everything around here since I moved']).then(x=>x);
- assert.equal(guardado,null);assert.doesNotMatch(salida.at(-1),/"puesto":"Well/);assert.match(salida.at(-1),/"nombre":"Ana Brooks"/);
+ assert.equal(guardado,null);assert.match(salida.at(-1),/"nombre":"Ana Brooks"/);
 });
