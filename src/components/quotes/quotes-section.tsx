@@ -20,6 +20,7 @@ import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { COTIZACION_ABRIR } from "@/components/dashboard/cv-events";
+import { ASISTENTE_GUARDO } from "@/lib/asistente/eventos";
 import { useAuth } from "@/hooks/use-auth";
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
@@ -58,7 +59,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // pinta de una vez y la red lo confirma por detrás. Antes cada entrada a
   // Cotizaciones arrancaba en cero y enseñaba el esqueleto aunque se hubiera
   // salido un segundo antes.
-  const { data: quotesCargadas, loading, setData: setQuotes } = useCachedResource<Quote[]>(
+  const { data: quotesCargadas, loading, setData: setQuotes, refresh: releerCotizaciones } = useCachedResource<Quote[]>(
     // Por el id, que no cambia. `proName` es el nombre para mostrar y llega
     // vacío o distinto mientras el perfil termina de cargar: con él en la clave,
     // la caché se invalidaba sola y la sección volvía a enseñar el esqueleto.
@@ -67,6 +68,12 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     [],
   );
   const quotes: Quote[] | null = loading ? null : quotesCargadas;
+  // Made in the assistant's window over this list (computer): the new quote shows up without reloading.
+  useEffect(() => {
+    const releer = () => void releerCotizaciones();
+    window.addEventListener(ASISTENTE_GUARDO, releer);
+    return () => window.removeEventListener(ASISTENTE_GUARDO, releer);
+  }, [releerCotizaciones]);
   // `?nueva=1` (viene de /cotizar) abre el editor; con `&borrador=1`, lleno con
   // lo que se escribió antes de entrar.
   const searchParams = useSearchParams();
@@ -216,7 +223,9 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         <Modal open onClose={() => setEligiendo(false)} title={t("new")} closeLabel={t("close")} size="md" mobilePresentation="sheet-compact">
           <div className="grid gap-3" data-testid="cotizacion-como">
             <p className="text-[15px] font-bold text-[#162543]">{t("howTitle")}</p>
-            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`} />
+            <OpcionDeInicio testid="cotizacion-con-ia" icono={Sparkles} etiqueta={t("howEasiest")} titulo={t("aiCta")} texto={t("howAiHint")} href={`/asistente?q=${encodeURIComponent(t("aiRequest"))}&desde=cotizaciones`}
+              /* Computer: the assistant opens in its corner window (lanzador.tsx) and this choice leaves the way. */
+              onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setEligiendo(false); }} />
             <OpcionDeInicio testid="cotizacion-manual" icono={PenLine} titulo={t("howManual")} texto={t("howManualHint")} onClick={() => setEditor(true)} />
           </div>
         </Modal>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -407,11 +408,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       >
         <span className="relative inline-flex">
           <Bell className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
-              {unreadCount > 9 ? "9+" : unreadCount}
-            </span>
-          )}
+          <Contador valor={unreadCount} sobreIcono />
         </span>
       </button>
       {menuOpen && (nativeApp && portalHost ? createPortal(menuPanel, portalHost) : menuPanel)}

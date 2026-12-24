@@ -1,5 +1,6 @@
 "use client";
 
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { MapPin, X, Plus, Check, Search, Pencil, Trash2 } from "lucide-react";
@@ -507,7 +508,7 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
           {visiblePlaces.map((wp, index) => (
             <div key={wp.id} className={mode === "local" ? `bg-white px-4 py-3 ${index ? "border-t border-[#e5e7eb]" : ""}` : "rounded-xl border border-[#e5e7eb] bg-white p-4"}>
               <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1f8fb] text-[#009FD9]"><MapPin size={20}/></span>
+                <IconoMejorado icon={MapPin}/>
                 <div className="min-w-0 flex-1">
                   {/* EL NOMBRE COMPARTE FILA CON LAS ACCIONES; LA DIRECCIÓN NO.
                       Con «Editar ubicación» y la X al lado de todo el texto, la

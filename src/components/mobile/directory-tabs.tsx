@@ -1,10 +1,11 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import type { RefObject } from "react";
 import { Bookmark, ClipboardList, Search, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { CAPA_BARRA_ABAJO } from "@/lib/capas";
-import { DIRECTORY_TAB_ORDER, directoryBadgeText, directoryTabLabel, type DirectoryTabId } from "./directory-tabs-model";
+import { DIRECTORY_TAB_ORDER, directoryTabLabel, type DirectoryTabId } from "./directory-tabs-model";
 
 // Barra de abajo del directorio: cinco pestañas con la estructura de la app de Yelp (Buscar, Proyectos, Asistente,
 // Mis listas, Yo) en NUESTROS colores. Vive aparte de native-bottom-nav.tsx para que la barra de siempre (directorio
@@ -40,7 +41,6 @@ export function DirectoryTabs({
           const Icon = ICONS[id];
           const encendida = active === id;
           const href = hrefDe(id);
-          const texto = id === "yo" ? directoryBadgeText(badge) : null;
           return (
             <Link
               key={id}
@@ -57,9 +57,7 @@ export function DirectoryTabs({
             >
               <span className="relative">
                 <Icon className="h-[22px] w-[22px]" strokeWidth={encendida ? 2.4 : 1.9} aria-hidden />
-                {texto && (
-                  <span data-directory-badge="" className="absolute -right-2.5 -top-1.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">{texto}</span>
-                )}
+                {id === "yo" && <Contador valor={badge} sobreIcono data-directory-badge="" />}
               </span>
               <span className={cn("max-w-full break-words text-[11px] leading-none", encendida ? "font-extrabold" : "font-medium")}>{directoryTabLabel(id, locale)}</span>
             </Link>

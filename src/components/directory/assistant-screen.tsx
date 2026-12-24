@@ -25,6 +25,7 @@ import {
   useAssistantChat,
   type ChatMessage, mensajeDelFlujo } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
+import { DESDE_DOCUMENTOS } from "@/lib/asistente/eventos";
 import { StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 // Pantalla "Asistente" del modo directorio: saludo, hasta 4 ejemplos (los mismos de la ventana) y caja de texto. Comparte el motor
@@ -63,8 +64,6 @@ const T = {
 } as const;
 
 type Guardada = ConversacionGuardada<ChatMessage>;
-/** Opened by a tool to make a document: a conversation of its own, without the service-search offer («Solicitar cotización»). */
-const DESDE_DOCUMENTOS = new Set(["curriculum", "carta", "cotizaciones"]);
 const leerHistorial = () => leerConversaciones<ChatMessage>();
 
 

@@ -223,7 +223,6 @@ function ServiceCatalogModal({
 }) {
   const locale = useLocale();
   const t = useTranslations("servicesEditor");
-  const tp = useTranslations("categoriesPage");
   const customCategories = useCustomCategories();
   void customCategories;
   const [query, setQuery] = useState("");
@@ -323,14 +322,14 @@ function ServiceCatalogModal({
         )}
 
         <div className={cn("text-center", pickerList.length === 0 && query.trim() ? "mt-1" : "mt-4")}>
-          <p className="text-sm font-extrabold text-[#162543]">{tp("notListed")}</p>
+          <p className="text-sm font-extrabold text-[#162543]">{t("suggestHeading")}</p>
           <p className="mx-auto mt-1 max-w-[280px] text-xs leading-5 text-[#6b7280]">
-            {tp("suggestDescription")}
+            {t("suggestHelp")}
           </p>
           <CategorySuggestionBox
             className="mt-3"
             prominent
-            notListedLabel={tp("suggestCta")}
+            notListedLabel={t("suggestCategory")}
             placeholder={t("suggestNamePlaceholder")}
             sendLabel={t("suggestSend")}
             sendingLabel={t("suggestSending")}
@@ -1490,7 +1489,7 @@ export default function RegisterProfessionalPage() {
                 <label className="text-sm font-medium text-[#374151] block mb-1.5">
                   {t("professionPrincipal")} <span className="text-red-500">*</span>
                 </label>
-                <p className="-mt-0.5 mb-2 text-xs leading-5 text-[#68778d]">{t("categoryHelp")}</p>
+                <p className="-mt-0.5 mb-2 text-xs leading-5 text-[#68778d]">{t("categoryHelp", { max: MAX_PROFILE_CATEGORIES })}</p>
                 <ServicePickerTrigger
                   value={form2.watch("category") ?? ""}
                   onClick={() => setPrimaryServicePickerOpen(true)}

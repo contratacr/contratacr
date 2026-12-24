@@ -45,12 +45,12 @@ test.describe("service requests require an explicit profile save", () => {
         await page.getByRole("button", { name: "Agregar categoría", exact: true }).click();
         await expect(picker).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
-      await picker.getByRole("button", { name: "Solicitar servicio", exact: true }).click();
+      await picker.getByRole("button", { name: "Sugerir categoría", exact: true }).click();
       await expect(picker).toContainText("Si lo aprobamos, le avisaremos");
-      await picker.getByPlaceholder("Nombre del servicio", { exact: true }).fill(name);
+      await picker.getByPlaceholder("Nombre de la categoría", { exact: true }).fill(name);
       const [uiRequest] = await Promise.all([
         page.waitForResponse(r => r.url().endsWith("/api/categories/suggest") && r.request().method() === "POST"),
-        picker.getByRole("button", { name: "Solicitar servicio", exact: true }).click(),
+        picker.getByRole("button", { name: "Sugerir categoría", exact: true }).click(),
       ]);
       expect(uiRequest.ok()).toBe(true);
       await expect(picker).toContainText("Enviamos su sugerencia al equipo para revisión");

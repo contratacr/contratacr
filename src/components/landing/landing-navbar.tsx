@@ -9,6 +9,7 @@ import { ContrataCRLogo, ContrataCRMark } from "@/components/brand/brand-logo";
 import { DesktopAppMenu } from "./desktop-app-menu";
 import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-menu-link";
 import { SocialLinks } from "./social-links";
+import { tableroTraeSuBuscador } from "@/lib/marketplace-url";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder, withDirectoryLocation } from "@/lib/search/directory-search";
 import { BotonDelAsistente } from "@/components/asistente/boton-de-cabecera";
@@ -897,28 +898,20 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // the client pathname settles. Default that unknown state to the safest home
   // behavior so the compact search never flashes during hydration/refresh.
   const isHomePage = !pathname || pathname === "/" || /^\/(?:es|en)\/?$/.test(pathname);
-  const isMarketplaceEditor = /\/(?:empleos|promociones)\/(?:publicar|[^/]+\/editar)\/?$/.test(pathname);
-  const isMarketplaceRoute = /\/(?:empleos|promociones|solicitudes)(?:\/|$)/.test(pathname);
-  const effectiveMarketplaceDesktop = marketplaceDesktop || (isMarketplaceRoute && !isMarketplaceEditor);
+  const conBuscadorDeTablero = tableroTraeSuBuscador(pathname);
+  const effectiveMarketplaceDesktop = marketplaceDesktop || conBuscadorDeTablero;
   // Empleos, ofertas y /buscar traen sus propios filtros pegados a la barra: la
   // línea de la barra caía justo encima de ellos y se leía como una raya suelta.
   // Mensajes igual: su buscador va pegado a la barra, como el de Empleos.
-  const rutaConFiltrosPegados = (isMarketplaceRoute && !isMarketplaceEditor) || esRutaDeBusqueda(pathname, esServicioDelCatalogo) || enMensajes;
+  const rutaConFiltrosPegados = conBuscadorDeTablero || esRutaDeBusqueda(pathname, esServicioDelCatalogo) || enMensajes;
   const effectiveCompact = forceCompactSearch || !isHomePage || compact;
   // En escritorio el buscador compacto del navbar aparece en el home al pasar el
   // hero y SIEMPRE en el resto de páginas públicas (perfil, oficios, ayuda…).
-  // Se oculta donde no hay nada que buscar: panel, admin, cuenta, mensajes,
-  // reservar, y los tableros de empleos/promociones, que traen su propio buscador.
-  // Pantallas SIN buscador en la barra: el panel de administración y los
-  // TRÁMITES —lo que se está llenando o completando—. Entrar, crear cuenta y
-  // recuperar la contraseña salieron de esta lista: son páginas normales, con
-  // la barra entera arriba, y a quien llega ahí y cambia de idea hay que
-  // dejarlo buscar sin obligarlo a volver al inicio. Las que sí son trámite
-  // —onboarding, completar perfil, borrar cuenta, publicar un proyecto,
-  // reservar— y las pantallas de la app —mensajes, avisos— se quedan sin él.
-  // Notificaciones sí lleva buscador: es una pantalla de la web como las demás,
-  // y desde un aviso lo siguiente suele ser ir a buscar algo.
-  const rutaSinBuscador = drawerOnly || /\/(?:admin|onboarding|mensajes|completar-perfil|eliminar-cuenta|publicar-solicitud)(?:\/|$)/.test(pathname ?? "");
+  // Los tableros de empleos, promociones y solicitudes traen el suyo.
+  // Dueño 2026-12-24: SIEMPRE en la barra de toda página interna, desde el primer cuadro y sin desplazar, también en
+  // Mensajes, publicar una solicitud y eliminar la cuenta. Solo quedan sin él el panel de administración y los dos
+  // pasos obligatorios de una cuenta a medias (onboarding y completar perfil), de donde todavía no se puede salir a buscar.
+  const rutaSinBuscador = drawerOnly || /\/(?:admin|onboarding|completar-perfil)(?:\/|$)/.test(pathname ?? "");
   const showDesktopCompactSearch = effectiveCompact && !effectiveMarketplaceDesktop && !rutaSinBuscador;
   // The global navbar is navigation-only. /buscar explicitly opts into its
   // contextual professional search; every other destination owns its search.

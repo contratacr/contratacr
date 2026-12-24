@@ -46,7 +46,7 @@ import type { Busqueda } from "@/lib/asistente/memoria";
 import type { ArchivoDeRespuesta, Chip, ConfirmCard, EstadoDeFlujo, PedidoDeFlujo } from "@/lib/asistente/types";
 import { ArchivoCard, SubirFotos } from "@/components/asistente/piezas-flujo";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
-import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY } from "@/lib/asistente/eventos";
+import { ASISTENTE_CERRADO, PEDIR_COTIZACION, PENDING_INTENT_KEY, ASISTENTE_GUARDO, DESDE_DOCUMENTOS, tomarPedidoAlAsistente } from "@/lib/asistente/eventos";
 
 const subscribeHydration = () => () => {};
 
@@ -557,6 +557,7 @@ export function useAssistantChat(opciones: { desde?: string | null; contexto?: C
         return;
       }
       if (card.tool === "favorito" && user) void avisarFavoritos(user.id);
+      window.dispatchEvent(new Event(ASISTENTE_GUARDO));
       setMessages((current) => [
         ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
         { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida, archivo: result.archivo, ...(result.flujo ? { flujo: { estado: result.flujo } } : {}) },
@@ -718,6 +719,21 @@ function AiConciergeContent({ embedded = false, onBack, abrirAlMontar = false }:
       window.removeEventListener("popstate", alVolver);
     };
   }, [dismissAssistant, embedded]);
+
+  // «Hacerlo con el asistente» en computadora: la ventana se abre con la pregunta ya enviada (lib/asistente/eventos). Si todavía
+  // contesta otra cosa, el pedido espera a que termine.
+  const preguntar = useRef(ask);
+  useEffect(() => { preguntar.current = ask; });
+  useEffect(() => {
+    if (embedded || !open || loading) return;
+    const atender = () => {
+      const pedido = tomarPedidoAlAsistente();
+      if (pedido) void preguntar.current(pedido.texto.slice(0, MENSAJE_MAX), { nueva: DESDE_DOCUMENTOS.has(pedido.desde ?? "") });
+    };
+    atender();
+    window.addEventListener("contratacr:open-ai", atender);
+    return () => window.removeEventListener("contratacr:open-ai", atender);
+  }, [embedded, loading, open]);
 
   // La barra de abajo marca "Asistente" leyendo este anuncio, no adivinando:
   // cubre también cuando la ventana se restaura sola desde la sesión.

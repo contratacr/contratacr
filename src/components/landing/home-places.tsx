@@ -1,5 +1,6 @@
 "use client";
 
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
@@ -32,7 +33,7 @@ export function HomePlacesTiles() {
             return (
               <li key={id} data-home-place-group={id} className="flex flex-col rounded-2xl border border-[#e5e9ee] bg-white p-3 shadow-sm sm:p-4">
                 <Link href={rows[0].href} className="flex items-center gap-2.5 text-[15px] font-extrabold text-[#1A2744] transition-colors hover:text-[#009FD9] sm:text-lg">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf7fd] text-[#009FD9] sm:h-11 sm:w-11"><Icon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden /></span>
+                  <IconoMejorado icon={Icon} className="sm:h-11 sm:w-11" glyphClassName="sm:h-[22px] sm:w-[22px]" />
                   <span className="min-w-0 leading-tight">{label}</span>
                 </Link>
                 <ul className="mt-2.5 flex flex-wrap gap-1.5">

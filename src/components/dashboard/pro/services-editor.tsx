@@ -203,7 +203,6 @@ export function ServicesEditor({
   const openedRequest = useRef<string | null>(null);
   const t = useTranslations("servicesEditor");
   const tSub = useTranslations("proPanel.subtitles");
-  const tp = useTranslations("categoriesPage");
   const seedProfessions =
     initialProfessions.length > 0
       ? initialProfessions
@@ -1178,8 +1177,8 @@ export function ServicesEditor({
                 forOffering
                 variante="boton"
                 prominent
-                rowTitle={tp("notListed")}
-                notListedLabel={tp("suggestCta")}
+                rowTitle={t("suggestHeading")}
+                notListedLabel={t("suggestCategory")}
                 placeholder={t("suggestNamePlaceholder")}
                 sendLabel={t("suggestSend")}
                 sendingLabel={t("suggestSending")}

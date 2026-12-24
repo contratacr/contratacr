@@ -1,4 +1,5 @@
 "use client";
+import { Contador } from "@/components/ui/contador";
 import { withBar } from "@/components/layout/tap-feedback";
 import {rememberedProAccess,useLocalProAccess} from "@/components/pro/use-local-pro-access";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
@@ -108,6 +109,8 @@ import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/displ
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
+import { MenuFicha } from "@/components/ui/menu-ficha";
+import { abrirVentanaDelAsistente } from "@/lib/asistente/eventos";
 import { Modal } from "@/components/ui/modal";
 import { rowIcon, rowIconTono, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
@@ -497,10 +500,9 @@ function GuidesBody({
   );
 }
 
-// «Ver perfil» y «Compartir» (dueño 2026-12-22): los mismos botones con borde del teléfono, centrados con la foto. Como texto
-// gris suelto en la esquina no estaban al nivel del resto del panel. «Guías» va en el menú lateral, como en el teléfono.
-const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
-const ICONO_DE_CABECERA = "h-4 w-4 shrink-0 text-[#162543]";
+// Computadora (dueño 2026-12-24): un solo botón claro, «Ver perfil», y lo demás en el «···» de toda la app (MenuFicha). Dos
+// pastillas iguales una junto a otra no decían cuál era la principal.
+const BOTON_DE_CABECERA = "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
 
 // The navbar already publishes its acknowledgement on this external contract.
 // Subscribe instead of mirroring/resetting it in a layout effect.
@@ -1950,6 +1952,11 @@ export default function DashboardPage() {
               router.push(withBar("/registro/profesional"));
               return;
             }
+            if (guide.href === "/asistente" && window.matchMedia("(min-width: 1024px)").matches) {
+              // Computer: the assistant is the window of the corner, on every page.
+              abrirVentanaDelAsistente(null);
+              return;
+            }
             if (guide.href) {
               router.push(withBar(guide.href));
               return;
@@ -2029,11 +2036,7 @@ export default function DashboardPage() {
       >
         <span className={cn("relative", rowIcon(tabActiva(tab) ? "active" : "brand", "sm"))}>
           {TAB_ICONS[tab]}
-          {badge > 0 && (
-            <span className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#009FD9] px-1 text-center text-[9px] font-bold leading-none text-white ring-2 ring-white">
-              {badge > 9 ? "9+" : badge}
-            </span>
-          )}
+          <Contador valor={badge} sobreIcono />
         </span>
         {panelRowLabel(label)}
       </button>
@@ -2319,7 +2322,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="hidden min-w-0 max-w-full flex-nowrap items-center gap-0 sm:flex">
                   <ProfileIdentityName name={compactHeaderName} title={displayName} className="flex-1" badge={identityBadge()} />
-                  <div className="ml-auto flex shrink-0 items-center gap-2 pl-4">
+                  <div className="ml-auto flex shrink-0 items-center gap-1 pl-4">
                     {publicProfileHref && (
                       <Link
                         href={`${publicProfileHref}?from=${encodeURIComponent("/dashboard/profesional")}`}
@@ -2328,15 +2331,15 @@ export default function DashboardPage() {
                         data-testid="panel-ver-perfil"
                         className={BOTON_DE_CABECERA}
                       >
-                        <ExternalLink className={ICONO_DE_CABECERA} />
+                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden />
                         {pc("viewProfile")}
                       </Link>
                     )}
                     {publicProfileHref && (
-                      <button type="button" data-testid="panel-compartir-perfil" onClick={() => setShareKitTab(activeTab)} className={BOTON_DE_CABECERA}>
-                        <Share2 className={ICONO_DE_CABECERA} />
-                        {pc("share")}
-                      </button>
+                      <MenuFicha opciones={[
+                        { id: "compartir", icono: <Share2 className="h-[18px] w-[18px]" />, texto: pc("share"), onSelect: () => setShareKitTab(activeTab) },
+                        { id: "editar", icono: <Pencil className="h-[18px] w-[18px]" />, texto: pc("editProfile"), onSelect: () => openPanelDestination("profile") },
+                      ]} />
                     )}
                   </div>
                 </div>
@@ -2481,10 +2484,8 @@ export default function DashboardPage() {
                 </>
               )}
 
-              {/* La fila se ESTIRA: una sección corta (un vacío) quedaba más baja
-                  que el menú de la izquierda. El menú no cambia —su tarjeta va
-                  dentro de un contenedor pegajoso—; la sección llega al menos a
-                  su altura. */}
+              {/* La fila se ESTIRA: una sección corta (un vacío, un caso de soporte) mide lo mismo que el menú de la
+                  izquierda, ni más baja ni una pantalla entera (dueño 2026-12-24). Una larga crece con su contenido. */}
               {/* Una suspensión no se avisa por correo: se avisa acá, que es donde
                   el profesional se entera cuando importa (requirePro lo manda acá
                   al bloquearle Pro) y tiene el botón de reclamo al lado. Va FUERA
@@ -2506,11 +2507,14 @@ export default function DashboardPage() {
                   </div>
                 );
               })()}
+              {/* The room of one screen goes HERE, outside the two cards: moving from a long section to a short one the page
+                  does not lose height, so the menu stays where it was, and neither card is stretched to fill it. */}
+              <div className="lg:min-h-[calc(100vh-6.5rem)]">
               <div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">
                 {activeTab !== "home" ? desktopPanelNav() : null}
                 {/* Main content, min-w-0 so a long unbroken string inside a card can't
                     grow this flex column past the available width and break the page. */}
-                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:min-h-[calc(100vh-6.5rem)] lg:scroll-mt-0 lg:flex-col">
+                <div ref={contentRef} className="flex-1 min-w-0 scroll-mt-20 lg:flex lg:scroll-mt-0 lg:flex-col">
                   <SaveStatusProvider>
                     <Card className={cn(
                       activeTab === "home" && "rounded-none border-0 bg-transparent shadow-none lg:hidden",
@@ -2520,6 +2524,8 @@ export default function DashboardPage() {
                       // un metro con tres renglones de texto y un botón en cada punta.
                       activeTab !== "chat" && activeTab !== "home" && "lg:max-w-[54rem] lg:flex-1",
                       singleSurfaceTab && "!border-0 !bg-transparent !shadow-none",
+                      // An open support case fills the card down to its foot: the field to write is level with the end of the menu.
+                      activeTab === "soporte" && "lg:has-[.ccr-support-thread]:flex lg:has-[.ccr-support-thread]:flex-col",
                       mobileSectionOpen && !singleSurfaceTab && "dashboard-section-card rounded-none border-0 bg-white shadow-none lg:overflow-hidden lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)]",
                     )}>
                       {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader data-ccr-vt-cabecera="" className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
@@ -2540,7 +2546,7 @@ export default function DashboardPage() {
                           </div>
                         </div>
                       </CardHeader>}
-                      <CardContent data-dashboard-current={activeTab} className={mobileSectionOpen ? cn(
+                      <CardContent data-dashboard-current={activeTab} className={cn(activeTab === "soporte" && "lg:has-[.ccr-support-thread]:flex lg:has-[.ccr-support-thread]:flex-1 lg:has-[.ccr-support-thread]:flex-col", mobileSectionOpen ? cn(
                         "dashboard-section-content ccr-editor-surface min-h-[calc(100svh-var(--ccr-native-header-height,124px)-var(--ccr-responsive-footer-reserve,72px)-64px)] bg-white px-4 pb-6 pt-4 sm:px-5 lg:min-h-0 lg:bg-white lg:px-6 lg:pb-6 lg:pt-5",
                         editorSurfaceTab && "px-4 py-5",
                         singleSurfaceTab && "px-4 py-5 lg:!bg-transparent lg:px-0 lg:pb-0 lg:pt-0"
@@ -2548,7 +2554,7 @@ export default function DashboardPage() {
                         "px-4 pt-0 pb-4 sm:px-6 sm:pt-1 sm:pb-6",
                         activeTab === "home" && "ccr-dashboard-mobile-home bg-white px-0 sm:px-0",
                         singleSurfaceTab && "!bg-transparent px-0 pt-0 pb-0 sm:px-0 sm:pt-0 sm:pb-0",
-                      )}>
+                      ))}>
                         {/* Cada sección dentro de su propio límite: si una revienta,
                             cae ella sola con su aviso y su reintento, y el error queda
                             registrado. Antes se llevaba la pantalla entera. */}
@@ -2841,6 +2847,7 @@ export default function DashboardPage() {
                     </Card>
                   </SaveStatusProvider>
                 </div>
+              </div>
               </div>
             </>
           )}
