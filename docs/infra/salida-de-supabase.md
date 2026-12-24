@@ -49,7 +49,7 @@ Tamaño: S = una sesión de trabajo, M = varias, L = semanas con revisión. En t
 | 1 | Límites de uso a Durable Objects. Listo en código, apagado: `docs/pro/rate-limits.md`, "Durable Objects" | S | variable apagada: vuelve la función SQL; los contadores duran minutos |
 | 2 | Terminar el directorio en D1, también sus escrituras. **Código listo y apagado:** búsqueda y ficha sin sesión (`directorio-d1.md`) y, con su escritura doble, las reseñas (`resenas-d1.md`), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`), las preguntas y visitas (`preguntas-d1.md`), las colas del panel (`colas-d1.md`), las reservas y mensajes al negocio (`contactos-d1.md`) los reclamos y encargados (`reclamos-d1.md`) y los anuncios públicos (`anuncios-d1.md`). Se enciende con `encender-d1-en-test.md`. Lo que falta, en orden, está en la sección 7 de `resenas-d1.md`; y los contadores de visitas (`contadores-do.md`, apagados) | L | `DIRECTORY_D1_READ=0`; reseñas, `REVIEWS_D1_READ=0`; guardados, `SAVED_D1_READ=0`; ficha, `PLACE_D1_READ=0`; negocio, `BUSINESS_D1_READ=0`; preguntas, `QUESTIONS_D1_READ=0`; colas, `QUEUES_D1_READ=0`; reservas y mensajes, `CONTACTS_D1_READ=0`; reclamos, `CLAIMS_D1_READ=0`; anuncios, `LISTINGS_D1_READ=0` |
 | 3 | Archivos a R2: se copia, se escribe en los dos, se lee de R2 con respaldo en Supabase. Código listo y apagado: `archivos-r2.md` | M | leer otra vez de Supabase; siguen los dos al día |
-| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums y borrador de postulación (sección 8). Faltan perfiles y profesionales | M | revertir el commit; no se movieron datos |
+| 4 | Quitar las lecturas y escrituras directas del navegador ● (todo por el servidor). **Hecho en código:** avisos, favoritos, currículums, borrador de postulación, cuentas y fichas profesionales (sección 8) | M | revertir el commit; no se movieron datos |
 | 5 | Catálogo, eventos, correo y auditoría a D1. Código listo y apagado para el catálogo completo, `client_errors`, `email_bajas` y `user_action_audit`: `areas-d1.md`. Los eventos de uso y medición, el estado de los envíos y los costos, también listos y apagados: `actividad-d1.md`. La cola y el cupo de correo se mudan la noche del cambio (ahí se explica) | M | Supabase sigue mandando y completo; variable de lectura por área |
 | 6 | Tiempo real a Durable Objects. Código listo y apagado para mensajes y avisos: `tiempo-real-do.md`. Falta que avisen al instante los avisos que solo escribe SQL (van con el paso 7) | M | variable: vuelve el canal de Supabase; el sondeo cubre el cambio |
 | 7 | Profesionales (la lectura pública ya tiene copia, `profesionales-d1.md`), solicitudes, empleos y promociones (lo público ya tiene copia, apagada: `tableros-d1.md`), reseñas, avisos y chat a D1 | L | escritura doble con comparación cada minuto; variable por área |
@@ -135,4 +135,18 @@ El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la p
 
 **Regreso:** revertir el commit. RLS, permisos y la función siguen iguales, así que una página abierta con la versión anterior sigue funcionando.
 
-**Queda directo en el navegador:** 42 operaciones de tabla y 18 llamadas a `get_my_profile` y `get_my_professional`. Tablas: `professionals` (23), `profiles` (14), `job_posts` (2), `professional_offers` (2) y `proposals` (1). La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`). También el tiempo real (`src/lib/supabase/shared-channel.ts` y la bandeja), hasta encender el paso 6.
+### Cuentas y fichas (2026-12-24)
+
+| Dato | Ruta | Lo que permite la base al navegador | Lo que permite la ruta |
+|---|---|---|---|
+| Fila propia de `profiles` | `/api/me/profile` GET, PATCH | leer la propia (`get_my_profile`); cambiar `full_name`, `avatar_url`, `phone`, `cedula`, `confirmaciones_de_lectura` (la cédula, una sola vez) | lo mismo; la foto sola con `?campos=avatar` |
+| Fila propia de `professionals` | `/api/me/professional` GET, PATCH | leer la propia (`get_my_professional`); cambiar el contenido de la ficha (migración 780) | cambiar solo las columnas que editan las pantallas, todas dentro de las de la 780; `?campos=resumen` da `id`, `business_name`, `verification_status` |
+| Foto junto a cada aviso | `/api/me/actor-photos` POST | columnas públicas de `profiles` y `professionals`; las propuestas que la base deja ver | devuelve solo direcciones de foto |
+| Estado actual de los profesionales guardados | `/api/saved?tipo=profesionales` | columnas públicas | `business_name`, `videoconsulta`, `coverage_country` |
+| Promociones y empleos de una ficha | `/api/professionals/<slug>?publicaciones=1` | las publicadas | lo mismo (`publicacionesDelProfesional`) |
+
+El navegador ya no escribe ni lee ninguna tabla directo. Queda el tiempo real (`src/lib/supabase/shared-channel.ts` y la bandeja), hasta encender el paso 6, y las cuentas (Auth), paso 9.
+
+Al pasar `profiles` y `professionals` a D1, la ruta tiene que poner lo que hoy pone la base: la cédula una sola vez, el nombre oficial de una cuenta verificada, la cédula sin repetir, la moderación de textos (`enforce_moderation_write`) y la lista de columnas.
+
+La lista de aseguradoras pasó a `/api/aseguradoras` (2026-12-24, `areas-d1.md`).

@@ -4580,3 +4580,19 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - Con una cuenta que ofrece servicios: el menú tiene una sola fila "Solicitudes" con las pestañas "Me piden trabajo" y "Yo pedí ayuda". La fila queda marcada en las dos.
 - "Mis solicitudes" desde la pantalla pública de Solicitudes abre la pestaña "Yo pedí ayuda". Lo ya publicado y las propuestas enviadas siguen ahí: no cambió ningún dato. Atrás sale de la sección en un solo paso.
 - Con una cuenta que solo contrata: sigue la fila "Mis solicitudes", sin pestañas.
+
+## Perfil y ficha profesional por el servidor (2026-12-24)
+
+Nada debe verse distinto. Usar una cuenta que ya tenga datos (ficha completa) y una que solo contrate. Detalle: `docs/infra/salida-de-supabase.md`, sección 8.
+
+- [ ] Mi perfil (cuenta que ofrece): cambiar descripción, teléfono, nombre del negocio, zonas, videoconsulta, aseguradoras, estudios, redes y sitio web; guardar y recargar: queda todo. Guardar sin cambiar nada no borra datos.
+- [ ] Foto: cambiarla y quitarla en Mi perfil, en la cuenta de cliente, en "Yo" (app) y en "Completar perfil". El encabezado la muestra sin parpadeo.
+- [ ] Servicios: agregar, editar, pausar y quitar uno. Casos de éxito: agregar, editar y borrar; "Cambiar portada".
+- [ ] Cuenta de cliente: nombre y teléfono. "Completar perfil" con una cédula de otra cuenta muestra el aviso de cédula repetida.
+- [ ] App: Privacidad, apagar y encender las confirmaciones de lectura; queda al volver a entrar.
+- [ ] Publicar solicitud, empleo y promoción: el teléfono o WhatsApp de la cuenta viene puesto; una cuenta sin verificar ve el aviso.
+- [ ] Ficha pública con promociones y empleos, con y sin sesión: salen las dos pestañas.
+- [ ] Favoritos de profesionales y la campana de avisos: nombres y fotos como antes.
+- [ ] Registro nuevo con correo, Google y Apple, como cliente y como profesional; y entrar con una cuenta que ya existe: cae en su panel.
+- [ ] Cuenta con verificación en dos pasos: pide el código y después carga el panel y guarda.
+

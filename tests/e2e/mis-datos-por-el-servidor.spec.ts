@@ -7,7 +7,7 @@ import { totp } from "./admin-mfa-helper";
 import { gotoOK } from "./helpers";
 import { regressionAdminClient } from "./seed";
 
-// Notifications, favourites, CV documents and the application draft go through our routes and no longer from the browser to the
+// The account, the professional profile, notifications, favourites, CV documents and the application draft go through our routes and no longer from the browser to the
 // database (docs/infra/salida-de-supabase.md, section 8). Real database, two disposable accounts.
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL!, ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 async function entrar(context: BrowserContext, baseURL: string, cuenta: DisposableAccount) {
@@ -82,6 +82,37 @@ test("another account cannot read, change or delete, and forbidden columns do no
     for (let i = 0; i < 2; i++) expect((await ir("/api/saved", "POST", { profesionales: [{ id: profesional.id, snapshot: { id: profesional.id } }] })).status()).toBe(200);
     expect((await ir("/api/saved", "DELETE", { profesional: profesional.id })).status()).toBe(200);
     expect(await filas(beto)).toEqual(antes);
+  } finally { await cleanupDisposableAccount(ana); await cleanupDisposableAccount(beto); }
+});
+
+test("own account and professional profile: another account is neither read nor changed", async ({ context, baseURL }) => {
+  test.setTimeout(120_000);
+  let ana: DisposableAccount | undefined, beto: DisposableAccount | undefined;
+  try {
+    ana = await createDisposableAccount({ prefix: "mi-ficha-ana", professional: true });
+    beto = await createDisposableAccount({ prefix: "mi-ficha-beto", professional: true });
+    const api = context.request, ir = (path: string, method = "GET", data?: unknown) => pedir(api, baseURL!, path, method, data);
+    const de = async (cuenta: DisposableAccount) => ({
+      profile: (await db().from("profiles").select("*").eq("id", cuenta.id).single().throwOnError()).data,
+      professional: (await db().from("professionals").select("*").eq("profile_id", cuenta.id).single().throwOnError()).data,
+    });
+    const antes = await de(beto);
+
+    for (const path of ["/api/me/profile", "/api/me/professional"]) expect((await ir(path)).status(), path).toBe(401);
+
+    await entrar(context, baseURL!, ana);
+    expect((await (await ir(`/api/me/profile?id=${beto.id}`)).json()).profile.id).toBe(ana.id);
+    expect((await (await ir(`/api/me/professional?profile_id=${beto.id}`)).json()).professional.id).toBe(ana.professionalId);
+    expect((await (await ir("/api/me/professional", "PATCH", { id: beto.professionalId, values: { bio: "cambiado" } })).json()).rows).toEqual([]);
+    expect((await ir("/api/me/profile", "PATCH", { values: { role: "admin" } })).status()).toBe(403);
+    expect((await ir("/api/me/professional", "PATCH", { id: ana.professionalId, values: { verification_status: "verified" } })).status()).toBe(403);
+
+    expect((await ir("/api/me/profile", "PATCH", { values: { full_name: "Ana Guardada", confirmaciones_de_lectura: false }, id: beto.id })).status()).toBe(200);
+    expect((await ir("/api/me/professional", "PATCH", { id: ana.professionalId, values: { bio: "Guardada por el servidor", business_name: null } })).status()).toBe(200);
+    const despues = await de(ana);
+    expect(despues.profile).toMatchObject({ full_name: "Ana Guardada", confirmaciones_de_lectura: false });
+    expect(despues.professional).toMatchObject({ bio: "Guardada por el servidor" });
+    expect(await de(beto)).toEqual(antes);
   } finally { await cleanupDisposableAccount(ana); await cleanupDisposableAccount(beto); }
 });
 

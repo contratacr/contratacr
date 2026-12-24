@@ -439,7 +439,7 @@ const handlerRules = [
   [/^\/api\/analytics\/professional-ready$/, "meta-growth-runtime.spec.ts"],
   [/^\/api\/(?:analytics|attribution|translate|client-error)(?:\/|$)/, "product-contract.spec.ts"],
   [/^\/api\/health$/, "health.spec.ts"],
-  [/^\/api\/(?:notifications|saved)$/, "mis-datos-por-el-servidor.spec.ts"],
+  [/^\/api\/(?:notifications|saved|me\/(?:profile|professional|actor-photos))$/, "mis-datos-por-el-servidor.spec.ts"],
 ];
 
 function filesNamed(directory, fileName) {
