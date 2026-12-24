@@ -1,6 +1,6 @@
 import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
-import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {rutaDeImagenDeSeccion,tarjetaSocial} from '@/lib/seo/imagen-social';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -27,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
  const {locale}=await params,en=locale==='en',path='/eventos';
  const title=en?'Local events in Costa Rica':'Eventos locales en Costa Rica';
  const description=en?'Events published by businesses on ContrataCR: music, markets, workshops and more, by date and province.':'Eventos que publican los negocios en ContrataCR: música, ferias, talleres y más, por fecha y provincia.';
- return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,title,description)};
+ return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,title,description,rutaDeImagenDeSeccion('eventos'))};
 }
 export default async function EventsRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SP>}){
  if(!DIR_ENABLED)notFound();

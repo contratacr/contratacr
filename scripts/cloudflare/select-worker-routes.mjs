@@ -10,7 +10,7 @@
 // pages still print their og:image tags; the image itself is drawn by the Pro Worker (cloudflare-worker.js SOCIAL_IMAGE_PATH).
 // Only Next route files are removed (page, route, metadata images, robots, sitemap); other modules stay, unused.
 // Usage: node scripts/cloudflare/select-worker-routes.mjs <main|pro|aux>
-import { readdirSync, rmSync, statSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, statSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const mode = process.argv[2];
@@ -41,9 +41,14 @@ function assistantRouteImports(dir = "src/lib/asistente", out = new Set()) {
 const AUX_SHARED = assistantRouteImports();
 
 // The metadata exports of a social image file, as literals: the stub must not import the card helpers (they import next/og).
+// Next adds a hash of the FILE to the address of these images (home, /empleos…). A stub never changes, so Facebook and WhatsApp
+// would keep the picture they already saved: the stub carries VERSION_DE_IMAGEN, and a new version gives a new address.
+const VERSION_FILE = "src/lib/seo/imagen-social.ts";
+const imageVersion = existsSync(VERSION_FILE) ? /VERSION_DE_IMAGEN = "([\w-]+)"/.exec(readFileSync(VERSION_FILE, "utf8"))?.[1] : "none";
+if (!imageVersion) throw new Error(`${VERSION_FILE}: VERSION_DE_IMAGEN not found.`);
 function socialImageStub(source, file) {
   const literals = { OG_TAMANO: "{ width: 1200, height: 630 }", OG_TIPO: '"image/png"' };
-  const out = [`// Stub written by scripts/cloudflare/select-worker-routes.mjs (main build): the Pro Worker draws this image.`];
+  const out = [`// Stub written by scripts/cloudflare/select-worker-routes.mjs (main build): the Pro Worker draws this image.`, `// Image version: ${imageVersion}`];
   if (/generateImageMetadata/.test(source)) throw new Error(`${file}: generateImageMetadata is not supported by the stub.`);
   for (const name of ["size", "contentType", "alt", "revalidate"]) {
     const m = source.match(new RegExp(`export const ${name}\\s*=\\s*([^;]+);`));

@@ -27,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,listing=(await load(slug))?.listing,en=locale==='en';
  if(!listing)return {title:en?'Listing not available':'Anuncio no disponible',robots:{index:false,follow:false}};
  const path=listingPath(listing,'es'),description=`${listing.makeName} ${listing.modelName} ${listing.year} · ${formatMoney(listing.priceMinor,listing.currency,locale)}${listing.adminArea1?' · '+listing.adminArea1:''}`;
- return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description),
+ return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description,path),
   robots:{index:listing.status==='published',follow:true}};
 }
 export default async function VehicleListingRoute({params}:{params:Promise<{locale:string;slug:string}>}){

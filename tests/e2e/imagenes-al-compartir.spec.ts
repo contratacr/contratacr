@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { inflateSync } from "node:zlib";
 import { expect, test } from "playwright/test";
-import { lineasEquilibradas } from "../../src/lib/seo/tarjeta-de-marca";
+import sharp from "sharp";
+import { acomodar, anchoDeTexto } from "../../src/lib/seo/texto-de-tarjeta";
 
 /**
  * LA IMAGEN AL COMPARTIR UN ENLACE NO PUEDE SALIR EN BLANCO (21-nov-2026).
@@ -56,32 +57,36 @@ const RUTAS = [
   "/es/opengraph-image", "/en/opengraph-image",
   "/es/profesionales/opengraph-image", "/en/profesionales/opengraph-image",
   "/es/empleos/opengraph-image", "/es/promociones/opengraph-image", "/es/solicitudes/opengraph-image",
-  "/es/cotizar/opengraph-image", "/es/publicar-solicitud/opengraph-image",
+  "/es/cotizar/opengraph-image", "/es/publicar-solicitud/opengraph-image", "/es/guias-de-precios/opengraph-image",
+  "/es/buscar/jardineria/he/opengraph-image", "/en/buscar/jardineria/he/opengraph-image", "/es/buscar/todos/al/opengraph-image",
+  "/es/categorias/restaurantes/opengraph-image", "/en/categorias/asistente/opengraph-image", "/es/guias-de-precios/plomeria/opengraph-image",
 ];
 
-test("toda imagen de vista previa es un PNG de 1200x630 con contenido, no un lienzo en blanco", async ({ request, baseURL }) => {
+test("toda imagen de vista previa mide 1200x630, tiene contenido y pesa menos de 300 KB, no un lienzo en blanco", async ({ request, baseURL }) => {
   test.skip(/127\.0\.0\.1:9\b/.test(baseURL ?? ""), "necesita el servidor; corre en CI");
   for (const ruta of RUTAS) {
     const res = await request.get(ruta);
     expect(res.status(), ruta).toBe(200);
-    expect(res.headers()["content-type"], ruta).toContain("image/png");
+    // Con foto sale en JPEG (el PNG pasaría de 600 KB y WhatsApp no la mostraría); sin foto, en PNG.
+    const tipo = res.headers()["content-type"];
+    expect(tipo, ruta).toMatch(/^image\/(png|jpeg)$/);
     const cuerpo = await res.body();
     expect(cuerpo.length, `${ruta}: una tarjeta en blanco pesa ~4 KB`).toBeGreaterThan(20_000);
     expect(cuerpo.length, `${ruta}: debe ser liviana`).toBeLessThan(300_000);
-    expect(cuerpo.readUInt32BE(16), ruta).toBe(1200);
-    expect(cuerpo.readUInt32BE(20), ruta).toBe(630);
+    const { width, height, format } = await sharp(cuerpo).metadata();
+    expect([width, height, `image/${format}`], ruta).toEqual([1200, 630, tipo]);
   }
 });
 
-test("el texto de la tarjeta se reparte en líneas parejas, sin una palabra sola abajo", () => {
-  const promesa = lineasEquilibradas("Encuentre y ofrezca servicios en Costa Rica", 52);
-  expect(promesa.join(" ")).toBe("Encuentre y ofrezca servicios en Costa Rica");
-  expect(promesa.length).toBeLessThanOrEqual(3);
-  expect(promesa.at(-1)!.length, "la última línea no puede ser una palabra suelta").toBeGreaterThan(7);
-  for (const corto of ["Vacantes en Costa Rica", "Solicitudes en Costa Rica", "Cotizaciones en minutos", "Find and offer services in Costa Rica"]) {
-    const lineas = lineasEquilibradas(corto, corto.length > 34 ? 52 : 62);
-    expect(lineas.join(" ")).toBe(corto);
-    expect(lineas.length, corto).toBeLessThanOrEqual(3);
-    if (lineas.length > 1) expect(Math.max(...lineas.map((l) => l.length)) - Math.min(...lineas.map((l) => l.length)), corto).toBeLessThanOrEqual(10);
+test("el texto de la tarjeta cabe entero en el cuadrado central, en líneas parejas", () => {
+  const medidas = { ancho: 570, mayor: 104, menor: 42, lineas: 4 };
+  for (const texto of ["Jardinería", "Reparación de electrodomésticos", "Capacitación en manipulación de alimentos", "Constructora y Remodelaciones Hermanos Rodríguez Villalobos", "Professionals and businesses", "Senior QA Automation Engineer (remote)"]) {
+    const { tamano, lineas } = acomodar(texto, medidas);
+    expect(lineas.join(" "), "ninguna palabra se pierde").toBe(texto);
+    for (const linea of lineas) expect(anchoDeTexto(linea, tamano), linea).toBeLessThanOrEqual(570);
   }
+  expect(acomodar("Jardinería", medidas).tamano, "un servicio corto se lee a 90 px").toBeGreaterThanOrEqual(90);
+  const largo = acomodar("palabra ".repeat(40), medidas);
+  expect(largo.lineas.length).toBeLessThanOrEqual(4);
+  expect(largo.lineas.at(-1)).toMatch(/…$/);
 });

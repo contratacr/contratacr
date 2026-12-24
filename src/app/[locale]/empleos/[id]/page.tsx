@@ -105,7 +105,8 @@ export async function generateMetadata({ params }: Props) {
   const cuerpo = String((data as { description?: string | null }).description ?? "").replace(/\s+/g, " ").trim();
   const descripcion = cuerpo ? cuerpo.slice(0, 155) : (en ? "Job opening in Costa Rica. Open the posting and message whoever published it on WhatsApp." : "Vacante en Costa Rica. Abra la publicación y escríbale por WhatsApp a quien la publicó.");
   // La canónica es el enlace que se lee y se comparte (título + 8), no el id.
-  return metadatosDePantalla({ locale, ruta: `/empleos/${tramoFicha((data as { title: string }).title, id)}`, titulo, descripcion, tarjetaPropia: true });
+  const ruta = `/empleos/${tramoFicha((data as { title: string }).title, id)}`;
+  return metadatosDePantalla({ locale, ruta, titulo, descripcion, imagen: ruta });
 }
 
 export default async function JobDetailRedirect({ params, searchParams }: Props) {

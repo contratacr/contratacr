@@ -1,4 +1,5 @@
-import { OG_TAMANO, OG_TIPO, tarjetaDeFicha } from "@/lib/seo/tarjeta-de-ficha";
+import { dibujarTarjeta } from "@/lib/seo/tarjeta";
+import { OG_TAMANO, OG_TIPO } from "@/lib/seo/tarjeta-de-ficha";
 import { cargarProyectosPublicos } from "@/lib/queries/proyectos-publicos";
 import { idCoincide } from "@/lib/marketplace-url";
 import { getCategoryLabel } from "@/lib/data/categories";
@@ -7,6 +8,7 @@ import { getTranslations } from "next-intl/server";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
+export const alt = "ContrataCR";
 export const revalidate = 3600;
 
 export default async function Image({ params }: { params: Promise<{ locale: string; id: string }> }) {
@@ -16,10 +18,9 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const proyecto = proyectos.find((p) => idCoincide(p.id, id));
   const categoria = proyecto?.category_id ? getCategoryLabel(proyecto.category_id, locale) : "";
   const lugar = nombreDeLugar(proyecto?.canton_id ? getCantonById(proyecto.canton_id) : undefined, proyecto?.provincia_id ? getProvinceById(proyecto.provincia_id) : undefined);
-  return tarjetaDeFicha({
-    pie: t("seccionProyectos.pie"),
+  return dibujarTarjeta({
     etiqueta: t("proyecto"),
     titulo: proyecto ? (proyecto.title ?? t("proyectoSinTitulo")) : t("proyectoNoDisponible"),
-    detalle: proyecto ? [categoria, lugar].filter(Boolean).join(" · ") : t("detalleNoDisponible"),
+    detalle: proyecto ? [categoria, lugar].filter(Boolean).join(" · ") : null,
   });
 }

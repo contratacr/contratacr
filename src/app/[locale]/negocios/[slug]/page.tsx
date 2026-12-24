@@ -152,8 +152,8 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  // unclaimed ones only with a phone, opening hours or a website. Permanently closed places stay out of the index.
  const index=place.status==='published'&&placeIndexable({verificationLevel:place.verificationLevel,hasPhone:!!place.phone,hasHours:place.hours.length>0,hasWebsite:!!place.website});
  return {title:`${place.name} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
-  // The brand card, not a photo of the place: collected photos need their credit, and a share card cannot show it.
-  ...tarjetaSocial(locale,place.name,description),robots:{index,follow:index}};
+  // Its own image (opengraph-image.tsx next to this file): the name and the photo, with the credit written on it.
+  ...tarjetaSocial(locale,place.name,description,path),robots:{index,follow:index}};
 }
 export default async function PlaceRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();

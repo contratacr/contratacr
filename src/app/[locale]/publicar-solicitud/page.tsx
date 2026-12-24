@@ -1,3 +1,4 @@
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { paginaDeOrigen } from "@/lib/navigation/pagina-de-origen";
 import { PublicarProyectoSinSesion } from "@/components/projects/publicar-proyecto-sin-sesion";
@@ -7,7 +8,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const en = locale === "en";
-  return { title: en ? "Post what you need · ContrataCR" : "Publique lo que necesita · ContrataCR", description: en ? "Tell us what you need and professionals contact you on WhatsApp. Free." : "Cuente qué necesita y los profesionales le contactan por WhatsApp. Gratis.", openGraph: {}, twitter: { card: "summary_large_image" as const } };
+  const title = en ? "Post what you need · ContrataCR" : "Publique lo que necesita · ContrataCR";
+  const description = en ? "Tell us what you need and professionals contact you on WhatsApp. Free." : "Cuente qué necesita y los profesionales le contactan por WhatsApp. Gratis.";
+  return { title, description, ...tarjetaSocial(locale, title, description, "/publicar-solicitud") };
 }
 
 

@@ -1,10 +1,12 @@
-import { OG_TAMANO, OG_TIPO, tarjetaDeFicha } from "@/lib/seo/tarjeta-de-ficha";
+import { dibujarTarjeta } from "@/lib/seo/tarjeta";
+import { OG_TAMANO, OG_TIPO } from "@/lib/seo/tarjeta-de-ficha";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTranslations } from "next-intl/server";
 
 export const size = OG_TAMANO;
 export const contentType = OG_TIPO;
+export const alt = "ContrataCR";
 export const revalidate = 3600;
 
 type Fila = { id: string; title?: string | null; location_label?: string | null; salary_min?: number | null; salary_max?: number | null; currency?: string | null; show_salary?: boolean | null };
@@ -23,11 +25,10 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "tarjetaSocial" });
   const fila = await cargar(id);
-  return tarjetaDeFicha({
-    pie: t("seccionEmpleos.pie"),
+  return dibujarTarjeta({
     etiqueta: t("empleo"),
     titulo: fila?.title ?? t("empleoNoDisponible"),
-    detalle: fila ? (fila.location_label ?? "") : t("detalleNoDisponible"),
+    detalle: fila?.location_label,
     precio: salario(fila),
   });
 }

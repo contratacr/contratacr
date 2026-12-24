@@ -128,7 +128,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // Con el enlace corto `clave.id` venía vacío y la canónica salía
   // «/promociones/undefined». Se arma con el id de la fila encontrada, en la
   // forma que se lee y se comparte (título + 8).
-  return metadatosDePantalla({ locale: idioma, ruta: `/promociones/${tramoFicha(fila.title ?? "", (data as { id: string }).id)}`, titulo, descripcion, tarjetaPropia: true });
+  const ruta = `/promociones/${tramoFicha(fila.title ?? "", (data as { id: string }).id)}`;
+  return metadatosDePantalla({ locale: idioma, ruta, titulo, descripcion, imagen: ruta });
 }
 
 export default async function OfferDetailPage({ params, searchParams }: { params: Promise<{ id: string; locale: string }>; searchParams?: Promise<{ from?: string }> }) {

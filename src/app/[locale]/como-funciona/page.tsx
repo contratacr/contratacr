@@ -21,7 +21,7 @@ import {
   Store,
 } from "lucide-react";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
-import { rutaImagenSocial } from "@/lib/seo/imagen-social";
+import { rutaDeImagenDeSeccion, tarjetaSocial } from "@/lib/seo/imagen-social";
 
 type IconComponent = (props: { className?: string }) => ReactNode;
 
@@ -31,13 +31,12 @@ const TOOLS = [
   { icon: Mail, key: "toolLetter", href: "/dashboard/profesional?tab=carta" },
 ] as const;
 
-const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://contratacr.com").replace(/\/$/, "");
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations("comoFunciona");
   const path = `${prefijoDeIdioma(locale)}/como-funciona`;
-  const imageUrl = `${APP_URL}${rutaImagenSocial(locale)}`;
+  const social = tarjetaSocial(locale, t("metaTitle"), t("metaDesc"), rutaDeImagenDeSeccion("como-funciona"));
 
   return {
     title: t("metaTitle"),
@@ -45,14 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     // La misma pantalla en los dos idiomas: sin `hreflang`, Google trata /es y
     // /en como dos páginas que compiten entre sí.
     alternates: alternativasDeIdioma(locale, "/como-funciona"),
-    openGraph: {
-      title: t("metaTitle"),
-      description: t("metaDesc"),
-      url: path,
-      siteName: "ContrataCR",
-      images: [{ url: imageUrl, width: 1200, height: 630, alt: "ContrataCR" }],
-    },
-    twitter: { card: "summary_large_image", title: t("metaTitle"), description: t("metaDesc"), images: [imageUrl] },
+    openGraph: { ...social.openGraph, url: path },
+    twitter: social.twitter,
   };
 }
 

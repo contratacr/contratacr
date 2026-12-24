@@ -1,3 +1,4 @@
+import { tarjetaSocial } from "@/lib/seo/imagen-social";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -12,7 +13,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const en = locale === "en";
-  return { title: en ? "Make a quote · ContrataCR" : "Hacer una cotización · ContrataCR", description: en ? "Build a free quote, ready to send on WhatsApp." : "Arme una cotización gratis, lista para enviar por WhatsApp.", openGraph: {}, twitter: { card: "summary_large_image" as const } };
+  const title = en ? "Make a quote · ContrataCR" : "Hacer una cotización · ContrataCR";
+  const description = en ? "Build a free quote, ready to send on WhatsApp." : "Arme una cotización gratis, lista para enviar por WhatsApp.";
+  return { title, description, ...tarjetaSocial(locale, title, description, "/cotizar") };
 }
 
 /**

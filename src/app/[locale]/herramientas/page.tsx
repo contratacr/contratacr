@@ -7,6 +7,7 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { createClient } from "@/lib/supabase/server";
 import { readingPerson } from "@/lib/session/gateway";
 import { PRO_ENABLED, PRO_PUBLIC_ENABLED } from "@/lib/pro/enabled";
+import { rutaDeImagenDeSeccion, tarjetaSocial } from "@/lib/seo/imagen-social";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
 import { rowIconTono } from "@/lib/visuals/row-icon";
 import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
@@ -21,7 +22,9 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const en = locale === "en";
-  return { title: `${en ? TOOLS_TITLE.en : TOOLS_TITLE.es} | ContrataCR`, robots: { index: false, follow: false } };
+  const title = en ? TOOLS_TITLE.en : TOOLS_TITLE.es;
+  const description = en ? "Free and Pro tools to run your business: clients, quotes, jobs and payments." : "Herramientas gratis y Pro para llevar su negocio: clientes, cotizaciones, trabajos y cobros.";
+  return { title: `${title} | ContrataCR`, description, robots: { index: false, follow: false }, ...tarjetaSocial(locale, title, description, rutaDeImagenDeSeccion("herramientas")) };
 }
 
 export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ grupo?: string; vista?: string }> }) {
