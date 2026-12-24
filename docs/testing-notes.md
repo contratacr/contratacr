@@ -4,6 +4,18 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 18: mensajes cortos y lugares (2026-12-24)
+
+- [ ] "San Pedro" solo: pregunta cuál y muestra los cantones; al tocar uno pregunta qué busca ahí.
+- [ ] "Un plomero en San Rafael" y luego "Escazú": muestra plomeros en San Rafael, Escazú.
+- [ ] "Farmacia en San Pedro": busca en San Pedro, Montes de Oca, y lo dice en el título.
+- [ ] "Clases de manejo en Heredia" y luego "carro automático" ("automatic car"): sigue en clases, no pasa a mecánicos.
+- [ ] "Cambiar mi teléfono" y luego "y también el correo": explica dónde se cambia y abre Cuenta y seguridad.
+- [ ] "Hágame una factura" y "make an invoice for a client": dice que aquí se hacen cotizaciones y el botón abre la cotización.
+- [ ] Currículum: contestar "mi mamá me está llamando, ya vuelvo" no guarda nada; al volver repite la pregunta.
+- [ ] "Ramp builder for wheelchair": busca construcción sin aviso de accesibilidad. "Restaurante con rampa para silla de ruedas" busca restaurantes y sí lo muestra.
+- [ ] Solicitud con zona "San Rafael": pide el cantón antes de seguir.
+
 ## Asistente, ronda 17: documentos (2026-12-24)
 
 - [ ] Cotización con 3 unidades de algo: el PDF, el enlace público y el detalle dicen "3 × ₡15.500" y el mismo total. En inglés, "₡15,500".

@@ -58,7 +58,7 @@ const LE_COTIZA=/\b(?:coticele|cotizarle|(?:pasar|dar|mandar|hacer|enviar|prepar
 const ME_COTIZAN=/\b(?:me (?:cotic\w*|cotiz\w*|pas\w* (?:un )?precio)|cotizacion(?:es)? de (?:un|una|algun) (?:profesional|proveedor)|que me|quote me|from (?:a|some) (?:pro|professional|contractor)s?)\b/;
 /** Their own prices for a work: «25 mil por visita», «8 mil cada uno», «mano de obra 180 mil». */
 /** «Cotización para Soda La Esquina»: two words with capitals that are not a place. */
-const PARA_NOMBRE=/\b(?:[Cc]otizaci[oó]n|COTIZACI[OÓ]N|[Pp]roforma|[Qq]uote|[Ee]stimate)\s+(?:para|pa|for)\s+(?:el\s+|la\s+|the\s+)?(?!(?:San|Santa|Santo|Playa|Puerto|Ciudad|Costa|Barrio)\b)\p{Lu}[\p{L}.]+\s+(?:(?:de|del|la|el|los|las)\s+)?\p{Lu}/u;
+const PARA_NOMBRE=/\b(?:[Cc]otizaci[oó]n|COTIZACI[OÓ]N|[Pp]roforma|[Qq]uote|[Ee]stimate)\s+(?:para|pa|for)\s+(?:(?:el|la|the)\s+)?(?:(?:don|do[ñn]a|se[ñn]ora?|mrs?|ms)\.?\s+)?(?!(?:San|Santa|Santo|Playa|Puerto|Ciudad|Costa|Barrio)\b)\p{Lu}[\p{L}.]+\s+(?:(?:de|del|la|el|los|las)\s+)?\p{Lu}/u;
 const COBRA=/\bcada \w+ (?:a |en )?\d|\d(?:[\d.,]*)(?: mil| colones)? (?:cada|c u|por (?:visita|dia|semana|hora|metro|mes)|el metro|la hora|el dia|each|per|a (?:week|day|visit))\b|\b(?:mano de obra|materiales|instalacion|labor|materials)\b.{0,20}\d|\bhay que cobrar\w*|\bvoy a cobrar\w*|\bcobrarle\b/;
 /** The person makes the quote for a client of theirs; they are not looking for who does the work. */
 export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):boolean{
@@ -123,6 +123,7 @@ const COSA='(?: (?:opciones|lugares|personas|perfiles|resultados|options|places|
  `(?:es que )?ningun[oa](?: de (?:esos|esas|ellos|ellas|los|las)(?: \\w+)?)? (?:me )?(?:sirve|gusta|convence|conviene|contesta|responde|funciona)(?: hay (?:mas|otr[oa]s?))?`,
  `(?:esos|esas|estos|estas)?(?: ?no)? ?(?:me )?(?:sirven|gustan|convencen|gustaron|sirvieron)(?: (?:hay|tiene) (?:mas|otr[oa]s?))?`,
  `(?:i )?(?:dont|do not|didnt) like (?:any of )?(?:them|those|these)`,`none of (?:them|those|these)(?: \\w+){0,4}`,`(?:ive |i )?(?:already )?(?:saw|seen|called|tried) (?:them|those|these)(?: all)?(?: (?:any|are there|more|others?|got))*`,`(?:entonces |ya )?no (?:hay|habra|tiene[ns]?)(?: (?:nada|nadie|ningun[oa]))?(?: mas)?`,`(?:is )?(?:there )?(?:nothing|nobody|no one)(?: else)?`,`(?:what|anything|anyone) else`,`alguien mas`);
+const EL_OTRO=/^(?:(?:no|mejor|digo|perdon|y|and|sorry|actually|ese|esa|that one|not that|not that one) )*(?:el otro|la otra|the other(?: one)?)(?: (?:por favor|porfa|please))?$/;
 const BARATO=entera(`(?:(?:algo|alguien|uno|una|hay|tiene|que|sea|sean|quiero|busco|ocupo|deme|alguno|something|anything|someone|any|one|is there|got|do you have|un poco) )*(?:mas |muy |tan |less |more )*(?:barat[oa]s?|economic[oa]s?|cheap(?:er|est)?|affordable|expensive|car[oa]s?|comod[oa]s?|accesibles?)(?: (?:ones?|options?|opciones|que esos|que eso|por|than that|es|cual|the|which|is|one))*`,`(?:cual|quien|which)(?: \\w+){0,3} (?:mas )?(?:barat[oa]|economic[oa]|cheapest)`);
 const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|better (?:reviews?|rated|ratings?)|mas recomendad[oa]s?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
 const ABIERTO=entera(`(?:(?:hay|esta|estan|it|they|he|she|que|algun[oa]?|cual|cuales|quien|este|esten|is|are|any|which|ones?|that) )*(?:abiert[oa]s?|open)(?: (?:ahora|ahorita|hoy|now|right|today|mismo|a esta hora|of them))*`);
@@ -181,6 +182,11 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  // «Solo mujeres», «que sea mujer», «alguien que venga ya»: how they want it, about the same need.
  if((m.tool==='buscar_opciones'||m.tool==='buscar_empleos'&&!/\b(?:remot\w*|virtual|presencial|hibrid\w*|medio tiempo|tiempo completo|part time|full time)\b/.test(t))&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};
+ // «No, el otro»: the other one of two; with more, which one.
+ if(m.tool==='buscar_opciones'&&m.items.length&&EL_OTRO.test(t)){
+  const foco=m.items.findIndex(x=>x.href===m.foco);
+  return m.items.length===1?{a:'fuera'}:{a:'detalle',n:m.items.length===2&&foco>=0?2-foco:0,tema:'general'};
+ }
  if(palabras<=14&&MAS.test(t))return {a:'mas'};
  // Nothing was found: there is nothing to sort nor to open.
  if(m.tool==='buscar_opciones'&&!m.items.length&&!m.vistos.length&&m.input.que&&palabras<=9&&(BARATO.test(t)||ABIERTO.test(t)||MEJOR.test(t)||NO_CONTESTA.test(t)||COMO_PIDO.test(t)||ORDEN.some(([r])=>r.test(t))&&!otraNecesidad(text,m)||/^(?:is|are) (?:it|they|any) open/.test(t)))return {a:'mas'};

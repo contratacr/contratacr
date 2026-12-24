@@ -1,4 +1,5 @@
 import { definirFlujo, type Campo, type Datos } from "@/lib/asistente/flujos/tipos";
+import { precioDeUnServicio } from "@/lib/asistente/objetivo";
 import type { ToolContext } from "@/lib/asistente/types";
 import { cartaInicial, empresaDeLaVacante, nombreDeArchivo, prellenar, type Carta, type CvDocumento } from "@/lib/cv/documento";
 import { MAX_OFERTA, cvParaIa, promptCarta, textoFuente, validarCarta } from "@/lib/cv/ia";
@@ -260,7 +261,7 @@ export default definirFlujo({
   apunta: (t, d, pregunta) => ({ ...d, charla: conMensaje(txt(d.charla), t, pregunta) }),
   review: (d, ctx) => (listaEn(d, ctx) ? [] : filaDeTraduccion({}, ["x"], idiomaDe(d, ctx), idiomaDe(d, ctx) === "en" ? "es" : "en", ctx, () => "")),
   lector: leerCarta,
-  siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
+  siempre: (t, d) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t)) && !precioDeUnServicio(t)) return { datos: d, aviso: ES_GRATIS }; const n = nombrePropio(t); return n ? { datos: { ...d, nombre: n } } : null; },
   async preparar(d0, ctx0) {
     const desde = lenguaDe(d0, ctx0), a = idiomaDe(d0, ctx0);
     return enSuIdioma(await escrita(d0, enLengua(ctx0, desde)), desde, a, ctx0);

@@ -4339,6 +4339,7 @@
   },
   "asistenteApi": {
     "enQueZona": "{que}: ¿en qué provincia o cantón?",
+    "cualLugar": "¿Cuál {lugar}? Hay varios lugares con ese nombre. Elija uno o escriba el cantón.",
     "queBuscaEn": "¿Qué busca en {lugar}? Por ejemplo: un servicio, un restaurante o una tienda.",
     "resumenPendiente": "Su resumen sigue arriba: confírmelo cuando quiera o dígame qué cambiar.",
     "queBusca": "¿Qué necesita y en qué zona? Por ejemplo: \"un plomero en Heredia\" o \"una ferretería en Cartago\".",
