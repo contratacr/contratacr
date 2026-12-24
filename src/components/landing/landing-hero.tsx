@@ -380,7 +380,7 @@ function LocationDropdown({
         >
           <MapPin className="h-4 w-4 text-[#009FD9] shrink-0" />
           <span className="flex-1 min-w-0 block text-sm leading-snug text-[#162543] break-words">{a.label}</span>
-          <span className="text-[10px] uppercase tracking-wide text-gray-300 shrink-0">Dirección</span>
+          <span className="text-[10px] uppercase tracking-wide text-gray-300 shrink-0">{({ en: "Address", es: "Dirección" } as Record<string, string>)[locale]}</span>
         </button>
       ))}
     </div>,

@@ -8,6 +8,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - Volver deslizando en el navegador del teléfono: Mi panel → Ver perfil → deslizar vuelve a Mi panel (no a Inicio). El gesto propio queda solo en el app; en el navegador se usa el del teléfono. Revisar en un iPhone real con Safari.
 - "Atrás" (deslizar o botón) sube un paso y no sale de la pantalla: agregar servicio (categoría → categorías → lista), elegir servicio al publicar y al registrarse, caso de éxito, ver documento, soporte, cotizar en un negocio, publicar o editar empleo y promoción, y una conversación abierta desde la lista de Mensajes.
+- Inglés: errores de chat, notas de voz, soporte, cotizaciones, reseñas y currículum, pantalla de error, y nombres iguales en todas las secciones ("Price on request", "Promotions").
 - Menú: al cambiar de idioma sigue abierto, ya traducido, y las demás pantallas quedan en ese idioma.
 - Caso de éxito: la fecha se elige (mes opcional y año); una escrita antes de otra forma se conserva hasta cambiarla.
 - Empleos: al vencer el plazo sale del tablero y pasa a "Inactivos" con "Plazo vencido"; el último día cuenta completo en hora de Costa Rica; publicarlo otra vez quita la fecha vieja; al cerrarlo se avisa a quien sigue esperando; la revisión de un empleo de cliente avisa el resultado y muestra el motivo; el empleador cliente ve correo y teléfono de quien se postula (el formulario lo dice).

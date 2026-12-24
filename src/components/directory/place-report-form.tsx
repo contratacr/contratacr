@@ -37,7 +37,7 @@ export function PlaceReportForm({slug,locale,bare=false}:{slug:string;locale:str
   }catch{setState('error');}
  }
  if(state==='sent')return <section id="reportar" aria-live="polite" data-place-report="sent" className="rounded-2xl bg-emerald-50 p-5 text-emerald-900">
-  {mode==='suggest'?t('Gracias. Revisaremos su sugerencia y actualizaremos la ficha si corresponde.','Thank you. We will review your suggestion and update the listing if appropriate.'):t('Gracias. Revisaremos su reporte. Si pidió el retiro, le escribiremos al correo indicado.','Thank you. We will review your report. If you requested removal, we will write to the e-mail you provided.')}</section>;
+  {mode==='suggest'?t('Gracias. Revisaremos su sugerencia y actualizaremos la ficha si corresponde.','Thank you. We will review your suggestion and update the listing if appropriate.'):t('Gracias. Revisaremos su reporte. Si pidió el retiro, le escribiremos al correo indicado.','Thank you. We will review your report. If you requested removal, we will write to the email you provided.')}</section>;
  return <details ref={box} id="reportar" className={`${bare?'[&:not([open])]:hidden ':''}group scroll-mt-24 px-1 text-[#162543] open:rounded-2xl open:border open:border-[#e5e9ee] open:bg-white open:px-4 open:py-2`} data-place-report={state}>
   {/* A small grey link until it is opened (2026-11-26): the form is rarely needed and the card weighed on the page. */}
   <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 text-[13.5px] font-semibold text-[#52627a] hover:text-[#162543] hover:underline group-open:text-[#162543] group-open:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] [&::-webkit-details-marker]:hidden">{mode==='suggest'?<PenLine aria-hidden="true" className="h-4 w-4 shrink-0"/>:<Flag aria-hidden="true" className="h-4 w-4 shrink-0"/>}{mode==='suggest'?t('Sugerir un cambio','Suggest an edit'):t('Reportar un problema o pedir el retiro','Report a problem or request removal')}</summary>
@@ -48,9 +48,9 @@ export function PlaceReportForm({slug,locale,bare=false}:{slug:string;locale:str
    </select>
    <label className="block text-sm font-medium" htmlFor="place-report-message">{t('Detalle','Details')}</label>
    <textarea id="place-report-message" name="message" required minLength={5} maxLength={2000} rows={4} className="w-full rounded-lg border border-slate-300 p-3" onChange={()=>{reportId.current=null;}}/>
-   <label className="block text-sm font-medium" htmlFor="place-report-email">{t('Correo para responderle (opcional)','E-mail for our reply (optional)')}</label>
+   <label className="block text-sm font-medium" htmlFor="place-report-email">{t('Correo para responderle (opcional)','Email for our reply (optional)')}</label>
    <input id="place-report-email" name="email" type="email" maxLength={254} autoComplete="email" className="min-h-11 w-full rounded-lg border border-slate-300 px-3" onChange={()=>{reportId.current=null;}}/>
-   <p className="text-xs text-slate-600">{t('Usaremos su correo solo para atender este reporte.','We will use your e-mail only to handle this report.')}</p>
+   <p className="text-xs text-slate-600">{t('Usaremos su correo solo para atender este reporte.','We will use your email only to handle this report.')}</p>
    {state==='error'&&<p role="alert" className="text-sm text-red-700">{t('No pudimos enviar el reporte. Revise los datos e intente de nuevo.','We could not send the report. Please check the details and try again.')}</p>}
    {state==='limit'&&<p role="alert" className="text-sm text-red-700">{t('Se recibieron demasiados reportes. Intente más tarde.','Too many reports were received. Please try again later.')}</p>}
    <button type="submit" disabled={state==='sending'} className="inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60">

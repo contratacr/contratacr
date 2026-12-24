@@ -251,7 +251,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
         {en ? `When you submit, ${job.employerName || "the employer"} receives your resume, letter, answers and note in ContrataCR. We notify you if the status changes.` : `Al enviarla, ${job.employerName || "quien publica"} recibe en ContrataCR su currículum, su carta, sus respuestas y su nota. Le avisamos si cambia el estado.`}
       </p>
       {viendo && <VerDocumento documento={viendo} en={en} alCerrar={() => setViendo(null)} />}
-      {job.comparteContacto && <p data-postular-contacto className="text-sm text-[#52627a]">{en ? "Whoever posted the job will see your e-mail and phone number so they can reply to you." : "Quien publicó el empleo verá su correo y su teléfono para poder responderle."}</p>}
+      {job.comparteContacto && <p data-postular-contacto className="text-sm text-[#52627a]">{en ? "Whoever posted the job will see your email and phone number so they can reply to you." : "Quien publicó el empleo verá su correo y su teléfono para poder responderle."}</p>}
       {error && !error.campo && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error.texto}</p>}
       <div className={cn(BARRA_ACCION_FIJA, "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:sticky sm:bottom-0 sm:-mx-6 sm:mt-5 sm:flex sm:justify-end sm:px-6 sm:pb-4")}>
         <Button type="submit" size="lg" loading={enviando} disabled={!!saliendo} className="w-full sm:w-auto sm:px-8" data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>

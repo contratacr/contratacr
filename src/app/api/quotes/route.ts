@@ -156,7 +156,7 @@ export async function POST(req: NextRequest) {
   let clientId: string | null = null; let contextTitle = "";
   if (projectId) {
     const { data: p } = await me.admin.from("projects").select("id, client_id, title").eq("id", projectId).maybeSingle();
-    if (!p) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+    if (!p) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no encontrada.", en: "Request not found." }) }, { status: 404 });
     // El permiso era «tener una propuesta en este proyecto». Ya no hay
     // propuestas: quien cotiza un proyecto es quien lo esta atendiendo por
     // WhatsApp, y la cotizacion se manda a la cuenta del cliente.
@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
     });
   }
   if (error || !data) {
-    if (error && tableMissing(error.message)) return NextResponse.json({ error: "Las cotizaciones todavía no están habilitadas." }, { status: 503 });
+    if (error && tableMissing(error.message)) return NextResponse.json({ error: mensajeDeError(req, { es: "Las cotizaciones todavía no están habilitadas.", en: "Quotes are not enabled yet." }) }, { status: 503 });
     return NextResponse.json({ error: error?.message ?? "No se pudo crear la cotización." }, { status: 500 });
   }
 
@@ -272,7 +272,7 @@ export async function PATCH(req: NextRequest) {
   if (me === "sin-datos") return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos conectar con su cuenta. Inténtelo de nuevo.", en: "We could not reach your account. Please try again." }) }, { status: 503 });
   const body = await req.json().catch(() => ({})) as { id?: string; action?: string; projectId?: string; clientActionId?:string; expectedUpdatedAt?:string };
   const id = String(body.id ?? ""); const action = String(body.action ?? "");
-  if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: "Acción no válida." }, { status: 400 });
+  if (!id || !["accept", "decline", "withdraw", "attach", "detach", "delete"].includes(action)) return NextResponse.json({ error: mensajeDeError(req, { es: "Acción no válida.", en: "Invalid action." }) }, { status: 400 });
   const { data: q, error } = await me.admin.from("quotes").select(SELECT).eq("id", id).is("deleted_at", null).maybeSingle();
   if (error || !q) return NextResponse.json({ error: mensajeDeError(req, { es: "Cotización no encontrada.", en: "Quote not found." }) }, { status: 404 });
 
@@ -305,14 +305,14 @@ export async function PATCH(req: NextRequest) {
   // The production and ordinary quote paths retain their existing behavior.
   if (PRO_ENABLED && ["accept", "decline"].includes(action)) {
     const choices = await me.admin.from("pro_quote_choices").select("quote_id").eq("quote_id", id).maybeSingle();
-    if (choices.error && !["42P01", "PGRST205"].includes(choices.error.code)) return NextResponse.json({ error: "No se pudo comprobar la versión de la cotización." }, { status: 503 });
-    if (choices.data) return NextResponse.json({ error: "Revise y responda los complementos desde Citas antes de aceptar esta cotización." }, { status: 409 });
+    if (choices.error && !["42P01", "PGRST205"].includes(choices.error.code)) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo comprobar la versión de la cotización.", en: "The quote version could not be checked." }) }, { status: 503 });
+    if (choices.data) return NextResponse.json({ error: mensajeDeError(req, { es: "Revise y responda los complementos desde Citas antes de aceptar esta cotización.", en: "Review and answer the add-ons in Appointments before accepting this quote." }) }, { status: 409 });
   }
 
   // Borrar: solo las que no están en un proyecto (ahí se retira, que
   // deja rastro) y solo si nadie respondió. El número NO se reutiliza.
   if (action === "delete") {
-    if (q.professional_id !== me.proId) return NextResponse.json({ error: "Solo quien la hizo puede borrarla." }, { status: 403 });
+    if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede borrarla.", en: "Only the person who made it can delete it." }) }, { status: 403 });
     if (q.project_id) return NextResponse.json({ error: mensajeDeError(req, { es: "Está en una solicitud: quítela de ahí primero.", en: "It belongs to a request: remove it from there first." }) }, { status: 409 });
     const patch = { deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() };
     const { error: upErr } = await me.admin.from("quotes").update(patch).eq("id", id);
@@ -326,7 +326,7 @@ export async function PATCH(req: NextRequest) {
   // Quitarla del proyecto: vuelve a ser un documento suelto. Solo
   // mientras nadie la haya respondido (arriba ya se exige status "sent").
   if (action === "detach") {
-    if (q.professional_id !== me.proId) return NextResponse.json({ error: "Solo quien la hizo puede quitarla." }, { status: 403 });
+    if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede quitarla.", en: "Only the person who made it can remove it." }) }, { status: 403 });
     const patch = { project_id: null, proposal_id: null, client_id: null, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);
@@ -340,13 +340,13 @@ export async function PATCH(req: NextRequest) {
   // Mandarla a un proyecto del app: la cotización queda pegada a
   // ese trabajo y el cliente la ve (y la acepta) desde su panel.
   if (action === "attach") {
-    if (q.professional_id !== me.proId) return NextResponse.json({ error: "Solo quien la hizo puede enviarla." }, { status: 403 });
+    if (q.professional_id !== me.proId) return NextResponse.json({ error: mensajeDeError(req, { es: "Solo quien la hizo puede enviarla.", en: "Only the person who made it can send it." }) }, { status: 403 });
     const projectId = typeof body.projectId === "string" ? body.projectId : null;
-    if (!projectId) return NextResponse.json({ error: "Elija una solicitud." }, { status: 400 });
+    if (!projectId) return NextResponse.json({ error: mensajeDeError(req, { es: "Elija una solicitud.", en: "Choose a request." }) }, { status: 400 });
     const { data: p } = await me.admin.from("projects").select("id, client_id, title").eq("id", projectId).maybeSingle();
-    if (!p) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+    if (!p) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no encontrada.", en: "Request not found." }) }, { status: 404 });
     const clientId: string | null = p.client_id ?? null;
-    if (!clientId) return NextResponse.json({ error: "Ese trabajo no tiene una cuenta de cliente a la que enviarle la cotización." }, { status: 400 });
+    if (!clientId) return NextResponse.json({ error: mensajeDeError(req, { es: "Ese trabajo no tiene una cuenta de cliente a la que enviarle la cotización.", en: "That job has no client account to send the quote to." }) }, { status: 400 });
     const patch = { project_id: projectId, client_id: clientId, updated_at: new Date().toISOString() };
     let update=me.admin.from("quotes").update(patch).eq("id", id);
   if(PRO_ENABLED&&q.project_id)update=update.eq('status',q.status).eq('project_id',q.project_id).is('deleted_at',null);

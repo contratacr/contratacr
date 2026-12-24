@@ -18176,7 +18176,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 64,
+          "line": 65,
           "tag": "a",
           "label": "\"ContrataCR\"",
           "handler": "",
@@ -18184,7 +18184,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 77,
+          "line": 78,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{retry}",

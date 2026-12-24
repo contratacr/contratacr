@@ -60,7 +60,7 @@ export function OwnerReplyEditor({target,locale,showUnanswered=false}:{target:Re
 export function FlagReview({slug,reviewId,locale}:{slug:string;reviewId:string;locale:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const flagId=useRef(''),[state,setState]=useState<'idle'|'sending'|'sent'|'error'|'limit'|'own'>('idle'),[reason,setReason]=useState<string>('spam');
- if(state==='sent')return <p role="status" className="mt-2 text-sm text-emerald-900" data-review-flag-sent>{t('Gracias. El equipo de ContrataCR revisará esta reseña.','Thank you. The ContrataCR team will look into this report..')}</p>;
+ if(state==='sent')return <p role="status" className="mt-2 text-sm text-emerald-900" data-review-flag-sent>{t('Gracias. El equipo de ContrataCR revisará esta reseña.','Thank you. The ContrataCR team will look into this report.')}</p>;
  const submit=async(form:HTMLFormElement)=>{
   if(!flagId.current)flagId.current=crypto.randomUUID();
   const message=String(new FormData(form).get('message')??'').trim();setState('sending');

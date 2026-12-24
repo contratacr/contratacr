@@ -17,7 +17,7 @@ async function documentos(ctx:ToolContext,tipo:'cv'|'carta'){
  if(!ctx.user)return [];
  const db=await servidor.db();
  const {data}=await db.from('cv_documents').select('id, titulo').eq('tipo',tipo).order('updated_at',{ascending:false}).limit(10);
- const base=tipo==='cv'?{es:'Currículum',en:'Résumé'}:{es:'Carta',en:'Letter'};
+ const base=tipo==='cv'?{es:'Currículum',en:'Resume'}:{es:'Carta',en:'Letter'};
  return ((data??[]) as {id:string;titulo:string|null}[]).map((d,i)=>{const t=d.titulo?.trim();return {id:d.id,es:t||`${base.es} ${i+1}`,en:t||`${base.en} ${i+1}`};});
 }
 const campoDe=(p:PreguntaFiltro):Campo=>({clave:`p_${p.id}`,tipo:p.tipo==='texto'?'texto':'opcion',etiqueta:{es:p.texto,en:p.texto},pregunta:{es:p.texto,en:p.texto},obligatorio:p.obligatoria,max:MAX_TEXTO_RESPUESTA,extraer:false,
@@ -33,7 +33,7 @@ export default definirFlujo({
   {clave:'empleo',tipo:'texto',generado:true,etiqueta:{es:'',en:''},pregunta:{es:'',en:''},mostrar:()=>'',extraer:false},
   ...((await empleo(datos))?.preguntas??[]).map(campoDe),
   {clave:'nota',tipo:'texto',delModelo:false,etiqueta:{es:'Nota',en:'Note'},obligatorio:false,max:MAX_NOTA,extraer:false,pregunta:{es:'¿Quiere agregar una nota para quien contrata?',en:'Would you like to add a note for the employer?'}},
-  {clave:'cv',tipo:'opcion',etiqueta:{es:'Currículum',en:'Résumé'},conSesion:true,extraer:false,opciones:(_,ctx)=>documentos(ctx,'cv'),pregunta:{es:'¿Con cuál currículum?',en:'With which résumé?'},deLaCuenta:async ctx=>{const d=await documentos(ctx,'cv');return d.length===1?d[0]!.id:null;}},
+  {clave:'cv',tipo:'opcion',etiqueta:{es:'Currículum',en:'Resume'},conSesion:true,extraer:false,opciones:(_,ctx)=>documentos(ctx,'cv'),pregunta:{es:'¿Con cuál currículum?',en:'With which resume?'},deLaCuenta:async ctx=>{const d=await documentos(ctx,'cv');return d.length===1?d[0]!.id:null;}},
   {clave:'carta',tipo:'opcion',etiqueta:{es:'Carta de presentación',en:'Cover letter'},conSesion:true,callado:true,extraer:false,opciones:(_,ctx)=>documentos(ctx,'carta'),pregunta:{es:'¿Con cuál carta?',en:'With which letter?'}},
  ],
  parameters:{type:'object',properties:{},required:[]},
@@ -42,7 +42,7 @@ export default definirFlujo({
  async impide(datos,ctx){
   const e=await empleo(datos);
   if(!e)return {text:l(ctx,'Abra el empleo que le interesa y pídame ahí que lo postule.','Open the job you like and ask me there to apply.'),href:`${prefijo(ctx)}/empleos`,ctaLabel:l(ctx,'Ver empleos','See jobs')};
-  if(ctx.user&&!(await documentos(ctx,'cv')).length)return {text:l(ctx,'Para postularse necesita un currículum. Dígame "hacer mi currículum" o adjunte un archivo en el formulario.','You need a résumé to apply. Tell me "make my résumé" or attach a file in the form.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(String(datos.empleo))}/postular`,ctaLabel:l(ctx,'Adjuntar un archivo','Attach a file')};
+  if(ctx.user&&!(await documentos(ctx,'cv')).length)return {text:l(ctx,'Para postularse necesita un currículum. Dígame "hacer mi currículum" o adjunte un archivo en el formulario.','You need a resume to apply. Tell me "make my resume" or attach a file in the form.'),href:`${prefijo(ctx)}/empleos/${encodeURIComponent(String(datos.empleo))}/postular`,ctaLabel:l(ctx,'Adjuntar un archivo','Attach a file')};
   return null;
  },
  async yaHecho(datos,ctx){

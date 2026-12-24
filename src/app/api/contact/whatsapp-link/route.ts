@@ -59,7 +59,7 @@ function defaultMessage(locale: string, recipientName?: string | null, contextTi
   // mucha gente de oficio no tiene un currículum en el teléfono— pero se ofrece.
   if (intent === "job" && context) {
     return locale === "en"
-      ? `Hi${name ? ` ${name}` : ""}, I am interested in the "${context}" opening you posted on ContrataCR. Is it still available? I can send you my résumé.`
+      ? `Hi${name ? ` ${name}` : ""}, I am interested in the "${context}" opening you posted on ContrataCR. Is it still available? I can send you my resume.`
       : `Hola${name ? ` ${name}` : ""}, me interesa la vacante de "${context}" que publicó en ContrataCR. ¿Sigue disponible? Le puedo enviar mi currículum.`;
   }
   // Un mensaje que la persona podría haber escrito: saluda, dice de dónde

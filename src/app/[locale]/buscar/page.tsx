@@ -413,7 +413,7 @@ async function Resultados({ searchParams }: SearchPageProps) {
       const years = Math.floor(experienceMonths(pro) / 12);
       if (years <= 0) return null;
       return locale === "en"
-        ? `${years} ${years === 1 ? "year experience" : "years experience"}`
+        ? `${years} ${years === 1 ? "year of experience" : "years of experience"}`
         : `${years} ${years === 1 ? "año experiencia" : "años experiencia"}`;
     }
     if (sortBy === "successCases") {

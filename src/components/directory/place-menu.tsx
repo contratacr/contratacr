@@ -18,8 +18,8 @@ export function PlaceMenu({menu,locale}:{menu:PublicMenu;locale:string}){
  const placeHref=(en?'/en':'')+'/negocios/'+menu.slug;
  const updated=new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'long',timeZone:'America/Costa_Rica'}).format(new Date(menu.updatedAt));
  const priceNote=service
-  ?t(`Precios finales: incluyen IVA (${pct(pricing.ivaRateBps)}) y servicio (${pct(pricing.serviceRateBps)}).`,`Final prices: IVA (${pct(pricing.ivaRateBps)}) and service (${pct(pricing.serviceRateBps)}) included.`)
-  :t(`Precios finales: incluyen IVA (${pct(pricing.ivaRateBps)}). Este negocio indica que no cobra servicio.`,`Final prices: IVA (${pct(pricing.ivaRateBps)}) included. This business states it does not charge service.`);
+  ?t(`Precios finales: incluyen IVA (${pct(pricing.ivaRateBps)}) y servicio (${pct(pricing.serviceRateBps)}).`,`Final prices: VAT (${pct(pricing.ivaRateBps)}) and service (${pct(pricing.serviceRateBps)}) included.`)
+  :t(`Precios finales: incluyen IVA (${pct(pricing.ivaRateBps)}). Este negocio indica que no cobra servicio.`,`Final prices: VAT (${pct(pricing.ivaRateBps)}) included. This business states it does not charge service.`);
  return <main id="contenido" data-place-menu={menu.slug} className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
   {/* Phones use the «← Menú» bar of the header; the link back to the listing stays from lg (owner 2026-11-27). */}
   <nav aria-label={t('Ruta de navegación','Breadcrumb')} className="text-sm max-lg:hidden">
@@ -62,7 +62,7 @@ function MenuItemRow({item,en,money,service}:{item:PublicMenuItem;en:boolean;mon
    </div>
    {description&&<p className="text-sm text-slate-700">{description}</p>}
    <p className="text-xs text-slate-700" data-menu-breakdown>
-    {t('Base','Base')} {money(p.base)} · IVA {money(p.iva)}{service?` · ${t('Servicio','Service')} ${money(p.service)}`:''}
+    {t('Base','Base')} {money(p.base)} · {t('IVA','VAT')} {money(p.iva)}{service?` · ${t('Servicio','Service')} ${money(p.service)}`:''}
    </p>
    {(item.dietary.length>0||soldOut||item.availableFrom)&&<ul className="flex flex-wrap gap-1.5 pt-0.5 text-xs" aria-label={t('Detalles','Details')}>
     {soldOut&&<li className="rounded-full bg-red-50 px-2.5 py-1 font-semibold text-red-800" data-menu-sold-out>{t('Agotado','Sold out')}</li>}

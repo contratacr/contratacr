@@ -360,7 +360,7 @@ export async function POST(req: Request) {
   const openConversation = body.openConversation === true;
   const hasRawAttachments = Array.isArray(body.attachmentUrls) && body.attachmentUrls.length > 0;
   const rawVoice = body.voice && typeof body.voice === "object" ? body.voice as { key?: unknown; durationMs?: unknown } : null;
-  if (!message && !hasRawAttachments && !rawVoice && !openConversation) return NextResponse.json({ error: "Escriba un mensaje o adjunte un archivo." }, { status: 400 });
+  if (!message && !hasRawAttachments && !rawVoice && !openConversation) return NextResponse.json({ error: mensajeDeError(req, { es: "Escriba un mensaje o adjunte un archivo.", en: "Write a message or attach a file." }) }, { status: 400 });
   const db = createAdminClient();
   let conversation: ConversationRow | null = null;
   let conversationCreated = false;
@@ -379,14 +379,14 @@ export async function POST(req: Request) {
     // siguen leyendo; lo que se retira es la puerta para crear nuevas.
     if (projectId && professionalId) {
       const { data: project } = await db.from("projects").select("id, client_id, title").eq("id", projectId).maybeSingle();
-      if (!project) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+      if (!project) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud no encontrada.", en: "Request not found." }) }, { status: 404 });
       clientId = project.client_id; resolvedProjectId = project.id; subject = project.title;
     }
 
     const { data: professional } = await db.from("professionals").select("id, profile_id, business_name, profiles(full_name)").eq("id", resolvedProfessionalId).maybeSingle();
-    if (!professional) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+    if (!professional) return NextResponse.json({ error: mensajeDeError(req, { es: "Profesional no encontrado.", en: "Professional not found." }) }, { status: 404 });
     const professionalProfileId = professional.profile_id as string;
-    if (clientId === professionalProfileId) return NextResponse.json({ error: "No puede abrir un chat con usted mismo." }, { status: 400 });
+    if (clientId === professionalProfileId) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede abrir un chat con usted mismo.", en: "You cannot open a chat with yourself." }) }, { status: 400 });
     if (user.id !== clientId && user.id !== professionalProfileId) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
     const { data: existing } = await db.from("direct_conversations")
@@ -512,11 +512,11 @@ export async function POST(req: Request) {
       ? { key: rawVoice.key as string, durationMs: duracionValida(rawVoice.durationMs)! }
       : "invalida" as const)
     : null;
-  if (voice === "invalida") return NextResponse.json({ error: "No se pudo validar la nota de voz." }, { status: 400 });
+  if (voice === "invalida") return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo validar la nota de voz.", en: "The voice note could not be validated." }) }, { status: 400 });
   const messageToSend = voice ? vistaPreviaVoz(voice.durationMs) : message || initialMessage || (hasRawAttachments ? "Archivo adjunto" : "");
   const attachmentUrls = voice ? [] : normalizeAttachments(body.attachmentUrls, conversation.id, user.id);
   if (hasRawAttachments && !voice && !attachmentUrls.length) {
-    return NextResponse.json({ error: "No se pudieron validar los adjuntos." }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudieron validar los adjuntos.", en: "The attachments could not be validated." }) }, { status: 400 });
   }
   let { data: sentMessages, error: msgError } = voice ? await db.rpc("send_direct_voice_message_atomic", {
     p_conversation_id: conversation.id,
@@ -544,7 +544,7 @@ export async function POST(req: Request) {
   }
   if (msgError) return NextResponse.json({ error: msgError.message }, { status: 500 });
   const msg = Array.isArray(sentMessages) ? sentMessages[0] : sentMessages;
-  if (!msg) return NextResponse.json({ error: "No se pudo guardar el mensaje." }, { status: 500 });
+  if (!msg) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar el mensaje.", en: "The message could not be saved." }) }, { status: 500 });
   // RESPONDER CITANDO (migración 228). Solo se acepta citar un mensaje de esta
   // misma conversación. Si algo falla —la columna aún no existe, el citado no
   // es de aquí— el mensaje ya salió y sale sin cita: nunca se pierde por eso.
@@ -678,13 +678,13 @@ export async function PATCH(req: Request) {
     const { data } = await db.from("direct_conversations").select("*").eq("id", conversationId).maybeSingle();
     const conversation = data as ConversationRow | null;
     if (!conversation || !participant(conversation, user.id)) return NextResponse.json({ error: mensajeDeError(req, { es: "Conversación no encontrada", en: "Conversation not found" }) }, { status: 404 });
-    if (reportReason.length < 3) return NextResponse.json({ error: "Explique brevemente el motivo del reporte." }, { status: 400 });
+    if (reportReason.length < 3) return NextResponse.json({ error: mensajeDeError(req, { es: "Explique brevemente el motivo del reporte.", en: "Briefly explain why you are reporting." }) }, { status: 400 });
 
     const reportingAsClient = conversation.client_id === user.id;
     let reportedMessageId:string|null=null;
     if(typeof body.messageId==="string") {
       const {data:m,error:me}=await db.from("direct_messages").select("id").eq("id",body.messageId).eq("conversation_id",conversation.id).maybeSingle();
-      if(me||!m)return NextResponse.json({error:"Mensaje no encontrado en esta conversación."},{status:400});
+      if(me||!m)return NextResponse.json({error:mensajeDeError(req,{es:"Mensaje no encontrado en esta conversación.",en:"Message not found in this conversation."})},{status:400});
       reportedMessageId=m.id;
     }
     const { error: reportError } = await db.from("reports").insert({

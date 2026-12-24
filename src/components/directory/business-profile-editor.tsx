@@ -51,7 +51,7 @@ export function BusinessProfileEditor({locale,expectedActor,places,placeId}:{loc
    if(r.ok){const j=await r.json().catch(()=>null) as {revision?:number}|null;const from=data.revision,to=typeof j?.revision==='number'?j.revision:from;setData(d=>d?{...d,...saved,revision:to}:d);tellPlaceRevision({placeId,from,to});actions.current.delete(where);setMsg({ok:true,where,text:t('Guardado. Ya se ve en su ficha pública.','Saved. It already shows on your public page.')});return;}
    if(r.status===409){actions.current.delete(where);setNonce(n=>n+1);setMsg({ok:false,where,text:t('La ficha cambió mientras editaba. Cargamos la versión actual: revise y guarde de nuevo.','The page changed while you were editing. We loaded the current version: check it and save again.')});return;}
    setMsg({ok:false,where,text:r.status===400?(where==='hours'?t('Revise el horario: cada franja necesita apertura y cierre (HH:MM).','Check the hours: each range needs an opening and closing time (HH:MM).')
-     :t('Revise los datos: teléfono de 8 dígitos, sitio web que empiece con https:// y un correo válido.','Check the details: an 8-digit phone, a website starting with https:// and a valid e-mail.'))
+     :t('Revise los datos: teléfono de 8 dígitos, sitio web que empiece con https:// y un correo válido.','Check the details: an 8-digit phone, a website starting with https:// and a valid email.'))
     :r.status===403?t('Solo el dueño o los administradores de este negocio pueden editarlo.','Only the owner or managers of this business can edit it.'):t('No se pudo guardar. Reintente.','Could not save. Please retry.')});
   }catch{setMsg({ok:false,where,text:t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.')});}finally{setBusy(false);}
  };
@@ -72,10 +72,10 @@ export function BusinessProfileEditor({locale,expectedActor,places,placeId}:{loc
     <h2 id="bp-contact" className="text-lg font-bold">{t('Contacto','Contact')}</h2>
     <form className="grid gap-3 sm:grid-cols-2" onSubmit={onContact} data-business-contact-form>
      <label className="space-y-1 text-sm font-semibold">{t('Teléfono','Phone')}<input className={field} name="phone" inputMode="tel" autoComplete="tel" maxLength={30} value={contact.phone} onChange={e=>setContact(c=>({...c,phone:e.target.value}))} placeholder="2222 3333"/></label>
-     <label className="space-y-1 text-sm font-semibold">{t('Correo del negocio','Business e-mail')}<input className={field} name="email" type="email" autoComplete="email" maxLength={254} value={contact.email} onChange={e=>setContact(c=>({...c,email:e.target.value}))}/></label>
+     <label className="space-y-1 text-sm font-semibold">{t('Correo del negocio','Business email')}<input className={field} name="email" type="email" autoComplete="email" maxLength={254} value={contact.email} onChange={e=>setContact(c=>({...c,email:e.target.value}))}/></label>
      <label className="space-y-1 text-sm font-semibold sm:col-span-2">{t('Sitio web','Website')}<input className={field} name="website" type="url" inputMode="url" maxLength={500} value={contact.website} onChange={e=>setContact(c=>({...c,website:e.target.value}))} placeholder="https://"/></label>
      <label className="space-y-1 text-sm font-semibold sm:col-span-2">{t('Dirección (señas)','Address (directions)')}<input className={field} name="addressLine" maxLength={300} value={contact.addressLine} onChange={e=>setContact(c=>({...c,addressLine:e.target.value}))}/></label>
-     <p className="text-sm text-[#52627a] sm:col-span-2">{t('Deje un campo vacío para quitarlo de la ficha. El correo no se muestra en público: se usa para avisos y para confirmar reclamos.','Leave a field empty to remove it from the page. The e-mail is not shown publicly: it is used for notices and to confirm claims.')}</p>
+     <p className="text-sm text-[#52627a] sm:col-span-2">{t('Deje un campo vacío para quitarlo de la ficha. El correo no se muestra en público: se usa para avisos y para confirmar reclamos.','Leave a field empty to remove it from the page. The email is not shown publicly: it is used for notices and to confirm claims.')}</p>
      <div className="space-y-2 sm:col-span-2"><button className={primary} disabled={busy}>{t('Guardar contacto','Save contact')}</button>{note('contact')}</div>
     </form>
    </section>

@@ -1,3 +1,4 @@
+import { mensajeDeError } from "@/lib/api-errors";
 import { withCurrentSupportNames } from "@/lib/support/current-names";
 import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
@@ -56,7 +57,7 @@ export async function GET(req: Request) {
     }
     await syncUserTicketEmail(db, user, contact.email);
     const { data: ticket } = await db.from("support_tickets").select("*").eq("id", id).eq("user_id", user.id).single();
-    if (!ticket) return NextResponse.json({ error: "Ticket no encontrado" }, { status: 404 });
+    if (!ticket) return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 });
     const { data: messages } = await db
       .from("support_ticket_messages")
       .select("*")
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
     db.from("support_tickets").select("*").eq("id", ticketId).eq("user_id", user.id).single(),
     getCanonicalProfileContact(db, user),
   ]);
-  if (!ticket) return NextResponse.json({ error: "Ticket no encontrado" }, { status: 404 });
+  if (!ticket) return NextResponse.json({ error: mensajeDeError(req, { es: "Ticket no encontrado", en: "Ticket not found" }) }, { status: 404 });
 
   const now = new Date().toISOString();
   const senderName = contact.name || ticket.name || null;
@@ -121,7 +122,7 @@ export async function POST(req: Request) {
     );
   }
   if (exceedsTrimmedLength(body, SUPPORT_MESSAGE_MAX_LENGTH)) {
-    return NextResponse.json({ error: `El mensaje supera ${SUPPORT_MESSAGE_MAX_LENGTH} caracteres. Acórtelo o divídalo en dos mensajes.` }, { status: 400 });
+    return NextResponse.json({ error: mensajeDeError(req, { es: `El mensaje supera ${SUPPORT_MESSAGE_MAX_LENGTH} caracteres. Acórtelo o divídalo en dos mensajes.`, en: `The message is over ${SUPPORT_MESSAGE_MAX_LENGTH} characters. Shorten it or split it into two messages.` }) }, { status: 400 });
   }
   const safeBody = limitTrimmedText(body, SUPPORT_MESSAGE_MAX_LENGTH);
 
@@ -163,7 +164,7 @@ export async function POST(req: Request) {
 
   // Otherwise: a normal reply message (texto, adjuntos o ambos).
   const adjuntos = adjuntosValidos(attachments, ticketId);
-  if (!safeBody && !adjuntos.length) return NextResponse.json({ error: "Escriba un mensaje." }, { status: 400 });
+  if (!safeBody && !adjuntos.length) return NextResponse.json({ error: mensajeDeError(req, { es: "Escriba un mensaje.", en: "Write a message." }) }, { status: 400 });
   const { data: filaGuardada, error: msgErr } = await db.from("support_ticket_messages").insert({
     ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: safeBody,
     ...(adjuntos.length ? { attachments: adjuntos } : {}),

@@ -270,7 +270,7 @@
       }
     },
     "cta": {
-      "title": "¿Ofrezca servicios?",
+      "title": "¿Ofrece servicios?",
       "subtitle": "Registre su perfil y empiece a recibir clientes hoy mismo. Sin comisiones. Sin pagos hasta que usted decida.",
       "button": "Registrar mi perfil"
     }
@@ -2036,7 +2036,7 @@
     "identity": "Identidad",
     "identityVerified": "Verificado",
     "pendingReview": "Pendiente de revisión",
-    "offerTitle": "¿Ofrezca servicios?",
+    "offerTitle": "¿Ofrece servicios?",
     "photoError": "No se pudo subir la foto. Intente de nuevo.",
     "photoTooLarge": "La foto es muy pesada. Elija una foto más liviana o tome una nueva.",
     "photoUnsupported": "No pudimos preparar esa foto. Use JPG, PNG, WEBP, AVIF, HEIC, HEIF o GIF.",
@@ -2560,7 +2560,7 @@
     "jardineria": "Jardinería",
     "limpieza": "Limpieza",
     "carpinteria": "Carpintería",
-    "tecnologia": "Usted",
+    "tecnologia": "Tecnología",
     "belleza": "Servicios de belleza",
     "mascotas": "Veterinaria / Mascotas",
     "mecanica": "Mecánica automotriz",

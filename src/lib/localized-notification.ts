@@ -167,8 +167,14 @@ function reservationWhen(day: string, time: string, locale: NotificationLocale) 
   }).format(date);
 }
 
+/** Notices whose Spanish title is written with the notice itself. */
+const TITULOS_EN: Record<string, string> = {
+  proposal_received: "New proposal", project_proposal_accepted: "The client chose you", project_proposal_declined: "Request closed",
+  job_application: "New application", job_application_status: "Update on your job or application",
+};
+
 function localizedTitle(type: string, locale: NotificationLocale, fallback: string) {
-  return TITLES[type]?.[locale] ?? normalizeLegacyNotificationText(fallback);
+  return TITLES[type]?.[locale] ?? ({ en: TITULOS_EN[type], es: undefined })[locale] ?? normalizeLegacyNotificationText(fallback);
 }
 
 function legacyOr(message: string, fallback: string) {
