@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ownRequest } from "@/lib/session/own-fetch";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 // Las fotos ya resueltas viven fuera del componente y en el navegador: al volver
 // a Notificaciones las filas se pintan con la foto desde el primer cuadro, en vez
 // de mostrar el icono y cambiarlo un segundo después. Solo se consulta lo nuevo.
@@ -68,7 +70,8 @@ export function useActorPhotos(items: ConDatos[]) {
 
     let cancelado = false;
     void (async () => {
-      const primeros = (ids: Set<string>) => [...ids].slice(0, 200);
+      // One malformed value in a notice must not leave the others without their photo.
+      const primeros = (ids: Set<string>) => [...ids].filter((id) => UUID.test(id)).slice(0, 200);
       const { data } = await ownRequest<{ photos: Record<string, string> }>("/api/me/actor-photos", {
         method: "POST", body: { proposals: primeros(idsPropuesta), professionals: primeros(idsProfesional), profiles: primeros(idsPerfil) },
       });
