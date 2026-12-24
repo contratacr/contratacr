@@ -10,6 +10,7 @@ import {FEATURE_STAFF_QUEUES,FEATURE_STAFF_RPC,featureStaffDecisionSchema} from 
 import {hideFromDirectoryCopy} from '@/lib/directory/d1';
 import {readArea,writeArea} from '@/lib/data-d1';
 import {staffSearchFromCopy} from '@/lib/directory/d1/business';
+import {readClaimQueues} from '@/lib/directory/d1/claims';
 import {placeRequestsFromCopy,readQueues} from '@/lib/directory/d1/queues';
 import {DIR_ENABLED,DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
 import {buildPlaceCreateInput} from '@/lib/directory/admin-place-create';
@@ -40,11 +41,12 @@ export async function GET(req:Request){
  }
  const queue=z.enum([...STAFF_QUEUES,...FEATURE_STAFF_QUEUES]).safeParse(sp.get('queue'));
  if(!queue.success)return dirFail(400,'invalid');
- // `queues`: the same `db` while their copy is off (docs/infra/colas-d1.md). Claims and prices are always asked to the database.
- const db=createAdminClient(),queues=readQueues(admin,db);
+ // `queues`: the same `db` while their copy is off (docs/infra/colas-d1.md). `claims`: the copy only answers
+ // an empty queue (reclamos-d1.md); claims and prices are otherwise asked to the database.
+ const db=createAdminClient(),queues=readQueues(admin,db),claims=readClaimQueues(admin,db);
  switch(queue.data){
   case 'claims':{
-   const r=await db.rpc('dir_claim_queue',{p_limit:100});if(r.error)return dirDbError(r.error);
+   const r=await claims.rpc('dir_claim_queue',{p_limit:100});if(r.error)return dirDbError(r.error);
    const rows=(r.data??[]) as {claimantId:string}[];
    const ids=[...new Set(rows.map(c=>c.claimantId))];
    const people=ids.length?await db.from('profiles').select('id,full_name,email').in('id',ids):{data:[],error:null};
@@ -78,7 +80,7 @@ export async function GET(req:Request){
    const q=(sp.get('q')??'').replace(/[^\p{L}\p{N} .'-]/gu,'').trim().slice(0,80);
    const r=await queues.rpc('dir_admin_brand_queue',{p_query:q||null,p_limit:60});return r.error?dirDbError(r.error):dirOk({items:r.data});
   }
-  case 'brand_claims':{const r=await db.rpc('dir_admin_brand_claim_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
+  case 'brand_claims':{const r=await claims.rpc('dir_admin_brand_claim_queue',{p_limit:100});return r.error?dirDbError(r.error):dirOk({items:r.data});}
  }
 }
 export async function POST(req:Request){
@@ -118,13 +120,13 @@ export async function POST(req:Request){
   const f=featureStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:k,...input}=f.data;
-  const r=await writeArea(['ficha','preguntas','colas'],()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+  const r=await writeArea(['ficha','preguntas','reclamos','colas'],()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await writeArea(['resenas','negocio','preguntas','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio','preguntas','reclamos','colas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

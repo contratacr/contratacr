@@ -234,8 +234,8 @@ test("days, limits and what the page never asks for: the same answer, or the dat
 test("off: the same client, the same questions as today, and the copy untouched", async () => {
   const db = client(); assert.equal(app.readContacts(db), db); process.env.CONTACTS_D1_READ = process.env.CONTACTS_D1_SYNC = "1"; assert.equal(app.readContacts(db), db, "the places are needed too"); process.env.REVIEWS_D1_SYNC = "1"; assert.equal(app.readContacts(db), db, "and the hours"); assert.equal(await app.unreadThreadsFromCopy(ANA), null); assert.equal(await app.inboxFromCopy(ANA), null); KEYS.forEach((k) => delete process.env[k]);
   as(ANA); const step = async (work, want) => { asked.length = 0; await work(); assert.deepEqual(asked, want); };
-  await step(() => inbox(), ["dir_place_threads_list"]); await step(() => app.contarSinLeerParaElDiseno(client(), ANA), ["dir_place_threads_list", "dir_place_managers", "dir_places", "dir_place_threads_list"]); await step(() => inbox(`conversacion=${T1}`), ["dir_place_thread_read"]); await step(() => app.mine.GET(get()), ["dir_reservation_mine"]);
-  await step(() => times(SOON), ["dir_reservation_public_config", "dir_reservation_availability"]); await step(async () => ok(await app.inbox.POST(post({ actionId: act(), threadId: T1, body: "Buenas" }))), ["dir_place_message_reply"]); as(LUIS); await step(() => dayOf(SOON), ["profiles", "dir_reservation_owner_read"]);
+  await step(() => inbox(), ["profiles", "dir_place_threads_list"]); await step(() => app.contarSinLeerParaElDiseno(client(), ANA), ["dir_place_threads_list", "dir_place_managers", "dir_places", "dir_place_threads_list"]); await step(() => inbox(`conversacion=${T1}`), ["profiles", "dir_place_thread_read"]); await step(() => app.mine.GET(get()), ["dir_reservation_mine"]);
+  await step(() => times(SOON), ["dir_reservation_public_config", "dir_reservation_availability"]); await step(async () => ok(await app.inbox.POST(post({ actionId: act(), threadId: T1, body: "Buenas" }))), ["profiles", "dir_place_message_reply"]); as(LUIS); await step(() => dayOf(SOON), ["profiles", "dir_reservation_owner_read"]);
   await step(async () => ok(await app.owner.POST(post({ op: "decide", input: { actionId: act(), reservationId: R1, revision: 1, action: "confirm" } }))), ["profiles", "dir_reservation_decide"]); assert.equal(globalThis.__d1.uses, 0);
 });
 
@@ -282,6 +282,11 @@ test("nobody reads or writes a conversation or a reservation of others", async (
   const ofBusiness = [() => app.business.GET(get(`placeId=${PLACE}&${forged}`)), () => app.owner.GET(get(`placeId=${PLACE}&${forged}`)), () => app.business.POST(post({ actionId: act(), reviewId: REVIEW, body: "Ajeno" })), () => app.owner.POST(post({ op: "decide", input: { actionId: act(), reservationId: R1, revision: 1, action: "decline" } }))];
   const refused = async (what, status) => { globalThis.__d1.uses = 0; const r = await what(); assert.equal(r.status, status); const t = await r.text(); for (const x of ["parqueo", "invitado@correo.test", "8888-1111", "Una consulta"]) assert.ok(!t.includes(x)); };
   as(null); for (const w of [...all, ...ofBusiness]) { await refused(w, 401); assert.equal(globalThis.__d1.uses, 0); } await admin(`update profiles set is_disabled=true where id='${LUIS}'`); as(LUIS); for (const w of ofBusiness) { await refused(w, 403); assert.equal(globalThis.__d1.uses, 0); } await admin(`update profiles set is_disabled=false where id='${LUIS}'`);
+  // The single inbox neither: nothing is read, and nothing is marked read or written.
+  for (const read of ["", "1"]) {
+    process.env.CONTACTS_D1_READ = read; await admin(`update profiles set is_disabled=true where id='${LUIS}'`); as(LUIS); asked.length = 0; for (const q of ["", "bandeja=1", "conteo=1", `conversacion=${T1}`]) await refused(() => app.inbox.GET(get(q)), 403); await refused(() => app.inbox.POST(post({ actionId: act(), threadId: T1, body: "Ajeno" })), 403);
+    assert.ok(!asked.some((x) => /thread_read|message_reply/.test(x))); await admin(`update profiles set is_disabled=false where id='${LUIS}'`);
+  }
   // A former manager, the customer, the owner of another business and an administrator are not the business.
   for (const who of [MARTA, ANA, SARA, ADMIN]) { as(who); for (const w of ofBusiness) await refused(w, 403); }
   // The other side of another conversation: neither its text nor its count.
@@ -298,7 +303,13 @@ test("an employee of a business is checked by the database, in Pro", async () =>
 });
 
 test("an account that is deleted leaves its conversations nowhere", async () => {
-  await on(); await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(!JSON.stringify(rowsOf("dir_place_inbox")).includes("parqueo")); as(LUIS); asked.length = 0; assert.equal((await ok(await app.business.GET(get(`placeId=${PLACE}`)))).threads.length, 1); assert.deepEqual(left(), []);
+  await on(); await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(!JSON.stringify(rowsOf("dir_place_inbox")).includes("parqueo")); as(ANA); for (const q of ["", "bandeja=1"]) assert.equal((await app.inbox.GET(get(q))).status, 403); as(LUIS); asked.length = 0; assert.equal((await ok(await app.business.GET(get(`placeId=${PLACE}`)))).threads.length, 1); assert.deepEqual(left(), []);
+});
+
+test("with 815, the reservations of a deleted account lose the person in the copy too, in the same action", async () => {
+  await admin(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/815_records_end_with_the_account.sql`).find((f) => existsSync(f)), "utf8")); await on(); const mine = () => rowsOf("dir_reservation_book").filter((r) => r.customer_id === ANA); assert.ok(mine().some((r) => r.name !== "Cuenta eliminada"));
+  await admin(`delete from profiles where id='${ANA}'`); await app.refreshAreas(); await same(); assert.ok(mine().length); for (const r of mine()) assert.deepEqual([r.name, r.phone, r.email, r.note, r.has_link], ["Cuenta eliminada", null, null, null, false]);
+  as(LUIS); asked.length = 0; const day = await dayOf(SOON); assert.ok(day.items.some((r) => r.name === "Cuenta eliminada" && r.status === "cancelled")); assert.deepEqual(left(), []);
 });
 
 test("only these files read the copy, and every write of these tables passes through it", async () => {

@@ -18,7 +18,7 @@ type Row={id:string;rating:number;comment:string;author_name_snapshot:string|nul
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 export default async function BusinessReviewsRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{lugar?:string;filtro?:string}>}){
  const {locale}=await params,{lugar,filtro}=await searchParams;
- const {user,db,places,sections,prefix,en}=await businessPage(locale,'/resenas');
+ const {user,db,places,sections,prefix,en}=await businessPage(locale,'/resenas',true);
  const t=(es:string,english:string)=>en?english:es,base=prefix+'/dashboard/negocio/resenas';
  const place=places.find(p=>p.slug===lugar)??places[0],onlyOpen=filtro==='sin-responder';
  let rows:Row[]=[],targets=new Map<string,ReplyTarget>(),failed=false;

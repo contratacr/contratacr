@@ -9,6 +9,21 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - Todo encabezado va en UNA línea; lo que no cabe termina en "...". Con flecha o equis, el título va al centro; a la izquierda solo en las secciones principales, junto al logo. Las conversaciones siguen con foto y nombre a la izquierda.
 - Empleos: en la ficha y en las tarjetas hay un solo botón principal, "Postularme". Escribir a quien publica está dentro, arriba: "¿Tiene preguntas antes de postularse?". También aparece en la app si el anunciante no tiene WhatsApp, y después de enviar la postulación.
 - Una carta o un CV del generador con texto entre [corchetes] ya no se puede enviar: se avisa qué falta.
+## Reclamos y encargados desde la copia (2026-12-24, apagado; `CLAIMS_D1_*`)
+
+- [ ] Reclamar un negocio con código: "Mi negocio" dice que falta el código; al ponerlo bien, el negocio aparece de una vez en la lista y en el menú de la cuenta. Con un código equivocado no aparece.
+- [ ] Reclamar con documentos: "Mi negocio" dice "en revisión". En el panel sube el número, la cola muestra los documentos y la nota; al aprobar, la persona lo ve sin esperar.
+- [ ] Panel, colas de reclamos vacías: dicen que no hay nada, igual que antes.
+- [ ] Encargado de varios negocios: los ve todos y en el mismo orden en "Mi negocio", reservas, eventos y menú. Una persona sin negocios no ve ninguno.
+- [ ] Ficha pública de un negocio propio: aparece el bloque para administrarla; con otra cuenta, no.
+- [ ] Pro, información de la marca: guardar y volver a guardar sin recargar no da error de versión.
+
+## Reservas y reportes de una cuenta eliminada (2026-12-24, SQL 815 por aplicar)
+
+- [ ] Con una cuenta de prueba: reservar una mesa para otro día, tener una reserva pasada y mandar un reporte de un negocio. Eliminar la cuenta. El negocio ve la futura cancelada y en las dos "Cuenta eliminada", sin teléfono, correo ni nota; la hora y la cantidad siguen.
+- [ ] El enlace privado de esa reserva ya no abre, y su campo vuelve a estar libre.
+- [ ] Panel, reportes: el reporte abierto sigue con su texto, sin correo y sin "con sesión".
+- [ ] Cerrar la cuenta en un teléfono y dejar abierta la sesión en otro: en el otro, los mensajes con negocios no cargan ni se pueden responder.
 
 ## Listas de una cuenta eliminada (2026-12-24, migración 811)
 

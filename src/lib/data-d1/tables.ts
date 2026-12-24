@@ -1,7 +1,9 @@
 // What the copies of docs/infra/areas-d1.md hold: areas, tables, columns. The same lists are in cloudflare/d1/datos/migrations
 // and supabase/migrations/808_area_copies.sql (reviews: 809_review_copies.sql, resenas-d1.md; saved lists:
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
-// 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and contactos-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1 and contactos-d1 of tests/direct-chat fail if they differ.
+// 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
+// contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1 and
+// reclamos-d1 of tests/direct-chat fail if they differ.
 //  id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'text'|'num'|'bool'|'json';
@@ -80,6 +82,11 @@ export const TABLES:Record<string,Columns>={
  dir_reservation_book:columns('id:id place_id:id kind:text reference:text day:id slot_time:id party_size:num name:text phone:text email:text note:text customer_id:id has_link:bool status:text revision:num created_at:id'),
  dir_reservation_revisions:columns('place_id:id revision:num'),
  dir_place_inbox:columns('id:id place_id:id customer_id:id kind:text subject:text request_group:id last_message_at:id customer_name:text customer_unread:bool business_unread:bool last_sender:text last_body:text'),
+ // Claims: views of the source (816). Which business, who and how, only while the claim waits; its documents, notes, e-mail and codes, never.
+ dir_claim_states:columns('id:id created_at:id place_id:id claimant_id:id method:text status:text'),
+ dir_brand_claims_waiting:columns('id:id created_at:id'),
+ dir_brand_managers:columns('id:id brand_id:id user_id:id status:text'),
+ dir_claimed_brands:columns('id:id wikidata:text revision:num'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

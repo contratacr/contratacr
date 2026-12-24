@@ -75,7 +75,7 @@ const base = await (async () => {
   for (const [t, key] of [["dir_listings", "id"], ["dir_listing_saves", "listing_id,profile_id"]]) await pg.exec(`create table ${t}(${Object.entries(app.TABLES[t]).map(([c, k]) => `${c} ${kinds[k]}`)},primary key(${key}))`); await pg.exec("grant select on dir_listings,dir_listing_saves to service_role");
   await pg.exec(other); for (const f of ["809_review_copies", "810_saved_copies", "812_place_copies", "813_business_copies"]) await pg.exec(readFileSync(`supabase/migrations/${f}.sql`, "utf8"));
   // Every area together, those of 814 too, wherever that file is now.
-  await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(f)), "utf8"));
+  for (const n of ["814_queue_contact_copies", "816_claim_copies"]) await pg.exec(readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(f)), "utf8"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -126,7 +126,7 @@ const rpc = async (name, a) => { const r = await client().rpc(name, a); if (r.er
 // ── The part of D1 that the copy uses ──
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims"]) sql.exec(readFileSync(`cloudflare/d1/datos/migrations/${f}.sql`, "utf8"));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*(select|with)/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -411,7 +411,7 @@ test("a quiet answer never clears a hold that is newer than the question, nor re
 
 test("the browser roles cannot call nor read any of this, and undoing 813 leaves the other areas working", async () => {
   for (const role of ["anon", "authenticated"]) { await pg.exec(`reset role;set role ${role}`); for (const sql of ["select area_sync_pending('{negocio}')", "select area_sync_rows('dir_place_details','{}')", "select area_sync_list('dir_place_details')", "select * from dir_place_details", "select * from area_sync_log"]) await assert.rejects(pg.query(sql), /permission denied/, `${role} ${sql}`); }
-  await pg.exec("reset role"); for (const f of ["814_queue_contact_copies", "813_business_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
+  await pg.exec("reset role"); for (const f of ["816_claim_copies", "814_queue_contact_copies", "813_business_copies"]) await pg.exec(readFileSync(`docs/infra/rollback/${f}.sql`, "utf8"));
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync_place%')+(select count(*) from area_sync_tables where area='negocio')+(select count(*) from area_sync_state where area='negocio')+(select count(*) from pg_class where relname='dir_place_details')+(select count(*) from pg_proc where proname in('area_sync_pending','area_sync_note_place')) n")).n), 0);
   await admin(`update dir_places set phone='2222-0000',name='Otro nombre' where id='${PLACE}'`); const t = Date.now();
   for (const a of ["resenas", "ficha"]) for (let i = 0; i < 4; i++) assert.equal((await app.syncArea(globalThis.__d1, rpc, a, HOST, () => t + i * 60_000)).reason, undefined); assert.equal(state("complete", "ficha"), "1"); assert.equal(rowsOf("dir_places").find((p) => p.id === PLACE).name, "Otro nombre");

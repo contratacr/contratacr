@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {writeArea} from '@/lib/data-d1';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {claimSendCodeSchema} from '@/lib/directory/claim-schemas';
@@ -34,7 +35,7 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}){
   if((view.data as {method?:string}|null)?.method==='phone_listed')return dirFail(400,'claim_sms_disabled','Reclamar por mensaje de texto no está disponible. Use el correo.');
  }
  const code=generateClaimCode(),codeHash=await hashClaimCode(pepper,id,code);
- const result=await db.rpc('dir_claim_send_code',{p_actor:user.id,p_input:{...parsed.data,codeHash}});
+ const result=await writeArea('reclamos',()=>db.rpc('dir_claim_send_code',{p_actor:user.id,p_input:{...parsed.data,codeHash}}));
  if(result.error)return dirDbError(result.error);
  const r=result.data as {status:string;channel:'sms'|'email';destination:string;destinationMasked:string;codeExpiresAt:string;sendsLeft:number};
  let local:{devCode?:string;testMailbox?:string}={};

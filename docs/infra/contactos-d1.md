@@ -50,7 +50,7 @@ Pruebas en `tests/direct-chat/contactos-d1.test.mjs`.
 | Cuenta eliminada | la copia la olvida en la misma acción | "an account that is deleted…" |
 | Vistas y tablas | solo la llave de servicio | "the browser roles cannot read any of this…" |
 
-En `/api/mis-mensajes` una cuenta cerrada con la sesión todavía abierta se trata igual que hoy: la ruta no lo comprueba.
+En `/api/mis-mensajes`, una cuenta cerrada o eliminada con la sesión todavía abierta recibe 403 al leer, escribir o abrir una conversación (`closedAccount`; misma prueba que las conversaciones). Cuesta una consulta corta a `profiles`; el globo, que corre en cada pantalla, solo la hace si hay algo sin leer.
 
 ## 4. Regresar
 
@@ -72,3 +72,24 @@ Filas leídas en una D1 local, con 200 conversaciones por persona y 200 reservas
 `node --test tests/direct-chat/contactos-d1.test.mjs` y `node scripts/data-d1/compare.mjs --bench` (2026-12-24: 0 diferencias; con `--spoil`, 1).
 
 **Sin comprobar:** la D1 real y sus tiempos; la 814 en el Postgres alojado; las pantallas en un navegador; el aviso en tiempo real entre dos teléfonos.
+
+## 7. Cuando una persona elimina su cuenta (815)
+
+Antes, sus reservas y sus reportes quedaban como se escribieron. Con `supabase/migrations/815_records_end_with_the_account.sql` (después de la 814; reversa en `docs/infra/rollback`), al borrarse el perfil y en la misma transacción:
+
+| | Se borra | Se conserva |
+|---|---|---|
+| Reservas y lista de espera (`dir_reservations`) | nombre ("Cuenta eliminada"), teléfono, correo, nota y enlace privado | día, hora, cantidad de personas, estado y referencia. Las futuras pasan a canceladas; un lugar de hoy en la lista de espera, a retirado |
+| Recibos de esas reservas (`dir_place_actions`) | los mismos datos, que se guardaban repetidos | qué se pidió y qué se respondió |
+| Reportes (`dir_reports`) | correo de contacto y cuenta; el texto, si ya está resuelto | el tipo, el estado y el texto de uno abierto, hasta que alguien lo lea |
+
+El historial sigue sin poder cambiarse: la única excepción es ese borrado, y solo si la cuenta ya no existe. La copia en D1 lo recibe en la misma acción. No borra filas ni toca cuentas eliminadas antes. Al negocio no se le manda un aviso: ve la reserva cancelada en su lista.
+
+Cuántos datos viejos hay (solo cuenta; no muestra a nadie):
+
+```
+select count(*) from dir_reservations r where r.customer_id is not null and r.name<>'Cuenta eliminada' and not exists(select 1 from profiles p where p.id=r.customer_id);
+select status,count(*) from dir_reports r where r.reporter_id is not null and not exists(select 1 from profiles p where p.id=r.reporter_id) group by 1;
+```
+
+La reserva o el reporte hecho sin sesión no se puede ligar a una cuenta y queda igual. Prueba, con el proceso real de eliminación: `tests/direct-chat/registros-de-cuenta-eliminada.test.mjs`.

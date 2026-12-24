@@ -49,7 +49,7 @@ export async function POST(req:Request){
  if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
 
  const ids=await ownerCreateIds(user.id,built.actionId,name);
- const r=await writeArea(['resenas','negocio'],()=>db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
+ const r=await writeArea(['resenas','negocio','reclamos'],()=>db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
   place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})}}));
  if(r.error){
   if(isMissingFunction(r.error))return dirFail(503,'migration_missing','Crear un negocio no está disponible en este momento.');

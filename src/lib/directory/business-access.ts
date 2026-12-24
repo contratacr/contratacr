@@ -3,6 +3,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {dirFail} from './public-route';
+import {placesOfManagerFromCopy} from './d1/claims';
 
 // Launch without Pro (2026-11-18): «Mi negocio» — the owner tools of a CLAIMED place, free, outside ContrataCR Pro
 // (/dashboard/negocio/*, /api/negocio/*). The person acts as THEMSELVES (p_actor = their account, p_member = null):
@@ -34,6 +35,12 @@ export async function businessPlaces(db:BusinessDb,actor:string,verticals?:reado
  return (rows as {id:string;slug:string;name:string;vertical_id:string;claim_status:string;status:string}[])
   .filter(p=>p.claim_status==='claimed'&&p.status!=='removed'&&(!verticals||verticals.includes(p.vertical_id)))
   .map(p=>({id:p.id,slug:p.slug,name:p.name,vertical:p.vertical_id,role:roles.get(p.id)!,status:p.status})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
+/** The same places, only to show them: from their private copy when it is on (docs/infra/reclamos-d1.md). What each place shows or saves after that
+ * checks the person again in the database; where nothing else does, businessPlaces. */
+export async function shownPlaces(db:BusinessDb,actor:string,verticals?:readonly string[]):Promise<BusinessPlace[]>{
+ const copied=await placesOfManagerFromCopy(actor);
+ return copied?copied.filter(p=>p.status!=='removed'&&(!verticals||verticals.includes(p.vertical))).sort((a,b)=>a.name.localeCompare(b.name,'es')):businessPlaces(db,actor,verticals);
 }
 export const DINING_VERTICALS=['restaurant','cafe_bar'] as const;
 /** Which «Mi negocio» sections apply to these places (menu and table reservations: restaurants/cafés only). */

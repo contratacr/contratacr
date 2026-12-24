@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readArea } from "@/lib/data-d1";
+import { claimsToReviewFromCopy } from "@/lib/directory/d1/claims";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 // GET /api/admin/pending-counts — ONE call that returns the "needs attention"
@@ -67,7 +68,10 @@ export async function GET() {
 async function directoryPending(db: ReturnType<typeof createAdminClient>): Promise<number | null> {
   try {
     const [claims, reports, reviewFlags, photos] = await Promise.all([
-      db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]),
+      (async () => {
+        const copied = await claimsToReviewFromCopy();
+        return copied !== null ? { count: copied, error: null } : await db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]);
+      })(),
       readArea("preguntas", db).from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       // The queue lists REVIEWS with at least one open flag: count distinct reviews, not flags.
       readAllAdminRows((from, to) => readArea("preguntas", db).from("dir_review_flags").select("review_id").eq("status", "open").order("review_id").order("id").range(from, to)),

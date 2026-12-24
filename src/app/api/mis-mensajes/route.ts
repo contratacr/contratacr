@@ -16,7 +16,7 @@ import {contarConversacionesDeNegocioSinLeer} from '@/lib/directory/place-unread
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Yelp parity Y20 (migration 581): conversations with businesses, for both sides. The SQL decides the side: the
-// customer of the conversation or an active manager of its place; anybody else gets 403 not_party.
+// customer of the conversation or an active manager of its place; anybody else gets 403 not_party. A closed account gets 403 too.
 //  GET                  → {threads} of the signed-in person as a customer
 //  GET ?bandeja=1       → {threads} for the single inbox /mensajes (owner 2026-12-11): as a customer AND as manager of each
 //                         claimed place, with side, category and logo, newest first
@@ -48,6 +48,12 @@ async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>
  return rows.map(r=>{const m=meta.get(r.placeSlug);return {...r,placeVertical:m?.vertical??'',placeLogo:m?logos.get(m.id)??null:null};})
   .sort((a,b)=>b.lastMessageAt.localeCompare(a.lastMessageAt));
 }
+/** A closed account can still hold an open session: it reads and writes nothing here (as businessContext does for a business). */
+async function closedAccount(db:Db,id:string):Promise<Response|null>{
+ const p=await db.from('profiles').select('is_disabled').eq('id',id).maybeSingle();
+ if(p.error)return dirFail(503,'unavailable','No disponible en este momento.');
+ return !p.data||p.data.is_disabled?dirFail(403,'forbidden','Sin acceso.'):null;
+}
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
@@ -58,8 +64,10 @@ export async function GET(req:Request){
  if(q.get('conteo')){
   // Only the count: no place metadata or logos (the root layout seeds the badge with this same function).
   const unread=await contarConversacionesDeNegocioSinLeer(db,user.id);if(unread===null)return dirFail(500,'db','No se pudieron cargar los mensajes.');
-  return dirOk({unread});
+  // This runs on every screen: the account is only checked when there is something to tell.
+  return (unread?await closedAccount(db,user.id):null)??dirOk({unread});
  }
+ const closed=await closedAccount(db,user.id);if(closed)return closed;
  if(q.get('bandeja')){
   const threads=await inboxThreads(db,user.id);if(!threads)return dirFail(500,'db','No se pudieron cargar los mensajes.');
   return dirOk({threads});
@@ -81,9 +89,10 @@ export async function POST(req:Request){
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
  const body=placeMessageReplySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
  if(!messageTextOk(body.data.body))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
- const r=await writeArea('contactos',()=>createAdminClient().rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
+ const db=createAdminClient(),closed=await closedAccount(db,user.id);if(closed)return closed;
+ const r=await writeArea('contactos',()=>db.rpc('dir_place_message_reply',{p_actor:user.id,p_input:body.data}));
  // To the phone now, not on the next round of the schedule.
  if(!r.error)despuesDeResponder(drainPushOutbox({limit:10}),'dir-message:drain');
- if(!r.error)avisarHilosDeNegocio(createAdminClient(),[(body.data as {threadId?:unknown}).threadId],user.id);
+ if(!r.error)avisarHilosDeNegocio(db,[(body.data as {threadId?:unknown}).threadId],user.id);
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
