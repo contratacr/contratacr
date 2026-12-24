@@ -24,7 +24,6 @@ import { PROVINCES } from "@/lib/data/cr-geography";
 import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { isValidId } from "@/lib/cedula";
-import { createClient } from "@/lib/supabase/client";
 import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { LEGACY_BUSINESS_CATEGORIES } from "@/lib/directory/service-business-sections";
 import { getCategoryLabel } from "@/lib/data/categories";
@@ -45,6 +44,7 @@ import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows, RequestPhotosField, VARIAS } from "@/components/projects/guided-request-fields";
 import { describeGuidedAnswers, guidedSetFor, pickedOptions, toggleOption, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { readMyProfile } from "@/lib/session/my-account";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 const LAST_ZONE_KEY = "ccr:last-request-zone";
@@ -210,8 +210,7 @@ export function PublishProjectModal({ onClose: cerrar, onSuccess, editar, guiado
   useEffect(() => {
     if (!user) return;
     let vivo = true;
-    void createClient()
-      .rpc("get_my_profile")
+    void readMyProfile(user.id)
       .then(({ data }) => {
         if (!vivo) return;
         const perfil = data as { phone?: string | null; cedula?: string | null; client_identity_status?: string | null } | null;

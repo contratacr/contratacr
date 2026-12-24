@@ -6,7 +6,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, Paperclip, X } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { createClient } from "@/lib/supabase/client";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { LONG_TEXT_MAX_LENGTH, NAME_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
@@ -14,6 +13,7 @@ import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
+import { readMyProfile } from "@/lib/session/my-account";
 
 // The support ticket form — SINGLE SOURCE OF TRUTH for the fields, validation and
 // submit. Rendered on the public /soporte page (the in-dashboard Soporte section uses
@@ -98,12 +98,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
         email: f.email.trim() ? f.email : email,
       }));
     };
-    const supabase = createClient();
-    void Promise.resolve(supabase
-      .from("profiles")
-      .select("full_name, email")
-      .eq("id", user.id)
-      .maybeSingle())
+    void readMyProfile(user.id)
       .then(({ data }) => fill(data), () => fill(null));
     return () => { alive = false; };
   }, [user, authLoading]);

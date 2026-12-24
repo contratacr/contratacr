@@ -21,6 +21,7 @@ import { useReportSaveStatus } from "@/components/dashboard/save-status-context"
 import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { PROFILE_IMAGE_OPTIONS, getImageUploadPreparationErrorCode, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { useAppDialog } from "@/hooks/use-app-dialog";
+import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
 
 type ExtraProfileSection = {
   id: string;
@@ -157,14 +158,13 @@ export function BasicProfileSection({
 
   const loadProfile = useCallback(() => {
     if (!user) return;
-    const supabase = createClient();
-    supabase.rpc("get_my_profile").then(async ({ data }) => {
+    void readMyProfile(user.id).then(async ({ data }) => {
       if (!data) return;
       let phone = data.phone ?? "";
       // Legacy/professional-first accounts may have the number only on the
       // professional profile; prefill it here and sync on the next valid save.
       if (!hasPhoneNumber(phone)) {
-        const { data: pro } = await supabase.rpc("get_my_professional").maybeSingle();
+        const { data: pro } = await readMyProfessional(user.id);
         const wa = (pro as { whatsapp?: string | null } | null)?.whatsapp ?? "";
         if (hasPhoneNumber(wa)) {
           phone = wa;

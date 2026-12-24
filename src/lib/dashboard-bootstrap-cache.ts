@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
 import { loadDashboardCache } from "@/lib/dashboard-prefetch-cache";
 
 export type DashboardProfileData = {
@@ -22,10 +22,9 @@ async function loadDashboardBootstrap(userId: string, force = false) {
   return loadDashboardCache<DashboardBootstrap>(
     dashboardBootstrapKey(userId),
     async () => {
-      const supabase = createClient();
       const [professionalResult, profileResult] = await Promise.all([
-        supabase.rpc("get_my_professional").maybeSingle(),
-        supabase.rpc("get_my_profile"),
+        readMyProfessional(userId),
+        readMyProfile(userId),
       ]);
       if (professionalResult.error) throw professionalResult.error;
       if (profileResult.error) throw profileResult.error;

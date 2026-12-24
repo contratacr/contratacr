@@ -113,6 +113,7 @@ import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { rowIcon, rowIconTono } from "@/lib/visuals/row-icon";
 import { TONO_ENFASIS } from "@/lib/iconos-tonos";
+import { readMyProfessional, readMyProfile } from "@/lib/session/my-account";
 
 // ONE unified panel for every account (Airbnb model). A MODE SWITCH flips between
 // "Usar servicios" (the seek capability, always available) and "Ofrecer servicios"
@@ -850,7 +851,7 @@ export default function DashboardPage() {
       if (requestSequence !== proFetchSequenceRef.current) return null;
       try {
         const respuesta = await withPromiseTimeout(
-          supabase.rpc("get_my_professional").maybeSingle(),
+          readMyProfessional(user.id),
           8_000,
           "dashboard-professional-timeout",
         );
@@ -918,7 +919,7 @@ export default function DashboardPage() {
     const supabase = createClient();
     let data = null;
     try {
-      ({ data } = await withPromiseTimeout(supabase.rpc("get_my_profile"), 8_000, "dashboard-profile-timeout"));
+      ({ data } = await withPromiseTimeout(readMyProfile(user.id), 8_000, "dashboard-profile-timeout"));
     } catch (error) {
       console.error("[dashboard] profile load timed out or failed", error);
     }

@@ -7,7 +7,6 @@ import { flushSync } from "react-dom";
 
 import { rutaPromocion } from "@/lib/marketplace-url";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { AvisoSinVerificar } from "@/components/ui/aviso-sin-verificar";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
@@ -42,6 +41,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
+import { readMyProfessional } from "@/lib/session/my-account";
 
 type OfferFormProps = {
   /** Sin perfil (sin sesión): al publicar se guarda el borrador y se pide entrar. */
@@ -302,7 +302,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
   useEffect(() => {
     if (initialOffer?.contact_whatsapp || !professionalId) return;
     let vivo = true;
-    void createClient().rpc("get_my_professional").maybeSingle().then(({ data }) => {
+    void readMyProfessional().then(({ data }) => {
       const guardado = String((data as { whatsapp?: string | null } | null)?.whatsapp ?? "").trim();
       if (vivo && guardado) queueMicrotask(() => setWhatsapp(guardado));
     });

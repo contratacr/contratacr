@@ -42,6 +42,7 @@ import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-l
 import { AttentionModalities, focusBaseField } from "./attention-modalities";
 import { columnasDeLugares, lugaresDeLaFicha, needsBaseField } from "@/lib/professionals/zonas-de-atencion";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
+import { readMyProfile } from "@/lib/session/my-account";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -280,8 +281,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, onC
   const verified = (initial.verification_status as string) === "verified";
   const [hasNationalCedula, setHasNationalCedula] = useState(false);
   useEffect(() => {
-    const supabase = createClient();
-    supabase.rpc("get_my_profile").then(({ data }) => {
+    void readMyProfile().then(({ data }) => {
       const ced = (data as { cedula?: string | null } | null)?.cedula;
       setHasNationalCedula(!!ced && detectIdType(String(ced)) === "cedula");
     });

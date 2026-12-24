@@ -10,6 +10,7 @@ import { r2Thumb } from "@/lib/r2-image-url";
 import { createClient } from "@/lib/supabase/client";
 import { IMAGE_ACCEPT } from "@/lib/upload-validation";
 import { cn } from "@/lib/utils";
+import { readMyProfessional } from "@/lib/session/my-account";
 
 /**
  * «Cambiar portada» (owner 2026-12-23: the button opened the success cases, where nothing said how to change it). The cover of
@@ -24,8 +25,8 @@ export function CoverPicker({ professionalId, profession, avatarUrl = null, open
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function read(): Promise<SuccessCase[]> {
-    const { data, error: failed } = await createClient().from("professionals").select("portfolio_items, portfolio_urls").eq("id", professionalId).single();
-    if (failed) throw failed;
+    const { data, error: failed } = await readMyProfessional();
+    if (failed || data?.id !== professionalId) throw failed ?? new Error("no row");
     return seedCases(data.portfolio_items ?? undefined, data.portfolio_urls ?? [], [], profession);
   }
   useEffect(() => {

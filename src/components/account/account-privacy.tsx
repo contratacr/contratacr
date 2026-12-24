@@ -8,6 +8,7 @@ import { useNativeApp } from "@/hooks/use-native-app";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { readMyProfile } from "@/lib/session/my-account";
 
 /**
  * Privacy groups blocked accounts on web and native. Read receipts remain
@@ -24,7 +25,7 @@ export function AccountPrivacySection() {
   const privacy = useCachedResource<{ readReceipts: boolean }>(
     native && user ? `account:privacy:${user.id}` : null,
     async () => {
-      const { data, error } = await createClient().rpc("get_my_profile");
+      const { data, error } = await readMyProfile(user?.id);
       if (error || !data) throw error ?? new Error("Privacy settings unavailable");
       return { readReceipts: (data as { confirmaciones_de_lectura?: boolean }).confirmaciones_de_lectura !== false };
     }, { readReceipts: true },
