@@ -96107,23 +96107,23 @@
       "file": "tests/e2e/app-surface-ownership.spec.ts",
       "cases": [
         {
-          "line": 466,
+          "line": 467,
           "title": "\"every page route is owned by an active or explicitly parked regression surface\""
         },
         {
-          "line": 473,
+          "line": 474,
           "title": "\"every route handler has a regression owner\""
         },
         {
-          "line": 480,
+          "line": 481,
           "title": "\"the default web suite only excludes temporary drafts, parked chat, the app-only shell and the local Pro suite\""
         },
         {
-          "line": 500,
+          "line": 501,
           "title": "\"the CI ownership script and this contract share the same rules\""
         },
         {
-          "line": 513,
+          "line": 514,
           "title": "\"GitHub result verification rejects retries and skips\""
         }
       ]
