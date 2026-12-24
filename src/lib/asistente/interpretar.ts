@@ -1,3 +1,4 @@
+import {juntarMonto,numerosEnteros} from '@/lib/quote-ai';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {temaDeCharla,temaDeContratacr,type TemaDeContratacr} from '@/lib/asistente/limites';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
@@ -52,7 +53,7 @@ const sinDiminutivos=(t:string)=>t.split(' ').map(w=>{const x=/^([a-z]{2,}?)(c|e
 export function esNegocioPropio(text:string):boolean{const t=sinDiminutivos(fold(text)).replace(/\b(?:averia|bateria|materia|tuberia|caneria|loteria)s?\b/g,'cosa');return esOferente(t)||MIO.test(t)&&QUE_SALGA.test(t)&&!/\b(?:empleo|vacante|puesto|promocion|oferta|descuento|cotizacion|job|vacancy|promotion|quote|cuenta|perfil|horario|foto|fotos)\b/.test(t);}
 
 /** «Para doña Marta, pintar 3 cuartos a 40 mil cada uno»: who it is for and what the person charges. */
-const COTIZA=/\b(?:cotiz\w*|cotic\w*|proforma|quote|estimate)\b/,SU_CLIENTE=/\b(?:(?:para|pa|a|al|de|for|to) )?(?:un|una|mi|mis|el|la|otro|otra|a|my|the) (?:client[ea]s?|clients?|customers?)\b/;
+const COTIZA=/\b(?:cotiz\w*|cotic\w*|proforma|quote|quotation|estimate)\b/,SU_CLIENTE=/\b(?:(?:para|pa|a|al|de|for|to) )?(?:un|una|mi|mis|el|la|otro|otra|a|my|the) (?:client[ea]s?|clients?|customers?)\b/;
 /** «Cotizarle a un señor», «pasarle un precio a una clienta»: to somebody else. */
 const LE_COTIZA=/\b(?:coticele|cotizarle|(?:pasar|dar|mandar|hacer|enviar|preparar)le (?:un |una |el |la )?(?:precio|cotizacion|proforma|presupuesto))\b.{0,30}\b(?:a|al|para|pa) (?:un|una|don|dona|mi|la|el|una|senor|senora)?\b/;
 const ME_COTIZAN=/\b(?:me (?:cotic\w*|cotiz\w*|pas\w* (?:un )?precio)|cotizacion(?:es)? de (?:un|una|algun) (?:profesional|proveedor)|que me|quote me|from (?:a|some) (?:pro|professional|contractor)s?)\b/;
@@ -75,7 +76,7 @@ export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):bo
  // «Ocupo una cotización en dólares»: the currency is chosen by who charges.
  if(COTIZA.test(t)&&/\b(?:en|in) (?:dolares|dollars|usd|colones)\b/.test(t)&&t.split(' ').length<=9)return true;
  // «Cotización de jardinería», and then the prices of the work.
- const antes=fold(anteriores.at(-1)??'');return COTIZA.test(antes)&&!ME_COTIZAN.test(antes)&&COBRA.test(t)&&!/^(?:cuanto|how much)\b/.test(t);
+ const antes=fold(anteriores.at(-1)??'');return COTIZA.test(antes)&&!ME_COTIZAN.test(antes)&&COBRA.test(fold(juntarMonto(numerosEnteros(text))))&&!/^(?:cuanto|how much)\b/.test(t);
 }
 export const esCotizacionPropia=(text:string):boolean=>/\b(?:(?:el|mi|la) client[ea] es|(?:the|my) (?:client|customer) is)\s+(?!(?:muy|bien|bastante|algo|super|exigente|quien|el que|la que|de los|very|quite|really|so|too|picky|not|who|\p{L}+ing)(?!\p{L}))\p{L}/iu.test(text)||/(?:^|\s)(?:para|pa|a nombre de|for)\s+(?:(?:don|do[ñn]a|el se[ñn]or|la se[ñn]ora|mrs?\.?)\s+\p{L}{3}|\p{Lu}\p{Ll}+\s+\p{Lu}\p{Ll}+)/iu.test(text)&&/\ba\s+(?:₡\s*)?\d[\d.,]*(?:\s*mil)?\b|\d\s*mil\s+(?:cada|c\/u)/i.test(text)&&!/\bpresupuesto\b/i.test(text);
 

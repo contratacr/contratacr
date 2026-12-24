@@ -26,10 +26,12 @@ const PARTE = String.raw`(?:\d{1,2}\s*(?:%|por ciento|percent)|(?:(?:la|el)\s+)?
 const VALOR = String.raw`(?<v>${PARTE}|${MONTO})`;
 const PALABRA_ADELANTO = String.raw`(?:adelanto|anticipo|deposit|down\s*payment)`;
 const PARA = String.raw`(?<para>\s+(?:para\s+(?:apartar(?:\s+(?:la\s+)?(?:fecha|cita))?|reservar(?:\s+(?:la\s+)?(?:fecha|cita))?|empezar|iniciar|arrancar|pedir(?:l[oa]s)?|comprar\s+(?:los\s+)?materiales)|al\s+(?:empezar|iniciar)|antes\s+de\s+(?:empezar|iniciar)|to\s+(?:book|hold|reserve)(?:\s+the\s+date)?|to\s+(?:start|begin|order)|before\s+(?:we|i)\s+start|when\s+we\s+start))`;
-const DE_MAS = String.raw`(?:\s+(?:de\s+(?:adelanto|anticipo)|por\s+adelantado|adelantad[oa]s?|(?:as\s+(?:a\s+)?)?(?:down\s+)?deposit|up[\s-]?front|in\s+advance|down(?=\s*(?:$|[,.;]|and(?!\p{L})))))`;
+const DE_MAS = String.raw`(?:\s+(?:de\s+(?:adelanto|anticipo)|por\s+adelantado|adelantad[oa]s?|(?:as\s+(?:a\s+)?)?(?:down\s+)?deposit|up[\s-]?front|in\s+advance|de\s+se[ñn]al|down(?=\s*(?:$|[,.;]|and(?!\p{L})))))`;
 const QUIEN = String.raw`(?:(?:(?:el\s+pago\s+es|se\s+paga|payment\s+is|(?:el|la)\s+(?:client[ea]|se[ñn]ora?)|they|he|she|the\s+client|i)\s+)?)`;
 const DAR = String.raw`(?:(?:me|nos|se)\s+)?(?:(?:tiene[ns]?|debe[ns]?|hay)\s+(?:que\s+)?)?(?:dar(?:me|nos)?|da|dan|adelanta(?:r|n)?|paga(?:r|n)?|deposita(?:r|n)?|abona(?:r|n)?|pido|pide|piden|pedimos|(?:que\s+)?(?:me\s+|nos\s+)?(?:deposite[ns]?|d[eé]n?|adelante[n]?)|ocupo|necesito|cobro|cobra|pays?|need|needs|require[sd]?|ask(?:\s+for)?)`;
-const PAGADO = String.raw`(?:ya\s+(?:me\s+|nos\s+)?(?:dio|dieron|pag[oó]|pagaron|abon[oó]|abonaron|adelant[oó]|adelantaron|deposit[oó]|depositaron)|(?:(?:they|he|she)\s+)?(?:already\s+paid|paid\s+already|already\s+gave)(?:\s+me)?|ya\s+tengo)`;
+/** «Ella me va a dar de adelanto», «dan un adelanto», «de adelanto me deja»: the words around it, not a change left unapplied. */
+const ME_DA = String.raw`(?:(?:(?:ella|[eé]l|ellos|(?:el|la)\s+(?:client[ea]|se[ñn]ora?))\s+)?(?:(?:me|nos)\s+(?:va[n]?\s+a\s+(?:dar|dejar)|da|dan|dio|dieron|deja|dejan|dej[oó])|dan|va[n]?\s+a\s+dar)\s+(?:de\s+)?)`;
+const PAGADO = String.raw`(?:ya\s+(?:me\s+|nos\s+)?(?:dio|dieron|pag[oó]|pagaron|abon[oó]|abonaron|adelant[oó]|adelantaron|deposit[oó]|depositaron)|(?:(?:they|he|she)\s+)?(?:already\s+paid|paid\s+already|already\s+gave)(?:\s+me)?|(?:they|he|she)\s+(?:has\s+)?(?:paid|gave)(?:\s+me)?|ya\s+tengo)`;
 /** Of one part only, not of the total: it is kept as they said it. */
 const DE_UNA_PARTE = String.raw`(?<parte>\s+(?:de|of|for)\s+(?:(?:los?|las?|the)\s+)?(?:materiales?|mano\s+de\s+obra|labou{0,1}r|materials?|repuestos|equipos?|parts)(?!\p{L}))`;
 const ANTES = String.raw`(?<![\p{L}\d])(?<!(?:\bno|\bsin|\bwithout|\bquite|\bremove)\s(?:(?:un|el|a|an|the)\s)?)(?:(?:y|and|con|with|pero|but|tambi[eé]n|also|m[aá]s|plus)\s+)?`;
@@ -38,7 +40,8 @@ const FIN = String.raw`(?![\p{L}\d%])(?!\s*(?:pagos|cuotas|tractos|payments|inst
 const re = (s: string) => new RegExp(ANTES + s + FIN, "iu");
 const ADELANTOS: [Adelanto["tipo"], RegExp][] = [
   ["recibido", re(String.raw`${QUIEN}${PAGADO}\s+(?:(?:un|a)\s+)?(?:${PALABRA_ADELANTO}\s+(?:de\s+|of\s+)?)?${VALOR}(?:${DE_MAS})?${DE_UNA_PARTE}?${PARA}?`)],
-  ["monto", re(String.raw`(?:(?:pido|ocupo|necesito|i\s+need|i\s+require|need)\s+)?(?:(?:el|un|a|an|the)\s+)?${PALABRA_ADELANTO}(?:\s+inicial)?(?:\s*(?::|=)|\s+(?:de|del|of|es\s+de|es|is|son|a|to))?\s*${VALOR}(?:\s+(?:del\s+total|of\s+the\s+total|up[\s-]?front|in\s+advance|por\s+adelantado))?${DE_UNA_PARTE}?${PARA}?`)],
+  ["monto", re(String.raw`(?:(?:pido|ocupo|necesito|i\s+need|i\s+require|need)\s+)?${ME_DA}?(?:(?:el|un|a|an|the)\s+)?${PALABRA_ADELANTO}(?:\s+inicial)?(?:\s*(?::|=)|\s+(?:de|del|of|es\s+de|es|is|son|a|to))?\s*${VALOR}(?:\s+(?:del\s+total|of\s+the\s+total|up[\s-]?front|in\s+advance|por\s+adelantado))?${DE_UNA_PARTE}?${PARA}?`)],
+  ["monto", re(String.raw`(?:de\s+)?${PALABRA_ADELANTO}\s+${ME_DA}${VALOR}${DE_UNA_PARTE}?`)],
   ["monto", re(String.raw`${QUIEN}(?:${DAR}\s+(?:(?:el|un|a|an|the)\s+)?)?${VALOR}(?:${DE_MAS}){1,2}${DE_UNA_PARTE}?${PARA}?`)],
   ["monto", re(String.raw`${QUIEN}${DAR}\s+${VALOR}${DE_UNA_PARTE}?${PARA}`)],
   ["monto", re(String.raw`(?<v>${PARTE})${DE_UNA_PARTE}?${PARA}`)],
