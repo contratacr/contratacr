@@ -5,7 +5,7 @@ import type { CvEntry } from "@/lib/cv/model";
 import { PLANTILLAS, aplicarPlantilla, type PlantillaId } from "@/lib/cv/diseno";
 import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDocumento } from "@/lib/cv/documento";
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
-import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
+import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinGritar, sinPunto, txt, una } from "./_comun";
 import { enRenglones, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, sinHasta, trabajosDichos, type Trabajo } from "./historia";
 import { chipsDeLugar, comoEntrada, contestaEstudio, estudiosDichos, incompleta, periodoDicho, pideFechas, pideLugar, preguntaDeFechas, preguntaDeLugar, preguntaDeTitulo } from "./estudios";
 import { bienEscrito, institucion, nombreDeLugar } from "./instituciones";
@@ -65,7 +65,7 @@ export const CAMPOS_DE_CUENTA: Record<"nombre" | "correo" | "telefono", Campo> =
     clave: "nombre", tipo: "texto", max: 80, conSesion: true, extraer: false, etiqueta: dicho("Nombre", "Name"),
     pregunta: dicho("¿Cuál es su nombre completo?", "What is your full name?"),
     deLaCuenta: async (ctx) => (await servidorDeDocumentos.cuenta(ctx))?.nombre || null,
-    leer: (t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:me llamo|soy|mi nombre es|my name is|i am|i'm)\s+/i, "")), 80)),
+    leer: (t) => mayuscula(una(sinGritar(sinPunto(t.replace(/^\s*(?:me llamo|soy|mi nombre es|my name is|i am|i'm)\s+/i, ""))), 80)),
     validar: (v) => (/\p{L}{2}/u.test(txt(v)) ? null : dicho("Escriba su nombre completo.", "Write your full name.")),
   },
   correo: { clave: "correo", tipo: "correo", obligatorio: false, conSesion: true, sinModelo: true, extraer: false, etiqueta: dicho("Correo", "Email"), pregunta: dicho("¿Qué correo pongo?", "Which email should I use?"), deLaCuenta: async (ctx) => (await servidorDeDocumentos.cuenta(ctx))?.correo || null },

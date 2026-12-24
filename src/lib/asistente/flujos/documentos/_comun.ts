@@ -43,10 +43,16 @@ export function nombreTras(texto: string, antes: string): string {
   const n = m ? sinPunto(m[1]) : "";
   return NO_ES_NOMBRE.test(plano(n)) ? "" : n;
 }
+/** «KAREN BLAKE» → «Karen Blake»: a name typed with the capitals on. «GRUPO ICE» or «VEGA S.A.» stay: those letters are the name. */
+export const sinGritar = (t: string): string => {
+  const w = t.trim().split(/\s+/);
+  if (w.length < 2 || !/^[\p{Lu}'’. -]+$/u.test(t) || w.some((x) => x.length <= 3 && !/^(?:DE|DEL|LA|LAS|LOS|Y|DON|SR\.?|SRA|MR\.?|MRS|MS\.?|ANA|EVA|LUZ|PAZ|SOL|MAR|NOÉ|LEO|MAX|KIM|LEE|JOE|AMY|SUE|TOM|JIM|BOB|BEN|SAM|DAN|RON|RAY|ROY|IAN|MÍA|MIA|ZOE|GIL)$/u.test(x)) || /\b(?:LTDA|INC|LLC)\b|(?:^|\s)S\.?\s?(?:A|R\.?\s?L)\.?$/.test(t)) return t;
+  return t.toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (_x, a: string, b: string) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y)(?= )/g, (x) => x.toLowerCase());
+};
 /** «Me llamo Laura Jiménez», «soy Karla Mora»: the person's name, never a position. */
 export function nombrePropio(t: string): string {
   const m = /^\s*(?:(?:hola|buenas|hi|hello)[,.\s]+)?(?:me llamo|mi nombre(?: completo)? es|my (?:full )?name is)\s+([\p{L}'. -]{3,60}?)\s*[.!]?\s*$/iu.exec(t) ?? /^\s*(?:(?:[Hh]ola|[Bb]uenas|[Hh]i|[Hh]ello)[,.\s]+)?(?:[Ss]oy|[Ii] am|[Ii]['’]m)\s+(\p{Lu}\p{Ll}+(?:\s+(?:de |del |la )?\p{Lu}\p{Ll}+){1,3})\s*[.!]?\s*$/u.exec(t);
-  return m ? m[1].trim().replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => (/^(?:de|del|la|las|los|y)$/.test(x) ? x : a + b.toUpperCase())) : "";
+  return m ? sinGritar(m[1].trim()).replace(/(^|\s)(\p{Ll})(?=\p{L}{2})/gu, (x, a: string, b: string) => (/^(?:de|del|la|las|los|y)$/.test(x) ? x : a + b.toUpperCase())) : "";
 }
 /** «a, b y c» → [A, B, C]. */
 export const partes = (t: string) => t.split(/[,;\n•]|\s+(?:y|e|and)\s+/i).map((x) => mayuscula(sinPunto(x.replace(/^(?:y|e|and)\s+/i, "")))).filter(Boolean);

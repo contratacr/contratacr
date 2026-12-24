@@ -1,11 +1,11 @@
 import type { Datos, Fila, Reglas } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { CORREO, dicho, lista, mayuscula, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
+import { CORREO, dicho, lista, mayuscula, nombrePropio, plano, sinGritar, sinPunto, txt, una } from "./_comun";
 import { loQueEstaMal, seVuelveAPedir, sinCorregir, valorCorrecto } from "./correccion";
 import { estudiosDichos } from "./estudios";
 import { listaDicha, periodoEn, trabajosDichos, type Trabajo } from "./historia";
 import { lugarDe } from "@/lib/asistente/tools/buscar/entender";
-import { clasificarNombre, nombreYResto, pareceCargo } from "./nombres";
+import { clasificarNombre, nombreYResto, pareceCargo, sinPresentar } from "./nombres";
 
 /**
  * THE RÉSUMÉ WHEN THE MODEL DOES NOT ANSWER (24-Dec-2026): each fact of a message in its own place, only the ones the rules are sure of.
@@ -56,7 +56,7 @@ export function repartir(texto: string, d0: Datos, ctx: ToolContext): { datos: D
   const correo = CORREO.exec(resto)?.[0]; if (correo) { d.correo = correo.toLowerCase(); resto = resto.replace(correo, " "); cosas++; }
   resto = resto.replace(/(?<!\d)(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)/g, (x, a: string, b: string) => { if (/^(?:19|20)/.test(a)) return x; if (d.telefono === a + b) return " "; d.telefono = a + b; cosas++; return " "; });
   resto = resto.replace(/\b(?:(?:mi|my)\s+)?(?:tel[eé]fono|tel|cell?(?:ular)?|whats?app|correo|e-?mail|phone(?: number)?|number)\b\s*(?:(?:es|is|:)\s*)?(?=\s*(?:[,.;]|$|(?:y|and)\b))/gi, " ").replace(/[ \t]+/g, " ").replace(/(?:\s*[,;])+(\s*[,;.])/g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "");
-  const suyo = nombreYResto(resto) ?? (() => { const [uno, ...mas] = resto.split(/,\s*/); if (mas.length && clasificarNombre(uno) === "nombre" && dondeVive(mas[0])) return { nombre: sinPunto(uno), resto: mas.join(", ") }; const m = /^([^.\n]{4,80})[.\n]\s*(\S[\s\S]*)$/.exec(resto), n = nombrePropio(m?.[1] ?? resto) || (cosas && clasificarNombre(m?.[1] ?? resto) === "nombre" ? sinPunto(m?.[1] ?? resto) : ""); return n ? { nombre: n, resto: m?.[2] ?? "" } : null; })();
+  const suyo = nombreYResto(resto) ?? (() => { const [uno, ...mas] = resto.split(/,\s*/); if (mas.length && clasificarNombre(uno) === "nombre" && dondeVive(mas[0])) return { nombre: sinPunto(uno), resto: mas.join(", ") }; const m = /^([^.\n]{4,80})[.\n]\s*(\S[\s\S]*)$/.exec(resto), n = nombrePropio(m?.[1] ?? resto) || ((cosas || m && HISTORIA.test(m[2])) && clasificarNombre(m?.[1] ?? resto) === "nombre" ? sinGritar(sinPunto(m?.[1] ?? resto)) : ""); return n ? { nombre: n, resto: m?.[2] ?? "" } : null; })();
   if (suyo) { d.nombre = suyo.nombre; resto = suyo.resto; cosas++; }
   const pon = (p: Pieza) => { cosas++; if (typeof p.valor === "string") d[p.va] = p.valor; else if (p.va === "trabajos" || p.va === "estudios") d[p.va] = [...filas(d, p.va), ...(p.valor as Fila[])].slice(0, 12); else d[p.va] = [...new Set([...lista(d[p.va]), ...(p.valor as string[])])].slice(0, 10); };
   let tras = !!suyo;
@@ -93,7 +93,7 @@ export async function reglasDeCv(texto: string, d: Datos, ctx: ToolContext, { cl
   // «¿Es su nombre o el puesto?»
   if (clave === "es_nombre") {
     const n = txt(d.nombre_dudoso), x = sin("nombre_dudoso");
-    if (/\b(?:nombre|name)\b/.test(t)) return { datos: { ...x, nombre: n } };
+    if (/\b(?:nombre|name)\b/.test(t)) return { datos: { ...x, nombre: sinGritar(n) } };
     if (/\b(?:lugar|empresa|donde|place|company|where)\b/.test(t)) return { datos: { ...x, trabajos: [...filas(d, "trabajos"), { lugar: n }] } };
     if (/\b(?:puesto|position|trabajo|job|oficio|trade)\b/.test(t)) return { datos: txt(d.puesto) ? { ...x, trabajos: [...filas(d, "trabajos"), { puesto: n }] } : { ...x, puesto: n } };
     return pareceCargo(limpio) && t.split(" ").length <= 5 ? { datos: { ...x, nombre: n, puesto: mayuscula(limpio) } } : null;
@@ -108,9 +108,9 @@ export async function reglasDeCv(texto: string, d: Datos, ctx: ToolContext, { cl
   const c = corregido(texto, d); if (c) return { datos: c, sigue: "igual" };
   if (fila) return null;
   if (!txt(d.puesto) && clave === "puesto" || inicio && !d.nombre_dudoso) {
-    const n = inicio ? null : clasificarNombre(limpio);
-    if (n === "nombre") return { datos: { ...d, nombre: limpio }, aviso: dicho("Es el nombre que llevará el currículum.", "That is the name the resume will carry.") };
-    if (n === "duda") return { datos: { ...d, nombre_dudoso: limpio }, reabre: "es_nombre" };
+    const suyo = sinPresentar(inicio ? sinPunto(texto.replace(/^.*?\b(?:curr[ií]culum|curr[ií]culo|cv|hoja de vida|r[eé]sum[eé])\b[\s:,.]*/i, "").replace(/^(?:de|para|for|of)\s+/i, "")) : limpio), n0 = clasificarNombre(suyo), n = inicio && n0 !== "nombre" ? null : n0;
+    if (n === "nombre") return { datos: { ...d, nombre: sinGritar(suyo) }, aviso: dicho("Es el nombre que llevará el currículum.", "That is the name the resume will carry.") };
+    if (n === "duda") return { datos: { ...d, nombre_dudoso: suyo }, reabre: "es_nombre" };
   }
   const cuerpo = inicio ? texto.replace(/^.*?\b(?:curr[ií]culum|curr[ií]culo|cv|hoja de vida|r[eé]sum[eé])\b[\s:,.]*/i, "") : texto;
   // A name where a job was asked: whose it is, before it is kept as a position.

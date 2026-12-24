@@ -39,6 +39,18 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Asistente, "cuánto cuesta cambiar la pantalla de un iPhone 12": no da el precio de otro modelo.
 - [ ] Asistente, "¿cuánto cobra un topógrafo?": dice que no hay precio publicado y muestra quién lo hace.
 
+## Asistente, ronda 21: preguntas sobre el sitio (2026-12-24)
+
+- [ ] "¿cuánto cuesta usar esto y cómo cierro mi solicitud?": contesta las dos cosas en un solo mensaje.
+- [ ] "¿cómo dejo una reseña?": dice que se abre la página de quien le atendió, en Reseñas. No habla de Mis solicitudes.
+- [ ] "¿cómo me postulo a un empleo?": habla del botón "Postularme" y del currículum.
+- [ ] "¿cómo verifico mi identidad?": el botón abre Mi perfil, Verificación de identidad.
+- [ ] "necesito un plomero en Escazú": muestra la lista, sin preguntar "¿Busca plomería?".
+- [ ] Cotización, "pintor" y luego "pintar sala 80 mil": un solo renglón. "Doña Flor Arias" queda como cliente.
+- [ ] Cotización en inglés, "pool cleaning" y "$40, 8 weeks, plus one filter for $125": dos renglones, y pregunta si $40 es por semana o por todo.
+- [ ] Currículum, "Hago instalaciones, tableros y paneles desde hace 3 años": no aparece "Tableros" como lugar de trabajo.
+- [ ] Currículum con el nombre en mayúsculas: sale con mayúscula solo al inicio de cada nombre.
+
 ## Asistente, ronda 20: documentos cuando la IA no contesta (2026-12-24)
 
 - [ ] Cotización, "$450 labor, $120 paint": queda en dólares, total $570. "Mano de obra 450, pintura 120" pregunta la moneda.

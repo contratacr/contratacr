@@ -115,6 +115,27 @@ export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolC
   return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
 }
 
+const TIEMPOS = String.raw`(?:semanas|meses|visitas|d[ií]as|horas|veces|sesiones|unidades|weeks|months|visits|days|hours|times|sessions|units)`;
+/**
+ * «$40, 8 weeks, plus one filter for $125»: an amount, how many, and other works after it, in one line. The amount can be for each week or for
+ * all of them, so it is asked (`duda`); each of the others has its own price or nothing is taken. `de`: the work whose price was asked. [] = no work was said.
+ */
+export function montoYCuantos(texto: string, de: string): LineaC[] | null {
+  const trozos = texto.trim().split(/\s*[,;]\s+(?:(?:y|and|plus|m[aá]s|tambi[eé]n|also)\s+)?|\s+(?:plus|m[aá]s)\s+(?!(?:el\s+)?(?:iva|tax|vat))/i).map((x) => x.trim()).filter(Boolean);
+  const monto = /^(?:(?:son|es|serían|it['’]?s|a|at)\s+)?(₡?\s*\d[\d.,]*(?:\s*(?:mil|thousand))?(?:\s*colones)?)$/i, cuantos = new RegExp(String.raw`^(?:(?:por|for|son|x)\s+)?(\d{1,3})\s+(${TIEMPOS})(?:\s+(?:de|of)\s+(\p{L}[^\d]{2,70}))?$`, "iu");
+  const [a0, b, ...mas] = trozos, uno = a0 && b && new RegExp(`^\\d{1,3}\\s+${TIEMPOS}$`, "iu").test(b) && !monto.test(a0) ? lineasDichas(a0).lineas : [];
+  // «Cortar zacate 15 mil, 4 visitas»: the work, its amount and how many.
+  const suyo = uno.length === 1 && uno[0].precio && uno[0].cantidad === 1 && !SIN_NOMBRE.test(uno[0].descripcion) ? uno[0] : null, a = suyo ? `₡${suyo.precio}` : a0;
+  const m = monto.exec(a ?? "") ?? monto.exec(b ?? ""), n = cuantos.exec(b ?? "") ?? cuantos.exec(a ?? "");
+  if (!m || !n) return null;
+  const vale = montosDe(m[1]), trabajo = mayuscula(sinPunto(n[3] ?? suyo?.descripcion ?? de)), cantidad = Number(n[1]);
+  if (vale.length !== 1 || !(vale[0] > 0) || cantidad < 2) return null;
+  if (!trabajo) return [];
+  const otras = mas.map((x) => lineasDichas(x).lineas);
+  if (otras.some((l) => l.length !== 1 || !l[0].precio || SIN_NOMBRE.test(l[0].descripcion))) return null;
+  return [{ descripcion: `${trabajo} (${n[2].toLowerCase()})`.slice(0, QUOTE_MAX_DESCRIPTION), cantidad, precio: null, duda: vale[0] }, ...otras.flat()];
+}
+
 const EN_INGLES: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 /** «El transporte no lo cobre», where the price of the catering was asked: another work is named. */
 const deOtro = (t: string, suya: string) => [...plano(t).matchAll(/\b(?:el|la|los|las|the) ([a-z]{4,})/g)].some((m) => !/^(?:casa|house|cuenta|trabajo|work|precio|price|costo|cost|total|primer\w*|first)$/.test(m[1]) && !plano(suya).includes(m[1].slice(0, 5)));
@@ -153,6 +174,9 @@ export const PRECIO_VALIDO = /^(?:quitar|=?\d{1,9}|\d{1,4}x\d{1,9})$/;
 export function conPrecio(l: LineaC, dicho: string): LineaC | null {
   if (dicho === "quitar") return null;
   if (!PRECIO_VALIDO.test(dicho)) return l;
+  // «Limpieza (semanas)», 8 of them, all together: «Limpieza (8 semanas)».
+  const u = dicho.startsWith("=") ? / \((\p{L}+)\)$/u.exec(l.descripcion) : null;
+  if (u) return { descripcion: `${l.descripcion.slice(0, u.index)} (${l.cantidad} ${u[1]})`, cantidad: 1, precio: Number(dicho.slice(1)) };
   if (dicho.startsWith("=")) return { descripcion: `${l.cantidad} ${l.descripcion.charAt(0).toLowerCase()}${l.descripcion.slice(1)}`.slice(0, QUOTE_MAX_DESCRIPTION), cantidad: 1, precio: Number(dicho.slice(1)) };
   const [a, b] = dicho.split("x");
   return b === undefined ? { descripcion: l.descripcion, cantidad: l.cantidad, precio: Number(a) } : { descripcion: mayuscula(sinPunto(l.descripcion.replace(CUANTOS, " ").replace(/\s+/g, " "))), cantidad: Number(a), precio: Number(b) };

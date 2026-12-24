@@ -1,7 +1,7 @@
 import { definirFlujo, type Campo, type Datos, type Fila, type Lectura, type Reglas, type Texto2 } from "@/lib/asistente/flujos/tipos";
 import type { ToolContext } from "@/lib/asistente/types";
-import { campoDocumento, di, dicho, mayuscula, nombreTras, plano, sinPunto, txt, una, CORREO } from "./_comun";
-import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
+import { campoDocumento, di, dicho, mayuscula, nombreTras, sinGritar, plano, sinPunto, txt, una, CORREO } from "./_comun";
+import { DESCUENTO, PRECIO_VALIDO, SIN_EXTRAS, conOtraCantidad, conOtroPrecio, cantidadDicha, conPrecio, correoEn, enDolares, extrasDe, ivaDicho, leerLineas, lineaNombrada, montoYCuantos, lineasDichas, montosDe, notaDicha, precioDicho, soloTrabajo, telefonoEn, DIAS_RE, type Extras, type LineaC } from "./lineas";
 import { telefonosDe } from "./de-quien";
 import { leerCotizacion } from "./estado-cotizacion";
 import { aclaracionDe, campoPorAclarar, campoCharla, campoSobran, campoSinLeer, cotizacionEntera } from "./entero";
@@ -10,7 +10,7 @@ import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, 
 import { servidorDeDocumentos, suyo } from "./servidor";
 import { campoCorreccion, campoCorrige, loQueEstaMal, seVuelveAPedir, sinCorregir, valorCorrecto } from "./correccion";
 import { enCentavos, hablaDeColones, hablaDeDolares, sinMoneda, type Moneda } from "./moneda";
-import { clasificarNombre } from "./nombres";
+import { clasificarNombre, personaSola, presentacionSola } from "./nombres";
 import { colones } from "@/lib/asistente/tools/negocio/_comun";
 import { TELEFONO } from "@/lib/quote-ai";
 import { QUOTE_MAX_CLIENT, QUOTE_MAX_DESCRIPTION, QUOTE_MAX_ITEMS, desgloseQuote, dineroDeQuote, quoteTotals, type QuoteItem, type QuoteTaxMode } from "@/lib/quotes";
@@ -77,7 +77,7 @@ const conLineas = (d: Datos, l: LineaC[]): Datos => {
 
 /** «Rosa Mora | 88887777 | rosa@correo.com» */
 const clienteDe = (d: Datos) => { const [nombre = "", telefono = "", correo = ""] = txt(d.cliente).split("|").map((x) => x.trim()); return { nombre: una(nombre, QUOTE_MAX_CLIENT), telefono, correo }; };
-const armarCliente = (nombre: string, telefono = "", correo = "") => (telefono || correo ? [nombre, telefono, correo].join(" | ").trim() : nombre);
+const armarCliente = (nombre: string, telefono = "", correo = "") => (telefono || correo ? [sinGritar(nombre), telefono, correo].join(" | ").trim() : sinGritar(nombre));
 function extrasGuardados(d: Datos): Extras {
   let e = SIN_EXTRAS;
   try { const x = JSON.parse(txt(d.extras) || "{}") as Partial<Extras>; e = { telefono: String(x.telefono ?? ""), correo: String(x.correo ?? ""), dias: Math.min(90, Math.max(1, Math.round(Number(x.dias)) || 15)), notas: String(x.notas ?? "").slice(0, 1000) }; } catch { /* sin extras */ }
@@ -557,12 +557,24 @@ export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolConte
     return rebajadas(lineasDe(x), de, esUsd(d)) ? { datos: { ...x, rebaja_de: de } } : { datos: d, aviso: SIN_DESCUENTO, sigue };
   }
   // A name where the work is asked is who the quote is for.
-  if (!hay.length && !inicio && clave === "lineas" && clasificarNombre(texto) === "nombre") return { datos: { ...d, cliente: mayuscula(sinPunto(texto)) }, aviso: dicho(`Lo anoté como el cliente: ${sinPunto(texto)}.`, `I noted it as the client: ${sinPunto(texto)}.`) };
+  const persona = !inicio && (clave === "lineas" && !hay.length || clave?.startsWith("precio_")) ? personaSola(texto) : "";
+  if (persona && c.nombre && plano(c.nombre) !== plano(persona)) return { datos: d, aviso: dicho(`La cotización va para ${c.nombre}. Si es otro cliente, escriba "para ${persona}".`, `The quote is for ${c.nombre}. If it is another client, type "for ${persona}".`), sigue };
+  if (persona) return { datos: { ...d, cliente: persona }, aviso: dicho(`Lo anoté como el cliente: ${persona}.`, `I noted it as the client: ${persona}.`) };
+  // «Pintor», «Cerrajería La Llave»: who somebody is. It is not a work, and nobody is asked its price.
+  const quienEs = !hay.length && (inicio || clave === "lineas") ? presentacionSola(inicio ? texto.replace(ORDEN, "").replace(PEDIDO, " ") : texto) : null;
+  if (quienEs) { const n = sinPunto(inicio ? texto.replace(ORDEN, "").replace(PEDIDO, " ") : texto); return { datos: d, aviso: quienEs === "oficio" ? dicho("Entendido. Ahora el trabajo que va a hacer.", "Got it. Now the work you are going to do.") : dicho(`"${n}" no lo puse como trabajo. Si es el cliente, escriba "para ${n}".`, `I did not add "${n}" as work. If it is the client, type "for ${n}".`) }; }
   const cuerpo = inicio ? texto.replace(ORDEN, "").replace(PEDIDO, " ") : texto, suelta = !hay.length && sinMoneda(notaDicha(cuerpo.replace(new RegExp(`(?:para|for)\\s+${nombreTras(texto, DE_QUIEN).replace(/[^\p{L} ]/gu, ".") || "(?!)"}\\s*[:,]?`, "u"), " ")).resto);
   const m = enCentavos(cuerpo, esUsd(d) || suelta);
   const quien = nombreTras(texto, DE_QUIEN) || c.nombre, moneda = (l: ConMoneda[]): ConMoneda[] => l.map((x) => (x.precio && x.moneda === "USD" && (suelta || m.duda.includes(Math.round(x.precio * 100))) ? { ...x, moneda: null } : x));
   // The price that was asked.
   const pedida = clave?.startsWith("precio_") ? filas(d).findIndex((l) => l.precio === null && claveDePrecio(l) === clave) : -1;
+  // «$40, 8 weeks, plus one filter for $125»: all of it is read or none.
+  const juntos = pedida >= 0 || !hay.length && (inicio || clave === "lineas") ? montoYCuantos(m.texto, pedida >= 0 ? filas(d)[pedida].descripcion : "") : null;
+  if (juntos && !juntos.length) return { datos: d, aviso: dicho("Dígame también qué trabajo es.", "Tell me what the work is too.") };
+  if (juntos && (!m.usd.length || m.usd.length === juntos.length) && !suelta && !m.duda.length) {
+    const usd = m.usd.length > 0, l = juntos.map((x) => (usd ? { ...x, ...(x.precio === null ? {} : { precio: x.precio / 100 }), ...(x.duda ? { duda: x.duda / 100 } : {}) } : x));
+    if ((!hay.some((x) => x.precio !== null) || usd === esUsd(d)) && l.every((x) => !x.duda || Number.isInteger(x.duda))) return { datos: { ...conLineas(loDemas(texto, d), [...filas(d).filter((_, k) => k !== pedida), ...l]), ...(usd ? { moneda: "USD" } : {}) } };
+  }
   // An answer that is another work with its price, and never the one that was asked: its own line. What was only an introduction leaves the list.
   if (pedida >= 0 || hay.length && hay.every((x) => x.precio === null)) {
     const l = conSuMoneda(lineasDichas(m.texto, quien).lineas, m.usd, { ...d, lineas: [] }).map((x) => ({ ...x, descripcion: mayuscula(x.descripcion.replace(/^(?:(?:tambi[eé]n|also|agregu?e|add|ponga|p[oó]ngale|bueno|es|son|m[aá]s)\s*,?\s+)+(?=\p{L}{3}|\d)/iu, "")) })), quedan = hay.filter((x) => x.precio !== null || !PRESENTA.test(plano(x.descripcion)) && clasificarNombre(x.descripcion) !== "nombre");

@@ -38,7 +38,7 @@ const PRODUCTO=[
  /\b(contrasena|password|mi cuenta|my account|cerrar sesion|iniciar sesion|log ?in|sign in|sin cuenta|without an account)\b/,
  /\b(comision|commission|suscripcion|subscription|verificarme|verificacion|get verified|verification)\b/,
  /\b(notificacion(es)?|notifications?)\b/,/\b(soporte|support|servicio al cliente|customer service)\b(?! tecnico)/,
- /\b(como|how) (se |le |do i |can i |to |puedo )?(message |dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
+ /\b(como|how) (se |le |do i |can i |to |puedo |hago para |me (puedo )?(?=postul|aplic))?(message |dej|escrib|leave|write|contact|pag|pay|elij|escoj|choose|postul|aplic|apply)/,
  /^(y |and |pero |but )?((esto|eso|usar esto|using this) )?(es gratis|es gratuito|is (it|this)( really)? free|cuesta algo|cobran algo|tiene( algun)? costo|hay que pagar|does (it|this) cost)\b/,
  /^(y )?(como (me )?(aplico|aplicar|postulo)|how (do|can) i apply)$/,
  /\b(que (significa|quiere decir|es)|what does|what is) .{0,30}\b(verificad[oa]s?|verified)\b/,

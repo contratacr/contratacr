@@ -272,11 +272,26 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Se cambió lo esperado en 3 pruebas anteriores: dólares, descuento de un monto y lista repetida.
 - Pruebas: `scripts/asistente/ronda_20.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
+## Ronda 21: preguntas sobre el sitio y datos que nadie dijo (2026-12-24)
+- neuronas: 0. No hay nota: el modelo no se usó.
+- Documentos: lo que la persona hace ("hago instalaciones, tableros y paneles desde hace 3 años") queda como funciones y nunca como lugar de trabajo (`historia.ts`). El lugar sale solo si lo dijo, y si no, se pregunta.
+- Cotización: un oficio suelto ("pintor"), una presentación o el nombre de un negocio ya no son un trabajo con precio; "doña Flor Arias" queda como el cliente y se avisa (`nombres.ts`, `cotizacion.ts`).
+- "$40, 8 weeks, plus one filter for $125" son dos renglones, y pregunta si los $40 son por semana o por todo (`montoYCuantos` en `lineas.ts`).
+- Un nombre todo en mayúsculas se reconoce y se escribe normal en currículum, carta y cotización (`sinGritar` en `_comun.ts`). Las siglas y "S.A." quedan igual.
+- Preguntas sobre el sitio: `sobre-el-sitio.ts` reconoce unos 32 temas antes de buscar o abrir un formulario. Con dos temas contesta los dos; con una pregunta y una búsqueda, contesta y muestra la lista. Un documento pedido va primero.
+- "Necesito un plomero en Escazú" preguntaba "¿Busca plomería?": "necesito" perdía el final como si fuera un diminutivo (`objetivo.ts`). Ahora busca de una vez.
+- Respuestas guiadas que no coincidían con la app: dónde se deja una reseña, cómo se postula a un empleo y dónde se verifica la identidad (`ai-assistant/route.ts`).
+- Conversaciones: `charlas/ronda21-2026-12-24.json`, 40 (20 y 20), con lo esperado escrito antes. Al primer intento fallaban 38; ahora ninguna. No se cambió lo esperado. Aparte, 76 frases con otras palabras y trampas: al primer intento fallaban 16; ahora ninguna.
+- Comparación con el commit 89115b37: 1.711 conversaciones y frases, solas, después de una lista y dentro de una cotización. Se leyeron las diferencias y se corrigieron siete fallas propias.
+- Pruebas: `scripts/asistente/ronda_21.test.mjs`. Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
+
 ## Abierto
-- Rondas 15 a 20 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
+- Rondas 15 a 21 sin medir con el modelo: correr `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Guías de precios: ningún servicio nuevo llega a 5 fuentes. Lo que falta está en `docs/directory/guias-de-precios.md`; se lee solo de 8:00 a 17:00.
-- Sin modelo no se aplica, y se dice, cuando vienen dos cosas en un mismo renglón ("$40, 8 weeks, plus one filter for $125"). "Hago instalaciones, tableros y paneles desde hace 3 años" deja "Tableros" como lugar de trabajo. Un nombre todo en mayúsculas no se reconoce, y se avisa.
+- Currículum sin modelo: una lista de habilidades o idiomas ("fluent English, native Spanish") cuando se pregunta por otro trabajo se toma como un trabajo, y pregunta dónde fue. "No era octubre, fue noviembre 2021" no corrige la fecha. Un puesto en mayúsculas ("MESERO") queda en mayúsculas.
+- Currículum sin modelo, dato falso que ya pasaba antes de la ronda 21: lo que la persona estudia ahora ("estudio enfermería en la universidad desde 2024", "I'm studying tourism at the university") queda como un trabajo en "Universidad". Debe ir a estudios.
+- Cotización: "$45, 6 visits" sin haber dicho el trabajo, y luego "each", pide el precio de "Cada uno".
 - Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
 - Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
