@@ -807,12 +807,17 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
   transform: translateZ(0);
 }
 
+.ccr-native-app { --ccr-alto-hoja: var(--ccr-alto-sin-teclado, 100dvh); }
+
 .ccr-native-app .ccr-search-bottom-sheet {
-  bottom: 0;
+  /* Hung from the top, with the height of the screen without the keyboard: it neither shrinks nor moves while the keyboard of
+     the search that opened it goes away (owner 2026-12-24). */
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   z-index: 80 !important;
   /* /buscar owns the viewport and does not render the native footer. Preserve
      only the intentional map-control gap above the expanded sheet. */
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
+  max-height: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
   overflow: hidden;
   isolation: isolate;
   background: #fff !important;
@@ -823,7 +828,8 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 
 body.ccr-native-app.ccr-native-bottom-nav-visible .ccr-search-bottom-sheet,
 html.ccr-native-app body.ccr-native-bottom-nav-visible .ccr-search-bottom-sheet {
-  bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   padding-bottom: env(safe-area-inset-bottom) !important;
 }
 
@@ -834,10 +840,12 @@ html.ccr-native-app body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native
      retirarse ella al desplazar quedaba a la vista la tira blanca de debajo
      del panel: la franja fija. Lo que asoma recogido ya sube el alto de la
      barra (mobileSheetSnapPoints) y la lista deja ese alto al final. */
-  bottom: 0 !important;
-  padding-bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
+  padding-top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   max-height: calc(
-    var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)
+    var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)
   ) !important;
 }
 
@@ -918,9 +926,10 @@ body.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-native-search-route) 
 }
 
 html[data-keyboard-visible] body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native-search-route .ccr-search-bottom-sheet {
-  bottom: 0 !important;
+  top: calc(var(--ccr-native-header-height) + var(--ccr-sheet-top-gap, 58px)) !important;
+  bottom: auto !important;
   padding-bottom: env(safe-area-inset-bottom) !important;
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
+  max-height: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
 }
 
 .ccr-native-app .ccr-search-bottom-sheet::before {
@@ -2804,8 +2813,13 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
   /* The loading frame's sheet (search-loading-phone.tsx) rests where the real one will: 56 % of the screen, and in the app
      the professionals open with the sheet up (hojaAbiertaAlInicio in buscar/page.tsx). Same formula as ALTO_EXTENDIDO. */
-  .ccr-marco-hoja { --ccr-marco-alto: calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
-    height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - 56dvh)), 0); }
+  .ccr-marco-hoja { --ccr-marco-alto: calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px));
+    height: var(--ccr-marco-alto); transform: translate3d(0, max(0px, calc(var(--ccr-marco-alto) - var(--ccr-alto-hoja, 100dvh) * 0.56)), 0); }
+  /* One rise per search (owner 2026-12-24, as in Yelp): the sheet comes up from below while the results load and stays. If they
+     arrive before it ends, the real sheet goes on from the same point (search-pending-screen.tsx). */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-search-pending] .ccr-marco-hoja { animation: ccr-hoja-sube 520ms var(--ease-ccr) both; }
+  }
   .ccr-native-app [data-marco-busqueda]:not([data-marco-seccion]) ~ .ccr-marco-hoja { transform: none; }
   /* In the app the header height depends on the route class, which still belongs to the screen left behind while the frame is up:
      the first search of a session drew a sheet of another height than its results. The frame uses the destination's value. */
@@ -3315,3 +3329,5 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 @media (max-width: 1023px) {
  html:not(.ccr-native-app) [data-assistant-form] { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+@keyframes ccr-hoja-sube { from { translate: 0 45dvh; } to { translate: 0 0; } }

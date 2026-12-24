@@ -95,7 +95,9 @@ const CARD_COMPACT_PX = 42;
 const CARD_SHEET_GAP = 12;
 // El alto de reposo de la hoja, en unidades del navegador: idéntico en el
 // servidor y en el teléfono, así que no hay un segundo pintado que corrija.
-const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
+// --ccr-alto-hoja (globals.css): in the app, the screen without the keyboard. The sheet of a typed search was born with the
+// keyboard still going down: small, and it grew when it finished (owner 2026-12-24).
+const ALTO_EXTENDIDO = `calc(var(--ccr-alto-hoja, 100dvh) - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
 // Settle without overshoot (an overshoot would slide the sheet under the search card). B9 (movimiento 2026-12-16):
 // 350 ms on the house easing; the floating card follows (movimiento-busqueda.css).
 const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.23,1,.32,1))";
@@ -184,9 +186,10 @@ function velocidad(muestras: Muestra[]): number {
 // podía llegar al último profesional. Aquí se publica cuánto quedó fuera para
 // que la zona desplazable se recorte exactamente igual.
 // `h` is the visible fraction of the screen; the formula is the render's own, so a drag and a settled sheet agree.
+const alto = (fraccion: number) => `calc(var(--ccr-alto-hoja, 100dvh) * ${fraccion})`;
 function transformDeHoja(h: number) {
   // The server's middle stop: the same height that mobileSheetSnapPoints measures later, so hydration moves nothing.
-  const visible = h === CARD_PEEK ? `max(${h * 100}dvh, min(var(${NOTICE_SHEET_VAR}, 0px), ${MID_WITH_NOTICE_MAX * 100}dvh))` : `${h * 100}dvh`;
+  const visible = h === CARD_PEEK ? `max(${alto(h)}, min(var(${NOTICE_SHEET_VAR}, 0px), ${alto(MID_WITH_NOTICE_MAX)}))` : alto(h);
   return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${visible})), 0)`;
 }
 function colocarHoja(hoja: HTMLElement | null, h: number, avisar = true) {

@@ -13,6 +13,18 @@ import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
  * two searches the address only changes once the whole new page is ready (a slow directory read takes seconds). */
 const LIMITE_MS = 30_000;
 
+/** The rise of the results sheet, the same as `.ccr-marco-hoja` in globals.css. */
+const SUBIDA_MS = 520;
+/** The results arrived while the frame's sheet was still rising: theirs goes on from the same point, without a jump. */
+function seguirSubiendo(desde: number) {
+  const pasado = performance.now() - desde;
+  if (pasado >= SUBIDA_MS || !window.matchMedia("(max-width: 1023px) and (prefers-reduced-motion: no-preference)").matches) return;
+  const hoja = [...document.querySelectorAll<HTMLElement>(".ccr-search-bottom-sheet")].find((x) => !x.closest("[data-search-pending]"));
+  if (!hoja) return;
+  hoja.style.animation = `ccr-hoja-sube ${SUBIDA_MS}ms var(--ease-ccr) ${-Math.round(pasado)}ms both`;
+  hoja.addEventListener("animationend", (e) => { if (e.target === hoja) hoja.style.animation = ""; }, { once: true });
+}
+
 /**
  * NEVER THE OLD RESULTS AFTER CHOOSING NEW ONES (owner 2026-12-21, app and web). Tapping a category in Categorías, in
  * «Más categorías» or in the computer's mega menu showed the previous screen (the earlier search results, or the list
@@ -102,13 +114,16 @@ export function SearchPendingScreen() {
     if (habiaMarco.current && !visible) window.dispatchEvent(new Event("resize"));
     habiaMarco.current = visible;
   }, [visible]);
+  // When the sheet of the frame started to rise.
+  const subeDesde = useRef(0);
+  useLayoutEffect(() => { if (visible) subeDesde.current = performance.now(); }, [visible]);
   // The router moved on: stay over a loading frame of the route until the page takes its place (see ONE FRAME PER TRIP). Layout
   // effect and flushSync: the frame comes down before the browser paints the commit that removed the route's frame.
   useLayoutEffect(() => {
     if (desde === null || desde === actual) return;
     const marcoDeRuta = () => Array.from(document.querySelectorAll("[data-search-loading]")).some((el) => !el.closest("[data-search-pending]"));
     let vivo = true;
-    const bajar = () => { if (vivo && !marcoDeRuta()) flushSync(() => setDesde(null)); };
+    const bajar = () => { if (vivo && !marcoDeRuta()) { seguirSubiendo(subeDesde.current); flushSync(() => setDesde(null)); } };
     // Between two searches there is no route frame: down in a microtask, still before this commit is painted.
     queueMicrotask(bajar);
     const observador = new MutationObserver(bajar);
