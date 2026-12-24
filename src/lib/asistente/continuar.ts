@@ -58,6 +58,8 @@ const DATO_SUELTO=/^(?:(?:es |son |seria |it is |its |y |and )?(?:para|por|en|el
 /** Without the model: what keeps the context. null = the decision of the rules stands. */
 export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|null{
  if(!m)return d?.via==='herramienta'&&d.tool==='buscar_opciones'&&certezaDe(text,d.idioma)==='dudosa'&&fold(text).split(' ').length>3?{a:'duda',que:objetivoDe(text,d.idioma)!.etiqueta[d.idioma]}:null;
+ // «En Escazú, que lo cuiden en mi casa»: the same need in the place they just said.
+ if(m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.input.lugar&&fold(d.input.lugar)!==fold(m.input.lugar??'')&&fold(d.input.que??'')===fold(m.input.que??''))return null;
  if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
  // «In March», «para 6 personas»: a date or an amount is about the same need.
  if((d?.via==='pregunta'||d?.via==='fija')&&DATO_SUELTO.test(fold(text)))return {a:'dato'};

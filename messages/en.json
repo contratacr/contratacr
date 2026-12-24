@@ -3407,6 +3407,7 @@
     "downloadPdf": "Download PDF",
     "share": "Share",
     "emptyFilter": "No quotes in this filter.",
+    "publicNumber": "Quote No. {number}",
     "imageTitleNumbered": "QUOTE No. {number}",
     "totalTaxUnspecified": "VAT not specified",
     "totalNoTax": "No VAT",

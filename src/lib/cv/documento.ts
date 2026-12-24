@@ -499,7 +499,7 @@ export function saludoPorDefecto(carta: Pick<Carta, "destinatario">, idioma: Idi
   const en = idioma === "en";
   const d = saludo(carta.destinatario, en);
   if (en) return `Dear ${d}:`;
-  return /^equipo de selecci[oó]n$/i.test(d) ? `Estimado ${d}:` : `Buen día, ${d}:`;
+  return /^equipo de selecci[oó]n$/i.test(d) ? `Estimado ${d}:` : `Buen día, ${d.replace(/^(?:Don|Doña|Señora?|Señorita)(?=\s)/, (w) => w.toLowerCase())}:`;
 }
 /** Otras formas de saludar, para elegir con un toque. */
 export function saludosSugeridos(carta: Pick<Carta, "destinatario" | "empresa">, idioma: Idioma): string[] {

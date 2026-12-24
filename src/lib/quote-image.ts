@@ -1,8 +1,8 @@
 "use client";
 
 import { drawCanvasBrand } from "@/lib/canvas-brand";
-import { desgloseQuote, dineroDeQuote, montoDeRenglon, type Quote } from "@/lib/quotes";
-import { nombreQueCabe } from "@/lib/nombres";
+import { cantidadDeRenglon, desgloseQuote, dineroDeQuote, montoDeRenglon, type Quote } from "@/lib/quotes";
+import { formatFullPersonName } from "@/lib/display-name";
 
 /**
  * La cotización como imagen (1080 px de ancho, alto según los renglones): encabezado
@@ -94,8 +94,12 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   const lineasTitulo = quote.title ? partirLineas(medidor, quote.title, ancho) : [];
   medidor.font = `500 30px ${FUENTE}`;
   const filas = quote.items.map((it) => {
-    const cola = `  × ${it.quantity}`;
-    const lineas = partirLineas(medidor, it.description, ancho - 260);
+    const lineas = partirLineas(medidor, it.description, ancho - 260), ultima = medidor.measureText(lineas.at(-1) ?? "").width;
+    // La cantidad y el precio de cada una van después de la última palabra; si no caben ahí, en su propio renglón, para no pisar el monto.
+    let cola = `  ${cantidadDeRenglon(quote, it)}`;
+    medidor.font = `500 24px ${FUENTE}`;
+    if (ultima + medidor.measureText(cola).width > ancho - 230) { lineas.push(""); cola = cola.trim(); }
+    medidor.font = `500 30px ${FUENTE}`;
     return { lineas, cola, it, alto: lineas.length * 38 + 28 };
   });
   medidor.font = `400 28px ${FUENTE}`;
@@ -113,7 +117,7 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
   // Los dos nombres comparten renglón, cada uno en su mitad: el del cliente que
   // no cabe baja a otro renglón, completo (antes se cortaba con puntos).
   medidor.font = `700 30px ${FUENTE}`;
-  const lineasCliente = quote.client_name ? partirLineas(medidor, nombreQueCabe(quote.client_name, () => true), ancho / 2 - 24) : [];
+  const lineasCliente = quote.client_name ? partirLineas(medidor, formatFullPersonName(quote.client_name), ancho / 2 - 24) : [];
   const masCliente = Math.max(0, lineasCliente.length - 1) * 36;
   const altoQuien = 60 + Math.max(altoEmisor, 44 + masCliente + Math.max(0, datosCliente(quote, textos.cedula).length * 32 - 10)) + 30;
   const altoTitulo = (lineasTitulo.length ? lineasTitulo.length * 44 + 12 : 0) + (fechaVigencia ? 40 : 0) + (lineasTitulo.length || fechaVigencia ? 30 : 0);

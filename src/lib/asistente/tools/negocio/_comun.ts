@@ -62,7 +62,8 @@ export function parseMonto(raw:string|null|undefined):number|null{
  const bare=t.replace(/^₡\s*/,'');if(!/^\d/.test(bare))return null;
  const n=numeroCR(bare);return n!==null&&n>=1?Math.round(n):null;
 }
-export function colones(value:number){return '₡'+Math.round(value).toLocaleString('es-CR').replace(/ | /g,' ');}
+/** Como en el documento y en el resto de la app: ₡45.000, y ₡45,000 en un texto en inglés. */
+export function colones(value:number,en=false){return '₡'+String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.');}
 
 // ------------------------------------------------------------------ renglones de cotización
 export type Renglon={description:string;quantity:number;unit_price:number};

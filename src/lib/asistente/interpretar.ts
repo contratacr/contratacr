@@ -177,7 +177,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=8&&CERCANO.test(t))return {a:'cerca'};
  // «Flores» alone after a gift shop may be the thing, not the canton.
  const ambigua=!!lugar&&fold(text)===lugar.frase&&!!objetivoDe(text,'es');
- if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(` ${lugar.frase} `,' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
+ if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(new RegExp(` ${lugar.frase} (?:(?:de|en|in) (?:san jose|alajuela|cartago|heredia|guanacaste|puntarenas|limon) )?`),' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
  if(palabras<=12&&PRESUPUESTO.test(t)&&!/\b(?:public\w*|solicitud|cotiz\w*|post|request|quote|ocupo|busco|necesito|need)\b/.test(t))return {a:'dato'};
  // «Solo mujeres», «que sea mujer», «alguien que venga ya»: how they want it, about the same need.
  if((m.tool==='buscar_opciones'||m.tool==='buscar_empleos'&&!/\b(?:remot\w*|virtual|presencial|hibrid\w*|medio tiempo|tiempo completo|part time|full time)\b/.test(t))&&!lugar&&palabras<=8&&COMO_LO_QUIERE.test(t)&&!ABIERTO.test(t)&&!BARATO.test(t)&&!MEJOR.test(t)&&!certezaDe(text))return {a:'dato'};

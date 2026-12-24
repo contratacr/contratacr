@@ -41,7 +41,7 @@ test('rows without a price stay and each is asked for what it lacks',async()=>{
  await c.dice('20 mil');assert.match(c.ultima.text,/Agrega otra/);
  await c.dice('no');assert.match(c.ultima.text,/cuándo/);
  await c.dice('Omitir');
- assert.equal(c.ultima.kind,'confirm');assert.equal(valorDe(c.ultima,'Texto'),'Para Ana');assert.match(valorDe(c.ultima,'Líneas'),/breaker · 1 · ₡20 000/);
+ assert.equal(c.ultima.kind,'confirm');assert.equal(valorDe(c.ultima,'Texto'),'Para Ana');assert.match(valorDe(c.ultima,'Líneas'),/breaker · 1 · ₡20\.000/);
  assert.equal(doc.veces,1);assert.equal(guardados.length,0);
 });
 test('after saving, a change goes to the same record; a repeated confirm does not save twice',async()=>{
@@ -52,7 +52,7 @@ test('after saving, a change goes to the same record; a repeated confirm does no
  const [a,b]=await Promise.all([c.confirma(registry),registry.applyConfirmed(tarjeta.card,c.ctx)]);
  assert.equal([a,b].filter(x=>x.ok).length,1);assert.equal(guardados.length,1);assert.equal(a.archivo.name,'a.pdf');
  assert.equal((await c.dice('un plomero en Heredia')).via,'libre');
- const r=await c.dice('las tomas a 18 mil');assert.equal(r.result.kind,'confirm');assert.match(valorDe(r.result,'Líneas'),/18 000/);
+ const r=await c.dice('las tomas a 18 mil');assert.equal(r.result.kind,'confirm');assert.match(valorDe(r.result,'Líneas'),/18\.000/);
  assert.equal(doc.veces,1+1,'the answers changed: the text is written again');
  const ok=await c.confirma(registry);assert.equal(ok.ok,true);assert.equal(guardados[1].id,'doc-1');
 });

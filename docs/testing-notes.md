@@ -4,6 +4,16 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 17: documentos (2026-12-24)
+
+- [ ] Cotización con 3 unidades de algo: el PDF, el enlace público y el detalle dicen "3 × ₡15.500" y el mismo total. En inglés, "₡15,500".
+- [ ] Cotización con una descripción larga y un cliente de nombre largo ("Asociación de Desarrollo Integral de..."): sale completo en los tres lugares, sin montarse sobre el monto.
+- [ ] Enlace público: muestra "Cotización N.º" y el título "Nota"; no muestra el teléfono ni el correo del cliente.
+- [ ] Pedirle al asistente una cotización de más de 20 renglones: el resumen dice cuáles no cupieron.
+- [ ] Pegar un currículum largo (cerca de 4.000 caracteres): salen también los estudios y los idiomas del final.
+- [ ] "Quiero mi oja de vida", "i need a resme", "cotisacion para un cliente": abre el documento correcto.
+- [ ] Montos en los formularios de empleo y solicitud: "₡350.000" en español y "₡350,000" en inglés.
+
 ## Tiempo real sin Supabase (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende por área (`docs/infra/tiempo-real-do.md`).
