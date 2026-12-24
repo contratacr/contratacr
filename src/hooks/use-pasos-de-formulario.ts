@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
 import { caminoHacia, pasoAnterior } from "@/lib/camino-de-pasos";
 import { confirmarSalidaSinGuardar } from "@/lib/confirmar-salida";
@@ -26,13 +26,16 @@ export function usePasosDeFormulario({ inicio, irA, cerrarVentana, reemplazar }:
 }) {
   const [camino, setCamino] = useState<number[]>(() => [inicio]);
   const saliendo = useRef(false);
-  const [ruta] = useState(() => (typeof window === "undefined" ? null : window.location.pathname));
+  // Noted once the page is on screen: while it is being drawn the address is still the one of the screen before (a form
+  // opened for the second time), and «Cancelar» and «Salir sin guardar» did nothing.
+  const ruta = useRef<string | null>(null);
+  useEffect(() => { ruta.current = window.location.pathname; }, []);
   /** «Cancelar»: the window closes; the page goes back where it was opened from. Never a new entry. */
   const salir = () => {
     if (cerrarVentana) { cerrarVentana(); return; }
     // The history tells every open layer to close when the page itself is left (a jump to an older screen, or our own
     // exit landing): the page is already going away, and leaving again would be a second step back.
-    if (saliendo.current || (ruta !== null && window.location.pathname !== ruta)) return;
+    if (saliendo.current || (ruta.current !== null && window.location.pathname !== ruta.current)) return;
     saliendo.current = true;
     cerrarPaginaDeFormulario(reemplazar);
   };

@@ -264,6 +264,8 @@ test('Enviar propuesta: un paso por atrás, editar vuelve a la revisión y lo es
   const pro = await createDisposableAccount({ prefix: 'atras-pro', professional: true });
   let id = '';
   try {
+    // A disposable professional is created suspended, and a suspended account cannot send proposals.
+    await db.from('professionals').update({ is_banned: false }).eq('id', pro.professionalId!).throwOnError();
     id = (await db.from('projects').insert({ client_id: client.id, title: 'Reparar una fuga', description: 'Una fuga en el baño.', category_id: 'plomeria', status: 'open', contact_mode: 'proposals', allow_direct_contact: true }).select('id').single().throwOnError()).data!.id;
     await loginAs(page, pro.email, pro.password);
     await empezar(page);
