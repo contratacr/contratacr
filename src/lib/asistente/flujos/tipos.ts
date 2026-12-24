@@ -137,6 +137,8 @@ export type Flujo={
  chipsDeResumen?:(datos:Datos,ctx:ToolContext)=>readonly Texto2[];
  /** With `entero`: an answer the model did not read, added to the conversation it will read next time. */
  apunta?:(texto:string,datos:Datos,pregunta:string)=>Datos;
+ /** The person said it is ready with something still open: what is theirs stands, and what is missing is said in the document. Nothing is invented. */
+ alCerrar?:(datos:Datos,ctx:ToolContext)=>Datos;
  /** With `entero`: optional fields still worth asking, once each. The others are left out in silence. */
  pide?:readonly string[];
  /** A message the rest of the engine would read wrong: if `entero` does not answer, it stays noted and nothing else reads it. */

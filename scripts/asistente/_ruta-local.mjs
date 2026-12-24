@@ -1,5 +1,6 @@
 // The real POST of /api/asistente in node: no database, an invented catalogue and, with `ia`, a real model behind a local URL.
-import {readFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {cargar} from './_carga.mjs';
 const raiz=new URL('../../',import.meta.url),NOMBRES=['Ana Mora','Beto Rojas','Carla Vega','Diego Solano','Elena Arce','Fabio Leiva','Gina Castro'],SITIOS=['La Esquina','El Mirador','Don Tito','Las Palmas','El Roble','Casa Verde','Tres Hermanos'];
 const huella=t=>[...String(t)].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);
@@ -13,9 +14,9 @@ globalThis.__asistente={ia:null,llamadas:[],vacios:(process.env.VACIOS??'').spli
  lugar(s){const h=huella(s);return {slug:s,name:s.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '),status:'published',phone:h%4?'+506 2222 3333':null,hours:[1,2,3,4,5,6].map(weekday=>({weekday,opens:'08:00',closes:'20:00'})),address:{line:'100 m norte del parque',adminArea2:'Central',adminArea1:'Heredia'},rating:h%2?{count:12,average:4.4}:{count:0,average:null}};},
  ficha(s){const m=/^([a-z]+)-([a-z]+)-(.+)$/.exec(s);if(!m)return null;const id=m[3].replace(/-/g,'_'),fullName=`${m[1].charAt(0).toUpperCase()+m[1].slice(1)} ${m[2].charAt(0).toUpperCase()+m[2].slice(1)}`;return {businessName:null,fullName,professions:[id],categoryId:id,coverage:{country:false,cantones:['Heredia','Barva'],provincias:[]},workplaces:[],pricing:null,hourlyRate:null,reviewCount:huella(s)%3,ratingAvg:4.6};},
 };
-const mensajes=l=>JSON.stringify(JSON.parse(readFileSync(new URL(`messages/${l}.json`,raiz),'utf8')).asistenteApi);
+const mensajes=(l,n='asistenteApi')=>JSON.stringify(JSON.parse(readFileSync(new URL(`messages/${l}.json`,raiz),'utf8'))[n]);
 const D={
- 'next-intl/server':`const M={es:${mensajes('es')},en:${mensajes('en')}};export const getTranslations=async({locale})=>(k,v={})=>{const t=M[locale][k];if(!t)throw Error('sin texto '+k);return t.replace(/\\{(\\w+)\\}/g,(_,n)=>v[n]??'');};`,
+ 'next-intl/server':`const M={es:${mensajes('es')},en:${mensajes('en')}},A={es:${mensajes('es','aiAssistantApi')},en:${mensajes('en','aiAssistantApi')}};export const getTranslations=async({locale,namespace})=>(k,v={})=>{const t=(namespace==='aiAssistantApi'?A:M)[locale][k];if(!t)throw Error('sin texto '+k);return t.replace(/\\{(\\w+)\\}/g,(_,n)=>v[n]??'');};`,
  '@/i18n/routing':`export const routing={locales:['es','en'],defaultLocale:'es'};`,
  '@opennextjs/cloudflare':`export const getCloudflareContext=()=>({env:{AI:globalThis.__asistente.ia}});`,
  '@/lib/rate-limit':`export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async k=>globalThis.__asistente.tope?.(k)?Response.json({error:'espere'},{status:429,headers:{'Retry-After':'60'}}):null;`,
@@ -30,10 +31,19 @@ const D={
 };
 process.env.DIR_ENABLED??='true';process.env.ASISTENTE_COTIZACIONES??='on';
 /** `ia`: URL of a worker that runs {model,inputs} on Workers AI, or a function in its place; without it there is no model, as on a day over the limit. */
-export async function rutaLocal({ia,vacios}={}){
+export async function rutaLocal({ia,vacios,guiada}={}){
  if(vacios)globalThis.__asistente.vacios=vacios;
+ let cerrar=async()=>{};
  globalThis.__asistente.ia=typeof ia==='function'?{run:ia}:null;
- if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok){globalThis.__asistente.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(r.error).slice(0,120)});throw Error(r.error);}globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
- const {POST}=await cargar(raiz,D)('app/api/asistente/route.ts');
- return {llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
+ // `wrangler:<config.json with a remote "ai" binding>`: the same model inside this process, with no server.
+ if(typeof ia==='string'&&ia.startsWith('wrangler:')){const {getPlatformProxy}=await import('wrangler'),p=await getPlatformProxy({configPath:ia.slice(9),persist:false,remoteBindings:true}),G=globalThis.__asistente;cerrar=()=>p.dispose();
+  G.ia={run:async(model,inputs)=>{const t=Date.now();try{const x=await p.env.AI.run(model,inputs);G.llamadas.push({model,ms:Date.now()-t,in:x?.usage?.prompt_tokens??0,out:x?.usage?.completion_tokens??0,neuronas:x?.usage?.neurons??0});return x;}catch(e){G.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(e).slice(0,120)});throw e;}}};
+ }else if(typeof ia==='string'&&ia)globalThis.__asistente.ia={run:async(model,inputs)=>{const r=await fetch(ia,{method:'POST',body:JSON.stringify({model,inputs})}).then(x=>x.json());if(!r.ok){globalThis.__asistente.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,error:String(r.error).slice(0,120)});throw Error(r.error);}globalThis.__asistente.llamadas.push({model,ms:r.ms,in:r.x?.usage?.prompt_tokens??0,out:r.x?.usage?.completion_tokens??0,neuronas:r.x?.usage?.neurons??0});return r.x;}};
+ // CACHE_IA=<folder>: the same prompt gets the same answer and costs nothing, so two versions differ only where their prompts do.
+ const G=globalThis.__asistente,run=G.ia?.run,cache=process.env.CACHE_IA;
+ if(cache&&run){mkdirSync(cache,{recursive:true});G.ia.run=async(model,inputs)=>{const f=`${cache}/${createHash('sha256').update(JSON.stringify([model,inputs])).digest('hex')}.json`;if(existsSync(f)){G.llamadas.push({model,ms:0,in:0,out:0,neuronas:0,guardada:true});return JSON.parse(readFileSync(f,'utf8'));}const x=await run(model,inputs);writeFileSync(f,JSON.stringify(x));return x;};}
+ // `guiada`: the real guided answers about ContrataCR in place of the mark the tests look for.
+ const dobles=guiada?{...Object.fromEntries(Object.entries(D).filter(([k])=>k!=='@/app/api/ai-assistant/route')),'next/server':`export class NextResponse extends Response{};`,'@/lib/edge-cache/clean-cache':`export const cleanCache=f=>f;`,'@/lib/analytics/server-events':`export const recordServerInteraction=async()=>{};`,'@/lib/work-hours-server':`export const workHoursIndex=async()=>({});`}:D;
+ const {POST}=await cargar(raiz,dobles)('app/api/asistente/route.ts');
+ return {cerrar,llamadas:globalThis.__asistente.llamadas,pedir:cuerpo=>POST(new Request('http://localhost/api/asistente',{method:'POST',headers:{'content-type':'application/json',origin:'http://localhost'},body:JSON.stringify(cuerpo)}))};
 }

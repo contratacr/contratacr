@@ -1,8 +1,9 @@
+import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {getCategoryLabel} from '@/lib/data/categories';
 import {acceptsRequests} from '@/lib/data/accepts-requests';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools/buscar/entender';
-import {temaDeCharla} from '@/lib/asistente/limites';
+import {respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import type {Decision} from '@/lib/asistente/decidir';
@@ -34,7 +35,7 @@ function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
 /** Whether the rules are not enough: a loose match, or words that only make sense with what came before. */
 export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boolean{
  if(!d)return false;
- const palabras=fold(text).split(' ').length;
+ const palabras=fold(sinCondiciones(text)).split(' ').length;
  if(d.via==='fija')return d.tema==='sin_ficha'&&!!m;
  if(d.via==='pregunta')return !!m&&!d.que||palabras>=3&&!d.que;
  if(d.via==='modelo')return palabras>=3;
@@ -97,6 +98,8 @@ export function conSegunda(r:AsistenteReply,otra:{que:string;servicio:string|nul
  const en=e.ctx.locale==='en',que=otra.que.charAt(0).toLowerCase()+otra.que.slice(1);
  return {...r,text:`${r.text}\n${e.copia('tambienBusco',{que})}`,followUps:[{label:e.copia('buscarOtra',{que}),text:`${otra.que}${lugar?` ${en?'in':'en'} ${lugar}`:''}`,...(otra.servicio?{clave:`quien:${otra.servicio}`}:{})},...(r.followUps??[])].slice(0,3)};
 }
+const CUAL_OFICIO=/\b(?:ocupo|necesito|llamo|contrato|es|sera|do i need|should i (?:call|get|hire)|is (?:it|that))\b.{0,40}\b(?:o|or)\b|\b(?:quien hace (?:eso|esto)|who does (?:that|this)|que (?:tipo|clase) de|what kind of|a quien (?:llamo|contrato|busco)|who (?:do|should) i (?:call|get|hire))\b/;
+const PREGUNTA=/\?\s*$|^\W*(?:(?:y|and|but|pero|so)\s+)?(?:do|does|can|could|should|will|what|how|who|which|cu[aá]nt[oa]s?|c[oó]mo|cu[aá]l|qui[eé]n|puedo|debo)\s/i;
 const nombres=(m:Memoria):Chip[]=>m.items.slice(0,5).map(x=>({label:x.title,text:x.title}));
 
 export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entorno):Promise<AsistenteReply[]|null>{
@@ -108,6 +111,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
  const suyo=(t:string)=>{const x=t.trim().replace(/\s+/g,' ').replace(/["“”]/g,'').replace(/[.,;:!?\s]+$/,'');return x.length>90?`${x.slice(0,90).replace(/\s+\S*$/,'')}…`:x;};
  const buscar=async(tool:Busqueda['tool'],input:Record<string,string>)=>conBusqueda(await e.usar(tool,input),busquedaDe(tool,input)) as AsistenteReply;
  switch(accion.a){
+  case 'fija':return accion.tema==='guiada'?null:[{...respuestaFija(accion.tema,ctx.locale),...(accion.tema==='ccr_contacto'&&pide&&m?.items.length?{followUps:[PUBLICAR]}:{})} as AsistenteReply];
   case 'negocio_propio':return [await e.usar('ayuda_registro',{tema:accion.tema??'registrar_negocio',negocio:''}) as AsistenteReply];
   case 'duda':return [{kind:'question',text:copia('busca',{que:accion.que.charAt(0).toLowerCase()+accion.que.slice(1)}),chips:[{label:copia('siEso'),text:accion.que},{label:copia('otraCosa'),text:copia('otraCosa')}],...(lugarEnFrase(text)?{busqueda:busquedaDe('buscar_opciones',{que:accion.que,lugar:lugarEnFrase(text)!.lugar.etiqueta})}:{})}];
   case 'mas':{
@@ -206,10 +210,14 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    if(m.tool==='buscar_empleos')return [{kind:'answer',text:copia(m.items.length?'datoEmpleo':'nadaNuevo'),followUps:[CV]}];
    // «No, repuestos no, un taller»: that is the list they have.
    if(m.items.length&&objetivo&&(/^no\b/.test(fold(text))||fold(text).split(' ').length<=2)&&fold(text).split(' ').length<=6&&certezaDe(text,ctx.locale)==='segura'&&objetivoDe(text,ctx.locale)?.etiqueta.es===objetivo.etiqueta.es)return [{kind:'answer',text:copia('yaEsEso',{que:nombre}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
+   // «¿Ocupo electricista o fontanero?»: the list on screen is the answer.
+   if(pide&&m.items.length&&CUAL_OFICIO.test(fold(text)))return [{kind:'answer',text:copia('esteOficio',{que:nombre}),followUps:[PUBLICAR]}];
    if(!m.input.lugar&&m.tool==='buscar_opciones'&&!/\b(?:virtual\w*|en linea|online|a distancia|videollamada|remot\w*)\b/.test(fold(text))&&!e.dichos.includes(copia('anotadoZona')))return [{kind:'question',text:copia('anotadoZona')}];
    // «¿Será la batería?»: nobody can tell from here.
    if(pide&&/\?\s*$/.test(text)&&/^(?:y )?(?:sera|seran|puede ser|es normal|que sera|could it be|is it|will it)\b/.test(fold(text)))return [{kind:'answer',text:copia('loConfirma'),followUps:[PUBLICAR]}];
    if(pide&&/\b(?:cuanto (?:dura\w*|tarda\w*|tiempo)|cuando (?:pueden?|vienen?|llegan?)|que tan rapido|how (?:soon|long|fast)|when can)\b/.test(fold(text)))return [{kind:'answer',text:copia('dependeDeEllos'),followUps:[PUBLICAR]}];
+   // A question is never «noted».
+   if(pide&&m.items.length&&PREGUNTA.test(text))return continuar({a:'pregunta_a_todos'},m,text,e);
    if(pide)return [{kind:'answer',text:copia(e.dichos.some(x=>/^(?:Anotado|Noted)(?: también| too)?: "/.test(x))?'anotadoTambien':'anotado',{que:suyo(text)}),followUps:[PUBLICAR]}];
    const foco=m.foco?m.items.findIndex(x=>x.href===m.foco)+1:0;
    if(foco||m.items.length===1){const r=await continuar({a:'detalle',n:foco||1,tema:'telefono'},m,'',e);return r?.map(x=>x.kind==='answer'?{...x,text:`${copia('confirmeConEllos')} ${x.text}`}:x)??null;}

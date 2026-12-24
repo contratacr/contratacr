@@ -1,3 +1,4 @@
+import {sinCondiciones} from '@/lib/asistente/condiciones';
 import {getAllCategories,getCategoryLabel,normalizeText,resolveStrongCategoryIntent} from '@/lib/data/categories';
 import {VERTICAL_VOCABULARY,type DirectoryVertical} from '@/lib/directory/vertical-vocabulary';
 import {CATEGORY_TREE} from '@/lib/directory/category-tree';
@@ -303,7 +304,8 @@ const foco=(t:string)=>ALREDEDOR.reduce((x,r)=>x.replace(r,' '),t).replace(/\s+/
 
 /** How much a match can be trusted. `dudosa`: a loose keyword or a guessed spelling inside a longer message («clean my airbnb», «puedo
  *  empezar»). Read the message in its context, or ask, before searching. null = no category. */
-export function certezaDe(text:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+export function certezaDe(dice:string,locale:'es'|'en'='es'):'segura'|'dudosa'|null{
+ const text=sinCondiciones(dice);
  if(!objetivoDe(text,locale))return null;
  const t=fold(text).replace(/\b(?:para|for) (?:unas? |about )?\d+ (?:personas?|people|guests|pax)\b/g,' ').replace(/\s+/g,' ').trim();if(HECHOS.some(([r])=>r.test(t)))return 'segura';
  const base=fold(conUnas(t)),e=frase(foco(base)||base);
@@ -316,7 +318,8 @@ export function certezaDe(text:string,locale:'es'|'en'='es'):'segura'|'dudosa'|n
 const SUELTAS=new Set('ocup necesit busc quier alguien quien hay donde algun un una el la los las en de por para con y me mi que q a al favor porfa buena bueno buen hola urgent hoy cerca i need want looking for find a an the in near me my someone some any good please to and is there where can'.split(' '));
 
 /** The category a text asks for, or null. The place must already be out of the text («Liberia» is not «librería»). */
-export function objetivoDe(text:string,locale:'es'|'en'='es'):Objetivo|null{
+export function objetivoDe(dice:string,locale:'es'|'en'='es'):Objetivo|null{
+ const text=sinCondiciones(dice);
  if(fold(text).length<2)return null;
  // The name of a category is that category, whatever words it has («Tours and museums» is not a museum).
  const exacta=terminos().nombres.get(fold(text));if(exacta)return exacta.fila?deFila(exacta.fila):deServicio(exacta.servicio!);

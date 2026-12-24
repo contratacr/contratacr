@@ -171,8 +171,61 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
   "estudio" en presente cuando no se dijo si sigue estudiando, y la cantidad repetida en el trabajo.
 - Sin correr: navegador, PDF visto, guardar con cuenta en una base.
 
+## Ronda 13: lectura a ciegas, sin mejora medida (2026-12-24)
+- 18 conversaciones para corregir (`ronda13-2026-12-24.json`) y 20 que no se vieron al corregir (`ronda13b-2026-12-24.json`, escritas por otro agente). Un lector aparte puso la nota con los pares revueltos.
+- Nota de 1 a 5, antes y después: currículum 2,67 y 2,50 (6); carta 3,88 y 3,75 (4); cotización 3,10 y 3,10 (5); preguntas generales 2,30 y 2,50 (5); todas 2,92 y 2,90 (20).
+  Mejor 3, igual 11, peor 6. Terminadas 16 y 16; datos no dichos 5 y 4; montos malos 1 y 1; datos perdidos 18 y 17. Con 20 conversaciones y una lectura, la diferencia es ruido: no hay mejora.
+- Corregido antes de medir: el descuento caía en el renglón equivocado, el cliente con "yo soy...", años de estudio inventados, el lugar del trabajo como residencia, el teléfono dictado en palabras,
+  los años corregidos que se borraban, los años de experiencia, los cierres con otras palabras, las frases de la carta que se perdían al corregir, el abogado para contratar, "perdón, Atenas", el salario mínimo y el pedido sin WhatsApp.
+- Corregido después de medir, con lo que señaló el lector (sin nota nueva): "prices dont include VAT" sacaba el IVA de adentro, "a mediados de 2020" se perdía, el teléfono del vecino firmaba la carta,
+  el nombre de la persona como trabajo, "done, cheers", el monto por aclarar que se olvidaba y las preguntas sobre el propio perfil. Las conversaciones de esta tanda ya se usaron: la próxima medida necesita otras.
+- El modelo se llamó desde node con el enlace remoto de wrangler (`--ia wrangler:<config>`), sin servidor. Unas 8 100 neuronas.
+
+## Ronda 14: las tres causas de fondo (2026-12-24)
+- Se leyeron las respuestas de las rondas 12 y 13 y se atacó lo que más puntos quitaba, no los casos sueltos:
+  1. Cada mensaje rehacía el documento desde cero. Ahora el currículum y la carta le llegan al modelo como quedaron, y solo se va lo que el último mensaje nombra. La carta no vuelve a traer un dato corregido.
+  2. El documento no terminaba. Los cierres se reconocen por sus palabras, en cualquier orden; "así déjelo" con más palabras ya no lo cancela. Lo que se contestó con otra cosa no se repregunta.
+     En la cotización, un solo monto para varias unidades se pregunta una vez, se toma como total y el resumen lo dice ("Revise esto"); un renglón sin precio queda en la nota como "Precio por confirmar".
+  3. Una pregunta se tomaba como búsqueda o como "Anotado". Costo, contacto, reseñas, garantía y datos propios tienen respuesta fija (`limites.ts`, con lo que dice el centro de ayuda), la reconozca una regla o el modelo; también trámites y despedidas.
+- 8 conversaciones para corregir (`ronda14-2026-12-24.json`) y 14 sin ver hasta medir (`ronda14b-2026-12-24.json`), escritas por otro agente. Otro lector puso la nota con los pares revueltos.
+- Nota de 1 a 5, antes y después: currículum 1,81 y 2,31 (4); carta 3,25 y 4,50 (2); cotización 2,31 y 3,56 (4); preguntas generales 2,19 y 3,13 (4); todas 2,27 y 3,21 (14).
+  Mejor 13, peor 1. Documentos terminados 5 y 8 de 10; datos no dichos 2 y 2; montos malos 5 y 1; datos perdidos 10 y 5 (en los que no terminaron casi no se contaron).
+- Cuidado al leerla: son 14 conversaciones y un solo lector. En la corrida de antes, 5 conversaciones tuvieron llamadas de 10 s o más y en la de después ninguna; sin esas 5, 2,00 y 2,89 (9).
+  No se compara con la nota de la ronda 13: son otras conversaciones, otro lector, y las preguntas sobre ContrataCR ahora salen con su respuesta real y no con una marca.
+- Corregido DESPUÉS de medir (sin nota nueva): "Va, asi esta pura vida" quedó impreso como función de un trabajo; una orden sobre el documento ("please change the year") se anotó como estudio; cierres "sorted, thanks mate" y "that reads well".
+- `conversar.mjs` con `CACHE_IA=<carpeta>` guarda cada respuesta del modelo: repetir la misma petición no gasta.
+- Unas 2 820 neuronas. Con lo anterior, el día UTC 2026-12-24 va por unas 58 700 de 60 000: no queda para otra ronda hasta las 18:00 de Costa Rica.
+
+## Ronda 15: causas de fondo corregidas por código (2026-12-24)
+- neuronas: 0. No se llamó al modelo, así que no hay nota ni antes y después: los documentos se probaron con lecturas simuladas del modelo y las preguntas con la ruta real sin modelo.
+- Currículum (`documentos/fechas.ts`, `historia.ts`, `cv-entero.ts`):
+  - Las fechas dichas desde hoy ("since last october", "desde el año pasado en junio", "desde hace 5 meses") se escriben con mes y año antes de que alguien lea el mensaje. "Disponible desde enero" y "de junio a agosto" sin año se dejan como están.
+  - "Me fui en 2021" es "hasta 2021", aunque el modelo lo lea como entrada; si después dice cuándo entró, se juntan. Salir del colegio no es salir de un trabajo.
+  - Un año que no recuerda cierra las fechas de ese trabajo o estudio y no se vuelve a preguntar.
+- Cotización (`documentos/de-quien.ts`):
+  - Lo regalado va con precio 0 y el resumen dice "sin costo"; solo si la persona lo dijo de ese trabajo. "No le cobro el IVA" y "free estimate" no cuentan.
+  - Cada teléfono es de quien se nombró justo antes, número por número, y no por mensaje completo.
+- Generales (`limites.ts`, `decidir.ts`, `condiciones.ts`): crear una cuenta, dejar una reseña y factura tienen su respuesta, con lo que dicen el centro de ayuda y los términos. ContrataCR no emite facturas por los trabajos: se le pregunta a quien lo hace.
+  La silla de ruedas, las muletas o la andadera de una persona ya no se buscan como producto: se busca el lugar y se avisa que la lista no se puede filtrar por eso. Comprarlas, alquilarlas o repararlas sigue siendo una búsqueda. Igual con "que dé factura". "Dentista con buenas reseñas" es una búsqueda.
+- Pruebas: `scripts/asistente/ronda_15.test.mjs`, con frases nuevas en español e inglés.
+- Precios: no se agregó ninguno. La ronda fue de madrugada y las fuentes solo se leen de 8:00 a 17:00. Cuatro búsquedas (veterinaria, corte de zacate, pisos, alineado) dejaron un solo candidato por leer: la consulta de Fisiovet en [El Financiero](https://www.elfinancierocr.com/estilo-de-vida/el-auge-del-pet-health-en-costa-rica-familias/6UYBUOP5VZFJHIW2EJS5BDUUUU/story/). Falta abrir la página y ver su fecha.
+
+## Ronda 16: revisión de las rondas 13 a 15 (2026-12-24)
+- neuronas: 0. No hay nota: sin el modelo no se puede medir. Se releyó lo que la rama agrega y se compararon 347 frases nuevas, con y sin una lista abierta, contra la versión de test.
+- Reglas que atrapaban mensajes que antes iban bien: "gracias, un jardinero en Heredia" (despedida), "se me ve mal la pantalla del celular" (teléfono de la cuenta), "how much do you charge to mow a lawn" (costo de ContrataCR),
+  "tengo un negocio y ocupo una cotización de aire acondicionado" (cotización propia), "perfil de aluminio" (perfil de la cuenta). "¿Es gratis?" ya no empieza con "No".
+- Montos: "limpieza de la casa", "canasta de regalo" o "la visita fue gratis" no ponen el trabajo en 0; un regalo con condición se pregunta. "No le sume el IVA porque ya va incluido" es IVA incluido. "35 mil" y "$100" en un mismo mensaje: el de la otra moneda se vuelve a preguntar.
+- Datos de otros: el teléfono de una referencia o de un familiar no firma la carta, y sus años de experiencia no van en el currículum. Cuatro precios dictados ("veinte, treinta...") no son un teléfono.
+- Fechas: "hace un año y medio" y "entre junio y agosto del año pasado" salen bien también en enero y el 31 de diciembre.
+- Cotización: el nombre de la persona se conserva con el del negocio. En el PDF, el enlace público y el detalle lo regalado dice "Sin costo". Con el IVA incluido va solo el total, con el IVA en una nota: antes el Subtotal no coincidía con la suma de los renglones. Eso aplica a todas las cotizaciones, no solo a las del asistente.
+- Pruebas: `scripts/asistente/ronda_16.test.mjs`. Sin correr: el modelo, el navegador y el PDF visto.
+
 ## Abierto
+- Rondas 15 y 16 sin medir con el modelo: repetir currículum, cotización y generales con conversaciones nuevas cuando haya neuronas.
+- Precios nuevos para las guías: pendiente, en horario de 8:00 a 17:00.
+- Currículum, lo más flojo: lo que busca ("entrar a una agencia") no sale. Sin comprobar otra vez: temporadas con meses, "nada de francés".
+- Generales: otros detalles importantes (si son termitas) se ignoran; el precio por hora en inglés a veces no se entiende.
 - "Locked out" sale con la etiqueta en español en local; en test sale "Locksmith".
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
-- "Ocupo un abogado para contratar un empleado" abre la oferta de empleo. "Cambiar el teléfono fijo de la casa" busca reparación de celulares.
+- "Cambiar el teléfono fijo de la casa" busca reparación de celulares.

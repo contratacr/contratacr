@@ -13,16 +13,17 @@ import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/regis
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import {decidir} from '@/lib/asistente/decidir';
-import {cortesia,respuestaFija} from '@/lib/asistente/limites';
+import {cortesia,respuestaFija,sinPreambulo} from '@/lib/asistente/limites';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
 import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
-import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,turno,type Turno} from '@/lib/asistente/flujos/motor';
+import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
-import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
+import {conCondiciones} from '@/lib/asistente/condiciones';
+import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -220,13 +221,13 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
-  const entero=String(raw.text??''),resto=contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero):null;
+  const entero=String(raw.text??''),resto=contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
   if(contexto==='publico'&&!enFlujo&&loDeja(entero)&&!SOBRE_LO_SUYO.test(entero))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
   if(resto&&enFlujo&&!enFlujo.respuesta){
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text,history}=presupuestoDeTexto(entero,limpiarHistorial(raw.history));
+  const {text,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
   let otra:ToolResult|null=null,yaLeida:Accion|null=null;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
@@ -292,7 +293,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   }
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // Read already inside the flow: not twice.
    if(!accion&&!loPide&&!vuelta&&necesitaLeerse(text,decision,memoria)){
@@ -313,6 +314,13 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     // «Ocupo una muchacha para la soda»: the form of that, with what the message already says.
     decision={idioma:decision.idioma,via:'flujo',flujo:accion.id,...(accion.id==='crear_solicitud'&&decision.via==='flujo'&&decision.datos?{datos:decision.datos}:{})};accion=null;
    }
+   // About ContrataCR and with no fixed answer: the guided one, and if it has none, that is said.
+   if(accion?.a==='fija'&&accion.tema==='guiada'){
+    const r=await guiada(req,{message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:[]},locale);
+    return Response.json({replies:r?.understood&&!r.replies.some(x=>'items' in x&&x.items?.length)?r.replies:[respuestaFija('ccr_sin_dato',locale)],group:'general'},{headers});
+   }
+   // A question is not «I did not understand»: the profiles do not say it, or it is not ours to answer.
+   if(accion?.a==='otra_cosa'&&memoria&&/\?\s*$/.test(text)&&decision.via==='pregunta')accion={a:'fija',tema:'ccr_sin_dato'};
    if((!accion||accion.a==='otra_cosa')&&mismaBusqueda(decision,memoria))accion={a:'dato'};
    // A guess and nothing before it: one question.
    if(accion?.a==='no_claro'&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&objetivoDe(text,locale))accion={a:'duda',que:objetivoDe(text,locale)!.etiqueta[locale]};
@@ -324,7 +332,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
      if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};
      return proposeCall({tool:getTool(name)!,input},ctx);}};
-    const replies=await continuar(accion,memoria,text,e);
+    const replies=(await continuar(accion,memoria,text,e))?.map(r=>conCondiciones(r,text,locale))??null;
     console.log('[asistente] propose',JSON.stringify({path:'hilo',accion:accion.a,ok:!!replies,surface:apertura.surface}));
     if(replies)return Response.json({replies:replies.map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r),group:'buscar'},{headers});
    }
@@ -393,6 +401,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const suelto=await proposeCall({tool,input:decision.input},ctx);
     let result=esBusqueda(decision.tool)?conBusqueda(suelto,busquedaDe(decision.tool,decision.input)):suelto;
     if(decision.tool==='buscar_opciones')result=conSegunda(result as AsistenteReply,segundaNecesidad(text,locale),decision.input.lugar??'',{ctx,copia:copia as Entorno['copia'],dichos:[],usar:async()=>result}) as ToolResult;
+    if(decision.tool==='buscar_opciones')result=conCondiciones(result as AsistenteReply,text,locale) as ToolResult;
     console.log('[asistente] propose',JSON.stringify({path:'plan',tool:decision.tool,kind:result.kind,surface:apertura.surface}));
     return Response.json({replies:[result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
    }
@@ -414,7 +423,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   const busquedaLibre=decision?.via==='herramienta'?decision.input:null;
   const buscarLibre=async()=>{
    const tool=getTool('buscar_opciones')!,limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
-   return Response.json({replies:[conBusqueda(await proposeCall({tool,input:busquedaLibre!},ctx),busquedaDe('buscar_opciones',busquedaLibre!))],group:'buscar'},{headers});
+   return Response.json({replies:[conCondiciones(conBusqueda(await proposeCall({tool,input:busquedaLibre!},ctx),busquedaDe('buscar_opciones',busquedaLibre!)) as AsistenteReply,text,locale)],group:'buscar'},{headers});
   };
   if(!busquedaLibre&&(decision?.via==='guiada'||deterministicFirst||!herramientas.length)){
    fallback=await guiada(req,legacyBody,locale);

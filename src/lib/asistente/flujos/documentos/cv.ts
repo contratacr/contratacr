@@ -5,12 +5,13 @@ import { PLANTILLAS, aplicarPlantilla, type PlantillaId } from "@/lib/cv/diseno"
 import { cartaInicial, masRecientePrimero, nombreDeArchivo, prellenar, type CvDocumento } from "@/lib/cv/documento";
 import { MIN_RELATO, promptCrear, validarCrear } from "@/lib/cv/ia";
 import { ES_GRATIS, PRECIO_DEL_DOCUMENTO, campoBase, campoDocumento, conArticulo, dicho, lista, mayuscula, minus, nombrePropio, plano, sinPunto, txt, una } from "./_comun";
-import { enRenglones, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, trabajosDichos, type Trabajo } from "./historia";
+import { enRenglones, listaDicha, periodoEn, periodoVisible, trabajoDicho, esFuncion, sinHasta, trabajosDichos, type Trabajo } from "./historia";
 import { chipsDeLugar, comoEntrada, contestaEstudio, estudiosDichos, incompleta, periodoDicho, pideFechas, pideLugar, preguntaDeFechas, preguntaDeLugar, preguntaDeTitulo } from "./estudios";
 import { bienEscrito, institucion, nombreDeLugar } from "./instituciones";
-import { cvEntero } from "./cv-entero";
-import { campoCharla, campoSinLeer, conMensaje } from "./entero";
+import { conExperiencia, cvEntero, esDatoPersonal } from "./cv-entero";
+import { campoCharla, campoSinLeer, conMensaje, mensajesDe } from "./entero";
 import { sostener, valeEnResumen } from "./afirmaciones";
+import { juntarFechas, noRecuerdaFecha } from "./fechas";
 import { IDIOMA_DICHO, campoDichos, cualidad, idiomaConNivel, leerCv, misHabilidades } from "./lector";
 import { OFRECE_COPIA, SIN_TRADUCIR, campoIdioma, campoLengua, campoTraduccion, chipsDeIdioma, conTraduccion, directaDe, enLengua, filaDeTraduccion, idiomaDe, lenguaDe, pasoDe, periodoEnIdioma, piezasDe, type Idioma } from "./idioma";
 import { huella, servidorDeDocumentos, suyo } from "./servidor";
@@ -130,12 +131,13 @@ const trabajos: Campo = {
       sugerencias: OMITIR, leer: oNada((t) => mayuscula(una(sinPunto(t), 160))),
     },
     { clave: "lugar", aplica: hayPuesto, tipo: "texto", max: 160, etiqueta: dicho("Lugar", "Place"), pregunta: dicho("¿En qué lugar o empresa fue?", "Where was it?"), sugerencias: [dicho("Por cuenta propia", "Self-employed"), ...OMITIR], leer: oNada((t) => mayuscula(una(sinPunto(t.replace(/^\s*(?:en|at|in)\s+/i, "")), 160))) },
-    { clave: "fechas", aplica: hayPuesto, tipo: "texto", max: 60, etiqueta: dicho("Años", "Years"), pregunta: dicho("¿De qué año a qué año? Por ejemplo: 2019 a 2022, o desde 2023.", "From what year to what year? For example: 2019 to 2022, or since 2023."), sugerencias: OMITIR, leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : periodoDicho(t, anio(ctx), true).fechas || "?"), validar: (v) => (txt(v) === "?" ? dicho("Escríbalo así: 2019 a 2022. Si no recuerda, toque Omitir.", "Write it like this: 2019 to 2022. If you don't remember, tap Skip.") : null), mostrar: (v) => txt(v) },
+    { clave: "fechas", aplica: hayPuesto, tipo: "texto", max: 60, etiqueta: dicho("Años", "Years"), pregunta: dicho("¿De qué año a qué año? Por ejemplo: 2019 a 2022, o desde 2023.", "From what year to what year? For example: 2019 to 2022, or since 2023."), sugerencias: OMITIR, leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : periodoDicho(t, anio(ctx), true).fechas || (noRecuerdaFecha(t) ? NADA : "?")), validar: (v) => (txt(v) === "?" ? dicho("Escríbalo así: 2019 a 2022. Si no recuerda, toque Omitir.", "Write it like this: 2019 to 2022. If you don't remember, tap Skip.") : null), mostrar: (v) => txt(v) },
     { clave: "funciones", aplica: hayPuesto, tipo: "texto", max: 900, etiqueta: dicho("Qué hacía", "What you did"), pregunta: dicho("¿Qué hacía ahí? Dos o tres cosas bastan.", "What did you do there? Two or three things are enough."), sugerencias: OMITIR, leer: oNada((t) => mayuscula(t.trim().slice(0, 900))) },
   ],
   seguro: (t, f, ctx) => {
     if (f.fechas || !f.lugar && !f.puesto || /\?\s*$/.test(t) || (!f.puesto || !f.lugar)) return null;
-    const p = periodoDicho(t, anio(ctx), true); return p.fechas && !/\p{L}{3}/u.test(p.resto.replace(/\b(?:desde|del|hasta|como|trabaj[eé]|estuve|fue|from|since|until|was|about|a[ñn]os?|years?|por|for|ah[ií]|there|mas o menos|m[aá]s)\b/giu, " ")) ? { ...f, fechas: p.fechas } : null;
+    const p = periodoDicho(t, anio(ctx), true); if (!p.fechas && noRecuerdaFecha(t) && plano(t).split(" ").length <= 12) return { ...f, fechas: NADA };
+    return p.fechas && !/\p{L}{3}/u.test(p.resto.replace(/\b(?:desde|del|hasta|como|trabaj[eé]|estuve|fue|from|since|until|was|about|a[ñn]os?|years?|por|for|ah[ií]|there|mas o menos|m[aá]s)\b/giu, " ")) ? { ...f, fechas: p.fechas } : null;
   },
   leer: async (t, ctx) => { if (NO_TIENE.test(plano(t)) || /\?\s*$/.test(t)) return null; const r = await leerTrabajos(t, ctx); return r.length ? r.map(aFila) : null; },
   // Solo si el mensaje que pide el currículum cuenta un trabajo con su lugar o sus años.
@@ -158,7 +160,7 @@ const estudios: Campo = {
   campos: [
     { clave: "estudio", tipo: "texto", max: 600, sugerencias: OMITIR, etiqueta: dicho("Estudio", "Study"), pregunta: preguntaDeTitulo as never, leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : bienEscrito(t.trim().slice(0, 600), ctx.locale === "en")) },
     { clave: "lugar", aplica: (f) => pideLugar(f as Fila), tipo: "texto", max: 160, etiqueta: dicho("Lugar", "Place"), pregunta: (f) => preguntaDeLugar(f as Fila), sugerencias: (f) => [...chipsDeLugar(f as Fila), ...OMITIR], leer: (t) => (NO_TIENE.test(plano(t)) ? NADA : institucion(t, true)?.nombre ?? nombreDeLugar(una(t.replace(/^\s*(?:en|at|in)\s+(?:(?:el|la|the)\s+)?/i, ""), 160))) },
-    { clave: "fechas", aplica: (f) => pideFechas(f as Fila), tipo: "texto", max: 60, etiqueta: dicho("Años", "Years"), pregunta: preguntaDeFechas, sugerencias: [dicho("Todavía estudio", "Still studying"), ...OMITIR], leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : periodoDicho(t, anio(ctx), true).fechas || "?"), validar: (v) => (txt(v) === "?" ? dicho("Escríbalo así: 2015 a 2019. Si no recuerda, toque Omitir.", "Write it like this: 2015 to 2019. If you don't remember, tap Skip.") : null) },
+    { clave: "fechas", aplica: (f) => pideFechas(f as Fila), tipo: "texto", max: 60, etiqueta: dicho("Años", "Years"), pregunta: preguntaDeFechas, sugerencias: [dicho("Todavía estudio", "Still studying"), ...OMITIR], leer: (t, ctx) => (NO_TIENE.test(plano(t)) ? NADA : sinHasta(periodoDicho(t, anio(ctx), true).fechas) || (noRecuerdaFecha(t) ? NADA : "?")), validar: (v) => (txt(v) === "?" ? dicho("Escríbalo así: 2015 a 2019. Si no recuerda, toque Omitir.", "Write it like this: 2015 to 2019. If you don't remember, tap Skip.") : null) },
   ],
   mostrar: (_v, ctx, d) => estudiosDe(d).map((e) => [e.title, e.organization].filter(Boolean).join(", ") + (e.period ? ` (${periodoVisible(e.period, ctx.locale === "en")})` : "")).join("\n"),
 };
@@ -169,7 +171,7 @@ const habilidades = (falta: boolean): Campo => ({
   desvio: (t) => { const x = listaDicha(t, 6); return x.length && x.every((i) => IDIOMA.test(plano(i))) ? { datos: { idiomas: x } } : null; },
   etiqueta: dicho("Habilidades", "Skills"),
   pregunta: dicho("¿Qué sabe hacer bien? Escríbalo separado por comas, por ejemplo: servicio al cliente, Excel, licencia B1.", "What are you good at? Separate with commas, for example: customer service, Excel, driver's license."),
-  leer: (t) => listaDicha(t).map(cualidad),
+  leer: (t) => { const l = listaDicha(t).filter((x) => !esDatoPersonal(x)).map(cualidad); return l.length ? l : null; },
 });
 const idiomas: Campo = {
   clave: "idiomas", tipo: "lista", obligatorio: false, max: 80, extraer: false, etiqueta: dicho("Idiomas", "Languages"),
@@ -282,7 +284,7 @@ export async function corregirCv(texto: string, d: Datos, ctx: ToolContext): Pro
   const { fechas } = periodoEn(texto);
   if (fechas && /(?:19|20)\d\d/.test(fechas)) {
     const hay = trabajosDe(d), i = hay.length === 1 && !estudio.length ? 0 : hay.findIndex((x) => (plano(`${x.puesto} ${x.lugar}`).match(/[a-z]{4,}/g) ?? []).some((w) => t.includes(w)));
-    if (i >= 0) return { ...d, trabajos: hay.map((x, k) => aFila(k === i ? { ...x, fechas } : x)) };
+    if (i >= 0) return { ...d, trabajos: hay.map((x, k) => aFila(k === i ? { ...x, fechas: juntarFechas(x.fechas, fechas) } : x)) };
   }
   const diseno = PLANTILLAS.find((p) => new RegExp(`\\b(?:${plano(p.nombre.es)}|${plano(p.nombre.en)})\\b`).test(t));
   return diseno && /\b(diseno|plantilla|design|template|estilo|style)\b/.test(t) ? { ...d, plantilla: diseno.id } : null;
@@ -300,7 +302,7 @@ async function escribirResumen(d: Datos, ctx: ToolContext): Promise<Datos> {
   const texto = una(propio && propio.length >= Math.min(simple.length, (r?.resumen ?? "").length * 0.6) ? propio : simple, 600);
   // «Estudio Turismo» with nobody saying they still study: when it was is not known, so it is told as past.
   const alDia = estudiosDe(d).some((e) => /present|actual/i.test(e.period)) ? texto : texto.replace(/(?<=^|[.,;] |\by )(e)studio(?= (?!de\b)\p{L})/giu, (_x, e: string) => `${e}studié`).replace(/\bI (?:am studying|study)\b/g, "I studied");
-  return alDia ? { ...d, resumen: alDia, base: marca } : d;
+  return alDia ? { ...d, resumen: conExperiencia(alDia, mensajesDe(txt(d.charla)), en), base: marca } : d;
 }
 const SIN_CEDULA = dicho("No. El currículum va sin número de cédula ni de pasaporte.", "No. The resume goes without any ID or passport number.");
 export default definirFlujo({
@@ -316,10 +318,12 @@ export default definirFlujo({
   campos: (d) => [campoDocumento, campoIdioma, campoLengua, campoTraduccion, campoCharla, campoSinLeer, campoDichos, campoSinContacto, puesto, trabajos, estudios, habilidades(!trabajosDe(d).length && !estudiosDe(d).length), idiomas, nivel, ubicacion, CAMPOS_DE_CUENTA.nombre, conContacto(CAMPOS_DE_CUENTA.telefono), conContacto(CAMPOS_DE_CUENTA.correo), plantilla, resumen, campoBase],
   corregir: corregirCv,
   entero: (t, donde, ctx0) => { const ctx = enLengua(ctx0, lenguaDe(donde.datos, ctx0, t)); return cvEntero(t, donde, ctx, { hechos: relato, simple: (d) => resumenSimple(d, ctx.locale === "en"), marca: (d) => marcaDe(d, ctx) }); },
-  directa: directaDe({ extra: (t, d) => { const n = d.puesto || d.trabajos ? otraInstitucion(t, d) : null; return n && { ...n, charla: conMensaje(txt(d.charla), t, "") }; } }),
+  directa: directaDe({ conFechas: true, extra: (t, d) => { const n = d.puesto || d.trabajos ? otraInstitucion(t, d) : null; return n && { ...n, charla: conMensaje(txt(d.charla), t, "") }; } }),
   chipsDeResumen: chipsDeIdioma,
   review: (d, ctx) => { const a = idiomaDe(d, ctx), desde = desdeDe(d, ctx); return filaDeTraduccion(d, piezasDeCv(d, desde, a), a, desde, ctx, (f) => { const x = cvEnIdioma(cvDe(d, desde), a, f); return [x.titular, ...x.experiencia.map((e) => e.title), ...x.educacion.map((e) => e.title), x.habilidades.join(", "), x.resumen].filter(Boolean).filter((v, i, l) => l.indexOf(v) === i).join("\n"); }); },
   pide: ["trabajos", "estudios", "habilidades", "idiomas", "nivel", "telefono", "correo"],
+  // «Ana Mora, Sámara, 8888 0571»: without the reading it would be taken for a job.
+  soloEntero: (t, d) => !d.trabajos && t.trim().split(/\s+/).length > 3 && /\d{4}[ -]?\d{4}|@/.test(t),
   apunta: (t, d, pregunta) => ({ ...d, charla: conMensaje(txt(d.charla), t, pregunta) }),
   lector: leerCv,
   siempre: (t, d, _ctx, clave) => { if (PRECIO_DEL_DOCUMENTO.test(plano(t))) return { datos: d, aviso: ES_GRATIS }; if (/\?\s*$/.test(t) && /\b(?:cedula|dimex|pasaporte|passport|id number|identificacion)\b/.test(plano(t))) return { datos: d, aviso: SIN_CEDULA }; const n = datosPropios(t, d, clave); return n ? { datos: n } : null; },

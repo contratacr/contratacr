@@ -1,4 +1,5 @@
 import { CORREO, mayuscula, plano, sinPunto } from "./_comun";
+import { regaladas, sinRegalo, vaGratis } from "./de-quien";
 import type { ToolContext } from "@/lib/asistente/types";
 import { montosEn, numeroCR, parseMonto, parseRenglones } from "@/lib/asistente/tools/negocio/_comun";
 import { DOLARES, MIN_DETALLE, TELEFONO, paraElMotor, promptCotizacion, validarCotizacion } from "@/lib/quote-ai";
@@ -19,10 +20,22 @@ const HAY_TRABAJO = /\p{L}{3,}/u;
 const NO_ES_TRABAJO = /\b(garant[ií]a|plazo|adelanto|warranty|deposit)\b/i;
 const SIN_NOMBRE = /^(Otro trabajo|Trabajo)$/;
 
+const TRIBUTO = String.raw`(?:iva|impuestos?|tax(?:es)?|vat)`, SIN_NEGAR = String.raw`(?:(?!no |not |[a-z]+nt |nunca |sin |mas |menos |plus |aparte|extra|excepto |except |but |pero |without |excluding |y |and )[a-z]+ )`;
+const NO_ANTES = String.raw`(?<!\b(?:no|sin|not|nt|without|never|dont|doesnt)(?: [a-z]+){0,3} )`, VA = String.raw`(?:inclu(?:id[oa]s?|ded|sive)|(?:a)?dentro|(?:already )?in (?:the|that|those|these|my|it))\b`;
+const IVA_DENTRO = new RegExp([
+  String.raw`${NO_ANTES}\b${TRIBUTO} ${SIN_NEGAR}{0,4}${VA}`,
+  // «IVA…, it's included»: and nothing else named as what is included.
+  String.raw`\b${TRIBUTO} ?${SIN_NEGAR}{0,3}(?:[a-z]+)?[,.;:]? (?:(?:porque|pues|que|because|since|as|si) )?(?:ya |(?:it|that) (?:is |already )|its |thats |they are |va |van |esta |estan |viene )+(?:already |ya )?${VA}(?! (?:el|la|los|las|the|en el|un|una) (?!precio|price|total|monto))`,
+  String.raw`\b${TRIBUTO}[, ]+(?:porque )?ya (?:esta|va|viene)n?(?= *(?:$|[.,;]))`,
+  String.raw`${NO_ANTES}\binclu(?:ye|yen|id[oa]s?|des|ded|sive) ${SIN_NEGAR}{0,3}${TRIBUTO}\b`,
+  String.raw`\bcon todo (?:y|e) (?:el )?${TRIBUTO}\b`, String.raw`${NO_ANTES}\bya con (?:el )?${TRIBUTO}\b`, String.raw`${NO_ANTES}\b(?:has|have|con) (?:the |el )?${TRIBUTO} (?:in it|adentro|dentro)\b`,
+].join("|"));
 export function ivaDicho(texto: string): QuoteTaxMode | null {
   const t = plano(texto).replace(/['’]/g, "");
   // First what is denied: «no le cobro el IVA» has none, «no incluye el IVA» has it on top.
-  if (/\b(?:no (?:lo |los )?inclu\w*|not includ\w*|sin incluir|excluding) (?:el |los |the )?(?:iva|impuestos?|tax(?:es)?|vat)\b|\b(?:iva|impuestos?|tax(?:es)?|vat) (?:is |are |va |esta |estan )?(?:no|not) (?:esta |estan |va )?inclu\w*/.test(t)) return "mas_iva";
+  if (/\b(?:no (?:lo |los )?inclu\w*|not includ\w*|(?:do|does|did)(?:nt| not) inclu\w*|sin incluir|excluding) (?:el |los |the )?(?:iva|impuestos?|tax(?:es)?|vat)\b|\b(?:iva|impuestos?|tax(?:es)?|vat) (?:(?:is|are|va|esta|estan|has|have) )*(?:no|not|isnt|arent|hasnt|havent) (?:(?:esta|estan|va|van|viene|vienen|been) )*inclu\w*|\b(?:no viene con|sin|without) (?:el |the )?(?:iva|impuestos?|tax(?:es)?|vat) inclu\w*/.test(t)) return "mas_iva";
+  // «No le sume el IVA porque ya va incluido», «no IVA line, it's included»: it is in the prices, whatever they ask not to add or show.
+  if (IVA_DENTRO.test(t)) return "incluido";
   if (/\b(?:no|dont|do not|never|nunca) (?:(?:le|les|se|lo|voy a|estoy|am|going to) )*(?:cobr|llev|tien|pong|agreg|sum|anad|charg|add)\w* (?:el |los |ningun |the |any )?(?:iva|impuestos?|tax(?:es)?|vat)\b|\b(?:iva|tax|vat) no$/.test(t)) return "exento";
   if (/\bya (?:trae\w*|llev\w*|tien\w*|van? con) (?:el )?(?:iva|impuestos?)\b/.test(t)) return "incluido";
   if (/\b(?:iva|impuestos?|tax(?:es)?|vat) (?:(?:va|es|se|lo|is|por|goes) )*(?:aparte|extra|suma\w*|cobr\w*|on top)\b/.test(t)) return "mas_iva";
@@ -60,17 +73,19 @@ function sinMontos(texto: string): LineaC[] {
   return texto.split(/[;\n,]+/).map((x) => mayuscula(sinPunto(x.replace(/^\s*(?:y|and)\s+/i, "")))).filter((x) => HAY_TRABAJO.test(x) && !NO_ES_TRABAJO.test(x))
     .map((x) => ({ descripcion: x.slice(0, 140), cantidad: 1, precio: null }));
 }
+/** «Instalación gratis» has its price: zero. */
+const conRegalos = (l: LineaC[], texto: string): LineaC[] => { const da = regaladas(l.map((x) => x.descripcion), [texto]); return l.map((x, i) => (da[i] && x.precio === null ? { ...x, descripcion: mayuscula(sinRegalo(x.descripcion)), precio: 0 } : x)); };
 /** Las líneas de un texto, sin modelo. `claro` = se entendió todo. */
 export function lineasDichas(texto: string, cliente = ""): { lineas: LineaC[]; claro: boolean } {
   const base = soloTrabajo(texto, cliente).replace(/^(?:para|pa|a|for)\s+(?:una?|el|la|an?|mi|my|the)\s+(?:client[ea]|client|customer)\s*[:,.]?\s*/i, "");
   if (!base) return { lineas: [], claro: true };
   const montos = montosEn(base);
-  if (!montos.length) { const l = sinMontos(base); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
+  if (!montos.length) { const l = conRegalos(sinMontos(base), texto); return { lineas: l, claro: l.length < 2 && base.length < 60 }; }
   const motor = parseRenglones(base);
   const cola = base.slice(montos.at(-1)!.end).replace(CADA_RE, " ");
   // «135 mil por los 3 cuartos»: la cola ya es la descripción de esa línea.
   const sueltas = /^\s*(?:[,;\n]|(?:y|and)\s)/i.test(cola) ? sinMontos(cola) : [];
-  const lineas = [...motor.map((m) => ({ descripcion: m.description.slice(0, 140), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas];
+  const todas = [...motor.map((m) => ({ descripcion: m.description.slice(0, 140), cantidad: m.quantity, precio: Math.min(PRECIO_MAX, m.unit_price) })), ...sueltas], lineas = conRegalos(todas, texto);
   return { lineas, claro: lineas.every((l) => l.descripcion.length <= 60 && !/[,;]/.test(l.descripcion) && !SIN_NOMBRE.test(l.descripcion)) };
 }
 export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolContext, "ia">): Promise<LineaC[]> {
@@ -78,7 +93,7 @@ export async function leerLineas(texto: string, cliente: string, ctx: Pick<ToolC
   if (!solo.claro && ctx.ia && texto.trim().length >= MIN_DETALLE) {
     const r = await ctx.ia(promptCotizacion(texto), 1200, (j) => validarCotizacion(j, texto)).catch(() => null);
     // Un monto que el modelo dejó por fuera es peor que una descripción larga: ahí manda el motor.
-    if (r && !r.sinUbicar.length) return r.rows.map((x) => ({ descripcion: x.description.slice(0, 140), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) }));
+    if (r && !r.sinUbicar.length) return conRegalos(r.rows.map((x) => ({ descripcion: x.description.slice(0, 140), cantidad: Number(x.quantity) || 1, precio: x.unit_price === "" ? null : Number(x.unit_price) })), texto);
   }
   return solo.lineas.filter((l) => !SIN_NOMBRE.test(l.descripcion));
 }
@@ -94,7 +109,7 @@ export function precioDicho(texto: string, l: LineaC): string {
   if (enDolares(texto)) return "!dolares";
   const montos = montosDe(texto);
   if (montos.length > 1) return "!varios";
-  const precio = /\b(gratis|sin costo|cortesia|free|no charge)\b/.test(t) || t === "0" ? 0 : montos[0] ?? parseMonto(paraElMotor(texto));
+  const precio = !montos.length && vaGratis(texto) || t === "0" ? 0 : montos[0] ?? parseMonto(paraElMotor(texto));
   if (precio === null) return "!falta";
   if (precio > 0 && precio < 100) return `!corto${precio}`;
   if (precio > PRECIO_MAX) return "!alto";
