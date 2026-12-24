@@ -2,7 +2,7 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migration 808 and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 and 809 and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
@@ -16,6 +16,7 @@ const PRODUCTION = "kskueodxaksxvjrysouw", PAGE = 200, root = fileURLToPath(new 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, ...v] = a.replace(/^--/, "").split("="); return [k, v.length ? v.join("=") : true]; }));
 const out = await build({ stdin: { contents: "export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/read';export * from './src/lib/data-d1/tables';export {supabaseRpc,sourceHost} from './src/lib/directory/d1/sync';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022" });
 const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`);
+const SQL = ["docs/infra/por-aplicar/808_area_copies.sql", "docs/infra/por-aplicar/809_review_copies.sql"];
 const canonical = (v) => (Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)}}` : JSON.stringify(v ?? null));
 const quoted = (s) => `'${s.replaceAll("'", "''")}'`;
 
@@ -63,20 +64,22 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
+  const made = ["0001_areas", "0002_reviews"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
-  const time = (c) => /_at$|_en$/.test(c) && c !== "name_en" && c !== "label_en";
+  const time = (c) => /_at$|_en$|^at$/.test(c) && c !== "name_en" && c !== "label_en";
   for (const [table, spec] of Object.entries(code.TABLES)) {
     const key = (await readKeys()).get(table);
     await pg.exec(`create table ${table}(${Object.entries(spec).map(([c, k]) => `${c} ${time(c) ? "timestamptz" : kinds[k]}`)},primary key(${key}))`);
-    const n = table === "user_action_audit" ? 3000 : table === "client_errors" ? 1200 : 450;
-    const value = (c, k) => key.includes(c) ? (k === "id" ? "gen_random_uuid()" : `'clave ''"ñ'||i`) : time(c) ? "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end"
+    const n = table === "dir_places" || table === "user_action_audit" ? 3000 : table === "client_errors" ? 1200 : 450;
+    const value = (c, k) => key.includes(c) || (required(table, c) && !time(c)) ? (k === "id" ? "gen_random_uuid()" : k === "num" ? "i" : `'clave ''"ñ'||i`) : time(c) ? "case when i%7=0 then null else now()-i*interval '61.123457 seconds' end"
       : { id: "case when i%3=0 then null else gen_random_uuid() end", text: "case i%5 when 0 then null when 1 then '' when 2 then E'línea\\n\"dos\" \\\\ 🙂 '||i else repeat('texto ',i%40)||i end", num: "i", bool: "case i%3 when 0 then null else i%3=1 end", json: "case i%5 when 0 then null when 1 then 'null'::jsonb when 2 then '\"solo texto\"'::jsonb when 3 then '[1,2.50,{\"a\":null}]'::jsonb else jsonb_build_object('t',repeat('relleno ',i%600),'n',12345678.125,'b',true) end" }[k];
     await pg.exec(`insert into ${table} select ${Object.entries(spec).map(([c, k]) => value(c, k))} from generate_series(1,${n}) i`);
   }
-  await pg.exec(readFileSync(root + "docs/infra/por-aplicar/808_area_copies.sql", "utf8"));
+  for (const f of SQL) await pg.exec(readFileSync(root + f, "utf8"));
   // No env files, no remote bindings: local only.
   const proxy = await getPlatformProxy({ configPath: root + "cloudflare/d1/datos/wrangler.jsonc", envFiles: [], remoteBindings: false, persist: false }), db = proxy.env.DATOS_D1_TEST;
-  await db.batch(readFileSync(root + "cloudflare/d1/datos/migrations/0001_areas.sql", "utf8").replace(/--.*$/gm, "").split(/;\s*\n/).map((x) => x.trim()).filter(Boolean).map((s) => db.prepare(s)));
+  for (const sql of made) await db.batch(sql.split(/;\s*\n/).map((x) => x.trim()).filter(Boolean).map((s) => db.prepare(s)));
   let calls = 0, bytes = 0;
   const rpc = async (name, a) => { const k = Object.keys(a), r = (await pg.query(`select public.${name}(${k.map((x, i) => `${x}=>$${i + 1}`)})::text j`, k.map((x) => a[x]))).rows[0].j; calls++; bytes += r.length; return JSON.parse(r); };
   const fill = async (area, offset = 0) => { for (let i = 0; i < 20; i++) { const from = Date.now() + (offset + i) * 60_000, t = Date.now(), r = await code.syncArea(db, rpc, area, "bench", () => from + Date.now() - t); if (r.reason) throw new Error(r.reason); if (r.complete) return i + 1; } throw new Error("the copy did not complete"); };
@@ -92,11 +95,35 @@ async function bench() {
     const r = await code.answerFromCopy(db, area, table, calls, { source: "bench", maxAgeMs: 1e9 });
     if (!r || r.error) throw new Error(`read ${table}`);
   }
+  await benchReviews(pg, db, async () => { await fill("resenas", 32); });
   if (args.spoil) await db.prepare("update insurers set label='alterada' where _k=(select min(_k) from insurers)").run();
   return { areas: code.AREA_NAMES, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
 }
-/** The primary keys, as migration 808 lists them. */
-async function readKeys() { return new Map([...readFileSync(root + "docs/infra/por-aplicar/808_area_copies.sql", "utf8").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
+/** The reads of the reviews on the real engine, with a place that has 60 of them, and the rows that each one reads. */
+async function benchReviews(pg, db, sync) {
+  const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  await pg.exec(`insert into dir_verticals(id,active,requires_license) values('prueba',true,false);insert into dir_places(id,slug,name,vertical_id,status,rating_count) values('${id(1)}','lugar-de-prueba','Lugar','prueba','published',60);
+   insert into dir_place_managers(id,place_id,user_id,status) values('${id(2)}','${id(1)}','${id(3)}','active');
+   insert into dir_reviews(id,place_id,author_id,author_name_snapshot,rating,comment,moderation_status,revision,created_at) select ('00000000-0000-4000-8000-'||lpad((100+i)::text,12,'0'))::uuid,'${id(1)}',('00000000-0000-4000-8000-'||lpad((200+i)::text,12,'0'))::uuid,'Persona',4,'Comentario','published',1,now()-i*interval '1 hour' from generate_series(1,60) i;
+   insert into dir_review_helpful_votes(review_id,voter_id,active) select r.id,gen_random_uuid(),true from dir_reviews r,generate_series(1,3) where r.place_id='${id(1)}';insert into review_reactions(review_kind,review_id,user_id,reaction) select 'place',r.id,gen_random_uuid(),'gracias' from dir_reviews r where r.place_id='${id(1)}'`);
+  await sync();
+  Object.assign(process.env, { NEXT_PUBLIC_SUPABASE_URL: "https://bench", REVIEWS_D1_SYNC: "1", REVIEWS_D1_READ: "1" });
+  await db.prepare("update copy_state set v=?1 where area='resenas' and k='fresh_at'").bind(String(Date.now())).run();
+  let read = 0; globalThis.__benchD1 = { prepare: (q) => db.prepare(q), batch: async (l) => { const r = await db.batch(l); read += r.reduce((n, x) => n + (x.meta.rows_read ?? 0), 0); return r; } };
+  const stub = { "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__benchD1}});", "@/lib/supabase/admin": "export const createAdminClient=()=>{throw new Error('no database')};", "next/headers": "export const cookies=async()=>{throw new Error('no request')};" };
+  const page = await build({ stdin: { contents: "export * from './src/lib/directory/d1/reviews';", resolveDir: root, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "neutral", target: "es2022", tsconfig: root + "tsconfig.json",
+    plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
+  const app = await import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`), slug = "lugar-de-prueba", ids = Array.from({ length: 20 }, (_, i) => id(101 + i));
+  const reader = app.readReviews({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  for (const [name, work] of [...["recientes", "mejor", "peor", "utiles"].map((sort) => [`list, ${sort}`, () => reader.rpc("dir_place_reviews_sorted", { p_slug: slug, p_sort: sort, p_after: null, p_actor: id(201) })]),
+    ["public list, second page", async () => { const one = await reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: null }); read = 0; return reader.rpc("dir_place_reviews_public", { p_slug: slug, p_after: one.data.nextCursor }); }], ["own review", () => reader.rpc("dir_review_mine", { p_actor: id(201), p_slug: slug })],
+    ["reply targets", () => reader.rpc("dir_review_reply_targets", { p_actor: id(3), p_slug: slug })], ["reactions of 20", () => reader.rpc("review_reaction_counts", { p_kind: "place", p_ids: ids, p_actor: id(201) })], ["stars", () => app.reviewStarsFromCopy(id(1))], ["my reviews", () => app.reviewsByFromCopy(id(201), 50)]]) {
+    read = 0; const begun = performance.now(), r = await work(); if (!r || ("data" in r && !r.data)) throw new Error(name);
+    console.log(`reviews · ${name}: ${read} rows read, ${(performance.now() - begun).toFixed(0)} ms`);
+  }
+}
+/** The primary keys, as migrations 808 and 809 list them. */
+async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());
 let bad = 0;

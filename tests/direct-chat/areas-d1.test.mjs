@@ -41,13 +41,15 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as insurers from './src/app/api/admin/insurers/route';export * as approved from './src/app/api/aseguradoras/route';
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
+// The reviews of the directory (809) have their own test: resenas-d1.test.mjs.
+const NAMES = Object.keys(app.AREAS).filter((a) => a !== "resenas"), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {
   const all = readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => readFileSync(`supabase/migrations/${f}`, "utf8"));
   // References to tables that are not here and checks do not change the shape of a row.
   const bare = (sql) => sql.replace(/\s+references\s+[\w.]+\s*(\(\w+\))?(\s+on delete (set null|cascade))?/gi, "").replace(/uuid_generate_v4/g, "gen_random_uuid");
-  return Object.keys(app.TABLES).flatMap((t) => all.flatMap((sql) => [
+  return HERE.flatMap((t) => all.flatMap((sql) => [
     ...[...sql.matchAll(new RegExp(`create table (?:if not exists )?(?:public\\.)?${t}\\s*\\([\\s\\S]*?\\n\\s*\\);`, "gi"))].map((m) => bare(m[0])),
     ...[...sql.matchAll(new RegExp(`alter table (?:public\\.)?${t}\\s+(?:add|drop) column[^;]*;`, "gi"))].map((m) => bare(m[0])),
   ])).join("\n");
@@ -131,7 +133,7 @@ insert into email_bajas(correo,motivo) values('ana_perez@correo.test','enlace'),
 insert into user_action_audit(action,entity_table,entity_id,entity_owner_user_id,actor_user_id,before_data,after_data,metadata,created_at) values
  ('admin_edit_user_data','profiles','x','${ANA}','${LUIS}','{"email":"antes@correo.test","n":1.50,"nada":null}','{"email":"ana@correo.test"}','{}',now()-interval '1 minute'),
  ('admin_password_reset_link','profiles','x','${ANA}',null,null,null,'{"a":[1,2]}',now()),('otra_accion','profiles','x','${ANA}',null,null,null,'{}',now()),('admin_edit_user_data','profiles','y','${LUIS}',null,null,'{"email":"luis@correo.test"}','{}',now());`;
-const NAMES = Object.keys(app.AREAS), OFF = NAMES.flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
+const OFF = NAMES.flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
 const only = (value, keys = OFF) => keys.forEach((k) => { process.env[k] = value; });
 beforeEach(async () => {
   OFF.forEach((k) => delete process.env[k]);
@@ -151,7 +153,8 @@ const url = (path) => new Request(`https://site.test${path}`);
 const minute = (area) => app.syncArea(globalThis.__d1, rpc, area, HOST);
 
 test("the three lists of tables and columns are the same: application, D1 and migration 808", async () => {
-  for (const [table, spec] of Object.entries(app.TABLES)) {
+  for (const table of HERE) {
+    const spec = app.TABLES[table];
     const source = (await pg.query("select column_name c,data_type d from information_schema.columns where table_schema='public' and table_name=$1", [table])).rows;
     assert.deepEqual(source.map((r) => r.c).sort(), Object.keys(spec).sort(), `${table} in Supabase`);
     assert.deepEqual(globalThis.__d1.sql.prepare(`select name from pragma_table_info('${table}')`).all().map((r) => r.name).filter((n) => !n.startsWith("_")).sort(), Object.keys(spec).sort(), `${table} in D1`);
@@ -319,7 +322,7 @@ test("the pages that read the copy show the same as before", async () => {
   const before = await all(); assert.ok(before.requests.invitations.length && before.datos.historial.length === 2 && before.errors.count === 1);
   await on(); const after = await all();
   assert.deepEqual(stable(after), stable(before));
-  const mine = new Set(Object.keys(app.TABLES)); assert.deepEqual(asked.filter((t) => mine.has(t)), []);
+  const mine = new Set(HERE); assert.deepEqual(asked.filter((t) => mine.has(t)), []);
 });
 
 // ── Permissions: the copy has none of its own ──
@@ -355,7 +358,7 @@ test("an account that is deleted leaves the copies", async () => {
   await on();
   await pg.exec(`update category_suggestions set suggested_by=null where suggested_by='${ANA}';delete from service_suggestion_requests where profile_id='${ANA}';update client_errors set user_id=null where user_id='${ANA}';update user_action_audit set entity_owner_user_id=null,before_data=null,after_data=null where entity_owner_user_id='${ANA}';update insurers set suggested_by=null where suggested_by='${ANA}'`);
   await app.refreshAreas();
-  for (const table of Object.keys(app.TABLES)) assert.ok(!JSON.stringify(rowsOf(table)).includes(ANA), table);
+  for (const table of HERE) assert.ok(!JSON.stringify(rowsOf(table)).includes(ANA), table);
 });
 test("undoing migration 808 leaves nothing behind", async () => {
   await pg.exec("reset role"); await pg.exec(readFileSync("docs/infra/rollback/808_area_copies.sql", "utf8"));
@@ -366,7 +369,7 @@ test("the deploy adds the switches off unless each one is 1", () => {
   const file = join(mkdtempSync(join(tmpdir(), "d1-")), "wrangler.jsonc"), run = (env) => { writeFileSync(file, '{\n "vars": {"A":"1"},\n "d1_databases": []\n}'); execFileSync(process.execPath, ["scripts/cloudflare/data-d1-binding.mjs", file], { env: { PATH: process.env.PATH, ...env }, stdio: "pipe" }); return readFileSync(file, "utf8"); };
   const id = { DATA_D1_DATABASE_ID: "11111111-1111-1111-1111-111111111111", EFFECTIVE_TARGET_ENVIRONMENT: "test" };
   assert.doesNotMatch(run({ CATALOG_D1_READ: "1" }), /D1_/);
-  const plain = run(id); for (const k of OFF) assert.match(plain, new RegExp(`"${k}": "0"`)); assert.match(plain, /contratacr-datos-test/);
+  const plain = run(id); for (const k of [...OFF, "REVIEWS_D1_SYNC", "REVIEWS_D1_READ"]) assert.match(plain, new RegExp(`"${k}": "0"`)); assert.match(plain, /contratacr-datos-test/);
   const one = run({ ...id, EFFECTIVE_TARGET_ENVIRONMENT: "production", EMAIL_D1_SYNC: "1" }); assert.match(one, /"EMAIL_D1_SYNC": "1"/); assert.match(one, /"EMAIL_D1_READ": "0"/); assert.match(one, /"contratacr-datos"/);
   assert.throws(() => run({ DATA_D1_DATABASE_ID: "00000000-0000-4000-8000-000000000001" }));
 });

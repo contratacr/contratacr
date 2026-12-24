@@ -1,5 +1,7 @@
 import type {Metadata} from 'next';
 import {businessPage} from '@/lib/directory/business-page';
+import {readArea} from '@/lib/data-d1';
+import {readReviews} from '@/lib/directory/d1/reviews';
 import {BusinessNav} from '@/components/directory/business-nav';
 import {BusinessPlaceSwitch} from '@/components/directory/business-place-switch';
 import {OwnerReplyEditor} from '@/components/directory/place-review-actions';
@@ -21,9 +23,10 @@ export default async function BusinessReviewsRoute({params,searchParams}:{params
  const place=places.find(p=>p.slug===lugar)??places[0],onlyOpen=filtro==='sin-responder';
  let rows:Row[]=[],targets=new Map<string,ReplyTarget>(),failed=false;
  if(place){
-  let q=db.from('dir_reviews').select('id,rating,comment,author_name_snapshot,author_id,owner_reply,created_at').eq('place_id',place.id).eq('moderation_status','published').order('created_at',{ascending:false}).limit(200);
+  // `places` was just read from the database for this account: that is the permission for the list below, also from the copy.
+  let q=readArea('resenas',db).from('dir_reviews').select('id,rating,comment,author_name_snapshot,author_id,owner_reply,created_at').eq('place_id',place.id).eq('moderation_status','published').order('created_at',{ascending:false}).limit(200);
   if(onlyOpen)q=q.is('owner_reply',null);
-  const [list,tg]=await Promise.all([q,db.rpc('dir_review_reply_targets',{p_actor:user.id,p_slug:place.slug})]);
+  const [list,tg]=await Promise.all([q,readReviews(db).rpc('dir_review_reply_targets',{p_actor:user.id,p_slug:place.slug})]);
   failed=!!list.error||!!tg.error;rows=(list.data??[]) as Row[];
   targets=new Map(((tg.data??[]) as ReplyTarget[]).map(x=>[x.reviewId,x]));
  }

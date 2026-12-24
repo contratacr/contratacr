@@ -60,6 +60,8 @@ import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
 import {reviewReactionCounts} from '@/lib/directory/review-reactions';
+import {areaRead,readArea} from '@/lib/data-d1';
+import {readReviews,reviewStarsFromCopy} from '@/lib/directory/d1/reviews';
 import { hasAuthCookie } from '@/lib/session/cookie';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
@@ -77,7 +79,7 @@ export const dynamic='force-dynamic';
 // under each review (its managers, or an admin/manager of its Pro team working in the owner's company) and «report
 // review» for everyone else.
 async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:string,slug:string):Promise<ReplyTarget[]|null>{
- const own=await db.rpc('dir_review_reply_targets',{p_actor:userId,p_slug:slug});
+ const own=await readReviews(db).rpc('dir_review_reply_targets',{p_actor:userId,p_slug:slug});
  if(!own.error&&own.data)return own.data as ReplyTarget[];
  // The Pro team path (a member of the owner's Pro workspace) exists only while Pro is on (PRO_ENABLED).
  if(!PRO_PUBLIC_ENABLED)return null;
@@ -87,11 +89,12 @@ async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:strin
  if(role.error||!role.data)return null;
  const allowed=await db.rpc('pro_role_allows',{p_role:role.data,p_capability:'listing.publish'});
  if(allowed.error||allowed.data!==true)return null;
- const team=await db.rpc('dir_review_reply_targets',{p_actor:owner,p_slug:slug});
+ const team=await readReviews(db).rpc('dir_review_reply_targets',{p_actor:owner,p_slug:slug});
  return team.error?null:team.data as ReplyTarget[]|null;
 }
 /** 5→1 distribution of the published reviews (index 0 = 1 star): five head-only counts, half stars rounded up from .5. */
 async function reviewDistribution(db:ReturnType<typeof createAdminClient>,placeId:string):Promise<number[]|null>{
+ const copied=await reviewStarsFromCopy(placeId);if(copied)return copied;
  const bands:[number,number][]=[[0,1.5],[1.5,2.5],[2.5,3.5],[3.5,4.5],[4.5,6]];
  const counts=await Promise.all(bands.map(([lo,hi])=>db.from('dir_reviews').select('id',{count:'exact',head:true}).eq('place_id',placeId).eq('moderation_status','published').gte('rating',lo).lt('rating',hi)));
  return counts.some(c=>c.error)?null:counts.map(c=>c.count??0);
@@ -162,18 +165,21 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // Carga inmediata (2026-11-29): the reviews are read with their «Útil» counts and the visitor's votes (dir_place_reviews_sorted).
  const viewer=createClient().then(safeGetUser);
  const copy=await copyOf(slug),live=copy?.live;
+ // The reviews have a copy of their own (docs/infra/resenas-d1.md; off by default, and then this is `db`).
+ const rdb=readReviews(db);
  // The internal id is only read when a block below still needs it.
  const claimP:PromiseLike<{data:{id?:string;claim_status:string}|null}>=copy&&!live!.photoMeta&&!live!.reviews?have({claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'})
+  :copy&&!live!.photoMeta&&areaRead('resenas')?start(readArea('resenas',db).from('dir_places').select('id').eq('slug',slug).maybeSingle()).then(r=>({data:r.data&&{id:r.data.id as string,claim_status:copy.unclaimed?'unclaimed':copy.claimed?'claimed':'other'}}))
   :start(db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
  const pricesP=copy&&!live!.prices?have(null):start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
- const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
+ const reviewsP=copy&&!live!.reviews?have({summary:copy.place.rating,sort:'recientes',canVote:false,items:[],nextCursor:null}):viewer.then(async u=>{const sorted=await rdb.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});
  const eventsP=copy?have(copy.events):start(db.rpc('dir_place_events_public',{p_slug:slug}));
  const orderP=copy?have(copy.order):start(db.rpc('dir_order_link_public',{p_slug:slug}));
  const brandP=copy&&!live!.brand?have(null):publicRpc<PlaceBrand>('dir_place_brand_public',{p_slug:slug},BRAND_CACHE);
  // The visitor's own review (one per person and place): the form edits it instead of asking for a new one.
- const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await db.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
+ const ownReviewP=viewer.then(async u=>{if(!u)return null;const mine=await rdb.rpc('dir_review_mine',{p_actor:u.id,p_slug:slug});
   const own=mine.error?null:mine.data as {rating:number|string;comment:string|null}|null;return own?{rating:Number(own.rating),comment:own.comment??''}:null;});
  // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
  const aboutP=copy?have(copy.about):start(db.rpc('dir_place_about_public',{p_slug:slug}));
@@ -186,7 +192,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const distributionP=Promise.all([reviewDataP,placeIdP]).then(([r,id])=>r&&r.summary.count>0&&id?reviewDistribution(db,id):null);
  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
  // the migration is not applied or the read fails.
- const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(db,'place',r.items.map(x=>x.id),u?.id??null):null);
+ const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(rdb,'place',r.items.map(x=>x.id),u?.id??null):null);
  const brandFullP=brandP.then(b=>{const pb=b.error?null:b.data as PlaceBrand|null;return pb&&pb.branches>1?publicRpc<PublicBrand>('dir_brand_public',{p_slug:pb.slug},BRAND_CACHE):null;});
  // Nothing above waits for the place; it is read now, together with them.
  const place=await load(slug);if(!place)notFound();

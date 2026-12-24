@@ -21,7 +21,7 @@ const binary=(a:unknown,b:unknown)=>(a as string)<(b as string)?-1:(a as string)
 const quote=(c:string)=>`t.${c}`;
 
 /** A value as the copy keeps it. An identifier or a time that the source would refuse is left to it, with its error. */
-function value(kind:ColumnKind,v:unknown,column:string):string|number{
+export function value(kind:ColumnKind,v:unknown,column:string):string|number{
  if(kind==='bool'&&typeof v==='boolean')return +v;
  if(kind==='num'&&typeof v==='number')return v;
  if(kind==='text'&&typeof v==='string')return v;
@@ -95,12 +95,17 @@ export function translate(table:string,calls:readonly Call[]){
  }};
 }
 
-/** The answer, or null: the copy is not complete, recent and of this database. One round trip. */
+/** The rows of each query, all of one moment, or null: the copy is not complete, recent and of this database. One round trip. */
+export async function rowsFromCopy(db:D1Database,area:Area,queries:readonly {sql:string;args:readonly unknown[]}[],o:AreaOptions):Promise<Record<string,unknown>[][]|null>{
+ const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select k,v from copy_state where area=?1 and k in('schema','source','complete','fresh_at','hold')").bind(area),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
+ const st=new Map(state!.results.map(r=>[String(r.k),String(r.v)]));
+ if(st.get('schema')!==COPY_SCHEMA||st.get('complete')!=='1'||st.get('source')!==o.source||st.get('hold')!=='0'||!(Number(st.get('fresh_at'))>=(o.now??Date.now())-o.maxAgeMs))return null;
+ return rows.map(r=>r.results);
+}
+/** The answer to one query, or null as above. */
 export async function answerFromCopy(db:D1Database,area:Area,table:string,calls:readonly Call[],o:AreaOptions):Promise<AreaAnswer|null>{
  if(!AREAS[area].tables.includes(table))no(table);
  const q=translate(table,calls);
- const [state,rows]=await db.batch<Record<string,unknown>>([db.prepare("select k,v from copy_state where area=?1 and k in('schema','source','complete','fresh_at','hold')").bind(area),q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql)]);
- const st=new Map(state!.results.map(r=>[String(r.k),String(r.v)]));
- if(st.get('schema')!==COPY_SCHEMA||st.get('complete')!=='1'||st.get('source')!==o.source||st.get('hold')!=='0'||!(Number(st.get('fresh_at'))>=(o.now??Date.now())-o.maxAgeMs))return null;
- return q.answer(rows!.results);
+ const rows=await rowsFromCopy(db,area,[q],o);
+ return rows&&q.answer(rows[0]!);
 }

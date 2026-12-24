@@ -1,6 +1,7 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
+import {writeArea} from '@/lib/data-d1';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
 import {dirDbError,dirFail,dirOk} from '@/lib/directory/public-route';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -20,6 +21,6 @@ export async function POST(req:Request){
  const body=reviewReplyWriteSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise la respuesta.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const member=await proWorkspaceMember();
- const result=await a.db.rpc('dir_review_reply_write',{p_actor:a.user.id,p_member:member&&member.ownerId===a.user.id?member.memberId:null,p_input:body.data});
+ const result=await writeArea('resenas',()=>a.db.rpc('dir_review_reply_write',{p_actor:a.user.id,p_member:member&&member.ownerId===a.user.id?member.memberId:null,p_input:body.data}));
  return result.error?dirDbError(result.error):dirOk(result.data);
 }
