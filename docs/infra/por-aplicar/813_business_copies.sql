@@ -1,11 +1,12 @@
--- 813 (2026-12-24): the data of a business (contact, address, hours, details) in its own area of the private copy
--- (docs/infra/negocio-d1.md). Needs 812.
+-- 813 (2026-12-24): the data of a business (contact, address, hours, details), and the questions, visits and reports of a place, in two more
+-- areas of the private copy (docs/infra/negocio-d1.md, preguntas-d1.md). Needs 812.
 --  1. dir_place_details: a view with one row per place, its hours and where each field came from included. The copy then has one row
 --     per place and not one per opening period and per edit. Read only by the copy. The history and the receipts are never sent.
 --  2. The answers of visitors about a place, and the list of data sources.
 --  3. The sections of 809 also carry their addresses, the managers their role, and the photos of 812 their descriptions. Their copies are
 --     compared whole again.
---  4. area_sync_pending: one question a minute for every area together, instead of one for each.
+--  4. Questions, answers and visits; of the reports, only what the counters of the panel need: never who reported nor what they wrote.
+--  5. area_sync_pending: one question a minute for every area together, instead of one for each.
 -- Nothing changes for the current readers. Service role only. Undo: docs/infra/rollback/813_business_copies.sql (before that of 812).
 begin;
 set local lock_timeout='5s';
@@ -23,8 +24,14 @@ grant select on public.dir_place_details to service_role;
 insert into public.area_sync_tables(tbl,area,keys,cols) values
  ('dir_place_details','negocio','{id}','{id,name_normalized,country_code,admin_area_3,address_line,location_precision,phone,website,email,attributes,revision,updated_at,hours,sources}'),
  ('dir_place_attribute_answers','negocio','{place_id,key,user_id}','{place_id,key,user_id,answer}'),
- ('dir_data_sources','negocio','{id}','{id,name,kind,license,attribution,url,public_attribution}');
-insert into public.area_sync_state(area) values('negocio');
+ ('dir_data_sources','negocio','{id}','{id,name,kind,license,attribution,url,public_attribution}'),
+ -- A question, an answer or a visit: who wrote the first two stays in the source.
+ ('dir_questions','preguntas','{id}','{id,place_id,author_name_snapshot,body,status,created_at}'),
+ ('dir_answers','preguntas','{id}','{id,question_id,author_name_snapshot,is_owner,body,status,created_at}'),
+ ('dir_place_checkins','preguntas','{id}','{id,place_id,user_id,day,verified,created_at}'),
+ ('dir_reports','preguntas','{id}','{id,status,created_at}'),
+ ('dir_review_flags','preguntas','{id}','{id,review_id,status}');
+insert into public.area_sync_state(area) values('negocio'),('preguntas');
 update public.area_sync_tables set cols=cols||'{path_es,path_en}'::text[] where tbl='dir_verticals';
 update public.area_sync_tables set cols=cols||'{role}'::text[] where tbl='dir_place_managers';
 update public.area_sync_tables set cols=cols||'{alt_es,alt_en}'::text[] where tbl='dir_place_media';
@@ -33,10 +40,10 @@ update public.area_sync_state set read_at=null where area in('resenas','ficha');
 
 -- The same three triggers as 809. Of the tables of other areas only the one that looks at the columns changes.
 do $$ declare t record;args text;changed text;begin
- for t in select * from public.area_sync_tables where tbl in('dir_place_attribute_answers','dir_data_sources','dir_verticals','dir_place_managers','dir_place_media') loop
+ for t in select * from public.area_sync_tables where area='preguntas' or tbl in('dir_place_attribute_answers','dir_data_sources','dir_verticals','dir_place_managers','dir_place_media') loop
   select quote_literal(t.area)||string_agg(','||quote_literal(c),'' order by n) into args from unnest(t.keys) with ordinality x(c,n);
   select '('||string_agg(format('old.%I',c),',' order by n)||') is distinct from ('||string_agg(format('new.%I',c),',' order by n)||')' into changed from unnest(t.cols) with ordinality x(c,n);
-  if t.area='negocio' then
+  if t.area in('negocio','preguntas') then
    execute format('create trigger area_sync_note_insert after insert on public.%I referencing new table as changed for each statement execute function public.area_sync_note(%s)',t.tbl,args);
    execute format('create trigger area_sync_note_delete after delete on public.%I referencing old table as changed for each statement execute function public.area_sync_note(%s)',t.tbl,args);
   else execute format('drop trigger area_sync_note_update on public.%I',t.tbl);end if;

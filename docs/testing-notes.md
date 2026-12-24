@@ -77,6 +77,30 @@ Apagado: nada debe cambiar. Se enciende con `SAVED_D1_READ` (`docs/infra/guardad
 - [ ] Encendido, vehículos e inmuebles (test): guardar un anuncio, archivarlo desde la cuenta que vende y comprobar que ya no sale en Guardados.
 - [ ] Poner `SAVED_D1_READ=0`: todo sigue igual.
 
+## Datos del negocio en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende con `BUSINESS_D1_READ` (`docs/infra/negocio-d1.md`; pasos en `docs/infra/encender-d1-en-test.md`).
+
+- [ ] Encendido, Mi negocio › Información: cambiar teléfono, correo, dirección, horario y características. Al guardar, el panel y la ficha muestran lo nuevo sin esperar; en otro navegador sin sesión, también.
+- [ ] El correo del negocio no aparece en su ficha con ninguna cuenta.
+- [ ] Con dos pestañas abiertas en Información, guardar en una y luego en la otra: la segunda avisa que cambió y muestra lo guardado.
+- [ ] Contestar "¿tiene parqueo?" en una ficha: la pregunta no vuelve a salir. Con tres respuestas iguales sale confirmado.
+- [ ] Buscar mi negocio: por nombre, con y sin tilde, con provincia y cantón. Un borrador u oculto no sale.
+- [ ] Crear un negocio y verificar el teléfono: aparece publicado y en la búsqueda.
+- [ ] Panel › Negocios: buscar por nombre encuentra también ocultos y borradores, con sus encargados; "Teléfonos por revisar" muestra lo mismo que antes.
+- [ ] Panel: corregir, cambiar de sección, cerrar y ocultar un negocio se ve de una vez.
+- [ ] Con otra cuenta, sin sesión y con un encargado quitado: no se ve ni se edita la información.
+- [ ] Poner `BUSINESS_D1_READ=0`: todo sigue igual.
+
+## Preguntas, visitas y contadores en D1 (2026-12-24)
+
+Apagado: nada debe cambiar. Se enciende con `QUESTIONS_D1_READ` (`docs/infra/preguntas-d1.md`).
+
+- [ ] Encendido: preguntar y responder en una ficha; se ve de una vez, y la respuesta del negocio va primero.
+- [ ] "Estoy aquí": queda marcado al recargar; con otra cuenta no.
+- [ ] Panel: ocultar una pregunta la quita de la ficha; resolver un reporte baja el contador del menú.
+- [ ] Poner `QUESTIONS_D1_READ=0`: todo sigue igual.
+
 ## Resto de la ficha pública en D1 (2026-12-24)
 
 Apagado: nada debe cambiar. Se enciende con `PLACE_D1_READ` (`docs/infra/ficha-d1.md`).

@@ -3,6 +3,8 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
+import {writeArea} from '@/lib/data-d1';
+import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
@@ -20,7 +22,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
  const user=await readingPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const limited=await enforceRateLimit(req,'dir-checkin-read-'+user.id,60,60_000);if(limited)return limited;
- const r=await createAdminClient().rpc('dir_place_checkin_state',{p_slug:slug,p_actor:user.id});
+ const r=await readQuestions(createAdminClient()).rpc('dir_place_checkin_state',{p_slug:slug,p_actor:user.id});
  return r.error?dirDbError(r.error):dirOk(r.data??{today:null,count:0});
 }
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
@@ -31,6 +33,6 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const limited=await enforceRateLimit(req,'dir-checkin-'+user.id,10,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,256);}catch{return dirFail(400,'invalid');}
  const body=bodySchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const r=await createAdminClient().rpc('dir_place_checkin',{p_actor:user.id,p_input:{slug,...body.data}});
+ const r=await writeArea('preguntas',()=>createAdminClient().rpc('dir_place_checkin',{p_actor:user.id,p_input:{slug,...body.data}}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

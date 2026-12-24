@@ -54,6 +54,12 @@ export const TABLES:Record<string,Columns>={
   updated_at:id hours:json sources:json`),
  dir_place_attribute_answers:columns('place_id:id key:text user_id:id answer:text'),
  dir_data_sources:columns('id:text name:text kind:text license:text attribution:text url:text public_attribution:bool'),
+ // Who asked, answered or reported, and what a report says, stay in the source.
+ dir_questions:columns('id:id place_id:id author_name_snapshot:text body:text status:text created_at:id'),
+ dir_answers:columns('id:id question_id:id author_name_snapshot:text is_owner:bool body:text status:text created_at:id'),
+ dir_place_checkins:columns('id:id place_id:id user_id:id day:id verified:bool created_at:id'),
+ dir_reports:columns('id:id status:text created_at:id'),
+ dir_review_flags:columns('id:id review_id:id status:text'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

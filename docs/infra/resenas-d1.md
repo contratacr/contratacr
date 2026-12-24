@@ -23,7 +23,7 @@ Fecha: 2026-12-24. Primer grupo del paso 2 de `salida-de-supabase.md`. **Apagado
 
 **Siguen en Supabase, a propósito:** todo lo que decide una escritura (la revisión previa al reseñar, los permisos y topes, los avisos al dueño), la lista de negocios que una cuenta administra, la cola de moderación con sus reportes, las estadísticas del dueño y el respaldo de las tarjetas.
 
-**Tablas copiadas** (área `resenas`): `dir_reviews`, `dir_review_helpful_votes`, `dir_review_reply_history`, `review_reactions`, `dir_place_managers`, `dir_places` y `dir_verticals`, solo con las columnas que estas lecturas usan (los negocios y secciones, también con la zona y los nombres que muestran las listas guardadas, `guardados-d1.md`, y lo que pide la ficha, `ficha-d1.md`). **No salen de Supabase:** el dispositivo y el contacto de quien reseña sin cuenta, quién moderó, y el teléfono, correo y dirección del negocio. `review_reactions` se copia entera, también las reacciones a profesionales, aunque esas se siguen leyendo de Supabase.
+**Tablas copiadas** (área `resenas`): `dir_reviews`, `dir_review_helpful_votes`, `dir_review_reply_history`, `review_reactions`, `dir_place_managers`, `dir_places` y `dir_verticals`, solo con las columnas que estas lecturas usan (los negocios y secciones, también con la zona y los nombres que muestran las listas guardadas, `guardados-d1.md`, y lo que pide la ficha, `ficha-d1.md`). **No salen de Supabase:** el dispositivo y el contacto de quien reseña sin cuenta, quién moderó, y quién reclamó. El teléfono, correo y dirección del negocio van en el área `negocio` (`negocio-d1.md`). `review_reactions` se copia entera, también las reacciones a profesionales, aunque esas se siguen leyendo de Supabase.
 
 Va en la base **privada** (`contratacr-datos…`), nunca en la del directorio público, porque lleva identificadores de cuentas.
 
@@ -64,19 +64,13 @@ La copia no tiene RLS. Cada consulta de `reviews.ts` lleva el suyo, y la persona
 
 Un encargado quitado con SQL directo sigue viendo en la ficha el editor de respuestas hasta la corrida siguiente (un minuto; 10 como máximo si la sincronización falla). No puede guardar: eso lo decide Supabase.
 
-## 4. Encender (primero test; producción, de noche)
+## 4. Encender
 
-Antes: la base `contratacr-datos-test` y la 808, como dice `areas-d1.md`, sección 5, pasos 1 a 3.
-
-1. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc` (crea lo de `0002`, `0003` y `0004`).
-2. Pasar la 809, la 810 y la 812 a `supabase/migrations` con los números que sigan, en ese orden y después de la 808, y aplicarlas con el flujo de siempre. Sin la 810 y la 812 el código actual no copia las reseñas (le faltan columnas de los negocios) y contesta Supabase.
-3. En el ambiente de GitHub, `DATA_D1_DATABASE_ID` y `REVIEWS_D1_SYNC=1`, y desplegar. Con 28 000 negocios la primera carga son unas 340 llamadas cortas, repartidas en varios minutos.
-4. `node scripts/data-d1/compare.mjs --project=<ref> --areas=resenas` debe terminar en `0 differences`.
-5. `REVIEWS_D1_READ=1` y desplegar.
+Los pasos, para test y para producción, están en un solo lugar: `encender-d1-en-test.md`. Con 28 000 negocios la primera carga son unas 340 llamadas cortas, repartidas en varios minutos.
 
 No depende de `DIRECTORY_D1_READ`. Con las dos encendidas, la ficha de un visitante sin sesión no consulta Supabase por el negocio ni por sus reseñas.
 
-**Regresar:** `REVIEWS_D1_READ=0` y desplegar. De inmediato, sin desplegar: `update copy_state set v='apagada' where area='resenas' and k='schema'` en D1; se vuelve a encender con `v='1'`. Supabase siempre está completo: no se pierde nada. Apagado total: `REVIEWS_D1_SYNC=0` (los guardados y la ficha también vuelven a Supabase); si no se va a volver a usar, vaciar las siete tablas, porque llevan cuentas.
+**Regresar:** `REVIEWS_D1_READ=0` y desplegar. De inmediato, sin desplegar: `update copy_state set v='apagada' where area='resenas' and k='schema'` en D1; se vuelve a encender con `v='1'`. Supabase siempre está completo: no se pierde nada. Apagado total: `REVIEWS_D1_SYNC=0` (los guardados, la ficha, los datos del negocio y las preguntas también vuelven a Supabase); si no se va a volver a usar, vaciar las siete tablas, porque llevan cuentas.
 
 ## 5. Consumo (estimación)
 
@@ -104,20 +98,18 @@ Cabe en el plan actual. Cada escritura de una persona agrega unas cinco idas a D
 
 74 tablas `dir_*` en las migraciones y 262 funciones; el sitio llama 126: 62 solo leen y 64 escriben. Contado en el código y las migraciones, no en la base.
 
-**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`) y el resto de la ficha pública (`ficha-d1.md`, 2026-12-24).
+**Ya se leen de una copia:** búsqueda, filtros, cercanos, zonas, mapa del sitio, tarjetas y ficha sin sesión (`directorio-d1.md`), las reseñas (este documento), los guardados y listas (`guardados-d1.md`), el resto de la ficha pública (`ficha-d1.md`), los datos del negocio (`negocio-d1.md`) y las preguntas, visitas y contadores de reportes (`preguntas-d1.md`), todo con su escritura doble y apagado.
 
-**Falta, en este orden** (el 1, guardados y listas, y el 2, resto de la ficha pública, están hechos; sigue el 3):
+**Falta, en este orden** (del 1 al 4 están hechos; sigue el 5):
 
 | # | Grupo | Tablas | Lee | Escribe | Tamaño y qué lo detiene |
 |---|---|---|---|---|---|
-| 3 | Datos del negocio | `dir_places`, `dir_place_hours`, `dir_place_history`, `dir_field_provenance`, `dir_place_attribute_answers` | dueño, administración | dueño, administración, recolector | M. Hay que avisar a las dos copias |
-| 4 | Preguntas, visitas y reportes | `dir_questions`, `dir_answers`, `dir_qa_flags`, `dir_place_checkins`, `dir_reports`, `dir_review_flags`, `dir_place_media_flags` | todos; administración | visitante, dueño, administración | S |
-| 5 | Colas del panel | `dir_moderation_log` y las de cada grupo | administración | administración | M. Unas diez funciones `dir_admin_*_queue` por reescribir, después de los grupos que leen |
+| 5 | Colas del panel | `dir_moderation_log`, `dir_place_actions`, `dir_qa_flags`, `dir_place_media_flags`, lo que falta de `dir_reports` y `dir_review_flags` (textos y quién reporta) | administración | administración | M. Unas diez funciones `dir_admin_*_queue` por reescribir, después de los grupos que leen |
 | 6 | Reservas y mensajes al negocio | `dir_reservations`, `dir_reservation_*`, `dir_place_threads`, `dir_place_thread_messages`, `dir_place_contacts` | cliente y negocio | cliente y negocio | L. Con el chat (paso 7 general): turnos y cupos |
 | 7 | Reclamos y encargados | `dir_place_claims`, `dir_place_claim_events`, `dir_claim_uploads`, `dir_brand_claims`, `dir_brand_managers`, `dir_place_phone_checks`, `dir_place_permits` | quien reclama, administración | los mismos | M. Documentos, correos y códigos: con las cuentas (paso 9) |
 | 8 | Contadores | `dir_place_activity_*`, `dir_listing_activity_*` | dueño, analítica | cada visita | M. No conviene copiarlos: escribir directo en Analytics Engine o un Durable Object |
 | 9 | Anuncios de vehículos e inmuebles | `dir_listing*` | — | — | Apagada en producción, encendida en test; se mueve si se enciende. Ya se copia lo que muestra un anuncio guardado (`guardados-d1.md`) |
-| 10 | Recolector e importaciones | `dir_import_*`, `dir_data_sources` | scripts | scripts | Siguen en Supabase hasta la noche del cambio |
+| 10 | Recolector e importaciones | `dir_import_*`, `dir_place_history` y las referencias de `dir_field_provenance` | scripts | scripts | Siguen en Supabase hasta la noche del cambio |
 | 11 | Precios de la ficha | `price_items`, `price_observations` | todos (`public_price_current`) | recolección, administración | S. Son del comparador, no del directorio: se mueven con él |
 
 Que D1 **mande** (y no Supabase) queda para el final: hay que reescribir en TypeScript los topes, recibos y candados de las 64 funciones que escriben.

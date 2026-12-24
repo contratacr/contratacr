@@ -29,8 +29,8 @@ export async function GET() {
     {key:"retention_stale",label:"Limpieza de auditoría sin ejecución en 48 h",query:()=>db.from("moderation_retention_state").select("id",{count:"exact",head:true}).or(`last_run_at.is.null,last_run_at.lt.${new Date(Date.now()-48*3600000).toISOString()}`)},
     // Business directory (2026-12-21): its queues and data loads live outside the tables above.
     {key:"dir_claims",label:"Negocios · reclamos por revisar hace más de 48 h",query:()=>db.from("dir_place_claims").select("id",{count:"exact",head:true}).eq("status","open").in("method",["document_review","hacienda_juridica"]).lt("created_at",since48)},
-    {key:"dir_reports",label:"Negocios · reportes abiertos hace más de 24 h",query:()=>db.from("dir_reports").select("id",{count:"exact",head:true}).eq("status","open").lt("created_at",since)},
-    {key:"dir_photos",label:"Negocios · fotos por aprobar",query:()=>db.from("dir_place_media").select("id",{count:"exact",head:true}).eq("status","pending").neq("origin","seed")},
+    {key:"dir_reports",label:"Negocios · reportes abiertos hace más de 24 h",query:()=>readArea("preguntas",db).from("dir_reports").select("id",{count:"exact",head:true}).eq("status","open").lt("created_at",since)},
+    {key:"dir_photos",label:"Negocios · fotos por aprobar",query:()=>readArea("ficha",db).from("dir_place_media").select("id",{count:"exact",head:true}).eq("status","pending").neq("origin","seed")},
     {key:"dir_loads_7d",label:"Negocios · cargas de datos confirmadas · últimos 7 días",query:()=>db.from("dir_import_batches").select("id",{count:"exact",head:true}).eq("status","committed").gte("committed_at",week)},
     {key:"dir_loads_staged",label:"Negocios · cargas de datos sin confirmar",query:()=>db.from("dir_import_batches").select("id",{count:"exact",head:true}).eq("status","staged")},
     {key:"db_mb",label:"Base de datos · MB usados",query:()=>sizeMb("dbBytes")},

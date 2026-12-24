@@ -32,7 +32,7 @@ Fecha: 2026-12-24. Tercer grupo del paso 2 de `salida-de-supabase.md`: fotos, ma
 - Los cupos de reserva, las colas del panel y lo que solo ve el equipo.
 - El nombre de quien subió una foto (`profiles`: cuentas).
 - Las tarjetas de otros negocios y los cercanos: son del listado, que ya tiene su copia.
-- Teléfono, horario, características y origen de los datos: grupo 3.
+- Teléfono, horario, características y origen de los datos: tienen su propia copia, `negocio-d1.md`.
 - **Los precios** (`price_items`, `price_observations`): son del comparador, con su propia recolección. Quedan como grupo aparte en el inventario.
 
 **Tablas copiadas** (área `ficha`): `dir_place_media`, `dir_brands`, `dir_place_brands`, `dir_reservation_settings`, `dir_events`, `dir_place_offers`, `dir_place_about`, `dir_place_order_links`, `pro_menu_settings`, `pro_menu_sections` y `pro_menu_items`, solo con las columnas que se usan. **No salen de Supabase:** motivos y autores de moderación, la huella de cada foto, quién creó o editó, ni de dónde salió un plato.
@@ -71,17 +71,9 @@ La copia no tiene RLS. Cada consulta de `place-copy.ts` lleva el suyo, y la pers
 
 Un encargado quitado o un negocio oculto con SQL directo se nota en la corrida siguiente (un minuto; 10 como máximo si la sincronización falla).
 
-## 4. Encender (primero test; producción, de noche)
+## 4. Encender
 
-Antes: la base `contratacr-datos-test`, la 808, la 809 y la 810 (`areas-d1.md`, sección 5; `resenas-d1.md`, sección 4).
-
-1. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc` (crea lo de `0004`).
-2. Pasar la 812 a `supabase/migrations` con el número que siga, después de la 809 y la 810, y aplicarla con el flujo de siempre. Si las reseñas ya se copiaban, se comparan enteras otra vez y mientras tanto contesta Supabase.
-3. En el ambiente de GitHub, `REVIEWS_D1_SYNC=1` y `PLACE_D1_SYNC=1`, y desplegar.
-4. `node scripts/data-d1/compare.mjs --project=<ref> --areas=resenas,ficha` debe terminar en `0 differences`.
-5. `PLACE_D1_READ=1` y desplegar.
-
-La `0004` y la 812 van **antes** de volver a encender reseñas o guardados con este código: sin ellas faltan columnas de los negocios, no se copian y contesta Supabase.
+Los pasos, para test y para producción, están en un solo lugar: `encender-d1-en-test.md`. Necesita `REVIEWS_D1_SYNC=1`.
 
 **Regresar:** `PLACE_D1_READ=0` y desplegar. De inmediato, sin desplegar: `update copy_state set v='apagada' where area='ficha' and k='schema'` en D1; se vuelve a encender con `v='1'`. Apagar la copia de `resenas` también devuelve la ficha a Supabase. Supabase siempre está completo: no se pierde nada. Apagado total: `PLACE_D1_SYNC=0`; si no se va a volver a usar, vaciar las once tablas.
 

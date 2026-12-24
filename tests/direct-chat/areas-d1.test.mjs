@@ -42,7 +42,7 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
 // The areas of the directory (809 to 813) have their own tests: resenas-d1, guardados-d1, ficha-d1 and negocio-d1.
-const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {

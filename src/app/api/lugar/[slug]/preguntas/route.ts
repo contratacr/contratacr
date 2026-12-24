@@ -1,6 +1,8 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
+import {writeArea} from '@/lib/data-d1';
+import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {cookies} from 'next/headers';
@@ -25,7 +27,7 @@ export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;
  const limited=await enforceRateLimit(req,'dir-qa-read',60,60_000);if(limited)return limited;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
- const r=await createAdminClient().rpc('dir_place_questions_public',{p_slug:slug});
+ const r=await readQuestions(createAdminClient()).rpc('dir_place_questions_public',{p_slug:slug});
  if(r.error)return dirDbError(r.error);return r.data?dirOk(r.data):dirFail(404,'not_found');
 }
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
@@ -53,7 +55,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const authorName=(profile.data?.full_name as string|null)?.trim().slice(0,80)||(en?'ContrataCR user':'Persona usuaria de ContrataCR');
  if(body.data.type==='question'){
   const {type:_t,...q}=body.data;void _t;
-  const r=await db.rpc('dir_question_ask',{p_actor:user.id,p_input:{...q,slug,authorName}});
+  const r=await writeArea('preguntas',()=>db.rpc('dir_question_ask',{p_actor:user.id,p_input:{...q,slug,authorName}}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const {type:_t,...a}=body.data;void _t;
@@ -69,6 +71,6 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   const managed=await db.from('dir_places').select('id,name,dir_place_managers!inner(user_id,status)').eq('slug',slug).eq('dir_place_managers.user_id',user.id).eq('dir_place_managers.status','active').maybeSingle();
   if(managed.data)name=(managed.data.name as string).slice(0,80);
  }
- const r=await db.rpc('dir_answer_post',{p_actor:actor,p_member:member,p_input:{...a,authorName:name}});
+ const r=await writeArea('preguntas',()=>db.rpc('dir_answer_post',{p_actor:actor,p_member:member,p_input:{...a,authorName:name}}));
  return r.error?dirDbError(r.error):dirOk(r.data);
 }

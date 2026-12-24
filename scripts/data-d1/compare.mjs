@@ -65,12 +65,12 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
   // Days and hours of the page of a place: [type, value].
-  const clock = (c, k) => (k !== "id" ? null : /_on$/.test(c) ? ["date", "current_date+i%30"] : /^available_/.test(c) ? ["time", "case when i%3=0 then null else time '06:30'+i%600*interval '1 minute' end"] : null);
+  const clock = (c, k) => (k !== "id" ? null : /_on$|^day$/.test(c) ? ["date", "current_date+i%30"] : /^available_/.test(c) ? ["time", "case when i%3=0 then null else time '06:30'+i%600*interval '1 minute' end"] : null);
   // dir_place_details is a view of 813 over the places, their hours and their sources: its columns are here those of dir_places.
   const { hours: _hours, sources: _sources, ...details } = code.TABLES[VIEW]; void _hours; void _sources;
   await pg.exec("create table dir_place_hours(place_id uuid,weekday smallint,seq smallint,opens time,closes time,primary key(place_id,weekday,seq));create table dir_field_provenance(id bigint generated always as identity primary key,place_id uuid,field text,source_id text);create index on dir_field_provenance(place_id)");
@@ -108,8 +108,9 @@ async function bench() {
   await benchSaved(pg, db, async () => { await fill("resenas", 33); await fill("guardados", 33); });
   await benchPlace(pg, db, async () => { await fill("resenas", 34); await fill("ficha", 34); });
   await benchBusiness(pg, db, async () => { for (const a of ["resenas", "ficha", "negocio"]) await fill(a, 35); });
+  await benchQuestions(pg, db, async () => { for (const a of ["resenas", "preguntas"]) await fill(a, 36); });
   // An idle minute of the cron: one question for every area together.
-  for (const area of code.AREA_NAMES) await fill(area, 36);
+  for (const area of code.AREA_NAMES) await fill(area, 37);
   calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, code.AREA_NAMES, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${code.AREA_NAMES.length} areas: ${calls} call, ${bytes} bytes`);
   if (args.spoil) await db.prepare("update insurers set label='alterada' where _k=(select min(_k) from insurers)").run();
   return { areas: code.AREA_NAMES, query, rpc, db, close: async () => { await proxy.dispose(); await pg.close(); } };
@@ -173,6 +174,15 @@ async function benchBusiness(pg, db, sync) {
   for (const [name, a] of [["dir_place_public", { p_slug: "ficha-1" }], ["dir_place_hours_source", { p_slug: "ficha-1" }], ["dir_place_attribute_state", { p_slug: "ficha-1", p_actor: id(3) }], ["dir_owner_place_read", { p_actor: id(3), p_member: null, p_place: P }], ["dir_owner_place_attributes_read", { p_actor: id(3), p_member: null, p_place: P }]]) await timed(`business · ${name}`, () => reader.rpc(name, a));
   const places = (await db.prepare("select count(*) n from dir_places").all()).results[0].n; console.log(`with ${places} places:`);
   for (const [name, work] of [["search by name", () => app.lookupFromCopy({ words: ["soda", "7"], healthKinds: null, limit: 8 })], ["search of the team", () => app.staffSearchFromCopy("soda 7", 25)], ["phones", () => app.phonesFromCopy(() => false)]]) await timed(`business · ${name}`, work);
+}
+/** A place with 60 questions of 5 answers each, and a person with 40 visits. */
+async function benchQuestions(pg, db, sync) {
+  await pg.exec(`insert into dir_questions(id,place_id,author_name_snapshot,body,status,created_at) select ('00000000-0000-4000-8000-'||lpad((7000+i)::text,12,'0'))::uuid,'${id(6001)}','Persona','¿Pregunta?','published',now()-i*interval '1 hour' from generate_series(1,60) i;
+   insert into dir_answers(id,question_id,author_name_snapshot,is_owner,body,status,created_at) select gen_random_uuid(),q.id,'Persona',false,'Respuesta','published',now() from dir_questions q,generate_series(1,5) where q.place_id='${id(6001)}';
+   insert into dir_place_checkins(id,place_id,user_id,day,verified,created_at) select gen_random_uuid(),'${id(6001)}','${id(3)}',current_date-i,true,now() from generate_series(1,40) i`);
+  await sync();
+  const app = await benchApp(db, ["resenas", "preguntas"], "export * from './src/lib/directory/d1/questions';"), reader = app.readQuestions({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
+  for (const [name, a] of [["dir_place_questions_public", { p_slug: "ficha-1" }], ["dir_place_checkin_state", { p_slug: "ficha-1", p_actor: id(3) }]]) await timed(`questions · ${name}`, () => reader.rpc(name, a));
 }
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 let benchRead = 0;

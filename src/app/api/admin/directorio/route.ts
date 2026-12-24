@@ -116,13 +116,13 @@ export async function POST(req:Request){
   const f=featureStaffDecisionSchema.safeParse(raw);
   if(!f.success)return dirFail(400,f.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid','Revise los datos.');
   const {kind:k,...input}=f.data;
-  const r=await writeArea('ficha',()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+  const r=await writeArea(['ficha','preguntas'],()=>createAdminClient().rpc(FEATURE_STAFF_RPC[k],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
   return r.error?dirDbError(r.error):dirOk(r.data);
  }
  const body=staffDecisionSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise los datos.',reason:body.error.issues[0]?.path[0]==='reason'?'reason_required':'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  const {kind,...input}=body.data;
- const result=await writeArea(['resenas','negocio'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
+ const result=await writeArea(['resenas','negocio','preguntas'],()=>createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))}));
  if(result.error)return dirDbError(result.error);
  // Hidden, closed or removed by a report: out of the D1 copy before the answer (docs/infra/directorio-d1.md).
  await hideFromDirectoryCopy(result.data);

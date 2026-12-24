@@ -11,7 +11,7 @@ Fecha: 2026-12-24. Paso 5 de `salida-de-supabase.md`. **Apagado por defecto**: s
 | Correo | `email_bajas` | campañas, avisos por correo, resumen semanal, correos del ciclo de vida | enlace de baja, aviso de Brevo |
 | Auditoría | `user_action_audit` | historial de datos de una cuenta, en el panel | `auditUserAction`, el trigger `audit_user_row_change`, limpieza y eliminación de cuenta |
 
-Las reseñas del directorio usan esta misma base y sincronización, con sus variables `REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`: `resenas-d1.md`. Los guardados y listas también, con `SAVED_D1_SYNC` y `SAVED_D1_READ`: `guardados-d1.md`. Y el resto de la ficha pública, con `PLACE_D1_SYNC` y `PLACE_D1_READ`: `ficha-d1.md`.
+Las reseñas del directorio usan esta misma base y sincronización, con sus variables `REVIEWS_D1_SYNC` y `REVIEWS_D1_READ`: `resenas-d1.md`. Los guardados y listas también, con `SAVED_D1_SYNC` y `SAVED_D1_READ`: `guardados-d1.md`. Y el resto de la ficha pública, con `PLACE_D1_SYNC` y `PLACE_D1_READ`: `ficha-d1.md`. Los datos del negocio, con `BUSINESS_D1_SYNC` y `BUSINESS_D1_READ`: `negocio-d1.md`. Y las preguntas y visitas, con `QUESTIONS_D1_SYNC` y `QUESTIONS_D1_READ`: `preguntas-d1.md`.
 
 **Siguen leyéndose de Supabase, a propósito:** lo que decide una escritura (¿ya existe?, ¿está pendiente?), la revisión de "solicitud ya convertida en empleo", los nombres que otras consultas traen unidos (`categories(name)`, `provincias(name)`) y las funciones SQL.
 
@@ -40,7 +40,7 @@ Las reseñas del directorio usan esta misma base y sincronización, con sus vari
 | Conexión de cada ambiente | `scripts/cloudflare/data-d1-binding.mjs` |
 | Comparación completa y ensayo | `scripts/data-d1/compare.mjs` |
 
-La 808 no está en `supabase/migrations` porque el flujo aplica todo lo que encuentra ahí.
+La 808 no está en `supabase/migrations` porque el flujo aplica todo lo que encuentra ahí. El cron pregunta primero qué áreas cambiaron (`quietAreas`) y solo de esas pide filas.
 
 - **Base aparte y privada** (`contratacr-datos-test`, `contratacr-datos`): lleva cuentas, correos y auditoría, y no se mezcla con el directorio público.
 - **Escribir:** primero Supabase, que sigue mandando. Un trigger anota la llave de cada fila cambiada en la misma transacción, venga de donde venga. Las ediciones del panel, las bajas de correo y la eliminación de cuenta copian antes de responder; lo demás, en el minuto siguiente. Si copiar falla, el área vuelve a Supabase hasta la corrida siguiente.
@@ -76,16 +76,9 @@ En cada ambiente de GitHub, aplicadas al desplegar a los tres Workers.
 
 Solo `1` enciende. Para leer hacen falta las dos. `DATA_D1_DATABASE_ID` conecta la base; sin ella no cambia nada.
 
-## 5. Encender (primero test; producción, de noche)
+## 5. Encender
 
-1. `npx wrangler d1 create contratacr-datos-test` (producción: `contratacr-datos`). Poner el id en `cloudflare/d1/datos/wrangler.jsonc` en lugar del de relleno.
-2. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc`
-3. Pasar la 808 de `docs/infra/por-aplicar` a `supabase/migrations`, con el número que siga, y aplicarla con el flujo de siempre.
-4. En el ambiente de GitHub crear `DATA_D1_DATABASE_ID` y `CATALOG_D1_SYNC=1`, y desplegar. El catálogo se llena en dos o tres minutos.
-5. Ver los conteos: `npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"`. `complete` debe ser 1 y cada `compared_` trae las filas de los dos lados.
-6. Comparar el contenido, fila por fila: `node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo` (producción: agregar `--production`). Debe terminar en `0 differences`. Solo muestra cantidades.
-7. Crear `CATALOG_D1_READ=1` y desplegar.
-8. Repetir 4 a 7 con eventos, después correo y al final auditoría.
+Los pasos, para test y para producción, están en un solo lugar: `encender-d1-en-test.md`.
 
 **Antes de la auditoría:** la tabla pesaba 180 MB (`supabase-io-budget.md`) y la primera copia la descarga entera una vez. Conviene limpiar primero lo que tenga más de 90 días. Mientras se copia, cada acción auditada escribe además una nota corta en Supabase.
 
@@ -106,6 +99,6 @@ Una línea en `tables.ts`, la tabla en una migración nueva de D1, y otra migrac
 - `node --test tests/direct-chat/areas-d1.test.mjs`: la 808 tal cual sobre un Postgres en memoria con las columnas de las migraciones reales, las tablas de D1 sobre SQLite y las rutas de la aplicación, apagadas y encendidas.
 - `node scripts/data-d1/compare.mjs --bench`: carga, cambios y comparación con datos inventados en una D1 local de verdad (workerd). Con `--spoil` altera una fila y debe salir 1 diferencia.
 
-Ensayo del 2026-12-24: 10 tablas, 7 100 filas, 0 diferencias. Un minuto sin cambios es una pregunta de 54 bytes por área encendida.
+Ensayo del 2026-12-24: 10 tablas, 7 100 filas, 0 diferencias. Un minuto sin cambios es una sola pregunta por todas las áreas encendidas (`area_sync_pending`, de la 813); sin la 813, una de 54 bytes por área.
 
 **Sin comprobar:** la D1 real y sus tiempos; la 808 en el Postgres alojado y cuánto pesa ahí; el orden alfabético exacto frente al de esa base (`Intl.Collator`, solo afecta el orden en el panel); que esa base conteste las horas en UTC, como supone la comparación de fechas; el tamaño final de los Workers (el código nuevo son unos 6 KB comprimidos); las pantallas en un navegador.

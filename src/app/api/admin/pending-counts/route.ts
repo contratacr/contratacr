@@ -68,10 +68,10 @@ async function directoryPending(db: ReturnType<typeof createAdminClient>): Promi
   try {
     const [claims, reports, reviewFlags, photos] = await Promise.all([
       db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]),
-      db.from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+      readArea("preguntas", db).from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       // The queue lists REVIEWS with at least one open flag: count distinct reviews, not flags.
-      readAllAdminRows((from, to) => db.from("dir_review_flags").select("review_id").eq("status", "open").order("review_id").order("id").range(from, to)),
-      db.from("dir_place_media").select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed"),
+      readAllAdminRows((from, to) => readArea("preguntas", db).from("dir_review_flags").select("review_id").eq("status", "open").order("review_id").order("id").range(from, to)),
+      readArea("ficha", db).from("dir_place_media").select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed"),
     ]);
     if (claims.error || reports.error || reviewFlags.error || photos.error) return null;
     const flaggedReviews = new Set((reviewFlags.data ?? []).map((row) => row.review_id)).size;

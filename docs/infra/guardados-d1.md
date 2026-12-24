@@ -50,17 +50,11 @@ La copia no tiene RLS. La persona sale siempre de la sesión. Pruebas en `tests/
 | Cuenta cerrada: sin sesión no lee nada; la copia guarda lo mismo que Supabase | rutas | "an account that is closed…" |
 | Funciones de la 808 a la 810 y las tablas | solo la llave de servicio | "the browser roles cannot call…" |
 
-**Pendiente que ya existe hoy, con o sin copia:** `finalize_account_deletion` no toca las listas ni los anuncios guardados (sus tablas no tienen llave hacia la cuenta). Al eliminar una cuenta, sus listas quedan guardadas y un enlace compartido sigue abriendo, sin mostrar de quién es. No se cambió aquí. Al corregirlo en Supabase, la copia lo sigue sola.
+**Cuenta eliminada:** la migración 811 termina sus listas, cierra sus enlaces y quita sus anuncios guardados; la copia lo sigue sola.
 
-## 4. Encender (primero test; producción, de noche)
+## 4. Encender
 
-Antes: la base `contratacr-datos-test`, la 808 y la 809 (`areas-d1.md`, sección 5; `resenas-d1.md`, sección 4).
-
-1. `npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc` (crea lo de `0003` y `0004`).
-2. Pasar la 810 a `supabase/migrations` con el número que siga, después de la 809, y aplicarla con el flujo de siempre. Si las reseñas ya se copiaban, se comparan enteras otra vez y mientras tanto contesta Supabase. Después, la 812 (`ficha-d1.md`): sin ella el código actual no copia los negocios.
-3. En el ambiente de GitHub, `REVIEWS_D1_SYNC=1` y `SAVED_D1_SYNC=1`, y desplegar.
-4. `node scripts/data-d1/compare.mjs --project=<ref> --areas=resenas,guardados` debe terminar en `0 differences`.
-5. `SAVED_D1_READ=1` y desplegar.
+Los pasos, para test y para producción, están en un solo lugar: `encender-d1-en-test.md`. Necesita `REVIEWS_D1_SYNC=1`.
 
 **Regresar:** `SAVED_D1_READ=0` y desplegar. De inmediato, sin desplegar: `update copy_state set v='apagada' where area='guardados' and k='schema'` en D1; se vuelve a encender con `v='1'`. Apagar `resenas` de cualquiera de las dos formas de copiar también devuelve los guardados a Supabase. Supabase siempre está completo: no se pierde nada. Apagado total: `SAVED_D1_SYNC=0`; si no se va a volver a usar, vaciar las cuatro tablas, porque llevan cuentas.
 

@@ -1,0 +1,99 @@
+# Encender en test todo lo que ya está en D1
+
+Fecha: 2026-12-24. Es la única lista de pasos; los documentos de cada grupo explican qué hace cada uno. Todo está apagado hasta el paso 5. Producción, igual y de noche, con sus propias bases (`contratacr-directorio`, `contratacr-datos`).
+
+**No empezar** si la base de test no está estable.
+
+## 1. Bases de Cloudflare
+
+```
+npx wrangler d1 create contratacr-directorio-test
+npx wrangler d1 create contratacr-datos-test
+```
+
+Poner cada id en `cloudflare/d1/directorio/wrangler.jsonc` y `cloudflare/d1/datos/wrangler.jsonc`, en lugar del de relleno. Si una ya existe, usar esa.
+
+## 2. Tablas de D1
+
+```
+npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc
+npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
+```
+
+La primera aplica `0001` a `0003`; la segunda, `0001` a `0006`.
+
+## 3. SQL de Supabase
+
+La 782, la 783 y la 793 ya están en `supabase/migrations`. Mover de `docs/infra/por-aplicar` a `supabase/migrations`, **las cinco juntas y con estos números**, y aplicarlas con el flujo de siempre:
+
+| Número | Trae |
+|---|---|
+| 808 | catálogo, eventos, correo y auditoría |
+| 809 | reseñas |
+| 810 | guardados y listas |
+| 812 | resto de la ficha pública |
+| 813 | datos del negocio, preguntas y visitas, y la pregunta única de cada minuto |
+
+La 811 ya está en `supabase/migrations`. El flujo usa `--include-all`: acepta la 808, 809 y 810 aunque la 811 ya esté aplicada. La 802 de esa carpeta es de otro tema: no moverla. Si falta alguna de las cinco, el código no copia las áreas a las que les falte una columna, y contesta Supabase.
+
+## 4. Conectar, sin copiar
+
+En el ambiente `test` de GitHub crear `DIRECTORY_D1_DATABASE_ID`, `DIRECTORY_D1_DATABASE_NAME=contratacr-directorio-test` y `DATA_D1_DATABASE_ID`. Desplegar. Nada debe cambiar.
+
+## 5. Copiar, y después leer
+
+Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_READ` en `1`, desplegar y revisar las pantallas (`docs/testing-notes.md`). Las `_SYNC` ya encendidas se quedan encendidas.
+
+| Orden | Copiar | Leer | `--areas=` |
+|---|---|---|---|
+| 1 | `DIRECTORY_D1_SYNC` | `DIRECTORY_D1_READ` | (abajo) |
+| 2 | `PROFESSIONALS_D1_SYNC` | `PROFESSIONALS_D1_READ` | (abajo) |
+| 3 | `CATALOG_D1_SYNC` | `CATALOG_D1_READ` | `catalogo` |
+| 4 | `REVIEWS_D1_SYNC` | `REVIEWS_D1_READ` | `resenas` |
+| 5 | `SAVED_D1_SYNC` | `SAVED_D1_READ` | `guardados` |
+| 6 | `PLACE_D1_SYNC` | `PLACE_D1_READ` | `ficha` |
+| 7 | `BUSINESS_D1_SYNC` | `BUSINESS_D1_READ` | `negocio` |
+| 8 | `QUESTIONS_D1_SYNC` | `QUESTIONS_D1_READ` | `preguntas` |
+| 9 | `EVENTS_D1_SYNC` | `EVENTS_D1_READ` | `eventos` |
+| 10 | `EMAIL_D1_SYNC` | `EMAIL_D1_READ` | `correo` |
+| 11 | `AUDIT_D1_SYNC` | `AUDIT_D1_READ` | `auditoria` |
+
+- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`. No necesitan sus `_READ`.
+- Antes de la 11, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
+- Para cargar menos la base, no encender dos copias el mismo rato.
+
+**Comparar** las filas 3 a 11. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+
+```
+npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"
+node scripts/data-d1/compare.mjs --project=<ref de test> --areas=<área>
+```
+
+El segundo debe terminar en `0 differences`. Pide `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CLOUDFLARE_API_TOKEN`, y solo muestra cantidades. **Si hay diferencias, no encender la lectura.**
+
+Las filas 1 y 2 no tienen comparación fila por fila contra una base alojada. Se revisa que `complete` sea 1:
+
+```
+npx wrangler d1 execute contratacr-directorio-test --remote -c cloudflare/d1/directorio/wrangler.jsonc --command "select k,v from state where k in('complete','fresh_at'); select count(*) from page_todo; select k,v from pro_state where k in('complete','hold')"
+```
+
+`page_todo` debe llegar a 0 y `hold` ser 0.
+
+## 6. Después de encender
+
+Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por las nueve áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker.
+
+## 7. Regresar
+
+Supabase siempre está completo: volver no pierde nada.
+
+| Qué | Cómo |
+|---|---|
+| Una lectura, con despliegue | su `_READ` en `0`; dejar `_SYNC` en `1` |
+| Una de las filas 3 a 11, de inmediato | en `contratacr-datos-test`: `update copy_state set v='apagada' where area='<área>' and k='schema'`. Vuelve con `v='1'` |
+| Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
+| Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
+| Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 8; apagar `PLACE_D1_SYNC`, la 7 |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 11 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 813, 812, 810, 809, 808 |
+
+Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.
