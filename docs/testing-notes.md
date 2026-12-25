@@ -4835,3 +4835,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] A los dos minutos, `compare.mjs --areas=favoritos` da `0 differences` y la cola está vacía.
 - [ ] Apagar la variable con favoritos recién guardados: siguen ahí, y se pueden quitar.
 - [ ] Eliminar una cuenta de prueba: lo que publicó sale de los favoritos de los demás y no vuelve.
+
+## El asistente decide con una sola lectura (2026-12-25, apagado; `ASISTENTE_DECIDE`, `docs/asistente/rondas.md`, ronda 34)
+
+- [ ] Con la variable apagada, el asistente contesta igual que antes.
+- [ ] "La refri no respira" no manda al 9-1-1; "mi papá no respira" sí.
+- [ ] Encendida: pedir un plomero, luego decir el lugar y después pedir otra cosa. Contesta lo último y mantiene el lugar.
+- [ ] Encendida: algo que no está en el directorio (arreglar una tabla de surf) pregunta o lo dice, sin mostrar otra categoría como si fuera eso.
+- [ ] Encendida: "Puerto Viejo, el del Caribe" busca en Talamanca.
