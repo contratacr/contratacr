@@ -333,9 +333,9 @@ export function validar(args:unknown,p:Pedido):Accion|null{
  const suyas=(v:string)=>fold(v).split(' ').filter(w=>w.length>2).every(w=>escrito.includes(w.slice(0,5)));
  switch(s('accion')){
   case 'buscar':{
-   const lugar=lugarDe(s('zona')),suyo=lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:'',servicio=s('servicio');
-   if(!servicio&&(!suyo||!m))return {a:'no_claro'};
-   return {a:'buscar',servicio,lugar:suyo,...(esOtraMas(s('tambien'),p.text,`${servicio} ${m?.input.que??''}`)?{tambien:s('tambien')}:{}),...(DOCUMENTOS.includes(s('documento'))&&nombraDocumento(p.text)?{documento:s('documento') as Documento}:{})};
+   const lugar=lugarDe(s('zona')),dicho=/(?:\bnot\b|[,.;] ?(?:y )?no\b)/i.test(p.text)?lugarEnFrase(p.text)?.lugar.etiqueta:null,donde=dicho||(lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:''),servicio=s('servicio');
+   if(!servicio&&(!donde||!m))return {a:'no_claro'};
+   return {a:'buscar',servicio,lugar:donde,...(esOtraMas(s('tambien'),p.text,`${servicio} ${m?.input.que??''}`)?{tambien:s('tambien')}:{}),...(DOCUMENTOS.includes(s('documento'))&&nombraDocumento(p.text)?{documento:s('documento') as Documento}:{})};
   }
   case 'mas_resultados':return m?/^(?:ya|now)$/.test(fold(p.text))?{a:'dato'}:{a:'mas'}:{a:'no_claro'};
   case 'mas_barato':return conLista?{a:'barato'}:{a:'otra_cosa'};

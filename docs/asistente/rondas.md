@@ -442,10 +442,36 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_32.test.mjs`.
 - neuronas: 7 751 contadas; con las llamadas tardías, que no siempre informan su gasto, unas 8 200 (día UTC 2026-12-25: unas 49 000 de 60 000).
 
+## Ronda 33: menos respuestas equivocadas (2026-12-25)
+
+Causas encontradas en la 32b y la 32c, y lo que se cambió:
+
+- Lugares: faltaban pueblos y playas, o su nombre se repite. Tabla `POBLADOS` (`entender.ts`): Ciudad Neily, Nuevo Arenal, San Isidro de El General, Santa Elena, La Garita y otros. "Hospital", "jardín" o "corredor" ya no son un distrito por sí solos. Playa Hermosa se pregunta si no dicen la provincia. El lugar que descartan ("in Heredia, not San José") ya no es el que se busca.
+- Una categoría que solo el modelo propone y sin estar seguro (dron, kayak, tabla de surf) se pregunta: "No encontré una categoría que diga justo eso. ¿Le sirve esta?", con publicar una solicitud y "Es otra cosa".
+- Lo que la persona niega o ya tiene ("sillas no, ya tengo") no se busca (`sinNegado`). La carga de una mudanza tampoco.
+- Lo del sitio leído como búsqueda: "le di corazón y no lo hallo" abre favoritos; "la hice desde el cel" explica la cuenta; "no quiero borrar la cuenta" ya no explica cómo borrarla.
+- Cuidar un puesto o una soda abre publicar empleo. Después de buscar empleo, un lugar solo sigue siendo empleo.
+- "¿Vale la pena arreglarla?" ya no manda a un abogado. "Pegar cerámica" ya no da el 9-1-1.
+- Salud: presión en el pecho, brazo dormido y "casi no puede respirar" dan el 9-1-1 directo. Antes, en una de estas salía el botón de solicitud.
+- Sin modelo: "No le entendí" en las 66 conversaciones de la 32 bajó de 41 a 21 con vocabulario (clutch, mate, dobladillo, cuidar perros) y con el segundo mensaje. Las que quedan son sobre todo dudas; siguen fallando el ardor de estómago, el piojillo de las gallinas y el alquiler a largo plazo. En las dos reservas nuevas casi no cambia: 23 y 23; 18 y 16. "¿Busca...?" sin contestar se vuelve a preguntar, ya no se toma como un sí.
+
+Notas a ciegas (un lector aparte por reserva, versiones al azar), reservas escritas por otro agente y guardadas antes del código que miden:
+
+| Reserva | Inicio | Después | Equivocadas |
+|---|---|---|---|
+| 33b (36), primeros arreglos | 3,47 | 3,44 | 12 y 13 |
+| 33c (30), con lo corregido por la 33b | 3,47 | 3,70 | 13 y 11 |
+
+- La 33b no mejora: 30 de 36 conversaciones quedaron iguales. Lo arreglado para la 32 casi no aparece en conversaciones nuevas.
+- En la 33c se arreglaron 3 y se dañó 1. Cabe en el ruido: no es una mejora demostrada.
+- Después de la 33c se corrigieron el 9-1-1 directo, el lugar descartado y "corredor". Esos cambios no tienen nota.
+- Pruebas: `scripts/asistente/ronda_33.test.mjs`. Conversaciones para corregir: `ronda33`.
+- neuronas: unas 7 100 contadas (tope de la ronda: 8 000).
+
 ## Abierto
 
-- De la ronda 32, visto en la reserva final: "le di corazón a un restaurante y ahora no lo hallo", sin decir que era en otro aparato, no lleva a favoritos, y "era en el cel viejo" da reparación de celulares; "parqueo del hospital de Ciudad Neily" se toma como el distrito Hospital; "Nuevo Arenal" va a San Carlos y es de Tilarán; "San Isidro de El General" pregunta cuál San Isidro y no ofrece Pérez Zeledón; "sillas no, ya tengo" ofrece buscar sillas; "where do I find boxes" ofrece gimnasios o pintura; un dron da electrodomésticos.
-- De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; cuidar un puesto de feria no lleva a publicar un empleo; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
+- De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; "¿hay algo gratis?" contesta lo de más barato; si al borrar la cuenta se pierden las reseñas explica quién las escribe; empleos de "lo que sea" busca "sea"; IVA y logo en la cotización ofrece diseño gráfico; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo; "la refri no respira" da el 9-1-1 (también antes).
+- De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
 - De la ronda 31: el puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
 - De la ronda 29: el pulgar arriba solo muestra las opciones.
 

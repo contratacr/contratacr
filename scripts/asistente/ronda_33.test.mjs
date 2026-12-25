@@ -128,6 +128,18 @@ test('jobs, and then only a place: still jobs',async()=>{
 test('a place in lower case does not turn the answer into Spanish',async()=>{
  const [,r]=await charla([['pest control please',null],['la garita de alajuela. does it cost a lot',null]],'en');assert.doesNotMatch(texto(r),/\b(?:Estos son|Busca|precios)\b/);
 });
+test('the signs of a heart attack and not being able to breathe: 9-1-1 at once, never a request',async()=>{
+ for(const [t,l] of [['mi papa esta sudando frio y dice q le aprieta el pecho y se le duerme el brazo, q hago','es'],['my husband got stung and his lips are swelling, he can barely breathe','en'],['mi mama casi no puede respirar','es'],['tengo un dolor en el pecho','es'],['chest pain since this morning','en']]){
+  const r=await charla([[t,{accion:'buscar',servicio:'ambulancia'},{categorias:['Ambulancias privadas'],segura:true}],[l==='es'?'estamos en Pejibaye de Pérez Zeledón':'we are in Santa Teresa, no car',null]],l);
+  assert.match(texto(r[0]),/911|9-1-1/,t);assert.ok(!r[0].some(x=>x.items?.length),t);for(const x of r)assert.doesNotMatch(todo(x),/solicitud|request/i,t);
+ }
+ const [[p]]=await charla([['ocupo quien pinte el brazo de un sillón',null]]);assert.doesNotMatch(p.text,/9-1-1/);
+});
+test('the place they rule out is not the one',()=>{
+ for(const [t,c] of [['in Heredia, not San Jose like i said','Heredia'],['its in Puerto Viejo, the caribbean one not sarapiqui','Talamanca'],['en Escazú, no en Santa Ana','Escazú']])assert.equal(lugarEnFrase(t)?.lugar.canton??lugarEnFrase(t)?.lugar.provincia,c,t);
+ assert.equal(lugarEnFrase('no, en Heredia').lugar.provincia,'Heredia');
+ assert.equal(lugarEnFrase('un panal en la pared del corredor'),null);
+});
 test('no medical notice for a pair of glasses',async()=>{const [r]=await charla([['óptica en Heredia',null]]);assert.doesNotMatch(texto(r),/consejo médico/);});
 test('an urgency never gets the request button, also when the category is a guess',async()=>{
  const [r]=await charla([['my son is burning up with a fever and shaking',{accion:'buscar',servicio:'x'},{categorias:['Soldadura'],segura:false}]],'en');

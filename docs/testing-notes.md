@@ -4808,6 +4808,8 @@ Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar l
 - "My sink is leaking, how much could it cost?": precios de la guía y botón a fontaneros. En español igual.
 - "Un electricista en Heredia", "ahora un cerrajero", "volvamos al electricista": vuelve a la lista de electricistas en Heredia.
 - "Guardé unos plomeros y no me salen en el otro celular": dice que está en la cuenta y abre favoritos.
+- "Le di corazón a un restaurante y no lo hallo" abre favoritos. "My drone stopped turning on" pregunta en vez de dar una lista. "Cerrajero en Ciudad Neily" busca en Corredores. "Dentist in Heredia, not San José" busca en Heredia.
+- "Le aprieta el pecho y se le duerme el brazo" y "he can barely breathe": 9-1-1 de una vez, sin lista ni solicitud. "Quién me pega cerámica" busca pisos.
 
 - **Solicitudes y registro desde Turrubares, Río Cuarto, Parrita, Monteverde y Puerto Jiménez (827, 25-dic):** publicar una solicitud y guardar un perfil profesional con cada uno de esos cantones. Antes no se guardaba.
 

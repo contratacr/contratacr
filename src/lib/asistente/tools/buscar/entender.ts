@@ -75,7 +75,7 @@ const POBLADOS:Record<string,{etiqueta:string;canton:string}>=Object.fromEntries
  'Heredia':['Mercedes Norte','Mercedes Sur','Barreal','Lagunilla','La Aurora'],'Santa Bárbara':['Birrí'],'Paraíso':['Ujarrás'],
 }).flatMap(([canton,nombres])=>nombres.map(n=>[fold(n),{etiqueta:n,canton}])));
 /** Districts whose name is a common word: «en el parqueo del hospital», «el zacate en el jardín» name no place. With «barrio» or its canton they do. */
-const COMUNES=new Set(['hospital','catedral','mercado','jardin','volcan','granja','la granja','oriental','occidental','central']);
+const COMUNES=new Set(['hospital','corredor','catedral','mercado','jardin','volcan','granja','la granja','oriental','occidental','central']);
 /** The same name in two places far apart, and the official list only has one of them. */
 const TAMBIEN:Record<string,string>={'playa hermosa':'Garabito'};
 /** Apodos que nombran el CANTÓN central (no la provincia). */
@@ -192,6 +192,18 @@ export function lugarDe(text:string):Lugar|null{
 /** Un lugar DENTRO de una frase completa. Busca primero después de «en / por / cerca de»; en el resto de la frase solo
  *  provincias y cantones exactos (un distrito como «Carmen» o «Hospital» es también una palabra corriente). */
 export function lugarEnFrase(text:string):{lugar:Lugar;frase:string}|null{
+ // «In Heredia, not San José», «Puerto Viejo, the Caribbean one, not Sarapiquí»: the place they rule out is never the one.
+ const plano=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),niega=/(?:\bnot|[,.;] ?(?:y )?no)(?: (?:in|en|the one in|el de|la de))? (?=[a-z])/.exec(plano);
+ if(niega&&niega.index>0){
+  const w=fold(plano.slice(niega.index+niega[0].length)).split(' ');
+  for(let n=Math.min(4,w.length);n>=1;n--){
+   const fuera=lugarDe(w.slice(0,n).join(' '));if(!fuera)continue;
+   const queda=lugarEnFrase(plano.slice(0,niega.index));if(!queda)break;
+   if(queda.lugar.cantonId!==fuera.cantonId||queda.lugar.provinciaId!==fuera.provinciaId)return queda;
+   const otros=searchLocations(queda.frase).filter(x=>x.type!=='province'&&seLlama(x,queda.frase)).map(aLugar).filter(x=>x.cantonId!==fuera.cantonId);
+   return otros.length===1?{lugar:conSuCanton(otros[0]!),frase:queda.frase}:queda;
+  }
+ }
  const hit=enProvincia(text)??enCanton(text)??buscarLugar(text);
  return hit&&!hit.lugar.cantonId?conCanton(text,hit.lugar,hit.frase)??hit:hit;
 }
