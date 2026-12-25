@@ -38,7 +38,11 @@ async function abrirAsistente(page: Page) {
   await gotoOK(page, "/asistente");
   await waitForInteractivePage(page);
   // Conversación nueva: lo que quedó en la sesión de otra corrida no cuenta.
-  await page.locator("[data-assistant-new]").click();
+  // El botón solo existe con una conversación empezada; después de tocarlo ya no está.
+  await expect(page.locator("[data-assistant-form] textarea")).toBeVisible();
+  const nueva = page.locator("[data-assistant-new]");
+  if (await nueva.isVisible()) await nueva.click();
+  await expect(nueva).toHaveCount(0);
 }
 
 async function enviar(page: Page, texto: string) {

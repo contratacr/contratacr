@@ -564,10 +564,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await loginAs(page, E2E_USERS.client.email, E2E_USERS.client.password);
 
     await gotoOK(page, "/en/dashboard/profesional?tab=saved&mode=use");
-    for (const label of [/^Professionals ?\d*$/i, /^Promotions ?\d*$/i, /^Jobs ?\d*$/i]) {
+    for (const label of [/^Profiles ?\d*$/i, /^Promotions ?\d*$/i, /^Jobs ?\d*$/i]) {
       await expect(page.getByRole("button", { name: label }).filter({ visible: true }).first()).toBeVisible();
     }
-    await expect(page.getByRole("button", { name: /^(?:Profesionales|Promociones|Empleos)/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(?:Perfiles|Profesionales|Promociones|Empleos)/i })).toHaveCount(0);
 
     await gotoOK(page, "/en/dashboard/profesional?tab=connections&mode=use");
     await expect(page.getByPlaceholder(/Search by professional or service/i)).toBeVisible();
