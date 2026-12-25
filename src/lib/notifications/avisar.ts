@@ -32,6 +32,8 @@ export async function idDeAviso(texto: string): Promise<string> {
 export async function avisar(db: Db, avisos: AvisoConLlave | AvisoConLlave[]): Promise<{ nuevos: Aviso[]; error: ErrorDeAviso | null }> {
   const filas = await Promise.all([avisos].flat().map(async ({ llave, id, ...aviso }) => ({ id: id ?? await idDeAviso(`${llave}:${aviso.user_id}`), ...aviso })));
   if (!filas.length) return { nuevos: [], error: null };
+  // Always in the same order: two calls with the same people wait for each other instead of getting stuck.
+  filas.sort((a, b) => a.user_id.localeCompare(b.user_id) || a.id.localeCompare(b.id));
   const { data, error } = await db.from("notifications")
     .upsert(filas.length === 1 ? filas[0] : filas, { onConflict: "id", ignoreDuplicates: true }).select("id");
   if (error) return { nuevos: [], error };
@@ -51,7 +53,10 @@ async function empujar(avisos: Pick<Aviso, "user_id" | "title" | "message" | "da
   if (!avisos.length) return;
   try {
     const { sendNotificationPush } = await import("@/lib/push/notify");
-    await Promise.all(avisos.map((a) => sendNotificationPush({ userId: a.user_id, title: a.title, message: a.message, data: a.data })));
+    const enviar = (a: (typeof avisos)[number]) => sendNotificationPush({ userId: a.user_id, title: a.title, message: a.message, data: a.data });
+    // The first one finds out whether the queue exists; the rest already know.
+    await enviar(avisos[0]);
+    await Promise.all(avisos.slice(1).map(enviar));
   } catch (error) {
     console.error("[avisar] push", error);
   }

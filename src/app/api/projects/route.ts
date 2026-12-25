@@ -22,7 +22,7 @@ import { NAME_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
-import { hasDurablePushOutbox, sendNotificationPush, sendNotificationPushRows } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPorCorreo, avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
@@ -396,7 +396,8 @@ export async function POST(req: NextRequest) {
         notifiedCount = recipients.length;
         if (recipients.length > 0) {
           const label = getCategoryLabel(categoryId);
-          const rows = recipients.map((profileId) => ({
+          await avisar(admin, recipients.map((profileId) => ({
+            llave: `solicitud:${projectId}:nueva`,
             user_id: profileId,
             type: "new_project",
             title: "Nueva solicitud",
@@ -415,8 +416,7 @@ export async function POST(req: NextRequest) {
               project_title: finalTitle,
               category_id: categoryId,
             },
-          }));
-          await admin.from("notifications").insert(rows);
+          })));
           // Y por correo, después de responderle al cliente: casi ningún
           // profesional tiene push (ver lib/notifications/aviso-por-correo.ts).
           const zona = [...new Set([getCantonById(cantonId ?? "")?.name, getProvinceById(provinciaId ?? "")?.name].filter(Boolean))].join(", ");
@@ -435,15 +435,6 @@ export async function POST(req: NextRequest) {
             porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
             campana: "aviso-proyecto",
           }));
-          // Con la migración 167 el INSERT de arriba ya cayó en el outbox durable y
-          // el push sale de ahí: no hay que llamar N veces a un envío que devuelve
-          // sin hacer nada. Solo sin outbox se manda en línea, uno por profesional.
-          if (!(await hasDurablePushOutbox())) await Promise.all(rows.map((row) => sendNotificationPush({
-            userId: row.user_id,
-            title: row.title,
-            message: row.message,
-            data: row.data,
-          })));
         }
       } catch (notifyErr) {
         console.error("[POST /api/projects] notify pros failed:", notifyErr);
@@ -683,7 +674,8 @@ export async function GET(req: NextRequest) {
 const sinMovimiento = (r: { status?: string; updated_at?: string | null; created_at?: string }) => r.status === "open" && new Date(r.updated_at ?? r.created_at ?? "").getTime() < Date.now() - AUTO_CLOSE_DAYS * 86_400_000;
 
 // Abiertas sin actividad por AUTO_CLOSE_DAYS → canceladas (el cliente puede volver
-// a publicar). Solo las filas que cambian aquí reciben el aviso, así no se repite.
+// a publicar). La llave del aviso lleva su último movimiento: dos lecturas a la vez
+// avisan una vez, y si la vuelve a publicar y se cierra otra vez, se le avisa otra vez.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const cutoff = Date.now() - AUTO_CLOSE_DAYS * 24 * 60 * 60 * 1000;
@@ -699,6 +691,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   const now = new Date().toISOString();
   await writeArea(["tableros", "solicitudes"], () => admin.from("projects").update({ status: "cancelled", updated_at: now }).in("id", stale.map((s) => s.id)));
   const notifications = stale.map((r) => ({
+    llave: `solicitud:${r.id}:sin-movimiento:${r.updated_at ?? r.created_at}`,
     user_id: r.client_id,
     type: "project_cancelled",
     title: "Cerramos su solicitud por inactividad",
@@ -706,8 +699,7 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
     data: { link: "/dashboard/profesional?tab=sent_projects", project_id: r.id, project_title: r.title, project_action: "auto_closed" },
   }));
   try {
-    await admin.from("notifications").insert(notifications);
-    await sendNotificationPushRows(notifications);
+    await avisar(admin, notifications);
   } catch (e) {
     console.error("[autoCloseStale] notify failed:", e);
   }
@@ -715,9 +707,10 @@ async function autoCloseStale(admin: any, rows: any[]): Promise<any[]> {
   return rows;
 }
 
-/** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. Never throws. */
+/** The client closed the request: whoever sent a proposal, or was asked directly, stops waiting. `revision`: when it had last
+ * changed before closing, so closing it again another day is told again. Never throws. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function avisarCierreDeSolicitud(admin: any, id: string, title: string) {
+async function avisarCierreDeSolicitud(admin: any, id: string, title: string, revision: string) {
   try {
     const [{ data: propuestas }, { data: solicitud }] = await Promise.all([
       admin.from("proposals").select("professional_id").eq("project_id", id).in("status", ["pending", "accepted"]),
@@ -727,13 +720,12 @@ async function avisarCierreDeSolicitud(admin: any, id: string, title: string) {
     if (!ids.length) return;
     const { data: pros } = await admin.from("professionals").select("profile_id").in("id", ids);
     const filas = ((pros ?? []) as { profile_id: string | null }[]).filter((p) => p.profile_id).map((p) => ({
+      llave: `solicitud:${id}:cerrada:${revision}`,
       user_id: p.profile_id!, type: "project_cancelled", title: "El cliente cerró la solicitud",
       message: `El cliente canceló la solicitud "${title}". Ya no está activa.`,
       data: { link: `/solicitudes/${id}`, project_id: id, project_title: title },
     }));
-    if (!filas.length) return;
-    await admin.from("notifications").insert(filas);
-    await sendNotificationPushRows(filas);
+    await avisar(admin, filas);
   } catch (e) {
     console.error("[avisarCierreDeSolicitud]", e);
   }
@@ -870,7 +862,7 @@ export async function PATCH(req: NextRequest) {
   }
   // Authorize against the row, then persist with the service-role client (an
   // RLS-bound update could silently affect 0 rows, like the bookings bug).
-  const { data: ownRow } = await admin.from("projects").select("client_id, status, title").eq("id", id).maybeSingle();
+  const { data: ownRow } = await admin.from("projects").select("client_id, status, title, updated_at").eq("id", id).maybeSingle();
   if (!ownRow || ownRow.client_id !== uid) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado.", en: "You don't have permission to do this." }) }, { status: 403 });
   // CERRADO ES CERRADO, venga de donde venga. Antes solo se podia volver a
   // publicar un proyecto «cancelado»: los «completed» de la epoca de las
@@ -903,7 +895,7 @@ export async function PATCH(req: NextRequest) {
     beforeData: { status: ownRow.status, title: ownRow.title },
     afterData: { status, title: ownRow.title },
   });
-  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""));
+  if (status === "cancelled" && ownRow.status !== "cancelled") await avisarCierreDeSolicitud(admin, id, String(ownRow.title ?? ""), String(ownRow.updated_at ?? ""));
   return NextResponse.json({ success: true });
 }
 

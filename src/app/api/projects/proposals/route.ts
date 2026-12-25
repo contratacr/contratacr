@@ -7,7 +7,7 @@ import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { auditUserAction } from "@/lib/audit/user-action";
-import { hasDurablePushOutbox, sendNotificationPushRows } from "@/lib/push/notify";
+import { avisar, type AvisoConLlave } from "@/lib/notifications/avisar";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { getWhatsAppLink } from "@/lib/utils";
@@ -31,15 +31,10 @@ import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX, proposalPriceLab
  */
 
 type Row = Record<string, unknown>;
-type NotificationRow = { user_id: string; type: string; title: string; message: string; data: Record<string, unknown> };
 
-async function notify(rows: NotificationRow[]) {
-  if (rows.length === 0) return;
-  const admin = createAdminClient();
-  const { error } = await admin.from("notifications").insert(rows);
-  if (error) { console.error("[proposals] notify failed:", error.message); return; }
-  // Con el outbox durable (migración 167) el push sale de la cola; sin él, en línea.
-  if (!(await hasDurablePushOutbox())) await sendNotificationPushRows(rows).catch(() => {});
+async function notify(rows: AvisoConLlave[]) {
+  const { error } = await avisar(createAdminClient(), rows);
+  if (error) console.error("[proposals] notify failed:", error.message);
 }
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -138,6 +133,8 @@ export async function POST(req: NextRequest) {
   const bloqueado = conversation?.blocked === true;
   if (!messageId && !bloqueado) {
     await notify([{
+      // Each change is told: the key of the send tells one from its retry and, without it (an old page), the moment saved in the row.
+      llave: `propuesta:${proposalId}:${previous ? `cambio:${sendKey(body.sendKey) ?? fields.updated_at}` : "nueva"}`,
       user_id: project.clientId,
       type: previous ? "proposal_updated" : "proposal_received",
       title: previous ? "Propuesta actualizada" : "Nueva propuesta",
@@ -204,8 +201,11 @@ export async function PATCH(req: NextRequest) {
   const chosen = byId.get(proposal.professional_id);
   const link = rutaProyecto({ id: project.id, title });
 
-  const rows: NotificationRow[] = [];
+  // `now` is saved in the request by the only call that closes it. Published again, the same person can be chosen again.
+  const llave = `solicitud:${project.id}:${now}`;
+  const rows: AvisoConLlave[] = [];
   if (chosen?.profile_id) rows.push({
+    llave: `${llave}:elegida`,
     user_id: String(chosen.profile_id),
     type: "project_proposal_accepted",
     title: "Le eligieron",
@@ -216,6 +216,7 @@ export async function PATCH(req: NextRequest) {
     const profileId = byId.get(other.professional_id)?.profile_id;
     if (!profileId) continue;
     rows.push({
+      llave: `${llave}:otra`,
       user_id: String(profileId),
       type: "project_proposal_declined",
       title: "Solicitud cerrada",

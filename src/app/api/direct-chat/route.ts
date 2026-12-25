@@ -28,7 +28,7 @@ import { quarantinedPaths } from "@/lib/moderation/files";
 
 // Web and native share moderation, conversations and recipient-based alerts.
 
-import { sendNotificationPush } from "@/lib/push/notify";
+import { empujarGuardado } from "@/lib/notifications/avisar";
 import { notifyRecipientOutsideApp, usersWithFreshPush } from "@/lib/direct-chat/outside-app-notify";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { despuesDeResponder } from "@/lib/after-response";
@@ -661,8 +661,8 @@ export async function POST(req: Request) {
   // Avisar al destinatario (push, y correo/WhatsApp si no tiene la app) son
   // llamadas HTTP externas que no cambian lo que ve quien escribe: salen del
   // camino de la respuesta.
-  if (!replayed) despuesDeResponder(sendNotificationPush({
-    userId: recipientId,
+  if (!replayed) despuesDeResponder(empujarGuardado({
+    user_id: recipientId,
     title: "Nuevo mensaje",
     message: pushPreview,
     data: {

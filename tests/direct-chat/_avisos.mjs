@@ -34,7 +34,7 @@ const STUBS = {
 // Statistics, audit and caches: whatever they are asked for is a function that answers nothing.
 const ANY = /^@\/lib\/(analytics|audit|cache|data\/approved-catalog-cache|contact\/no-response-server|admin\/users-data)/;
 const NOTHING = "module.exports=Object.create(new Proxy({},{get:(_,k)=>typeof k==='string'&&k!=='__esModule'&&k!=='then'?async()=>null:undefined}));";
-const FILES = { verificacion: "lib/verification-notify", partes: "lib/account-deletion/counterparties", duenos: "lib/directory/owner-notices", anuncio: "lib/directory/listing-request-notice", lugar: "lib/directory/place-request-notice", silencio: "lib/support/cierre-por-silencio", empleo: "lib/jobs/aviso-de-cierre", vacante: "lib/jobs/aviso-de-vacante", promo: "lib/notifications/aviso-de-promocion", unaVez: "lib/notifications/once", solicitudes: "app/api/projects/route", propuestas: "app/api/projects/proposals/route", resenas: "app/api/reviews/route", soporte: "app/api/admin/support/route", servicios: "app/api/admin/categories/route" };
+const FILES = { ...(existsSync(join(ROOT, "src/lib/notifications/avisar.ts")) ? { puerta: "lib/notifications/avisar" } : {}), verificacion: "lib/verification-notify", partes: "lib/account-deletion/counterparties", duenos: "lib/directory/owner-notices", anuncio: "lib/directory/listing-request-notice", lugar: "lib/directory/place-request-notice", silencio: "lib/support/cierre-por-silencio", empleo: "lib/jobs/aviso-de-cierre", vacante: "lib/jobs/aviso-de-vacante", promo: "lib/notifications/aviso-de-promocion", unaVez: "lib/notifications/once", solicitudes: "app/api/projects/route", propuestas: "app/api/projects/proposals/route", resenas: "app/api/reviews/route", soporte: "app/api/admin/support/route", servicios: "app/api/admin/categories/route" };
 
 export async function cargar() {
   const out = await build({
@@ -102,6 +102,8 @@ const solicitud = { id: COSA, client_id: ANA, status: "open", title: "Pintar la 
 const caso = { id: COSA, user_id: ANA, name: "Ana", email: "ana@correo.test", subject: "No puedo entrar", topic: "cuenta", status: "in_progress", created_at: T0, last_reply_at: T0, last_reply_role: "admin" };
 const perfil = { id: ANA, role: "client", full_name: "Ana Mora", email: "ana@correo.test", phone: "88887777" };
 const sugerencia = { id: "techos-verdes", label: "Techos verdes", suggested_by: BETO };
+/** Published, with nothing since `desde`. */
+const abrir = () => Object.assign(solicitud, { status: "open", updated_at: globalThis.__tables.desde ?? T0 });
 const una = (type, data) => [CARLA, BETO].map((user_id) => ({ user_id, type, title: "Titulo", message: "Texto", data, read: false }));
 
 /** name: [who asks, what the database holds, what happens]. `fijo`: its id already came from the fact before the door. */
@@ -124,8 +126,8 @@ export const CASOS = {
   "promocion": [BETO, { professionals: [pro], interaction_events: [{ viewer_user_id: ANA, event_type: "search_performed", metadata: { provincia: "san-jose" } }, { viewer_user_id: CARLA, event_type: "search_performed", metadata: { provincia: "san-jose" } }] }, (a) => a.promo.avisarPromocionNueva({ offerId: COSA, professionalId: PRO, categoryId: "pintura", title: "Dos por uno" })],
   "invitacion de una vez": [null, {}, (a) => a.unaVez.insertOnceNotifications(globalThis.__db, una("invita_proyecto", { link: "/solicitudes" }))],
   "solicitud nueva": [ANA, { profiles: [perfil], destinatarios: [BETO, CARLA], "+projects": [{ id: COSA, created_at: T0 }] }, (a) => pedir(a, "solicitudes", "POST", { description: "Dos paredes de la sala", categoryId: "pintura", phone: "88887777" })],
-  "solicitud sin movimiento": [ANA, { projects: [solicitud] }, (a) => { solicitud.status = "open"; solicitud.updated_at = T0; return pedir(a, "solicitudes", "GET", null, "?role=client"); }],
-  "solicitud cerrada": [ANA, { projects: [solicitud], proposals: [{ professional_id: PRO }, { professional_id: PRO2 }], professionals: [{ profile_id: BETO }, { profile_id: CARLA }] }, (a) => { solicitud.status = "open"; solicitud.updated_at = T0; return pedir(a, "solicitudes", "PATCH", { id: COSA, status: "cancelled" }); }],
+  "solicitud sin movimiento": [ANA, { projects: [solicitud] }, (a) => { abrir(); return pedir(a, "solicitudes", "GET", null, "?role=client"); }],
+  "solicitud cerrada": [ANA, { projects: [solicitud], proposals: [{ professional_id: PRO }, { professional_id: PRO2 }], professionals: [{ profile_id: BETO }, { profile_id: CARLA }] }, (a) => { abrir(); return pedir(a, "solicitudes", "PATCH", { id: COSA, status: "cancelled" }); }],
   "propuesta nueva": [BETO, { projects: [solicitud], professionals: [pro], "+proposals": [{ id: uid(501) }] }, (a) => pedir(a, "propuestas", "POST", { projectId: COSA, mode: "price", price: 50000, startWhen: "this_week", message: "Con gusto" })],
   "propuesta cambiada": [BETO, { projects: [solicitud], professionals: [pro], proposals: [{ id: uid(501), status: "pending" }] }, (a) => pedir(a, "propuestas", "POST", { projectId: COSA, mode: "price", price: 60000, startWhen: "this_week", message: "Con gusto", sendKey: uid(900) })],
   "propuesta elegida": [ANA, { projects: [solicitud], proposals: [{ id: uid(501), project_id: COSA, professional_id: PRO, status: "pending" }], "+projects": [{ id: COSA, title: "Pintar la sala" }], "+proposals": [{ professional_id: PRO2 }], professionals: [pro, { id: PRO2, profile_id: CARLA }] }, (a) => pedir(a, "propuestas", "PATCH", { proposalId: uid(501), action: "choose" })],

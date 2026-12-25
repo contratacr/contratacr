@@ -28,7 +28,7 @@ const STUBS = {
   "next/headers": "export const cookies=async()=>globalThis.__jar;export const headers=async()=>new Headers();", "@/i18n/navigation": "export const Link='a';", "lucide-react": "export const ArrowLeft='i';",
 };
 // Screens, messages to people, statistics and audit: whatever they are asked for is a function that answers nothing.
-const ANY = /^@\/(components\/|hooks\/|lib\/(notifications\/(?!copia)|analytics|audit|push|email|support-notify|cache|localized-notification|verification\/(?!profile-name)))/;
+const ANY = /^@\/(components\/|hooks\/|lib\/(notifications\/(?!copia|avisar)|analytics|audit|push|email|support-notify|cache|localized-notification|verification\/(?!profile-name)))/;
 const NOTHING = "const f=(k)=>Object.assign(async()=>null,{key:k});module.exports=Object.create(new Proxy({},{get:(_,k)=>typeof k==='string'&&k!=='__esModule'&&k!=='then'?f(k):undefined}));";
 const plugin = { name: "stubs", setup(b) {
   b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(STUBS, a.path) ? { path: a.path, namespace: "stub" } : ANY.test(a.path) ? { path: a.path, namespace: "any" } : undefined));
@@ -77,7 +77,7 @@ function client(label = "") {
     const q = {
       select(c, o = {}) { cols = c ?? "*"; head = !!o.head; return q; }, eq: (c, v) => add(`t.${c}=?`, v), neq: (c, v) => add(`t.${c}<>?`, v), gte: (c, v) => add(`t.${c}>=?`, v), lte: (c, v) => add(`t.${c}<=?`, v), in: (c, v) => add(`t.${c}::text=any(?::text[])`, v),
       is(c) { where.push(`t.${c} is null`); return q; }, not(c) { where.push(`t.${c} is not null`); return q; }, order(c, { ascending = true } = {}) { order.push(`t.${c} ${ascending ? "asc" : "desc"}`); return q; }, limit(n) { max = n; return q; }, range(a, b) { max = b - a + 1; return q; },
-      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(r) { write = ["insert", r]; return q; }, update(r) { write = ["update", r]; return q; }, delete() { write = ["delete"]; return q; },
+      maybeSingle() { single = true; return q; }, single() { single = true; return q; }, insert(r) { write = ["insert", r]; return q; }, upsert(r, o) { write = ["insert", r, ` on conflict(${o.onConflict}) do nothing`]; return q; }, update(r) { write = ["update", r]; return q; }, delete() { write = ["delete"]; return q; },
       async run() {
         asked.push(`${label}${write ? `${write[0]} ` : ""}${table}`);
         try {
@@ -86,7 +86,7 @@ function client(label = "") {
           const w = () => (where.length ? ` where ${where.join(" and ")}` : "");
           if (head) return { data: null, error: null, count: Number((await many(`select count(*) n from ${table} t${w()}`, args))[0].n) };
           let sql;
-          if (write?.[0] === "insert") { const rows = [write[1]].flat(); sql = `insert into ${table} as t(${Object.keys(rows[0])}) values ${rows.map((r) => `(${Object.values(r).map(bind)})`)} returning to_jsonb(t) j`; }
+          if (write?.[0] === "insert") { const rows = [write[1]].flat(); sql = `insert into ${table} as t(${Object.keys(rows[0])}) values ${rows.map((r) => `(${Object.values(r).map(bind)})`)}${write[2] ?? ""} returning to_jsonb(t) j`; }
           else if (write?.[0] === "update") { const set = Object.entries(write[1]).map(([c, v]) => `${c}=${bind(v)}`); sql = `update ${table} t set ${set}${w()} returning to_jsonb(t) j`; } else if (write) sql = `delete from ${table} t${w()} returning to_jsonb(t) j`;
           else sql = `select ${json(table, "t", cols)} j from ${table} t${w()}${order.length ? ` order by ${order}` : ""}${max === null ? "" : ` limit ${max}`}`;
           const rows = clean((await many(sql, args)).map((r) => r.j)); return { data: single ? rows[0] ?? null : rows, error: null };
