@@ -2,6 +2,7 @@ import { CookiePreferences } from "@/components/privacy/cookie-preferences";
 import { SmartAppBanner } from "@/components/mobile/smart-app-banner";
 import { smartAppBannerContent, prefersNativeIosAppBanner } from "@/lib/mobile/smart-app-banner";
 import { getSessionMfa, sessionClosed } from "@/lib/auth/session-mfa";
+import { clavesGuardadas, favoritosEnCopia } from "@/lib/saved/copia";
 import { SessionMfaGate } from "@/components/auth/session-mfa-gate";
 import { PWA_STARTUP_IMAGES } from "@/lib/pwa-startup";
 import { headers, cookies } from "next/headers";
@@ -176,7 +177,20 @@ export default async function LocaleLayout({
       const conDirectorio = sitemapSections().length > 0;
       // Una cuenta cerrada con la sesión abierta no lleva número. Es la respuesta de getSessionMfa: no consulta otra vez.
       const cerrada = await sessionClosed();
-      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, { data: guardados }, { data: prosGuardados }, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
+      const guardadosDeLaBase = async () => {
+        const [items, pros] = await Promise.all([
+          supabase.from("saved_items").select("item_type, item_id").eq("user_id", initialUser.id).limit(500),
+          supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
+        ]);
+        return [
+          ...((items.data ?? []) as Array<{ item_type?: string; item_id?: string }>).flatMap((f) => f.item_type && f.item_id ? [`${f.item_type}:${f.item_id}`] : []),
+          ...((pros.data ?? []) as Array<{ professional_id?: string }>).flatMap((f) => f.professional_id ? [`pro:${f.professional_id}`] : []),
+        ];
+      };
+      // La copia (docs/infra/favoritos-d1.md) no revisa permisos: una cuenta cerrada no lleva guardados. Apagada, atrasada o lenta, contesta la base.
+      const leerGuardados = async () => !favoritosEnCopia() ? guardadosDeLaBase() : cerrada ? []
+        : await withPromiseTimeout(clavesGuardadas(initialUser.id), 500, "layout-saved-copy-timeout").catch(() => null) ?? guardadosDeLaBase();
+      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, guardados, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
         supabase
           .from("profiles")
           .select("avatar_url")
@@ -194,8 +208,7 @@ export default async function LocaleLayout({
           .maybeSingle(),
         // Lo que esta cuenta tiene guardado, para que los botones de guardar
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
-        supabase.from("saved_items").select("item_type, item_id").eq("user_id", initialUser.id).limit(500),
-        supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
+        leerGuardados(),
         // Cada conteo con su propio plazo corto: si tarda, el globo lo pide el navegador como antes, sin arrastrar
         // la foto, el nombre ni los guardados de arriba.
         cerrada ? Promise.resolve(0) : withPromiseTimeout(contarMensajesDirectosSinLeer(supabase, initialUser.id), 700, "layout-dm-unread-timeout").catch(() => null),
@@ -205,12 +218,7 @@ export default async function LocaleLayout({
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;
       initialAccountName = String((professionalRow as { business_name?: string } | null)?.business_name ?? "").trim() || null;
       initialHasProfessionalProfile = !!professionalRow;
-      for (const fila of (guardados ?? []) as Array<{ item_type?: string; item_id?: string }>) {
-        if (fila.item_type && fila.item_id) initialSavedKeys.push(`${fila.item_type}:${fila.item_id}`);
-      }
-      for (const fila of (prosGuardados ?? []) as Array<{ professional_id?: string }>) {
-        if (fila.professional_id) initialSavedKeys.push(`pro:${fila.professional_id}`);
-      }
+      initialSavedKeys.push(...guardados);
       for (const notification of unreadNotifications ?? []) {
         const context = notificationContext(notification.type as string);
         if (context === "professional") initialNotificationUnread.offer++;

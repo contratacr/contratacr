@@ -4758,3 +4758,16 @@ Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar l
 - **Solicitudes y registro desde Turrubares, Río Cuarto, Parrita, Monteverde y Puerto Jiménez (827, 25-dic):** publicar una solicitud y guardar un perfil profesional con cada uno de esos cantones. Antes no se guardaba.
 
 - **Empleo de un cliente en revisión (25-dic):** al aprobarlo, el dueño y los profesionales del servicio reciben su aviso; al rechazarlo, el dueño ve el motivo. Antes no salía ningún aviso.
+
+- **Reportes de precios de una cuenta eliminada (830, 25-dic):** al eliminar una cuenta que reportó precios, los precios publicados siguen en la ficha y los que esperan siguen en la cola del equipo, con el mismo número de reportes parecidos.
+
+## Favoritos desde la copia (2026-12-25, apagado; `FAVORITES_D1_*`, `docs/infra/favoritos-d1.md`)
+
+Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con todo apagado nada debe cambiar.
+
+- [ ] Favoritos y los botones de guardar, iguales antes y después de encender, en computadora y teléfono.
+- [ ] Guardar y quitar en una lista, en una ficha y con el asistente: al recargar y al cambiar de página sigue igual, sin parpadeo.
+- [ ] Guardar en el teléfono: al recargar en la computadora ya aparece.
+- [ ] Cada cuenta ve solo lo suyo. Al salir y entrar con la otra no queda nada de la primera.
+- [ ] Cerrar o eliminar una cuenta: no ve guardados, y lo que publicó sale de los favoritos de los demás.
+- [ ] Poner `FAVORITES_D1_READ=0`: todo sigue igual.

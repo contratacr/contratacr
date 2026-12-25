@@ -99,10 +99,10 @@ export const cuenta={
    for(const x of items)if(x.name!==ESTADO&&x.hasPlace&&!(await cambia({action:'remove',listId:x.listId,revision:x.revision,slug:f.id})).ok)return false;
    return true;
   }
-  const db=await servidor.db();
-  const {error}=cosa==='perfil'
+  const db=await servidor.db(),{writeArea}=await import('@/lib/data-d1');
+  const {error}=await writeArea('favoritos',async()=>cosa==='perfil'
    ?guardar?await db.from('saved_professionals').upsert({client_id:uid,professional_id:f.id,snapshot:f.snapshot},{onConflict:'client_id,professional_id'}):await db.from('saved_professionals').delete().eq('client_id',uid).eq('professional_id',f.id)
-   :guardar?await db.from('saved_items').upsert({user_id:uid,item_type:TIPO[cosa],item_id:f.id,snapshot:f.snapshot},{onConflict:'user_id,item_type,item_id'}):await db.from('saved_items').delete().eq('user_id',uid).eq('item_type',TIPO[cosa]).eq('item_id',f.id);
+   :guardar?await db.from('saved_items').upsert({user_id:uid,item_type:TIPO[cosa],item_id:f.id,snapshot:f.snapshot},{onConflict:'user_id,item_type,item_id'}):await db.from('saved_items').delete().eq('user_id',uid).eq('item_type',TIPO[cosa]).eq('item_id',f.id));
   return !error;
  },
 };

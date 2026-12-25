@@ -1,0 +1,149 @@
+# Lo que el sitio todavía pide a Supabase
+
+Fecha: 2026-12-25. Contado en el código, no en la base ni en el tráfico: dice **qué se pide y en qué pantalla**, no cuántas veces al día. Supone todas las áreas de copia encendidas (`areas-d1.md`, `directorio-d1.md`, `profesionales-d1.md`) y al día. Fuera de la lista: cuentas y sesión, Pro, los scripts y el panel del equipo.
+
+Fuera de esas partes hay 1 026 llamadas a tablas o funciones por su nombre (`.from("…")` y `.rpc("…")`), 243 de ellas escrituras directas sobre una tabla. Una llamada que ya tiene copia sigue escrita en el código, porque Supabase es la fuente y el respaldo.
+
+**Copia:** Sí = se lee de D1 con el área encendida. A propósito no = decide un permiso o tiene que ser del momento. No = le falta.
+
+## Los diez primeros
+
+Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden manda para los siguientes pasos.
+
+| # | Qué | Tabla o función | Dónde se pide | Copia |
+|---|---|---|---|---|
+| 1 | Lo que cada persona tiene guardado | `saved_items`, `saved_professionals` | **toda** página con sesión (2 consultas), Favoritos, Mi panel, asistente | Lista y apagada: `favoritos-d1.md` |
+| 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | No. Va con cuentas: las mismas filas llevan rol, cierre de cuenta, cédula y teléfono |
+| 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | A propósito no: es del momento (`avisos-d1.md`, `chat-d1.md`) |
+| 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | No |
+| 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | No |
+| 6 | Cuántos profesionales hay por oficio y provincia | `professionals` | portada, páginas de oficio, mapa del sitio; guardado 1 h | No; la copia de profesionales ya tiene los datos |
+| 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | No; las tablas ya están copiadas |
+| 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | No |
+| 9 | Ficha y perfil propios | `get_my_professional`, `get_my_profile` | Mi panel, al abrir y al volver a la pestaña | No. Va con cuentas |
+| 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | No |
+
+## Lecturas por pantalla
+
+### Todas las páginas
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Oficios, provincias, cantones | catálogo | Sí, `catalogo` |
+| Persona, rol, cuenta cerrada, doble factor | `profiles` y cuentas | A propósito no |
+| Guardados | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
+| Foto y nombre propios | `profiles`, `professionals` | No |
+| Avisos sin leer en el armazón | `notifications` | A propósito no |
+| Lista de avisos de la campana | `notifications` | Sí, `avisos` |
+| Mensajes directos sin leer | `direct_conversations` | A propósito no |
+| Mensajes sin leer con negocios | `dir_place_threads_list` | Sí, `contactos` |
+| Contactos por confirmar | `whatsapp_contact_followups` | No |
+| Comparador encendido o no | `public_price_overview`, `price_offers_comparable` | No |
+
+### Portada
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Mejor calificados: profesionales | `professionals`, `reviews` | Sí, `profesionales-d1.md` |
+| Mejor calificados: negocios | `dir_search` y extras de tarjeta | Sí, `directorio-d1.md` |
+| Conteo por oficio y provincia | `professionals` | No |
+
+### Buscador
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Lista de profesionales, horario | `professionals`, `reviews` | Sí |
+| Lista de negocios, tarjetas, cercanos | `dir_search`, `dir_places`, fotos, horarios | Sí |
+| Negocios por su nombre entre los profesionales | `dir_places`, `dir_place_brands`, `dir_brands` | No |
+| Si la sección tiene precios | `price_places_count` | No |
+| Enlaces entre ficha y negocio | `dir_place_legacy_links` | No |
+| Empleos, promociones, solicitudes | tableros | Sí, `tableros` |
+| Personas bloqueadas | `user_blocks` | A propósito no |
+
+### Ficha profesional
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| La ficha y sus reseñas | `professionals`, `profiles`, `reviews` | Sí |
+| Direcciones antiguas | `professional_slug_aliases` | No |
+| Seguidores | `professional_follows` | No |
+| Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
+| "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | No |
+| Si recibe mensajes al momento | `user_push_tokens` | No |
+| Currículum público | `cv_documents`, `professional_cv_files` | No; es un documento |
+
+### Ficha de negocio
+
+Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios: Sí (`directorio`, `resenas`, `ficha`, `negocio`, `preguntas`, `precios`). Faltan: `dir_place_street_view`, `dir_claim_options` y `dir_reservation_by_access` (enlace de una reserva, a propósito no: es una llave).
+
+### Mi panel
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No |
+| Actividad de la cuenta | `get_account_activity` | No |
+| Favoritos | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
+| Datos de hoy de los profesionales guardados | `professionals` | No |
+| Listas de negocios | `dir_saved_lists_mine` | Sí, `guardados` |
+| Mis solicitudes y propuestas | `projects`, `proposals` | Sí, `solicitudes` |
+| Mis empleos y postulaciones | `job_posts`, `job_applications` | Sí, `empleos` |
+| Mis promociones | `professional_offers` | No; solo las públicas |
+| Mis contactos | `whatsapp_contact_followups`, `interaction_events`, `professionals` | Parte |
+| Cotizaciones | `quotes` | No |
+| Soporte | `support_tickets`, `support_ticket_messages` | No |
+| Mis reseñas | `reviews` | No |
+| Horario de atención | `pro_appointment_schedules` | No |
+| Currículum y borrador de postulación | `cv_documents`, `job_application_drafts` | A propósito no |
+| Verificación, decisiones, privacidad | `provider_verification_log`, `my_moderation_decisions`, `privacy_choices` | A propósito no |
+| Empresa que publica empleos | `my_employer_profile`, `employer_profiles` | No |
+| Mi negocio: datos, fotos, reseñas, mensajes, reservas | áreas del directorio | Sí |
+| Mi negocio: ofertas, eventos y descripción para editar | `dir_owner_offers_read`, `dir_events_owner_list`, `dir_owner_place_about_read` | No; las tablas ya están copiadas |
+| Mi negocio: estadísticas | `dir_owner_place_stats` | No; `contadores-do.md` |
+| Mis vehículos y propiedades | `dir_listing_owner_list`, `dir_listing_request_owner_list`, `dir_listing_owner_metrics` | No; solo lo público |
+
+### Mensajes
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Bandeja e historial | `direct_conversations`, `direct_messages` | Sí, `chat` |
+| Conversaciones con negocios | `dir_place_threads_list` | Sí, `contactos` |
+| Nombre y foto de la otra persona | `professionals`, `profiles` | No |
+| Permiso para escribir, bloqueos, leídos | `direct_conversations`, `user_blocks` | A propósito no |
+| Si le llegan avisos al teléfono | `user_push_tokens` | No |
+
+### Lo demás
+
+| Qué | Tabla o función | Copia |
+|---|---|---|
+| Comparador de precios | `public_price_search`, `public_price_compare`, `public_price_history`, `price_offers_current` | No |
+| Vehículos de la versión anterior | `public_vehicle_listings` | No |
+| Archivos: a quién pertenecen | `user_media_assets`, `moderation_files` | A propósito no |
+| Correos y avisos al teléfono: colas | `claim_email_delivery`, `claim_notification_push_outbox` | A propósito no: se toman una sola vez |
+| Límites de uso | `app_rate_limit_take` | Durable Objects, `docs/pro/rate-limits.md` |
+
+## Escrituras
+
+**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Lo que más se escribe:
+
+| Qué | Tabla o función | Alcanza una copia |
+|---|---|---|
+| Mensajes | `send_direct_message_atomic`, `direct_conversations`, `direct_messages` | Sí |
+| Avisos | `notifications` | Sí |
+| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros |
+| Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
+| Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos` |
+| Contactos por confirmar | `whatsapp_contact_followups` | No |
+| Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
+| Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
+| Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí, los votos no |
+| Soporte, reportes, cotizaciones, currículums | sus tablas | No |
+
+Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4), no un paso de esta lista.
+
+## Por qué los guardados primero
+
+Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, no deciden ningún permiso y no llevan datos de contacto. Las otras cuatro son la foto y el nombre, que van con las cuentas, y dos números que tienen que ser del momento.
+
+## Cómo se volvió a contar
+
+`grep -rnE "\.(from|rpc)\(" src`, sin `Array.from` ni `Buffer.from`, sin las carpetas de Pro, panel del equipo, cuentas ni las copias; cada tabla contra `src/lib/data-d1/areas.ts`, y a mano las pantallas de arriba. **No comprobado:** el tráfico real de cada consulta. Antes de decidir por cantidad y no por pantalla, mire las consultas más frecuentes del proyecto de Supabase.
