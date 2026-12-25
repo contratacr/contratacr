@@ -20,6 +20,6 @@ export async function POST(req: Request) {
   if (error) return NextResponse.json({ error: "No se pudo solicitar la aclaración. Compruebe que siga pendiente y tenga una cuenta vinculada." }, { status: 409 });
   // A repeated request asks nobody again (0): nothing to tell.
   if (Number(data) > 0) avisarAclaracion(db, body.id);
-  await refreshAreas("catalogo");
+  await refreshAreas("catalogo", "soporte");
   return NextResponse.json({ ok: true, sent: data });
 }

@@ -1,3 +1,4 @@
+import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { withCurrentSupportNames } from "@/lib/support/current-names";
 import { NextResponse } from "next/server";
@@ -105,13 +106,15 @@ export async function PATCH(req: Request) {
     .eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  if (!cuerpoCierre) await refreshAreas("soporte");
+
   // El cierre se cuenta como cualquier respuesta de soporte: queda escrito en el
   // hilo y llega por correo y campana. Un caso que se cierra en silencio deja a
   // la persona sin saber si la leyeron.
   if (cuerpoCierre) {
-    await db.from("support_ticket_messages").insert({
+    await writeArea("soporte", () => db.from("support_ticket_messages").insert({
       ticket_id: id, sender_role: "admin", sender_id: admin.id, sender_name: admin.fullName, body: cuerpoCierre,
-    });
+    }));
 
     let panel: "cliente" | "profesional" = "cliente";
     if (ticket.user_id) {
@@ -165,11 +168,11 @@ export async function POST(req: Request) {
   // An admin reply always (re)opens the ticket into "in_progress" — picking up a
   // pending one OR reopening a resolved one — in the SAME thread, never a new
   // ticket. Clears any user confirmation.
-  await db.from("support_tickets").update({
+  await writeArea("soporte", () => db.from("support_tickets").update({
     status: "in_progress", user_confirmed: false,
     last_reply_at: now, last_reply_role: "admin",
     handled_by: admin.id, handled_by_name: admin.fullName, handled_at: now,
-  }).eq("id", id);
+  }).eq("id", id));
 
   // Reply email + bell deep-link both open THIS exact ticket in the requester's
   // panel. Resolve their role so a professional lands on the pro panel, not cliente.
@@ -211,7 +214,7 @@ export async function DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Identificador requerido." }, { status: 400 });
   const db = createAdminClient();
-  const { error } = await db.from("support_tickets").delete().eq("id", id);
+  const { error } = await writeArea("soporte", () => db.from("support_tickets").delete().eq("id", id));
   if (error) {
     console.error("[admin/support] delete", error.message);
     return NextResponse.json({ error: "No se pudo eliminar el caso." }, { status: 500 });

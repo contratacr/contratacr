@@ -3,7 +3,7 @@
 // 810_saved_copies.sql, guardados-d1.md; the page of a place: 812_place_copies.sql, ficha-d1.md; the data of a business:
 // 813_business_copies.sql, negocio-d1.md; the queues of the team: 814_queue_contact_copies.sql, colas-d1.md and
 // contactos-d1.md; claims: 816_claim_copies.sql, reclamos-d1.md; listings: 818_listing_copies.sql, anuncios-d1.md; boards: 820_board_copies.sql, tableros-d1.md); the tests areas-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, colas-d1, contactos-d1,
-// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md), empleos-d1 (828_job_copies.sql, empleos-d1.md), precios-d1 (829_price_copies.sql, precios-d1.md), favoritos-d1 (831_favorite_copies.sql, favoritos-d1.md), seguimientos-d1 (832_contact_followup_copies.sql, seguimientos-d1.md), and votos-d1 (833_professional_review_vote_copies.sql, votos-d1.md) of tests/direct-chat fail if they differ.
+// reclamos-d1, anuncios-d1, tableros-d1, avisos-d1 (823_notice_copies.sql, avisos-d1.md), chat-d1 (824_chat_copies.sql, chat-d1.md), solicitudes-d1 (826_request_copies.sql, solicitudes-d1.md), empleos-d1 (828_job_copies.sql, empleos-d1.md), precios-d1 (829_price_copies.sql, precios-d1.md), favoritos-d1 (831_favorite_copies.sql, favoritos-d1.md), seguimientos-d1 (832_contact_followup_copies.sql, seguimientos-d1.md), votos-d1 (833_professional_review_vote_copies.sql, votos-d1.md), and cuenta-d1 (834_account_copies.sql, cuenta-d1.md) of tests/direct-chat fail if they differ.
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
@@ -136,6 +136,16 @@ export const TABLES:Record<string,Columns>={
  // Private: views of the source (833). Who wrote and who voted are only to say what is of the person who asks.
  pro_review_states:columns('id:id professional_id:id client_id:id owner_id:id published:bool held:bool'),
  pro_review_votes:columns('review_id:id voter_id:id'),
+ // Private: views of the source (834). `has_client_id`: the client's identity number is in the source. `identity_review`: the case is one, and its
+ // text is not here. `has_files`: the message has files, which are not here either.
+ own_offer_rows:columns('id:id professional_id:id title:text created_at:id'),
+ quote_rows:columns(`id:id professional_id:id client_id:id client_name:text client_phone:text client_email:text quote_number:num project_id:id proposal_id:id title:text items:json tax_mode:text
+  subtotal:num tax_amount:num total:num notes:text valid_until:date status:text accepted_at:id declined_at:id created_at:id updated_at:id has_client_id:bool`),
+ support_case_rows:columns('id:id user_id:id subject:text topic:text message:text status:text case_number:num user_confirmed:bool created_at:id last_reply_at:id last_reply_role:text identity_review:bool'),
+ support_message_rows:columns('id:id ticket_id:id sender_role:text sender_name:text body:text created_at:id has_files:bool'),
+ // Public addresses only: views of the source (835). The earlier profile kept with a link, never.
+ profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
+ moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

@@ -11,6 +11,8 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { SUPPORT_MESSAGE_MAX_LENGTH, exceedsTrimmedLength, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { despuesDeResponder } from "@/lib/after-response";
+import { casoDeLaCopia, casosDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
+import { writeArea } from "@/lib/data-d1";
 import { claimGuestTicketsByEmail } from "@/lib/support/claim-guest-tickets";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
@@ -48,10 +50,21 @@ export async function GET(req: Request) {
   const user = await safeGetUser(supa);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
+  const negada = await cuentaQueNoLee("soporte", req);
+  if (negada) return negada;
+
   const db = createAdminClient();
   const id = new URL(req.url).searchParams.get("id");
 
   if (id) {
+    // From its copy when it is on and can answer (docs/infra/cuenta-d1.md); anything else, exactly as before.
+    const copied = await casoDeLaCopia(user.id, id);
+    if (copied) {
+      const contact = await getCanonicalProfileContact(db, user);
+      despuesDeResponder(syncUserTicketEmail(db, user, contact.email), "support.sync-email");
+      const messages = copied.messages.map((m) => (m.sender_role === "user" ? { ...m, sender_name: contact.name } : m));
+      return NextResponse.json({ ticket: copied.ticket, messages }, { headers: { "Cache-Control": "no-store" } });
+    }
     await claimGuestTickets(db, user);
     const contact = await getCanonicalProfileContact(db, user);
     if (contact.email && contact.email !== user.email) {
@@ -68,6 +81,9 @@ export async function GET(req: Request) {
     const current = await withCurrentSupportNames(db, ticket ? [ticket] : [], messages ?? []);
     return NextResponse.json({ ticket: current.tickets[0] ?? null, messages: await firmarAdjuntos(db, current.messages) }, { headers: { "Cache-Control": "no-store" } });
   }
+
+  const copiedCases = await casosDeLaCopia(user.id);
+  if (copiedCases) return NextResponse.json({ tickets: copiedCases }, { headers: { "Cache-Control": "no-store" } });
 
   const selectUserTickets = () => db
     .from("support_tickets")
@@ -130,7 +146,7 @@ export async function POST(req: Request) {
 
   // CONFIRM — the user agrees the ticket is resolved (finalizes it).
   if (action === "confirm") {
-    await db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId);
+    await writeArea("soporte", () => db.from("support_tickets").update({ user_confirmed: true, status: "resolved" }).eq("id", ticketId));
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
       actorRole: "user",
@@ -148,9 +164,9 @@ export async function POST(req: Request) {
   // (never a new ticket) and the inbox is notified.
   if (action === "reopen") {
     await db.from("support_tickets").update({ status: "in_progress", user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
-    await db.from("support_ticket_messages").insert({
+    await writeArea("soporte", () => db.from("support_ticket_messages").insert({
       ticket_id: ticketId, sender_role: "user", sender_id: user.id, sender_name: senderName, body: safeBody || "El usuario solicitó reabrir el ticket: el problema continúa.",
-    });
+    }));
     despuesDeResponder(auditUserAction(db, req, {
       actorUserId: user.id,
       actorRole: "user",
@@ -176,7 +192,7 @@ export async function POST(req: Request) {
 
   // A user reply re-opens a resolved ticket into "En proceso" (same thread).
   const nextStatus = ticket.status === "resolved" ? "in_progress" : ticket.status;
-  await db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId);
+  await writeArea("soporte", () => db.from("support_tickets").update({ status: nextStatus, user_confirmed: false, last_reply_at: now, last_reply_role: "user" }).eq("id", ticketId));
 
   // El correo a la bandeja de soporte (una llamada HTTP a Brevo, ~0,5-1,7 s) y
   // la auditoría no pintan nada en pantalla: salen del camino de la respuesta

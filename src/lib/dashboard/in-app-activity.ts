@@ -11,13 +11,20 @@ export type InAppActivity = { requests: number; conversations: number; proposals
 
 const since = (days: number) => (days === 0 ? "1970-01-01T00:00:00Z" : new Date(Date.now() - days * 86_400_000).toISOString());
 
-/** `userId` comes from the verified session, never from the browser's request. */
-export async function inAppActivity(userId: string, days: number): Promise<InAppActivity | null> {
+export type OwnProfessional = { id: string; review_count?: number | null };
+/** The professional profile of this account, or null when it has none; undefined: it could not be read. */
+export async function ownProfessional(userId: string): Promise<OwnProfessional | null | undefined> {
+  const { data, error } = await createAdminClient().from("professionals").select("id, review_count").eq("profile_id", userId).maybeSingle();
+  return error ? undefined : data as OwnProfessional | null;
+}
+
+/** `userId` comes from the verified session, never from the browser's request. `known`: its profile, when the caller already read it. */
+export async function inAppActivity(userId: string, days: number, known?: OwnProfessional | null): Promise<InAppActivity | null> {
   try {
     const db = createAdminClient();
     const from = since(days);
-    const { data: pro, error } = await db.from("professionals").select("id, review_count").eq("profile_id", userId).maybeSingle();
-    if (error || !pro) return null;
+    const pro = known === undefined ? await ownProfessional(userId) : known;
+    if (!pro) return null;
     const id = String(pro.id), copia = lectorDeSolicitudes();
     const [requests, conversations, proposals] = await Promise.all([
       // «Solicitar cotización» from the profile: sent to this professional alone.

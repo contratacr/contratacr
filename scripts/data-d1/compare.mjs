@@ -2,7 +2,7 @@
 // reads, and prints quantities, never a row: these tables carry e-mail addresses and the audit.
 //
 //   node scripts/data-d1/compare.mjs --bench
-//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 833, and made-up rows, the real sync, and a local D1 (workerd)
+//       rehearsal: an in-memory Postgres (PGlite) with migrations 808 to 835, and made-up rows, the real sync, and a local D1 (workerd)
 //   node scripts/data-d1/compare.mjs --project=<ref> --areas=catalogo,eventos [--production]
 //       the copy of a hosted environment. Env: NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_API_TOKEN.
 //       What differs is read again after 70 seconds: a change of the last minute is not an error.
@@ -19,9 +19,9 @@ const code = await import(`data:text/javascript;base64,${Buffer.from(out.outputF
 const SQL = ["supabase/migrations/808_area_copies.sql", "supabase/migrations/809_review_copies.sql", "supabase/migrations/810_saved_copies.sql", "supabase/migrations/812_place_copies.sql", "supabase/migrations/813_business_copies.sql",
   // It moves to supabase/migrations when it is applied.
   ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/814_queue_contact_copies.sql`).find((f) => existsSync(root + f)),
-  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
+  ...["816_claim_copies", "818_listing_copies", "820_board_copies", "822_activity_send_cost_copies", "823_notice_copies", "824_chat_copies", "826_request_copies", "828_job_copies", "829_price_copies", "831_favorite_copies", "832_contact_followup_copies", "833_professional_review_vote_copies", "834_account_copies", "835_public_link_copies"].map((n) => ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/${n}.sql`).find((f) => existsSync(root + f)))];
 /** Views of 813 and 814 over tables of the directory, and the columns that those tables have besides the ones that are copied. */
-const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "", price_published: "", price_report_queue: "", saved_item_rows: "", saved_professional_rows: "", contact_followup_rows: "", pro_review_states: "", pro_review_votes: "" };
+const VIEW = "dir_place_details", VIEWS = { dir_open_reports: "", dir_open_review_flags: "", dir_open_photo_flags: "", dir_open_qa_flags: "", dir_review_decisions: "", dir_question_details: "", dir_answer_details: "", dir_event_details: "", dir_photo_details: "", dir_brand_details: "", dir_place_brand_sources: "", dir_place_requests: "", dir_reservation_book: "", dir_reservation_revisions: "", dir_place_inbox: "", dir_claim_states: "", dir_brand_claims_waiting: "", dir_claimed_brands: "", dir_listing_pages: "", dir_listing_photo_files: "", board_jobs: "", board_offers: "", board_requests: "", price_published: "", price_report_queue: "", saved_item_rows: "", saved_professional_rows: "", contact_followup_rows: "", pro_review_states: "", pro_review_votes: "", own_offer_rows: "", quote_rows: "", support_case_rows: "", support_message_rows: "", profile_address_rows: "", moved_profile_rows: "" };
 const MORE = { projects: "allow_phone_contact boolean default false", job_posts: "contact_whatsapp text", dir_reports: "place_id uuid,kind text,message text,contact_email text,reporter_id uuid", dir_review_flags: "reason text,message text,created_at timestamptz default now()", dir_reviews: "moderated_at timestamptz", dir_questions: "author_id uuid,moderation_reason text", dir_answers: "author_id uuid,moderation_reason text",
   dir_events: "moderation_reason text,reviewed boolean default false,revision integer default 1,updated_at timestamptz default now()", dir_place_media: "review_id uuid,width integer,height integer,revision integer default 1", dir_brands: "wikidata text,revision integer default 1,name_normalized text", dir_place_brands: "source text default 'osm'", dir_places: "created_at timestamptz default now()", dir_reservation_settings: "revision integer default 1",
   dir_listings: "seller_kind text default 'private',seller_profile_id uuid,place_id uuid,description text,price_crc_norm bigint,fx_rate_date date,country_code text default 'CR',admin_area_1 text,admin_area_2 text,admin_area_3 text,locality text,lat numeric(9,6),lng numeric(9,6),published_at timestamptz,updated_at timestamptz default now()" };
@@ -82,7 +82,7 @@ async function bench() {
   const { PGlite } = await import("@electric-sql/pglite"), { getPlatformProxy } = await import("wrangler");
   const pg = new PGlite(), kinds = { date: "date", id: "uuid", text: "text", num: "integer", bool: "boolean", json: "jsonb" };
   await pg.exec("set timezone='UTC';create role anon;create role authenticated;create role service_role bypassrls;");
-  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
+  const made = ["0001_areas", "0002_reviews", "0003_saved", "0004_place", "0005_business", "0006_questions", "0007_queues", "0008_contacts", "0009_claims", "0010_listings", "0011_boards", "0013_activity_sends_costs", "0014_notices", "0015_chat", "0016_requests", "0017_jobs", "0018_prices", "0019_favorites", "0020_followups", "0021_professional_review_votes", "0022_account", "0023_public_links"].map((f) => readFileSync(root + `cloudflare/d1/datos/migrations/${f}.sql`, "utf8").replace(/--.*$/gm, ""));
   const required = (table, c) => new RegExp(`\\b${c} \\w+ not null`).test(new RegExp(`create table ${table}\\(([\\s\\S]*?);`).exec(made.join("\n"))[1]);
   // The columns come from tables.ts (that they are the real ones is tests/direct-chat/areas-d1.test.mjs).
   const time = (c) => /_at$|_en$|^at$/.test(c) && !/^(name|label|description|photo_alt)_en$/.test(c);
@@ -126,6 +126,8 @@ async function bench() {
   await favoriteTables(pg);
   await followupTables(pg);
   await voteTables(pg);
+  await accountTables(pg);
+  await linkTables(pg);
   for (const f of SQL) await pg.exec(readFileSync(root + f, "utf8"));
   // No env files, no remote bindings: local only.
   const proxy = await getPlatformProxy({ configPath: root + "cloudflare/d1/datos/wrangler.jsonc", envFiles: [], remoteBindings: false, persist: false }), db = proxy.env.DATOS_D1_TEST;
@@ -169,6 +171,8 @@ async function bench() {
   await benchFavorites(pg, db, async () => { await fill("favoritos", 36.997); });
   await benchFollowups(pg, db, async () => { await fill("seguimientos", 36.998); });
   await benchVotes(pg, db, async () => { await fill("resenas", 36.999); await fill("votos", 36.999); });
+  await benchAccount(pg, db, async () => { for (const a of ["actividad", "solicitudes", "empleos", "estadisticas", "cotizaciones", "soporte"]) await fill(a, 36.9995); });
+  await benchLinks(pg, db, async () => { await fill("resenas", 36.9997); await fill("enlaces", 36.9997); });
   // An idle minute of the cron: one question for every area together.
   for (const area of code.AREA_NAMES) await fill(area, 37);
   calls = bytes = 0; const quiet = await code.quietAreas(db, rpc, code.AREA_NAMES, "bench", Date.now, false); console.log(`idle minute of ${quiet.length} of ${code.AREA_NAMES.length} areas: ${calls} call, ${bytes} bytes`);
@@ -218,6 +222,48 @@ async function benchVotes(pg, db, sync) {
   await sync();
   const app = await benchApp(db, ["resenas", "votos"], "export * from './src/lib/directory/d1/reviews';"), reader = app.readReviews({ rpc: async (n) => { throw new Error(`${n} was not answered by D1`); } });
   for (const [name, work] of [["votes of a profile", () => reader.rpc("review_helpful_state", { p_professional_id: id(6000), p_actor: id(1) })], ["reactions of 20", () => reader.rpc("review_reaction_counts", { p_kind: "pro", p_ids: reviews, p_actor: id(1) })]]) await timed(`reviews of professionals · ${name}`, work);
+}
+/** Quotes with every state, support cases with and without an account, and identity reviews; the promotions are those of the boards. */
+async function accountTables(pg) {
+  await pg.exec(`create table quotes(id uuid primary key default gen_random_uuid(),professional_id uuid,client_id uuid,booking_id uuid,project_id uuid,proposal_id uuid,title text,items jsonb,tax_mode text,subtotal integer,tax_amount integer,total integer,notes text,valid_until date,status text,accepted_at timestamptz,declined_at timestamptz,created_at timestamptz,updated_at timestamptz,client_name text,client_phone text,public_code text,client_cedula text,quote_number integer,client_email text,deleted_at timestamptz);
+   create table support_tickets(id uuid primary key,user_id uuid,name text,email text,subject text,message text,status text,topic text,case_number bigint,user_confirmed boolean default false,created_at timestamptz,last_reply_at timestamptz,last_reply_role text);
+   create table support_ticket_messages(id uuid primary key default gen_random_uuid(),ticket_id uuid references support_tickets(id) on delete cascade,sender_role text,sender_id uuid,sender_name text,body text,created_at timestamptz,attachments jsonb not null default '[]');create index on support_ticket_messages(ticket_id);
+   insert into quotes(professional_id,client_id,title,items,tax_mode,subtotal,tax_amount,total,notes,valid_until,status,accepted_at,created_at,updated_at,client_name,client_phone,public_code,client_cedula,quote_number,client_email,deleted_at) select ('00000000-0000-4000-8000-'||lpad((9911+i%20)::text,12,'0'))::uuid,case when i%3=0 then '${id(9910)}'::uuid end,case when i%4>0 then 'Obra "ñ" 🙂 '||i end,jsonb_build_array(jsonb_build_object('description','Línea '||i,'quantity',2.50,'unit_price',1000)),'incluido',i,0,i,null,current_date+i%30,'sent',case when i%7=0 then now() end,now()-i*interval '61.123457 seconds',now(),'Cliente '||i,'8888-0000','codigo'||i,case when i%20<>0 and i%5=0 then '101110111' end,i,'c@correo.test',case when i%11=0 then now() end from generate_series(1,1200) i;
+   insert into support_tickets select ('00000000-0000-4000-8000-'||lpad((95000+i)::text,12,'0'))::uuid,case when i%4>0 then ('00000000-0000-4000-8000-'||lpad((9910+i%40)::text,12,'0'))::uuid end,'Nombre','c@correo.test','Asunto "'||i||'"','Mensaje 🙂','open',case when i%10=3 then 'verification_documents' when i%6=0 then null else 'subject1' end,1000+i,false,now()-i*interval '1.5 hours',case when i%5>0 then now()-i*interval '1 hour' end,'user' from generate_series(1,600) i;
+   insert into support_ticket_messages(ticket_id,sender_role,sender_name,body,created_at,attachments) select id,case n%2 when 0 then 'user' else 'admin' end,'Persona','Línea '||n,created_at+n*interval '1 minute',case when n=3 and case_number%9=0 then '[{"path":"a/b/c.pdf"}]' else '[]' end::jsonb from support_tickets,generate_series(0,3) n`);
+}
+/** Quotes, cases and titles that change, get or lose their account; then the figures of an account whose 300 publications have 3 600 events, among 9 000. */
+async function benchAccount(pg, db, sync) {
+  const pro = id(9911), who = id(9910);
+  await pg.exec(`update quotes set status='accepted' where quote_number%13=0;update quotes set deleted_at=now() where quote_number%17=0;update quotes set client_cedula=null where quote_number%25=0;delete from quotes where quote_number%19=0;update professional_offers set title='Otra '||title where title like 'Promoción 9%';
+   update support_tickets set user_id='${who}' where user_id is null and case_number%8=0;update support_tickets set user_id=null where case_number%31=0;update support_tickets set topic='verification_appeal' where case_number%37=0;update support_tickets set email='otra@correo.test';delete from support_tickets where case_number%41=0;update support_ticket_messages set body='cambio' where body='Línea 2'`);
+  for (const [type, field, table] of [["project_view", "projectId", "projects where client_id='" + who + "'"], ["project_lead_whatsapp", "project_id", "projects where client_id='" + who + "'"], ["job_view", "jobId", "job_posts where employer_id='" + pro + "'"], ["offer_view", "offerId", "professional_offers where professional_id='" + pro + "'"]])
+    await pg.exec(`insert into interaction_events(id,event_type,metadata,created_at) select gen_random_uuid(),'${type}',jsonb_build_object('${field}',p.id,'channel','whatsapp'),now()-n*interval '2 days' from (select id from ${table} order by id limit 75) p,generate_series(1,12) n;insert into interaction_events(id,event_type,metadata,created_at) select gen_random_uuid(),'${type}',jsonb_build_object('${field}',gen_random_uuid()),now()-n*interval '1 hour' from generate_series(1,1350) n`);
+  await pg.exec(`insert into interaction_events(id,event_type,source,professional_id,created_at) select gen_random_uuid(),'profile_view','profile','${pro}',now()-n*interval '1 hour' from generate_series(1,600) n`);
+  await sync();
+  const app = await benchApp(db, ["actividad", "solicitudes", "empleos", "estadisticas", "cotizaciones", "soporte"], "export * from './src/lib/account/copia';"), here = async (work) => { const r = await work; if (!r) throw new Error("the account was not answered by D1"); return { data: r }; };
+  const none = { from: () => { throw new Error("a quote asked the database"); } }, one = (await pg.query("select t.id,t.user_id from support_case_rows t where not identity_review and not exists(select 1 from support_message_rows m where m.ticket_id=t.id and m.has_files) order by id limit 1")).rows[0];
+  const own = (await pg.query("select user_id from support_case_rows group by 1 having not bool_or(identity_review) order by count(*) desc,1 limit 1")).rows[0].user_id;
+  for (const [name, work] of [["figures of 30 days", () => app.actividadDeLaCopia(who, pro, 30)], ["figures since the start", () => app.actividadDeLaCopia(who, pro, 0)], ["100 quotes of a professional", () => app.cotizacionesDeLaCopia(none, { userId: id(9905), proId: id(9912) })], ["someone without quotes", () => app.cotizacionesDeLaCopia(none, { userId: id(9905), proId: null })],
+    ["support cases", () => app.casosDeLaCopia(own)], ["one case", () => app.casoDeLaCopia(one.user_id, one.id)]]) await timed(`account · ${name}`, () => here(work()));
+}
+/** 900 profiles with two addresses each, some of them suspended, and 60 links with a business in every state. */
+async function linkTables(pg) {
+  await pg.exec(`alter table professionals add column if not exists is_banned boolean default false;
+   create table professional_slug_aliases(slug text,professional_id uuid references professionals(id) on delete cascade,primary key(slug,professional_id));
+   create table dir_place_legacy_links(professional_id uuid primary key references professionals(id) on delete cascade,place_id uuid,status text,legacy_slug text,legacy_snapshot jsonb,copied jsonb,decided_at timestamptz);
+   insert into professionals(id,is_banned) select ('00000000-0000-4000-8000-'||lpad((97000+i)::text,12,'0'))::uuid,i%23=0 from generate_series(1,900) i;
+   insert into professional_slug_aliases select x.slug,('00000000-0000-4000-8000-'||lpad((97000+i)::text,12,'0'))::uuid from generate_series(1,900) i,lateral(values('persona-'||i%700||'-'||left(md5(i::text),8)),('persona-'||i%700)) x(slug);
+   insert into dir_place_legacy_links select ('00000000-0000-4000-8000-'||lpad((97000+i)::text,12,'0'))::uuid,(select id from dir_places order by id offset i limit 1),(array['confirmed','suggested','rolled_back'])[1+i%3],'persona-'||i||'-'||left(md5(i::text),8),'{"whatsapp":"no sale"}' from generate_series(1,60) i`);
+}
+/** Profiles that are renamed, suspended or deleted, and links that change; then an address of nobody and the profiles of a section. */
+async function benchLinks(pg, db, sync) {
+  await pg.exec(`insert into professional_slug_aliases select 'negocio-'||left(p.id::text,8)||right(p.id::text,4),p.id from professionals p where right(p.id::text,2)='17' and p.id::text like '%0097%';update professionals set is_banned=not is_banned where right(id::text,2)='31';delete from professionals where id::text like '%000097%44';
+   update dir_place_legacy_links set status='confirmed' where status='suggested' and right(professional_id::text,1)='4';update dir_place_legacy_links set status='rolled_back' where status='confirmed' and right(professional_id::text,1)='6';update dir_place_legacy_links set decided_at=now()`);
+  await sync();
+  const app = await benchApp(db, ["resenas", "enlaces"], "export * from './src/lib/professionals/enlaces-copia';"), here = async (work) => { const r = await work; if (!r) throw new Error("the links were not answered by D1"); return { data: r }; };
+  const ids = Array.from({ length: 500 }, (_, i) => id(97001 + i));
+  for (const [name, work] of [["an address of nobody", () => app.copiedAddress("nadie-con-este-nombre")], ["an earlier address", () => app.copiedAddress("persona-5")], ["500 profiles of a section", () => app.copiedMoved(ids)], ["the business of a profile", () => app.copiedMovedTo("persona-3-nadie")]]) await timed(`links · ${name}`, () => here(work()));
 }
 /** The prices of the made-up database: the columns that the views of 829 name, with who reported, who decided and the notes. */
 async function priceTables(pg) {
@@ -423,7 +469,7 @@ async function benchApp(db, areas, contents) {
     plugins: [{ name: "stubs", setup(b) { b.onResolve({ filter: /.*/ }, (a) => (Object.hasOwn(stub, a.path) ? { path: a.path, namespace: "stub" } : undefined)); b.onLoad({ filter: /.*/, namespace: "stub" }, (a) => ({ contents: stub[a.path] })); } }] });
   return import(`data:text/javascript;base64,${Buffer.from(page.outputFiles[0].text).toString("base64")}`);
 }
-/** The primary keys, as migrations 808 to 833 list them. */
+/** The primary keys, as migrations 808 to 835 list them. */
 async function readKeys() { return new Map([...SQL.map((f) => readFileSync(root + f, "utf8")).join("").matchAll(/\('(\w+)','\w+','\{([\w,]+)\}'/g)].map((m) => [m[1], m[2].split(",")])); }
 
 const side = await (args.bench ? bench() : hosted());

@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { cuentaQueNoLeeSolicitudes } from "@/lib/projects/copia";
-import { inAppActivity, proposalsByRequest } from "@/lib/dashboard/in-app-activity";
+import { actividadDeLaCopia, cuentaQueNoLee } from "@/lib/account/copia";
+import { areaRead } from "@/lib/data-d1";
+import { cuentaQueNoLeeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
+import { inAppActivity, ownProfessional, proposalsByRequest } from "@/lib/dashboard/in-app-activity";
 
 export async function GET(req: NextRequest) {
   const days = Number(req.nextUrl.searchParams.get("days") ?? 30);
@@ -10,14 +12,18 @@ export async function GET(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
-  const negada = await cuentaQueNoLeeSolicitudes(req);
+  const negada = await cuentaQueNoLeeSolicitudes(req) ?? (solicitudesEnCopia() ? null : await cuentaQueNoLee("estadisticas", req));
   if (negada) return negada;
+
+  // The figures from their copy, when it is on and can answer; the professional profile of this account is read live, once for both.
+  const profile = areaRead("estadisticas") ? await ownProfessional(user.id) : undefined;
+  const copied = profile === undefined ? null : await actividadDeLaCopia(user.id, profile?.id ?? null, days);
 
   // The RPC is authenticated as this user. It derives ownership from auth.uid(),
   // and never accepts a profile or publication id from the browser.
   const [{ data, error }, app] = await Promise.all([
-    supabase.rpc("get_account_activity", { p_days: days }),
-    inAppActivity(user.id, days),
+    copied ? { data: copied, error: null } : supabase.rpc("get_account_activity", { p_days: days }),
+    inAppActivity(user.id, days, profile),
   ]);
   if (error) {
     console.error("[dashboard/activity] Could not load account activity", error.message);

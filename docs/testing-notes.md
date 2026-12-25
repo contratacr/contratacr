@@ -4,6 +4,28 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Direcciones antiguas y fichas que pasaron a negocio (2026-12-25, apagado; `LINKS_D1_*`, `docs/infra/enlaces-d1.md`)
+
+- [ ] Una dirección anterior y una corta ("nombre-apellido") abren la misma ficha antes y después de encender; la de dos personas con el mismo nombre no abre ninguna.
+- [ ] Una dirección inventada da "no encontrado".
+- [ ] Cambiar el nombre de un negocio: la dirección nueva y la anterior abren de una vez.
+- [ ] Una ficha que ya es negocio lleva al negocio, y en su sección aparece una sola vez.
+- [ ] `LINKS_D1_READ` en `0`: todo sigue igual.
+
+## Estadísticas, cotizaciones y soporte desde la copia (2026-12-25, apagado; `STATS_D1_*`, `QUOTES_D1_*`, `SUPPORT_D1_*`, `docs/infra/cuenta-d1.md`)
+
+Un cliente, dos profesionales y una cuenta de administración. Con todo apagado nada debe cambiar.
+
+- [ ] Estadísticas, en los cuatro periodos: las mismas cifras antes y después de encender. Una visita ajena suma en un minuto; la propia no suma.
+- [ ] Cotizaciones hechas y recibidas, iguales; el documento trae cédula, teléfono y correo del cliente. "Duplicar y editar" llena todo.
+- [ ] Crear, aceptar, rechazar, retirar y borrar una cotización: se ve al recargar en las dos cuentas. Otro profesional no la ve.
+- [ ] Con Pro, el mensaje de WhatsApp de una cotización lleva su enlace y abre.
+- [ ] Soporte: abrir un caso, contestar, confirmar y reabrir: se ve de una vez. La respuesta del equipo ya está cuando se toca el aviso.
+- [ ] Un caso con archivos y uno de verificación de identidad abren completos.
+- [ ] Un caso escrito sin cuenta aparece al registrarse con ese correo.
+- [ ] Cerrar o eliminar una cuenta: no lee nada y sus casos salen.
+- [ ] Poner cada `_READ` en `0`: todo sigue igual.
+
 ## Votos y reacciones en la ficha profesional desde la copia (2026-12-25, apagado; `REVIEW_VOTES_D1_*`, `docs/infra/votos-d1.md`)
 
 - [ ] Una ficha con reseñas: "Útil" y las reacciones, iguales antes y después de encender, con sesión, sin sesión y como el profesional.

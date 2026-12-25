@@ -1,3 +1,4 @@
+import { refreshAreas } from "@/lib/data-d1";
 import { isUuid, ownDbFail, ownDbFailWithCode, ownFail, ownJson, ownReader, ownValues, ownWriter } from "@/lib/session/own-rows";
 
 export const dynamic = "force-dynamic";
@@ -36,5 +37,7 @@ export async function PATCH(req: Request) {
   const values = ownValues(body, EDITABLE, req);
   if (values instanceof Response) return values;
   const { data, error } = await db.from("professionals").update(values).eq("profile_id", userId).eq("id", body.id).select("id");
+  // The database gives a business a new address when its name changes.
+  if (!error && "business_name" in values) await refreshAreas("enlaces");
   return error ? ownDbFailWithCode(error, req) : ownJson({ rows: data });
 }

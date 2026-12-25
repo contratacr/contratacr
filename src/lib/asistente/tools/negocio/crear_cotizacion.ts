@@ -1,3 +1,4 @@
+import {writeArea} from '@/lib/data-d1';
 import {z} from 'zod';
 import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
 import {FALLO_GUARDADO,FALLO_LECTURA,IVA_LABEL,SIN_ACCESO,SIN_ACCESO_APPLY,UUID_RE,colones,parseIva,parseMonto,parseRenglones,preguntaCliente,tarjeta,type ModoIva} from '@/lib/asistente/tools/negocio/_comun';
@@ -75,7 +76,8 @@ export default defineTool({
     clientEmail:typeof client.email==='string'&&client.email?client.email.slice(0,254):null,
     title,notes:null,items,taxMode:parseIva(input.iva,input.descripcion),validDays:VALID_DAYS,
    });
-   const saved=await a.db.rpc('pro_direct_project_quote_create',{p_actor:a.owner,p_input:body,p_source:{...writeSourceColumns(ctx.req),public_code:directProjectPublicCode(crypto.getRandomValues(new Uint8Array(12)))}});
+   const source={...writeSourceColumns(ctx.req),public_code:directProjectPublicCode(crypto.getRandomValues(new Uint8Array(12)))};
+   const saved=await writeArea('cotizaciones',()=>a.db.rpc('pro_direct_project_quote_create',{p_actor:a.owner,p_input:body,p_source:source}));
    if(saved.error)return {ok:false,error:saved.error.code==='42501'?'Su cuenta no puede crear cotizaciones en este momento.':saved.error.code==='40001'?'El cliente cambió. Intente de nuevo.':FALLO_GUARDADO.error};
    const quote=(saved.data as {quote?:{total?:number;quote_number?:number}}|null)?.quote;
    const {assistantLinks}=await import('@/lib/pro/assistant/core');
