@@ -342,3 +342,21 @@ test("the browser roles cannot read any of this, and undoing 814 removes it and 
   assert.equal(Number((await one("select (select count(*) from pg_trigger where tgname like 'area_sync_queue%')+(select count(*) from area_sync_tables where area='contactos')+(select count(*) from area_sync_state where area='contactos')+(select count(*) from pg_class where relname=any($1))+(select count(*) from pg_proc where proname in('area_sync_note_view','area_sync_note_customer')) n", [TABLES])).n), 0);
   await admin(`update profiles set full_name='Otro Nombre' where id='${ANA}'`); as(LUIS); await ok(await app.inbox.POST(post({ actionId: act(), threadId: T1, body: "Buenas" }))); assert.equal((await app.syncArea(globalThis.__d1, rpc, "ficha", HOST)).reason, undefined);
 });
+
+// ── The same action sent twice (docs/infra/envio-una-vez.md); the part of 840 for these conversations ──
+const m840 = readFileSync(["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/840_message_sent_once.sql`).find((f) => existsSync(f)), "utf8");
+test("the same action twice gives the same receipt; with another text, or of somebody else, it is refused", async () => {
+  const count = async (sql) => Number((await pg.query(sql)).rows[0].n), all = () => count("select (select count(*) from dir_place_thread_messages)*1000+(select count(*) from dir_place_threads) n");
+  for (const undone of [false, true]) {
+    await admin(undone ? readFileSync("docs/infra/rollback/840_message_sent_once.sql", "utf8").replace(/drop (function|table) if exists public\.(send_direct|direct_)[^;]*;/g, "") : `begin;${m840.slice(m840.indexOf("-- Conversations with a business: as in 581"))}`);
+    const quote = { actionId: act(), kind: "quote", subject: "Pintar", body: "Una sala", alsoSlugs: ["soda-tres"] }; as(EVA);
+    const a = await ok(await app.write.POST(post(quote), params("soda-uno"))), saved = await all(), b = await ok(await app.write.POST(post(quote), params("soda-uno")));
+    assert.equal(b.replayed, true); assert.deepEqual(b.threads.map((t) => t.threadId).sort(), a.threads.map((t) => t.threadId).sort()); assert.equal(await all(), saved);
+    const reply = { actionId: act(), threadId: T1, body: "¿Sigue?" }; as(ANA); const c = await ok(await app.inbox.POST(post(reply))), after = await all(); assert.equal((await ok(await app.inbox.POST(post(reply)))).messageId, c.messageId); assert.equal(await all(), after);
+    if (undone) continue;
+    assert.equal((await app.inbox.POST(post({ ...reply, body: "Otra cosa" }))).status, 409);
+    as(LUIS); const other = await app.inbox.POST(post({ ...reply, body: "Del negocio" })); assert.equal(other.status, 409); assert.ok(!(await other.text()).includes(c.messageId));
+    as(EVA); assert.equal((await app.write.POST(post({ ...quote, body: "Otra sala" }), params("soda-uno"))).status, 409); assert.equal(await all(), after);
+    const note = { actionId: act(), reviewId: REVIEW, body: "Gracias" }; as(LUIS); const d = await ok(await app.business.POST(post(note))); assert.equal((await ok(await app.business.POST(post(note)))).messageId, d.messageId); assert.equal((await app.business.POST(post({ ...note, body: "Otra" }))).status, 409);
+  }
+});

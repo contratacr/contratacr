@@ -10,6 +10,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 import { ProgresoDePasos, ResumenDePasos, TITULO_PASO } from "@/components/ui/formulario-por-pasos";
 import { withBar } from "@/components/layout/tap-feedback";
 import { caminoDePasos, usePasosConAtras } from "@/hooks/use-cerrar-con-atras";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { agruparMiles } from "@/lib/pricing";
 import { proposalPriceLabel, PROPOSAL_MESSAGE_MAX, START_WHEN, startWhenLabel, type StartWhen } from "@/lib/projects/guided-questions";
@@ -145,6 +146,8 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
     setError(fallo);
   }
 
+  // The same proposal keeps its key in a retry (docs/infra/envio-una-vez.md); changed, it is another message.
+  const [llaves] = useState(() => sendKeys("propuesta", null));
   async function enviar() {
     if (enviando) return;
     const fallo = falta(0) ?? falta(1) ?? falta(2);
@@ -155,10 +158,12 @@ export function EnviarPropuesta({ projectId, title, own, onClose }: { projectId:
       const res = await fetch("/api/projects/proposals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, mode: modo, price: precio ? Number(precio) : null, priceMax: maximo ? Number(maximo) : null, startWhen: cuando, message: mensaje }),
+        body: JSON.stringify({ projectId, mode: modo, price: precio ? Number(precio) : null, priceMax: maximo ? Number(maximo) : null, startWhen: cuando, message: mensaje,
+          sendKey: llaves.take(projectId, [modo, precio, maximo, cuando, mensaje]) }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string; conversationId?: string | null };
       if (!res.ok) { mostrar({ field: data.field, text: data.error || t.error }); return; }
+      llaves.forget(projectId);
       avisarMomentoDeNotificacion("mensaje");
       olvidar();
       const conversacion = data.conversationId;

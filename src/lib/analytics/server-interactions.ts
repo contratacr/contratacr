@@ -13,6 +13,8 @@ const SESSION_COOKIE = "cc_analytics_sid";
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 type ServerInteractionInput = {
+  /** Of something that is counted once: a second event with it is not saved. */
+  id?: string;
   type: InteractionEventType;
   professionalId?: string | null;
   viewerUserId?: string | null;
@@ -34,6 +36,7 @@ export async function recordServerInteraction(admin: AdminClient, req: NextReque
     const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
     const visitorKey = sessionId || input.viewerUserId || randomUUID();
     const { error } = await admin.from("interaction_events").insert({
+      ...(input.id ? { id: input.id } : {}),
       event_type: input.type,
       professional_id: input.professionalId ?? null,
       viewer_user_id: actor.id,
@@ -43,7 +46,7 @@ export async function recordServerInteraction(admin: AdminClient, req: NextReque
       category_id: input.categoryId ?? null,
       metadata: { ...input.metadata, ...requestAnalyticsPlatform(req) },
     });
-    if (error) console.warn("[analytics] server interaction insert failed", error.code);
+    if (error && !(input.id && error.code === "23505")) console.warn("[analytics] server interaction insert failed", error.code);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     // Analytics must never block core marketplace actions.

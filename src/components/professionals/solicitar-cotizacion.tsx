@@ -1,5 +1,6 @@
 "use client";
 
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { avisarWhatsappAbierto } from "@/hooks/use-volver-de-contacto";
 import { withBar } from "@/components/layout/tap-feedback";
@@ -249,6 +250,8 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   // En el teléfono la flecha de la cabecera (y el «atrás» de Android, que la toca) sube un paso; en computadora sigue la equis.
   const [enTelefono] = useState(() => window.matchMedia("(max-width: 639px)").matches);
 
+  // The same request keeps its key in a retry (docs/infra/envio-una-vez.md); with another answer it is another one.
+  const [llaves] = useState(() => sendKeys("cotizacion", null));
   async function enviar() {
     setError(null);
     const sin = missingGuidedAnswers(categoryId, respuestas);
@@ -262,10 +265,12 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         const res = await fetch("/api/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guided: true, targetProfessionalId: professionalId, categoryId, guidedAnswers: respuestas, description: extra.trim(), photoUrls: fotos }),
+          body: JSON.stringify({ guided: true, targetProfessionalId: professionalId, categoryId, guidedAnswers: respuestas, description: extra.trim(), photoUrls: fotos,
+            sendKey: llaves.take(professionalId, [categoryId, respuestas, extra.trim(), fotos]) }),
         });
         const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; id?: string; error?: string };
         if (!res.ok) { setError(data.error || t.error); return; }
+        llaves.forget(professionalId);
         avisarMomentoDeNotificacion("mensaje");
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
         olvidar();

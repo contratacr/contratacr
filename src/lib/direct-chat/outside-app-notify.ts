@@ -82,6 +82,7 @@ export async function notifyRecipientOutsideApp({
   recipientIsProfessional,
   senderName,
   preview,
+  onlyEmail = false,
 }: {
   db: AdminDb;
   origin: string;
@@ -91,6 +92,8 @@ export async function notifyRecipientOutsideApp({
   recipientIsProfessional: boolean;
   senderName: string;
   preview: string;
+  /** A retry: the e-mail carries the key of the message and is never sent twice; WhatsApp could be. */
+  onlyEmail?: boolean;
 }) {
   const threadUrl = `${origin.replace(/\/$/, "")}/mensajes?conversation=${encodeURIComponent(conversationId)}`;
 
@@ -113,7 +116,7 @@ export async function notifyRecipientOutsideApp({
     }));
   }
   const whatsapp = (professional?.data as { whatsapp?: string | null } | null)?.whatsapp ?? undefined;
-  if (whatsapp) {
+  if (whatsapp && !onlyEmail) {
     tasks.push(sendWhatsAppText(
       whatsapp,
       `Hola, ${senderName} le escribió en ContrataCR. Lea el mensaje y responda aquí: ${threadUrl}`,

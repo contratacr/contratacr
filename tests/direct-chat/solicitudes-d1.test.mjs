@@ -22,7 +22,7 @@ const STUBS = {
   "@/lib/moderation/admin": "export const privateHeaders={};export const moderationAccess=async()=>globalThis.__admin?{admin:globalThis.__admin,db:globalThis.__db}:null;",
   "@/lib/contact/no-response-server": "export const contactPaused=async()=>false;", "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/directory/feature-flags": "export const DIR_ENABLED=true;export const DIRECTORY_LISTINGS_ENABLED=false;",
-  "@/lib/projects/project-conversation": "export const ensureProjectConversation=async()=>({id:'c',blocked:false});export const postCardMessage=async()=>'m';",
+  "@/lib/projects/project-conversation": "export const ensureProjectConversation=async()=>({id:'c',blocked:false});export const postCardMessage=async(db,x)=>{globalThis.__cards?.push([x.key,x.content]);return 'm';};",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;export const getLocale=async()=>'es';", "next/navigation": "export const notFound=()=>{throw new Error('not found')};", "next/cache": "export const revalidatePath=()=>{};export const revalidateTag=()=>{};",
   "next/server": "export class NextResponse extends Response{static json(b,i){return Response.json(b,i)}};export class NextRequest extends Request{get nextUrl(){return new URL(this.url)}};export const after=()=>{};",
   "next/headers": "export const cookies=async()=>globalThis.__jar;export const headers=async()=>new Headers();", "@/i18n/navigation": "export const Link='a';", "lucide-react": "export const ArrowLeft='i';",
@@ -239,6 +239,15 @@ test("what each person writes is in the copy when the answer leaves", async () =
   await ok(ANA, "requests", "PATCH", { body: { id: uid(103), status: "cancelled" } }); await ok(ANA, "requests", "PATCH", { body: { id: uid(103), status: "open" } }); assert.ok(copy("proposals").filter((p) => p.project_id === uid(103)).every((p) => p.status === "pending"));
   await ok(ANA, "requests", "DELETE", { query: `?id=${uid(104)}` }); assert.ok(!copy("proposals").some((p) => p.id === uid(206)));
   globalThis.__admin = { id: ADMIN }; await ok(ADMIN, "moderation", "POST", { body: { kind: "project", id: uid(101), action: "hide", reason: "Motivo de prueba" } }); await ok(ADMIN, "edit", "PATCH", { body: { kind: "project", id: uid(103), title: "Título corregido", description: "Descripción corregida por el equipo" } });
+});
+test("a quote asked twice with its key is one request; changed, or of somebody else, it is not taken for the first", async () => {
+  const key = "00000000-0000-4000-a000-000000000001", body = { guided: true, targetProfessionalId: P_CARLA, categoryId: "plomeria", description: "Una fuga", guidedAnswers: await answers(), sendKey: key };
+  const count = async () => Number((await many("select count(*) n from projects"))[0].n), before = await count(), ask = (person, x = {}) => call(person, "requests", "POST", { body: { ...body, ...x } });
+  globalThis.__cards = [];
+  assert.equal((await ask(LUIS)).id, key); assert.equal((await ask(LUIS)).id, key); assert.equal(await count(), before + 1);
+  assert.deepEqual(globalThis.__cards, [[key, ["quote_request", key]], [key, ["quote_request", key]]], "the card goes with the same key: the chat keeps one");
+  for (const r of [await ask(LUIS, { description: "Otra fuga" }), await ask(ANA)]) { assert.equal(r.status, 500); assert.equal(r.id, undefined); }
+  assert.equal(await count(), before + 1); assert.notEqual((await ask(LUIS, { sendKey: undefined })).id, key); assert.equal(await count(), before + 2);
 });
 async function answers() { const { guidedSetFor } = await questions; return Object.fromEntries(guidedSetFor("plomeria").questions.map((q) => [q.id, q.options[0].id])); }
 const questions = build({ entryPoints: ["src/lib/projects/guided-questions.ts"], bundle: true, write: false, format: "esm", tsconfig: "tsconfig.json" }).then((o) => import(`data:text/javascript;base64,${Buffer.from(o.outputFiles[0].text).toString("base64")}`));

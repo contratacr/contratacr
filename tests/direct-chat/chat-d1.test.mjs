@@ -3,7 +3,7 @@
 // 808 and 824 as shipped on an in-memory Postgres (PGlite), the real D1 tables on SQLite, and the chat routes with the switches
 // off and on. Never a hosted database.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -26,10 +26,10 @@ const STUBS = {
   "@/lib/realtime/areas-server": "export const areaEncendida=()=>false;",
   "@/lib/after-response": "export const despuesDeResponder=(p)=>{globalThis.__later.push(Promise.resolve(p).catch(()=>{}));};",
   "@/lib/moderation/files": "export const quarantinedPaths=async()=>new Set(globalThis.__quarantined);",
-  "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async()=>{};",
-  "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
+  "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async(x)=>{globalThis.__outside?.push([x.messageId,!!x.onlyEmail]);};",
+  "@/lib/push/notify": "export const sendNotificationPush=async()=>{globalThis.__pushes=(globalThis.__pushes??0)+1;};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
   "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};",
-  "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>{};",
+  "@/lib/analytics/server-interactions": "export const recordServerInteraction=async(a,b,x)=>{globalThis.__counted?.push(x.id);};",
   "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),requestArrivesInMessages=async()=>false;",
   "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>null;",
   "@/lib/files": "export const fileBucket=()=>({remove:async()=>({}),createSignedUrl:async(p)=>({data:{signedUrl:`signed:${p}`}})});",
@@ -92,7 +92,7 @@ const base = await (async () => {
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
-let pg, asked, app;
+let pg, asked, app, sentBy = [];
 const many = async (sql, args) => (await pg.query(sql, args)).rows;
 function client(who) {
   const from = (table) => {
@@ -137,9 +137,10 @@ function client(who) {
   return { from, rpc: async (name, a = {}) => {
     const keys = Object.keys(a), call = `public.${name}(${keys.map((k, i) => `${k}=>$${i + 1}`)})`, values = keys.map((k) => (Array.isArray(a[k]) && k === "p_attachment_urls" ? JSON.stringify(a[k]) : a[k]));
     try {
-      if (name.startsWith("send_direct")) return { data: (await many(`select to_jsonb(s) j from ${call} s`, values)).map((r) => r.j), error: null };
+      sentBy.push(name);
+      if (name.startsWith("send_direct") && !name.endsWith("_once")) return { data: (await many(`select to_jsonb(s) j from ${call} s`, values)).map((r) => r.j), error: null };
       return { data: (await many(`select ${call} j`, values))[0].j, error: null };
-    } catch (e) { return { data: null, error: { message: e.message } }; }
+    } catch (e) { return { data: null, error: { message: e.message, code: e.code, hint: e.hint } }; }
   } };
 }
 const rpc = async (name, a) => { const r = await client("admin").rpc(name, a); if (r.error) throw new Error(r.error.message); return r.data; };
@@ -468,4 +469,155 @@ test("the browser allows the copy only when nothing changed for a while", async 
     t += 3 * 60_000; browser.marcarCambioDeChat();
     assert.equal(browser.rutaDeChat("/api/direct-chat"), "/api/direct-chat");
   } finally { Date.now = now; delete globalThis.window; delete globalThis.document; }
+});
+
+// ── A message sent twice is saved once (docs/infra/envio-una-vez.md) ──
+const file840 = ["supabase/migrations", "docs/infra/por-aplicar"].map((d) => `${d}/840_message_sent_once.sql`).find((f) => existsSync(f));
+/** Only the part of the direct messages: the conversations with a business are in contactos-d1.test.mjs. */
+const m840 = read(file840).replace(/-- Conversations with a business: as in 581[\s\S]*?(?=notify pgrst)/, "");
+const with840 = async () => { await pg.exec(`reset role;${m840};set role service_role`); sentBy = []; Object.assign(globalThis, { __outside: [], __counted: [], __pushes: 0 }); };
+const K = (n) => `00000000-0000-4000-a000-${String(n).padStart(12, "0")}`;
+const effects = async (id = C1, who = BETO) => ({
+  messages: await count(`select count(*) n from direct_messages where conversation_id='${id}'`),
+  unread: await count(`select client_unread_count+professional_unread_count n from direct_conversations where id='${id}'`),
+  queued: await count(`select count(*) n from notification_push_outbox where user_id='${who}'`),
+  notices: await count(`select count(*) n from notifications where user_id='${who}'`), pushes: globalThis.__pushes,
+});
+
+test("sent twice with its key: one message, one notice, one push and one count; without a key, as always", async () => {
+  await readAll(); await with840();
+  const first = await send(ANA, { conversationId: C1, message: "una vez", sendKey: K(1) }), once = await effects();
+  assert.equal(first.status, 200);
+  const again = await send(ANA, { conversationId: C1, message: "una vez", sendKey: K(1).toUpperCase() });
+  assert.equal(again.status, 200); assert.equal(again.message.id, first.message.id); assert.equal(again.message.body, "una vez");
+  assert.deepEqual(await effects(), once);
+  // The e-mail goes with the key of the message; WhatsApp only the first time.
+  assert.deepEqual(globalThis.__outside, [[first.message.id, false], [first.message.id, true]]);
+  // Read by the other person: a late retry does not tell them again, nor tells the sender that it was read.
+  await thread(BETO, C1, false);
+  const late = await send(ANA, { conversationId: C1, message: "una vez", sendKey: K(1) });
+  assert.equal(late.message.id, first.message.id); assert.ok(!("read_at" in late.message) && !("hidden_for" in late.message));
+  assert.equal(globalThis.__outside.length, 2);
+  // A page or an app from before, and the same words on purpose.
+  for (const sendKey of [undefined, "x", 7, null]) assert.equal((await send(ANA, { conversationId: C1, message: "una vez", sendKey })).status, 200);
+  assert.equal((await send(ANA, { conversationId: C1, message: "una vez", sendKey: K(2) })).status, 200);
+  assert.equal(await count("select count(*) n from direct_messages where body='una vez'"), 6);
+});
+
+test("saved, but the answer was lost: the retry gets the message, and its quote", async () => {
+  await readAll(); await with840();
+  const quoted = (await many(`select id from direct_messages where conversation_id='${C1}' order by created_at limit 1`))[0].id;
+  const plain = globalThis.__db;
+  globalThis.__db = { ...plain, rpc: async (name, a) => { const r = await plain.rpc(name, a); return name === "send_direct_message_once" ? { data: null, error: { message: "fetch failed", code: "" } } : r; } };
+  const lost = await send(ANA, { conversationId: C1, message: "se cortó", sendKey: K(3), replyToId: quoted });
+  assert.equal(lost.status, 500);
+  assert.deepEqual(sentBy.filter((n) => n.startsWith("send_")), ["send_direct_message_once"], "in doubt it is never sent by the other function");
+  globalThis.__db = plain;
+  const again = await send(ANA, { conversationId: C1, message: "se cortó", sendKey: K(3), replyToId: quoted });
+  assert.equal(again.status, 200); assert.equal(again.message.reply_to_id, quoted);
+  assert.equal(await count("select count(*) n from direct_messages where body='se cortó'"), 1);
+  assert.deepEqual(globalThis.__outside, [[again.message.id, true]], "the e-mail that the cut call never reached");
+});
+
+test("the key of somebody else, or of another conversation, gives nothing of theirs", async () => {
+  await readAll(); await with840();
+  const mine = await send(ANA, { conversationId: C1, message: "de Ana", sendKey: K(4) });
+  const other = await send(BETO, { conversationId: C1, message: "de Beto", sendKey: K(4) });
+  const elsewhere = await send(ANA, { conversationId: C2, message: "de Ana", sendKey: K(4) });
+  assert.equal(new Set([mine, other, elsewhere].map((r) => r.message.id)).size, 3);
+  assert.equal(other.message.sender_id, BETO); assert.equal(elsewhere.message.conversation_id, C2);
+  assert.equal((await send(CARLA, { conversationId: C1, message: "de Ana", sendKey: K(4) })).status, 403);
+  for (const [who, code] of [[CARLA, "42501"], [null, "42501"]]) {
+    const r = await client("admin").rpc("send_direct_message_once", { p_conversation_id: C1, p_sender_id: who, p_send_key: K(4), p_content: "x", p_body: "de Ana" });
+    assert.equal(r.error.code, code); assert.equal(r.data, null);
+  }
+  await pg.exec("set role authenticated");
+  await assert.rejects(pg.query("select * from direct_message_sends"), /permission denied/);
+  await assert.rejects(pg.query(`select send_direct_message_once('${C1}','${ANA}','${K(4)}','x','x')`), /permission denied/);
+  await pg.exec("set role service_role");
+});
+
+test("another text with the same key is not taken for sent; the same file uploaded again is", async () => {
+  await readAll(); await with840();
+  assert.equal((await send(ANA, { conversationId: C1, message: "uno", sendKey: K(5) })).status, 200);
+  const other = await send(ANA, { conversationId: C1, message: "dos", sendKey: K(5) });
+  assert.equal(other.status, 409); assert.equal(other.message, undefined);
+  assert.equal(await count("select count(*) n from direct_messages where body in('uno','dos')"), 1);
+  const photo = (name) => [{ path: `${C1}/${ANA}/${name}`, name: "foto.png", type: "image/png", size: 10 }];
+  const a = await send(ANA, { conversationId: C1, attachmentUrls: photo("1.png"), sendKey: K(6) }), b = await send(ANA, { conversationId: C1, attachmentUrls: photo("2.png"), sendKey: K(6) });
+  assert.equal(b.message.id, a.message.id); assert.match(b.message.attachment_urls[0].path, /1\.png$/);
+  // Edited or deleted afterwards: the retry gives it as it is now, and does not bring it back.
+  assert.equal((await call(ANA, "message", "DELETE", { body: { messageId: a.message.id, scope: "everyone" } })).status, 200);
+  const gone = await send(ANA, { conversationId: C1, attachmentUrls: photo("3.png"), sendKey: K(6) });
+  assert.ok(gone.message.deleted_at); assert.deepEqual(gone.message.attachment_urls, []);
+});
+
+test("blocked or closed, a key opens nothing: neither a new message nor the one that was saved", async () => {
+  await readAll(); await with840();
+  assert.equal((await send(ANA, { conversationId: C1, message: "antes", sendKey: K(7) })).status, 200);
+  assert.equal((await call(BETO, "chat", "PATCH", { body: { conversationId: C1, action: "block_and_report", reason: "molesta" } })).status, 200);
+  const before = await count("select count(*) n from direct_messages");
+  for (const [message, sendKey] of [["antes", K(7)], ["después", K(8)]]) {
+    assert.equal((await send(ANA, { conversationId: C1, message, sendKey })).status, 403);
+    const r = await client("admin").rpc("send_direct_message_once", { p_conversation_id: C1, p_sender_id: ANA, p_send_key: sendKey, p_content: "x", p_body: message });
+    assert.equal(r.error.code, "42501");
+  }
+  await pg.exec(`update direct_conversations set status='archived' where id='${C2}'`);
+  assert.equal((await send(ANA, { conversationId: C2, message: "cerrada", sendKey: K(9) })).status, 500);
+  assert.equal(await count("select count(*) n from direct_messages"), before);
+});
+
+test("a note of voice sent twice keeps the audio of the saved one and drops the second upload", async () => {
+  await readAll(); await with840();
+  const dropped = []; globalThis.__r2 = { delete: async (k) => { dropped.push(...[k].flat()); } };
+  const note = (n) => ({ key: `${HOST}/mensajes-voz/${C1}/${uid(n)}.webm`, durationMs: 23000 });
+  const a = await send(ANA, { conversationId: C1, voice: note(901), sendKey: K(10) }), b = await send(ANA, { conversationId: C1, voice: note(902), sendKey: K(10) });
+  assert.equal(a.status, 200); assert.equal(b.message.id, a.message.id); assert.equal(b.message.voice_key, note(901).key);
+  assert.deepEqual(dropped, [note(902).key]);
+  // Without an answer from the database the audio stays; refused by it, the audio goes.
+  const plain = globalThis.__db; dropped.length = 0;
+  globalThis.__db = { ...plain, rpc: async (name, x) => { await plain.rpc(name, x); return { data: null, error: { message: "fetch failed", code: "" } }; } };
+  assert.equal((await send(ANA, { conversationId: C1, voice: note(903), sendKey: K(11) })).status, 500); assert.deepEqual(dropped, []);
+  globalThis.__db = { ...plain, rpc: async () => ({ data: null, error: { message: "canceling statement", code: "57014" } }) };
+  assert.equal((await send(ANA, { conversationId: C1, voice: note(904), sendKey: K(12) })).status, 500); assert.deepEqual(dropped, [note(904).key]);
+});
+
+test("the application before the migration, the migration before the application, and the way back", async () => {
+  await readAll(); sentBy = [];
+  const early = await send(ANA, { conversationId: C1, message: "sin la 840", sendKey: K(13) });
+  assert.equal(early.status, 200); assert.deepEqual(sentBy, ["send_direct_message_once", "send_direct_message_atomic"]);
+  await with840();
+  // Whoever calls the functions of before keeps working.
+  await rpc("send_direct_message_atomic", { p_conversation_id: C1, p_sender_id: ANA, p_body: "página vieja", p_attachment_urls: [] });
+  assert.equal((await send(ANA, { conversationId: C1, message: "con la 840", sendKey: K(14) })).status, 200);
+  // The keys are kept two days.
+  await pg.exec("update direct_message_sends set created_at=now()-interval '3 days'");
+  await send(ANA, { conversationId: C1, message: "limpia", sendKey: K(15) });
+  assert.equal(await count("select count(*) n from direct_message_sends"), 1);
+  const undo = read("docs/infra/rollback/840_message_sent_once.sql").replace(/-- The three functions of the conversations[\s\S]*?(?=notify pgrst)/, "");
+  await pg.exec(`reset role;${undo};set role service_role`);
+  assert.equal((await send(ANA, { conversationId: C1, message: "de vuelta", sendKey: K(16) })).status, 200);
+  assert.equal(await count("select count(*) n from direct_messages where body in('sin la 840','página vieja','con la 840','limpia','de vuelta')"), 5);
+});
+
+test("the keys go with the conversation", async () => {
+  await with840(); await send(ANA, { conversationId: C1, message: "llave", sendKey: K(17) });
+  await pg.exec(`reset role;delete from auth.users where id='${ANA}';set role service_role`);
+  assert.equal(await count("select count(*) n from direct_message_sends"), 0);
+});
+
+test("on the device: the same message keeps its key until it arrives, also after opening the page again", async () => {
+  const { sendKeys } = await bundle("export * from './src/lib/direct-chat/llave-de-envio';");
+  const kept = new Map(), store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  let t = 1e12; const page = () => sendKeys("ana", store, () => t), one = page();
+  const key = one.take("beto", ["hola", []]);
+  assert.equal(one.take("beto", ["hola", []]), key); assert.equal(page().take("beto", ["hola", []]), key, "the page was opened again");
+  assert.notEqual(one.take("carla", ["hola", []]), key); assert.equal(page().take("beto", ["hola", []]), key, "another conversation does not touch it");
+  assert.ok(![...kept.values()].some((v) => v.includes("hola")), "the text is not kept here");
+  assert.notEqual(sendKeys("otra", store, () => t).take("beto", ["hola", []]), key);
+  const changed = one.take("beto", ["hola!", []]); assert.notEqual(changed, key);
+  one.forget("beto"); assert.notEqual(page().take("beto", ["hola!", []]), changed, "it arrived: the same words are another message");
+  const last = page().take("beto", ["hola!", []]); t += 86_400_001; assert.notEqual(page().take("beto", ["hola!", []]), last);
+  // Without storage (private mode, blocked) its own retries still work.
+  for (const none of [null, { getItem() { throw Error(); }, setItem() { throw Error(); }, removeItem() { throw Error(); } }]) { const k = sendKeys("ana", none); assert.equal(k.take("x", [1]), k.take("x", [1])); k.forget("x"); }
 });

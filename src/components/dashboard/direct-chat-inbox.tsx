@@ -16,6 +16,7 @@ import { groupMessageDays, messageDayLabel, messageTime } from "@/lib/direct-cha
 import { reconcileThreadMessages, confirmThreadMessage } from "@/lib/direct-chat/thread-messages";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { marcarHasta, useMensajesPorCanal } from "@/hooks/use-mensajes-por-canal";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { marcarCambioDeChat, rutaDeChat } from "@/lib/direct-chat/copia-cliente";
 
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
@@ -1324,6 +1325,20 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     setSelectedAttachments([]);
   }
 
+  // The key of each send (docs/infra/envio-una-vez.md). A note of voice keeps its own while it is in the preview.
+  const llavesRef = useRef<{ de: string; llaves: ReturnType<typeof sendKeys> } | null>(null);
+  const llavesDeEnvio = () => {
+    const de = userId ?? "";
+    if (llavesRef.current?.de !== de) llavesRef.current = { de, llaves: sendKeys(de, typeof window === "undefined" ? null : window.localStorage) };
+    return llavesRef.current.llaves;
+  };
+  /** The professional, also before the conversation exists: a first message that was cut keeps its key once it does. */
+  const destinoDelEnvio = () => {
+    const profesional = activeId === DRAFT_CONVERSATION_ID ? pendingDraftPayload?.professionalId : active?.professional_profile_id !== userId ? active?.professional_id : null;
+    return profesional ? `pro:${profesional}` : activeId ?? "";
+  };
+  const llavesDeVoz = useRef(new WeakMap<Blob, string>());
+
   async function uploadSelectedAttachments(conversationId: string) {
     const uploaded: DirectAttachment[] = [];
     for (const attachment of selectedAttachments) {
@@ -1344,6 +1359,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const conversacion = activeId;
     const optimisticId = `pending-${crypto.randomUUID()}`;
     const voiceSrc = URL.createObjectURL(audio);
+    const llave = llavesDeVoz.current.get(audio) ?? crypto.randomUUID();
+    llavesDeVoz.current.set(audio, llave);
     setError("");
     setMessages((current) => [...current, { id: optimisticId, sender_id: user?.id || "", body: vistaPreviaVoz(durationMs, isEn), message_type: "voz", voice_duration_ms: durationMs, voice_src: voiceSrc, created_at: new Date().toISOString() }]);
     try {
@@ -1364,7 +1381,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const up = await fetchWithSessionRetry("/api/direct-chat/voz", { method: "POST", body: form });
       const upJson = await up.json().catch(() => ({}));
       if (!up.ok || !upJson.voice) throw new Error(upJson.error || tVoz("sendError"));
-      const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: targetConversationId, voice: upJson.voice }) });
+      const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: targetConversationId, voice: upJson.voice, sendKey: llave }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || tVoz("sendError"));
       avisarMomentoDeNotificacion("mensaje");
@@ -1394,7 +1411,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (editando) { void guardarEdicion(); return; }
     if (!activeId || sending || (!draft.trim() && !selectedAttachments.length)) return;
     const body = draft.trim(); const optimisticId = `pending-${crypto.randomUUID()}`;
-    const citado = respondiendoA;
+    const citado = respondiendoA, conQuien = destinoDelEnvio();
     const optimisticAttachments = selectedAttachments.map((attachment) => ({
       name: attachment.file.name,
       type: attachment.file.type,
@@ -1421,17 +1438,23 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         targetConversationId = openJson.conversationId;
       }
       const attachmentUrls = selectedAttachments.length ? await uploadSelectedAttachments(targetConversationId) : [];
+      const llave = llavesDeEnvio().take(conQuien, [body, selectedAttachments.map((item) => item.id)]);
       const payload = activeId === DRAFT_CONVERSATION_ID && !selectedAttachments.length
         ? {
+          sendKey: llave,
           professionalId: pendingDraftPayload?.professionalId,
           projectId: pendingDraftPayload?.projectId,
           contextTitle: pendingDraftPayload?.contextTitle,
           message: body,
         }
-        : { conversationId: targetConversationId, message: body, attachmentUrls, ...(citado ? { replyToId: citado } : {}) };
+        : { conversationId: targetConversationId, message: body, attachmentUrls, sendKey: llave, ...(citado ? { replyToId: citado } : {}) };
       const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Error");
+      if (!res.ok) {
+        if (res.status === 409) llavesDeEnvio().forget(conQuien);
+        throw new Error(json.error || "Error");
+      }
+      llavesDeEnvio().forget(conQuien);
       avisarMomentoDeNotificacion("mensaje");
       clearSelectedAttachments();
       if (userId) {
@@ -2323,6 +2346,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               onChange={(e) => {
                 // Covered by the voice bar: what a keyboard left open types is not taken.
                 if (vozActiva) return;
+                if (!e.target.value) llavesDeEnvio().forget(destinoDelEnvio());
                 setDraft(e.target.value.slice(0, 2000));
               }}
               onFocus={keepComposerVisible}

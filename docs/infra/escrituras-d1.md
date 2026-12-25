@@ -205,7 +205,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 ### Mensajes: el orden entre dos personas
 
 - **Un objeto por conversación.** Atiende un pedido a la vez, así que pone un **número seguido** (`n`) a cada mensaje. Ese número es el orden; la hora solo se muestra. Dos mensajes en el mismo instante quedan igual para los dos.
-- **Llave del envío**, creada en el teléfono o navegador antes de mandar y guardada con el mensaje: si se corta la red y reintenta, recibe el mismo mensaje. **Hoy no existe**: `send_direct_message_atomic` guarda dos si se le llama dos veces. Se puede agregar ya, en Supabase, y sirve sin mudar nada.
+- **Llave del envío**, creada en el teléfono o navegador antes de mandar y guardada con el mensaje: si se corta la red y reintenta, recibe el mismo mensaje. **Escrita en Supabase, sin aplicar** (840, `envio-una-vez.md`): sirve sin mudar nada, y es la misma que usará el objeto.
 - **Leído y recibido son "hasta el número n"**, por persona, y solo suben. Así un "leído" viejo que llega tarde no borra uno nuevo, y no hay que tocar cada mensaje. Los no leídos se cuentan: mensajes de la otra persona después de mi número. No hay contador que se descuadre.
 - **Editar, eliminar para todos, ocultar para mí:** cambios con su propio número, sobre el mismo mensaje. Eliminado gana siempre a editado.
 - **Permiso en cada envío:** los dos participantes salen de la conversación, nunca del pedido. Bloqueo, cuenta cerrada y conversación eliminada se guardan en el objeto, y quien los cambia espera su respuesta. Si el objeto no puede confirmarlos, no envía.
@@ -233,7 +233,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 | Paso | Qué | Tamaño | Sirve aunque no se mude nada |
 |---|---|---|---|
-| 1 | Llave del envío en mensajes y en soporte | S | sí: evita duplicados hoy |
+| 1 | Llave del envío en mensajes (hecha, 840 por aplicar: `envio-una-vez.md`) y en soporte (falta) | S | sí: evita duplicados hoy |
 | 2 | Candado por área | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor | L | sí: tiempo real para los avisos que hoy solo escribe SQL |
