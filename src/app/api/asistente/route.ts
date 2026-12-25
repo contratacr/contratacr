@@ -441,7 +441,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
      const o=objetivoDe(text,locale);
      // A category named for certain is searched, with a button to say it is something else.
      if(o&&!entera&&certezaDe(text,locale)!=='segura')accion={a:'duda',que:o.etiqueta[locale]};
-     else if(!o&&(decision.input.que??'').split(' ').length>2)return Response.json({replies:[noEntendido()],group:'buscar'},{headers});
+     else if(!o&&(/* «A surf shop in Jaco» names what it wants. */anteriores.length>0&&!/^(?:an?|un|una|unos|unas|busco|ocupo|necesito|quiero|i need|i want|looking for|find) /.test(fold(text))||(decision.input.que??'').split(' ').length>2))return Response.json({replies:[noEntendido()],group:'buscar'},{headers});
     }
     if(!accion&&fallo&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'&&(decision.input.puesto??'').split(' ').length>3)decision={...decision,input:{...decision.input,puesto:'empleo'}};
    }
@@ -458,6 +458,10 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    }
    // «Trabajo de guarda, tengo portación al día»: the position as it was read, with the rest of what the rules found.
    if(accion?.a==='empleo'&&accion.puesto&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'&&!memoria){decision={...decision,input:{...decision.input,puesto:accion.puesto}};accion=null;}
+   // «We live in Uvita» and the model did not answer: the need of before, there; never a search of the loose words.
+   if((!accion||accion.a==='otra_cosa')&&fallo&&memoria?.tool==='buscar_opciones'&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!objetivoDe(text,locale)){
+    const alli=lugarEnFrase(text)?.lugar.etiqueta;accion=alli&&!pareceOtra(text)?{a:'buscar',servicio:'',lugar:alli}:{a:'no_claro'};
+   }
    if(accion&&memoria?.tool==='buscar_opciones')accion=await enOtroTurno(accion,text,memoria,locale,()=>otraSola??elegirSola());
    if(accion?.a==='flujo'){
     // A letter is not a résumé: the one that was named wins over the reading of the model.

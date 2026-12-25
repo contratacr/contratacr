@@ -92,3 +92,10 @@ test('after 9-1-1: what they go on telling is still 9-1-1, and a hospital or ano
  const [a,b,c]=await charla([['mi abuela se cayó y no se puede levantar',null],['le duele demasiado',null],['hay alguna farmacia en Grecia',null]]);
  assert.match(texto(a),/9-1-1/);assert.match(texto(b),/9-1-1/);assert.match(texto(c),/Farmacias en Grecia/);
 });
+
+test('the model does not answer a second message: the same need in that place, or a question; never a search of loose words',async()=>{
+ const [,a]=await charla([['a dog sitter',null],['we live in uvita',null]],'en');assert.match(texto(a),/Pet sitting & dog walking in Uvita/);
+ const [,b]=await charla([['tutorías de mate',null],['esta en noveno, vivimos en coronado',null]]);assert.match(texto(b),/Coronado/);assert.doesNotMatch(texto(b),/noveno vivimos/);
+ const [,d]=await charla([['my drone stopped turning on after a little splash',null],['is there anyone who fixes these near liberia',null]],'en');assert.doesNotMatch(texto(d),/have not found/);
+ const [,c]=await charla([['un plomero en Heredia',null],['tambien ocupo alquilar una cancha en desamparados',null]]);assert.doesNotMatch(texto(c),/Todavía no encontré/);assert.ok(c.some(x=>x.chips?.length||x.followUps?.length));
+});

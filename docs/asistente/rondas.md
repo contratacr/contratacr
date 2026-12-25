@@ -429,7 +429,7 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Lo guardado que no aparece en otro aparato: está en la cuenta, con el botón a favoritos, currículum, cartas, solicitudes o cotizaciones según lo que era. Si ya entró con la misma cuenta, soporte.
 - "Ahora un cerrajero" ya no filtra por quien atiende ahora. "Con número atrás" ya no se lee como teléfono. El nombre de un lugar no cambia el idioma.
 - Si el modelo no contesta a tiempo: con una categoría segura busca y agrega "Es otra cosa"; con una dudosa pregunta con botones; sin ninguna, muestra las opciones. "My cousin needs work" da empleos.
-- Cuántas veces tarda: en la versión del inicio, 19 de 252 llamadas (7,5 %) pasaron de 3,5 s; la más lenta, 37 s. Medido desde una Mac, no desde el sitio. Con el modelo apagado del todo, en las 66 conversaciones (197 mensajes), las respuestas de "no se puede" o "no encontré" bajaron de 11 a 5; las preguntas de "¿Busca ...?" o "puede ser una de estas" subieron de 15 a 28.
+- Cuántas veces tarda: en la versión del inicio, 19 de 252 llamadas (7,5 %) pasaron de 3,5 s; la más lenta, 37 s. Medido desde una Mac, no desde el sitio. Con el modelo apagado del todo, en las 66 conversaciones (197 mensajes), las respuestas de "no se puede" o "no encontré" bajaron de 11 a 0; a cambio, "no le entendí" con las opciones subió de 15 a 39 y las preguntas con dos botones de 15 a 28.
 - Conversaciones: `ronda32` (20) y `ronda32a` (20), para corregir; `ronda32b` (30) y `ronda32c` (16), apartadas y escritas por otro agente antes de tocar el código.
 - Nota a ciegas (un lector aparte por reserva, versiones al azar), de 1 a 5, y conversaciones con categoría, lugar, herramienta o tema equivocado:
 
@@ -438,7 +438,7 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 | 32b (30) | 3,57 | 3,80 | 13 y 12 |
 | 32c (16), código final | 3,56 | 4,00 | 6 y 7 |
 
-- Después de la 32b se corrigió lo que falló; después de la 32c no se tocó el código. En la 32c: mejor 4, igual 10, peor 2. La nota sube, pero las equivocadas no bajan. Datos inventados: 0. Son 16 conversaciones: la diferencia es orientativa.
+- Después de la 32b se corrigió lo que falló; después de la 32c solo se cambió lo que se contesta cuando el modelo no responde (se repitió la 32c y las respuestas medidas salieron idénticas). En la 32c: mejor 4, igual 10, peor 2. La nota sube, pero las equivocadas no bajan. Datos inventados: 0. Son 16 conversaciones: la diferencia es orientativa.
 - Pruebas: `scripts/asistente/ronda_32.test.mjs`.
 - neuronas: 7 751 contadas; con las llamadas tardías, que no siempre informan su gasto, unas 8 200 (día UTC 2026-12-25: unas 49 000 de 60 000).
 
