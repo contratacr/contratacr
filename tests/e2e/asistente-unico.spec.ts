@@ -64,7 +64,7 @@ test("visitante: busca un electricista en Heredia, ve resultados y «Ver todos»
   await expect(resultado).toBeVisible({ timeout: 30_000 });
   await expect(hilo).not.toContainText("No pude responder");
   // «Ver todos»: la página de resultados abre con el servicio y la zona ya filtrados.
-  const verTodos = hilo.getByRole("button", { name: /Ver todos|Ver \d+ profesional/ }).last();
+  const verTodos = hilo.getByRole("button", { name: /Ver todas las opciones|Ver todos|Ver \d+ profesional/ }).last();
   await expect(verTodos).toBeVisible();
   await verTodos.click();
   await page.waitForURL((url) => !url.pathname.startsWith("/asistente"), { timeout: 30_000 });
