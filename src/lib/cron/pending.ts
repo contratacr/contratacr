@@ -2,7 +2,7 @@ import {copyReady as directoryReady,copyQuiet as directoryQuiet,sourceHost} from
 import {copyReady as professionalsReady,copyQuiet as professionalsQuiet} from '../professionals/d1/sync';
 import {areasOn,markQuiet,readyAreas} from '../data-d1/sync';
 import type {Area} from '../data-d1/areas';
-import {asks,mayAsk,notAsked,question,yesOrNo,type CronEnv} from './ask';
+import {asks,inTime,mayAsk,notAsked,question,yesOrNo,type CronEnv} from './ask';
 
 // The jobs of every minute ask the database once whether there is work, instead of each one looking (docs/infra/tareas-con-una-pregunta.md).
 // Only a clear "no" skips a job. Anything else (off, an hour since the last time, D1 or the database do not answer, a strange answer) is
@@ -16,14 +16,14 @@ export async function askMinute(env:CronEnv,push:boolean,clock:()=>number=Date.n
  if(!mayAsk(env))return null;
  try{
   const db=env.DATOS_D1!,dir=env.DIRECTORIO_D1,source=sourceHost(env.NEXT_PUBLIC_SUPABASE_URL),now=clock();
-  if(!await asks(db,'minute',now))return null;
+  if(!await inTime(asks(db,'minute',now)))return null;
   // A copy that is being filled or compared, paused or off is not asked about: its job goes on as always.
-  const [areas,professionals,directory]=await Promise.all([readyAreas(db,areasOn(env),source,now),
-   !!dir&&env.PROFESSIONALS_D1_SYNC==='1'&&professionalsReady(dir,source,now),!!dir&&env.DIRECTORY_D1_SYNC==='1'&&directoryReady(dir,source,now)]);
+  const [areas,professionals,directory]=await inTime(Promise.all([readyAreas(db,areasOn(env),source,now),
+   !!dir&&env.PROFESSIONALS_D1_SYNC==='1'&&professionalsReady(dir,source,now),!!dir&&env.DIRECTORY_D1_SYNC==='1'&&directoryReady(dir,source,now)]));
   const at=clock(),a=await question(env,{p_areas:areas,p_professionals:professionals,p_directory:directory,p_queues:push?['push']:[]}),changed=areas.length?a?.areas:[];
   if(!a||!Array.isArray(changed)||changed.some(x=>!areas.includes(x)))throw new Error('cron_pending answer');
   const quiet:Quiet={push:push&&!yesOrNo(a.push),professionals:professionals&&!yesOrNo(a.professionals),directory:directory&&!yesOrNo(a.directory),areas:areas.filter(x=>!changed.includes(x))};
-  await Promise.all([markQuiet(db,quiet.areas,at),quiet.professionals&&professionalsQuiet(dir!,at),quiet.directory&&directoryQuiet(dir!,at)]);
+  await inTime(Promise.all([markQuiet(db,quiet.areas,at),quiet.professionals&&professionalsQuiet(dir!,at),quiet.directory&&directoryQuiet(dir!,at)]));
   return quiet;
  }catch(e){return notAsked('minute',e);}
 }

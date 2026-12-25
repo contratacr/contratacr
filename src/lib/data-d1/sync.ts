@@ -183,9 +183,10 @@ export async function runAreaCopySync(env:AreaSyncEnv,known?:readonly Area[]):Pr
  if(!env.DATOS_D1||!env.SUPABASE_SERVICE_ROLE_KEY)return;
  const areas=areasOn(env),rpc=supabaseRpc(env),source=sourceHost(env.NEXT_PUBLIC_SUPABASE_URL);
  // First what D1 saved and the database does not have, also with every switch off: nothing that was saved is left behind.
- await drainFirst(env.DATOS_D1,rpc,source,env);
- await drainEvents(env.DATOS_D1,rpc,source,env);
+ const sent=await drainFirst(env.DATOS_D1,rpc,source,env)+await drainEvents(env.DATOS_D1,rpc,source,env);
  if(!areas.length)return;
+ // What was just sent changed the database after that question.
+ if(sent)known=undefined;
  let quiet:readonly Area[]=known??[];
  if(!known)try{quiet=await quietAreas(env.DATOS_D1,rpc,areas,source);}
  // A source that does not answer is not asked again, area by area: the next minute tries.

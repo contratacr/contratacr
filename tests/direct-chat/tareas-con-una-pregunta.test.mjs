@@ -41,7 +41,7 @@ const base = await (async () => {
    create function prof_sync_list(p_after uuid,p_limit integer) returns jsonb language sql as $$ select jsonb_build_object('at',1,'rows','[]'::jsonb,'next',null) $$;create function dir_sync_slugs(p_after uuid,p_limit integer) returns jsonb language sql as $$ select jsonb_build_object('rows','[]'::jsonb,'next',null) $$;
    create function dir_sync_places(p_slugs text[]) returns jsonb language sql as $$ select '{"places":[],"sectionNames":[]}'::jsonb $$;`);
   await pg.exec("grant all on all tables in schema public to service_role;grant all on all sequences in schema public to service_role;grant execute on function area_sync_pending(text[]) to service_role;");
-  await pg.exec(migration("847"));
+  await pg.exec(migration("847") + migration("849"));
   await pg.exec(`insert into profiles(id,email) values('${ANA}','ana@correo.cr');insert into user_push_tokens(id,user_id,token,platform,transport,is_active) values('${PHONE}','${ANA}','token-inventado-de-ana','android','fcm',true);`);
   const dump = await pg.dumpDataDir("none"); await pg.close(); return dump;
 })();
@@ -73,7 +73,7 @@ beforeEach(async () => {
   await s?.pg.close(); offset = 0; Date.now = () => realNow() + offset; logs.length = 0; app.resetOutageMemory();
   s = { pg: new PGlite({ loadDataDir: base, parsers: { 1184: (t) => new Date(t).toISOString() } }), asked: [], rung: [], mails: [], sold: [], phone: () => ({ success: true, messageId: "m" }), broken: () => null, r2: new Map() };
   await s.pg.exec("set timezone='UTC'");
-  s.datos = d1(["0001_areas", "0032_cron"]); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
+  s.datos = d1(["0001_areas", "0028_event_queue", "0032_cron"]); s.dir = d1(["0001_directory", "0002_pages", "0003_professionals"].map((f) => `../../directorio/migrations/${f}`));
   // Every copy complete, compared a moment ago and read by the cron.
   const now = String(realNow());
   for (const [k, v] of [["complete", "1"], ["source", HOST], ["fresh_at", String(realNow() - 90_000)], ["walk_done_at", now]]) {
@@ -214,6 +214,40 @@ test("the question fails in any way: everything runs as always and what waited l
   // D1 does not answer, or lacks the table.
   s.datos.down = true; await notice(40); await minute(QUIET_MINUTE); await mail("sin-d1"); await call("email"); assert.equal(s.rung.length, n - 19); assert.equal(s.mails.at(-1), "sin-d1");
   s.datos.down = false; s.datos.sql.exec("drop table cron_state"); await notice(41); await minute(QUIET_MINUTE); assert.equal(s.rung.length, n - 18);
+});
+
+test("a D1 that hangs holds nothing back: the push, the e-mail and the conversions leave", { timeout: 60_000 }, async () => {
+  const prepare = s.datos.prepare.bind(s.datos), hung = new Promise(() => {}), hang = (what) => { s.datos.prepare = (q) => { if (!what.test(q)) return prepare(q); const st = { bind: () => st, all: () => hung, first: () => hung, run: () => hung }; return st; }; };
+  hang(/cron_state/); await notice(42); await minute(QUIET_MINUTE); assert.equal(s.rung.length, 1);
+  await mail("colgada"); await call("email"); assert.deepEqual(s.mails, ["colgada"]); await conversion("h"); await call("meta"); assert.equal(s.sold.length, 1);
+  // The copies go last: only they wait for their own tables.
+  hang(/copy_state/); await notice(43); void minute(QUIET_MINUTE).catch(() => {}); for (let i = 0; i < 80 && s.rung.length < 2; i++) await new Promise((r) => setTimeout(r, 100)); assert.equal(s.rung.length, 2);
+});
+
+test("a database that takes twelve seconds is down for the question too, as for the check that it replaces", async () => {
+  // Fifty times faster.
+  const real = AbortSignal.timeout, quick = globalThis.fetch; AbortSignal.timeout = (ms) => real.call(AbortSignal, ms / 50);
+  try {
+    globalThis.fetch = (url, o) => new Promise((ok, no) => { const t = setTimeout(() => ok(quick(url, o)), 12_000 / 50); o?.signal?.addEventListener("abort", () => { clearTimeout(t); no(o.signal.reason); }); });
+    for (let i = 0; i < 3; i++) await minute(QUIET_MINUTE).catch(() => {}); assert.equal(JSON.parse([...s.r2.values()][0] ?? '{"down":false}').down, true);
+  } finally { AbortSignal.timeout = real; globalThis.fetch = quick; }
+});
+
+test("what the minute itself sends to the database is copied in that minute, although the question said there was nothing", async () => {
+  await s.pg.exec("create function usage_events_apply(p_interactions jsonb,p_journeys jsonb,p_until timestamptz) returns jsonb language plpgsql as $$ begin insert into provincias(id,name) values('he','Heredia');return jsonb_build_object('received',jsonb_array_length(p_interactions)+jsonb_array_length(p_journeys));end $$");
+  s.datos.sql.exec(`update event_state set v='1' where k='ready';update event_state set v='${HOST}' where k='source';insert into event_queue(n,at,viewer,kind,events) values('${String(realNow()).padStart(15, "0")}-a',${realNow()},null,'interaction','[{"id":"x"}]')`); env.USAGE_EVENTS_D1_WRITE = "1";
+  await minute(QUIET_MINUTE); assert.equal(s.datos.sql.prepare("select name from provincias where id='he'").get()?.name, "Heredia");
+});
+
+test("849: what was already cleaned is not written again, what still has data is, and its undo is 237", async () => {
+  const rows = () => many("select event_id e,xmin::text x,payload is null clean from growth_conversion_events order by 1"), shape = () => many("select proname,prosrc,prosecdef,proconfig::text c,proacl::text a from pg_proc where proname in('claim_growth_conversions','expire_growth_conversion_payloads') order by 1");
+  for (const run of ["select expire_growth_conversion_payloads()", "select * from claim_growth_conversions(5)"]) {
+    await s.pg.exec("delete from growth_conversion_events"); await conversion("limpia"); await conversion("vieja"); await conversion("reciente");
+    await s.pg.exec("update growth_conversion_events set status='sent',sent_at=now()-interval '2 days';update growth_conversion_events set payload=null where event_id='limpia';update growth_conversion_events set sent_at=now() where event_id='reciente'");
+    const before = await rows(); await many(run); const now = await rows(); assert.deepEqual(now.map((r) => r.clean), [true, false, true], run); assert.deepEqual(now.map((r, i) => r.x === before[i].x), [true, true, false], run);
+  }
+  const fixed = await shape(); await s.pg.exec(read("docs/infra/rollback/849_conversions_cleaned_once.sql")); const undone = await shape(); assert.ok(undone.every((f) => !f.prosrc.includes("payload is not null")));
+  await s.pg.exec(migration("237").split("-- Seed previous")[0]); assert.deepEqual(undone, await shape()); await s.pg.exec(migration("849")); assert.deepEqual(fixed, await shape());
 });
 
 test("a push that fails is asked about again until it leaves, and two minutes at once ring once", async () => {

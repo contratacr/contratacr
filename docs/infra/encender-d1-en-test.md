@@ -61,6 +61,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 846 | sesiones abiertas y cuentas activas (`sesion-en-d1.md`), con la 0031 de D1. En `supabase/migrations`; va después de la 814 y la 843. Si el proyecto no deja vigilar las tablas de cuentas se detiene sin cambiar nada |
 | 847 | una sola pregunta por minuto para las tareas programadas (`tareas-con-una-pregunta.md`), con la 0032 de D1. Va después de la 813; no enciende nada |
 | 848 | foto y negocio de la barra (`barra-d1.md`), con la 0033 de D1. Va después de la 813 y sube a 60 el máximo de áreas |
+| 849 | la limpieza de conversiones ya no reescribe las que están limpias (`tareas-con-una-pregunta.md`, sección 8). Sin D1 y sin interruptor |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -131,7 +132,7 @@ npx wrangler d1 execute contratacr-directorio-test --remote -c cloudflare/d1/dir
 
 ## 6. Después de encender
 
-Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por todas las áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 30 áreas como máximo (`area_sync_pending`, 813): con más, ninguna se actualiza.
+Con todo encendido y sin cambios, Supabase recibe **3 preguntas cortas por minuto**: una por todas las áreas de `contratacr-datos-test`, una por el directorio y una por los profesionales. Con `CRON_ONE_QUESTION` es **una sola** para las tres y la cola de avisos (`tareas-con-una-pregunta.md`). Mirar durante un día el consumo de la base y los avisos `[areas-d1]`, `[directorio-d1]` y de profesionales en los registros del Worker. Esa pregunta única admite 60 áreas como máximo con la 848, y 30 sin ella (`area_sync_pending`): con más, ninguna se actualiza.
 
 ## 7. Regresar
 
@@ -144,6 +145,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 32 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 33 y `CRON_ONE_QUESTION` en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 849, 848, 847, 846 (`sesiones` apagada) y 845 (`avisos` sin cola), 843, 839, 838, 837 y 836 (cada una con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

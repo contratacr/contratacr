@@ -40,7 +40,7 @@ Es el área 31. La 848 sube de 30 a 60 el máximo de `area_sync_pending`: **no e
 
 ## 4. Cambios
 
-Quien cambia su foto o el nombre de su negocio lo ve al momento: la copia se actualiza antes de contestar, y si no se puede, contesta Supabase. Registrarse como profesional y la edición del equipo, igual. Lo demás llega en un minuto.
+Quien cambia su foto o el nombre de su negocio lo ve al momento: la copia se actualiza antes de contestar, y si no se puede, contesta Supabase. Registrarse como profesional, la edición del equipo, el cambio de nombre con el asistente y el resultado de verificar la cédula, igual. Lo demás llega en un minuto.
 
 Si la nota de un cambio falla, registrarse sigue funcionando (una cuenta que la copia no conoce se pregunta en Supabase); los demás cambios se deshacen con ella.
 
@@ -53,7 +53,7 @@ Si la nota de un cambio falla, registrarse sigue funcionando (una cuenta que la 
 
 **Regresar, al instante y sin desplegar:** el mismo `update` con `v='off'`.
 
-Para quitarlo del todo: las dos variables en `0`, desplegar y después `docs/infra/rollback/848_bar_copies.sql`.
+Para quitarlo del todo: las dos variables en `0`, desplegar y después `docs/infra/rollback/848_bar_copies.sql`. Con mucho uso puede rendirse a los 20 segundos con `lock timeout`: no cambió nada, repetirla.
 
 ## 6. Pruebas
 

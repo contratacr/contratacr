@@ -13,7 +13,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | # | Qué | Tabla o función | Dónde se pide | Copia |
 |---|---|---|---|---|
 | 1 | Lo que cada persona tiene guardado | `saved_items`, `saved_professionals` | **toda** página con sesión (2 consultas), Favoritos, Mi panel, asistente | Lista y apagada: `favoritos-d1.md` |
-| 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | No. Va con cuentas: las mismas filas llevan rol, cierre de cuenta, cédula y teléfono |
+| 2 | Foto y nombre propios en la barra | `profiles`, `professionals`, `get_my_profile` | toda página con sesión (2 consultas) y el navegador, cada 5 min | La foto y el negocio, lista y apagada: `barra` (`barra-d1.md`). La cuenta completa, no: lleva cédula y teléfono |
 | 3 | Número de avisos y de mensajes sin leer | `notifications`, `direct_conversations` | toda página con sesión (2 consultas) | Avisos: con `NOTICES_D1_WRITE`, apagado (`avisos-primero-d1.md`). Mensajes: a propósito no, es del momento (`chat-d1.md`) |
 | 4 | Contactos por confirmar | `whatsapp_contact_followups` | el navegador con sesión, a lo sumo cada minuto; Mis contactos | Lista y apagada: `seguimientos-d1.md` |
 | 5 | Si el comparador tiene precios | `public_price_overview`, `price_offers_comparable` | toda página, guardado 10 min | Parte: con `PRICES_D1_READ` se ahorra la primera consulta si ningún producto está en dos lugares. La segunda necesita `price_offers_current` y `price_catalog`, que no se copian |

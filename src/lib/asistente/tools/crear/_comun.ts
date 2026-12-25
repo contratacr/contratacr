@@ -71,6 +71,7 @@ export const servidor={
  /** Vacía la caché de perfiles públicos después de cambiar un perfil (mejor esfuerzo). */
  async refrescarPerfiles(){
   try{const {invalidateProfessionalCache}=await import('@/lib/cache/professional-revision');await invalidateProfessionalCache();}catch{/* la ficha se refresca sola al vencer */}
+  await (await import('@/lib/data-d1')).refreshAreas('enlaces','barra');// el nombre del negocio, en su dirección y en la barra
  },
 };
 

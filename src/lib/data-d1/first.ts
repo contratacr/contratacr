@@ -171,13 +171,14 @@ export async function forget(db:D1Database,area:Area,ids:()=>Promise<Forgotten>,
  return true;
 }
 
-/** Every minute (sync.ts): sends what is left, also with the switches off, and says whether D1 is the one that knows. Never throws. */
-export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:Record<string,unknown>,clock:()=>number=Date.now):Promise<void>{
+/** Every minute (sync.ts): sends what is left, also with the switches off, and says whether D1 is the one that knows. How many it sent. Never throws. */
+export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:Record<string,unknown>,clock:()=>number=Date.now):Promise<number>{
+ let sent=0;
  for(const area of Object.keys(LED) as Area[])try{
   const look=async()=>(await db.prepare("select (select v from copy_state where area=?1 and k='leads') leads,(select v from copy_state where area=?1 and k='schema') schema,(select count(*) from pending_writes where area=?1) n,(select min(at) from pending_writes where area=?1) oldest").bind(area).all<{leads:string|null;schema:string|null;n:number;oldest:number|null}>()).results[0]!;
   let now=await look();
   if(now.n){
-   await deliver(db,()=>rpc,area,{clock});now=await look();
+   sent+=(await deliver(db,()=>rpc,area,{clock})).sent;now=await look();
    if(now.n&&now.oldest!==null&&clock()-now.oldest>LATE_MS)console.error('[areas-d1] writes waiting for more than an hour',area,now.n);
   }
   const {sync,read,write,also=[],needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...also,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
@@ -192,4 +193,5 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
    if(r.meta?.changes)console.log('[areas-d1] Supabase saves first',area);
   }
  }catch(e){if(!withoutPendingTable(e))console.error('[areas-d1] pending writes',area,e instanceof Error?e.message.slice(0,120):'failed');}
+ return sent;
 }

@@ -28,8 +28,8 @@ begin
  -- claim_notification_push_outbox (201) and, with the queue in objects, what was left halfway four minutes ago (src/lib/push/cola.ts).
  if 'push'=any(p_queues) then res:=res||jsonb_build_object('push',exists(select 1 from public.notification_push_outbox o where o.status in('pending','processing')
   and(o.status='pending' and(o.available_at<=soon or o.created_at<soon-interval '6 hours') or o.status='processing' and o.locked_at<soon-interval '4 minutes')));end if;
- -- drainEmailDeliveries (src/lib/email/outbox.ts): what expired, what was left halfway and what is due.
- if 'email'=any(p_queues) then res:=res||jsonb_build_object('email',exists(select 1 from public.email_deliveries e where e.status in('queued','retry') and(e.available_at<=soon or e.expires_at<soon))
+ -- drainEmailDeliveries (src/lib/email/outbox.ts): what expired, what was left halfway and what is due. With `min` it reads the index of what waits; with `exists`, the whole table.
+ if 'email'=any(p_queues) then res:=res||jsonb_build_object('email',coalesce((select least(min(e.available_at),min(e.expires_at)) from public.email_deliveries e where e.status in('queued','retry'))<=soon,false)
   or exists(select 1 from public.email_deliveries e where e.status='sending' and e.lease_until<soon));end if;
  -- expire_growth_conversion_payloads and claim_growth_conversions (237).
  if 'meta'=any(p_queues) then res:=res||jsonb_build_object('meta',exists(select 1 from public.growth_conversion_events g where g.status in('pending','sending')

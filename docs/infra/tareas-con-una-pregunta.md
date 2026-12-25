@@ -31,7 +31,7 @@ Un día entero sin visitas, minuto por minuto, con el Worker, las rutas y el SQL
 
 Cada parte de "minuto" cuenta solo donde está encendida: test no vacía la cola de avisos, y una copia apagada no pregunta. Con una sola encendida además de la prueba de la base, ya se ahorra la mitad de lo de cada minuto.
 
-Cada respuesta son unos 90 bytes. Dentro de Postgres la pregunta usa los índices que ya existen y no toma ninguna fila.
+Cada respuesta son unos 90 bytes. Dentro de Postgres la pregunta no toma ninguna fila y usa los índices que ya existen, menos en una parte: buscar conversiones enviadas que todavía tienen datos recorre su tabla (con 200 000 filas en un Postgres 17 local, 60 ms cada 10 minutos). Avisos y correos, con 200 000 filas cada uno, 1 ms.
 
 ## 3. Cómo funciona
 
@@ -49,13 +49,14 @@ Las rutas de correos y conversiones hacen su propia pregunta al llegar, después
 |---|---|
 | Decir "no" habiendo trabajo | Cada condición es tan amplia como la de la función que hace el trabajo; lo que vence en los próximos 10 segundos cuenta como vencido. Se probó con 270 filas al azar: siempre que la función real tocó algo, la pregunta había dicho que sí |
 | Un error en esa condición | Cada hora todo corre completo sin preguntar, y la segunda vía de los avisos (cada 10 minutos) nunca pregunta |
-| Atrasarse | El trabajo corre en el mismo minuto en que se pregunta, como hoy |
+| Atrasarse | El trabajo corre en el mismo minuto en que se pregunta, como hoy. Si ese minuto le envía algo a Supabase (lo guardado primero en D1, los eventos de uso), las copias vuelven a preguntar |
+| Que preguntar detenga lo demás | D1 tiene 3 segundos para cada paso y la pregunta 10. Pasado eso, todo corre como siempre |
 | Repetirse | No cambia quién reserva: dos corridas a la vez siguen entregando una vez |
 | Quedarse dormida después de una falla | No hay nada que "despertar": lo que falló sigue en su cola y el minuto siguiente vuelve a decir que sí |
 | Avisos que escriben los recordatorios o el resumen en ese minuto | Cuando corren, la cola se vacía siempre |
 | La base deja de anotar cambios porque nadie lee | Preguntar cuenta como leer. Sin lectura en dos días, contesta que hay trabajo y la copia se compara entera |
 | Una copia llenándose, comparándose, en pausa o apagada | No se pregunta por ella: su tarea corre como siempre |
-| La página de mantenimiento por caída | Si la pregunta falla, se prueba la base como antes. Que falle solo la pregunta no es una caída |
+| La página de mantenimiento por caída | Si la pregunta falla, se prueba la base como antes. Que falle solo la pregunta no es una caída. Una base que tarda más de 10 segundos cuenta como caída, igual que antes: la página se cierra al tercer minuto |
 
 ## 5. Encender y regresar
 
@@ -71,7 +72,7 @@ No necesita la sesión en D1 ni los avisos primero en D1. Sí la 813 y, para cad
 update cron_state set v='all' where k='scope';
 ```
 
-*Comprobar:* `select k,v from cron_state` (`whole:minute` avanza cada 55 minutos); `fresh_at` de `copy_state`, `state` y `pro_state` avanza cada minuto; ningún aviso `[cron] not asked` en los registros; un mensaje suena en el teléfono y un correo llega.
+*Comprobar:* `select k,v from cron_state` (`whole:minute` avanza cada 55 minutos); `fresh_at` de `copy_state`, `state` y `pro_state` avanza cada minuto; ningún aviso `[cron] not asked` seguido en los registros. En producción, además: un mensaje suena en el teléfono y un correo llega. El Worker de test no vacía la cola de avisos, y GitHub corre los correos y las conversiones contra producción.
 
 **Regresar, al instante y sin desplegar:**
 
@@ -85,15 +86,17 @@ Para quitarlo del todo: la variable en `0`, desplegar y `docs/infra/rollback/847
 
 Solo el servidor (`service_role`) puede preguntar; con sesión o sin ella, la base lo rechaza. Las rutas piden su secreto antes de preguntar nada.
 
-De 58 condiciones del SQL, el código y las rutas, quitadas una por una, una prueba falla en 55. Las otras 3 están repetidas: sin ellas, la siguiente línea da el mismo resultado.
+De 58 condiciones del SQL, el código y las rutas, quitadas una por una, una prueba falla en 55. Las otras 3 están repetidas: sin ellas el resultado es el mismo. Se quedan: las de estado son las que permiten usar los índices.
 
 ## 7. Pruebas
 
-`node --test tests/direct-chat/tareas-con-una-pregunta.test.mjs`, 18 pruebas: apagado, encendido, regreso, fallas, dos corridas a la vez, permisos y reversa.
+`node --test tests/direct-chat/tareas-con-una-pregunta.test.mjs`, 22 pruebas: apagado, encendido, regreso, fallas, dos corridas a la vez, permisos y reversa.
 
-## 8. Lo que se encontró y no se cambió
+## 8. La limpieza de conversiones (849)
 
-`expire_growth_conversion_payloads` y `claim_growth_conversions` (237) vuelven a escribir **todas** las conversiones enviadas hace más de un día, aunque ya no tengan nada que borrar, dos veces cada 10 minutos. Con esto encendido y sin trabajo pasa a dos veces por hora. Se corrige del todo agregando `and payload is not null` en las dos; como no tiene interruptor, queda para decidir.
+`expire_growth_conversion_payloads` y `claim_growth_conversions` (237) volvían a escribir **todas** las conversiones enviadas hace más de un día, aunque ya no tuvieran nada que borrar, dos veces cada 10 minutos. Con 133 000 en un Postgres 17 local, 1,3 segundos cada vez; con `849_conversions_cleaned_once.sql`, 15 ms.
+
+No tiene interruptor: cambia al aplicarse. Solo agrega `and payload is not null`; lo que devuelven, los permisos y lo que se borra son los mismos. No depende de la 847. Regreso, en cualquier momento: `docs/infra/rollback/849_conversions_cleaned_once.sql`.
 
 ## 9. Sin comprobar
 

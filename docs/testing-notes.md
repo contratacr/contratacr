@@ -23,11 +23,14 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Encendido: cambiar un negocio o un perfil. Se ve en la lista en uno o dos minutos, como antes.
 - [ ] Encendido: el recordatorio de una cita llega a su hora.
 - [ ] Apagar desde D1: todo sigue igual.
+- [ ] Conversiones (849, sin interruptor): publicar una promoción con la medición aceptada. Se registra una vez, como antes.
 
 ## Foto y negocio de la barra desde D1 (2026-12-25, apagado; `BAR_D1_*`, `docs/infra/barra-d1.md`)
 
 - [ ] Encendido: la barra sale con la misma foto y el mismo nombre que antes, en una cuenta con ficha y en una sin ficha, sin parpadeo.
 - [ ] Encendido: cambiar la foto y el nombre del negocio. La barra lo muestra al momento, y también al recargar.
+- [ ] Encendido: cambiar el nombre del negocio desde el asistente. Al recargar, la barra ya lo muestra.
+- [ ] Encendido: verificar la cédula y publicar una promoción enseguida. Ya no sale el aviso de cuenta sin verificar.
 - [ ] Encendido: registrarse como profesional. La barra ofrece Mi panel, no "Ofrecer mis servicios".
 - [ ] Encendido: cerrar la sesión y entrar con otra cuenta en el mismo navegador. No queda nada de la anterior.
 

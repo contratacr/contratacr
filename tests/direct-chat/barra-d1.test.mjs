@@ -89,6 +89,7 @@ test("whoever changes their photo or business sees it in the next question, from
   assert.equal(await patch("ficha", { id: PRO, values: { business_name: "Taller Nuevo" } }), 200); s.asked.length = 0; assert.equal((await get("ficha", "resumen")).professional.business_name, "Taller Nuevo"); assert.deepEqual(s.asked, []); await same();
   for (const [f, n] of [["app/api/me/professional", 1], ["app/api/register/professional", 2]]) assert.equal(read(`src/${f}/route.ts`).split('refreshAreas("enlaces", "barra")').length - 1, n, f);
   assert.match(read("src/app/api/admin/users/[id]/datos/route.ts"), /refreshAreas\("auditoria", "barra"\)/);
+  assert.match(read("src/lib/asistente/tools/crear/_comun.ts"), /async refrescarPerfiles\(\)\{[\s\S]{0,400}refreshAreas\('enlaces','barra'\)/); assert.match(read("src/lib/verification/run-verification.ts"), /if \(updateError \|\| !saved\) return "skipped";\n  await refreshAreas\("barra"\)/);
 });
 
 test("every change of any path reaches the copy, and what the bar does not show is not noted", async () => {
