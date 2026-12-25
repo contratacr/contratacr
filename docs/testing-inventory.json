@@ -8,7 +8,7 @@
     "handlers": 497,
     "components": 908,
     "hooks": 40,
-    "specs": 770
+    "specs": 771
   },
   "dashboardTabs": [
     "pro_tools",
@@ -109260,6 +109260,15 @@
         {
           "line": 26,
           "title": "\"espera una semana y solo cuando la pelota es del usuario\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/soporte-una-vez.spec.ts",
+      "cases": [
+        {
+          "line": 15,
+          "title": "\"the same answer to support repeated is one message, and another account cannot use the case or the key\""
         }
       ]
     },
