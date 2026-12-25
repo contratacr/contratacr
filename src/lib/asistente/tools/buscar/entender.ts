@@ -358,10 +358,8 @@ export function niveles(lugar:Lugar|null,o:{pais?:boolean}={pais:true}):(Lugar|n
  return out;
 }
 export const dondeTxt=(l:Lugar|null,en=false)=>l?`${en?'in':'en'} ${l.etiqueta}`:en?'in all of Costa Rica':'en todo Costa Rica';
-/** Enlace a publicar una solicitud con servicio y zona puestos (publish-project-modal lee categoria, provincia y canton). */
-export function publicarHref(locale:'es'|'en',categoria:Categoria|null,lugar:Lugar|null){
- return `${prefijo(locale)}/publicar-solicitud${qs({categoria:categoria?.id,provincia:lugar?.provinciaId,canton:lugar?.cantonId})}`;
-}
+/** Where a request is posted. The form opens empty: the assistant fills in nothing. */
+export const publicarHref=(locale:'es'|'en')=>`${prefijo(locale)}/publicar-solicitud`;
 /** Arma la respuesta común: hasta 5 resultados, aviso de ampliación y botón a la página completa con los filtros. */
 export function respuesta(o:{encontrados:Item[];/** Shown before in this chat. */repetidos?:boolean;que:string;pedido:Lugar|null;usado:Lugar|null;href:string;ctaLabel:string;locale?:'es'|'en';vacio?:{text:string;href:string;ctaLabel:string}}):ToolResult{
  const items=o.encontrados.slice(0,5),en=o.locale==='en',donde=(l:Lugar|null)=>dondeTxt(l,en);

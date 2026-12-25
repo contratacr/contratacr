@@ -30,7 +30,7 @@ import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones} from '@/lib/asistente/condiciones';
-import {flujosDelChat,laHerramienta,sigueElDocumento,sigueLaResena,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
+import {flujosDelChat,laHerramienta,paraUnCliente,sigueElDocumento,sigueLaResena,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
@@ -167,7 +167,7 @@ const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&
 const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
-type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean};
+type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean};
 /** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
 async function conFinDeFlujo(r:Response):Promise<Response>{
  if(!r.ok)return r;
@@ -182,7 +182,7 @@ async function conOpciones(r:Response,dicho:Dicho):Promise<Response>{
  if(!r.ok)return Response.json({replies:[{kind:'answer',text:copia('falloOpciones'),items}],group:'general'},{headers});
  // «Ok» as the first message is not a goodbye.
  const solas=(dicho.antes.length?['emergencia','cierre','gracias'] as const:['emergencia','cierre'] as const).map(t=>{const x=respuestaFija(t,dicho.locale);return x.kind==='answer'?x.text:'';});
- return Response.json({...cuerpo,...(cuerpo.replies?{replies:conSalida(cuerpo.replies,items,solas)}:{})},{headers});
+ return Response.json({...cuerpo,...(cuerpo.replies?{replies:conSalida(dicho.cliente?cuerpo.replies.map(x=>paraUnCliente(x,dicho.locale)):cuerpo.replies,items,solas)}:{})},{headers});
 }
 /** Somebody is sick or hurt: hospitals, clinics, pharmacies or 9-1-1, never a request to post (urgencia.ts). */
 async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
@@ -195,6 +195,14 @@ async function enUrgencia(r:Response,dicho:Dicho):Promise<Response>{
 const DESDE_DONDE=/^(?:(?:y|es que|no|pero|well|but|it was|lo|la|los|las|i) )*(?:hice|guarde|puse|empece|era|estaba|fue|made|did|saved|started) ?(?:it|them|that)? ?(?:desde|en|from|on|with|con) (?:el|la|mi|un|una|my|the|an?) (?:\w+ ?){1,5}$/;
 /** Labels of the buttons that already mean one thing. */
 const BOTONES=['masOpciones','comoContacto','cuantoCuesta','publicarConEsto','opcionSolicitud','siEso','otraCosa','verSodas','hacerCv','textoEsParaCliente','textoQueCoticen'] as const;
+const OTRA_COSA=/^(?:no,? )?(?:es otra cosa|ninguna(?: de (?:esas|estas))?|it is something else|its something else|none of (?:them|these|those))$/;
+const esOtraCosa=(t:string|undefined)=>!!t&&OTRA_COSA.test(fold(t));
+/** The button «Abiertos ahora» of a list (buscar_opciones.ts): the kind of place by its own name, and where. */
+function botonAbierto(text:string,l:'es'|'en'){
+ const m=/^(.+?) (?:con horario abierto|abiertos ahora|open now)(?: (?:en|in) (.+))?$/i.exec(text),o=m?objetivoDe(m[1]!,l):null;
+ if(!m||!o||fold(o.etiqueta[l])!==fold(m[1]!)||m[2]&&!lugarDe(m[2]))return null;
+ return {que:o.etiqueta[l],lugar:m[2]??'',abierto_ahora:'sí'};
+}
 const TECNICO_SOLO=/^(?:(?:hola|buenas|busco|ocupo|necesito|quiero|hay|i|need|want|a|an|un|una|algun|looking for|el|the) )*(?:tecnicos?|reparador|technicians?|repair(?:man| guy| person)|tech)(?: (?:por favor|please|en|in|urgente?) ?.*)?$/;
 export async function POST(req:Request){
  const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},atendida=await atender(req,dicho),respondida=await enUrgencia(await conOpciones(atendida,dicho),dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
@@ -220,7 +228,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
  // The answer goes in the language of the message; a card is confirmed in the language of the page.
  const anteriores=limpiarHistorial(raw.history).filter(item=>item.role==='user').map(item=>item.content),previo=anteriores.at(-1)??null;
  const delFlujo=(['es','en'] as const).find(l=>l===(raw.flujo as {estado?:{idioma?:unknown}}|undefined)?.estado?.idioma||l===(raw.flujo as {idioma?:unknown}|undefined)?.idioma);
- const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(sinSuLugar(String(raw.text??'').slice(0,1200)),delFlujo??pagina,delFlujo?null:anteriores);
+ // The name of one of the list («Casa Verde»), tapped or written: a name has no language.
+ const dichoYa=fold(String(raw.text??'').slice(0,200)),esNombre=!!dichoYa&&!!memoriaDe(raw.lista)?.items.some(x=>fold(x.title)===dichoYa);
+ const locale:'es'|'en'=raw.action==='confirm'?pagina:idiomaDelMensaje(esNombre?'':sinSuLugar(String(raw.text??'').slice(0,1200)),delFlujo??pagina,delFlujo?null:anteriores);
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
   // Dos asistentes con el mismo motor: el público («publico») y el de Mi negocio («negocio», el botón de Mi negocio). Solo
@@ -267,7 +277,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
 
   // A guided flow is open in this chat: the message is its answer, unless it asks something else.
   // Safety is looked at on every message, also when the limit stops the rest.
-  Object.assign(dicho,{lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
+  Object.assign(dicho,{cliente:!!user&&!user.isProfessional,lugar:contexto==='publico'?memoriaDe(raw.lista)?.input.lugar??'':'',publico:contexto==='publico',texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   let enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
   // A form left open in the chat from before: it is over, and this message is a normal one. What was saved stays where it is.
   if(enFlujo&&vaALaHerramienta(enFlujo.flujo.id)){dicho.cerro=true;enFlujo=null;}
@@ -287,7 +297,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   let text=contexto==='publico'?completar(escrito,completos,locale):escrito;
   let otra:ToolResult|null=null,yaLeida:Accion|null=null,/** The model was needed and did not answer in time, or not at all. */fallo=false;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
-  const memoria=contexto==='publico'?memoriaDe(raw.lista)??memoriaDelFlujo(enFlujo?.estado,locale):null;
+  const memoria=contexto==='publico'?(/* «Es otra cosa»: that search is over. */esOtraCosa(anteriores.at(-1))?null:memoriaDe(raw.lista))??memoriaDelFlujo(enFlujo?.estado,locale):null;
   const leer=async(pedido:Omit<Pedido,'text'|'turnos'|'memoria'>&{text?:string})=>{
    const run=await modeloDeFlujo(req)(),r=run?await interpretar({turnos:history,memoria,text,...pedido},run,modelEnv):null;
    console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
@@ -357,6 +367,13 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[noEntendido('vacio')]},{headers});
+  // Their button for «none of these»: it is never searched, and the same question is not asked again.
+  const abiertos=contexto==='publico'&&!enFlujo?botonAbierto(escrito,locale):null;
+  if(abiertos){
+   const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
+   return Response.json({replies:[conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input:abiertos},ctx),busquedaDe('buscar_opciones',abiertos))],group:'buscar'},{headers});
+  }
+  if(contexto==='publico'&&!enFlujo&&esOtraCosa(escrito))return Response.json({replies:[noEntendido('otraCosaDigame')],group:'buscar'},{headers});
   const apertura=contextoDeApertura(raw.context);
   // «San Rafael» is in twelve cantons: the one of the last search, or it is asked.
   const varios=contexto==='publico'&&!enFlujo?lugarPorPreguntar(text,locale,memoria?.input.lugar,escrito):null,cual=varios&&!('texto' in varios)?varios:null;

@@ -238,6 +238,8 @@ export function localizedDestination(href: string, lang: "es" | "en") {
   const trimmed = href.trim();
   if (!trimmed) return `${prefijoDeIdioma(lang) || "/"}`;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  // Only the language ("Open in English"): that is the change they asked for, not one more page in the current one.
+  if (/^\/(?:es|en)$/.test(trimmed)) return trimmed === "/en" ? "/en" : "/";
   const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   const unlocalized = withSlash.replace(/^\/(?:es|en)(?=\/|\?|$)/, "") || "/";
   return rutaConIdioma(lang, unlocalized === "/" ? "" : unlocalized);

@@ -441,11 +441,7 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(requestReady.body.answer).toMatch(/publicar/i);
     expect(requestReady.body.answer).not.toMatch(/voy a (?:proceder|crear|publicar)|creare|publicare/i);
     expect(requestReady.body.ctaLabel).toBe("Publicar solicitud");
-    expect(requestReady.body.searchHref).toContain("tab=sent_projects");
-    expect(requestReady.body.searchHref).toContain("openPublish=1");
-    expect(requestReady.body.searchHref).toContain("categoria=carpinteria");
-    expect(requestReady.body.searchHref).toContain("provincia=al");
-    expect(requestReady.body.searchHref).toContain("canton=al-oc");
+    expect(requestReady.body.searchHref).toBe("/publicar-solicitud");
 
     const empty = await apiJson<AssistantResponse>(page, "/api/ai-assistant", {
       method: "POST",

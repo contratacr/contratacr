@@ -1099,7 +1099,7 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     },
     cta: { es: "Buscar por videoconsulta", en: "Search video consultations" },
     action: "help",
-    href: () => "/profesionales?modalidad=videoconsulta",
+    href: (locale) => `${prefijoDeIdioma(locale)}/profesionales?modalidad=video`,
   },
 ];
 
@@ -1388,18 +1388,8 @@ function actionHref(payload: AssistantPayload, originalMessage: string, locale: 
   if (payload.href) return payload.href;
   if (!payload.action || payload.action === "answer") return null;
   if (payload.action === "publish_request") {
-    const service = payload.serviceId
-      ? { id: payload.serviceId }
-      : resolveCategoryIntent(payload.searchQuery || originalMessage, locale);
-    const place = userMessagePlace(originalMessage);
-    const params = new URLSearchParams({ mode: "use", tab: "sent_projects", openPublish: "1" });
-    if (service?.id) params.set("categoria", service.id);
-    if (place?.type === "province") params.set("provincia", place.id);
-    if (place?.type === "canton") {
-      params.set("provincia", place.provinceId);
-      params.set("canton", place.id);
-    }
-    return `${prefijoDeIdioma(locale)}/dashboard/profesional?${params.toString()}`;
+    // The form opens empty: the person writes the service and the area there.
+    return `${prefijoDeIdioma(locale)}/publicar-solicitud`;
   }
   if (payload.action === "how_it_works") return `${prefijoDeIdioma(locale)}/como-funciona`;
   if (payload.action === "support") return `${prefijoDeIdioma(locale)}/soporte`;

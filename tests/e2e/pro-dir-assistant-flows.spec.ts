@@ -244,8 +244,8 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
 test('a need, its details, and «Publicar una solicitud con esto» opens it filled',async({page,baseURL},info)=>{
  test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
  await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});
- await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(page.getByRole('button',{name:'Publicar una solicitud con esto'}).last()).toBeVisible({timeout:60000});await captura(page,'hilo-lista',p);
- await expect(panel(page)).not.toContainText('en todo Costa Rica');await di(page,'mañana');await expect(page.getByRole('button',{name:'Publicar una solicitud con esto'})).toHaveCount(3,{timeout:60000});await page.getByRole('button',{name:'Publicar una solicitud con esto'}).last().click();
+ await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(page.getByRole('button',{name:'Publicar una solicitud',exact:true}).last()).toBeVisible({timeout:60000});await captura(page,'hilo-lista',p);
+ await expect(panel(page)).not.toContainText('en todo Costa Rica');await di(page,'mañana');await expect(page.getByRole('button',{name:'Publicar una solicitud',exact:true})).toHaveCount(3,{timeout:60000});await page.getByRole('button',{name:'Publicar una solicitud',exact:true}).last().click();
  await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');await expect(tarjeta(page)).toContainText('Atenas',{timeout:60000});await expect(tarjeta(page)).toContainText('debajo del fregadero');await expect(tarjeta(page)).toContainText('Una fuga o goteo');await captura(page,'hilo-resumen',p);
  await di(page,'cancelar');
 });

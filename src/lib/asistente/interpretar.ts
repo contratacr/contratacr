@@ -72,12 +72,15 @@ const PARA_NOMBRE=/\b(?:[Cc]otizaci[oó]n|COTIZACI[OÓ]N|[Pp]roforma|[Qq]uote|[E
 const COBRA=/\bcada \w+ (?:a |en )?\d|\d(?:[\d.,]*)(?: mil| colones)? (?:cada|c u|por (?:visita|dia|semana|hora|metro|mes)|el metro|la hora|el dia|each|per|a (?:week|day|visit))\b|\b(?:mano de obra|materiales|instalacion|labor|materials)\b.{0,20}\d|\bhay que cobrar\w*|\bvoy a cobrar\w*|\bcobrarle\b/;
 /** «Le voy a hacer una mesa a un señor y le voy a cobrar ochenta mil»: their work, with their price. */
 const LE_COBRO=/\b(?:les? (?:voy a cobrar|vamos a cobrar|cobro|cobramos|cobraria|estoy cobrando)|(?:im|i am|ill|i will|were|we) (?:\w+ ){1,12}and (?:charge|charging) (?:him|her|them)|(?:ill|i will|im going to|i am going to|gonna|i)(?: be)? (?:charge|charging) (?:him|her|them|the (?:client|customer|guy|lady)))\b.{0,20}\b(?:\d[\d.,]*|(?:\w+ ){1,4}(?:mil|colones|dolares|dollars|bucks|hundred|thousand))\b/;
+const CON_SU_LOGO=/\b(?:cotizacion(?:es)?|proforma|quotes?|estimates?) (?:(?:con|que (?:lleve|tenga|traiga|incluya|diga)|with|that has) )(?:(?:(?:el|la|mi|my|the|un|a) )?(?:iva|impuestos?|logo|logotipo|membrete|vat|tax(?:es)?|letterhead)(?: (?:incluido|included|de mi (?:negocio|empresa)))?(?: (?:y|and|con|with) |$))+$/;
 /** The person makes the quote for a client of theirs; they are not looking for who does the work. */
 export function cotizaASuCliente(text:string,anteriores:readonly string[]=[]):boolean{
  const t=fold(text);if(ME_COTIZAN.test(t))return false;
  if(LE_COBRO.test(t)&&!/\b(?:cuanto|que precio|how much|what (?:price|should))\b/.test(t))return true;
  if(COTIZA.test(t)&&(SU_CLIENTE.test(t)||COBRA.test(t))||LE_COTIZA.test(t))return true;
  if(PARA_NOMBRE.test(text))return true;
+ // «Una cotización con IVA y mi logo», and nothing else: how theirs has to look, not somebody who designs it.
+ if(CON_SU_LOGO.test(t))return true;
  // «Ocupo una cotización, hago rótulos»: who does the work is who quotes it.
  if(COTIZA.test(t)&&/\b(?:(?:hago|hacemos|me dedico a|nos dedicamos a|trabajo (?:en|con|de)|i do|we do)(?! (?:una? |the |my |mi )?(?:fiesta|evento|boda|party|wedding|event|not|no)\b)|mi negocio (?:es|se llama|de)|tengo un negocio|my (?:business|company) (?:is|does))\b/.test(t)
   // «Tengo un negocio y ocupo una cotización de aire acondicionado»: that is what they need.
@@ -194,6 +197,8 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const t=fold(text),palabras=t.split(' ').length;
  if(esNegocioPropio(text))return {a:'negocio_propio'};
  if(!m||!t)return null;
+ // The whole name of one of the list, tapped or written, however long: that one.
+ const exacto=m.tool==='buscar_opciones'&&palabras>1?m.items.findIndex(x=>fold(x.title)===t)+1:0;if(exacto)return {a:'detalle',n:exacto,tema:'general'};
  // «Sillas no, ya tengo»: about the list, never a search of chairs.
  if(/^(?:(?:y|and|pero) )?(?:[a-z]+ ){1,4}no ya (?:tengo|tenemos|compre|compramos|consegui)\b(?: \w+){0,2}$/.test(t))return {a:'dato'};
  // «Not a company, just one person», «no una empresa»: how they want it, not that these are rejected.
