@@ -1,11 +1,14 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces'|'sesiones';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
  * `also`: other variables that `write` needs in 1.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
 export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;also?:string[];needs?:Area[]}>={
+ // Whether a session is still open and its account active (docs/infra/sesion-en-d1.md). Read only by src/lib/session/session-copy.ts, never by a page. First, so that a long copy
+ // of another area does not make it old.
+ sesiones:{sync:'SESSIONS_D1_SYNC',read:'SESSIONS_D1_READ',compareDays:1,tables:['session_accounts','session_rows']},
  catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
  eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
  correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},

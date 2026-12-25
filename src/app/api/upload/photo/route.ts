@@ -5,7 +5,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { validateUpload, IMAGE_KINDS, MIME_FOR, type FileKind } from "@/lib/upload-validation";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { recordCloudinaryAsset, recordMediaAsset } from "@/lib/cloudinary-ownership";
 import { isR2Configured, r2BaseKey, uploadR2Object } from "@/lib/r2-storage";
 import { isLoopbackSupabase, uploadLocalObject } from "@/lib/media/local-upload-store";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const rl = await enforceRateLimit(req, "upload-photo", 12, 60_000);
   if (rl) return rl;
 
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para subir imágenes.", en: "Sign in to upload images." }) }, { status: 401 });
 
   try {

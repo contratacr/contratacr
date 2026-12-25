@@ -17,7 +17,7 @@ console.error = console.warn = () => {};
 const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});", "next/headers": "export const cookies=async()=>{throw new Error('a shared answer looked at who asks');};",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/supabase/server": "export const createPublicClient=async()=>globalThis.__visitor;export const createClient=async()=>({auth:{getSession:async()=>({data:{session:null}})}});",
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>null;", "@/lib/edge-cache/clean-cache": "export const cleanCache=(f)=>f;", "@/lib/contact/no-response-server": "export const responseStanding=async()=>new Map();",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>null;export const knownPerson=safeGetUser;", "@/lib/edge-cache/clean-cache": "export const cleanCache=(f)=>f;", "@/lib/contact/no-response-server": "export const responseStanding=async()=>new Map();",
   "next/cache": "export const revalidateTag=()=>{},unstable_cache=(f)=>f;",
 };
 const plugin = { name: "stubs", setup(b) {

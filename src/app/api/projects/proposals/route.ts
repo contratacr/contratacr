@@ -1,7 +1,7 @@
 import { writeArea } from "@/lib/data-d1";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { mensajeDeError } from "@/lib/api-errors";
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   if (!UUID.test(projectId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud inválida.", en: "Invalid request." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Entre con su cuenta profesional para enviar una propuesta.", en: "Sign in with your professional account to send a proposal." }) }, { status: 401 });
 
   const admin = createAdminClient();
@@ -165,7 +165,7 @@ export async function PATCH(req: NextRequest) {
   if (body.action !== "choose" || !UUID.test(proposalId)) return NextResponse.json({ error: mensajeDeError(req, { es: "Solicitud inválida.", en: "Invalid request." }) }, { status: 400 });
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Log in to continue." }) }, { status: 401 });
   const admin = createAdminClient();
 

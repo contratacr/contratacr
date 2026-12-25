@@ -23,7 +23,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const mio = await ownWriter(req, "mi-cuenta");
+  const mio = await ownWriter(req, "mi-cuenta", { sensitive: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   const values = ownValues(body, EDITABLE, req);

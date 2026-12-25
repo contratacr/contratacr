@@ -2,7 +2,7 @@ import {z} from 'zod';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import { readingPerson } from '@/lib/session/gateway';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
@@ -59,7 +59,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const target=await db.from('dir_places').select('vertical_id,attributes').eq('slug',slug).maybeSingle();
  if(target.error)return dirDbError(target.error);
  if(target.data&&!reviewsOn(target.data.vertical_id as string,(target.data.attributes as Record<string,unknown>|null)?.kind))return dirFail(403,'reviews_off','Este lugar no recibe reseñas.');
- const user=await safeGetUser(await createClient());
+ const user=await knownPerson(await createClient());
  if(user){
   const [mine,profile]=await Promise.all([db.rpc('dir_review_mine',{p_actor:user.id,p_slug:slug}),db.from('profiles').select('full_name').eq('id',user.id).maybeSingle()]);
   if(mine.error)return dirDbError(mine.error);

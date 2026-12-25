@@ -8,6 +8,7 @@ import {routing} from '@/i18n/routing';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {createClient} from '@/lib/supabase/server';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {proBannedFlag} from '@/lib/pro/access';
@@ -84,7 +85,7 @@ async function workersAi():Promise<AiBinding|null>{
 /** La cuenta de la sesión. isAdminPro replica proApiAccess: PRO_ENABLED, rol admin verificado (TOTP), sin bloqueo ni baneo. */
 async function usuarioDeSesion():Promise<AssistantUser|null>{
  const supabase=await createClient();
- const {data:{user}}=await supabase.auth.getUser();
+ const user=await knownPerson(supabase);
  if(!user)return null;
  const db=createAdminClient();
  const [{data:profile},banned]=await Promise.all([db.from('profiles').select('role,is_disabled,is_provider').eq('id',user.id).maybeSingle(),proBannedFlag(db,user.id)]);

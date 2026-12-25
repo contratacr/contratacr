@@ -6,10 +6,11 @@ import { base64UrlText } from "./cookie";
 // here can never sign anybody out, and a "no" is always the accounts server's.
 //
 // What a local YES does not know: that the account was blocked, or the session closed, after the token was issued. That
-// is why only the non-sensitive reads of docs/infra/salida-de-supabase.md use it. No verdict is kept between requests:
+// is why only the non-sensitive reads of docs/infra/salida-de-supabase.md use it alone, and the rest needs the copy of
+// session-copy.ts too. No verdict is kept between requests:
 // only the public keys are.
 
-export type SessionClaims = { sub: string; aal: "aal1" | "aal2"; exp: number; session_id?: string };
+export type SessionClaims = { sub: string; aal: "aal1" | "aal2"; exp: number; session_id?: string; /** As old as the token: up to one hour. */ metadata?: Record<string, unknown> };
 
 type Jwk = JsonWebKey & { kid?: string };
 type KeyStore = { origin: string; keys: Map<string, { alg: string; key: CryptoKey }>; loadedAt: number; retryAt: number };
@@ -90,7 +91,8 @@ export async function verifySessionLocally(
     const key = await signingKey(issuer, header.kid, header.alg, options.fetcher, now);
     if (!key) return null;
     if (!await crypto.subtle.verify(algorithm.verify, key, bytes(parts[2]), new TextEncoder().encode(`${parts[0]}.${parts[1]}`))) return null;
-    return { sub: claims.sub, aal: claims.aal, exp: claims.exp, ...(typeof claims.session_id === "string" ? { session_id: claims.session_id } : {}) };
+    return { sub: claims.sub, aal: claims.aal, exp: claims.exp, ...(typeof claims.session_id === "string" ? { session_id: claims.session_id } : {}),
+      ...(claims.user_metadata && typeof claims.user_metadata === "object" ? { metadata: claims.user_metadata as Record<string, unknown> } : {}) };
   } catch {
     return null;
   }

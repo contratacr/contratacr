@@ -1,6 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {knownPerson} from '@/lib/supabase/get-user';
 import {writeArea} from '@/lib/data-d1';
 import {readQuestions} from '@/lib/directory/d1/questions';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -38,7 +38,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  const en=req.headers.get('accept-language')?.toLowerCase().startsWith('en')??false;
  let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch{return dirFail(400,'invalid');}
  const body=qaPostSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
- const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
+ const user=await knownPerson(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
  const db=createAdminClient();
  if(body.data.type==='flag'){
   const {type:_type,...flag}=body.data;void _type;

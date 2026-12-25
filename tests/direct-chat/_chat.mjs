@@ -20,7 +20,7 @@ export const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1,PLACE_PHOTOS:globalThis.__r2,...globalThis.__env},ctx:{waitUntil:(p)=>globalThis.__later.push(p)}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;",
   "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session();",
-  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who?{id:globalThis.__who.id,email:null}:null;",
+  "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__who?{id:globalThis.__who.id,email:null}:null;export const knownPerson=safeGetUser;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
   "@/lib/realtime/emitir": "export const avisar=()=>{},avisarBandeja=()=>{},avisarHilo=()=>{},avisarMensaje=()=>{};",
   "@/lib/realtime/areas-server": "export const areaEncendida=()=>false;",

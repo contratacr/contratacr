@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 const nativeRequire = createRequire(`${process.cwd()}/tests/e2e/current-profile-names-runtime.spec.ts`);
-const sessionDoor = { safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
+const sessionDoor = { safeGetUser: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user, knownPerson: async (client: { auth: { getUser: () => Promise<{ data: { user: unknown } }> } }) => (await client.auth.getUser()).data.user };
 function load(path: string, mocks: Record<string, unknown>) {
   const auth=mocks["@/lib/auth/admin"] as {getApiAdmin?:()=>Promise<unknown>}|undefined;
   if(auth?.getApiAdmin && !mocks["@/lib/moderation/admin"])mocks["@/lib/moderation/admin"]={getIdentityAdmin:auth.getApiAdmin,getModerationAdmin:auth.getApiAdmin,getSupportAdmin:auth.getApiAdmin};

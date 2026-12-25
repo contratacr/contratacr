@@ -72,7 +72,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
       if (name === '@/lib/supabase/admin') return { createAdminClient: () => ({ from: table => from(table, 'server') }) };
-      if (name === '@/lib/supabase/get-user') return { safeGetUser: async () => signedIn ? { id: 'viewer' } : null };
+      if (name === '@/lib/supabase/get-user') return { knownPerson: async () => signedIn ? { id: 'viewer' } : null };
       if (name === '@/lib/data/categories') return { getCategoryLabel: id => id, supportsVideoConsultCategory: () => false };
       if (name === '@/lib/data/cr-geography') return { getProvinceById: id => ({ name: id }), PROVINCES: [] };
       if (name === '@/lib/pricing') return { deriveDisplayPricing: () => ({ type: 'quote' }) };

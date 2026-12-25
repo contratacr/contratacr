@@ -14,7 +14,7 @@ import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
 import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { redactContact } from "@/lib/contact/redact";
 import { loweredLast } from "@/lib/contact/no-response";
 import { nombreVisible } from "@/lib/display-name";
@@ -57,7 +57,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
     copia ? publicacionesVigentes(copia.ofertas, copia.empleos) : base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
     copia ? copia.horario : base ? profileWorkHours(base.id) : Promise.resolve(null),
-    createClient().then((supabase) => safeGetUser(supabase)).then((user) => !!user).catch(() => false),
+    createClient().then((supabase) => knownPerson(supabase)).then((user) => !!user).catch(() => false),
   ]);
   // Same contact rules as /api/professionals/[slug]; a professional's public number is printed apart (`telefono`).
   const ficha = leida && redactContact(leida, conCuenta);

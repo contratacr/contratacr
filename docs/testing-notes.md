@@ -4,6 +4,17 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Sesión confirmada sin Supabase (2026-12-25, apagado; `SESSIONS_D1_*`, `docs/infra/sesion-en-d1.md`)
+
+- [ ] Apagado: entrar, navegar, Mi panel, mensajes, notificaciones, publicar y cerrar sesión. Todo igual que antes.
+- [ ] Encender con una sesión abierta en computadora y teléfono: nadie tiene que volver a entrar. Regresar (`scope` en `off`): tampoco.
+- [ ] Encendido: cerrar la cuenta en un aparato. En el otro, al cambiar de página, ya aparece cerrada. Entrar de nuevo la reactiva.
+- [ ] Encendido: cambiar la clave en un aparato. El otro queda afuera al cambiar de página.
+- [ ] Encendido: activar la verificación en dos pasos. El otro aparato pide el código. Desactivarla: deja de pedirlo.
+- [ ] Encendido: quitar el rol de administración a una cuenta de prueba. El panel deja de abrir al momento.
+- [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.
+- [ ] Encendido: cambiar el nombre o la foto. La barra lo muestra en ese aparato.
+
 ## Cuentas en Cloudflare (2026-12-25, sin conectar; `docs/infra/cuentas-d1.md`)
 
 Nada que probar en pantalla todavía: ninguna ruta lo usa. La lista de formas de entrar, antes, después y al regresar, está en la sección 8 de ese documento.

@@ -24,7 +24,7 @@ import { isUnsafeLocalProductionWrite, unsafeLocalProductionWriteResponse } from
 import { PromiseTimeoutError, withPromiseTimeout } from "./lib/promise-timeout";
 import { boundedSupabaseFetch } from "./lib/supabase/bounded-fetch";
 import { hasAuthCookie as hayCookieDeSesion, isAuthCookie } from "./lib/session/cookie";
-import { readingSessionIsValid } from "./lib/session/local-person";
+import { pageSessionIsValid } from "./lib/session/local-person";
 
 const handleI18n = createIntlMiddleware(routing);
 
@@ -603,8 +603,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // SESSION_LOCAL_VERIFY=1 (off by default, docs/infra/salida-de-supabase.md): on a public reading page, a token that is
-  // valid beyond doubt and not about to expire needs nothing else here. Everything else, renewals included, goes on below.
-  if (!needsAuthGate && await readingSessionIsValid(withoutLocale, request.cookies.getAll())) return response;
+  // valid beyond doubt and not about to expire needs nothing else here. With the sessions in D1 (docs/infra/sesion-en-d1.md, also off)
+  // that is any page but the sensitive ones, for a session that is still open. Everything else, renewals included, goes on below.
+  if (await pageSessionIsValid(withoutLocale, request.cookies.getAll(), needsAuthGate)) return response;
 
   const supabase = createServerClient(
     supabaseUrl,

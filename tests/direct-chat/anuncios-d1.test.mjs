@@ -21,7 +21,7 @@ const USER = "globalThis.__user";
 const STUBS = {
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/supabase/server": "export const createClient=async()=>({});",
-  "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
+  "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};export const knownPerson=safeGetUser;`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};export const knownPerson=readingPerson,pageUser=readingPerson,knownSession=async()=>null;`, "@/lib/auth/admin": "export const getApiAdmin=async()=>globalThis.__admin;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/pro/route-common": `export class ProBodyError extends Error{};export const proBoundedForm=(r)=>r.formData();export const proRouteHeaders={};export const proSameOrigin=(r)=>!r.headers.get('origin');export const proBoundedJson=(r)=>r.json();export const proActor=async()=>${USER}?{user:${USER},db:globalThis.__db}:{error:new Response(null,{status:401})};`,
   "@/lib/pro/api-access-module": "export const proHasModule=async()=>true;", "@/lib/files": "export const fileBucket=()=>({download:async(path)=>({data:new Blob([path]),error:null})});",

@@ -8,7 +8,7 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { scanUpload } from "@/lib/moderation/files";
@@ -61,7 +61,7 @@ function mismoOrigen(req: Request) {
 
 async function usuario() {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   return { supabase, user };
 }
 

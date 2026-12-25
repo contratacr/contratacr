@@ -27,7 +27,8 @@ import { AuthProvider } from "@/hooks/use-auth";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { AttributionCapture } from "@/components/analytics/attribution-capture";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { pageUser } from "@/lib/session/gateway";
+import { sessionCopyOn } from "@/lib/session/session-copy";
 import { hasAuthCookie } from "@/lib/session/cookie";
 import { notificationContext } from "@/lib/notification-link";
 import { leerPrimero } from "@/lib/notifications/primero";
@@ -155,7 +156,7 @@ export default async function LocaleLayout({
   // entirely; with one, the check and the navbar seed below are bounded and the browser provider reconciles afterwards.
   const tieneSesion = hasAuthCookie((await cookies()).getAll());
   const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
-  const initialUser = supabase ? await safeGetUser(supabase, 3_000) : null;
+  const initialUser = supabase ? await pageUser(supabase, (await cookies()).getAll(), 3_000) : null;
   const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
   let initialAvatarUrl: string | null | undefined;
   // El nombre que va en la barra: si es profesional, el de su negocio. Se pide
@@ -247,6 +248,8 @@ export default async function LocaleLayout({
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
+      {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Off: nothing is written in the page. */}
+      {initialUser && sessionCopyOn() && <meta name="ccr-sesion-d1" content="1" />}
       <GlobalActionLoading />
       <TapFeedback />
       <TransicionDePagina />

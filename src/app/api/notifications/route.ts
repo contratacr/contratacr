@@ -1,9 +1,10 @@
 import { areaRead, writeArea } from "@/lib/data-d1";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cuentaCerrada, faltaSegundoFactor, lectorConCopia, lectorPrimero } from "@/lib/notifications/copia";
 import { avisosAlDia, avisosPrimero, cambiarPrimero, leerPrimero } from "@/lib/notifications/primero";
 import { avisarCopiado } from "@/lib/realtime/emitir";
 import { idList, isUuid, ownDbFail, ownFail, ownJson, ownReader, ownWriter } from "@/lib/session/own-rows";
+import type { Person } from "@/lib/supabase/get-user";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
   const quien = avisosPrimero() ? await lectorPrimero(req) : undefined;
   if (quien instanceof Response) return quien;
   if (quien && valida) {
-    const { id } = quien.user, r = await leerPrimero(id, (db) => pedir(db, id, true));
+    const { id } = quien.person, r = await leerPrimero(id, (db) => pedir(db, id, true));
     if (r) return r === "espera" ? ownFail(503, undefined, req) : contestar(r);
   }
   // With the copy on, a closed account gets nothing. Right after a change the browser asks with `fresco`: the database answers.
@@ -64,7 +65,7 @@ export async function GET(req: Request) {
 }
 
 /** Marks or deletes in D1 when it is first for this person. Null: the database does it, as always. */
-async function enD1({ db, userId, person }: { db: SupabaseClient; userId: string; person: User }, req: Request, que: "leer" | "borrar", cuales: { ids?: string[]; caso?: string }): Promise<Response | null> {
+async function enD1({ db, userId, person }: { db: SupabaseClient; userId: string; person: Person }, req: Request, que: "leer" | "borrar", cuales: { ids?: string[]; caso?: string }): Promise<Response | null> {
   if (!avisosPrimero()) return await avisosAlDia(userId) ? null : ownFail(503, undefined, req);
   if (await faltaSegundoFactor(db, person)) return ownDbFail({ message: "MFA_REQUIRED" }, req);
   const r = await cambiarPrimero(userId, que, cuales);
@@ -87,7 +88,7 @@ export async function PATCH(req: Request) {
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const hecho = await enD1(mio, req, "leer", body.todas === true ? {} : ids ? { ids } : { caso: body.ticketId as string });
   if (hecho) return hecho;
-  const cerrada = areaRead("avisos") ? await cuentaCerrada(userId, req) : null;
+  const cerrada = areaRead("avisos") ? await cuentaCerrada(mio.person, req) : null;
   if (cerrada) return cerrada;
   // In the database first, then in the copy, before answering.
   const { error } = await writeArea("avisos", () => consulta);
@@ -105,7 +106,7 @@ export async function DELETE(req: Request) {
   if (!consulta) return ownFail(400, "Solicitud inválida.", req);
   const hecho = await enD1(mio, req, "borrar", ids && body.todas !== true ? { ids } : {});
   if (hecho) return hecho;
-  const cerrada = areaRead("avisos") ? await cuentaCerrada(userId, req) : null;
+  const cerrada = areaRead("avisos") ? await cuentaCerrada(mio.person, req) : null;
   if (cerrada) return cerrada;
   // In the database first, then in the copy, before answering.
   const { error } = await writeArea("avisos", () => consulta);

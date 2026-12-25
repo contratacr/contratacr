@@ -108,6 +108,8 @@ export const TABLES:Record<string,Columns>={
  notifications:columns('id:id user_id:id type:text title:text message:text data:json read:bool created_at:id'),
  // Private: a view of the source (845). Never the name, the number or the reason.
  account_states:columns('id:id role:text is_disabled:bool'),
+ session_accounts:columns('id:id role:text is_disabled:bool blocked:bool enrolled:bool onboarded:bool'),
+ session_rows:columns('id:id user_id:id'),
  // Private: direct messages. Who may read them is decided by the route (lib/direct-chat/copia.ts). voice_key and the paths in
  // attachment_urls only name a file; no file is copied.
  direct_conversations:columns(`id:id client_id:id professional_id:id professional_profile_id:id booking_id:id project_id:id proposal_id:id subject:text status:text last_message:text last_message_at:id

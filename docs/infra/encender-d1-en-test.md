@@ -58,6 +58,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 837 | repetir en Supabase los contactos que D1 guardó primero, y la función que comparten las áreas siguientes (`seguimientos-d1.md`, sección 6). En `docs/infra/por-aplicar`; va después de la 832 y no enciende nada |
 | 838 | lo mismo para votos y reacciones (`votos-d1.md`, sección 5). En `docs/infra/por-aplicar`; va después de la 833 y la 837 |
 | 843 | un candado por área para las copias y los envíos (`escrituras-d1.md`, sección 11). En `docs/infra/por-aplicar`; va después de la 842 y no enciende nada |
+| 846 | sesiones abiertas y cuentas activas (`sesion-en-d1.md`), con la 0031 de D1. En `supabase/migrations`; va después de la 814 y la 843. Si el proyecto no deja vigilar las tablas de cuentas se detiene sin cambiar nada |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -102,12 +103,13 @@ Una fila a la vez: poner sus `_SYNC` en `1`, desplegar, comparar, poner su `_REA
 | 29 | `QUOTES_D1_SYNC` | `QUOTES_D1_READ` | `cotizaciones` |
 | 30 | `SUPPORT_D1_SYNC` | `SUPPORT_D1_READ` | `soporte` |
 | 31 | `LINKS_D1_SYNC` | `LINKS_D1_READ` | `enlaces` (necesita `resenas`) |
+| 32 | `SESSIONS_D1_SYNC` | `SESSIONS_D1_READ` y `scope`='all' | `sesiones` (`sesion-en-d1.md`, sección 5): de última y sola |
 
-- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29 y la 30 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
+- Las filas 5, 6 y 8 necesitan `REVIEWS_D1_SYNC`; la 7, además `PLACE_D1_SYNC`; la 9, las `_SYNC` de las filas 4, 6, 7 y 8; la 10 y la 11, las de la 4 y la 6; la 24, las de la 4 y la 7; la 27, la de la 4; la 28, las de la 19, la 22 y la 23; la 31, la de la 4. No necesitan sus `_READ`. De la 15 a la 23, la 25, la 26, la 29, la 30 y la 32 no necesitan ninguna y pueden ir en cualquier momento; la 19 descarga tablas grandes: sola.
 - Antes de la 14, limpiar la auditoría de más de 90 días: la primera copia la descarga entera.
 - Para cargar menos la base, no encender dos copias el mismo rato.
 
-**Comparar** las filas 3 a 31. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
+**Comparar** las filas 3 a 32. Con una cantidad pequeña de datos la carga tarda pocos minutos; `complete` debe ser 1:
 
 ```
 npx wrangler d1 execute contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc --command "select area,k,v from copy_state where k='complete' or k like 'compared_%'"

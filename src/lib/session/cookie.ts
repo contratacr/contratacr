@@ -1,6 +1,8 @@
 // The one place that knows how the session cookie is called and how it is stored. Today Supabase writes it
 // (sb-<project>-auth-token, cut in pieces .0, .1… when it is long); when accounts leave Supabase only this file changes.
-// Browser and server, no imports: nothing here checks a session, it only finds it.
+// Browser and server, only a type is imported: nothing here checks a session, it only finds it.
+
+import type { User } from "@supabase/supabase-js";
 
 type CookieLike = { name: string; value: string };
 
@@ -40,16 +42,25 @@ export function base64UrlText(value: string): string {
   return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
 }
 
-/** Access token kept in the cookie `name`, UNVERIFIED. Same reading order as @supabase/ssr: whole cookie, else its pieces. */
-export function accessTokenFromCookies(cookies: readonly CookieLike[], name: string): string | null {
+/** Session kept in the cookie `name`, UNVERIFIED. Same reading order as @supabase/ssr: whole cookie, else its pieces. */
+function sessionFromCookies(cookies: readonly CookieLike[], name: string): { access_token?: unknown; user?: unknown } | null {
   const value = (key: string) => cookies.find((c) => c.name === key)?.value;
   let raw = value(name) ?? "";
   if (!raw) for (let i = 0, piece = value(`${name}.0`); piece; piece = value(`${name}.${++i}`)) raw += piece;
   if (!raw) return null;
   try {
-    const session = JSON.parse(raw.startsWith("base64-") ? base64UrlText(raw.slice(7)) : raw) as { access_token?: unknown };
-    return typeof session.access_token === "string" ? session.access_token : null;
+    return JSON.parse(raw.startsWith("base64-") ? base64UrlText(raw.slice(7)) : raw) as { access_token?: unknown; user?: unknown };
   } catch {
     return null;
   }
+}
+/** Access token of that session, UNVERIFIED. */
+export function accessTokenFromCookies(cookies: readonly CookieLike[], name: string): string | null {
+  const token = sessionFromCookies(cookies, name)?.access_token;
+  return typeof token === "string" ? token : null;
+}
+/** What the browser keeps of the person beside the token, UNVERIFIED: only to paint it back to them. */
+export function userFromCookies(cookies: readonly CookieLike[], name: string): User | null {
+  const user = sessionFromCookies(cookies, name)?.user as User | undefined;
+  return user && typeof user === "object" && typeof user.id === "string" ? { ...user, user_metadata: user.user_metadata ?? {}, app_metadata: user.app_metadata ?? {} } : null;
 }

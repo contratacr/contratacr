@@ -5,7 +5,7 @@ import { noResponseRulesOn } from "@/lib/contact/no-response";
 import { contactPaused, reactivateOwn } from "@/lib/contact/no-response-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 
 // Whether the contact button of MY profile is paused, and «Sigo activo», which brings it back. The professional is always the
@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 const PRIVATE = { headers: { "Cache-Control": "no-store, private" } };
 
 async function ownProfessional(): Promise<{ signedIn: boolean; id: string | null }> {
-  const user = await safeGetUser(await createClient());
+  const user = await knownPerson(await createClient());
   if (!user) return { signedIn: false, id: null };
   const { data, error } = await createAdminClient().from("professionals").select("id, profiles(is_disabled)").eq("profile_id", user.id).maybeSingle();
   if (error) throw error;

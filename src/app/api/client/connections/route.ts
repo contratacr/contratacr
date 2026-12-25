@@ -2,7 +2,7 @@ import { respuestaDeFallo } from "@/lib/api-failure";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { contactosDe, personaDelSeguimiento, seguimientosEnCopia } from "@/lib/contact/seguimientos-copia";
 import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
@@ -30,7 +30,7 @@ type Connection = {
 
 export async function GET(req: Request) {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   const negada = await cuentaQueNoLeeSolicitudes(req);
   if (negada) return negada;

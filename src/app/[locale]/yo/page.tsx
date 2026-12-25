@@ -1,9 +1,9 @@
 import type {Metadata} from 'next';
 import {notFound,redirect} from 'next/navigation';
-import {headers} from 'next/headers';
+import {cookies,headers} from 'next/headers';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
-import {safeGetUser} from '@/lib/supabase/get-user';
+import {pageUser} from '@/lib/session/gateway';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {MeHome,type MeCounts,type MePhoto} from '@/components/account/me-home';
 import {canOffer} from '@/lib/auth/capabilities';
@@ -52,7 +52,7 @@ async function latestPhotos(id:string):Promise<MePhoto[]>{
 export default async function MeRoute({params}:{params:Promise<{locale:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,en=locale==='en',prefix=en?'/en':'';
- const user=await safeGetUser(await createClient());
+ const user=await pageUser(await createClient(),(await cookies()).getAll());// only to paint them
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(prefix+'/yo')}`);
  // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the four reads go out together (they were two waves).
  const [reviews,photos,myPhotos,reviewsList]=await Promise.all([count('dir_reviews','author_id',user.id,{col:'moderation_status',value:'published'}),count('dir_place_media','uploader_id',user.id,{col:'status',value:'active'}),latestPhotos(user.id),myReviews(user.id)]);

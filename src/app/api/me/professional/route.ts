@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const mio = await ownWriter(req, "mi-ficha", { maxBytes: 2_097_152 });
+  const mio = await ownWriter(req, "mi-ficha", { maxBytes: 2_097_152, sensitive: true });
   if (mio instanceof Response) return mio;
   const { db, userId, body } = mio;
   if (!isUuid(body.id)) return ownFail(400, "Solicitud inválida.", req);

@@ -60,7 +60,7 @@ globalThis.__files = {
   createAdminClient: () => database(),
   // What RLS lets this person see of the applications: their own and those of their jobs.
   createClient: async () => database((table, row) => table !== "job_applications" || [row.applicant_id, row.employer].includes(user)),
-  safeGetUser: async () => (user ? { id: user } : null),
+  safeGetUser: async () => (user ? { id: user } : null), knownPerson: async () => (user ? { id: user } : null),
   getSupportAdmin: async () => (staff === "support" ? { id: user } : null),
   getIdentityAdmin: async () => (staff === "identity" ? { id: user } : null),
   getApiAdmin: async () => (staff ? { id: user } : null),
@@ -70,7 +70,7 @@ globalThis.__files = {
 };
 const mocked = { name: "mocks", setup(b) {
   b.onResolve({ filter: /^(@\/lib\/(supabase\/(admin|server|get-user)|moderation\/admin|auth\/admin|rate-limit|cache\/professional-revision|account-deletion\/counterparties)|@opennextjs\/cloudflare|cloudinary|server-only|next\/headers)$/ }, () => ({ path: "mocks", namespace: "mock" }));
-  b.onLoad({ filter: /.*/, namespace: "mock" }, () => ({ contents: "export const {createAdminClient,createClient,safeGetUser,getSupportAdmin,getIdentityAdmin,getApiAdmin,enforceRateLimit,getCloudflareContext}=globalThis.__files;export const invalidateProfessionalCache=globalThis.__files.noop,collectCounterparties=async()=>({name:'',parties:[]}),notifyCounterparties=globalThis.__files.noop,v2={},cookies=async()=>({get(){}}),headers=async()=>new Headers();" }));
+  b.onLoad({ filter: /.*/, namespace: "mock" }, () => ({ contents: "export const {createAdminClient,createClient,safeGetUser,knownPerson,getSupportAdmin,getIdentityAdmin,getApiAdmin,enforceRateLimit,getCloudflareContext}=globalThis.__files;export const invalidateProfessionalCache=globalThis.__files.noop,collectCounterparties=async()=>({name:'',parties:[]}),notifyCounterparties=globalThis.__files.noop,v2={},cookies=async()=>({get(){}}),headers=async()=>new Headers();" }));
 } };
 const load = async (contents) => {
   const out = await build({ stdin: { contents, resolveDir: process.cwd(), loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [mocked], external: ["next", "next/*", "jspdf"], banner: { js: "import {createRequire as __r} from 'node:module';const require=__r(process.cwd()+'/x.js');" } });

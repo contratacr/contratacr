@@ -55,7 +55,7 @@ En el panel de Supabase, y son del dueño:
 
 | # | Paso | Regreso |
 |---|---|---|
-| 1 | **La sesión se confirma en D1, con las cuentas todavía en Supabase.** El token se revisa en el Worker (ya escrito, `salida-de-supabase.md`, sección 7) y D1 dice si la sesión sigue abierta y la cuenta activa. Quita las 2 llamadas de cada página y la de cada acción, sin mover claves | variable |
+| 1 | **La sesión se confirma en D1, con las cuentas todavía en Supabase.** El token se revisa en el Worker (ya escrito, `salida-de-supabase.md`, sección 7) y D1 dice si la sesión sigue abierta y la cuenta activa. Quita las 2 llamadas de cada página y la de cada acción, sin mover claves. **Escrito y apagado: `sesion-en-d1.md`** | variable |
 | 2 | Entrar, registrarse, cerrar y recuperar por rutas del sitio: hoy el navegador habla directo con el servidor de cuentas en 20 pantallas, componentes y ayudas. Adentro siguen usando Supabase | revertir el código |
 | 3 | Aplicar la base, traer y comparar en test cada noche, sin usarla | borrarla |
 | 4 | Escribir lo que falta (sección 7) y encender para cuentas de prueba | la persona vuelve a Supabase |

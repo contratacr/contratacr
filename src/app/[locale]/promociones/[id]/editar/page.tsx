@@ -3,7 +3,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { getLocale } from "next-intl/server";
 import { OfferForm } from "@/components/offers/offer-form";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { OFFER_COLUMNS } from "@/lib/marketplace/publication-columns";
 import { withOwnContact } from "@/lib/marketplace/publication-contact-server";
@@ -18,7 +18,7 @@ export default async function EditOfferPage({ params, searchParams }: { params: 
   const fromPanel = query.from === "panel";
   const editPath = `${prefijoDeIdioma(locale)}/promociones/${id}/editar${fromPanel ? "?from=panel" : ""}`;
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(editPath)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`);

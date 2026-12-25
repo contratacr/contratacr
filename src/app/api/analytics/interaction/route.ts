@@ -7,7 +7,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { INTERACTION_EVENT_TYPES, type InteractionEventType } from "@/lib/analytics/interaction-events";
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
   const visitorHash = createHash("sha256").update(sessionId).digest("hex");
 
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
+  const user = await knownPerson(supabase);
   if ((await analyticsActor(user?.id ?? null)).excluded) return new NextResponse(null, { status: 204 });
   const db = createAdminClient();
 

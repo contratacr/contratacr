@@ -14,7 +14,8 @@ import { businessNameOnly } from "@/lib/professionals/public-name";
 import { projectForProfessional } from "@/lib/projects/project-access-server";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
-import { safeGetUser } from "@/lib/supabase/get-user";
+import { knownPerson } from "@/lib/supabase/get-user";
+import { livePerson } from "@/lib/session/gateway";
 import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
@@ -97,8 +98,8 @@ const copiarChat = () => despuesDeResponder(refreshAreas("chat"), "direct-chat:c
 
 async function currentUser() {
   const supabase = await createClient();
-  const user = await safeGetUser(supabase);
-  return user && !(await cuentaCerrada(user.id)) ? user : null;
+  const user = await knownPerson(supabase);
+  return user && !(await cuentaCerrada(user)) ? user : null;
 }
 
 function participant(row: ConversationRow, userId: string) {
@@ -775,7 +776,7 @@ export async function PATCH(req: Request) {
       professional_id: reportingAsClient ? conversation.professional_id ?? null : null,
       reported_client_id: reportingAsClient ? null : conversation.client_id,
       reporter_professional_id: reportingAsClient ? null : conversation.professional_id ?? null,
-      reporter_email: user.email ?? null,
+      reporter_email: (await livePerson(await createClient()))?.email ?? null,
       reporter_id: user.id,
       conversation_id: conversation.id,
       message_id:reportedMessageId,

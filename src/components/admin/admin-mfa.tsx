@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { recheckMySessions } from "@/lib/session/recheck";
 import { ContrataCRLogo } from "@/components/brand/brand-logo";
 import { Button } from "@/components/ui/button";
 
@@ -49,6 +50,7 @@ export function AdminMfa({ enrolled, onVerified, administrator = true, embedded 
         factorId = data.totp[0]?.id;
       }
       if (!factorId) throw new Error("Missing factor");
+      if (setup) await recheckMySessions(); // a new second factor: every other device must pass it
       const { error } = await auth.mfa.challengeAndVerify({ factorId, code });
       if (error) throw error;
       await onVerified();

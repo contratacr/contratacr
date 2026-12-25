@@ -111,6 +111,8 @@ Aparte, cada instancia del Worker descarga las llaves públicas cada 10 minutos.
 
 **Falta pasar por la puerta:** asistente, `ai-assistant`, `buscar` (página y resultados), `contact`, `privacy/choices`, `dashboard/activity`, `categories/suggest` y el regreso de inicio de sesión. Siguen preguntando en vivo.
 
+**El paso siguiente** (2026-12-25, apagado): con lo que un token no dice en D1, ninguna página ni API corriente llama a Supabase para saber quién es, y un cierre se ve en minutos y no en una hora. `sesion-en-d1.md`.
+
 ## 8. Del navegador al servidor (2026-12-23)
 
 El navegador ya no consulta estas tablas. Pide a una ruta, y la ruta saca a la persona de la sesión (`src/lib/session/own-rows.ts`). Del lado del navegador, `ownFetch` (`src/lib/session/own-fetch.ts`) contesta `null` si algo falla y la pantalla se queda como estaba.
