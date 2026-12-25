@@ -45,7 +45,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 822 | actividad, envíos de correo y costos (`actividad-d1.md`). En `docs/infra/por-aplicar`; va después de la 809 |
 | 823 | avisos de cada persona (`avisos-d1.md`). En `supabase/migrations`; va después de la 808 |
 | 824 | mensajes directos y bloqueos (`chat-d1.md`). En `supabase/migrations`; va después de la 808 |
-| 826 | solicitudes y propuestas (`solicitudes-d1.md`). En `docs/infra/por-aplicar`; va después de la 809. La 825 es de otro tema |
+| 826 | solicitudes y propuestas (`solicitudes-d1.md`). En `supabase/migrations`; va después de la 809. La 825 es de otro tema |
 
 La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817 y la 819), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 

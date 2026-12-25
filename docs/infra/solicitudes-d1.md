@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 |---|---|
 | Área | `solicitudes`: `projects` y `proposals`, también las guiadas y las enviadas a un profesional, en la base privada `contratacr-datos(-test)` |
 | Variables | `REQUESTS_D1_SYNC` copia, `REQUESTS_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/826_request_copies.sql` (después de la 809); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/826_request_copies.sql` (después de la 809); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0016_requests.sql` |
 | Código | `src/lib/projects/copia.ts` |
 

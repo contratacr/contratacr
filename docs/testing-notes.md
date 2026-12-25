@@ -4720,3 +4720,5 @@ Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar l
 - Después de "¿cómo dejo una reseña?", contar la experiencia vuelve a dar el botón para buscar a quien le atendió.
 - "Hacer mi currículum" y "Hacer mi carta" abren la herramienta con `nuevo=1`: la pantalla manual de empezar, sin asistente. Un enlace viejo con `ia=1` abre lo mismo.
 - "Ocupo un constructor en Heredia" muestra construcción (antes daba error).
+
+- **Solicitudes y registro desde Turrubares, Río Cuarto, Parrita, Monteverde y Puerto Jiménez (827, 25-dic):** publicar una solicitud y guardar un perfil profesional con cada uno de esos cantones. Antes no se guardaba.
