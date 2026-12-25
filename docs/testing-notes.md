@@ -4841,3 +4841,12 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Contactar sin sesión y después entrar: el contacto pasa a la cuenta.
 - [ ] Cuenta cerrada o sin el segundo paso: el enlace de WhatsApp abre, y no queda contacto.
 - [ ] Apagar la variable con contactos recién hechos: siguen ahí.
+
+## Votos y reacciones guardados primero en D1 (2026-12-25, apagado; `REVIEW_VOTES_D1_WRITE`, `docs/infra/votos-d1.md`, sección 5)
+
+- [ ] Marcar "Útil" y cada reacción en la reseña de un profesional, y quitarlas: el número cambia, y sigue igual al recargar y en otro teléfono.
+- [ ] Tocar varias veces rápido: queda como el último toque. Dos cuentas a la vez: se cuentan las dos.
+- [ ] La reseña propia y las del perfil propio no se pueden votar, con el mismo mensaje de antes.
+- [ ] Ocultar una reseña recién votada: el voto deja de contarse.
+- [ ] Reseñas de negocios: todo igual que antes.
+- [ ] Apagar la variable con votos recién hechos: siguen ahí.

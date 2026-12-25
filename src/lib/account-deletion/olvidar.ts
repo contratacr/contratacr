@@ -31,3 +31,9 @@ export const olvidarContactos = (db: SupabaseClient, userId: string) => olvidarE
     { table: "contact_followup_rows", column: "professional_id", values: (data as { id: string }[]).map((row) => row.id) },
   ];
 });
+
+/** Its votes and reactions on the reviews of professionals. Those on the reviews of its profile leave with them. */
+export const olvidarVotos = (userId: string) => olvidarEnD1("votos", async () => [
+  { table: "pro_review_votes", column: "voter_id", values: [userId] },
+  { table: "review_reactions", column: "user_id", values: [userId] },
+]);

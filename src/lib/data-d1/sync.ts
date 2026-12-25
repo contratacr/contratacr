@@ -1,6 +1,6 @@
 import type {D1Database,D1Statement} from '../directory/d1/read';
 import {sourceHost,supabaseRpc,type SourceRpc} from '../directory/d1/sync';
-import {AREAS,AREA_NAMES,LED,TABLES,type Area} from './tables';
+import {AREAS,AREA_NAMES,LED,TABLES,areaOf,ledBy,type Area} from './tables';
 import {drainFirst} from './first';
 
 // Keeps the copies of the catalogue, events, e-mail and audit in Cloudflare D1 up to date (docs/infra/areas-d1.md). Same design
@@ -20,12 +20,10 @@ const ROWS=100,LIST=500,RUN_MS=20_000,LEASE_MS=60_000,DAY_MS=86_400_000;
 const suspicious=(gone:number,total:number)=>gone>Math.max(20,total*0.2);
 const IDS='(select value from json_each(?1))';
 
-const areaOf=(table:string)=>AREA_NAMES.find(a=>AREAS[a].tables.includes(table))!;
-
 /** `guard`: D1 may be the one that knows (first.ts): what it has not sent yet is neither replaced nor removed by the copy. */
-const uniqueOf=(table:string,guard:boolean)=>guard?LED[areaOf(table)]?.tables[table]:undefined;
+const uniqueOf=(table:string,guard:boolean)=>guard?LED[ledBy(table)!]?.tables[table]:undefined;
 /** Not a row (`from`: how to read its column) that waits in pending_writes. */
-export const notPending=(table:string,columns:readonly string[],from:(c:string)=>string)=>`not exists(select 1 from pending_writes p where p.area='${areaOf(table)}' and p.k=json_array('${table}',${columns.map(from).join(',')}))`;
+export const notPending=(table:string,columns:readonly string[],from:(c:string)=>string)=>`not exists(select 1 from pending_writes p where p.area='${ledBy(table)}' and p.k=json_array('${table}',${columns.map(from).join(',')}))`;
 
 export function storeStatements(db:D1Database,table:string,rows:readonly SourceRow[],at:number,run:number,guard=false):D1Statement[]{
  if(!rows.length)return [];
@@ -124,7 +122,7 @@ export async function syncArea(db:D1Database,rpc:SourceRpc,area:Area,source:stri
  report.ran=true;
  const late=()=>clock()-begun>RUN_MS;
  try{
-  const guard=st.has('leads');// migration 0024 of D1
+  const guard=st.has('leads');// migration 0024 of D1; in `resenas`, 0026
   if(!st.get('source'))await db.batch(setState(db,area,{source}));
   const c=await takeAreaChanges(db,rpc,area,n('walk_run'),late,clock,true,guard);report.written=c.written;report.removed=c.removed;
   st=await readState(db,area);const now=clock();

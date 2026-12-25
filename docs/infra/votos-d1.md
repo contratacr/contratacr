@@ -1,6 +1,6 @@
 # Votos y reacciones de las reseñas de profesionales, en Cloudflare D1
 
-Fecha: 2026-12-25. Parte del octavo de `lo-que-queda-en-supabase.md`. **Apagado por defecto** y sin nada aplicado. Mismo diseño que `areas-d1.md`: Supabase sigue mandando y D1 es una copia para leer.
+Fecha: 2026-12-25. Parte del octavo de `lo-que-queda-en-supabase.md`. **Apagado por defecto** y sin nada aplicado. Mismo diseño que `areas-d1.md`: Supabase sigue mandando y D1 es una copia para leer. La sección 5 trae el paso siguiente: que el voto se guarde primero en D1.
 
 ## 1. Qué entra
 
@@ -36,4 +36,43 @@ Regresar: `REVIEW_VOTES_D1_READ=0`. De inmediato, `update copy_state set v='apag
 
 Ensayo local (1 170 reseñas y 2 430 votos): 0 diferencias. Los votos de un perfil de 30 reseñas leen 203 filas de D1; las reacciones de 20 reseñas, 158.
 
-**Sin comprobar:** la 833 en el Postgres alojado, la D1 real, tiempos y ahorro reales, navegadores y teléfonos.
+**Sin comprobar:** la 833 y la 838 en el Postgres alojado, la D1 real, tiempos y ahorro reales, navegadores y teléfonos.
+
+## 5. Guardar primero en D1
+
+`REVIEW_VOTES_D1_WRITE=1` (apagada por defecto; exige `_SYNC` y `_READ`, y `REVIEWS_D1_SYNC`). El mecanismo es el de `escrituras-d1.md`; el código, `src/lib/directory/review-votes-write.ts`; el SQL, la 838; la migración de D1, la `0026`. Solo reseñas de **profesionales**: las de negocios siguen en Supabase, aunque la tabla de reacciones sea la misma.
+
+**Los conteos no se guardan en ninguna parte.** Hay una fila por persona, y el número sale de contarlas. Muchas personas a la vez no se pisan: cada quien solo cambia su fila.
+
+### Quién las escribe y lee
+
+| Quién | Qué hace | Con la variable |
+|---|---|---|
+| `/api/reviews/votos` POST y `/api/review-reactions` POST con `kind=pro` (botones de la ficha; la app móvil abre el mismo sitio) | vota, reacciona, quita | **D1 primero** |
+| Los mismos con GET | conteos y lo propio | la copia |
+| `/api/lugar/[slug]/resenas/votos`, y reacciones con `kind=place` | reseñas de negocios | Supabase, como antes |
+| Eliminar la cuenta (cascada) | borra los suyos | además `olvidarVotos`, en D1 y en la cola, antes y después |
+| Ocultar, retener o borrar una reseña; cambiar de dueño un perfil | cambia si se cuenta o quién puede votar | Supabase, y la copia lo trae |
+| Asistente, panel, tareas programadas, correos, avisos, auditoría | nada | — |
+| Navegador directo | solo podría leer sus propias reacciones; ningún código lo usa | igual |
+
+### Qué regla pone la base y dónde queda
+
+| Regla (`review_helpful_vote`, 604; `review_react`, 720) | Con D1 primero |
+|---|---|
+| Con sesión | la ruta. Además, cuenta cerrada, eliminada o sin segundo factor: 401 o 403 en vivo, que antes esta ruta no revisaba |
+| Reseña publicada y no retenida; no la propia; no en el perfil propio | se mira en D1. Si no está claramente permitido, contesta Supabase con su error de siempre. Al repetirlo, la función de Supabase lo decide otra vez |
+| 60 votos nuevos por día (con los de negocios) y 120 reacciones | `review_marks_today` cuenta en Supabase, más lo que esté en la cola. Cerca del tope decide Supabase |
+| Una por persona | la llave de la fila, en los dos lados |
+
+**Quitar siempre llega**, aunque la reseña se haya ocultado mientras tanto. Si Supabase rechaza un voto al recibirlo (reseña ocultada o borrada en ese momento), sale también de D1.
+
+**Límite:** la sesión, la cuenta y el tope se preguntan en Supabase. Si no contesta nada, nadie vota, igual que hoy. La cola cubre lo que falla después.
+
+### Encender y regresar
+
+1. Las lecturas de `votos` y `resenas` encendidas y `compare.mjs --areas=resenas,votos` en `0 differences`.
+2. Desplegar este código, apagado. Después la `0026` en D1 (necesita la `0021` y la `0024`), y la 837 y la 838 en Supabase, en ese orden.
+3. `REVIEW_VOTES_D1_WRITE=1` y desplegar. En uno o dos minutos `leads` de `votos` es `1`. El de `resenas` se queda en `0` siempre: solo protege lo que está en la cola.
+
+Regresar: `REVIEW_VOTES_D1_WRITE=0` y desplegar, con las demás en `1` hasta que la cola de `votos` esté vacía. De inmediato, `schema='apagada'` del área `votos` en D1; lo pendiente se envía igual. La reversa de la 838, con la cola vacía, antes que la de la 837 y la de la 833.

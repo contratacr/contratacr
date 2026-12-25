@@ -7,7 +7,7 @@
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
-import type {Area} from './areas';
+import {AREAS,type Area} from './areas';
 export {AREAS,AREA_NAMES,type Area} from './areas';
 type Columns=Record<string,ColumnKind>;
 const columns=(spec:string):Columns=>Object.fromEntries(spec.trim().split(/\s+/).map(x=>x.split(':') as [string,ColumnKind]));
@@ -150,13 +150,19 @@ export const TABLES:Record<string,Columns>={
 };
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
  * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
- * `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent. */
-export type Led={apply:string;tables:Record<string,readonly string[]>;shared?:true};
+ * `keys`: the primary key in Supabase, when it is not `id`. `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent. */
+export type Led={apply:string;tables:Record<string,readonly string[]>;keys?:Record<string,readonly string[]>;shared?:true};
 export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
  // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
  seguimientos:{apply:'area_apply',shared:true,tables:{contact_followup_rows:['id']}},
+ // One row for each person who votes or reacts: the counts are never stored. The reactions are read from `resenas`, which also has those of places.
+ votos:{apply:'area_apply',shared:true,tables:{pro_review_votes:['voter_id','review_id'],review_reactions:['user_id','review_kind','review_id','reaction']},
+  keys:{pro_review_votes:['review_id','voter_id'],review_reactions:['review_kind','review_id','user_id','reaction']}},
 };
+export const areaOf=(table:string)=>(Object.keys(AREAS) as Area[]).find(a=>AREAS[a].tables.includes(table))!;
+/** The area whose switch and queue decide the writes of a table; not always the one that copies it. */
+export const ledBy=(table:string)=>(Object.keys(LED) as Area[]).find(a=>Object.hasOwn(LED[a]!.tables,table));
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{
  const spec=TABLES[table]!;

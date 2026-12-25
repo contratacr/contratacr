@@ -1,7 +1,7 @@
 import type {D1Database,D1Statement} from '../directory/d1/read';
 import type {SourceRpc} from '../directory/d1/sync';
 import {COPY_SCHEMA,notPending,removeStatements,storeStatements,type TableAnswer} from './sync';
-import {AREAS,LED,TABLES,decodeRow,type Area} from './tables';
+import {AREAS,LED,TABLES,areaOf,decodeRow,type Area} from './tables';
 
 // Areas that D1 saves first (docs/infra/escrituras-d1.md). A write leaves the row and a note of its key in one transaction of D1;
 // the note is what must still reach Supabase, and it is only deleted when Supabase has answered with the row that resulted.
@@ -26,11 +26,13 @@ const count=(r:{meta?:{changes?:number}}|undefined)=>r?.meta?.changes??0;
 
 /** The copy of an area can be believed: complete, of this database (`s`), with no write halfway and not older than `since`. */
 const ready=(a:string,s:string,since:number)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s}) or (c.k='complete' and c.v='1') or (c.k='walk_on' and c.v<>'1') or (c.k='hold' and c.v='0') or (c.k='fresh_at' and cast(c.v as integer)>=${Math.floor(since)})))=6`;
+/** The same for the areas whose tables its reads join. */
+const allReady=(area:Area,s:string,since:number)=>[area,...AREAS[area].needs??[]].map(a=>ready(`'${a}'`,s,since)).join(' and ');
 
 /** Saves (or removes) and notes it. False: D1 is not the one that knows, and nothing was written. For `one`, the id of the row that was left. */
 export async function saveInD1(db:D1Database,area:Area,source:string,owner:string,change:LedChange,now=Date.now()):Promise<boolean|string>{
- const {table}=change,{shared,tables}=spec(area),unique=tables[table]!,columns=Object.keys(TABLES[table]!);
- const leads=(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${shared?` and ${ready(a,s,now-RECENT_MS)}`:''}`;
+ const {table}=change,{shared,tables,keys:natural}=spec(area),unique=tables[table]!,columns=Object.keys(TABLES[table]!);
+ const leads=(a:string,s:string)=>`(select count(*) from copy_state c where c.area=${a} and((c.k='leads' and c.v='1') or (c.k='schema' and c.v='${COPY_SCHEMA}') or (c.k='source' and c.v=${s})))=3${shared?` and ${allReady(area,s,now-RECENT_MS)}`:''}`;
  if('one' in change){
   const row=JSON.stringify({...change.one,id:crypto.randomUUID()}),found=`(select t.id from ${table} t where ${change.like} limit 1)`,of=(c:string)=>`json_extract(?3,'$.${c}')`;
   // In one transaction, so two taps at once leave one row.
@@ -45,11 +47,12 @@ export async function saveInD1(db:D1Database,area:Area,source:string,owner:strin
  const rows=new Map(('put' in change?change.put:[]).map(r=>{const o:Record<string,unknown>={...r,[unique[0]!]:owner};for(const c of unique)o[c]=String(o[c]).toLowerCase();return o;}).reverse().map(r=>[unique.map(c=>r[c]).join(),r]));
  const keys='del' in change?[[owner,...change.del].map(x=>x.toLowerCase())]:[...rows.values()].map(r=>unique.map(c=>String(r[c])));
  const at=new Date(now).toISOString().replace(/\.?0*Z$/,'+00:00');
- const made=JSON.stringify([...rows.values()].reverse().map(r=>({...r,id:crypto.randomUUID(),created_at:at,whole:1})));
+ // `_k` as the source writes it (area_sync_sql).
+ const made=JSON.stringify([...rows.values()].reverse().map(r=>{const id=crypto.randomUUID(),key=natural?.[table];return {...r,id,created_at:at,whole:1,_k:`[${(key?key.map(c=>r[c]):[id]).map(v=>JSON.stringify(v)).join(', ')}]`};}));
  const notes=JSON.stringify(keys.map(k=>JSON.stringify([table,...k])));
  const write='del' in change?db.prepare(`delete from ${table} where ${unique.map((c,i)=>`${c}=?${i+3}`).join(' and ')} and ${leads('?1','?2')}`).bind(area,source,...keys[0]!)
-  :db.prepare(`insert into ${table}(_k,_h,_at,_seen,${columns.join(',')}) select json_array(json_extract(j.value,'$.id')),'',0,(select cast(v as integer) from copy_state where area=?1 and k='walk_run'),${columns.map(c=>TABLES[table]![c]==='json'?`j.value->'$.${c}'`:`json_extract(j.value,'$.${c}')`).join(',')}`
-   +` from json_each(?3) j where ${leads('?1','?2')} on conflict(${unique.join(',')}) do ${change.replace?`update set _h='',whole=1,${columns.filter(c=>TABLES[table]![c]==='json').map(c=>`${c}=excluded.${c}`).join(',')}`:'nothing'}`).bind(area,source,made);
+  :db.prepare(`insert into ${table}(_k,_h,_at,_seen,${columns.join(',')}) select json_extract(j.value,'$._k'),'',0,(select cast(v as integer) from copy_state where area='${areaOf(table)}' and k='walk_run'),${columns.map(c=>TABLES[table]![c]==='json'?`j.value->'$.${c}'`:`json_extract(j.value,'$.${c}')`).join(',')}`
+   +` from json_each(?3) j where ${leads('?1','?2')} on conflict(${natural?.[table]?'_k':unique.join(',')}) do ${change.replace?`update set _h='',whole=1,${columns.filter(c=>TABLES[table]![c]==='json').map(c=>`${c}=excluded.${c}`).join(',')}`:'nothing'}`).bind(area,source,made);
  // The note goes first: without migration 0024 it is what fails, and withoutPendingTable knows it.
  const [noted]=await db.batch([db.prepare(`insert into pending_writes(area,k,owner,n,at) select ?1,j.value,?3,?4,?5 from json_each(?6) j where ${leads('?1','?2')} on conflict(area,k) do update set n=excluded.n,at=excluded.at,next_at=0,tries=0`).bind(area,source,owner.toLowerCase(),crypto.randomUUID(),now,notes),write]);
  return count(noted)>0;
@@ -147,11 +150,11 @@ export async function drainFirst(db:D1Database,rpc:SourceRpc,source:string,env:R
    await deliver(db,()=>rpc,area,{clock});now=await look();
    if(now.n&&now.oldest!==null&&clock()-now.oldest>LATE_MS)console.error('[areas-d1] writes waiting for more than an hour',area,now.n);
   }
-  const {sync,read,write}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!].every(k=>env[k]==='1');// `schema`: the immediate switch
+  const {sync,read,write,needs=[]}=AREAS[area],wanted=now.schema===COPY_SCHEMA&&[sync,read,write!,...needs.map(a=>AREAS[a].sync)].every(k=>env[k]==='1');// `schema`: the immediate switch
   if(wanted&&now.leads==='0'){
-   // Supabase must be able to receive them (836, 837), and the copy must have everything: complete, recent and with no write halfway.
+   // Supabase must be able to receive them (836 to 838), and the copy must have everything: complete, recent and with no write halfway.
    await rpc(spec(area).apply,{...named(area),p_writes:[],p_until:new Date(clock()+UNTIL_MS).toISOString()});
-   const r=await db.prepare(`update copy_state set v='1' where area=?1 and k='leads' and v='0' and ${ready('?1','?2',clock()-FRESH_MS)}`).bind(area,source).run();
+   const r=await db.prepare(`update copy_state set v='1' where area=?1 and k='leads' and v='0' and ${allReady(area,'?2',clock()-FRESH_MS)}`).bind(area,source).run();
    if(r.meta?.changes)console.log('[areas-d1] D1 saves first',area);
   }else if(!wanted&&now.leads==='1'){
    const r=await db.prepare("update copy_state set v='0' where area=?1 and k='leads' and not exists(select 1 from pending_writes where area=?1)").bind(area).run();
