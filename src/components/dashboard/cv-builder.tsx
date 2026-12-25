@@ -382,7 +382,7 @@ function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCamb
           </div>
           <Fechas periodo={e.period} en={en} alCambiar={(period) => cambiar(i, { period })} />
           {c.desc && <TextoConFormato etiqueta={c.desc[k]} vinetas={false} en={en} valor={e.description} alCambiar={(description) => cambiar(i, { description })} placeholder={c.ejemplo?.[k]} />}
-          {c.desc && ia && <MejorarConIa tipo="logros" en={en} idioma={ia.idioma} texto={e.description} contexto={[ia.titular, e.title, e.organization].filter((x) => x.trim()).join(" — ")} alElegir={(description) => cambiar(i, { description })} />}
+          {HACERLO_CON_EL_ASISTENTE && c.desc && ia && <MejorarConIa tipo="logros" en={en} idioma={ia.idioma} texto={e.description} contexto={[ia.titular, e.title, e.organization].filter((x) => x.trim()).join(" — ")} alElegir={(description) => cambiar(i, { description })} />}
         </div>
       ))}
       {lista.length < LIMITES.entradas && (
@@ -1645,7 +1645,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           </button>
           <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
         </div>
-        <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />
+        {HACERLO_CON_EL_ASISTENTE && <MejorarConIa tipo="resumen" en={en} idioma={cv.idioma} texto={cv.resumen} contexto={cv.titular} alElegir={(resumen) => setCv({ resumen })} />}
       </div>
     ),
     extras: <MasSecciones cv={cv} setCv={setCv} en={en} />,
@@ -1767,7 +1767,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
 
   const contenido = enRevision ? revision : (pestana === "cv" ? pasoDelCv[pasoCv] : pasoDeLaCarta[pasoCarta]);
   const ayuda = AYUDA_PASO[paso]?.[idiomaApp];
-  const adaptar = pestana === "cv" && (ofertaInicial || paso === "revisar") ? (
+  const adaptar = HACERLO_CON_EL_ASISTENTE && pestana === "cv" && (ofertaInicial || paso === "revisar") ? (
     <AdaptarConIa cv={cv} en={en} puedeCrear={!!alCrearCopia} ofertaInicial={ofertaInicial} alAplicar={(nuevo, como) => {
       if (como.nuevo && alCrearCopia) alCrearCopia({ cv: nuevo, carta, etiqueta: como.nombre });
       else { setCv(nuevo); avisar(en ? "Changes applied." : "Cambios aplicados."); }

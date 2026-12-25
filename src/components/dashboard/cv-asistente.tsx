@@ -9,6 +9,7 @@ import { serializeCvDates, formatCvDates } from "@/lib/cv/dates";
 import { LIMITES, type CvDocumento } from "@/lib/cv/documento";
 import type { CvEntry } from "@/lib/cv/model";
 import { MejorarConIa } from "./cv-ia";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 
 /**
  * EL CURRÍCULUM POR PREGUNTAS (14-dic-2026). Una pregunta por pantalla, con lo
@@ -223,7 +224,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir, atrasRef }: {
           <button type="button" onClick={() => set({ resumen: resumenDeLasRespuestas(cv) })} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9]" data-testid="cv-asistente-resumen-auto">
             <Sparkles className="h-4 w-4 text-[#009FD9]" aria-hidden />{en ? "Write it for me" : "Escribirlo por mí"}
           </button>
-          <MejorarConIa texto={cv.resumen} tipo="resumen" idioma={cv.idioma} contexto={[cv.titular, ...cv.experiencia.map((e) => `${e.title} ${e.organization} ${e.description}`), cv.habilidades.join(", ")].join("\n")} en={en} alElegir={(t) => set({ resumen: t })} />
+          {HACERLO_CON_EL_ASISTENTE && <MejorarConIa texto={cv.resumen} tipo="resumen" idioma={cv.idioma} contexto={[cv.titular, ...cv.experiencia.map((e) => `${e.title} ${e.organization} ${e.description}`), cv.habilidades.join(", ")].join("\n")} en={en} alElegir={(t) => set({ resumen: t })} />}
         </div>
       </div>
     ),

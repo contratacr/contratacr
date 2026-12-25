@@ -363,8 +363,8 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 
 ## Ronda 28: el asistente solo guía (2026-12-25)
 
-- Cambio de enfoque: el asistente no arma documentos ni llena formularios; da el botón de la herramienta manual, vacía. En las herramientas se quitó "Hacerlo con el asistente" (cotización, currículum y la carta, también la que se escribía dentro del constructor).
-- Sin uso, se deja para poder volver atrás (`ASISTENTE_FLUJOS=on`, `HACERLO_CON_EL_ASISTENTE`): flujos de solicitud, cotización, empleo, promoción, postulación, documentos y cuenta; `redactar_cv`, `redactar_carta`, `redactar_resena`, `configurar_perfil`; `CartaConIa`; el selector de "Nueva cotización"; la opción de `cv-empezar`; `/cotizar?ia=1`; `ASISTENTE_COTIZACIONES`.
+- Cambio de enfoque: el asistente no arma documentos ni llena formularios; da el botón de la herramienta manual, vacía. En las herramientas se quitó "Hacerlo con el asistente" (cotización, currículum y carta, incluidos escribir la carta, mejorar textos y adaptar a un anuncio).
+- Sin uso, se deja para poder volver atrás (`ASISTENTE_FLUJOS=on`, `HACERLO_CON_EL_ASISTENTE`): flujos de solicitud, cotización, empleo, promoción, postulación, documentos y cuenta; `redactar_cv`, `redactar_carta`, `redactar_resena`, `configurar_perfil`; `CartaConIa`, `MejorarConIa`, `AdaptarConIa` y sus rutas `/api/cv/ai/*`; el selector de "Nueva cotización"; la opción de `cv-empezar`; `/cotizar?ia=1`; `ASISTENTE_COTIZACIONES`.
 - Conversaciones: `ronda28-2026-12-25.json` (24, sirvieron para corregir) y `ronda28b-2026-12-25.json` (24, apartadas; tres de ellas se corrigieron después de verlas).
 - Nota a ciegas en las 8 de la 28b que cambiaron, sobre 5: inicio 1,75, después 4,88. Sin las tres corregidas: 1,60 y 4,80.
 - Pruebas: `solo_guia.test.mjs`. Falla "no code goes around the layer" por `foto-de-tarjeta.ts`, que llegó con test.
@@ -392,5 +392,5 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - "Paneles solares" al agregar un servicio: el catálogo local no lo tiene; falta verlo en test.
 - Una búsqueda sin sesión hace tres viajes a la base seguidos (límite general, límite de búsquedas, búsqueda).
 - Solo guía: dos pedidos en un mensaje ("electricista y una factura") atienden solo el primero. Lo dicho después de la guía de reseñas cae en "¿qué necesita?".
-- Solo guía: quedan dentro de las herramientas "Mejorar con el asistente" y "Adaptar a un anuncio con el asistente" (currículum); falta decidir. El asistente de Mi negocio (Pro) todavía crea registros con tarjeta de confirmar.
+- Solo guía: el asistente de Mi negocio (Pro) todavía crea registros con tarjeta de confirmar.
 - Solo guía: las pruebas e2e cambiadas no se han corrido en navegador.

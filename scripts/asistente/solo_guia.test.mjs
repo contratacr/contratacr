@@ -53,7 +53,7 @@ test('not understood: it says so and offers three places, never a guess',()=>{
 test('inside the tools there is no «with the assistant» choice',async()=>{
  const lee=f=>readFileSync(new URL(`../../src/${f}`,import.meta.url),'utf8');
  assert.match(lee('lib/asistente/en-herramientas.ts'),/HACERLO_CON_EL_ASISTENTE: boolean = false/);
- for(const f of ['components/dashboard/cv-empezar.tsx','components/quotes/quotes-section.tsx','app/[locale]/cotizar/page.tsx','components/dashboard/cv-builder.tsx'])assert.match(lee(f),/HACERLO_CON_EL_ASISTENTE &&/,f);
+ for(const f of ['components/dashboard/cv-empezar.tsx','components/quotes/quotes-section.tsx','app/[locale]/cotizar/page.tsx','components/dashboard/cv-builder.tsx','components/dashboard/cv-asistente.tsx'])assert.match(lee(f),/HACERLO_CON_EL_ASISTENTE &&/,f);
 });
 const tras=async(mensajes,locale='es')=>{const history=[];let j;
  for(const text of mensajes){j=await dice(text,{locale,history:[...history]});history.push({role:'user',content:text},...j.replies.map(r=>({role:'assistant',content:r.text??''})));}
