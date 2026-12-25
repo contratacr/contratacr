@@ -51,3 +51,32 @@ test('what has no price is never answered with a neighbour',async()=>{
 test('one profile or business counts once in each job, and every source keeps its page and its day',()=>{
  for(const [s,id] of PRECIOS){const j=trabajo(s,id);assert.equal(new Set(j.sources.map(x=>x.name)).size,j.sources.length,id);for(const x of j.sources){assert.match(x.url,/^https:/);assert.ok(x.published||x.readOn,x.name);}}
 });
+const dicho=r=>r.replies.map(x=>[x.text,x.href,...(x.items??[]).map(i=>i.href)].join(' ')).join(' ');
+test('what round 39 left open goes where it should, with nothing filled in',async()=>{
+ const EMPLEOS=/ \/(?:en\/)?empleos(?:\?| |$)/,PUBLICAR=/\/empleos\/publicar/;
+ for(const [t,l,e] of [
+  ['se ocupa ayudante de cocina en alguna soda?','es',EMPLEOS],['necesitan saloneros en algún restaurante?','es',EMPLEOS],['quiero entrar a una farmacia como dependiente','es',EMPLEOS],['i want to get into a hotel as a receptionist','en',EMPLEOS],
+  ['vacante de panadero','es',EMPLEOS],['hay puestos de cajero?','es',EMPLEOS],['cook openings','en',EMPLEOS],
+  // Theirs: the form, empty.
+  ['se ocupa ayudante de cocina para mi soda','es',PUBLICAR],['tengo una vacante de panadero','es',PUBLICAR],['ocupo un cocinero en mi restaurante','es',PUBLICAR],
+  ['quien le hace la página a una veterinaria','es',/desarrollo-web/],['alguien que le haga una página web a la soda','es',/desarrollo-web/],['who makes websites for hotels','en',/desarrollo-web/],
+  ['venden medicina para gato','es',/\/veterinarias/],['pills for my dog','en',/\/veterinarias/],['donde venden medicina para la gripe','es',/\/farmacias/],['medicina para la alergia a los gatos','es',/^(?!.*\/veterinarias)/s],
+  ['contrato de alquiler de un local','es',/profesionales\/legal/],['contrato de alquiler de un local para restaurante','es',/profesionales\/legal/],['lease agreement for a shop','en',/profesionales\/legal/],['local en alquiler para una soda','es',/no tiene una lista de locales/],
+  ['no puedo llegar a la reserva','es',/\/mis-reservas/],['no puedo llegar a la reserva del restaurante','es',/\/mis-reservas/],['vamos a llegar tarde a la reservación de hoy','es',/\/mis-reservas/],['we will be late for our reservation','en',/\/mis-reservas/],
+  ['no puedo llegar a la reserva Monteverde','es',/^(?!.*\/mis-reservas)/s],['how do i get to the reserve','en',/^(?!.*\/mis-reservas)/s],
+  ['lights in my store keep flickering','en',/profesionales\/electricidad/],['parpadean las luces de la casa','es',/profesionales\/electricidad/],['me parpadean las luces del carro','es',/^(?!.*profesionales\/electricidad)/s],
+  ['where to buy fresh fish','en',/\/mercados-y-carnicerias\?kind=seafood/],['donde compro pescado fresco','es',/\/mercados-y-carnicerias\?kind=seafood/],['dónde comer pescado frito','es',/restaurantes/],['donde comer mariscos en puntarenas','es',/\/restaurantes/],
+ ])assert.match(dicho(await dice(t,l)),e,t);
+});
+test('a message that repeats itself, long or made to be slow, is read at once',async()=>{
+ const {loQuePide}=await import(src+'asistente/lo-que-pide.ts'),{hayNegocio,pideDetalle,sinElNegocio}=await import(src+'asistente/para-un-negocio.ts');
+ for(let i=0;i<20;i++){sinElNegocio(`hotel con piscina ${i}`);loQuePide(`local para poner una soda ${i}`);}
+ const lentos=[];
+ for(const p of ['a ','un ','para un ','tienda de a ','tiendas de ropa de ','taller de ','que de in soditas ','near tienda cambiar ','local a b c d para un ','muchacha que atienda ','reservar una ','no puedo llegar a la ','quiero entrar a una a a de ','vacante de ','barber ','kitchen of the ','hotel con ','mandar mi cv a a en ','cambiar la ','personal de la cocina de '])for(const n of [219,220,240,400,1500])for(const [k,f] of [['loQuePide',t=>loQuePide(t)],['en',t=>loQuePide(t,'en')],['hayNegocio',hayNegocio],['pideDetalle',pideDetalle],['sinElNegocio',sinElNegocio]]){
+  // Another ending each time: an answer kept from before is not a measure.
+  let ms=Infinity;for(let i=0;i<4&&ms>20;i++){const t=p.repeat(1500).slice(0,n-3)+` x${i}`,de=performance.now();f(t);ms=Math.min(ms,performance.now()-de);}
+  // Under 20 ms on the computer where it was written; the room is for a slower one. Before, «tienda de a» did not end in 40 seconds.
+  if(ms>60)lentos.push(`${k} ${n} ${p}: ${ms.toFixed(0)} ms`);
+ }
+ assert.deepEqual(lentos,[]);
+});

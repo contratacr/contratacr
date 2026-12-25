@@ -43,13 +43,24 @@ const SITIO=/\s(?:en|in|near|cerca|por|around|at)\s(?!(?:vivo|linea|familia|fron
 const CUENTA=/\b(?:trabaje|remember|recuerdo|(?:me|no) acuerdo|fui|estuve|fueron|hice|\d+ (?:anos?|years?)(?! nuev)|i worked|worked (?:at|in|as)|i was an?)\b|^\W*(?:es|era|seria|it is|it was|its|it's) (?:para|for)\b/;
 /** One message is read many times in the same answer. */
 const cache=new Map<string,string>();
+/** What is left without each business is read in full, and that asks this again. A message names one or two; one that repeats «tienda de a»
+ *  fifteen times would never end. */
+const MAX_LECTURAS=3;let dentro=0,lecturas=0;
 /** The message without the business it is for or in; the same text when the business is what they look for. */
 export function sinElNegocio(text:string):string{
  if(text.length>400||CUENTA.test(llano(text)))return text;
  const ya=cache.get(text);if(ya!==undefined)return ya;
+ if(!dentro)lecturas=0;
+ if(lecturas>MAX_LECTURAS)return text;
  // Set first: reading what is left asks this again.
  cache.set(text,text);if(cache.size>60)cache.delete(cache.keys().next().value!);
- const r=quitar(text);cache.set(text,r);return r;
+ dentro++;
+ try{
+  const r=quitar(text);
+  // Cut short inside another message: read again when it comes alone.
+  if(dentro>1&&lecturas>MAX_LECTURAS)cache.delete(text);else cache.set(text,r);
+  return r;
+ }finally{dentro--;}
 }
 /** «Hotel con piscina», «restaurante que acepte sinpe»: the list is not filtered by that, and the answer says so. */
 export const pideDetalle=(text:string)=>CABEZA.test(llano(text))&&sinElNegocio(text)!==text;
@@ -67,7 +78,7 @@ function quitar(text:string):string{
   return `${text.slice(0,i)}${text.slice(hasta)}`.trim();
  }
  const lado=AL_LADO.exec(t);
- if(lado){const queda=`${text.slice(0,lado.index)}${text.slice(lado.index+lado[0].length)}`.replace(/\s+/g,' ').trim();if(objetivoDe(queda))return queda;}
+ if(lado&&++lecturas<=MAX_LECTURAS){const queda=`${text.slice(0,lado.index)}${text.slice(lado.index+lado[0].length)}`.replace(/\s+/g,' ').trim();if(objetivoDe(queda))return queda;}
  // Cleaning a shop or an office has its own category (objetivo.ts): the place says which.
  if(/\b(?:limpi\w*|aseo|clean(?:ing)?|cleaner)\b.{0,14}\b(?:local(?:es)? comercial(?:es)?|tiendas?|negocio|empresa|mi local|shop|store|business|company)\b/.test(t))return text;
  for(const re of [REL,DIRECTO]){
@@ -76,10 +87,13 @@ function quitar(text:string):string{
    const directo=re===DIRECTO,i=directo?x.index+x[1]!.length:x.index,fin=x.index+x[0].length,antes=t.slice(0,i).replace(/\s*$/,' '),rel=directo?'para':x[1]!;
    if(!/\p{L}{2}/u.test(antes))continue;
    const suyo=new RegExp(`(?<![\\w])${SUYO} `).test(x[2]!);
-   if(!suyo&&SE_VE.test(antes)||/^(?:a|al|to)$/.test(rel)&&!suyo&&!directo)continue;
+   // «Quien le hace la página a una veterinaria»: done to it, with «le». «Cerca a un hotel» is only where.
+   const seLoHacen=/^(?:a|al)$/.test(rel)&&/(?<![\w])les? (?!llev)\w/.test(antes);
+   if(!suyo&&SE_VE.test(antes)||/^(?:a|al|to)$/.test(rel)&&!suyo&&!directo&&!seLoHacen)continue;
    const queda=`${text.slice(0,i)} ${text.slice(fin)}`.replace(/\s+/g,' ').replace(/ ([,.?!])/g,'$1').trim(),q=llano(queda);
    if(!/[a-z]{3}/.test(q.replace(new RegExp(`^${PIDE}`),'')))continue;
    if(!suyo&&DEL_CLIENTE.test(q))continue;
+   if(++lecturas>MAX_LECTURAS)return text;
    const o=objetivoDe(queda),sitio=!!o?.servicio&&EN_EL_SITIO.has(o.servicio);
    if(sitio||suyo&&(o||rel==='para'||rel==='for'||FALLA.test(q))||/^(?:para|pa|for)$/.test(rel)&&!directo||!directo&&FALLA.test(q)&&!!antes.trim())return queda;
   }
