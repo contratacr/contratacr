@@ -2,6 +2,7 @@ import type {D1Database,D1Statement} from '../directory/d1/read';
 import {sourceHost,supabaseRpc,type SourceRpc} from '../directory/d1/sync';
 import {AREAS,AREA_NAMES,LED,TABLES,areaOf,ledBy,type Area} from './tables';
 import {drainFirst} from './first';
+import {drainEvents} from './event-queue';
 
 // Keeps the copies of the catalogue, events, e-mail and audit in Cloudflare D1 up to date (docs/infra/areas-d1.md). Same design
 // as the directory and the professionals (professionals/d1/sync.ts), in a private database of its own and once for every table.
@@ -173,6 +174,7 @@ export async function runAreaCopySync(env:AreaSyncEnv):Promise<void>{
  const areas=AREA_NAMES.filter(a=>env[AREAS[a].sync]==='1'),rpc=supabaseRpc(env),source=sourceHost(env.NEXT_PUBLIC_SUPABASE_URL);
  // First what D1 saved and the database does not have, also with every switch off: nothing that was saved is left behind.
  await drainFirst(env.DATOS_D1,rpc,source,env);
+ await drainEvents(env.DATOS_D1,rpc,source,env);
  if(!areas.length)return;
  let quiet:Area[]=[];
  try{quiet=await quietAreas(env.DATOS_D1,rpc,areas,source);}

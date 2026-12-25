@@ -1,3 +1,4 @@
+import { saveInteraction } from "@/lib/analytics/event-store";
 import { identityReviewBoundary } from "./review-scope";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { verifiedProfileName } from "@/lib/verification/profile-name";
@@ -81,7 +82,7 @@ export async function runIdentityVerification(
     action: verified ? "auto_verified" : "auto_pending", from_status: pro.verification_status, to_status: target,
     reason: verified ? "Número, tipo y nombre cotejados con Hacienda. No es una validación biométrica." : reason,
   });
-  if (verified) await admin.from("interaction_events").insert({
+  if (verified) await saveInteraction(admin, {
     event_type: "identity_verified", professional_id: pro.id, viewer_user_id: pro.profile_id, visitor_hash: pro.id,
     source: "api", locale: "es", metadata: { metodo: "automatico", proveedor: provider },
   });

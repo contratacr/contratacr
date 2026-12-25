@@ -19,6 +19,7 @@ import type { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { limitTrimmedText } from "@/lib/text-limits";
+import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
@@ -542,12 +543,17 @@ export async function POST(req: Request) {
       let { data: inserted, error } = await db.from("direct_conversations")
         .insert({ ...base, contexts: nuevoOrigen ? [nuevoOrigen] : [] })
         .select("*").single();
+      conversationCreated = !error;
       if (error && missingContextsColumn(error)) {
         ({ data: inserted, error } = await db.from("direct_conversations").insert(base).select("*").single());
+        conversationCreated = !error;
+      }
+      // The first message sent twice at once: the other call opened the conversation a moment ago. There is one per pair.
+      if (error?.code === "23505") {
+        ({ data: inserted, error } = await db.from("direct_conversations").select("*").eq("client_id", clientId).eq("professional_id", resolvedProfessionalId).single());
       }
       if (error) return respuestaDeFallo(req, "direct-chat", error);
       conversation = inserted as ConversationRow;
-      conversationCreated = true;
     } else if (nuevoOrigen) {
       // El origen se agrega al frente y sin repetir: la barra fijada muestra el
       // más reciente y detrás quedan los anteriores.
@@ -595,35 +601,23 @@ export async function POST(req: Request) {
   if (hasRawAttachments && !voice && !attachmentUrls.length) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudieron validar los adjuntos.", en: "The attachments could not be validated." }) }, { status: 400 });
   }
-  let { data: sentMessages, error: msgError } = voice ? await db.rpc("send_direct_voice_message_atomic", {
-    p_conversation_id: conversation.id,
-    p_sender_id: user.id,
-    p_body: messageToSend,
-    p_voice_key: voice.key,
-    p_voice_duration_ms: voice.durationMs,
-  }) : await db.rpc("send_direct_message_atomic", {
-    p_conversation_id: conversation.id,
-    p_sender_id: user.id,
-    p_body: messageToSend,
-    p_attachment_urls: attachmentUrls,
+  // The key of the send (docs/infra/envio-una-vez.md): a second call with it gets the message of the first one.
+  const { message: msg, replayed, error: msgError } = await sendDirectMessage(db, {
+    conversationId: conversation.id, senderId: user.id, body: messageToSend, key: sendKey(body.sendKey), attachments: attachmentUrls, voice,
   });
+  if (keyOfAnotherMessage(msgError)) return NextResponse.json({ error: mensajeDeError(req, NO_SE_ENVIO), code: "send-key-reused" }, { status: 409 });
   if (msgError && voice) {
-    await borrarNotasDeVoz([voice.key]);
+    // Without an answer of the database the note may be saved: its audio stays, and the retry finds it.
+    if (surelyNotSaved(msgError)) await borrarNotasDeVoz([voice.key]);
     const sinMigracion = /send_direct_voice_message_atomic|schema cache/i.test(msgError.message ?? "");
     return respuestaDeFallo(req, "direct-chat", msgError, sinMigracion
       ? { status: 503, textos: { es: "Las notas de voz todavía no están disponibles.", en: "Voice notes are not available yet." } }
       : { textos: NO_SE_ENVIO });
   }
-  if (msgError && !attachmentUrls.length && msgError.message?.includes("p_attachment_urls")) {
-    ({ data: sentMessages, error: msgError } = await db.rpc("send_direct_message_atomic", {
-      p_conversation_id: conversation.id,
-      p_sender_id: user.id,
-      p_body: messageToSend,
-    }));
-  }
   if (msgError) return respuestaDeFallo(req, "direct-chat", msgError, { textos: NO_SE_ENVIO });
-  const msg = Array.isArray(sentMessages) ? sentMessages[0] : sentMessages;
   if (!msg) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo guardar el mensaje.", en: "The message could not be saved." }) }, { status: 500 });
+  // The retry uploaded the note again: the one that was saved has its own audio.
+  if (replayed && voice && msg.voice_key !== voice.key) despuesDeResponder(borrarNotasDeVoz([voice.key]), "direct-chat:voz-repetida");
   // RESPONDER CITANDO (migración 228). Solo se acepta citar un mensaje de esta
   // misma conversación. Si algo falla —la columna aún no existe, el citado no
   // es de aquí— el mensaje ya salió y sale sin cita: nunca se pierde por eso.
@@ -631,8 +625,8 @@ export async function POST(req: Request) {
   if (replyToId) {
     const { data: citado } = await db.from("direct_messages").select("id, conversation_id").eq("id", replyToId).maybeSingle();
     if (citado && (citado as { conversation_id: string }).conversation_id === conversation.id) {
-      const { error: citaError } = await db.from("direct_messages").update({ reply_to_id: replyToId }).eq("id", (msg as { id: string }).id);
-      if (!citaError) (msg as Record<string, unknown>).reply_to_id = replyToId;
+      const { error: citaError } = await db.from("direct_messages").update({ reply_to_id: replyToId }).eq("id", msg.id);
+      if (!citaError) msg.reply_to_id = replyToId;
     }
   }
   avisarMensaje(conversation, user.id);
@@ -653,6 +647,8 @@ export async function POST(req: Request) {
         viewerUserId: user.id,
         source: "profile",
         metadata: { platform: "native" },
+        // One per message: a retry does not count again.
+        id: msg.id,
       });
     }
   }
@@ -665,7 +661,7 @@ export async function POST(req: Request) {
   // Avisar al destinatario (push, y correo/WhatsApp si no tiene la app) son
   // llamadas HTTP externas que no cambian lo que ve quien escribe: salen del
   // camino de la respuesta.
-  despuesDeResponder(sendNotificationPush({
+  if (!replayed) despuesDeResponder(sendNotificationPush({
     userId: recipientId,
     title: "Nuevo mensaje",
     message: pushPreview,
@@ -694,7 +690,9 @@ export async function POST(req: Request) {
   // llegaba ni correo ni WhatsApp aunque no tuviera la app. La pregunta
   // correcta es si el destinatario puede enterarse por push, y eso solo lo
   // dice su token.
-  if (priorUnread === 0) {
+  // A retry of a message that is still the only unread one: the first call may have been cut before the e-mail. It goes with the
+  // key of the message, so it is never sent twice; WhatsApp has no key and is not repeated.
+  if (priorUnread === (replayed ? 1 : 0)) {
     despuesDeResponder((async () => {
       const reachable = await usersWithFreshPush(db, [recipientId]);
       if (!reachable.has(recipientId)) {
@@ -714,6 +712,7 @@ export async function POST(req: Request) {
           recipientIsProfessional,
           senderName,
           preview: pushPreview,
+          onlyEmail: replayed,
         }).catch((error) => console.error("[direct-chat] outside-app notice failed:", error));
       }
     })(), "direct-chat:aviso-fuera-de-la-app");

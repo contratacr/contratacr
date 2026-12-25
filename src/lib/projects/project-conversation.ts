@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendDirectMessage } from "@/lib/direct-chat/envio";
 import { avisarBandeja, avisarMensajePorId } from "@/lib/realtime/emitir";
 
 /**
@@ -69,18 +70,17 @@ export async function postCardMessage(db: Db, input: {
   senderId: string;
   body: string;
   card: Record<string, unknown> & { type: string };
+  /** The key of the send: a retry of the same request or proposal leaves one card. */
+  key?: string | null;
+  content?: unknown;
 }): Promise<string | null> {
-  const { data, error } = await db.rpc("send_direct_message_atomic", {
-    p_conversation_id: input.conversationId,
-    p_sender_id: input.senderId,
-    p_body: input.body.slice(0, 2000),
-    // Explícito, como en /api/direct-chat: con solo tres argumentos la llamada es ambigua entre la versión vieja de
-    // tres y la de adjuntos (y la de 660, que suma p_card con valor por omisión).
-    p_attachment_urls: [],
+  const { message, replayed, error } = await sendDirectMessage(db, {
+    conversationId: input.conversationId, senderId: input.senderId, body: input.body.slice(0, 2000), key: input.key, content: input.content,
   });
   if (error) { console.error("[project-conversation] send failed:", error.message); return null; }
-  const message = (Array.isArray(data) ? data[0] : data) as { id?: string } | null;
   if (!message?.id) return null;
+  // Saved by an earlier call, with its card: it stays as the other person already saw it.
+  if (replayed && message.card) return message.id;
   const { error: cardError } = await db.from("direct_messages").update({ card: input.card }).eq("id", message.id);
   if (cardError) console.error("[project-conversation] card not saved (650 pending?):", cardError.message);
   avisarMensajePorId(db, input.conversationId, input.senderId);

@@ -19,7 +19,7 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 
 | | Motivo |
 |---|---|
-| Enviar (texto, adjunto, voz) | la transacción única pone mensaje y contadores, y sus triggers crean el aviso y el push. Escribir dos veces desde la ruta podría perder o repetir |
+| Enviar (texto, adjunto, voz; una sola vez: `envio-una-vez.md`) | la transacción única pone mensaje y contadores, y sus triggers crean el aviso y el push. Escribir dos veces desde la ruta podría perder o repetir |
 | Marcar recibido y leído, y el contador de no leídos (`conteo=1`) | un número atrasado haría reaparecer o perder pendientes |
 | Abrir un hilo con algo por marcar | se escribiría sobre mensajes que la copia quizá no mostró |
 | Permiso de cada conversación, y las decisiones antes de escribir | la fila se lee en vivo |

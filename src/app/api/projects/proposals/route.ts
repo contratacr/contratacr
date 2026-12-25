@@ -13,6 +13,7 @@ import { rutaProyecto } from "@/lib/marketplace-url";
 import { getWhatsAppLink } from "@/lib/utils";
 import { nombreDeSaludo } from "@/lib/nombres";
 import { loadProjectExtras } from "@/lib/projects/proposals-server";
+import { sendKey } from "@/lib/direct-chat/envio";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { isStartWhen, PROPOSAL_MESSAGE_MAX, PROPOSAL_PRICE_MAX, proposalPriceLabel, startWhenLabel } from "@/lib/projects/guided-questions";
 
@@ -128,6 +129,8 @@ export async function POST(req: NextRequest) {
         conversationId: conversation.id,
         senderId: user.id,
         body: `${previous ? "Propuesta actualizada" : "Propuesta"}: ${resumen}\n${message}`,
+        key: sendKey(body.sendKey),
+        content: ["proposal", proposalId, mode, price, priceMax, startWhen, message],
         card: { type: "proposal", projectId, proposalId, price, priceMax, needsVisit: mode === "visit", startWhen, message, updated: Boolean(previous) },
       })
     : null;

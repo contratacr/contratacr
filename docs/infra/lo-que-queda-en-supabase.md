@@ -129,7 +129,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 |---|---|---|
 | Mensajes | `send_direct_message_atomic`, `direct_conversations`, `direct_messages` | Sí |
 | Avisos | `notifications` | Sí |
-| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros |
+| Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros. Entran primero en D1 y llegan en grupo con `USAGE_EVENTS_D1_WRITE` (`eventos-en-grupo.md`) |
 | Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
 | Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE` |
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos`. El contacto nuevo, primero en D1 con `FOLLOWUPS_D1_WRITE`; contestar, en Supabase |

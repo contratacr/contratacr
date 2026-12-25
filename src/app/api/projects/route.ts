@@ -31,6 +31,7 @@ import { rutaProyecto } from "@/lib/marketplace-url";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
 import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
+import { sendKey } from "@/lib/direct-chat/envio";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes, solicitudesEnCopia } from "@/lib/projects/copia";
@@ -492,7 +493,10 @@ async function crearSolicitudDirecta(
   const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
   const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
   const photos = cleanRequestPhotoUrls(body.photoUrls, user.id);
+  // The key of the send is also the id of the request: two taps or a retry leave one request and one card.
+  const key = sendKey(body.sendKey);
   const fila = {
+    ...(key ? { id: key } : {}),
     client_id: user.id,
     category_id: categoryId,
     title,
@@ -511,13 +515,20 @@ async function crearSolicitudDirecta(
     client_phone_snapshot: p?.phone || null,
     ...writeSourceColumns(req),
   };
-  const { data, error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").insert(fila).select("id").single());
+  let { data, error } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects").insert(fila).select("id").single());
+  let repetida = false;
+  if (key && error?.code === "23505") {
+    // Only one's own, for the same professional and with the same words.
+    const { data: guardada } = await admin.from("projects").select("id, description").eq("id", key).eq("client_id", user.id)
+      .eq("target_professional_id", proRow.id).eq("category_id", categoryId).maybeSingle();
+    if (guardada && ((guardada as { description?: string | null }).description ?? "") === description) { data = guardada as typeof data; error = null; repetida = true; }
+  }
   if (error || !data) {
     console.error("[POST /api/projects] solicitud directa:", error?.message);
     return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la solicitud. Intente de nuevo.", en: "The request could not be sent. Try again." }) }, { status: 500 });
   }
   const projectId = (data as { id: string }).id;
-  await auditUserAction(admin, req, {
+  if (!repetida) await auditUserAction(admin, req, {
     actorUserId: user.id, actorRole: "client", action: "project.create_direct", entityTable: "projects", entityId: projectId, entityOwnerUserId: user.id,
     afterData: { title, category_id: categoryId, target_professional_id: proRow.id, status: "open" },
   });
@@ -536,6 +547,8 @@ async function crearSolicitudDirecta(
       conversationId: conversation.id,
       senderId: user.id,
       body: texto,
+      key,
+      content: ["quote_request", projectId],
       card: { type: "quote_request", projectId, categoryId, answers: guidedAnswers, photos, zone: zona || null, extra: description || null },
     });
     after(() => avisarPorCorreoSinApp({

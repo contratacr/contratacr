@@ -4862,3 +4862,25 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] La misma lista abierta en dos pestañas: la segunda pide recargar y no se pierde nada.
 - [ ] Cada cuenta ve solo sus listas. Cuenta cerrada o sin el segundo paso: no guarda.
 - [ ] Apagar la variable con cambios recién hechos: siguen ahí.
+
+## Un mensaje enviado dos veces se guarda una vez (2026-12-25, migración 840, `docs/infra/envio-una-vez.md`)
+
+- [ ] Con la señal muy lenta, escribir a un profesional y tocar Enviar; cortar la red antes de la respuesta, volver y enviar otra vez lo que quedó escrito: sale un solo mensaje, un aviso y un push.
+- [ ] Lo mismo cerrando la app a medio envío y abriéndola con el borrador; también en el primer mensaje, cuando la conversación no existía.
+- [ ] Lo mismo con una foto, con un PDF y con una nota de voz: la nota se escucha en los dos teléfonos.
+- [ ] Mandar dos veces seguidas el mismo texto a propósito ("ok", "ok"): salen los dos.
+- [ ] Después de un envío fallido, cambiar el texto y enviar: sale el nuevo.
+- [ ] "Solicitar cotización" y "Enviar propuesta" con dos toques o un reintento: una solicitud, una tarjeta.
+- [ ] A un negocio: mensaje, cotización a varios y respuesta, con reintento: una sola conversación por negocio.
+- [ ] Bloquear a alguien mientras envía: no le entra nada.
+- [ ] Una página abierta desde antes de publicar sigue enviando.
+
+## Eventos de uso en grupo (2026-12-25, apagado; `USAGE_EVENTS_D1_WRITE`, migración 841, `docs/infra/eventos-en-grupo.md`)
+
+- [ ] Ver un perfil, tocar WhatsApp y llamar con otra cuenta: a los dos o tres minutos suben en Estadísticas, una vez cada uno y con la hora correcta.
+- [ ] Ver el perfil propio, o entrar como administrador: no cuenta.
+- [ ] Sin aceptar estadísticas: no se guarda nada.
+- [ ] El panel muestra búsquedas, contactos y recorridos como antes, con un par de minutos de atraso.
+- [ ] Las páginas abren igual de rápido con la variable encendida.
+- [ ] Eliminar una cuenta que acaba de navegar: no aparece ningún evento suyo después.
+- [ ] Apagar la variable con eventos recién hechos: llegan todos.
