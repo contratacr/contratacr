@@ -4859,3 +4859,10 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Ocultar una reseña recién votada: el voto deja de contarse.
 - [ ] Reseñas de negocios: todo igual que antes.
 - [ ] Apagar la variable con votos recién hechos: siguen ahí.
+
+## Guías de precios: fuentes nuevas (2026-12-25, `docs/directory/guias-de-precios.md`, ronda 35)
+
+- [ ] `/guias-de-precios/clases-manejo`, `/peluqueria-canina`, `/lavado-vehiculos` y `/podologia`: muestran un precio típico con 5 fuentes.
+- [ ] `/guias-de-precios/contabilidad`: dos trabajos separados, la contabilidad completa de una empresa y solo las declaraciones.
+- [ ] `/guias-de-precios/optometria`: el costo mínimo sale aparte, como referencia oficial y sin "desde" una fecha; no aparece Óptica del Valle.
+- [ ] Asistente, en español y en inglés: curso de manejo, contador por mes, fuga de agua, examen de la vista y consulta veterinaria. Da el precio típico de la guía, o dice cuántos precios publicados hay sin dar un monto.

@@ -500,6 +500,17 @@ Otros cambios, también con el interruptor apagado: "la refri no respira" ya no 
 - Pruebas: `scripts/asistente/ronda_34.test.mjs`. `VER=todo` en `conversar.mjs` muestra lo que decidió cada mensaje.
 - neuronas: 2 786 contadas (permitidas antes de la renovación: 3 000).
 
+## Ronda 35: fuentes nuevas para las guías de precios (2026-12-25)
+
+Detalle, fuentes descartadas y sitios que no se leyeron: `docs/directory/guias-de-precios.md`. 0 neuronas.
+
+- Precio típico nuevo, con 5 fuentes: curso de manejo, grooming de un perro pequeño, lavado completo de un carro y consulta de podología. Son 31 de 73 trabajos.
+- Contabilidad partida en dos: mensual completa de una empresa (5) y solo las declaraciones (3). Si preguntan por un contador en general, el asistente da la primera y nombra la otra.
+- Fuga de agua pasó de 2 a 3 y hay un trabajo nuevo, la detección de una fuga oculta (2).
+- Examen de la vista: salió la óptica cuyo precio es el mínimo regulado. Ese mínimo va aparte, como referencia oficial.
+- El asistente ya no usa el modelo cuando todas las palabras de la pregunta están en la guía y una nombra el servicio ("cuánto cuesta una consulta veterinaria"). Antes lo llamaba para confirmar la categoría. "Una consulta general", sin más, se sigue confirmando.
+- Pruebas: `scripts/asistente/ronda_35.test.mjs`, donde cualquier llamada al modelo hace fallar la prueba.
+
 ## Abierto
 
 - De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; "¿hay algo gratis?" contesta lo de más barato; si al borrar la cuenta se pierden las reseñas explica quién las escribe; empleos de "lo que sea" busca "sea"; IVA y logo en la cotización ofrece diseño gráfico; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo.
@@ -517,7 +528,7 @@ Otros cambios, también con el interruptor apagado: "la refri no respira" ya no 
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Toca otra vez en la ronda 26. Revisar el examen de la vista: un precio publicado de ₡5.000 puede ser menor que el mínimo regulado.
+- Guías de precios: seis trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

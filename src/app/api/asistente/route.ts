@@ -19,6 +19,7 @@ import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
 import {conLugar,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
@@ -483,7 +484,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     if(!accion&&fallo&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_empleos'&&(decision.input.puesto??'').split(' ').length>3)decision={...decision,input:{...decision.input,puesto:'empleo'}};
    }
    // The price of a service named by one loose word: the category is confirmed before its figures are said.
-   if(!accion&&!memoria&&decision.via==='herramienta'&&decision.tool==='ver_precios'&&certezaDe(text,locale)!=='segura'&&text.trim().split(/\s+/).length>=5){
+   if(!accion&&!memoria&&decision.via==='herramienta'&&decision.tool==='ver_precios'&&certezaDe(text,locale)!=='segura'&&!todoEnLaGuia(text,decision.input.servicio??'')&&text.trim().split(/\s+/).length>=5){
     const e=await elegir(),suya=objetivoDe(decision.input.servicio??'','es')??objetivoDe(text,locale),leidas=(e?.categorias??[]).map(x=>objetivoDe(x,'es')).filter(x=>x?.servicio);
     if(leidas[0]&&leidas[0].servicio!==decision.input.servicio)accion=e!.segura?{a:'buscar',servicio:e!.categorias[0]!,lugar:decision.input.lugar??'',elegida:true}:{a:'entre',cuales:e!.categorias,lugar:decision.input.lugar??''};
     else if(suya&&!leidas.length&&(e||text.trim().split(/\s+/).length>14))accion={a:'duda',que:suya.etiqueta[locale]};
