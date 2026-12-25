@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Regresión antes de publicar (2026-12-24)
+
+- Mi panel › Guías: "cómo pongo mi teléfono" encuentra "Cambiar su correo o contraseña" (antes no salía nada).
+
 ## Asistente, ronda 27: cotizaciones dictadas (2026-12-24)
 
 - [ ] "necesito una cotización" (chat nuevo): pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones; cada uno abre lo suyo.
@@ -4624,3 +4628,7 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 
 - Analítica, "Todo el tiempo": la tarjeta "Contrataron tras contactar" separa quienes no contrataron, quienes dicen que no les respondieron y los clientes que todavía no contestan.
 - Debajo sale "Profesionales que no responden", con enlace a cada perfil; vacío si nadie lo reportó.
+
+## Foto del negocio al compartir su enlace (2026-12-25)
+
+- Al compartir un negocio con fotos, la tarjeta lleva su primera foto y el crédito; sin fotos, el símbolo de la marca.

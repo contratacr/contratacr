@@ -320,7 +320,10 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
             const url = new URL(page.url());
             // /buscar without a search shows the whole list, at /profesionales.
             if (target.kind === "path") return [target.value, ...(target.value === "/buscar" ? ["/profesionales"] : [])].some((path) => url.pathname === `${prefix}${path}`);
-            return url.pathname === `${prefix}/dashboard/profesional` && (url.searchParams.get("tab") ?? "home") === target.value;
+            const tab = url.searchParams.get("tab") ?? "home";
+            // On a computer Mi panel has no separate home: it opens on its first section, Solicitudes.
+            const computerHome = target.value === "home" && !isMobileProject(test.info()) && tab === "received_requests";
+            return url.pathname === `${prefix}/dashboard/profesional` && (tab === target.value || computerHome);
           }, { message: `Guide "${guide.id}" should open its documented ${locale} destination`, timeout: 30_000 })
           .toBe(true);
       }

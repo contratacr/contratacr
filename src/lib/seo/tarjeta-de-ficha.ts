@@ -39,11 +39,11 @@ function dimensionesDeFoto(bytes: Uint8Array): { width: number; height: number }
   return null;
 }
 
-export async function fotoLiviana(url: string, maxBytes: number, webp?: { hasta: number }): Promise<string | null> {
+export async function fotoLiviana(url: string, maxBytes: number, webp?: { hasta: number }, pedir: (url: string, opciones: { signal: AbortSignal }) => Promise<Response> = fetch): Promise<string | null> {
   try {
     const espera = webp ? Math.min(4000, webp.hasta - Date.now()) : 4000;
     if (espera <= 0) return null;
-    const respuesta = await fetch(url, { signal: AbortSignal.timeout(espera) });
+    const respuesta = await pedir(url, { signal: AbortSignal.timeout(espera) });
     if (!respuesta.ok) return null;
     if (Number(respuesta.headers.get("content-length") || 0) > maxBytes) return null;
     let tipo = respuesta.headers.get("content-type") || "image/jpeg";
@@ -86,9 +86,9 @@ export async function fotoDeTarjeta(url?: string | null, foco?: number): Promise
  * La foto propia de un negocio o de un anuncio, que puede estar en WebP (./foto-webp.ts). Con la conversión encendida pide la
  * de 1600, para tener 1200 reales, y si no se puede la de 800; todo en 6 s como máximo. Apagada, solo la de 800, como siempre.
  */
-export async function fotoPropia(url800?: string | null, url1600?: string | null): Promise<string | null> {
+export async function fotoPropia(url800?: string | null, url1600?: string | null, pedir?: (url: string) => Promise<Response>): Promise<string | null> {
   const chica = fotoParaTarjeta(url800), grande = fotoParaTarjeta(url1600);
-  if (!(await hayConversionDeFotos())) return chica ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO) : null;
+  if (!(await hayConversionDeFotos())) return chica ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO, undefined, pedir) : null;
   const webp = { hasta: Date.now() + 6000 };
-  return (grande ? await fotoLiviana(grande, PESO_MAXIMO_DE_FOTO, webp) : null) ?? (chica && chica !== grande ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO, webp) : null);
+  return (grande ? await fotoLiviana(grande, PESO_MAXIMO_DE_FOTO, webp, pedir) : null) ?? (chica && chica !== grande ? fotoLiviana(chica, PESO_MAXIMO_DE_FOTO, webp, pedir) : null);
 }

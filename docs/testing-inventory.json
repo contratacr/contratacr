@@ -36927,6 +36927,7 @@
         "tests/e2e/tableros-filtros.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
         "tests/e2e/pro-job-applications.spec.ts",
         "tests/e2e/seeded-regression.spec.ts"
       ],
@@ -37345,6 +37346,7 @@
         "tests/e2e/tableros-filtros.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
         "tests/e2e/pro-job-applications.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -99174,11 +99176,11 @@
           "title": "\"reports health without caching or exposing environment secrets\""
         },
         {
-          "line": 29,
+          "line": 31,
           "title": "\"normalizes the runtime deployment SHA\""
         },
         {
-          "line": 46,
+          "line": 48,
           "title": "\"does not reflect an invalid runtime value\""
         }
       ]
@@ -107419,43 +107421,43 @@
           "title": "\"professional share image is generated as a PNG\""
         },
         {
-          "line": 40,
+          "line": 41,
           "title": "\"long professional names remain readable on responsive profile headers\""
         },
         {
-          "line": 68,
+          "line": 69,
           "title": "\"verification stays beside the last word of wrapped profile names\""
         },
         {
-          "line": 69,
+          "line": 70,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 100,
+          "line": 101,
           "title": "\"reviews never freeze navigation back to results or home\""
         },
         {
-          "line": 136,
+          "line": 137,
           "title": "\"profile reviews use a compact inline form instead of an isolated modal\""
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "!seed"
-        },
-        {
-          "line": 170,
-          "title": "\"a late profile refresh preserves the section chosen after opening reviews\""
         },
         {
           "line": 171,
+          "title": "\"a late profile refresh preserves the section chosen after opening reviews\""
+        },
+        {
+          "line": 172,
           "title": "!seed"
         },
         {
-          "line": 198,
+          "line": 199,
           "title": "\"reviews are the second profile section and do not label review provenance\""
         },
         {
-          "line": 221,
+          "line": 222,
           "title": "\"no puedo guardarme a mí mismo aunque pulse apenas abre\""
         }
       ]
