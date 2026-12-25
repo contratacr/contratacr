@@ -4983,3 +4983,20 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Encendido: abrir la conversación un par de minutos después con cada cuenta y mirar `message_shadow` en D1. Sin filas `dif_`.
 - [ ] Apagar desde D1 mientras se escribe: ningún mensaje se pierde ni se repite.
 - [ ] Eliminar una cuenta con conversaciones: no quedan filas suyas en `message_objects`.
+## Guías de precios: salud, uñas, cejas y corte de mujer (2026-12-25, `docs/directory/guias-de-precios.md`, ronda 40)
+
+- [ ] `/guias-de-precios/medico-especialista`, `/psiquiatria`, `/pediatria`, `/medicina-domicilio`, `/ortodoncia`, `/terapia-lenguaje` y `/unhas` abren en español y en inglés, con el nombre del servicio y sin textos cortados en un teléfono.
+- [ ] `/guias-de-precios/odontologia` (consulta, blanqueamiento, cordales, corona), `/depilacion`, `/pestanas`, `/peluqueria` y `/musica`: los trabajos nuevos muestran su precio típico, y cada fuente abre la página donde está ese precio.
+- [ ] Asistente, en los dos idiomas: "cuánto cobra un dermatólogo", "cuánto cuesta sacarse una cordal", "cuánto cuesta un pedicure". Da el de ese trabajo. "Cuánto cuesta un tratamiento de nervio" dice cuántos precios hay, sin un monto.
+
+## Asistente: empleos, reservas y compras dichas de otra forma (2026-12-25, ronda 40, `docs/asistente/rondas.md`)
+
+- [ ] En español y en inglés: "se ocupa cocinero en alguna soda?", "vacante de panadero" y "quiero entrar a una farmacia como dependiente" muestran empleos; "tengo una vacante de panadero" abre el formulario vacío.
+- [ ] "No puedo llegar a la reserva" abre Mis reservas; "la reserva Monteverde", no.
+- [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
+- [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
+
+### Fotos junto a los avisos (2026-12-25)
+
+- [ ] Con un aviso de alguien sin foto, abrir cualquier página con sesión y dejarla un minuto: en la red sale un solo pedido a "/api/me/actor-photos".
+- [ ] Con un aviso de alguien con foto, la foto sale en la campana y en Notificaciones.

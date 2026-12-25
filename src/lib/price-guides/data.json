@@ -238,7 +238,7 @@
      "en": "Leak detection: finding where it is",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Clean Live Costa Rica",
@@ -248,6 +248,17 @@
        "from": true,
        "tax": "no_indica",
        "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "R&R Soluciones, en WellFred",
+       "url": "https://app.wellfred.com/services/955a913c-35d3-4b5e-a467-7c8b4defbeb4/deteccion-de-fugas-de-agua-potable",
+       "type": "negocio",
+       "low": 75000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Puntarenas",
        "published": null,
        "readOn": "2026-12-25"
       },
@@ -1453,6 +1464,57 @@
      "low": 25000,
      "typical": 28000,
      "high": 32000
+    },
+    {
+     "id": "drenaje-linfatico",
+     "es": "Masaje de drenaje linfático, 1 hora",
+     "en": "Lymphatic drainage massage, 1 hour",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Kenia's Spa",
+       "url": "https://keniaspa.com/precios/",
+       "type": "negocio",
+       "low": 16950,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Khen Beauty",
+       "url": "https://agendapro.com/mp/cr/drenaje-linfatico-san-jose",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/drenaje-linfatico-san-jose",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "KALA Estética Salón y Spa",
+       "url": "https://agendapro.com/mp/cr/drenaje-linfatico-san-jose",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -2455,6 +2517,91 @@
      "low": 5000,
      "typical": 7000,
      "high": 7300
+    },
+    {
+     "id": "corte-mujer",
+     "es": "Corte de cabello de mujer",
+     "en": "Women's haircut",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Keratin Experts",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 8000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/corte-dama-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Mia Esthetic CR",
+       "url": "https://agendapro.com/mp/cr/corte-dama-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "KALA Estética Salón y Spa",
+       "url": "https://agendapro.com/mp/cr/corte-de-mujer-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Sugar Nail Spa",
+       "url": "https://agendapro.com/mp/cr/corte-dama-san-jose",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Hairapist Vegan Beauty, según el largo",
+       "url": "https://agendapro.com/mp/cr/corte-dama-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "high": 25000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Latellier Coiffure, cualquier largo",
+       "url": "https://agendapro.com/mp/cr/corte-de-mujer-san-jose",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 10000,
+     "typical": 15000,
+     "high": 20000
     }
    ],
    "official": []
@@ -2949,7 +3096,7 @@
      "en": "Opening the door of a house",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 3,
+     "count": 4,
      "sources": [
       {
        "name": "Cerrajeros CR, puerta cerrada de golpe",
@@ -2974,6 +3121,17 @@
        "readOn": "2026-12-25"
       },
       {
+       "name": "Fix Now, según la cerradura",
+       "url": "https://fix-now.net/servicios/cerrajero",
+       "type": "guia",
+       "low": 15000,
+       "high": 40000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
        "name": "Técnicos a Domicilio CR",
        "url": "https://tecnicosadomiciliocr.com/cerrajeria",
        "type": "negocio",
@@ -2992,7 +3150,7 @@
      "en": "Replacing a lock, lock not included",
      "unit": "trabajo",
      "currency": "CRC",
-     "count": 2,
+     "count": 3,
      "sources": [
       {
        "name": "Cerrajeros CR",
@@ -3009,6 +3167,17 @@
        "url": "https://tecnicosadomiciliocr.com/cerrajeria",
        "type": "negocio",
        "low": 39900,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/cerrajero",
+       "type": "guia",
+       "low": 20000,
+       "high": 60000,
        "tax": "no_indica",
        "zone": "Costa Rica",
        "published": null,
@@ -3581,6 +3750,507 @@
      "low": 35000,
      "typical": 37500,
      "high": 44000
+    },
+    {
+     "id": "consulta-dental",
+     "es": "Consulta con dentista",
+     "en": "Dentist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 12,
+     "sources": [
+      {
+       "name": "Dra. Catalina Freer (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/catalina-freer-vargas",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Catalina Luna (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/catalina-luna-rivera_c1e189",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Jorge Luis Ulate (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-luis-ulate-sancho_59829a",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Adriana Madrigal (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/adriana-veronica-madrigal-lopez",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Georgina Barrantes (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/georgina-maria-barrantes-hidalgo_4a7ed5",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Barva",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Brian Gamboa (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/brian-lee-gamboa-montero_0c73f4",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Barva",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Mariana Alvarado (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mariana-alvarado-arce",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Andrea Freer (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/andrea-freer-rojas",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karen Solano, incluye radiografías",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Laura Segura (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/laura-segura-pochet",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Diana Ávila (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-valeria-avila-morales",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 29000,
+     "typical": 35000,
+     "high": 40000
+    },
+    {
+     "id": "blanqueamiento-dental",
+     "es": "Blanqueamiento dental con lámpara, en consultorio",
+     "en": "Teeth whitening with a lamp, at the office",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. Esteban Cubero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-cubero-fernandez",
+       "type": "negocio",
+       "low": 85000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Diana Ávila (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-valeria-avila-morales",
+       "type": "negocio",
+       "low": 120000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Brian Gamboa (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/brian-lee-gamboa-montero_0c73f4",
+       "type": "negocio",
+       "low": 140000,
+       "tax": "no_indica",
+       "zone": "Barva",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 145000,
+       "tax": "no_indica",
+       "zone": "Heredia y Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 150000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 175000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 125000,
+     "typical": 143000,
+     "high": 149000
+    },
+    {
+     "id": "cordal-cirugia",
+     "es": "Extracción de cordal con cirugía",
+     "en": "Wisdom tooth removal, surgical",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 8,
+     "sources": [
+      {
+       "name": "Dra. Diana Ávila (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-valeria-avila-morales",
+       "type": "negocio",
+       "low": 80000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Admira Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/anthony-pereira-vindas",
+       "type": "negocio",
+       "low": 90000,
+       "tax": "no_indica",
+       "zone": "Heredia y Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Jorge Luis Ulate (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-luis-ulate-sancho_59829a",
+       "type": "negocio",
+       "low": 100000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Grupo Dental CIMA (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
+       "type": "negocio",
+       "low": 100000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 100000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Esteban Cubero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-cubero-fernandez",
+       "type": "negocio",
+       "low": 110000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Santiago Molina (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/santiago-molina-zuniga",
+       "type": "negocio",
+       "low": 120000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 125000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 97500,
+     "typical": 100000,
+     "high": 113000
+    },
+    {
+     "id": "cordal-simple",
+     "es": "Extracción de cordal sin cirugía",
+     "en": "Wisdom tooth removal, no surgery",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Dr. Jorge Luis Ulate (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-luis-ulate-sancho_59829a",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Santiago Molina (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/santiago-molina-zuniga",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Diana Ávila (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-valeria-avila-morales",
+       "type": "negocio",
+       "low": 50000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Geovanna Sedó, Duo Medical (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/geovanna-sedo-mejia",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Grupo Dental CIMA (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/oscar-arango-pietersz",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 40000,
+     "typical": 50000,
+     "high": 62500
+    },
+    {
+     "id": "corona-zirconio",
+     "es": "Corona dental de zirconio",
+     "en": "Zirconia dental crown",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Dra. Diana Ávila (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-valeria-avila-morales",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Jorge Luis Ulate (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jorge-luis-ulate-sancho_59829a",
+       "type": "negocio",
+       "low": 200000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 245000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Brian Gamboa (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/brian-lee-gamboa-montero_0c73f4",
+       "type": "negocio",
+       "low": 300000,
+       "tax": "no_indica",
+       "zone": "Barva",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karen Solano",
+       "url": "https://www.drakarensolano.com/servicios-y-precios",
+       "type": "negocio",
+       "low": 300000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 200000,
+     "typical": 245000,
+     "high": 300000
+    },
+    {
+     "id": "nervio-muela",
+     "es": "Tratamiento de nervio de una muela, sin la restauración final",
+     "en": "Molar root canal, without the final restoration",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 4,
+     "sources": [
+      {
+       "name": "Dr. Esteban Cubero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-cubero-fernandez",
+       "type": "negocio",
+       "low": 120000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Clínica de Rehabilitación Oral Pacheco (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/gloriana-pacheco-rodriguez",
+       "type": "negocio",
+       "low": 150000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Navas Dental (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/manrique-alfonso-navas-rodriguez_00dad3",
+       "type": "negocio",
+       "low": 150000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Santiago Molina (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/santiago-molina-zuniga",
+       "type": "negocio",
+       "low": 150000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "reference"
     }
    ],
    "official": []
@@ -3701,8 +4371,18 @@
      "en": "Private music lessons, one per week",
      "unit": "mes",
      "currency": "CRC",
-     "count": 4,
+     "count": 5,
      "sources": [
+      {
+       "name": "Universidad Nacional, curso libre individual, 50 minutos por semana",
+       "url": "https://www.musica.una.ac.cr/index.php/preuniversitario?showall=1",
+       "type": "negocio",
+       "low": 39500,
+       "tax": "incluido",
+       "zone": "Heredia",
+       "published": "2024-02-05",
+       "readOn": "2026-12-25"
+      },
       {
        "name": "Academia de Música Morazán, clases de 1 hora",
        "url": "https://www.academiademusicamorazan.com/guitarra0",
@@ -3744,7 +4424,10 @@
        "readOn": "2026-12-25"
       }
      ],
-     "level": "reference"
+     "level": "range",
+     "low": 42000,
+     "typical": 45000,
+     "high": 72500
     }
    ],
    "official": []
@@ -4086,6 +4769,162 @@
      "low": 5300,
      "typical": 6500,
      "high": 11000
+    },
+    {
+     "id": "cejas",
+     "es": "Depilación o perfilado de cejas",
+     "en": "Eyebrow waxing or shaping",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 14,
+     "sources": [
+      {
+       "name": "Krla Salon, con hilo",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 2500,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Âmepure",
+       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
+       "type": "negocio",
+       "low": 3000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Centro Integral Mozaico",
+       "url": "https://agendapro.com/mp/cr/pedicure-san-jose",
+       "type": "negocio",
+       "low": 4000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Pelcor",
+       "url": "https://agendapro.com/mp/cr/pedicure-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Ana'salon beauty center, con cera",
+       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
+       "type": "negocio",
+       "low": 5000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Deneb Estética, con hilo",
+       "url": "https://agendapro.com/mp/cr/pedicure-guanacaste",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Guanacaste",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Luxe Beauty Center",
+       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "The Beauty Club",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Khen Beauty",
+       "url": "https://agendapro.com/mp/cr/pedicure-san-jose",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Sanyu Nail Center",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Mia Esthetic CR, con cera",
+       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Keratin Experts",
+       "url": "https://www.fresha.com/lp/en/bt/beauty-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 7000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Lux Studio, con cera",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 8000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Sugar Nail Spa",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 5000,
+     "typical": 6000,
+     "high": 7000
     }
    ],
    "official": []
@@ -4166,6 +5005,90 @@
      "low": 15500,
      "typical": 17000,
      "high": 19500
+    },
+    {
+     "id": "laminado-cejas",
+     "es": "Laminado de cejas",
+     "en": "Brow lamination",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Vellísimas by Glenda",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Sofenails.studio",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Born Beauty By Jenn",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 13000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Khen Beauty",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Ciudad Colón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Mia Esthetic CR",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Ana'salon beauty center",
+       "url": "https://agendapro.com/mp/cr/cejas-san-jose",
+       "type": "negocio",
+       "low": 18000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 12500,
+     "typical": 15000,
+     "high": 15000
     },
     {
      "id": "pestanas-volumen",
@@ -4298,8 +5221,19 @@
      "en": "Academic tutoring per hour",
      "unit": "hora",
      "currency": "CRC",
-     "count": 2,
+     "count": 4,
      "sources": [
+      {
+       "name": "Fix Now",
+       "url": "https://fix-now.net/servicios/refuerzo-escolar",
+       "type": "guia",
+       "low": 4000,
+       "high": 10000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
       {
        "name": "Educación Con Propósito PT5, anuncio en WellFred",
        "url": "https://app.wellfred.com/categories/education-tutoring/academic-tutoring",
@@ -4309,6 +5243,17 @@
        "zone": "Costa Rica",
        "published": null,
        "readOn": "2026-12-24"
+      },
+      {
+       "name": "Camarón",
+       "url": "https://camaron.app/blog/como-encontrar-un-buen-tutor-para-tus-hijos-en-costa-rica",
+       "type": "guia",
+       "low": 7000,
+       "high": 15000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": "2026-06-12",
+       "readOn": "2026-12-25"
       },
       {
        "name": "La Nación",
@@ -4323,6 +5268,988 @@
       }
      ],
      "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "medico_especialista",
+   "jobs": [
+    {
+     "id": "consulta-dermatologo",
+     "es": "Consulta con dermatólogo",
+     "en": "Dermatologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. Kenneth Salazar (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/kenneth-alfonso-salazar-madrigal",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Puntarenas",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Lyda Grimaldo (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/lyda-grimaldo-sosa",
+       "type": "negocio",
+       "low": 57000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Antonio Castro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/antonio-castro-coto_45b1cd",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Alejandra Quesada (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alejandra-quesada-gonzalez",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Irene Vargas (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/irene-vargas-morales",
+       "type": "negocio",
+       "low": 67500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Diana Ximena Correa (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-ximena-correa-tovar",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 59000,
+     "typical": 65000,
+     "high": 67000
+    },
+    {
+     "id": "consulta-ginecologo",
+     "es": "Consulta con ginecólogo",
+     "en": "Gynecologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dra. Sugeidy Cortés (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/sugeidy-cortes-sanchez",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Sandra Vargas (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/sandra-vargas-lejarza",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Barva",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. José Felipe Sagot (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-felipe-sagot-verdesia",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Laura Navas (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/laura-maria-navas-brenes",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Puerto Viejo",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. María Elena Castro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/maria-elena-castro-agudelo",
+       "type": "negocio",
+       "low": 62400,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Karla Arias (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/karla-arias-marrocchi",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 60000,
+     "typical": 60000,
+     "high": 62000
+    },
+    {
+     "id": "consulta-oftalmologo",
+     "es": "Consulta con oftalmólogo",
+     "en": "Ophthalmologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. Mauricio Gómez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/mauricio-gomez-araya",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Gabriel Rodríguez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/gabriel-andres-rodriguez-vargas",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Sabana Sur",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Viviana Dejuk (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/viviana-dejuk-jaikel",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Saylin Iturriaga (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/saylin-iturriaga-ros",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Limón",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Rebeca Espinoza (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/rebeca-espinoza-sanchez",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. José Manuel Rojas (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-manuel-rojas-zorrilla",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 56500,
+     "typical": 60000,
+     "high": 64000
+    },
+    {
+     "id": "consulta-cardiologo",
+     "es": "Consulta con cardiólogo",
+     "en": "Cardiologist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. Álvaro Montero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/alvaro-francisco-montero-vega_421aa5",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Esteban García (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-garcia-vargas",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Wilson Varela (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/wilson-varela-rodriguez",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "San Vito",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. José Alejandro Sanabria (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-alejandro-sanabria-garita",
+       "type": "negocio",
+       "low": 74000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Marcelo Rodríguez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/marcelo-rodriguez-murillo_c3b4bd",
+       "type": "negocio",
+       "low": 75000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Juan Francisco Cruz (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/juan-francisco-cruz-perez_e215a1",
+       "type": "negocio",
+       "low": 75000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 66500,
+     "typical": 72000,
+     "high": 75000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "psiquiatria",
+   "jobs": [
+    {
+     "id": "consulta-psiquiatra",
+     "es": "Consulta con psiquiatra",
+     "en": "Psychiatrist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dra. Sandy Alfaro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/sandy-nallely-alfaro-vargas_85bbb2",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Claire Dobrzelewski (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/claire-dobrzelewski-mora",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Keytlen Acosta (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/keytlen-ariela-acosta-obando",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Tibás",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Milena Radulovich (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/milena-olympia-radulovich-munoz",
+       "type": "negocio",
+       "low": 70000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Melina Castro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/melina-maria-castro-leiton",
+       "type": "negocio",
+       "low": 72800,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Róger Ramírez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/roger-ramirez-perez",
+       "type": "negocio",
+       "low": 82000,
+       "tax": "no_indica",
+       "zone": "San Joaquín de Flores",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 66500,
+     "typical": 70000,
+     "high": 72000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "pediatria",
+   "jobs": [
+    {
+     "id": "consulta-pediatra",
+     "es": "Consulta con pediatra",
+     "en": "Pediatrician visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. José Eduardo Hurtado (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-eduardo-hurtado-jimenez_0ee830",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Silvia Monge (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/silvia-monge-navarro_596685",
+       "type": "negocio",
+       "low": 55000,
+       "tax": "no_indica",
+       "zone": "Cartago",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Víctor Álvarez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/victor-alvarez-porras",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Marilys González (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/marilys-gonzalez-anglada_9c4e79",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Ana Laura Jiménez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/ana-laura-jimenez-chaverri",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Ana Gabriela Mazariegos (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/ana-gabriela-mazariegos-zamora",
+       "type": "negocio",
+       "low": 65000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 56500,
+     "typical": 60000,
+     "high": 60000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "medicina_domicilio",
+   "jobs": [
+    {
+     "id": "consulta-medico-general",
+     "es": "Consulta con médico general, en consultorio",
+     "en": "General doctor visit, at the office",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 7,
+     "sources": [
+      {
+       "name": "Dr. José Ernesto Sánchez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-ernesto-sanchez-altamirano_cc7f3b",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Montes de Oca",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Diana Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/diana-herrera-rosales",
+       "type": "negocio",
+       "low": 28000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Yobana Jiménez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/yobana-jimenez-cordoba",
+       "type": "negocio",
+       "low": 28000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. José Fabio Alfaro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/jose-fabio-alfaro-alfaro",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Eugenia Herrera (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/eugenia-herrera-quiros",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Alajuela",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Merlyn Leitón (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/merlyn-johanna-leiton-valverde",
+       "type": "negocio",
+       "low": 30000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Sol Gómez (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/sol-gomez-moya",
+       "type": "negocio",
+       "low": 40000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 28000,
+     "typical": 30000,
+     "high": 30000
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "ortodoncia",
+   "jobs": [
+    {
+     "id": "consulta-ortodoncia",
+     "es": "Consulta con ortodoncista",
+     "en": "Orthodontist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Dr. Javier Rudín (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/javier-rudin-arias",
+       "type": "negocio",
+       "low": 20000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Ana María Meza (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/ana-maria-meza-monge",
+       "type": "negocio",
+       "low": 25000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dra. Stephanie Rojas (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/stephanie-rojas-torres",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Esteban Cubero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-cubero-fernandez",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Otto Castro (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/otto-castro-lopez",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Goicoechea",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Santiago Molina (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/santiago-molina-zuniga",
+       "type": "negocio",
+       "low": 35000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 27500,
+     "typical": 35000,
+     "high": 35000
+    },
+    {
+     "id": "frenillos-metalicos",
+     "es": "Frenillos metálicos, tratamiento completo",
+     "en": "Metal braces, full treatment",
+     "unit": "trabajo",
+     "currency": "CRC",
+     "count": 3,
+     "sources": [
+      {
+       "name": "Dr. Esteban Cubero (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/esteban-cubero-fernandez",
+       "type": "negocio",
+       "low": 800000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Santiago Molina (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/santiago-molina-zuniga",
+       "type": "negocio",
+       "low": 950000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Dr. Andrés de la Cruz (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/andres-de-la-cruz-rojas",
+       "type": "negocio",
+       "low": 1350000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "terapia_lenguaje",
+   "jobs": [
+    {
+     "id": "consulta-lenguaje",
+     "es": "Consulta con terapeuta del lenguaje",
+     "en": "Speech therapist visit",
+     "unit": "visita",
+     "currency": "CRC",
+     "count": 2,
+     "sources": [
+      {
+       "name": "Kimberly Edwards (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/kimberly-edwards-cascante_021a31",
+       "type": "negocio",
+       "low": 45000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Melissa Araya (HuliHealth)",
+       "url": "https://www.hulihealth.com/en/doctor/melissa-araya-jimenez_151903",
+       "type": "negocio",
+       "low": 60000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "reference"
+    }
+   ],
+   "official": []
+  },
+  {
+   "service": "unhas",
+   "jobs": [
+    {
+     "id": "manicure-sin-gel",
+     "es": "Manicure sin esmaltado en gel",
+     "en": "Manicure without gel polish",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 6,
+     "sources": [
+      {
+       "name": "Prittian Nails Salon, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Hairapist Vegan Beauty",
+       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Sugar Nail Spa, sin esmaltado o con esmaltado regular",
+       "url": "https://agendapro.com/mp/cr/masaje-relajante-san-jose",
+       "type": "negocio",
+       "low": 10000,
+       "high": 14000,
+       "tax": "no_indica",
+       "zone": "Curridabat",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Perfect Dreams, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/masaje-san-jose",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Stella Beauty Studio & Spa, sin esmaltado",
+       "url": "https://agendapro.com/mp/cr/manicure-san-jose",
+       "type": "negocio",
+       "low": 15500,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 10500,
+     "typical": 12000,
+     "high": 13500
+    },
+    {
+     "id": "pedicure-sin-gel",
+     "es": "Pedicure sin esmaltado en gel",
+     "en": "Pedicure without gel polish",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 11,
+     "sources": [
+      {
+       "name": "Beauty and Elegance, sin esmaltado",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 6000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Grecia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Spazio CR, sin esmaltado",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 6000,
+       "tax": "no_indica",
+       "zone": "Grecia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Lux Rosé Nails & Spa",
+       "url": "https://agendapro.com/mp/cr/depilacion-bikini-san-jose",
+       "type": "negocio",
+       "low": 8000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Olaizza's Studio Salon, sin esmaltado",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 10000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Tiffystudionails",
+       "url": "https://agendapro.com/mp/cr/pedicure-heredia",
+       "type": "negocio",
+       "low": 11000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "New Concept, sin esmaltado",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Mary Nails Art",
+       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-san-jos%C3%A9",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Hairapist Vegan Beauty",
+       "url": "https://agendapro.com/mp/cr/keratina-san-jose",
+       "type": "negocio",
+       "low": 13500,
+       "tax": "no_indica",
+       "zone": "San José",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Almivar Beauty Center",
+       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Patricia Villarroel Nail Artist",
+       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-heredia",
+       "type": "negocio",
+       "low": 15000,
+       "from": true,
+       "tax": "no_indica",
+       "zone": "Heredia",
+       "published": null,
+       "readOn": "2026-12-25"
+      },
+      {
+       "name": "Pura Essenza Nails",
+       "url": "https://www.fresha.com/lp/en/tt/pedicures/in/cr-san-jos%C3%A9",
+       "type": "negocio",
+       "low": 15000,
+       "tax": "no_indica",
+       "zone": "Zapote",
+       "published": null,
+       "readOn": "2026-12-25"
+      }
+     ],
+     "level": "range",
+     "low": 9000,
+     "typical": 12000,
+     "high": 14000
+    },
+    {
+     "id": "manicure-gel",
+     "es": "Esmaltado de manos en gel o semipermanente",
+     "en": "Gel or semi-permanent polish, hands",
+     "unit": "sesion",
+     "currency": "CRC",
+     "count": 5,
+     "sources": [
+      {
+       "name": "Mocca Nail & Brow Bar",
+       "url": "https://agendapro.com/site/cr/moccanail/329784",
+       "type": "negocio",
+       "low": 8500,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "The Tarot Nails",
+       "url": "https://josesalash.github.io/The-Tarot-Nail-s/",
+       "type": "negocio",
+       "low": 12000,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": null,
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Vainilla",
+       "url": "https://www.vainillacr.com/servicios/unas/",
+       "type": "negocio",
+       "low": 13100,
+       "tax": "no_indica",
+       "zone": "Costa Rica",
+       "published": "2025-12-12",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Pura Essenza Nails",
+       "url": "https://puraessenzanails.com/",
+       "type": "negocio",
+       "low": 14000,
+       "tax": "no_indica",
+       "zone": "Zapote",
+       "published": "2026-10-20",
+       "readOn": "2026-12-24"
+      },
+      {
+       "name": "Moments The Nails Place, con manicure",
+       "url": "https://www.fresha.com/lp/en/bt/nail-salons/in/costa-rica",
+       "type": "negocio",
+       "low": 16000,
+       "tax": "no_indica",
+       "zone": "Escazú",
+       "published": null,
+       "readOn": "2026-12-24"
+      }
+     ],
+     "level": "range",
+     "low": 12000,
+     "typical": 13000,
+     "high": 14000
     }
    ],
    "official": []

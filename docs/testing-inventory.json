@@ -8,7 +8,7 @@
     "handlers": 497,
     "components": 908,
     "hooks": 40,
-    "specs": 771
+    "specs": 772
   },
   "dashboardTabs": [
     "pro_tools",
@@ -95678,6 +95678,31 @@
       ]
     },
     {
+      "file": "tests/e2e/actor-photos-store.spec.ts",
+      "cases": [
+        {
+          "line": 22,
+          "title": "\"the key is the same text for a new list of the same people, and leaves out what is not an id\""
+        },
+        {
+          "line": 29,
+          "title": "\"without a photo: asked once, nobody painted, and again only after several minutes\""
+        },
+        {
+          "line": 38,
+          "title": "\"bell and list at once: one request with the people of both, and both paint\""
+        },
+        {
+          "line": 46,
+          "title": "\"a failure is repeated later and further apart each time, and not with nobody on screen\""
+        },
+        {
+          "line": 58,
+          "title": "\"more than the route accepts goes in several requests\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/adjuntar-con-teclado.spec.ts",
       "cases": [
         {
@@ -96964,6 +96989,10 @@
         {
           "line": 96,
           "title": "\"a month after refusing, the app reminds how to turn them on, once\""
+        },
+        {
+          "line": 115,
+          "title": "\"a notice of someone without a photo asks for it once, not without end\""
         }
       ]
     },

@@ -76,3 +76,9 @@ En medicamentos solo se publican precios de venta libre (Decreto 36868-S).
   tiene qué ofrecer todavía.
 - No existe una pantalla para que un comercio suba precios de productos (restaurantes y cafés solo tienen el menú).
   El botón «Publicar precios» de /precios lleva al panel del negocio, que hoy no tiene esa opción.
+
+## Precios de servicios
+
+Son otra cosa y tienen sus reglas y sus fuentes en `docs/directory/guias-de-precios.md`. Última lectura: 25 de diciembre de 2026
+(ronda 40), 19 trabajos más con precio típico, 50 en total. Se leyeron las páginas de profesionales y negocios en HuliHealth,
+AgendaPro y Fresha, además de sitios propios. No se leyeron el MTSS ni el CFIA, que excluyen a los lectores de IA.

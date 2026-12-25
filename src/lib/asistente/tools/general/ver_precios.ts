@@ -14,20 +14,25 @@ import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
  *  Nothing is calculated or estimated: without a range, which jobs have published prices and how many. */
 type Precio={es:string;en:string;unit:PriceUnit;currency:'CRC'|'USD';low:number;typical:number;high:number;count:number};
 type Guia={/** When its own sources were last read: the date the guide shows. */updated:string;ranges:Precio[];/** Jobs with 2 to 4 sources: the guide lists each price, no range is said here. */others:{es:string;en:string;count:number}[]};
+/** Categories whose price is one line of the guide of another («dermatología» is in the one of medical specialists), and that line. */
+const EN_OTRA_GUIA:Record<string,[guia:string,trabajo:string]>={dermatologia:['medico_especialista','dermatólogo'],ginecologia:['medico_especialista','ginecólogo'],oftalmologia:['medico_especialista','oftalmólogo'],cardiologia:['medico_especialista','cardiólogo']};
 const VACIAS=new Set('cuanto cuesta cuestan cobra cobran precio precios sale vale para como persona hacer much does cost price charge should would with from this that casa house costa rica'.split(' '));
 /** Numbers count: an iPhone 13 is not an iPhone 11. */
 const raices=(t:string)=>new Set(normalizeText(t).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>/^\d+$/.test(w)||w.length>=4&&!VACIAS.has(w)).map(w=>w.slice(0,5)));
+/** What the name of a job leaves out: «sin contar cordales» is not a price for a wisdom tooth. */
+const LO_QUE_NO=/,? (?:sin contar|sin esmaltado|not counting|without gel)\b.*$/i;
 /** The jobs of the guide that the question names («vaciar el tanque séptico»), without the words of the service itself. */
 export function trabajosNombrados<T extends {es:string;en:string}>(pregunta:string,trabajos:readonly T[],servicio:string):T[]{
- const suyas=raices(servicio),dichas=[...raices(pregunta)].filter(w=>!suyas.has(w));
- const n=trabajos.map(j=>{const r=raices(`${j.es} ${j.en}`);return dichas.filter(w=>r.has(w)).length;}),max=Math.max(0,...n);
+ const suyas=raices(servicio),dichas=[...raices(pregunta.replace(LO_QUE_NO,''))].filter(w=>!suyas.has(w));
+ const n=trabajos.map(j=>{const r=raices(`${j.es.replace(LO_QUE_NO,'')} ${j.en.replace(LO_QUE_NO,'')}`);return dichas.filter(w=>r.has(w)).length;}),max=Math.max(0,...n);
  return max?trabajos.filter((_,i)=>n[i]===max):[];
 }
 /** Every word of the question is in that guide («¿cuánto cuesta una consulta veterinaria?»), and one of them names the
  *  service («una consulta general» may be a doctor's): nothing is left to ask the model. */
-export function todoEnLaGuia(pregunta:string,servicio:string):boolean{
+export function todoEnLaGuia(pregunta:string,categoria:string):boolean{
+ const servicio=EN_OTRA_GUIA[categoria]?.[0]??categoria;
  const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(servicio)];if(!guia)return false;
- const nombre=raices(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')}`),trabajos=raices([...guia.ranges,...guia.others].map(j=>`${j.es} ${j.en}`).join(' '));
+ const nombre=raices(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')} ${EN_OTRA_GUIA[categoria]?.[1]??''}`),trabajos=raices([...guia.ranges,...guia.others].map(j=>`${j.es} ${j.en}`).join(' '));
  const dichas=[...raices(normalizeText(pregunta).replace(/[^a-z0-9]+/g,' ').split(' ').filter(w=>!NO_DICE.test(w)||trabajos.has(w.slice(0,5))).join(' '))];
  return dichas.every(w=>nombre.has(w)||trabajos.has(w))&&dichas.some(w=>nombre.has(w));
 }
@@ -37,7 +42,7 @@ const NO_DICE=/^(?:un|una|unos|unas|el|la|los|las|de|del|que|me|se|lo|a|an|the|m
 /** Who does the work. */
 const QUIEN=/(?:istas?|er[oa]s?|ador(?:es|as?)?|ari[oa]s?|log[oa]s?|ian|ists?|ers|er|ors?|men|man|lawyer|vets?)$/;
 /** People's words for a job of the guide. */
-const COMO_DICEN:[RegExp,string][]=[[/\b(?:sink|faucet|pipes?|toilet|shower|tap)\b.*\bleak\w*|\bleak\w*\b.*\b(?:sink|faucet|pipes?|toilet|shower|tap)\b|\b(?:fregadero|pila|grifo|tubo|tuberia|inodoro|lavatorio|cano)\b.*\b(?:gote\w*|sal\w* (?:el )?agua|bota\w* agua|se sale)\b/,'fuga de agua'],[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental']];
+const COMO_DICEN:[RegExp,string][]=[[/\b(?:sink|faucet|pipes?|toilet|shower|tap)\b.*\bleak\w*|\bleak\w*\b.*\b(?:sink|faucet|pipes?|toilet|shower|tap)\b|\b(?:fregadero|pila|grifo|tubo|tuberia|inodoro|lavatorio|cano)\b.*\b(?:gote\w*|sal\w* (?:el )?agua|bota\w* agua|se sale)\b/,'fuga de agua'],[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|(?<!wisdom )\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental'],[/\bbarber(?:o|os|ia|ias|s|shops?)?\b(?!.*\b(?:mujer|dama|wom[ae]n)\b)/,'corte de hombre']];
 /** What they asked by its name, when the guide has no price with that name: another job is never said as if it were that one. */
 export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string}[],servicio:string,locale='es'):string{
  const t=normalizeText(pregunta).replace(/[^a-z0-9]+/g,' ').trim(),todo=PREGUNTADO.exec(t)?.[1]?.trim().split(' ')??[],por=todo.findIndex((w,x)=>x>0&&(w==='por'||w==='for')&&todo.length>x+1);
@@ -51,6 +56,8 @@ export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string
  // A verb or a word of the service itself («un dentista», «una limpieza») says the whole service.
  if(cabeza.length<4||VACIAS.has(cabeza)||/^(?:arregl|repar|cambi|instal|limpi|pint|revis|hac|pon|quit|lav|mont|mov)\w*[aei]r(?:me|se)?(?:l[aoe]s?)$/.test(cabeza)||cola.slice(0,i).some(w=>/^(?:hacer|arregl|repar|instal|cambi|revis|limpi|manten|repair|fix|install|clean|replace|change)/.test(w)))return '';
  const suyo=new Set(normalizeText(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')} ${trabajos.map(j=>`${j.es} ${j.en}`).join(' ')}`).replace(/[^a-z0-9]+/g,' ').split(' ').map(w=>w.slice(0,4)));
+ // A guide with one price for each kind of doctor: a neurologist who is not in it is not answered with the others.
+ if(/log[oa]s?$/.test(cabeza)&&trabajos.some(j=>/\bcon \w+log[oa]\b/.test(normalizeText(j.es)))&&!suyo.has(cabeza.slice(0,4)))return cabeza;
  // «Un dentista», «a plumber»: who does it, so the whole service.
  if(suyo.has(cabeza.slice(0,4))||cola.slice(i).some(w=>QUIEN.test(w)&&categoriaDe(w)?.id===servicio))return '';
  const plana=frase.join(' ').replace(/ (?:de|del|a|un|una|the|of|cost)$/,'');
@@ -66,14 +73,14 @@ export default defineTool({
  input:z.object({servicio:textoObligatorio(80),lugar:texto(200).optional().default(''),/** The question as written, to say the price of that job and not of another. */trabajo:texto(200).optional().default('')}),
  auth:'public',write:false,status:'live',backedBy:'/guias-de-precios',
  async propose(i,ctx){
-  const en=ctx.locale==='en',l=(es:string,english:string)=>en?english:es,servicio=priceGuideHref(i.servicio)||/^[a-z_]+$/.test(i.servicio)&&getCategoryLabel(i.servicio,'es')!==i.servicio?i.servicio:categoriaDe(i.servicio,ctx.locale)?.id??'',ruta=priceGuideHref(servicio);
+  const en=ctx.locale==='en',l=(es:string,english:string)=>en?english:es,servicio=priceGuideHref(i.servicio)||/^[a-z_]+$/.test(i.servicio)&&getCategoryLabel(i.servicio,'es')!==i.servicio?i.servicio:categoriaDe(i.servicio,ctx.locale)?.id??'',otra=priceGuideHref(servicio)?undefined:EN_OTRA_GUIA[servicio],deLaGuia=otra?.[0]??servicio,ruta=priceGuideHref(deLaGuia);
   if(!servicio)return respuestaFija('precios',ctx.locale);
-  const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(servicio)],nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
+  const guia=(resumen as unknown as Record<string,Guia>)[canonicalServiceId(deLaGuia)],nombre=getCategoryLabel(servicio,ctx.locale).toLowerCase(),donde=i.lugar?l(` en ${i.lugar}`,` in ${i.lugar}`):'';
   const followUps=[{label:l('Ver quién lo hace','See who does it'),text:l(`Busco ${nombre}${donde}`,`Find ${nombre}${donde}`),clave:`quien:${servicio}`},{label:l('Publicar una solicitud','Post a request'),text:l('Publicar una solicitud','Post a request'),clave:`publicar:${servicio}`}];
   if(!ruta)return {kind:'answer',text:l(`Todavía no tengo un precio publicado de ${nombre}, y no quiero darle un monto que no es. Si publica una solicitud con lo que me contó, le llegan propuestas con precio para comparar. Es gratis.`,`I do not have a published price for ${nombre} yet, and I do not want to give you a wrong amount. If you post a request with what you told me, you get proposals with prices to compare. It is free.`),followUps};
-  const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,servicio,ctx.locale):'';
+  const otros=guia?.others??[],todos=[...(guia?.ranges??[]),...otros],dicho=COMO_DICEN.reduce((x,[r,es])=>r.test(normalizeText(i.trabajo))?`${x} ${es}`:x,i.trabajo),falta=i.trabajo&&dicho===i.trabajo?sinPrecio(i.trabajo,todos,deLaGuia,ctx.locale):'';
   if(falta&&todos.length)return {kind:'answer',text:`${l(`No tengo un precio publicado de "${falta}". En esa guía están los precios de:`,`I do not have a published price for "${falta}". That guide has the prices of:`)}\n${todos.slice(0,4).map(o=>`• ${en?o.en:o.es}`).join('\n')}\n${l('Si publica una solicitud con lo que necesita, le llegan propuestas con precio para comparar.','If you post a request with what you need, you get proposals with prices to compare.')}`,href:`${prefijoDeIdioma(ctx.locale)}${ruta}`,ctaLabel:l('Ver la guía de precios','See the price guide'),followUps};
-  const pedidos=dicho?trabajosNombrados(dicho,todos,`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')}`):[];
+  const buscado=otra?otra[1]:dicho,pedidos=buscado?trabajosNombrados(buscado,todos,`${getCategoryLabel(deLaGuia,'es')} ${getCategoryLabel(deLaGuia,'en')}`):[];
   const sueltos=pedidos.filter((j):j is Guia['others'][number]=>!('low' in j)),conRango=pedidos.length?pedidos.filter((j):j is Precio=>'low' in j):(guia?.ranges??[]).slice(0,3);
   const fecha=guia?l(`Actualizado el ${dateLabel(guia.updated,en)}.`,`Updated on ${dateLabel(guia.updated,en)}.`):'';
   if(!conRango.length&&sueltos.length===1){

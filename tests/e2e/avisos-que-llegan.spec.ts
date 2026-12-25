@@ -111,3 +111,24 @@ test("a month after refusing, the app reminds how to turn them on, once", async 
     if (ana) await cleanupDisposableAccount(ana);
   }
 });
+
+test("a notice of someone without a photo asks for it once, not without end", async ({ page, context, baseURL }) => {
+  let ana: DisposableAccount | undefined, beto: DisposableAccount | undefined;
+  try {
+    ana = await createDisposableAccount({ prefix: "avisos-foto-ana" });
+    beto = await createDisposableAccount({ prefix: "avisos-foto-beto", professional: true });
+    await db().from("profiles").update({ avatar_url: null }).eq("id", beto.id).throwOnError();
+    // The second notice carries a value that is not an id: it must not be asked for again either.
+    await db().from("notifications").insert([beto.professionalId, "sin-id"].map((professional_id) => ({ user_id: ana!.id, type: "new_project", title: "Nueva propuesta", message: "Le enviaron una propuesta.", data: { professional_id } }))).throwOnError();
+    let pedidos = 0;
+    page.on("request", (request) => { if (request.url().endsWith("/api/me/actor-photos")) pedidos++; });
+    await entrar(context, baseURL!, ana);
+    await page.goto("/profesionales", { waitUntil: "domcontentloaded" });
+    await expect.poll(() => pedidos, { timeout: 30_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(6000);
+    expect(pedidos).toBe(1);
+  } finally {
+    if (ana) await cleanupDisposableAccount(ana);
+    if (beto) await cleanupDisposableAccount(beto);
+  }
+});

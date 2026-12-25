@@ -575,8 +575,29 @@ La cifra que vale para mensajes nuevos es la de la reserva: 76 %. La respuesta e
 - "Que mi hermano pueda administrar la soda" va a soporte.
 - Pruebas: `scripts/asistente/ronda_39.test.mjs`. En las de la 33 y la 38 cambió lo esperado en tres frases: alquilar una tabla de surf ya no pregunta y muestra tiendas de deportes; "fotos de mi restaurante" y "photos of our hotel" dan fotografía.
 
+## Ronda 40: más precios, y lo que dejó abierto la 39 (2026-12-25)
+
+Sin el modelo, 0 neuronas, con la copia local del catálogo real.
+
+- Precios: 19 trabajos más con precio típico (50 en total): consultas médicas, dentista, uñas, cejas, corte de mujer y clases de música. La lista y las fuentes, en `docs/directory/guias-de-precios.md`. El asistente reconoce cordal, blanqueamiento, laminado de cejas, drenaje linfático y los especialistas por su nombre; de un especialista sin precio lo dice, y no muestra el de otro.
+
+| Mensajes | Antes (2926e252) | Ahora |
+|---|---|---|
+| Reserva nueva de 40, medida una vez al final | 15 | 37 |
+| Reserva de 50 de la ronda 39, de donde salen los casos corregidos | 38 | 48 |
+| 155 de la ronda 39 | 155 | 155 |
+
+La reserva se escribió antes de cambiar las reglas, pero sobre los mismos temas que se iban a corregir: mide si se arregló la causa, no cómo va el asistente en general. Al medirla se corrigieron dos direcciones de la clave (el tablero de empleos y su formulario), sin tocar las reglas. De 9.761 mensajes de rondas anteriores cambian 33, revisados uno por uno: ninguno peor. No se corrieron ni la reserva de la 34b ni `ronda38-modelo.json`.
+
+- Empleos (`lo-que-pide.ts`): "en alguna soda" es de quien busca trabajo; "en mi soda", de quien lo ofrece. "Entrar a ... como ..." y "vacante de ..." abren los empleos; "tengo una vacante de ...", el formulario vacío.
+- Una reserva a la que no se llega, se llega tarde o cambia de personas abre "Mis reservas". Una reserva natural ("la reserva Monteverde") no.
+- "Quien le hace la página a una veterinaria" (`para-un-negocio.ts`): lo que se le hace a un negocio es el servicio. Medicina para un animal da veterinarias; un contrato de alquiler o de trabajo, abogados; luces que parpadean, electricista (las del carro no); pescado, carne o verduras para comprar, su tipo de mercado (`objetivo.ts`).
+- Mensajes repetitivos: "tienda de a tienda de a..." con 220 caracteres no terminaba en 40 segundos. No era una expresión regular: cada negocio nombrado volvía a leer el resto, y cada resto lo repetía. Ahora hay un máximo de lecturas por mensaje. En 4.000 mensajes repetitivos o al azar de 220 a 400 caracteres, casi todos tardan menos de 3 ms y el más lento cerca de 20 ms.
+- Pruebas: `scripts/asistente/ronda_40.test.mjs`. En las de la 19 y la 22 cambió lo esperado en cuatro preguntas, porque ahora hay precio.
+
 ## Abierto
-- De la ronda 39, visto en la reserva y sin corregir: "quien le hace la página a una veterinaria" y "quiero entrar a una farmacia como dependiente" muestran el negocio; "se ocupa ayudante de cocina en alguna soda?" abre publicar empleo a quien busca trabajo; "vacante de panadero" busca panaderos; "contrato de alquiler de un local para restaurante" pregunta por restaurantes; "no puedo llegar a la reserva del restaurante" pregunta por parques nacionales; "tortillas al por mayor para mi soda" pregunta por ferreterías; "lights in my store keep flickering" dice que no hay categoría; "venden medicina para gato" da farmacias; "where to buy fresh fish" no encuentra. También: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales.
+- De la ronda 40, visto en la reserva y sin corregir: "quien le lleva la contabilidad a una soda" muestra sodas; "quiero hacer una reserva para el sábado en un restaurante" pregunta por parques nacionales. "Fish market near me" pregunta la zona, y está bien.
+- De la ronda 39: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales. "Tortillas al por mayor para mi soda" ya no pregunta por ferreterías: dice que no hay categoría.
 - De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.
 - El asistente anterior de `/dashboard/pro/asistente` todavía prepara cambios con tarjeta de confirmar.
 
@@ -597,7 +618,7 @@ La cifra que vale para mensajes nuevos es la de la reserva: 76 %. La respuesta e
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
-- Guías de precios: seis trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
+- Guías de precios: nueve trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Examen de la vista: las dos ópticas publican ₡5.000, menos que el mínimo que se cita (₡5.200 según Teletica, ₡10.400 según una óptica); falta confirmar la norma vigente.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
 - Currículum sin modelo: "con mi hermano, 3 años" se rechaza, y "PWC del 2016 al 2020 auditora junior" junta el lugar con el puesto.
 - Cotización sin modelo: con un cambio sin aplicar a la vista, "waive the rush fee" y "valid one month" tampoco se aplican; lo dice y no se puede confirmar. "Déjelos en mil quinientos" con varios trabajos pide el nombre del trabajo.

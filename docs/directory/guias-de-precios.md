@@ -10,20 +10,55 @@ Segunda versión (2026-12-23), con la organización de la guía de Yelp (https:/
 - Guía: precios, qué cambia el precio, hasta 4 perfiles del servicio (la misma consulta, orden y tarjeta de la búsqueda), preguntas frecuentes calculadas con las propias fuentes (`questions.ts`) y guías relacionadas.
 - Entradas: resultados de búsqueda y primer paso de la solicitud después de elegir el servicio. El precio típico solo sale con 5 fuentes o más; `services.json` es la lista liviana que cargan esas pantallas.
 - Por provincia: no se publica. Casi todas las fuentes dicen "Costa Rica" o "GAM" y ningún trabajo llega a 5 fuentes en una misma provincia.
-- Tamaño (2026-12-25, ronda 35): 45 servicios y 73 trabajos, 31 de ellos con precio típico. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
+- Tamaño (2026-12-25, ronda 40): 52 servicios y 95 trabajos, 50 de ellos con precio típico. El esmaltado en gel sale además en la guía de Uñas, con las mismas fuentes, y aquí se cuenta una vez. Dos páginas del mismo negocio cuentan una sola vez, aunque usen nombres distintos.
 - Otros comparadores: MisterPrecios permite leer y citar una ficha con su enlace y su fecha, y no permite copiar su catálogo. Compara productos, así que solo sirve como una fuente citada más cuando publica un servicio.
 
 Tercera versión (2026-12-24): la guía empieza con una tarjeta del trabajo con más respaldo (precio típico, barra de bajo a alto, fuentes y botones); siguen qué cambia el precio, los demás trabajos (una fila por precio con monto, fuente, IVA y fecha), la referencia oficial, los profesionales, las preguntas y el método. En el índice, cada servicio muestra su precio típico o cuántos trabajos tienen precios publicados.
 
 Servicios muy pedidos que todavía no tienen una fuente confiable (dos o más independientes):
 
-- Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), terapia de lenguaje (un solo precio claro; el otro perfil publica montos que no coinciden entre sí), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería, cuido de niños y de adultos mayores.
+- Sin guía: topografía (lo publicado es el honorario mínimo del decreto), enfermería (Family Care publica la tarifa del Colegio), catering, gypsum, remodelación, pisos y cerámica, herrería y portones, paneles solares, carpintería, cuido de niños y de adultos mayores.
 - Con guía, pero falta el trabajo: reparación de electrodomésticos con repuesto (solo está la visita), pintura por m², techos por m², hora de plomero, limpieza después de construir (una sola fuente), corte de zacate por m², alineado y tramado (una sola fuente).
-- A una fuente del precio típico (tienen 4): tanque séptico pequeño, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, mantenimiento de computadora y clases de música.
+- A una fuente del precio típico (tienen 4): tanque séptico pequeño, revisión de electrodomésticos, tapicería de un carro, consulta veterinaria, mantenimiento de computadora, apertura de la puerta de una casa, tutoría por hora, drenaje linfático y tratamiento de nervio de una muela.
 - Fuentes que se deben confirmar: Fix Now y Camarón son guías de otras plataformas, no listas de un negocio. Se usan como una fuente por trabajo; conviene cambiarlas cuando aparezcan precios publicados por negocios.
 
 - Un honorario mínimo de ley o de un colegio nunca entra como precio de mercado, aunque lo publique un negocio en su página. Va aparte, como referencia oficial.
 - No se usan: Numbeo (pide licencia para uso comercial) ni los sitios que excluyen a los lectores de IA en su `robots.txt` o rechazan la lectura (semanariouniversidad.com, ineventos.com, mabbi.app, xtremecleancostarica.com, propiedades.cr, requisitoshoy.com, c3carecarcenter.com, costaricaiphone.com, chaneados.com, costaamericanauto.com, angelesasistencia.com, cyberteccr.com, 99kph.com, compraya506.com, ahorraya.app, evisos.co.cr).
+
+### Ronda 40: fuentes leídas el 25 de diciembre de 2026, de 13:50 a 14:00
+
+Precio típico nuevo:
+
+| Trabajo | Bajo / típico / alto | Fuentes |
+|---|---|---|
+| Consulta con dermatólogo | ₡59.000 / ₡65.000 / ₡67.000 | 6 |
+| Consulta con ginecólogo | ₡60.000 / ₡60.000 / ₡62.000 | 6 |
+| Consulta con oftalmólogo | ₡56.500 / ₡60.000 / ₡64.000 | 6 |
+| Consulta con cardiólogo | ₡66.500 / ₡72.000 / ₡75.000 | 6 |
+| Consulta con psiquiatra | ₡66.500 / ₡70.000 / ₡72.000 | 6 |
+| Consulta con pediatra | ₡56.500 / ₡60.000 / ₡60.000 | 6 |
+| Consulta con médico general, en consultorio | ₡28.000 / ₡30.000 / ₡30.000 | 7 |
+| Consulta con ortodoncista | ₡27.500 / ₡35.000 / ₡35.000 | 6 |
+| Consulta con dentista | ₡29.000 / ₡35.000 / ₡40.000 | 12 |
+| Blanqueamiento dental con lámpara | ₡125.000 / ₡143.000 / ₡149.000 | 6 |
+| Extracción de cordal con cirugía | ₡97.500 / ₡100.000 / ₡113.000 | 8 |
+| Extracción de cordal sin cirugía | ₡40.000 / ₡50.000 / ₡62.500 | 7 |
+| Corona dental de zirconio | ₡200.000 / ₡245.000 / ₡300.000 | 5 |
+| Manicure sin esmaltado en gel | ₡10.500 / ₡12.000 / ₡13.500 | 6 |
+| Pedicure sin esmaltado en gel | ₡9.000 / ₡12.000 / ₡14.000 | 11 |
+| Depilación o perfilado de cejas | ₡5.000 / ₡6.000 / ₡7.000 | 14 |
+| Laminado de cejas | ₡12.500 / ₡15.000 / ₡15.000 | 7 |
+| Corte de cabello de mujer | ₡10.000 / ₡15.000 / ₡20.000 | 7 |
+| Clases de música, una por semana | ₡42.000 / ₡45.000 / ₡72.500 | 5 (tenía 4) |
+
+Con precios publicados y sin monto típico: tratamiento de nervio de una muela (4), drenaje linfático (4), frenillos metálicos (3), terapia del lenguaje (2). Con más respaldo: puerta cerrada (4), tutoría por hora (4), cambio de cerradura (3), detección de una fuga oculta (3).
+
+- De dónde salen: el precio que cada profesional o negocio publica en su página de HuliHealth, AgendaPro o Fresha, y sitios propios. Cada uno cuenta una vez. Esas páginas no dicen desde cuándo rige el precio, así que se muestra el día de la lectura.
+- Se concentran: los 7 tipos de consulta médica y la de ortodoncia dependen de una sola plataforma, y la mayoría es de la GAM. Conviene sumar precios publicados en sitios propios.
+- La Universidad Nacional publica su mensualidad con la tabla de 2024; sale de la guía en febrero de 2027 si no hay una más nueva.
+- No se mezcló: el nervio de una muela con el de otro diente, los frenillos con una cita de control, el corte de mujer que incluye blower, ni el manicure en gel con el regular.
+- No se usó: castración de un gato (una sola fuente clara), keratina (cambia con el largo), paquete de 4 drenajes (el precio de una sesión suelta no se publica), mundomascotita.com (repite la tarifa mínima del Colegio), pasapet y Todo Resuelto (ya descartados), y anuncios de aire acondicionado en dólares o que mezclan reparación.
+- Sin una quinta fuente: tanque séptico, revisión de electrodomésticos, tapicería de un carro y consulta veterinaria. Sin fuentes suficientes: gypsum, pisos, portón eléctrico, catering, paneles solares y zacate por m².
 
 ### Ronda 35: fuentes leídas el 25 de diciembre de 2026, de 10:33 a 11:17
 
