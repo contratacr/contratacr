@@ -277,9 +277,22 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
           <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} failed={failed("activity")} help="Cotizaciones que enviaron los profesionales" />
           <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className={totalClass(visits("visitors") !== null)}>{visits("visitors") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Cuenta dispositivos o navegadores, no personas.</p></div>
           <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className={totalClass(visits("sessions") !== null)}>{visits("sessions") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Una sesión termina tras 30 minutos sin actividad.</p></div>
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className={totalClass(!failed("followups"))}>{failed("followups") ? "No pudimos cargar" : fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">{failed("followups") ? "Contactos con seguimiento." : <>De {fmt(data.insights.followups.asked)} contactos con seguimiento · {fmt(data.insights.followups.notHired)} no contrataron · {fmt(data.insights.followups.pending)} sin respuesta.</>}</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className={totalClass(!failed("followups"))}>{failed("followups") ? "No pudimos cargar" : fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">{failed("followups") ? "Contactos con seguimiento." : <>De {fmt(data.insights.followups.asked)} seguimientos · {fmt(data.insights.followups.notHired)} no contrataron o cerraron el aviso · {fmt(data.insights.followups.noReply)} dicen que no les respondieron · {fmt(data.insights.followups.pending)} clientes todavía no contestan la pregunta.</>}</p></div>
         </div>
         {failed("accounts", "activity", "projects", "followups", "runtime") && <div className="mt-4"><LoadFailed what="algunas cifras de este resumen" /></div>}
+      </Section>
+
+      <Section icon={UserCheck} title="Profesionales que no responden" sub={`${periodLabel} · según los clientes que contestaron "No me respondió"`}>
+        {failed("followups") ? <LoadFailed what="esta lista" /> : data.insights.silentPros.length === 0 ? <p className="text-sm text-[#64748b]">Ningún cliente ha reportado falta de respuesta en este periodo.</p> : (
+          <ul className="divide-y divide-[#e8eef4]">
+            {data.insights.silentPros.map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                {p.slug ? <Link href={`/profesionales/${p.slug}`} className="min-w-0 break-words font-semibold text-[#162543] hover:underline">{p.name}</Link> : <span className="min-w-0 break-words font-semibold text-[#162543]">{p.name}</span>}
+                <span className="shrink-0 text-right text-[#64748b]">{fmt(p.noReply)} sin respuesta de {fmt(p.contacts)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
 
       <Section icon={Megaphone} group="acquisition" title="Origen de las cuentas" sub="Histórico y últimos 30 días · independiente del filtro del resumen">

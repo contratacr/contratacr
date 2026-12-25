@@ -38,7 +38,7 @@ export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string
  const dicha=por>0&&todo.slice(0,por).some(w=>QUIEN.test(w))?todo.slice(por+1):todo;
  // «Vaciar el tanque séptico»: the thing after the verb.
  const cola=dicha.filter((w,x)=>!(x<2&&w.length>4&&/[aei]r(?:se|me|le)?$/.test(w)&&/^(?:un|una|unos|unas|el|la|los|las|mi)$/.test(dicha[x+1]??''))),i=cola.findIndex(w=>!NO_DICE.test(w));
- const fin=cola.slice(i).findIndex(w=>/^(?:en|in|para|for|si|con|y|and|cost|hoy|mas|menos)$/.test(w)),frase=i<0?[]:cola.slice(i,fin<0?undefined:i+fin);
+ const fin=cola.slice(i).findIndex(w=>/^(?:en|in|para|for|si|con|y|and|cost|hoy|mas|menos|usually|normally|typically|generally|normalmente|generalmente|usualmente)$/.test(w)),frase=i<0?[]:cola.slice(i,fin<0?undefined:i+fin);
  // What the thing is comes first in Spanish («corona dental») and last in English («piano lessons»).
  const cabeza=frase.at(({en:-1} as Record<string,number>)[locale]??0)??'';
  // A verb or a word of the service itself («un dentista», «una limpieza») says the whole service.

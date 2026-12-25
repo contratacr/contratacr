@@ -26,6 +26,7 @@ import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones} from '@/lib/asistente/condiciones';
+import {flujosDelChat,laHerramienta,sigueElDocumento,vaALaHerramienta} from '@/lib/asistente/a-la-herramienta';
 import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
@@ -122,7 +123,7 @@ const modeloDeFlujo=(req:Request)=>async():Promise<AiRunner|null>=>{
  return (model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_FLUJO)});
 };
 /** Quotes in the chat: off unless ASISTENTE_COTIZACIONES=on. Off, the assistant sends to the tool that makes them. */
-const cotizacionesEnChat=()=>process.env.ASISTENTE_COTIZACIONES?.trim()==='on';
+const cotizacionesEnChat=()=>flujosDelChat()&&process.env.ASISTENTE_COTIZACIONES?.trim()==='on';
 /** A chat with a guided flow open sends its state; photos already uploaded arrive as `respuesta`. */
 function flujoDeLaPeticion(raw:Record<string,unknown>){
  const estado=esquemaDeEstado.safeParse(raw.flujo);if(!estado.success)return null;
@@ -154,8 +155,15 @@ const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&
 const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
+type Dicho={texto:string;locale:'es'|'en';antes:string[];avisos:string;/** A form of before was open and is over. */cerro?:boolean};
+/** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
+async function conFinDeFlujo(r:Response):Promise<Response>{
+ if(!r.ok)return r;
+ const cuerpo=await r.json() as {replies?:AsistenteReply[]};
+ return Response.json({...cuerpo,...(cuerpo.replies?.some(x=>x.kind==='question'&&x.flujo)?{}:{finDeFlujo:true})},{headers});
+}
 export async function POST(req:Request){
- const dicho:{texto:string;locale:'es'|'en';antes:string[];avisos:string}={texto:'',locale:'es',antes:[],avisos:''},r=await atender(req,dicho),riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
+ const dicho:Dicho={texto:'',locale:'es',antes:[],avisos:''},respondida=await atender(req,dicho),r=dicho.cerro?await conFinDeFlujo(respondida):respondida,riesgo=dicho.texto?riesgoDe(dicho.texto,dicho.antes):null;
  // Electricity, gas or an animal in danger: one sentence of safety before anything else, said once, also over the limit.
  const emergencia=respuestaFija('emergencia',dicho.locale),fija=emergencia.kind==='answer'?emergencia.text:'',aviso=riesgo?avisoDeSeguridad(riesgo,dicho.locale):temaFijo(dicho.texto)==='emergencia'?fija:'';
  if(!aviso||dicho.avisos.includes(aviso))return r;
@@ -164,7 +172,7 @@ export async function POST(req:Request){
  const cuerpo=await r.json() as {replies?:AsistenteReply[]};
  return Response.json({...cuerpo,replies:[{kind:'answer',text:aviso},...(cuerpo.replies??[]).filter(x=>x.kind!=='answer'||x.text!==fija)]},{headers});
 }
-async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:string[];avisos:string}):Promise<Response>{
+async function atender(req:Request,dicho:Dicho):Promise<Response>{
  let raw:Record<string,unknown>;
  try{
   const text=await req.text();
@@ -195,7 +203,12 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
 
   /** The limit of the day says so, and that the chat stays: «wait a moment» would not be true. */
   const delDia=(r:Response|null)=>r?.status===429?Response.json({error:copia('limiteDelDia')},{status:429,headers:{...headers,'Retry-After':r.headers.get('Retry-After')??'3600'}}):r;
-  const aCotizaciones=():AsistenteReply=>({kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')});
+  const aCotizaciones=():AsistenteReply=>vaALaHerramienta('hacer_cotizacion')?laHerramienta('hacer_cotizacion',ctx):{kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')};
+  /** Not understood: it says so and offers where to go, never a guess. */
+  const noEntendido=():AsistenteReply=>{const p=prefijoDeIdioma(locale);return {kind:'answer',text:copia('noEntendiOpciones'),items:[
+   {title:copia('opcionBuscar'),href:`${p}/servicios`},{title:copia('opcionSolicitud'),href:`${p}/publicar-solicitud`},{title:copia('opcionSoporte'),href:`${p}/soporte`}]};};
+  /** A flow starts here; one the assistant no longer runs is its manual tool, empty (a-la-herramienta.ts). */
+  const abrir:typeof iniciar=async(f,texto,c,o)=>vaALaHerramienta(f.id)?laHerramienta(f.id,c,{...f.contexto?.({path:contextoDeApertura(raw.context).path,slug:contextoDeApertura(raw.context).slug}),...o?.datos},contextoDeApertura(raw.context).path):iniciar(f,texto,c,o);
 
   if(raw.action==='confirm'){
    if(!mismoOrigen(req))return falla(403,'Origen no autorizado.');
@@ -211,6 +224,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
     const sinPermiso=await permisoDeIaPro(user.id,locale);
     if(sinPermiso)return Response.json({ok:false,error:sinPermiso.kind==='answer'?sinPermiso.text:'',href:sinPermiso.kind==='answer'?sinPermiso.href:null,ctaLabel:sinPermiso.kind==='answer'?sinPermiso.ctaLabel:null},{status:403,headers});
    }
+   if(vaALaHerramienta(card.tool)){const h=laHerramienta(card.tool,ctx);return Response.json({ok:false,error:h.text,href:h.href,ctaLabel:h.ctaLabel},{status:400,headers});}
    if(card.tool==='hacer_cotizacion'&&!cotizacionesEnChat())return Response.json({ok:false,error:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')},{status:400,headers});
    const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
    console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user,contexto}));
@@ -221,6 +235,8 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   // Safety is looked at on every message, also when the limit stops the rest.
   Object.assign(dicho,{texto:contexto==='publico'?String(raw.text??'').slice(0,1200):'',locale,antes:anteriores,avisos:limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content).join('\n')});
   let enFlujo=contexto==='publico'?flujoDeLaPeticion(raw):null;
+  // A form left open in the chat from before: it is over, and this message is a normal one. What was saved stays where it is.
+  if(enFlujo&&vaALaHerramienta(enFlujo.flujo.id)){dicho.cerro=true;enFlujo=null;}
   const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
@@ -260,7 +276,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    if(enFlujo.flujo.id==='crear_solicitud'&&(esCotizacionPropia(dicho)||cotizaASuCliente(dicho))){
     if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear',finDeFlujo:true},{headers});
     const suya=getFlujo('hacer_cotizacion')!;
-    return Response.json({replies:[enIdioma(await iniciar(suya,`Cotización ${dicho}`,ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
+    return Response.json({replies:[enIdioma(await abrir(suya,`Cotización ${dicho}`,ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
    }
    const t:Turno=empiezaOtro?{via:'libre'}:await turno(enFlujo.flujo,enFlujo.estado,dicho,ctx,{respuesta:enFlujo.respuesta,interpretar:(texto,flujo)=>leer({text:texto,flujo}),extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:enFlujo.flujo.id,via:t.via,signedIn:!!user}));
@@ -312,16 +328,23 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
   // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
   const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
+  // Still telling the document after its button: the button again, not a search with those words.
+  const sigueDictando=!otra&&!forzado&&!temaFijo(text)&&vaALaHerramienta('hacer_cotizacion')&&!flujoDe(text)?sigueElDocumento(text,history.findLast(h=>h.role==='assistant')?.content??'',ctx):null;
+  if(sigueDictando){
+   console.log('[asistente] propose',JSON.stringify({path:'sigue_documento',surface:apertura.surface}));
+   return Response.json({replies:[sigueDictando],group:'crear'},{headers});
+  }
   // Whose quote is it (de-quien-la-cotizacion.ts): asked once, never guessed.
-  if(decision&&!otra&&!forzado&&!temaFijo(text)&&cotizacionesEnChat()&&!memoria&&!apertura.slug){
+  if(decision&&!otra&&!forzado&&!temaFijo(text)&&(cotizacionesEnChat()||vaALaHerramienta('hacer_cotizacion'))&&!memoria&&!apertura.slug){
    const preguntada=history.findLast(h=>h.role==='assistant')?.content===copia('deQuienCotizacion');
    // What they had already dictated goes with the answer, also when it goes on about the quote without answering.
    const dictado=preguntada&&previo&&cotizacionSinDueno(previo)==='dictada'?previo:'';
    if(preguntada&&(respondeQueEsSuya(text)||dictado&&sigueCotizando(text))){
     console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:'hacer_cotizacion',via:'suya',signedIn:!!user,surface:apertura.surface}));
-    return Response.json({replies:[enIdioma(await iniciar(getFlujo('hacer_cotizacion')!,[dictado||'Cotización',text===copia('textoEsParaCliente')?'':text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
+    return Response.json({replies:[enIdioma(await abrir(getFlujo('hacer_cotizacion')!,[dictado||'Cotización',text===copia('textoEsParaCliente')?'':text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
    }
-   const duda=!history.length&&!cotizaASuCliente(text)?cotizacionSinDueno(text):null;
+   // Also after a greeting or a question about the site; once.
+   const duda=!history.some(h=>h.role==='assistant'&&h.content===copia('deQuienCotizacion'))&&!cotizaASuCliente(text)?cotizacionSinDueno(text):null;
    if(duda&&(duda==='sola'||decision.via!=='flujo'&&decision.via!=='fija'&&decision.via!=='guiada')){
     console.log('[asistente] propose',JSON.stringify({path:'de_quien',duda,surface:apertura.surface}));
     return Response.json({replies:[{kind:'question',text:copia('deQuienCotizacion'),chips:[{label:copia('esParaCliente'),text:copia('textoEsParaCliente')},{label:copia('quieroQueCoticen'),text:copia('textoQueCoticen')}]}],group:'crear'},{headers});
@@ -332,7 +355,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear'},{headers});
    const antes=cotizaASuCliente(text)?'':previo??'';
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:'hacer_cotizacion',via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   return Response.json({replies:[enIdioma(await iniciar(getFlujo('hacer_cotizacion')!,[antes,text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
+   return Response.json({replies:[enIdioma(await abrir(getFlujo('hacer_cotizacion')!,[antes,text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
   }
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
@@ -416,7 +439,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    }
    const flujo=getFlujo(decision.flujo)!;
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:flujo.id,via:'inicio',signedIn:!!user,surface:apertura.surface}));
-   const result=await iniciar(flujo,(decision.texto??(text===escrito?String(raw.text??'').trim():text)).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
+   const result=await abrir(flujo,(decision.texto??(text===escrito?String(raw.text??'').trim():text)).slice(0,FLUJO_TEXTO_MAX),ctx,{datos:{...flujo.contexto?.({path:apertura.path,slug:apertura.slug}),...decision.datos},extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)});
    return Response.json({replies:[enIdioma(result,locale)],group:'crear'},{headers});
   }
   const pregunta=(texto:string):AsistenteReply=>({kind:'question',text:texto,chips:chipsParaPregunta(texto,locale)});
@@ -495,7 +518,7 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
    if(busquedaLibre)return buscarLibre();
    fallback??=await guiada(req,legacyBody,locale);
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
-   return Response.json({replies:[{kind:'question',text:copia('noEntendi')}]},{headers});
+   return Response.json({replies:[noEntendido()]},{headers});
   }
   const tablero=await limiteDeTableros(req,outcome.calls.map(call=>call.tool.name));if(tablero)return tablero;
   const replies:AsistenteReply[]=[];

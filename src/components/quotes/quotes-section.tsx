@@ -4,6 +4,7 @@ import {ConnectedQuotes} from "@/components/pro/connected-quotes";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useLocale, useTranslations } from "next-intl";
@@ -87,7 +88,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // «Nueva cotización» asks first how to make it (owner 2026-12-23). It stays under the editor: back from the editor returns
   // here, and a created quote closes both. Links, «Continuar» and «Duplicar» go straight to the editor.
   const [eligiendo, setEligiendo] = useState(false);
-  const nueva = () => (hazloConElAsistente ? setEligiendo(true) : setEditor(true));
+  const nueva = () => (HACERLO_CON_EL_ASISTENTE && hazloConElAsistente ? setEligiendo(true) : setEditor(true));
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
   // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
   const [esCopia, setEsCopia] = useState(false);

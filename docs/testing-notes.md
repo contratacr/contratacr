@@ -4665,6 +4665,19 @@ Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/i
 - [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
 - [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.
 
+## Admin: profesionales que no responden (2026-12-24)
+
+- Analítica, "Todo el tiempo": la tarjeta "Contrataron tras contactar" separa quienes no contrataron, quienes dicen que no les respondieron y los clientes que todavía no contestan.
+- Debajo sale "Profesionales que no responden", con enlace a cada perfil; vacío si nadie lo reportó.
+
 ## Foto del negocio al compartir su enlace (2026-12-25)
 
 - Al compartir un negocio con fotos, la tarjeta lleva su primera foto y el crédito; sin fotos, el símbolo de la marca.
+
+## El asistente solo guía (2026-12-25)
+
+- En el chat: pedir cotización, currículum, carta, solicitud, empleo, promoción, cambios de perfil o soporte responde una o dos frases y un botón que abre la herramienta manual, vacía. No hay tarjeta "Confirmar" ni preguntas paso a paso. Si sigue dictando después del botón, sale el mismo botón, no una búsqueda.
+- En las herramientas ya no aparece "Hacerlo con el asistente" (cotización, currículum, carta), ni "Mejorar" o "Adaptar con el asistente" en el currículum. Lo ya guardado se abre igual.
+- Un cobro contado sin decir "cotización" pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones.
+- "Me cobraron 60 000 por destaquear un fregadero" responde con la guía de precios.
+- El código de antes sigue: `ASISTENTE_FLUJOS=on` lo vuelve a usar en el chat; `HACERLO_CON_EL_ASISTENTE` en `src/lib/asistente/en-herramientas.ts` devuelve las opciones de las herramientas.

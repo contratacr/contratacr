@@ -2,49 +2,28 @@ import { expect, test } from "playwright/test";
 import { gotoOK, loginAs, resetAuth, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, E2E_USERS } from "./seed";
 
-/** "Nueva cotización": with the assistant or by hand, and the language of the document. */
+/** "Nueva cotización": by hand, and the language of the document. */
 test.describe("@seeded cotización con IA", () => {
   test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
 
-  // The assistant only makes quotes with ASISTENTE_COTIZACIONES=on, and /api/quotes says so. Off, that choice would send the
-  // person back to this same list, so the editor opens at once.
-  test("«Nueva cotización» abre el editor y ofrece el asistente solo si las hace", async ({ page }) => {
+  // Isaac, 25-Dec-2026: inside the tools there is no «with the assistant» choice, whatever the server says it can do.
+  test("«Nueva cotización» abre el editor de una vez, sin opción del asistente", async ({ page }) => {
     await resetAuth(page);
     await loginAs(page, E2E_USERS.professional.email, E2E_USERS.professional.password);
-    let conAsistente = false;
     await page.route("**/api/quotes", async (r) => {
       if (r.request().method() !== "GET") return r.continue();
       const respuesta = await r.fetch();
-      return r.fulfill({ response: respuesta, json: { ...(await respuesta.json()), conAsistente } });
+      return r.fulfill({ response: respuesta, json: { ...(await respuesta.json()), conAsistente: true } });
     });
-    const paso = page.locator("[data-form-paso]"), como = page.getByTestId("cotizacion-como"), nueva = page.getByTestId("cotizacion-nueva");
-    const abrir = async () => {
-      const lista = page.waitForResponse((r) => r.url().endsWith("/api/quotes"));
-      await gotoOK(page, "/dashboard/profesional?tab=quotes");
-      await waitForInteractivePage(page);
-      await lista;
-      await expect(nueva).toHaveCount(1, { timeout: 20_000 });
-      await nueva.click();
-    };
-    await abrir();
-    await expect(paso).toHaveAttribute("data-form-paso", "cliente");
-    await expect(como).toHaveCount(0);
-    await page.goBack();
-    await expect(paso).toHaveCount(0);
-    await expect(nueva).toBeVisible();
-
-    conAsistente = true;
-    await abrir();
-    await expect(como.getByTestId("cotizacion-con-ia")).toContainText("Hacerla con el asistente");
-    await como.getByTestId("cotizacion-manual").click();
-    await expect(paso).toHaveAttribute("data-form-paso", "cliente");
-    await page.goBack();
-    await expect(paso).toHaveCount(0);
-    await expect(como).toBeVisible();
-    await como.getByTestId("cotizacion-con-ia").click();
-    // Computer: the window of the corner, over the same section (owner 2026-12-24). Phone: the full screen.
-    if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(page.locator("[data-ai-concierge-dialog]")).toBeVisible({ timeout: 20_000 });
-    else await page.waitForURL(/\/asistente/);
+    const lista = page.waitForResponse((r) => r.url().endsWith("/api/quotes"));
+    await gotoOK(page, "/dashboard/profesional?tab=quotes");
+    await waitForInteractivePage(page);
+    await lista;
+    const nueva = page.getByTestId("cotizacion-nueva");
+    await expect(nueva).toHaveCount(1, { timeout: 20_000 });
+    await nueva.click();
+    await expect(page.locator("[data-form-paso]")).toHaveAttribute("data-form-paso", "cliente");
+    await expect(page.getByTestId("cotizacion-como")).toHaveCount(0);
   });
 
   test("the quote starts in the app's language and only the document changes to English", async ({ page }) => {
