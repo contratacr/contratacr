@@ -35,7 +35,8 @@ begin
  -- before the rows are read: a change noted by someone else until now is already in them.
  foreach t in array p_tables loop
   keys:=array(select jsonb_array_elements_text(done->t));
-  delete from public.area_sync_log l where l.tbl=t and l.k=any(keys);
+  -- The area is written in the statement so that its index is used: the log is long while a large import is being copied.
+  execute format('delete from public.area_sync_log where area=%L and tbl=%L and k=any($1)',(select a.area from public.area_sync_tables a where a.tbl=t),t) using keys;
   tables:=tables||jsonb_build_array(public.area_sync_rows(t,keys)||jsonb_build_object('t',t));
  end loop;
  return jsonb_build_object('results',results,'tables',tables);
