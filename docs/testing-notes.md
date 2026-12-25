@@ -4,6 +4,14 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Direcciones antiguas y fichas que pasaron a negocio (2026-12-25, apagado; `LINKS_D1_*`, `docs/infra/enlaces-d1.md`)
+
+- [ ] Una dirección anterior y una corta ("nombre-apellido") abren la misma ficha antes y después de encender; la de dos personas con el mismo nombre no abre ninguna.
+- [ ] Una dirección inventada da "no encontrado".
+- [ ] Cambiar el nombre de un negocio: la dirección nueva y la anterior abren de una vez.
+- [ ] Una ficha que ya es negocio lleva al negocio, y en su sección aparece una sola vez.
+- [ ] `LINKS_D1_READ` en `0`: todo sigue igual.
+
 ## Estadísticas, cotizaciones y soporte desde la copia (2026-12-25, apagado; `STATS_D1_*`, `QUOTES_D1_*`, `SUPPORT_D1_*`, `docs/infra/cuenta-d1.md`)
 
 Un cliente, dos profesionales y una cuenta de administración. Con todo apagado nada debe cambiar.

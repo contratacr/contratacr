@@ -25,6 +25,7 @@ import { compareByRating } from "@/lib/search/ranking";
 import { nameHasWords, typedNameWords } from "@/lib/search/business-name";
 import { readsAsOwnName } from "@/lib/search/service-from-text";
 import { profileCopy, searchCopy } from "@/lib/professionals/d1";
+import { copiedAddress } from "@/lib/professionals/enlaces-copia";
 import { publicPersonName } from "@/lib/professionals/public-name";
 import { parseWorkHours } from "@/lib/work-hours";
 import { applyStanding, withoutContact } from "@/lib/contact/no-response";
@@ -1079,8 +1080,11 @@ async function getProfessionalBySlugUncached(
 
         // Historical business/personal links remain valid after a trade-name
         // change. Public RLS still decides whether the destination is visible.
+        // With the copy on (docs/infra/enlaces-d1.md) it says whose address this was, or that it is like nobody's: no more questions then.
+        const copied = !data && !error ? await copiedAddress(normalizedSlug) : null;
+        if (copied && !copied.owners.length && !copied.similar) return { data: null, error: null };
         if (!data && !error) {
-          const aliases = await supabase.from("professional_slug_aliases")
+          const aliases = copied ? { data: copied.owners, error: null } : await supabase.from("professional_slug_aliases")
             .select("professional_id").eq("slug", normalizedSlug).limit(2);
           if (!aliases.error && (aliases.data?.length ?? 0) > 1) return { data: null, error: null };
           if (!aliases.error && aliases.data?.length === 1) {

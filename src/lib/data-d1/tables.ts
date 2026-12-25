@@ -143,6 +143,9 @@ export const TABLES:Record<string,Columns>={
   subtotal:num tax_amount:num total:num notes:text valid_until:date status:text accepted_at:id declined_at:id created_at:id updated_at:id has_client_id:bool`),
  support_case_rows:columns('id:id user_id:id subject:text topic:text message:text status:text case_number:num user_confirmed:bool created_at:id last_reply_at:id last_reply_role:text identity_review:bool'),
  support_message_rows:columns('id:id ticket_id:id sender_role:text sender_name:text body:text created_at:id has_files:bool'),
+ // Public addresses only: views of the source (835). The earlier profile kept with a link, never.
+ profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
+ moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

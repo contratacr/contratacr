@@ -1,5 +1,5 @@
 // The areas and their switches (docs/infra/areas-d1.md). Apart from tables.ts because every route that reads an area carries it.
-export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte';
+export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
@@ -58,5 +58,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  cotizaciones:{sync:'QUOTES_D1_SYNC',read:'QUOTES_D1_READ',compareDays:1,own:true,tables:['quote_rows']},
  // Never a case without an account, a file, or what an identity review says.
  soporte:{sync:'SUPPORT_D1_SYNC',read:'SUPPORT_D1_READ',compareDays:1,own:true,tables:['support_case_rows','support_message_rows']},
+ // Public: the addresses of each professional, also the earlier ones, and which profiles are now a business (docs/infra/enlaces-d1.md).
+ enlaces:{sync:'LINKS_D1_SYNC',read:'LINKS_D1_READ',compareDays:7,needs:['resenas'],tables:['profile_address_rows','moved_profile_rows']},
 };
 export const AREA_NAMES=Object.keys(AREAS) as Area[];

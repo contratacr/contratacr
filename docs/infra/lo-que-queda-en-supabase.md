@@ -56,7 +56,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Lista de negocios, tarjetas, cercanos | `dir_search`, `dir_places`, fotos, horarios | Sí |
 | Negocios por su nombre entre los profesionales | `dir_places`, `dir_place_brands`, `dir_brands` | Sí, `negocio` |
 | Si la sección tiene precios | `price_places_count` | Sí, `precios` |
-| Enlaces entre ficha y negocio | `dir_place_legacy_links` | No |
+| Enlaces entre ficha y negocio | `dir_place_legacy_links` | Lista y apagada, `enlaces` |
 | Empleos, promociones, solicitudes | tableros | Sí, `tableros` |
 | Personas bloqueadas | `user_blocks` | A propósito no |
 
@@ -65,7 +65,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | Qué | Tabla o función | Copia |
 |---|---|---|
 | La ficha y sus reseñas | `professionals`, `profiles`, `reviews` | Sí |
-| Direcciones antiguas | `professional_slug_aliases` | No |
+| Direcciones antiguas | `professional_slug_aliases` | Lista y apagada, `enlaces` |
 | Seguidores | `professional_follows` | No |
 | Teléfonos para quien tiene sesión | `professionals` | A propósito no: datos de contacto |
 | "Me sirvió" y reacciones | `review_helpful_state`, `review_reaction_counts` | Lista y apagada, `votos` |
@@ -74,7 +74,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 
 ### Ficha de negocio
 
-Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios: Sí (`directorio`, `resenas`, `ficha`, `negocio`, `preguntas`, `precios`). Faltan: `dir_place_street_view`, `dir_claim_options` y `dir_reservation_by_access` (enlace de una reserva, a propósito no: es una llave).
+Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios: Sí (`directorio`, `resenas`, `ficha`, `negocio`, `preguntas`, `precios`). A propósito no: `dir_claim_options` (decide con qué se reclama un negocio) y `dir_reservation_by_access` (enlace de una reserva: es una llave). `dir_place_street_view` ya no se consulta: está apagada en el código (`enlaces-d1.md`).
 
 ### Mi panel
 
@@ -148,3 +148,25 @@ Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, 
 ## Cómo se volvió a contar
 
 `grep -rnE "\.(from|rpc)\(" src`, sin `Array.from` ni `Buffer.from`, sin las carpetas de Pro, panel del equipo, cuentas ni las copias; cada tabla contra `src/lib/data-d1/areas.ts`, y a mano las pantallas de arriba. **No comprobado:** el tráfico real de cada consulta. Antes de decidir por cantidad y no por pantalla, mire las consultas más frecuentes del proyecto de Supabase.
+
+## Qué falta para que Supabase quede solo con cuentas y Pro
+
+Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión.
+
+**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir no ha empezado, y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
+
+| # | Qué falta | Tamaño | Estado |
+|---|---|---|---|
+| 1 | Aplicar, encender y comparar en test las 29 áreas, el directorio y los profesionales; después, en producción | M | Código listo. Nada probado con una base alojada |
+| 2 | Lecturas que aún no tienen copia: seguidores, mis promociones y reseñas, horario de atención, empresa que publica empleos, ofertas y eventos para editar, mis vehículos y propiedades, vehículos de la versión anterior, comparador de precios, reportes | M | Sin empezar. Dos son grandes: comparador y anuncios propios |
+| 3 | **Escrituras:** que D1 mande. Cada regla que hoy pone la base (permisos por fila, disparadores, bloqueos, topes, mensajes que se envían una sola vez) pasa al servidor, con sus pruebas | L | Sin empezar. Fuera de Pro y del panel, el código nombra 147 funciones y 87 tablas; unas 240 escrituras son directas |
+| 4 | Colas de correos y avisos al teléfono, y las limpiezas programadas | M | Sin empezar |
+| 5 | El panel del equipo, que lee y escribe las mismas tablas | M | Las colas tienen copia; el resto, no |
+| 6 | Archivos a R2 y tiempo real a Durable Objects | S | Código listo y apagado. En tiempo real faltan los avisos que solo escribe SQL |
+| 7 | Separar lo que se queda: `profiles` lleva cuenta y datos de perfil en la misma fila, y Pro lee clientes, cotizaciones y fichas | M | Sin empezar. Hay que decidirlo antes del punto 3 |
+| 8 | Ensayo de respaldo, la noche del cambio y 14 días de escritura doble hacia Supabase | S | Sin empezar |
+
+- **Lo que cambia pronto:** solo el punto 1. Quita lecturas y tráfico de salida; no quita Supabase.
+- **Lo que no se sabe:** cuánto baja el uso real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el punto 1.
+- **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 30 áreas y ya hay 29 (`area_sync_pending`, 813); y lo que queda del punto 2 pesa poco, salvo el comparador.
+- **Lo siguiente:** el punto 1. Después, un área completa con sus escrituras, pequeña y sin permisos cruzados (los favoritos), para medir el punto 3 con un caso real antes de ponerle fecha.
