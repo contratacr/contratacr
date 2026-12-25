@@ -10,7 +10,7 @@ const ruta=await rutaLocal({guiada:true,ia:async()=>{llamadas++;throw new Error(
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);console.warn=console.error=()=>{};
 const N=await import('./_negocios.mjs'),src=new URL('../../src/lib/',import.meta.url).href,{money}=await import(src+'price-guides/format.ts');
 const {guides}=JSON.parse(readFileSync(new URL('price-guides/data.json',src),'utf8'));
-const trabajo=(s,id)=>guides.find(g=>g.service===s).jobs.find(j=>j.id===id);
+const trabajoDe=(s,id)=>trabajo(s,id),trabajo=(s,id)=>guides.find(g=>g.service===s).jobs.find(j=>j.id===id);
 const dice=(t,l='es')=>N.conNegocio('visita',()=>N.preguntar(ruta,{t,l,c:'publico'}));
 const texto=async(t,l)=>{llamadas=0;const r=await dice(t,l);assert.equal(llamadas,0,`${t}: asked the model`);return r.replies[0];};
 const PRECIOS=[
@@ -79,4 +79,14 @@ test('a message that repeats itself, long or made to be slow, is read at once',a
   if(ms>60)lentos.push(`${k} ${n} ${p}: ${ms.toFixed(0)} ms`);
  }
  assert.deepEqual(lentos,[]);
+});
+
+test('a specialty that is a category of its own takes its price from the guide of specialists',async()=>{
+ const {default:tool,todoEnLaGuia}=await import(src+'asistente/tools/general/ver_precios.ts');
+ for(const [servicio,id,dicho] of [['dermatologia','consulta-dermatologo','cuanto cuesta una consulta con un dermatologo'],['ginecologia','consulta-ginecologo','cuanto cobra una ginecologa'],['oftalmologia','consulta-oftalmologo','how much is an eye doctor'],['cardiologia','consulta-cardiologo','precio de un cardiologo']])for(const trabajo of ['',dicho]){
+  const r=await tool.propose({servicio,lugar:'',trabajo},{locale:'es'}),j=trabajoDe('medico_especialista',id);
+  assert.match(r.text,new RegExp(j.es),`${servicio}: ${r.text}`);assert.equal((r.text.match(/•/g)??[]).length,1,r.text);assert.match(r.href,/medico-especialista$/);
+ }
+ assert.equal(todoEnLaGuia('cuanto cuesta una consulta con un dermatologo','dermatologia'),true);
+ assert.match((await tool.propose({servicio:'dermatologia',lugar:'',trabajo:'cuanto cuesta una biopsia de piel'},{locale:'es'})).text,/^No tengo un precio publicado de "biopsia/);
 });
