@@ -1,5 +1,6 @@
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
+import { saveInteraction } from "@/lib/analytics/event-store";
 import { requestAnalyticsPlatform } from "@/lib/analytics/platform";
 import { peticionAutomatizada } from "@/lib/analytics/trafico-automatizado";
 import { createHash, randomUUID } from "node:crypto";
@@ -75,7 +76,7 @@ export async function POST(req: NextRequest) {
     if (professional.profile_id === user?.id) return new NextResponse(null, { status: 204 });
   }
 
-  const { error } = await db.from("interaction_events").insert({
+  const { error } = await saveInteraction(db, {
     event_type: String(body.type) as InteractionEventType,
     professional_id: professionalId,
     viewer_user_id: user?.id ?? null,

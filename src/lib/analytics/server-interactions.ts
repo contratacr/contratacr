@@ -1,4 +1,5 @@
 import { isSelfInteraction } from "./self-interaction";
+import { saveInteraction } from "./event-store";
 import { requestStatisticsAllowed } from "@/lib/privacy/measurement-request";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
 import { requestAnalyticsPlatform } from "./platform";
@@ -35,7 +36,7 @@ export async function recordServerInteraction(admin: AdminClient, req: NextReque
     if (actor.excluded || await isSelfInteraction(admin, input.professionalId, actor.id, input.type)) return;
     const sessionId = req.cookies.get(SESSION_COOKIE)?.value;
     const visitorKey = sessionId || input.viewerUserId || randomUUID();
-    const { error } = await admin.from("interaction_events").insert({
+    const { error } = await saveInteraction(admin, {
       ...(input.id ? { id: input.id } : {}),
       event_type: input.type,
       professional_id: input.professionalId ?? null,

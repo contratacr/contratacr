@@ -4874,3 +4874,13 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] A un negocio: mensaje, cotización a varios y respuesta, con reintento: una sola conversación por negocio.
 - [ ] Bloquear a alguien mientras envía: no le entra nada.
 - [ ] Una página abierta desde antes de publicar sigue enviando.
+
+## Eventos de uso en grupo (2026-12-25, apagado; `USAGE_EVENTS_D1_WRITE`, migración 841, `docs/infra/eventos-en-grupo.md`)
+
+- [ ] Ver un perfil, tocar WhatsApp y llamar con otra cuenta: a los dos o tres minutos suben en Estadísticas, una vez cada uno y con la hora correcta.
+- [ ] Ver el perfil propio, o entrar como administrador: no cuenta.
+- [ ] Sin aceptar estadísticas: no se guarda nada.
+- [ ] El panel muestra búsquedas, contactos y recorridos como antes, con un par de minutos de atraso.
+- [ ] Las páginas abren igual de rápido con la variable encendida.
+- [ ] Eliminar una cuenta que acaba de navegar: no aparece ningún evento suyo después.
+- [ ] Apagar la variable con eventos recién hechos: llegan todos.

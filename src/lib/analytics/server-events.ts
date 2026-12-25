@@ -1,4 +1,5 @@
 import { isSelfInteraction } from "./self-interaction";
+import { saveInteraction } from "./event-store";
 import { analyticsActor } from "@/lib/analytics/admin-activity";
 import { analyticsPlatform } from "./platform";
 import "server-only";
@@ -51,7 +52,7 @@ export async function recordServerInteraction(event: ServerInteraction): Promise
     Object.assign(metadata, analyticsPlatform(name => jar.get(name)?.value));
     const db = createAdminClient();
     if (await isSelfInteraction(db, event.professionalId, actor.id, event.type)) return;
-    const { error } = await db.from("interaction_events").insert({
+    const { error } = await saveInteraction(db, {
       event_type: event.type,
       professional_id: event.professionalId ?? null,
       viewer_user_id: actor.id,

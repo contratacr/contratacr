@@ -179,6 +179,8 @@ Eventos no debe usar este candado: ver abajo.
 
 ### Eventos de uso
 
+**Escrito y apagado, de otra forma** (`eventos-en-grupo.md`): una cola pequeña en D1 en vez de mudar las tablas. Cuesta un tercio por interacción y las lecturas no cambian. Lo de abajo es la propuesta original.
+
 - **Qué cambia:** `interaction_events` y `app_journey_events` se guardan en D1 y **no llevan una nota por fila**. La fila es la cola: tiene un número que crece, y una sola marca (`enviado_hasta`) dice hasta dónde llegó Supabase.
 - **Envío:** el cron manda grupos de 200 a 500 con `insert ... on conflict (id) do nothing`, fuera de `area_apply` y sin candado. La marca avanza cuando Supabase contesta. Repetir un grupo no duplica.
 - **La copia de Supabase a D1 se apaga** para esas tablas, después de traer el historial: si no, cada evento volvería.
