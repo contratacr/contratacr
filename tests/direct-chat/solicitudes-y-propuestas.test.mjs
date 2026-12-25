@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { recibePropuesta } from "../../src/lib/projects/solicitud-view.ts";
-import { estadoDeRecibida, etapaDeRecibida } from "../../src/lib/projects/recibidas.ts";
+import { estadoDeRecibida, etapaDeRecibida, ordenarRecibidas } from "../../src/lib/projects/recibidas.ts";
 
 const leer = (ruta) => readFileSync(new URL(`../../${ruta}`, import.meta.url), "utf8");
 
@@ -21,9 +21,10 @@ test("una solicitud pedida a un solo profesional nunca sale en el tablero", () =
 
 test("lo que piden los clientes se ordena por lo que falta hacer", () => {
   const etapa = (status, propuesta) => etapaDeRecibida(estadoDeRecibida(status, propuesta));
-  assert.equal(etapa("open", null), "por_responder");
-  assert.equal(etapa("open", "pending"), "con_propuesta");
-  assert.equal(etapa("in_progress", "accepted"), "con_propuesta");
+  assert.equal(etapa("open", null), "activas");
+  assert.equal(etapa("open", "pending"), "activas");
+  assert.equal(etapa("in_progress", "accepted"), "activas");
+  assert.deepEqual(ordenarRecibidas([{ estado: "enviada" }, { estado: "elegida" }, { estado: "por_responder" }]).map((s) => s.estado), ["por_responder", "elegida", "enviada"]);
   assert.equal(etapa("completed", "accepted"), "cerradas");
   assert.equal(etapa("in_progress", "declined"), "cerradas");
   assert.equal(etapa("cancelled", null), "cerradas");

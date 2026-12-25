@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
-import { etapaEnMasculino, StatusFilterTabs, PUBLICACION_ESTADO_TABS, proyectoPublicacionBucket, bucketCounts } from "@/components/dashboard/status-filter-tabs";
+import { StatusFilterTabs, PUBLICACION_ESTADO_TABS, proyectoPublicacionBucket, bucketCounts } from "@/components/dashboard/status-filter-tabs";
 import { ExpandToggle } from "@/components/dashboard/expand-toggle";
 import "@/components/dashboard/movimiento-panel.css";
 import { getCategoryLabel } from "@/lib/data/categories";
@@ -95,7 +95,6 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
   const { user } = useAuth();
   const t = useTranslations("clientActivity");
   const tSub = useTranslations("proPanel.subtitles");
-  const tEtapas = useTranslations("statusTabs");
   const locale = useLocale();
   const cs = useTranslations("ClientSurfaceCopy");
   const searchParams = useSearchParams();
@@ -382,7 +381,6 @@ export function ClientActivity({ section, onCount }: { section: ClientActivitySe
                 value={effectiveProjectFilter}
                 onChange={setProjectFilter}
                 counts={projectCounts}
-                labelFor={(id) => tEtapas(etapaEnMasculino(id))}
               />
               {filteredProjects.length === 0 && (
                 <PanelFilterEmpty

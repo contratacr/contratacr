@@ -12,8 +12,8 @@ export type SolicitudRecibida = {
 };
 
 export type EstadoRecibida = "por_responder" | "enviada" | "elegida" | "no_elegida" | "cerrada";
-export const ETAPAS_RECIBIDAS = ["por_responder", "con_propuesta", "cerradas"] as const;
-export type EtapaRecibida = (typeof ETAPAS_RECIBIDAS)[number];
+/** The same two groups as «Yo pedí ayuda», Empleos and Promociones; the card says what is pending in each one (owner 2026-12-25). */
+export type EtapaRecibida = "activas" | "cerradas";
 
 /** `propuesta`: the status of this professional's proposal, null without one (or withdrawn). */
 export function estadoDeRecibida(status: string, propuesta: string | null): EstadoRecibida {
@@ -24,6 +24,9 @@ export function estadoDeRecibida(status: string, propuesta: string | null): Esta
 }
 
 export function etapaDeRecibida(estado: EstadoRecibida): EtapaRecibida {
-  if (estado === "por_responder") return "por_responder";
-  return estado === "enviada" || estado === "elegida" ? "con_propuesta" : "cerradas";
+  return estado === "no_elegida" || estado === "cerrada" ? "cerradas" : "activas";
 }
+
+/** What needs an answer first, then where the client chose this person, then what waits for the client. The order by date stays inside each group. */
+const ORDEN: EstadoRecibida[] = ["por_responder", "elegida", "enviada", "no_elegida", "cerrada"];
+export const ordenarRecibidas = <T extends { estado: EstadoRecibida }>(lista: readonly T[]): T[] => [...lista].sort((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado));

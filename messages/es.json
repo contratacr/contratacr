@@ -1906,7 +1906,7 @@
     "actions": "Más opciones",
     "pActiveEmpty": "No tiene solicitudes activas",
     "pActiveEmptySub": "Publique lo que necesita y los profesionales de su zona le escriben por WhatsApp desde la publicación.",
-    "pDoneEmpty": "Todavía no hay solicitudes finalizadas",
+    "pDoneEmpty": "No tiene solicitudes inactivas",
     "pDoneEmptySub": "Aquí quedan las solicitudes que ya resolvió o canceló.",
     "viewProject": "Ver solicitud",
     "editProject": "Editar",
@@ -4511,15 +4511,9 @@
     "loadError": "No pudimos cargar sus solicitudes",
     "loadErrorSub": "Revise su conexión y vuelva a intentarlo.",
     "retry": "Reintentar",
-    "stages": {
-      "por_responder": "Por responder",
-      "con_propuesta": "Con propuesta",
-      "cerradas": "Cerradas"
-    },
     "stageEmpty": {
-      "por_responder": "No tiene solicitudes por responder",
-      "con_propuesta": "No tiene propuestas en espera",
-      "cerradas": "No tiene solicitudes cerradas"
+      "activas": "No tiene solicitudes activas",
+      "cerradas": "No tiene solicitudes inactivas"
     },
     "states": {
       "por_responder": "Por responder",

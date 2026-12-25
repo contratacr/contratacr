@@ -1906,7 +1906,7 @@
     "actions": "More options",
     "pActiveEmpty": "No active requests",
     "pActiveEmptySub": "Post what you need and professionals in your area message you on WhatsApp straight from the post.",
-    "pDoneEmpty": "No finished requests yet",
+    "pDoneEmpty": "No inactive requests",
     "pDoneEmptySub": "Requests you resolved or cancelled stay here.",
     "viewProject": "View request",
     "editProject": "Edit",
@@ -4511,15 +4511,9 @@
     "loadError": "We could not load your requests",
     "loadErrorSub": "Check your connection and try again.",
     "retry": "Try again",
-    "stages": {
-      "por_responder": "To answer",
-      "con_propuesta": "With proposal",
-      "cerradas": "Closed"
-    },
     "stageEmpty": {
-      "por_responder": "No requests to answer",
-      "con_propuesta": "No proposals waiting",
-      "cerradas": "No closed requests"
+      "activas": "No active requests",
+      "cerradas": "No inactive requests"
     },
     "states": {
       "por_responder": "To answer",

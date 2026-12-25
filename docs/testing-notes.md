@@ -402,7 +402,7 @@ Necesita las migraciones 806 y 807. Inventario y destinos: `docs/notificaciones.
 - [ ] App abierta varios días sin cerrarla: al volver a ella se renueva el registro del teléfono, como mucho una vez al día.
 - [ ] Preguntas de cotización: "¿Dónde necesita el trabajo?", "¿Dónde lo necesita?" y "¿Dónde lo prefiere?" (antes "¿Dónde es el trabajo?", "¿Dónde es?" y "¿Dónde?").
 - [ ] Solicitudes, cuenta que ofrece servicios: ninguna solicitud del tablero responde "Solicitud no encontrada." al enviar la propuesta. Una pedida a otro profesional no sale en el tablero y, si se abre por su dirección, no ofrece "Enviar propuesta".
-- [ ] Mi panel, cuenta que ofrece servicios: "Solicitudes de clientes" (lo que le piden y sus propuestas: Por responder, Con propuesta, Cerradas), "Empleos" con las pestañas "Mis vacantes" y "Mis postulaciones", y "Mis solicitudes" (lo que uno pidió) junto a Favoritos. Cuenta que solo contrata: "Mis solicitudes" y "Mis postulaciones", cada una en su fila.
+- [ ] Mi panel, cuenta que ofrece servicios: "Solicitudes de clientes" (lo que le piden y sus propuestas: Activas, Inactivas), "Empleos" con las pestañas "Mis vacantes" y "Mis postulaciones", y "Mis solicitudes" (lo que uno pidió) junto a Favoritos. Cuenta que solo contrata: "Mis solicitudes" y "Mis postulaciones", cada una en su fila.
 - [ ] Mi panel, enlaces viejos: ?tab=sent_projects y ?tab=applications abren lo mismo de antes; ?tab=proposals abre "Solicitudes de clientes" (o "Mis solicitudes" si la cuenta no ofrece servicios). El título "Solicitudes de clientes" se lee entero a 320 px.
 - [ ] Empleo: el bloque "Prepare su postulación a este empleo" ya no sale en la ficha; está al inicio de "Postularme", y al volver del currículum o la carta lo escrito sigue ahí.
 - [ ] En el chat, el cliente ve siempre el ícono de WhatsApp en la cabecera (no el profesional, ni con la conversación bloqueada). Recién enviada la solicitud sale el aviso "Seguir en WhatsApp"; desaparece cuando el profesional contesta.
@@ -4681,3 +4681,8 @@ Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/i
 - Un cobro contado sin decir "cotización" pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones.
 - "Me cobraron 60 000 por destaquear un fregadero" responde con la guía de precios.
 - El código de antes sigue: `ASISTENTE_FLUJOS=on` lo vuelve a usar en el chat; `HACERLO_CON_EL_ASISTENTE` en `src/lib/asistente/en-herramientas.ts` devuelve las opciones de las herramientas.
+
+## Filtros de Solicitudes (2026-12-25)
+
+- "Me piden trabajo" y "Yo pedí ayuda" filtran igual: Activas e Inactivas, los mismos nombres que Promociones (Empleos dice Activos e Inactivos).
+- En "Me piden trabajo", lo que falta por responder sale primero y cada tarjeta dice su estado.
