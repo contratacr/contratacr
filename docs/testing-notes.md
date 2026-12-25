@@ -4,6 +4,34 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Votos y reacciones en la ficha profesional desde la copia (2026-12-25, apagado; `REVIEW_VOTES_D1_*`, `docs/infra/votos-d1.md`)
+
+- [ ] Una ficha con reseñas: "Útil" y las reacciones, iguales antes y después de encender, con sesión, sin sesión y como el profesional.
+- [ ] Votar, quitar el voto y reaccionar: al recargar sigue igual. No se puede en una reseña propia ni en el perfil propio.
+- [ ] Dejar una reseña: aparece como propia, sin botón de votar.
+- [ ] Ocultar una reseña desde el panel: sus votos salen en un minuto.
+- [ ] Poner `REVIEW_VOTES_D1_READ=0`: todo sigue igual.
+
+## Contactos por confirmar desde la copia (2026-12-25, apagado; `FOLLOWUPS_D1_*`, `docs/infra/seguimientos-d1.md`)
+
+Una cuenta y un navegador sin cuenta que ya contactaron a alguien hace más de tres días. Con todo apagado nada debe cambiar.
+
+- [ ] La pregunta "¿Llegó a contratarlo?" y Mis contactos, iguales antes y después de encender.
+- [ ] Contestar cada opción: la pregunta no vuelve a salir al recargar.
+- [ ] Contactar sin cuenta y luego entrar: el contacto aparece en Mis contactos; al salir, ese navegador ya no lo pregunta.
+- [ ] Otra cuenta y otro navegador no ven nada de eso.
+- [ ] Abrir WhatsApp desde una ficha tarda lo mismo que antes.
+- [ ] Cerrar o eliminar una cuenta: no pregunta nada.
+- [ ] Poner `FOLLOWUPS_D1_READ=0`: todo sigue igual.
+
+## Conteos y nombres desde las copias (2026-12-25, apagado; con `PROFESSIONALS_D1_READ`, `BUSINESS_D1_READ` y `PRICES_D1_READ`)
+
+Con todo apagado nada debe cambiar.
+
+- [ ] Portada, páginas de oficio y sus provincias: los mismos servicios antes y después de encender.
+- [ ] Buscar por nombre una cadena, un negocio con apóstrofo y uno con tilde: el mismo bloque, cantidad y enlace a la cadena.
+- [ ] "Comparar precios" en el menú y "Precio de un producto" en farmacias y supermercados aparecen o no, igual que antes.
+
 ## Precios de la ficha desde la copia (2026-12-25, apagado; `PRICES_D1_*`, `docs/infra/precios-d1.md`)
 
 Una cuenta que reporta y una de administración. Con todo apagado nada debe cambiar. Las guías de precios no cambian: leen archivos.

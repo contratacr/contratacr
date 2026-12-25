@@ -7,6 +7,7 @@ import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
+import {namedFromCopy} from '@/lib/directory/d1/business';
 import {zonePlaces} from '@/lib/directory/near-places';
 import {PROVINCES} from '@/lib/data/cr-geography';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
@@ -110,24 +111,26 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
  const failed=async():Promise<BusinessMix>=>({failed:true,section:'nombre',label:await label(),href:'',total:0,items:[],extras:{}});
  const work=(async():Promise<BusinessMix|null>=>{
   const admin=createAdminClient();
+  // The copy of the businesses (docs/infra/negocio-d1.md) or, while it is off or does not answer, the database.
+  const copied=await namedFromCopy(words.map(w=>namePatterns(w).map(p=>p.slice(1,-1))),40);
   let query=admin.from('dir_places').select('id,vertical_id,name_normalized',{count:'exact'}).eq('status','published');
   for(const w of words){const patterns=namePatterns(w);query=patterns.length===1?query.like('name_normalized',patterns[0]!):query.or(patterns.map(p=>`name_normalized.like.${p}`).join(','));}
-  const r=await query.limit(40);
+  const r=copied?{data:copied.rows,count:copied.total,error:null}:await query.limit(40);
   if(r.error)throw r.error;
   const stored=asStoredText(text,words,((r.data??[]) as {name_normalized:string}[]).map(x=>x.name_normalized));
   // Every business with that name counts (a chain has dozens of branches): the block shows the first few and links to
   // the rest, the chain's /marca page when the name is a brand.
   const matchedTotal=r.count??(r.data?.length??0);
   const brandOf=async():Promise<{slug:string;name:string}|undefined>=>{
-   const ids=((r.data??[]) as {id:string}[]).map(x=>x.id);
-   if(!ids.length)return undefined;
-   const links=await admin.from('dir_place_brands').select('brand_id').in('place_id',ids);
+   if(!r.data?.length)return undefined;
+   const known=copied?.rows.flatMap(x=>x.brands);
+   const links=known?{data:known.map(b=>({brand_id:b.id}))}:await admin.from('dir_place_brands').select('brand_id').in('place_id',(r.data as {id:string}[]).map(x=>x.id));
    const byBrand=new Map<string,number>();
    for(const l of (links.data??[]) as {brand_id:string}[])byBrand.set(l.brand_id,(byBrand.get(l.brand_id)??0)+1);
    const top=[...byBrand.entries()].sort((a,b)=>b[1]-a[1])[0];
    if(!top)return undefined;
-   const b=await admin.from('dir_brands').select('slug,name,status').eq('id',top[0]).maybeSingle();
-   const row=b.data as {slug:string;name:string;status:string}|null;
+   const b=known?{data:known.find(x=>x.id===top[0])}:await admin.from('dir_brands').select('slug,name,status').eq('id',top[0]).maybeSingle();
+   const row=(b.data??null) as {slug:string;name:string;status:string}|null;
    // Only a brand that IS the typed name («Delta»), not one that merely shares a word with it.
    return row&&row.status==='active'&&nameHasWords(row.name,words)?{slug:row.slug,name:row.name}:undefined;
   };

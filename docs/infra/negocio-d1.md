@@ -8,6 +8,7 @@ Fecha: 2026-12-24. Cuarto grupo del paso 2 de `salida-de-supabase.md`: nombre, c
 |---|---|
 | Ficha pública con sesión, reclamar, asistente | los datos del lugar, fotos, fuentes, origen del horario, y lo que confirmaron los visitantes |
 | Mi negocio › Información | contacto con correo, dirección, horario, características |
+| Buscador | los negocios con ese nombre: cuántos, de qué sección y la página de su cadena. Con más de 40, la base toma 40 sin orden fijo y la copia los primeros por identificador: la sección con más negocios puede variar |
 | Buscar mi negocio (`/api/negocio/buscar`) | la lista por nombre, provincia y cantón |
 | Panel › Negocios | buscar por nombre en cualquier estado, con sus encargados; teléfonos por revisar; cantidades por estado en Analítica |
 

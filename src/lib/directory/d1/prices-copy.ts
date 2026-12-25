@@ -52,6 +52,24 @@ function item(r:Row,now:string):PublicPriceItem{
  return {item:{slug:r.slug,kind:r.kind,name:r.name,presentation:r.presentation,unitBase:r.unit_base,unitQty:r.unit_qty,gtin:r.gtin,officialCode:r.official_code} as PublicPriceItem['item'],current:valid?seen:null,lastKnown:valid?null:seen};
 }
 
+/** The current prices in colones of the published ones: ?1 is now. */
+const TODAY="o.currency='CRC' and o.valid_from<=?1 and o.stale_after>?1 and(o.valid_to is null or o.valid_to>?1)";
+/** Whether some product has a current price in two public places. The comparator (public_price_overview) asks that and also that the product is in
+ * its catalogue, which is not copied: false is its answer, true is for the database to decide. */
+export const pricedInTwoPlaces=():Promise<boolean|undefined>=>answer(async()=>{
+ const got=await queryArea('precios','two places',[{sql:`select 1 from price_published o join price_items i on i.id=o.item_id join dir_places p on p.id=o.place_id join dir_verticals v on v.id=p.vertical_id`
+  +` where ${TODAY} and i.active=1 and i.rx_required=0 and i.kind in('grocery','medicine','generic') and p.status='published' and v.active=1 and(v.requires_license=0 or p.verification_level='license_verified')`
+  +` group by o.item_id having count(distinct o.place_id)>1 limit 1`,args:[nowText()]}],true);
+ if(!got)throw new Ask();
+ return got[0]!.length>0;
+});
+/** price_places_count: how many published places of a vertical have a current price in colones, counting no further than `enough`. */
+export const pricedPlaces=(vertical:string,enough:number):Promise<number|undefined>=>answer(async()=>{
+ const got=await queryArea('precios','priced places',[{sql:`select count(*) n from(select distinct o.place_id from price_published o join dir_places p on p.id=o.place_id where p.vertical_id=?2 and p.status='published' and ${TODAY} limit ?3)`,args:[nowText(),vertical,enough]}],true);
+ if(!got)throw new Ask();
+ return Number(got[0]![0]!.n);
+});
+
 /** dir_admin_price_queue: what waits, the oldest first, or what is published, the newest first. For the team (readPriceQueue). */
 export const priceReports=(a:Args):Promise<Row[]|undefined>=>answer(async()=>{
  const status=a.p_status??'pending',limit=a.p_limit??50;

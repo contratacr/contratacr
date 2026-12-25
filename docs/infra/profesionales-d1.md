@@ -15,8 +15,9 @@ Medido con datos sintéticos (436 perfiles visibles, 3,3 KB por perfil); los tam
 | Ficha de una categoría de negocio: ¿ya se pasó a negocio? | 1 o 2 | cada visita | 0, salvo si se pasó |
 | Horarios de atención (una lista para todos) | 1, 13 KB | en frío | 0 en la búsqueda |
 | Portada, `/buscar`, secciones, guías de precios, similares, asistente: búsqueda | 2 (perfiles y seguidores), de 1 a 800 KB | en frío, por cada combinación de filtros | 0 |
+| Conteo por oficio y provincia (portada, páginas de oficio, mapa del sitio) | 1, todos los perfiles visibles | cada hora | 0 |
 
-**Siguen en Supabase:** votos y reacciones de las reseñas (2 funciones por ficha con reseñas), el registro de la visita, los límites de uso, los datos de contacto para quien tiene sesión, `confirmedLegacyLinks` en secciones de negocios, el reintento del asistente que busca fichas recién publicadas, y toda ficha que no está en la copia: oculta del buscador, rechazada, de cuenta cerrada, dirección mal escrita o dirección corta de dos personas.
+**Siguen en Supabase:** votos y reacciones de las reseñas (2 funciones por ficha con reseñas; tienen su copia aparte, `votos-d1.md`), el registro de la visita, los límites de uso, los datos de contacto para quien tiene sesión, `confirmedLegacyLinks` en secciones de negocios, el reintento del asistente que busca fichas recién publicadas, y toda ficha que no está en la copia: oculta del buscador, rechazada, de cuenta cerrada, dirección mal escrita o dirección corta de dos personas.
 
 ## 2. Piezas
 
@@ -27,7 +28,7 @@ Medido con datos sintéticos (436 perfiles visibles, 3,3 KB por perfil); los tam
 | Sincronización (cron de cada minuto) y lo que se guarda | `src/lib/professionals/d1/sync.ts` |
 | Lector de búsqueda, ficha y horarios | `src/lib/professionals/d1/read.ts` |
 | Interruptor, tiempo límite y actualización inmediata | `src/lib/professionals/d1/index.ts` |
-| Dónde se usa | `src/lib/queries/professionals.ts`, `src/lib/work-hours-server.ts` |
+| Dónde se usa | `src/lib/queries/professionals.ts`, `src/lib/queries/supply.ts`, `src/lib/work-hours-server.ts` |
 | Variables de cada ambiente | `scripts/cloudflare/directory-d1-binding.mjs` |
 
 La búsqueda escribe sus filtros una sola vez: `CopySearch` entiende las mismas llamadas que supabase-js y las pasa a SQL de D1. Un filtro que no conoce se responde en la base.

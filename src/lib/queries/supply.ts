@@ -21,9 +21,10 @@ const ALL_PROVINCES = PROVINCES.map((p) => p.id);
 
 async function computeSupplyCounts(): Promise<SupplyCounts> {
   try {
-    const supabase = createAdminClient();
-    const { data, error } = await sinOcultos((excluirOcultos) => {
-      const q = supabase
+    // The copy only has the profiles that are listed (docs/infra/profesionales-d1.md). Loaded only when it is read: every page carries this file.
+    const copied = process.env.PROFESSIONALS_D1_READ === "1" ? await import("@/lib/professionals/d1").then((m) => m.supplyCopy()).catch(() => null) : null;
+    const { data, error } = copied ? { data: copied, error: null } : await sinOcultos((excluirOcultos) => {
+      const q = createAdminClient()
         .from("professionals")
         .select("category_id, professions, provincia_id, coverage_provincias, coverage_country, verification_status, is_banned, profiles(is_disabled)")
         .eq("is_banned", false)

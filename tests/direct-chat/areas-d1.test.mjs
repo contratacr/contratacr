@@ -41,8 +41,8 @@ const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/
  export * as insurers from './src/app/api/admin/insurers/route';export * as approved from './src/app/api/aseguradoras/route';
  export * as salud from './src/app/api/admin/salud/route';export * as datos from './src/app/api/admin/users/[id]/datos/route';`;
 let app = await bundle(SOURCE);
-// The areas of the directory (809 to 820), those of 822, the notices (823), the chat (824), the requests (826), the jobs (828) the prices (829) and the favourites (831) have their own tests: favoritos-d1, precios-d1, empleos-d1, solicitudes-d1, chat-d1, avisos-d1, actividad-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1, reclamos-d1, anuncios-d1 and tableros-d1.
-const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
+// The areas of the directory (809 to 820), those of 822, the notices (823), the chat (824), the requests (826), the jobs (828) the prices (829), the favourites (831) the contacts to confirm (832) and the votes (833) have their own tests: votos-d1, seguimientos-d1, favoritos-d1, precios-d1, empleos-d1, solicitudes-d1, chat-d1, avisos-d1, actividad-d1, resenas-d1, guardados-d1, ficha-d1, negocio-d1, preguntas-d1, colas-d1, contactos-d1, reclamos-d1, anuncios-d1 and tableros-d1.
+const NAMES = Object.keys(app.AREAS).filter((a) => !["resenas", "guardados", "ficha", "negocio", "preguntas", "colas", "contactos", "reclamos", "anuncios", "tableros", "actividad", "envios", "costos", "avisos", "chat", "solicitudes", "empleos", "precios", "favoritos", "seguimientos", "votos"].includes(a)), HERE = NAMES.flatMap((a) => app.AREAS[a].tables);
 
 // ── Supabase: the real columns, read from the migrations ──
 function realTables() {

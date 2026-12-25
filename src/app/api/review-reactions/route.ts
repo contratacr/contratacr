@@ -38,7 +38,7 @@ export async function POST(req:Request){
  const user=await safeGetUser(await createClient());
  if(!user)return dirFail(401,'reaction_login','Inicie sesión para reaccionar.');
  const perUser=await enforceRateLimitKey(`review-reaction:${user.id}`,200,3_600_000);if(perUser)return perUser;
- const result=await writeArea('resenas',()=>createAdminClient().rpc('review_react',{p_actor:user.id,p_kind:body.data.kind,p_review_id:body.data.reviewId,p_reaction:body.data.reaction,p_on:body.data.on}));
+ const result=await writeArea(body.data.kind==='pro'?['resenas','votos']:'resenas',()=>createAdminClient().rpc('review_react',{p_actor:user.id,p_kind:body.data.kind,p_review_id:body.data.reviewId,p_reaction:body.data.reaction,p_on:body.data.on}));
  if(result.error){const h=HINTS[result.error.hint??''];return h?dirFail(h[0],h[1]):dirDbError(result.error);}
  return dirOk(result.data);
 }

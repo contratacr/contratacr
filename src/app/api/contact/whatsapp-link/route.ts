@@ -14,6 +14,8 @@ import { contactCookieValue, hashContactToken, setContactCookie } from "@/lib/co
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
 import { contactPaused } from "@/lib/contact/no-response-server";
+import { despuesDeResponder } from "@/lib/after-response";
+import { refreshAreas } from "@/lib/data-d1";
 
 // A los 3 días (eran 5): ver contact/follow-up/route.ts.
 const FOLLOW_UP_DELAY_MS = 3 * 24 * 60 * 60 * 1000;
@@ -261,6 +263,8 @@ export async function POST(req: NextRequest) {
       }
       contactId = inserted?.id ?? null;
     }
+    // La pregunta sale en tres días: la copia no hace esperar a quien va a escribir.
+    despuesDeResponder(refreshAreas("seguimientos"), "contact/follow-up copy");
   }
 
   await invitarAResenaAhora(userId);

@@ -16,6 +16,8 @@ Fecha: 2026-12-25. Grupo 11 de `resenas-d1.md`, sección 7. **Apagado por defect
 
 **Lee de la copia:** los precios de la ficha y los nacionales de combustible (`public_price_current`: ficha, `/gasolineras` y `/precios`), los productos del formulario "Reportar un precio" y la cola de precios del panel (`dir_admin_price_queue`).
 
+También contesta si una sección tiene suficientes precios (`price_places_count`) y si algún producto está en dos lugares: si no hay ninguno, el menú se ahorra la consulta más pesada del comparador (`public_price_overview`).
+
 **Escribe:** igual que antes, en Supabase. Reportar un precio y decidir un reporte copian antes de responder. Lo que cargan los importadores llega en la corrida del minuto.
 
 ## 2. Qué no se copia
@@ -27,7 +29,7 @@ Quién reportó, quién decidió y por qué, la evidencia (solo si hay), los rec
 | | Motivo |
 |---|---|
 | Lo que decide un reporte: si el producto existe, se puede publicar y cabe en el tope diario | decide una escritura |
-| El comparador (`/precios`: buscar, comparar, historial, lista), la búsqueda por precio de un producto y si una sección tiene suficientes precios | usan además `price_catalog`, `price_stores` y `price_offers_current`; se mueven juntos, en otro grupo |
+| El comparador (`/precios`: buscar, comparar, historial, lista), la búsqueda por precio de un producto y la última palabra sobre si hay algo que comparar | usan además `price_catalog`, `price_stores` y `price_offers_current`; se mueven juntos, en otro grupo |
 | Un lugar que no está o no es público en la copia | se pregunta a Supabase antes de decir que no existe |
 
 ## 4. Cuándo contesta la copia

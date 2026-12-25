@@ -32,6 +32,7 @@ const STUBS = {
   "@/lib/directory/d1": "export const readDirectoryCopy=async(n)=>n==='place_page'?globalThis.__page:null;export const renewDirectoryPage=async()=>{};export const renewDirectoryPlace=async(id)=>{globalThis.__renewed.push(id);};export const hideFromDirectoryCopy=async()=>{};",
   "@/lib/directory/place-request-notice": "export const notifyPlaceRequestDecision=async()=>{};",
   "next/headers": "export const cookies=async()=>globalThis.__jar;export const headers=async()=>new Headers();",
+  "@/lib/edge-cache/clean-cache": "export const cleanCache=(f)=>f;",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;export const getLocale=async()=>'es';",
 };
 const plugin = { name: "stubs", setup(b) {
@@ -52,6 +53,7 @@ const bundle = async (contents) => {
 };
 const SOURCE = `export * from './src/lib/data-d1/sync';export * from './src/lib/data-d1/tables';export {refreshAreas} from './src/lib/data-d1';
  export * from './src/lib/directory/d1/prices';export {unitPrice} from './src/lib/directory/d1/prices-copy';export {publicRpc} from './src/lib/edge-cache/public-rpc';
+ export {pricesComparable,sectionHasProductPrices} from './src/lib/directory/price-availability-server';
  export {nationalFuelPrices} from './src/lib/directory/price-compare-server';export * as staff from './src/app/api/admin/directorio/route';export * as report from './src/app/api/lugar/[slug]/precios/reporte/route';`;
 let app = await bundle(SOURCE);
 const TABLES = app.AREAS.precios.tables, AREAS = ["resenas", "negocio", "precios"], KEYS = AREAS.map((a) => app.AREAS[a].sync).concat("PRICES_D1_READ"), EVERY = app.AREA_NAMES.flatMap((a) => [app.AREAS[a].sync, app.AREAS[a].read]);
@@ -312,4 +314,37 @@ test("the browser roles cannot read any of this, and undoing 829 removes it and 
   await pg.exec("reset role"); await pg.exec(readFileSync("docs/infra/rollback/829_price_copies.sql", "utf8"));
   assert.equal(Number((await one("select (select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid where t.tgname like 'area_sync%' and c.relname in('price_items','price_observations'))+(select count(*) from area_sync_tables where area='precios')+(select count(*) from area_sync_state where area='precios')+(select count(*) from pg_class where relname in('price_published','price_report_queue')) n")).n), 0);
   await admin(`update price_items set name='Otro nombre' where id='${uid(201)}';update dir_places set name='Otro lugar' where id='${uid(101)}'`); assert.equal((await app.syncArea(globalThis.__d1, rpc, "resenas", HOST)).reason, undefined); assert.ok(rowsOf("dir_places").some((p) => p.name === "Otro lugar"));
+});
+
+test("whether there is something to compare, and whether a section has prices: the same answer from the copy and from the database", async () => {
+  await pg.exec("reset role"); await pg.exec("set session_replication_role=replica");
+  for (const n of ["279", "290", "761", "797"]) await pg.exec(readFileSync(`supabase/migrations/${readdirSync("supabase/migrations").find((f) => f.startsWith(`${n}_`))}`, "utf8"));
+  // Twelve shops; the products are in the catalogue, except the last one.
+  await pg.exec(`${Array.from({ length: 12 }, (_, i) => `insert into dir_places(id,slug,name,vertical_id,status,claim_status) values('${uid(501 + i)}','tienda-${i}','Tienda ${i}','hardware','published','claimed')`).join(";")};
+   insert into price_catalog(item_id,category,search_norm,source_id) select id,'granos',slug,'owner' from price_items where slug<>'leche';set session_replication_role=origin;set role service_role`);
+  const ask = async (work) => { asked.length = 0; const answer = await work(); return { answer, asked: [...asked] }; };
+  let seen = 0;
+  /** Off and on, always from a new application: a failure is remembered for a minute. */
+  const both = async (what, comparable, hardware) => {
+    seen++;
+    for (const mode of ["off", "on"]) {
+      EVERY.forEach((k) => delete process.env[k]); app = await bundle(SOURCE);
+      if (mode === "on") { KEYS.forEach((k) => { process.env[k] = "1"; }); await fill(); await minute(); }
+      const [a, b, c] = [await ask(() => app.pricesComparable()), await ask(() => app.sectionHasProductPrices("ferreterias")), await ask(() => app.sectionHasProductPrices("restaurantes"))];
+      assert.deepEqual([a.answer, b.answer, c.answer], [comparable, hardware, false], `${what} ${mode}`);
+      assert.deepEqual(b.asked, mode === "on" ? [] : ["price_places_count"], `${what} ${mode}`);
+      if (mode === "on" && !comparable) assert.ok(what === "not in the catalogue" ? a.asked.includes("public_price_overview") : !a.asked.includes("public_price_overview"), what);
+    }
+  };
+  const add = (sql) => admin(`set session_replication_role=origin;${[sql].flat().join(";")}`);
+  await both("one shop for each product", false, false);
+  await add([obs(603, 202, 102, 10), obs(604, 202, 501, 11), obs(605, 202, 502, 12, { from: 40 }), obs(606, 202, 503, 12, { status: "pending", kind: "user_report", who: ANA }), obs(607, 202, 504, 12, { from: -1 }), obs(608, 202, 505, 12, { to: -0.1 })]);
+  await both("the second shop is hidden, or its price is old, waits, is of tomorrow or ended", false, false);
+  await add([obs(601, 203, 501, 10), obs(602, 203, 101, 11)]); await both("not in the catalogue", false, false);
+  await add(Array.from({ length: 9 }, (_, i) => obs(620 + i, 208, 501 + i, 5 + i))); await both("nine shops with prices", true, false);
+  await add(obs(640, 208, 510, 5)); await both("ten shops with prices", true, true);
+  await admin("update dir_places set status='hidden' where slug='tienda-9'"); await both("one of the ten is hidden", true, false);
+  assert.equal(seen, 6);
+  // Old copy: the database answers.
+  setState("fresh_at", 1); assert.equal((await ask(() => app.sectionHasProductPrices("ferreterias"))).asked[0], "price_places_count");
 });
