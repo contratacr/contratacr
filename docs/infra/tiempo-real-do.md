@@ -81,7 +81,7 @@ Si el caso alto fuera el real, lo primero es no avisar a quien no tiene conexió
 
 ## 7. Qué falta
 
-- **Avisos que solo escribe SQL:** seguir a un profesional, avisos de atención al panel, actividad publicada, aclaración de un servicio y funciones de Pro. No emiten señal; aparecen con el sondeo (cerca de un minuto; la campana y el contador, sin aviso flotante). Hoy son inmediatos. Se resuelven al mover esas funciones a TypeScript (paso 7). Revisado el 2026-12-25: hoy ninguna ruta del sitio escribe en `professional_follows`; los avisos al panel salen de triggers en varias tablas; la aclaración es la más pequeña (`api/admin/categories/clarification`), pero la función devuelve cuántas personas, no cuáles, y habría que consultarlas.
+- **Avisos que solo escribe SQL:** seguir a un profesional, avisos de atención al panel, actividad publicada y funciones de Pro. No emiten señal; aparecen con el sondeo (cerca de un minuto; la campana y el contador, sin aviso flotante). Hoy son inmediatos. Se resuelven al mover esas funciones a TypeScript (paso 7). Revisado el 2026-12-25: hoy ninguna ruta del sitio escribe en `professional_follows`; los avisos al panel salen de triggers en varias tablas. La aclaración de un servicio ya avisa al instante (`avisarAclaracion` en `emitir.ts`): la función dice cuántas personas, no cuáles, y se consultan después de responder, solo con `TIEMPO_REAL_AVISOS=1`. Si una de ellas ya tenía esa pregunta, recibe una señal de más, sin contenido.
 - Una promoción a más de 300 personas avisa en vivo a las primeras 300.
 - Los mensajes siguen guardados en Supabase: pasarlos a D1 es el paso 7.
 - "Escribiendo" y presencia no existen y no se agregaron.

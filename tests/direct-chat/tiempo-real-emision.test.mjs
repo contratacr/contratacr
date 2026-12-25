@@ -22,13 +22,14 @@ const fakes = {
   "^@/lib/supabase/admin$": "export const createAdminClient = () => globalThis.__db;",
   "^@/lib/supabase/get-user$": "export const safeGetUser = async () => globalThis.__persona;",
   "^@/lib/session/gateway$": "export const livePerson = async () => globalThis.__persona; export const readingPerson = livePerson; export const liveSession = async () => null;",
+  "^@/lib/auth/admin$": "export const getApiAdmin = async () => (globalThis.__admin ? globalThis.__persona : null);",
   "^@/lib/rate-limit$": "export const enforceRateLimit = async () => null;",
   "^@/lib/moderation/files$": "export const quarantinedPaths = async () => new Set();",
   "outside-app-notify$": "export const usersWithFreshPush = async () => new Set(); export const notifyRecipientOutsideApp = async () => {};",
   "^@/lib/(push/.*|notifications/invitar-ahora|analytics/server-interactions|direct-chat/voz-r2|direct-chat/availability|projects/project-access-server)$": nothing,
 };
 const { outputFiles } = await build({
-  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route";` },
+  stdin: { resolveDir: ROOT, loader: "ts", contents: `export * as chat from "@/app/api/direct-chat/route"; export * as mensaje from "@/app/api/direct-chat/mensaje/route"; export * as avisos from "@/app/api/notifications/route"; export * as bloqueo from "@/app/api/block/route"; export * as aclaracion from "@/app/api/admin/categories/clarification/route";` },
   bundle: true, write: false, format: "cjs", platform: "node", logLevel: "error", external: ["next/server", "sharp"],
   plugins: [{ name: "app", setup(b) {
     for (const [name, code] of Object.entries(fakes)) { b.onResolve({ filter: new RegExp(name) }, () => ({ path: name, namespace: "fake" })); void code; }
@@ -119,6 +120,18 @@ test("editing and deleting tell the thread; archiving, reading and hiding are no
   await pedir(BETO, "chat", "DELETE", { cuerpo: { conversationId: HILO } });
   await pedir(BETO, "mensaje", "DELETE", { cuerpo: { messageId: MENSAJE, scope: "me" } });
   assert.deepEqual(a(ANA), []); assert.equal(a(BETO).filter((x) => x === "chat:bandeja").length, 4);
+});
+test("asking about a suggested service tells whoever suggested it, once, and only the team can ask", async (t) => {
+  t.after(() => { globalThis.__admin = false; });
+  let nuevas = 2; const cuerpo = { id: "servicio", question: "¿Qué incluye?", requestKey: id(300) }, de = globalThis.__db.from, buscadas = () => consultas.filter((c) => c.startsWith("service_suggestion_requests"));
+  globalThis.__db.rpc = async () => ({ data: nuevas, error: null });
+  globalThis.__db.from = (n) => (n === "service_suggestion_requests" ? { select: () => ({ eq: (_c, cual) => ({ not: async () => { consultas.push(`${n} ${cual}`); return { data: [{ profile_id: ANA }, { profile_id: BETO }], error: null }; } }) }) } : de(n));
+  assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 403); assert.deepEqual(dichos, []);
+  globalThis.__admin = true; assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 200);
+  assert.deepEqual([a(ANA), a(BETO), a(CARLA)], [["avisos:nuevo"], ["avisos:nuevo"], []]); assert.deepEqual(buscadas(), ["service_suggestion_requests servicio"]);
+  // The same request again asks nobody; and with the notices off, not even who they are is asked.
+  dichos = []; nuevas = 0; assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 200); assert.deepEqual(dichos, []);
+  nuevas = 2; consultas = []; process.env.TIEMPO_REAL_AVISOS = "0"; assert.equal(await pedir(CARLA, "aclaracion", "POST", { cuerpo }), 200); assert.deepEqual([dichos, buscadas()], [[], []]);
 });
 test("reading or deleting notices tells only their owner", async () => {
   await pedir(ANA, "avisos", "PATCH", { cuerpo: { todas: true } }); await pedir(ANA, "avisos", "DELETE", { cuerpo: { todas: true } });

@@ -72,6 +72,15 @@ export function avisarMensajePorId(db: SupabaseClient, conversacion: string, rem
   })(), "tiempo-real:mensaje");
 }
 
+/** The team asked whoever suggested a service about it: the notice is written by SQL (request_service_clarification), which only says how many. */
+export function avisarAclaracion(db: SupabaseClient, sugerencia: string): void {
+  if (!areaEncendida("avisos")) return;
+  despuesDeResponder((async () => {
+    const { data } = await db.from("service_suggestion_requests").select("profile_id").eq("suggestion_id", sugerencia).not("clarification_ticket_id", "is", null);
+    avisar(((data ?? []) as { profile_id: string | null }[]).map((r) => r.profile_id), { tema: "avisos", que: "nuevo" });
+  })(), "tiempo-real:aclaracion");
+}
+
 /** Conversations with a business: the notice is written by SQL (dir_place_thread_notify), for the client or the managers. */
 export function avisarHilosDeNegocio(db: SupabaseClient, hilos: readonly unknown[], autor: string): void {
   const ids = hilos.filter((h): h is string => typeof h === "string");
