@@ -22,12 +22,12 @@ Recorre las funciones que existen en `public` (no las de extensiones), cambia el
 ## 4. Aplicar y regresar
 
 1. Desplegar el código. Antes de la 842 todo sigue como estaba.
-2. Aplicar las pendientes hasta la 841 y después la 842.
+2. En producción, pasar primero la 842 a mano y después todas las pendientes, con ella incluida (`publicacion-2026-12-25.md`).
 
 Al revés, con el código viejo y la 842, un conflicto se contesta rápido pero como "no disponible" en vez de "recargue".
 
 - **Regresar la SQL:** `docs/infra/rollback/842_conflict_code.sql`. No necesita despliegue.
-- **Regresar el código:** solo después de regresar la SQL.
+- **Regresar el código:** no hace falta regresar la SQL. Medido el 2026-12-25: el código viejo con la 842 contesta en milisegundos; sin ella, a los 5 s, también con error.
 - **Regresar una migración anterior** (por ejemplo la 817) puede traer de vuelta funciones con el código viejo: aplicar la 842 otra vez.
 
 ## 5. Migraciones nuevas

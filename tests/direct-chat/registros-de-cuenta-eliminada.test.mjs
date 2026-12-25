@@ -82,6 +82,11 @@ test("the history cannot be changed in any other way", async () => {
   for (const f of ["dir_records_end_with_account()", "dir_place_actions_guard()", "dir_reservation_receipt_without_person(jsonb)"]) for (const role of ["anon", "authenticated"]) assert.equal(await s.j("select has_function_privilege($1,$2,'execute') j", [role, f]), false, `${role} ${f}`);
 });
 
+test("undone before anything was erased, it can be applied again as it is", async () => {
+  const s = await site(); for (const f of [SQL815, UNDO, SQL815]) await s.pg.exec(readFileSync(f, "utf8"));
+  await s.close(ANA); assert.ok((await s.all("dir_reservations")).some((r) => r.name === ERASED));
+});
+
 test("undone, everything is as before, also with accounts already erased", async () => {
   const s = await site(); await s.pg.exec(readFileSync(SQL815, "utf8")); await s.close(ANA); await s.pg.exec(readFileSync(UNDO, "utf8")); await s.decide(607, 2, "no_show");
   const eva = (await s.all("dir_reservations")).find((r) => r.id === book(605)); await s.close(EVA); assert.deepEqual((await s.all("dir_reservations")).find((r) => r.id === book(605)), eva); await assert.rejects(s.pg.exec("update dir_place_actions set result='{}'"), /immutable/);
