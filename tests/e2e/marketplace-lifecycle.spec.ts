@@ -108,6 +108,14 @@ test.describe("@seeded offers, jobs and application lifecycle", () => {
       expect(foreignOffer.status).toBe(403);
       expect(foreignJob.status).toBe(403);
 
+      // The job of somebody this person blocked says that it is not there; it used to open an empty screen.
+      const block = { blocker_id: seed.clientId, blocked_id: seed.professionalUserId };
+      await admin.from("user_blocks").upsert(block, { onConflict: "blocker_id,blocked_id", ignoreDuplicates: true }).throwOnError();
+      await page.goto(`/en/empleos/${jobId}`);
+      await expect(page.getByTestId("job-postularme")).toHaveCount(0);
+      await expect(page.getByText("Page not found").filter({ visible: true }).first()).toBeVisible();
+      await admin.from("user_blocks").delete().match(block).throwOnError();
+
       // Una sola acción principal en la ficha: «Postularme». Escribir por WhatsApp
       // vive dentro de la postulación, y el enlace viejo ?apply= no abre formulario.
       await gotoOK(page, `/en/empleos/${jobId}`);

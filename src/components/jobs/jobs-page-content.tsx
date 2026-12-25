@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { JobsBoard } from "@/components/jobs/jobs-board";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
@@ -102,6 +103,8 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     } as JobPost;
   });
 
+  // Its account is suspended, or this person blocked it: the same answer as a promotion, never an empty screen.
+  if (detailOnly && !jobs.length) notFound();
   if (detailOnly && initialSelectedJobId) {
     const viewed = jobs.find((job) => job.id === initialSelectedJobId);
     if (viewed && viewed.employer_id && viewed.employer_id !== professional?.id) {
