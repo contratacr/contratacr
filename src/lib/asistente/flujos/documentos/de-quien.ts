@@ -63,6 +63,8 @@ export function unidadesRegaladas(texto: string, lineas: { descripcion: string; 
   return i >= 0 && varias.includes(i) ? { i, n } : null;
 }
 
+/** «El cliente no sé cómo se llama, póngalo sin nombre»: said where the works are asked, it is neither a work nor a change. */
+export const NO_SE_EL_NOMBRE = /^(?:(?:el|la) client[ea] )?(?:no (?:se|sabemos) (?:como(?: se llama)?|(?:el|su) nombre)(?: (?:el|la) (?:client[ea]|senora?))?|i don ?t know (?:the|their|his|her) name)(?: (?:pongalo|dejelo|ponga|deje)(?: asi)?)?(?: sin nombre)?$|^(?:(?:pongalo|dejelo) )?(?:asi )?sin nombre(?: del cliente)?$/;
 const PERSONA = /(?<!\p{L})(?:(?:[Yy]o\s+)?[Ss]oy|YO SOY|SOY|[Mm]e llamo|[Mm]i nombre es|[Ii]['’]?m|I am|[Mm]y name is|[Mm]y name['’]s|[Tt]his is)\s+(\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+){0,3}(?:\s+(?:del Carmen|del Rosario|del Socorro|de los [AÁ]ngeles|de Jes[uú]s|de la O)(?:\s+\p{Lu}\p{L}+){0,2})?)(?!\p{L})/gu;
 const SIN_NOMBRE = /\b(?:quit\w*|borr\w*|sin|no (?:pong\w*|inclu\w*|sal\w*)|remove|delete|without|leave out|(?:dont|do not) (?:put|include|show))\b.{0,14}\b(?:mi|my) (?:nombre|name)\b/;
 /** The name somebody gave as theirs, when none of `sabidos` (their business, the client) already has it. */

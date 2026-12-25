@@ -4600,3 +4600,13 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 ## Cuenta cerrada y chat (2026-12-24)
 
 - Con una cuenta cerrada que quedó con la sesión abierta, Mensajes no lee ni envía nada. Una cuenta normal chatea, envía fotos y notas de voz, edita, borra y bloquea como antes.
+
+## Asistente, ronda 26: documentos con el modelo (2026-12-24)
+
+- [ ] Cotización: responder "no" a "¿agrega otro?" la deja igual; nunca la cancela ni la borra.
+- [ ] "Ochenta y cinco metros a tres mil quinientos el metro": sale el renglón completo (85 × ₡3.500).
+- [ ] "6 sillas a 12 mil y la última se la regalo", "3 window screens at $40, waive one": una en cero y las demás cobradas, sin rebaja aparte.
+- [ ] "Que aparte la fecha con 50 dólares" no es un renglón. "Vale un mes" o "good for 2 weeks" cambian la vigencia.
+- [ ] "14 pages at 18 dollars a page" cobra por página. En inglés, "1200" sin moneda pregunta.
+- [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
+- [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.

@@ -335,14 +335,29 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Segunda reserva, después de lo anterior (`ronda25c-2026-12-24.json`, 16 de otro agente; lector aparte, las 11 que cambiaron): 1,73 y 3,73 (mejor 9, igual 2, peor 0), un monto mal antes y uno después (la primera clase gratis). Después, sin nota: ese caso, una cantidad y un monto sin nombre que se perdían ("dos a 42 mil cada una más alineado 12000"), "deme 8 días", "student is X" y una nota dicha con un cambio pendiente.
 - Pruebas: `scripts/asistente/ronda_25.test.mjs`. Se cambió lo esperado en la 18 de la ronda 20 (mayúscula de "Garantía"). Sin comprobar: el modelo, el navegador, el PDF y la app con sesión.
 
+## Ronda 26: lo de las rondas 15 a 25, con el modelo (2026-12-24)
+- neuronas: unas 18 300 en el día UTC 2026-12-25 (empezó a las 18:00 de Costa Rica; antes de esa hora no se llamó al modelo). Tope 60 000.
+- Se corrieron con el modelo `ronda17`, `ronda18`, `ronda22`, `ronda23`, `ronda24`, `ronda24b`, `ronda25`, `ronda25b`, `ronda25c` y dos nuevas: `ronda26` (30) y `ronda26b` (16), escritas por otro agente sin ver el código.
+- Causas corregidas, con prueba (`ronda_26.test.mjs` sin modelo y `ronda_26_modelo.test.mjs` con lecturas simuladas):
+  - Un "no" a "¿agrega otro?" cancelaba y borraba la cotización.
+  - Un renglón con la cantidad en el nombre ("Pintar la casa (85 metros cuadrados)") se perdía y el total salía mal sin aviso.
+  - Lo regalado se restaba dos veces, o no se restaba ("waive one", "va por cuenta mía", la última silla).
+  - "Ese carné se me venció, no lo ponga" salía impreso como función de un trabajo.
+  - Plata para apartar la fecha como trabajo; "a page" tomado como precio de todas las páginas; vigencia en semanas; "1200" en inglés sin moneda; "póngalo sin nombre" como nombre del cliente; "hace 6 años" por "seis años en una panadería"; "hasta 2022" en un trabajo propio que sigue; "finished" no cerraba.
+  - Sin modelo: cientos en palabras ("doscientos cincuenta" salía ₡50), decenas, formas de decir el adelanto, "proforma" buscada como lugar.
+- Lectura a ciegas (lector aparte, A y B revueltos) de `ronda26b`, contra el final de la ronda 14, de 1 a 5: 1,81 y 2,44 (mejor 8, igual 7, peor 1); documentos terminados 13 y 14 de 16; montos malos 7 y 7; todavía con datos no dichos. Después de esa nota, sin nota nueva: el precio por página y "finished".
+- Cuidado al leerla: son 16 conversaciones y un solo lector. No se compara con notas de otras rondas.
+
 ## Abierto
 
 - Cotización: lo que no se aplicó ahora sigue pendiente aunque después entre otro cambio, y no se puede crear hasta decirlo con su monto o "dejarlo como está" (`documentos/pendiente.ts`). En 243 charlas guardaban 117 y ahora 101; las 16 quedan preguntando. Sobra la pregunta en algunas sin precio ("contrato de un año", "pago 50 al inicio"). Mientras esa pregunta está abierta, el nombre del cliente puede tener que repetirse.
-- Rondas 15 a 25 sin medir con el modelo: correr primero `charlas/ronda24b-2026-12-24.json`, `ronda25b`, `ronda25`, `ronda24` y `ronda23`, y las de las líneas siguientes.
+- Con el modelo, abierto y con dato mal o no dicho: una rebaja de monto fijo se absorbe en un renglón y muestra un precio que nadie dijo (luces de ₡35.000 a ₡20.000); el diagnóstico "que no se cobra si acepta" se suma; "necesito un plomero en Heredia" dicho en media cotización quedó como cliente (`ronda22` 6); el trabajo en la casa sale "a la actualidad" sin decirlo.
+- Con el modelo, abierto: un nombre dicho cuando se preguntaba un precio se pierde y hay que repetirlo; dos cotizaciones dictadas terminaron en búsqueda o solicitud; "add IVA on everything" aplica el IVA y además lo anota como precio por confirmar; sin modelo, "no sé cómo se llama" dicho en "¿agrega otro?" no se guarda.
+- `ronda17`, `ronda18`, `ronda22` y `ronda23` se corrieron y solo se revisaron las tarjetas finales y algunos casos.
+- Visto con el modelo y abierto: "I need a quote" o "an estimate" sin más abre una solicitud; el descuento se muestra rebajando el precio del renglón; el adelanto en porcentaje no trae el monto cuando lee el modelo; currículums pierden a veces un dato (licencia, taller propio, teléfono dicho en palabras) o repiten una frase; "freelance from Puerto Viejo" sale con el lugar como empresa; el trabajo en la casa queda "a la actualidad" aunque ya haya otro.
 - Currículum sin modelo, relatos largos dictados: siguen perdiendo trabajos y dejando frases como puesto o lugar (reserva de la 24: 1,89 de 5). Lo que las arregla es el modelo; las reglas quedan como respaldo.
 - Sin modelo, cotizaciones: "I need a quote" de un profesional abre una solicitud y le dice que escriba "make a quote" (ronda 24b, 15). Un nombre solo en "¿agrega otro?" se pregunta. "Pago 50 al inicio y 50 al terminar" queda sin aplicar.
 - Sin modelo: tras la respuesta del adelanto, la pregunta siguiente repite el mismo texto; "¿se puede pedir una cotización por aquí?" da error en local (también antes).
-- De las rondas 15 a 22, correr primero `charlas/ronda22-2026-12-24.json` (la 5 y la 30 traducen), `charlas/ronda17-2026-12-24.json`, que ya viene en orden de prioridad, y `charlas/ronda18-2026-12-24.json`, cuando haya neuronas.
 - El editor manual de cotizaciones sigue en 140 caracteres por renglón, por el límite de Pro.
 - Guías de precios: diez trabajos están a una fuente del precio típico; la lista está en `docs/directory/guias-de-precios.md`. Se lee solo de 8:00 a 17:00. Toca otra vez en la ronda 26. Revisar el examen de la vista: un precio publicado de ₡5.000 puede ser menor que el mínimo regulado.
 - Currículum sin modelo, frases crudas que todavía quedan como puesto o trabajo cuando el mensaje trae varias cosas sin puntuación: "moved down here in 2020", "en pandemia estuve parado", "en el tajo entré en mayo". Una orden larga ("quite lo del despido, solo ponga las fechas") no se aplica.
