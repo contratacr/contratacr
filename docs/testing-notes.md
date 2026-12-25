@@ -4932,3 +4932,7 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Quitarle el acceso a un administrador y preguntar otra vez en el mismo chat: ya no aparece el negocio.
 - [ ] Sin sesión: el botón pide entrar y vuelve a esa pantalla.
 - [ ] Asistente de Mi negocio: "agendar una cita", "quién me debe", "agregar un cliente" abren su pantalla sin nada escrito. Ya no sale una tarjeta de confirmar.
+
+## Asistente: nombra un negocio y quiere otra cosa (2026-12-25, ronda 39, `docs/asistente/rondas.md`)
+
+- [ ] En español y en inglés: "rótulo para mi soda", "el instagram de mi pastelería", "hotel con piscina", "local para poner una barbería", "sillas para la barbería", "quiero trabajar en un hotel", "busco muchacha que atienda la pulpería", "apartar una mesa", "cancelar mi reserva". Cada una da lo que pide, no una lista del negocio que nombra. Lo que ContrataCR no tiene se dice, y el formulario de empleo abre vacío.

@@ -558,8 +558,25 @@ Sin el modelo, 0 neuronas. 200 mensajes de clientes, visitantes y profesionales 
 - Pruebas: `scripts/asistente/ronda_38.test.mjs`. `ronda38-reserva.json` ya se midió, y no se corrigió nada con ella.
 - Para medir a ciegas otro día, sin correr: `preguntas/ronda38-modelo.json` (206 mensajes que usan el modelo; `g` dice qué quiere la persona).
 
+## Ronda 39: nombra un negocio y quiere otra cosa (2026-12-25)
+
+Sin el modelo, 0 neuronas, con la copia local del catálogo real. 155 mensajes y una reserva de 50, escritos antes de mirar las reglas: un servicio para un negocio, algo dentro de uno, un local o equipo para poner uno, trabajar, reservar y comprar.
+
+| Mensajes | Antes (508bfce7) | Ahora |
+|---|---|---|
+| 155 con los que se corrigió | 63 | 155 (12 preguntan "¿Busca ...?") |
+| Reserva de 50, medida una vez al final | 20 | 38 |
+
+La cifra que vale para mensajes nuevos es la de la reserva: 76 %. La respuesta esperada (`e`) de los 155 se escribió con las primeras respuestas nuevas a la vista; la de la reserva, antes de medirla. En 6.067 mensajes de rondas anteriores cambian 67, revisados uno por uno; los que usan el modelo bajan de 3.740 a 3.687. No se corrieron ni la reserva de la 34b ni `ronda38-modelo.json`.
+
+- `para-un-negocio.ts`: qué se busca y para quién. En "rótulo para la soda" o "the sink in my cafe is leaking" el negocio se aparta y queda lo que se busca. En "hotel con piscina" se queda el hotel y se dice que no se puede filtrar por eso. Lo contado para un currículum, "es para la carnicería de..." y "fotos de restaurantes" quedan como estaban.
+- `lo-que-pide.ts`: trabajar en uno abre los empleos; alguien para el suyo, el formulario de empleo vacío; una mesa, los restaurantes; una habitación, el hospedaje; cancelar o cambiar una reserva, "Mis reservas"; abrir un negocio, a quien ayuda con asesoría, permisos y contabilidad. "Mesa para 6" sin más da las dos opciones.
+- Revisado en el catálogo: manejar redes sociales sí existe (Marketing digital). No existen alquiler de locales, venta o traspaso de negocios ni equipo para negocios: se dice, con lo más cercano (Bienes raíces, Muebles, Refrigeración, Alquiler de maquinaria) o una solicitud. Si algo para un negocio no tiene categoría, también se dice.
+- "Que mi hermano pueda administrar la soda" va a soporte.
+- Pruebas: `scripts/asistente/ronda_39.test.mjs`. En las de la 33 y la 38 cambió lo esperado en tres frases: alquilar una tabla de surf ya no pregunta y muestra tiendas de deportes; "fotos de mi restaurante" y "photos of our hotel" dan fotografía.
+
 ## Abierto
-- De la ronda 38, visto en la reserva sin el modelo (también antes de la 37): "videos y fotos para mi hotel, quien hace" muestra hoteles; "el instagram de mi pastelería" muestra pastelerías; "local para poner una barbería" ofrece registrar un negocio; "pictures of beach hotels" muestra playas; "apartar una mesa" pregunta por alquiler de mobiliario. "Quiero que mi hermano pueda administrar la soda" busca sodas.
+- De la ronda 39, visto en la reserva y sin corregir: "quien le hace la página a una veterinaria" y "quiero entrar a una farmacia como dependiente" muestran el negocio; "se ocupa ayudante de cocina en alguna soda?" abre publicar empleo a quien busca trabajo; "vacante de panadero" busca panaderos; "contrato de alquiler de un local para restaurante" pregunta por restaurantes; "no puedo llegar a la reserva del restaurante" pregunta por parques nacionales; "tortillas al por mayor para mi soda" pregunta por ferreterías; "lights in my store keep flickering" dice que no hay categoría; "venden medicina para gato" da farmacias; "where to buy fresh fish" no encuentra. También: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales.
 - De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.
 - El asistente anterior de `/dashboard/pro/asistente` todavía prepara cambios con tarjeta de confirmar.
 

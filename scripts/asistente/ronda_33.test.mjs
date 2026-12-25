@@ -76,7 +76,8 @@ test('«no, the first thing, the fumigation» goes back to it',async()=>{
 });
 test('something else asked for while leaving the first: never the first one again',async()=>{
  const [,r]=await charla([['a yoga class in Santa Teresa'],['actually, also where can i rent a surfboard',{accion:'agrega_detalle'},{categorias:['Entrenamiento deportivo'],segura:false}]],'en');
- assert.equal(r[0].kind,'question');assert.ok(!r[0].chips.some(c=>/Yoga/.test(c.label)));
+ // Since round 39 a surfboard to rent is read by the rules: the shops, with no question.
+ assert.match(r[0].href,/\/tiendas\?kind=sports/);assert.doesNotMatch(JSON.stringify(r[0]),/yoga/i);
 });
 test('saved and not found: favorites; from another device: the account; never a phone repair',async()=>{
  const [a,b]=await charla([['ayer le di corazon a un restaurante de mariscos y ahora no lo hallo',null],['era en el cel viejo q ya no tengo',null]]);

@@ -1,4 +1,5 @@
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
+import {sinElNegocio} from '@/lib/asistente/para-un-negocio';
 
 /**
  * What a search cannot filter by and the person did say (24-Dec-2026): somebody who moves in a wheelchair, an invoice for the work. It is
@@ -33,13 +34,17 @@ export function sinNegado(text:string):string{
  * printer. Not when it is to be made («tomar fotos de», «diseñar el menú») nor when the place is theirs («fotos de mi restaurante»).
  */
 const LUGAR='(?:restaurantes?|restaurants?|sodas?|caf[eé]s?|cafeter[ií]as?|coffee shops?|bar(?:es|s)?|pizzer[ií]as?|marisquer[ií]as?|cevicher[ií]as?|helader[ií]as?|panader[ií]as?|baker(?:y|ies)|hotel(?:es|s)?|hostal(?:es)?|hostels?|caba[nñ]as?|cabinas?|cabins?|ferreter[ií]as?|hardware stores?|farmacias?|pharmac(?:y|ies)|supermercados?|supermarkets?|pulper[ií]as?|veterinarias?|talleres|taller|barber[ií]as?|barber ?shops?|sal(?:[oó]n|ones) de belleza|beauty salons?|spas?|gimnasios?|gyms?|lavacars?|car wash(?:es)?|tiendas?|museos?|museums?)(?![\\p{L}])';
-const SE_VE='(?:fotos?|fotograf[ií]as|im[aá]genes|photos?|pictures?|images|men[uú]s?|horarios?|hours|precios?|prices?|rese[nñ]as?|reviews?)',VER_DE=new RegExp(`(?<![\\p{L}])(?:(?:ver|see|show me|mu[eé]streme|ense[nñ]eme|quiero|i want|want) )*(?:(?:las?|los|el|unas?|the|some) )?${SE_VE}(?: (?:y|e|and) (?:(?:las?|los|el|the) )?${SE_VE})? (?:del|de|of|from)(?: (?:las?|los|el|un[oa]?s?|the|an?|some))? (?=(?:(?!(?:mis?|nuestr[oa]s?|my|our|tu|su)(?![\\p{L}]))[\\p{L}]+ )?${LUGAR})`,'iu');
+const SE_VE='(?:fotos?|fotograf[ií]as|im[aá]genes|photos?|pictures?|images|men[uú]s?|horarios?|hours|parqueos?|parking|precios?|prices?|rese[nñ]as?|reviews?)',VER_DE=new RegExp(`(?<![\\p{L}])(?:(?:ver|see|show me|mu[eé]streme|ense[nñ]eme|quiero|i want|want) )*(?:(?:las?|los|el|unas?|the|some) )?${SE_VE}(?: (?:y|e|and) (?:(?:las?|los|el|the) )?${SE_VE})? (?:del|de|of|from)(?: (?:las?|los|el|un[oa]?s?|the|an?|some))? (?=(?:(?!(?:mis?|nuestr[oa]s?|my|our|tu|su)(?![\\p{L}]))[\\p{L}]+ )?${LUGAR})`,'iu');
 const VER_EN=new RegExp(`(?<![\\p{L}])(${LUGAR}) (?:photos?|pictures?|images|menus?|hours|prices|reviews)(?![\\p{L}])`,'iu');
 const SE_HACE=/(?<![\p{L}])(?:tom(?:ar|e|en|o)|sac(?:ar|ue|uen)|ha(?:cer|ga|gan|ce|cen|go)|dise[nñ]\p{L}*|imprim\p{L}*|edit\p{L}*|fot[oó]graf[oa]s?|cambi\p{L}*|sub(?:ir|a|o)|pon(?:er|go|ga)|take|taking|shoot|make|design\p{L}*|print\p{L}*|photograph\p{L}*|upload|change|mis?|nuestr[oa]s?|my|our)(?![\p{L}])/iu;
 const sinLoQueSeVe=(t:string)=>SE_HACE.test(t)?t:t.replace(VER_DE,'').replace(VER_EN,'$1').trim();
-/** The need without the condition nor what is denied; the same text when there is none. */
+/** «Apartar campo en la barbería», «cita para uñas el viernes»: how and when they go, not what they look for. */
+const CITA=/^(\s*(?:(?:hola|buenas|quiero|quisiera|necesito|ocupo|puedo|me gustar[ií]a|i want to|i need to|i need|can i|id like to)[\s,]+)*)(?:(?:reservar|apartar|sacar|agendar|pedir|hacer|separar|book|reserve|make|get|schedule)\s+)?(?:(?:una?|an?|el|la|mi|my)\s+)?(?:cita|campo|cupo|espacio|turno|spot|appointment)\s+(?:en|con|para|at|with|in|for)\s+(?=\p{L}{2})/iu;
+const CUANDO=/[\s,]+(?:(?:para|for|on)\s+)?(?:(?:el|la|este|esta|this|next|pr[oó]ximo|pr[oó]xima)\s+)?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|semana|fin de semana|ma[nñ]ana|hoy|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|weekend|today|tomorrow)(?:\s+(?:en|por|a) la (?:ma[nñ]ana|tarde|noche)|\s+(?:morning|afternoon|evening))?\s*[.?!]*$/iu;
+const sinCita=(t:string)=>CITA.test(t)?t.replace(CITA,'$1').replace(CUANDO,''):t;
+/** The need without the condition, what is denied, nor the business it is for (para-un-negocio.ts); the same text when there is none. */
 export function sinCondiciones(dice:string):string{
- const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t);
+ const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return sinCita(sinElNegocio(sinLoQueSeVe(t.search(FACTURA)>=0?quitar(t,FACTURA):t)));
 }
 const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',
