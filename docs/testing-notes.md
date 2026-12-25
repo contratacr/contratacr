@@ -4619,3 +4619,8 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] "14 pages at 18 dollars a page" cobra por página. En inglés, "1200" sin moneda pregunta.
 - [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
 - [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.
+
+## Admin: profesionales que no responden (2026-12-24)
+
+- Analítica, "Todo el tiempo": la tarjeta "Contrataron tras contactar" separa quienes no contrataron, quienes dicen que no les respondieron y los clientes que todavía no contestan.
+- Debajo sale "Profesionales que no responden", con enlace a cada perfil; vacío si nadie lo reportó.
