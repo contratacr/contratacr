@@ -79,8 +79,61 @@ test('cada opción que se toca se entiende sin el modelo: nunca "no le entendí"
  assert.ok(toques>500);nada(mal);
 });
 
+const N=await import('./_negocios.mjs'),{PANTALLAS_PRO,respuestaPro}=await src('lib/asistente/mi-negocio-pro.ts'),{proAssistantContext}=await src('lib/pro/assistant/section-context.ts');
+/** One way to say each thing an owner manages, and the screens it may open. */
+const DE_DUENO={
+ es:{horario:'cambiar el horario de mi negocio',contacto:'cambiar el teléfono de mi negocio',menu:'cambiar el menú de mi restaurante',precios:'cambiar los precios de mi negocio',resenas:'contestar una reseña de mi negocio',reservas:'activar las reservas de mi restaurante',eventos:'publicar un evento en mi negocio',pedir:'poner el botón de pedir en mi negocio',fotos:'subir fotos a mi negocio',ofertas:'publicar una promoción de mi negocio',estadisticas:'cuántas personas vieron mi negocio',mensajes:'dónde veo los mensajes de mi negocio',aparecer:'mi negocio no aparece',ubicacion:'cambiar la dirección de mi negocio',nombre:'cambiar el nombre de mi negocio',equipo:'quitar a un administrador de mi negocio',cerrar:'quiero borrar mi negocio',disputa:'otra persona reclamó mi negocio',reclamo:'en qué va el reclamo de mi negocio'},
+ en:{horario:'change the hours of my business',contacto:'change the phone of my business',menu:'change the menu of my restaurant',precios:'change the prices of my business',resenas:'reply to a review of my business',reservas:'turn on reservations for my restaurant',eventos:'publish an event for my business',pedir:'add the order button to my business',fotos:'upload photos to my business',ofertas:'publish a discount for my business',estadisticas:'how many people viewed my business',mensajes:'where do I see the messages of my business',aparecer:'my business is not showing up',ubicacion:'change the address of my business',nombre:'change the name of my business',equipo:'remove a manager from my business',cerrar:'delete my business',disputa:'someone else claimed my business',reclamo:'my claim for my business is pending'},
+};
+const SLUGS={soda:['soda-la-esquina'],dos:['soda-la-esquina','hotel-brisas'],encargado:['soda-la-esquina'],tienda:['ferreteria-el-clavo'],borrador:['cafe-nuevo'],proConLugar:['soda-la-esquina'],admin2:['soda-la-esquina'],sinCodigo:['soda-la-esquina']};
+test('su negocio: cada pantalla existe, abre vacía y la del negocio correcto, en su idioma, y nada pasa por el modelo',async()=>{
+ const mal=[];let n=0;
+ for(const contexto of ['publico','negocio'])for(const q of Object.keys(N.CUENTAS))for(const l of IDIOMAS)for(const [tema,t] of Object.entries(DE_DUENO[l])){
+  if(contexto==='negocio'&&!N.CUENTAS[q]?.admin)continue;
+  const r=await N.conNegocio(q,()=>N.preguntar(ruta,{t,l,c:contexto})),suyos=SLUGS[q]??[],de=`${tema} (${contexto} ${q} ${l})`,enlaces=r.replies.flatMap(D.enlacesDe);n++;
+  if(r.estado!==200||!enlaces.length){mal.push(`sin salida: ${de}`);continue;}
+  if(r.replies.some(x=>!x.text||/undefined/.test(x.text))||enlaces.some(e=>!e.texto))mal.push(`sin texto: ${de}`);
+  // Without a business of their own the rest of the assistant may answer, and there the model may be needed.
+  if(suyos.length&&r.modelo&&tema!=='reclamo')mal.push(`le preguntó al modelo: ${de}`);
+  for(const e of enlaces){
+   formas.add(D.forma(e.href));
+   if(D.sinIdioma(e.href).startsWith('/dashboard/negocio')&&!e.href.includes('lugar=')&&suyos.length>1&&!/\/dashboard\/negocio$/.test(e.href))mal.push(`no dice cuál: ${e.href} <- ${de}`);
+   for(const p of D.problemas(e.href,{locale:l,quien:contexto==='negocio'?'admin':q==='visita'?'visitante':N.CUENTAS[q].cliente?'cliente':'profesional',suyos:suyos.length?suyos:[]}))mal.push(`${p}: ${e.href} <- ${de}`);
+   const ajeno=/\/negocios\/([a-z-]+)$/.exec(e.href)?.[1];if(suyos.length&&tema!=='reclamo'&&ajeno&&!suyos.includes(ajeno))mal.push(`la página de otro negocio: ${e.href} <- ${de}`);
+  }
+  // Two businesses and none named: one button for each, never the first one for them.
+  if(q==='dos'&&contexto==='publico'&&['horario','contacto','resenas','eventos','pedir','fotos','ofertas','estadisticas','mensajes','aparecer','ubicacion','nombre'].includes(tema))for(const s of suyos)if(!enlaces.some(e=>e.href.includes(s)))mal.push(`falta ${s}: ${de}`);
+ }
+ if(process.env.DETALLE)log(`su negocio: ${n} preguntas`);
+ assert.ok(n>500,`${n}`);nada(mal);
+});
+test('el asistente de Mi negocio: cada pantalla, cada herramienta y cada frase que muestra terminan en su formulario vacío',async()=>{
+ const mal=[],ctx=l=>({locale:l,user:{id:'a',isProfessional:true,isAdminPro:true},today:{date:'2026-12-25',weekday:'viernes'}});
+ const ve=(r,l,de)=>{for(const e of D.enlacesDe(r)){formas.add(D.forma(e.href));for(const p of D.problemas(e.href,{locale:l,quien:'admin'}))mal.push(`${p}: ${e.href} <- ${de}`);}if(!D.enlacesDe(r).length||r.kind!=='answer')mal.push(`no es un botón: ${de}`);};
+ const suyas=readdirSync(new URL('../../src/lib/asistente/tools/negocio',import.meta.url)).filter(f=>!f.startsWith('_')).map(f=>f.replace('.ts',''));
+ assert.ok(suyas.length>=9);
+ const s=D.lee('src/components/asistente/partes.tsx');
+ for(const l of IDIOMAS){
+  for(const k of Object.keys(PANTALLAS_PRO))ve(respuestaPro(k,l),l,k);
+  for(const h of suyas){
+   ve(await proposeCall({tool:getTool(h),input:{}},ctx(l)),l,h);
+   // Whoever cannot open those screens is not sent there.
+   for(const quien of PERSONAS)if(D.enlacesDe(await proposeCall({tool:getTool(h),input:{}},{...ctx(l),user:sesion(quien)})).length)mal.push(`${h} le da la pantalla a ${quien}`);
+  }
+  const inicio=[...(new RegExp(`${l}: \\[([^\\]]+)\\]`).exec(s.slice(s.indexOf(' negocio: {',s.indexOf('EJEMPLOS'))))?.[1]??'').matchAll(/"([^"]+)"/g)].map(m=>m[1]);assert.equal(inicio.length,4);
+  const frases=new Set(inicio);
+  for(const [,tab] of D.lee('src/lib/pro/assistant/section-context.ts').matchAll(/(\w+):'\w+'(?=[,}])/g)){
+   const c=proAssistantContext(tab,l==='en');c.prompts.forEach(x=>frases.add(x));
+   for(const a of c.actions){const href=`${l==='en'?'/en':''}/dashboard/profesional?${new URLSearchParams({tab:a.tab,...a.params})}`;for(const p of D.problemas(href,{locale:l,quien:'admin'}))mal.push(`${p}: ${href} <- ${a.label}`);}
+  }
+  assert.ok(frases.size>20);
+  for(const t of frases){const r=await N.conNegocio('admin',()=>N.preguntar(ruta,{t,l,c:'negocio'}));if(r.modelo||r.estado!==200||r.replies.length!==1)mal.push(`${r.estado} modelo ${r.modelo}: ${t}`);else ve(r.replies[0],l,t);}
+ }
+ nada(mal);
+});
+
 /** Written in the code and not offered by the public assistant: what each one is. */
-const NO_SE_OFRECE=new Map([['/asistente','el asistente mismo'],['/admin','la pantalla, no una respuesta'],['/dashboard/pro','Mi negocio'],['/trabajo/*','Mi negocio'],['/dashboard/profesional?tab=pro_company&empresa=integraciones','Mi negocio'],
+const NO_SE_OFRECE=new Map([['/asistente','el asistente mismo'],['/admin','la pantalla, no una respuesta'],['/dashboard/pro','la pantalla, no una respuesta'],['/trabajo/*','tarjetas de Mi negocio, apagadas (ASISTENTE_FLUJOS)'],['/dashboard/profesional?tab=pro_company&empresa=integraciones','solo la autorización de Mi negocio'],
  ...['/dashboard/profesional?mode=use&tab=sent_projects&project=*','/dashboard/profesional?tab=*','/login?redirect=*','/mensajes?conversation=*','/publicar-solicitud?borrador=1','/empleos/mis-empleos'].map(x=>[x,'formularios del chat, apagados (ASISTENTE_FLUJOS)'])]);
 test('un destino nuevo en el código del asistente no pasa sin su comprobación',()=>{
  const raiz=new URL('../../',import.meta.url),mal=[],hay=new Set();
@@ -89,7 +142,7 @@ test('un destino nuevo en el código del asistente no pasa sin su comprobación'
   for(const [,x] of s.matchAll(/(?:['"`]|\})(\/[a-z][a-z-]*(?:\/(?:[a-z-]+|\$\{[^}]*\}))*(?:\?[^'"`\s]*)?)(?=['"`$])/g)){
    if(/^\/(?:api|en|es|i|g)(?:\/|$)/.test(x))continue;
    const h=x.replace(/\$\{[^}]*\}?/g,'*');hay.add(h);if(NO_SE_OFRECE.has(h))continue;
-   for(const p of D.problemas(h.replace(/\*/g,'ana-mora'),{quien:'profesional'}))mal.push(`${p}: ${h} en ${f}`);
+   for(const p of D.problemas(h.replace(/\*/g,'ana-mora'),{quien:f.includes('mi-negocio-pro')?'admin':'profesional'}))mal.push(`${p}: ${h} en ${f}`);
   }}
  assert.ok(hay.size>45,`${hay.size}`);
  assert.deepEqual([...NO_SE_OFRECE.keys()].filter(x=>!hay.has(x)),[],'excepciones que ya no existen');

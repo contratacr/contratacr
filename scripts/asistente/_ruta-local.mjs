@@ -22,8 +22,11 @@ const D={
  '@/lib/data/server-category-catalog':`export const catalogoAntesDeBuscar=async()=>{},ensureServerCategoryCatalog=async()=>{};`,
  '@/lib/rate-limit':`export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async k=>globalThis.__asistente.tope?.(k)?Response.json({error:'espere'},{status:429,headers:{'Retry-After':'60'}}):null;`,
  '@/lib/supabase/server':`export const createClient=async()=>({auth:{getUser:async()=>({data:{user:globalThis.__asistente.user??null}})},from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:null,error:null}):()=>q});return q;}});`,
- '@/lib/supabase/admin':`export const createAdminClient=()=>({from:()=>{const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:globalThis.__asistente.user?{role:'user',is_provider:!globalThis.__asistente.user.cliente,is_disabled:false}:null,error:null}):()=>q});return q;}});`,
- '@/lib/auth/admin':`export const getApiAdmin=async()=>null;`,'@/lib/pro/access':`export const proBannedFlag=async()=>false;`,
+ '@/lib/supabase/admin':`export const createAdminClient=()=>({from:t=>{const suya=globalThis.__asistente.tabla?.(t);if(suya)return suya;const q=new Proxy({},{get:(_,k)=>k==='then'?undefined:k==='maybeSingle'||k==='single'?async()=>({data:globalThis.__asistente.user?{role:'user',is_provider:!globalThis.__asistente.user.cliente,is_disabled:false}:null,error:null}):()=>q});return q;}});`,
+ '@/lib/auth/admin':`export const getApiAdmin=async()=>globalThis.__asistente.user?.admin?{id:globalThis.__asistente.user.id}:null;`,'next/headers':`export const headers=async()=>new Headers(),cookies=async()=>({getAll:()=>[],get:()=>undefined});`,
+ // `consentimiento`: whether that account authorized the AI of its business (Integraciones).
+ '@/lib/pro/ai/service':`export const readSettings=async()=>({consent:!!globalThis.__asistente.consentimiento,consentVersion:'x'});`,'@/lib/pro/assistant/model':`export const consentCoversWorkersAi=()=>true;`,
+ '@/lib/pro/access':`export const proBannedFlag=async()=>false;`,
  '@/lib/directory/assistant-tools-server':`export const directoryAssistantAnswer=async()=>null;export const directoryToolBackend={};`,
  '@/lib/marketplace/feed-server':`export const marketplacePage=async(s,f)=>globalThis.__asistente.tablero?.(s,f)??{items:[],total:0};`,
  '@/app/api/ai-assistant/route':`export const POST=async r=>{const b=await r.json();return Response.json({answer:'[respuesta guiada sobre ContrataCR]',understood:true});};`,

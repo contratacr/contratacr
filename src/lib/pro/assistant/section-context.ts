@@ -1,10 +1,8 @@
 /**
  * Asistente flotante de Pro: qué ofrece el asistente según la sección de «Mi negocio» en la que está la
  * persona. Lógica pura (sin React ni red) para poder probarla. Solo hay dos clases de ayuda, y ambas existen hoy:
- *  - `prompts`: frases que el asistente de Pro sabe convertir en cambios (crear cliente, anotar en un proyecto, crear una
- *    tarea). Nada se guarda hasta que la persona toca «Confirmar».
- *  - `actions`: lo que el asistente todavía no hace por su cuenta (crear una cita, una cotización…): lleva a la pantalla
- *    correcta con navigatePro. No se inventan acciones de servidor.
+ *  - `prompts`: frases que el asistente sabe contestar con el botón a su pantalla (mi-negocio-pro.ts); no guarda nada.
+ *  - `actions`: las pantallas de esta sección, con navigatePro. No se inventan acciones de servidor.
  */
 export type AssistantGo={label:string;tab:string;params?:Record<string,string>};
 export type AssistantSectionContext={key:string;title:string;explain:string;actions:AssistantGo[];prompts:string[]};
@@ -18,7 +16,7 @@ const NOTE:Pair=['Terminé el cielo raso donde Ana Solís, quedó pendiente la p
 const CALL:Pair=['Recordarme llamar a Pedro Mora mañana para confirmar el presupuesto','Remind me to call Pedro Mora tomorrow to confirm the budget'];
 
 const SPECS:Record<string,Spec>={
- home:{title:['Mi negocio','My business'],explain:['Aquí están todas las herramientas de su negocio agrupadas. Dígame qué quiere hacer y le propongo los cambios o lo llevo a la pantalla correcta.','All your business tools are grouped here. Tell me what you want to do and I will propose the changes or take you to the right screen.'],
+ home:{title:['Mi negocio','My business'],explain:['Aquí están todas las herramientas de su negocio agrupadas. Dígame qué quiere hacer y le abro la pantalla correcta.','All your business tools are grouped here. Tell me what you want to do and I will open the right screen.'],
   actions:[[['Crear una cita','Create an appointment'],'pro_agenda',{nueva:'1'}],[['Crear una cotización','Create a quote'],'quotes',{nueva:'1'}],[['Crear un cliente','Create a customer'],'pro_clients',{nueva:'1'}]],prompts:[CLIENT,VISIT,NOTE,CHARGE]},
  agenda:{title:['Citas','Appointments'],explain:['En Citas ve y organiza sus visitas por día y mes, y revisa las solicitudes de cita de sus clientes.','Appointments shows your visits by day and month, and the appointment requests from your customers.'],
   actions:[[['Crear una cita','Create an appointment'],'pro_agenda',{nueva:'1'}]],prompts:[VISIT,CLIENT,CHARGE,NOTE]},

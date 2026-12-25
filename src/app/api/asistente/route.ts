@@ -36,6 +36,8 @@ import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAnte
 import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {conSalida,opciones} from '@/lib/asistente/salida';
+import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
+import {opcionesPro,respuestaPro,temaPro} from '@/lib/asistente/mi-negocio-pro';
 import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {avisoDeSeguridad,pidePrecio,riesgoDe,temaFijo} from '@/lib/asistente/limites';
@@ -87,6 +89,18 @@ async function usuarioDeSesion():Promise<AssistantUser|null>{
  if(!profile||profile.is_disabled)return {id:user.id,isProfessional:false,isAdminPro:false};
  const isAdminPro=PRO_ENABLED&&profile.role==='admin'&&banned===false&&Boolean(await getApiAdmin());
  return {id:user.id,isProfessional:profile.is_provider===true,isAdminPro};
+}
+
+/** The businesses the account of the session manages right now, from the database and not from its copy: somebody removed a minute ago has none. */
+async function susNegocios(id:string):Promise<Suyos>{
+ const nada:Suyos={negocios:[],reclamos:[]};
+ if(!DIR_ENABLED)return nada;
+ try{
+  const db=createAdminClient(),[{businessPlaces},{openClaims},perfil]=await Promise.all([import('@/lib/directory/business-access'),import('@/lib/directory/open-claims'),db.from('profiles').select('is_disabled').eq('id',id).maybeSingle()]);
+  if(!perfil.data||perfil.data.is_disabled)return nada;
+  const [negocios,reclamos]=await Promise.all([businessPlaces(db,id),openClaims(db,id)]);
+  return {negocios,reclamos};
+ }catch{return nada;}
 }
 
 /** null = autorizado; si no, la respuesta que lleva a Negocio › Configuración › Integraciones. Falla cerrado. */
@@ -264,11 +278,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const card=raw.card as {tool?:unknown;input?:unknown}|undefined;
    if(!card||typeof card.tool!=='string'||!card.input||typeof card.input!=='object')return falla(400,'Revise los datos antes de confirmar.');
    // Mi negocio: la autorización de IA de Integraciones se revisa también al confirmar (pudo retirarla entre medio).
-   if(getTool(card.tool)?.group==='negocio'&&user?.isAdminPro){
+   const deMiNegocio=getTool(card.tool)?.group==='negocio';
+   if(deMiNegocio&&user?.isAdminPro&&!vaALaHerramienta(card.tool)){
     const sinPermiso=await permisoDeIaPro(user.id,locale);
     if(sinPermiso)return Response.json({ok:false,error:sinPermiso.kind==='answer'?sinPermiso.text:'',href:sinPermiso.kind==='answer'?sinPermiso.href:null,ctaLabel:sinPermiso.kind==='answer'?sinPermiso.ctaLabel:null},{status:403,headers});
    }
-   if(vaALaHerramienta(card.tool)){const h=laHerramienta(card.tool,ctx);return Response.json({ok:false,error:h.text,href:h.href,ctaLabel:h.ctaLabel},{status:400,headers});}
+   if(vaALaHerramienta(card.tool)&&(!deMiNegocio||user?.isAdminPro)){const h=laHerramienta(card.tool,ctx);return Response.json({ok:false,error:h.text,href:h.href,ctaLabel:h.ctaLabel},{status:400,headers});}
    if(card.tool==='hacer_cotizacion'&&!cotizacionesEnChat())return Response.json({ok:false,error:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')},{status:400,headers});
    const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
    console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user,contexto}));
@@ -374,6 +389,19 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    return Response.json({replies:[conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input:abiertos},ctx),busquedaDe('buscar_opciones',abiertos))],group:'buscar'},{headers});
   }
   if(contexto==='publico'&&!enFlujo&&esOtraCosa(escrito))return Response.json({replies:[noEntendido('otraCosaDigame')],group:'buscar'},{headers});
+  // Their own business: its screen, empty, and of the right one (mi-negocio.ts).
+  const enPro=contexto==='negocio'&&!!user?.isAdminPro,dueno=DIR_ENABLED&&!enFlujo&&!riesgoDe(escrito,anteriores)&&temaFijo(escrito)!=='emergencia'?temaDeDueno(escrito)??(enPro?temaSuelto(escrito):null):null;
+  if(dueno){
+   const r=respuestaDeDueno(dueno,escrito,locale,{sesion:!!user,profesional:!!user&&(user.isProfessional||user.isAdminPro)},user?await susNegocios(user.id):{negocios:[],reclamos:[]});
+   if(r&&!(enPro&&!dueno.rubro&&temaPro(escrito)&&dueno.tema!=='menu'&&dueno.tema!=='reservas'&&dueno.tema!=='resenas'&&dueno.tema!=='eventos')){
+    console.log('[asistente] propose',JSON.stringify({path:'su_negocio',tema:dueno.tema,signedIn:!!user}));
+    return Response.json({replies:[r],group:'general'},{headers});
+   }
+  }
+  if(enPro&&!flujosDelChat()){
+   const tema=temaPro(escrito);
+   if(tema)return Response.json({replies:[respuestaPro(tema,locale)],group:'negocio'},{headers});
+  }
   const apertura=contextoDeApertura(raw.context);
   // «San Rafael» is in twelve cantons: the one of the last search, or it is asked.
   const varios=contexto==='publico'&&!enFlujo?lugarPorPreguntar(text,locale,memoria?.input.lugar,escrito):null,cual=varios&&!('texto' in varios)?varios:null;
@@ -619,11 +647,17 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     return Response.json({replies:[result.kind==='question'?{...result,chips:result.chips??chipsParaPregunta(result.text,locale)}:result],group:tool.group},{headers});
    }
   }
-  const group=decision?.via==='flujo'?'general':decision?.via==='modelo'?decision.grupo:decision?'buscar':classifyIntent(text,ctx);
+  const guiaPro=enPro&&!flujosDelChat(),clase=decision?null:classifyIntent(text,ctx),noEraDeNegocio=()=>Response.json({replies:[opcionesPro(locale,copia('noEntendiOpciones'))],group:'negocio'},{headers});
+  // Inside Mi negocio: a service named for certain is searched, a question about ContrataCR has its answer, and the rest is the business.
+  if(guiaPro&&clase==='general'){
+   const r=await guiada(req,{message:text,locale,platform,pagePath:apertura.path,authenticated:true,history:[]},locale);
+   if(r?.understood&&!r.replies.some(x=>'items' in x&&x.items?.length))return Response.json({replies:r.replies,group:clase},{headers});
+  }
+  const group=guiaPro?clase==='buscar'&&certezaDe(text,locale)==='segura'?'buscar':'negocio':decision?.via==='flujo'?'general':decision?.via==='modelo'?decision.grupo:decision?'buscar':clase!;
   // Mi negocio: la misma autorización de IA de Integraciones que pedía /api/pro/assistant antes de mandar texto al modelo.
   if(group==='negocio'&&user?.isAdminPro){
    const sinPermiso=await permisoDeIaPro(user.id,locale);
-   if(sinPermiso)return Response.json({replies:[sinPermiso],group},{headers});
+   if(sinPermiso)return Response.json({replies:[sinPermiso,...(flujosDelChat()?[]:[opcionesPro(locale,copia('noEntendiOpciones'))])],group},{headers});
   }
   const {deterministicFirst}=chooseModel(group,modelEnv);
   const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
@@ -651,6 +685,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(!binding||await topeDiarioAlcanzado()){
    if(busquedaLibre)return buscarLibre();
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
+   if(guiaPro)return noEraDeNegocio();
    return falla(503,copia('noDisponible'),'unavailable');
   }
   // Presupuesto por petición: el texto ya viene recortado; aquí se fija el tope de salida pase lo que pase.
@@ -663,6 +698,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   console.log('[asistente] propose',JSON.stringify({group,path:'modelo',ok:outcome.ok,model:outcome.model,ms:outcome.durationMs,...(outcome.ok?{calls:outcome.calls.map(call=>call.tool.name),tokensIn:outcome.usage.inputTokens,tokensOut:outcome.usage.outputTokens,neurons:outcome.usage.neurons}:{reason:outcome.reason}),surface:apertura.surface}));
   if(!outcome.ok||!outcome.calls.length){
    if(busquedaLibre)return buscarLibre();
+   if(guiaPro)return noEraDeNegocio();
    fallback??=await guiada(req,legacyBody,locale);
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
    return Response.json({replies:[noEntendido()]},{headers});

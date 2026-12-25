@@ -6,8 +6,9 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {expectNoHorizontalOverflow} from './helpers';
 
-// Guided flows of the assistant (docs/asistente/plan.md, "Hacer cosas en la conversación"), end to end against the LOCAL stack with disposable accounts:
-// the chat asks, shows the summary, and only the tap on the card writes. The rules read these messages; no model is needed.
+// The assistant end to end against the LOCAL stack with disposable accounts. By default it only guides: the button to the tool, empty.
+// With ASISTENTE_FLUJOS=on, the guided flows (docs/asistente/plan.md, "Hacer cosas en la conversación"): the chat asks, shows the summary, and
+// only the tap on the card writes. The rules read these messages; no model is needed.
 test.use({serviceWorkers:'block'});
 const db=regressionAdminClient();
 // Every test asks a lot from one address: its own count of requests, as each person has on their phone.
@@ -19,6 +20,9 @@ async function signIn(page:Page,baseURL:string,a:DisposableAccount){
  const auth=createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,{cookies:{getAll:()=>[],setAll:async cookies=>{await page.context().addCookies(cookies.map(c=>({name:c.name,value:c.value,url:baseURL,sameSite:'Lax' as const})));}}});
  expect((await auth.auth.signInWithPassword({email:a.email,password:a.password})).error).toBeNull();
 }
+/** The forms inside the chat are off by default (src/lib/asistente/a-la-herramienta.ts). Their tests stay for the day they come back: start the
+ *  server and this run with ASISTENTE_FLUJOS=on. */
+const conFlujos=process.env.ASISTENTE_FLUJOS?.trim()==='on',soloConFlujos=()=>test.skip(!conFlujos,'the chat has no forms: ASISTENTE_FLUJOS is off'),soloGuia=()=>test.skip(conFlujos,'only when the assistant just guides');
 const panel=(page:Page)=>page.locator('[data-ai-concierge-messages], [data-assistant-thread]').last();
 async function abrir(page:Page,path:string){
  await page.addInitScript(()=>localStorage.setItem('contratacr:consent:ai:v1',JSON.stringify({version:'2026-10-19',choice:'accepted',at:new Date().toISOString()})));
@@ -59,6 +63,7 @@ test.afterAll(async()=>{
 });
 
 test('post a request: facts taken from the message, photo, change, summary, confirm',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(240000);await signIn(page,baseURL!,client);await abrir(page,'/asistente');
  await di(page,'Publicar una solicitud de un plomero en Alajuela para arreglar una fuga en el baño, para hoy');
  await expect(panel(page)).toContainText('fotos',{timeout:60000});await captura(page,'solicitud-fotos',info.project.name);
@@ -76,6 +81,7 @@ test('post a request: facts taken from the message, photo, change, summary, conf
 });
 
 test('without an account, in English: the summary, sign in at the end and the same point afterwards',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(240000);await abrir(page,'/en/asistente');
  await di(page,'I want to post a request');await expect(panel(page)).toContainText('Which service do you need',{timeout:60000});
  await di(page,'plumbing');for(const o of ['A leak or drip','Bathroom','Today','Skip'])await chip(page,o);
@@ -91,6 +97,7 @@ test('without an account, in English: the summary, sign in at the end and the sa
 for(const en of [false,true]){
 const t=(es:string,ingles:string)=>en?ingles:es,L=en?'en':'es';
 test(`quote from a professional, from their profile and without an account [${L}]`,async({page},info)=>{
+ soloConFlujos();
  test.setTimeout(240000);await abrir(page,`${en?'/en':''}/profesionales/${slug}`);
  await di(page,t('Quiero una cotización para arreglar una fuga en el baño, para hoy','I want a quote to fix a leak in the bathroom today'));
  await expect(tarjeta(page)).toContainText('Tubos Flujo',{timeout:60000});await captura(page,'cotizacion-resumen-'+L,info.project.name);
@@ -100,6 +107,7 @@ test(`quote from a professional, from their profile and without an account [${L}
 });
 
 test(`job and promotion of a professional [${L}]`,async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);await signIn(page,baseURL!,pro);
  // Promotions only take https photos and the local storage is http: only the address changes here.
  await page.route('**/api/upload/photo',async route=>{const r=await route.fetch(),j=await r.json();await route.fulfill({response:r,json:{...j,url:String(j.url).replace(/^http:/,'https:')}});});
@@ -120,6 +128,7 @@ test(`job and promotion of a professional [${L}]`,async({page,baseURL},info)=>{
 
 const cual=(page:Page,re:RegExp)=>page.locator('[data-asistente-chips]').last().getByRole('button',{name:re}).click();
 for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a lost answer, waiting text [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);await signIn(page,baseURL!,pro);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');
  await abrir(page,en?'/en/asistente':'/asistente');
  await di(page,t('Quiero hacer mi currículum','Make my resume'));await expect(panel(page)).toContainText(t('¿Qué puesto busca','What position are you looking'),{timeout:60000});
@@ -152,6 +161,7 @@ for(const en of [false,true])test(`résumé and quote as PDF: one row changed, a
 });
 
 test('no verified ID: the form opens filled with the photo; and applying to a job with its questions',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);const otro=await createDisposableAccount({prefix:'flujo-sin-id'});
  try{
   await signIn(page,baseURL!,otro);await abrir(page,'/asistente');
@@ -176,6 +186,7 @@ test('no verified ID: the form opens filled with the photo; and applying to a jo
 // Account tasks (docs/asistente/plan.md): the rows of the account change only with the tap, and the screens show it afterwards.
 const lista=(page:Page,n:number)=>expect(page.locator('[data-asistente-confirm][data-estado="done"]')).toHaveCount(n,{timeout:90000});
 for(const en of [false,true])test(`price, a new service, hours, areas and a support case [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');
  await db.from('professionals').update({professions:['plomeria'],category_id:'plomeria',services:[{id:'svc_1',category:'plomeria',name:'Plomería',active:true,priceType:'a_convenir',years:4,months:0,startedAt:'2022-12'}],
   workplaces:[{id:'w1',name:'Alajuela, Alajuela',address:'',level:'canton',provinciaId:'al',cantonId:'al-al',homeService:true,receivesClients:false}],provincia_id:'al',canton_id:'al-al',coverage_country:false}).eq('id',pro.professionalId!).throwOnError();
@@ -205,6 +216,7 @@ for(const en of [false,true])test(`price, a new service, hours, areas and a supp
 });
 
 test('proposal for a request, and favorites from the page that is open',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);const p=info.project.name;
  const {data:s}=await db.from('projects').insert({client_id:client.id,title:'Arreglar una fuga',description:'Fuga en el baño de la casa.',category_id:'plomeria',provincia_id:'al',canton_id:'al-al',status:'open',contact_mode:'proposals',guided_answers:{issue:'leak',area:'bathroom',when:'this_week'},allow_direct_contact:true,allow_phone_contact:false}).select('id').single().throwOnError();
  await signIn(page,baseURL!,pro);await abrir(page,`/solicitudes/arreglar-una-fuga-${s!.id.slice(0,8)}`);
@@ -219,6 +231,7 @@ test('proposal for a request, and favorites from the page that is open',async({p
 });
 
 test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(240000);await db.from('user_push_tokens').insert({user_id:pro.id,token:`flujo-${Date.now()}`,platform:'android',is_active:true,last_seen_at:new Date().toISOString()}).throwOnError();
  try{
   await signIn(page,baseURL!,client);await abrir(page,`/profesionales/${slug}`);
@@ -230,6 +243,7 @@ test('quote from a profile delivered in Messages',async({page,baseURL},info)=>{
 });
 
 for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(240000);const t=(es:string,ingles:string)=>en?ingles:es,p=info.project.name+(en?'-en':'-es');await signIn(page,baseURL!,client);await abrir(page,en?'/en/asistente':'/asistente');
  await di(page,t('Hágame una carta de presentación para el puesto de recepcionista en Hotel Lila','Make a cover letter for the receptionist position at Hotel Lila'));
  await expect(panel(page)).toContainText(t('Si tiene el anuncio','If you have the job post'),{timeout:60000});await chip(page,t('Omitir','Skip'));
@@ -241,16 +255,35 @@ for(const en of [false,true])test(`cover letter in the conversation [${en?'en':'
  await db.from('cv_documents').delete().eq('user_id',client.id);
 });
 
-test('a need, its details, and «Publicar una solicitud con esto» opens it filled',async({page,baseURL},info)=>{
- test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
- await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});
- await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(page.getByRole('button',{name:'Publicar una solicitud',exact:true}).last()).toBeVisible({timeout:60000});await captura(page,'hilo-lista',p);
- await expect(panel(page)).not.toContainText('en todo Costa Rica');await di(page,'mañana');await expect(page.getByRole('button',{name:'Publicar una solicitud',exact:true})).toHaveCount(3,{timeout:60000});await page.getByRole('button',{name:'Publicar una solicitud',exact:true}).last().click();
- await expect(panel(page)).toContainText('fotos',{timeout:60000});await chip(page,'Omitir');await expect(tarjeta(page)).toContainText('Atenas',{timeout:60000});await expect(tarjeta(page)).toContainText('debajo del fregadero');await expect(tarjeta(page)).toContainText('Una fuga o goteo');await captura(page,'hilo-resumen',p);
- await di(page,'cancelar');
+test('a need, its details, and «Publicar una solicitud» opens the form empty',async({page,baseURL},info)=>{
+ soloGuia();test.setTimeout(240000);const p=info.project.name;await signIn(page,baseURL!,client);await abrir(page,'/asistente');
+ const publicar=page.getByRole('button',{name:'Publicar una solicitud',exact:true});
+ await di(page,'necesito que alguien me arregle una fuga de agua en la cocina en Atenas');await expect(panel(page)).toContainText(/plomería/i,{timeout:60000});await expect(publicar.last()).toBeVisible({timeout:60000});
+ await di(page,'es una fuga debajo del fregadero, desde ayer');await expect(publicar).toHaveCount(2,{timeout:60000});await expect(panel(page)).not.toContainText('en todo Costa Rica');await captura(page,'hilo-lista',p);
+ await publicar.last().click();await page.getByRole('button',{name:'Publicar solicitud',exact:true}).last().click({timeout:60000});
+ await expect(page).toHaveURL(/\/publicar-solicitud$/,{timeout:60000});await expect(page.locator('body')).not.toContainText('debajo del fregadero');
+});
+
+// The assistant only guides (docs/asistente/rondas.md, round 30): the button to the tool, empty, and nothing of what was told goes with it.
+for(const en of [false,true])test(`each thing to do opens its own tool, empty [${en?'en':'es'}]`,async({page,baseURL},info)=>{
+ soloGuia();test.setTimeout(300000);const t=(es:string,ingles:string)=>en?ingles:es,p=en?'/en':'';await signIn(page,baseURL!,pro);
+ for(const [dicho,boton,ruta] of [
+  [t('Hágame una cotización para Rosa Mora: 3 tomas a 15 mil cada una','Make a quote for Rosa Mora: 3 outlets at 15,000 each'),t('Ir a Cotizaciones','Open Quotes'),/* /cotizar, and from there the editor of a professional. */'/dashboard/profesional'],
+  [t('Quiero hacer mi currículum','Make my resume'),t('Hacer mi currículum','Make my resume'),'/dashboard/profesional'],
+  [t('Publicar un empleo de ayudante de plomería','Post a job for a plumbing assistant'),t('Publicar empleo','Post a job'),'/empleos/publicar'],
+  [t('Cambiar mi horario','Change my hours'),t('Editar mi horario','Edit my hours'),'/dashboard/profesional'],
+ ] as const){
+  await page.evaluate(()=>sessionStorage.clear()).catch(()=>{});await abrir(page,`${p}/asistente`);await di(page,dicho);
+  await expect(page.locator('[data-asistente-confirm]')).toHaveCount(0);
+  const ir=panel(page).getByRole('button',{name:boton,exact:true}).last();await expect(ir).toBeVisible({timeout:60000});
+  await ir.click();
+  await expect.poll(()=>new URL(page.url()).pathname,{timeout:60000}).toBe(p+ruta);await expect(page.locator('body')).not.toContainText('Rosa Mora');
+ }
+ await captura(page,`solo-guia-${en?'en':'es'}`,info.project.name);
 });
 
 test('favorites: a job, a promotion, a request and a business, like their own button',async({page,baseURL},info)=>{
+ soloConFlujos();
  test.setTimeout(300000);const manana=new Date(Date.now()+20*86400000).toISOString().slice(0,10);
  const {data:j}=await db.from('job_posts').insert({employer_id:pro.professionalId!,title:'Ayudante favorito',description:'Ayudar en instalaciones de lunes a viernes, en Alajuela.',employment_type:'full_time',experience_level:'any',workplace_type:'onsite',location_label:'Alajuela',currency:'CRC',show_salary:false,openings:1,status:'published'}).select('id').single().throwOnError();
  const {data:o}=await db.from('professional_offers').insert({professional_id:pro.professionalId!,title:'Promoción favorita',description:'Incluye materiales y garantía.',offer_type:'service_offer',service_label:'Plomería',price_now:15000,price_before:20000,currency:'CRC',valid_until:manana,status:'published'}).select('id').single().throwOnError();

@@ -4913,3 +4913,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 ## Un conflicto se contesta al instante (2026-12-25, migración 842, `docs/infra/codigo-de-conflicto.md`)
 
 - [ ] La misma lista, el mismo menú o la misma descripción del negocio en dos pestañas: guardar en una y después en la otra. La segunda pide recargar de inmediato, sin espera, y no se pierde lo de la primera.
+
+## Asistente: el dueño de un negocio (2026-12-25, ronda 37, `docs/asistente/rondas.md`)
+
+- [ ] Con una cuenta que administra un restaurante: "cambiar el horario", "subir el menú", "contestar una reseña", "ver las reservas". Cada botón abre esa pantalla, vacía y del restaurante, en español y en inglés.
+- [ ] Con dos negocios: "subir fotos a mi negocio" da un botón por cada uno. Reservas y Eventos abren el que se tocó, también desde Mi negocio.
+- [ ] Quitarle el acceso a un administrador y preguntar otra vez en el mismo chat: ya no aparece el negocio.
+- [ ] Sin sesión: el botón pide entrar y vuelve a esa pantalla.
+- [ ] Asistente de Mi negocio: "agendar una cita", "quién me debe", "agregar un cliente" abren su pantalla sin nada escrito. Ya no sale una tarjeta de confirmar.
