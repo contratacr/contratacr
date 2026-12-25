@@ -123,7 +123,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 
 ## Escrituras
 
-**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. Lo que más se escribe:
+**Todas van primero a Supabase**, por diseño; con un área encendida, la copia se actualiza antes de contestar. La excepción, lista y apagada, son los favoritos: con `FAVORITES_D1_WRITE` se guardan primero en D1 (`escrituras-d1.md`). Lo que más se escribe:
 
 | Qué | Tabla o función | Alcanza una copia |
 |---|---|---|
@@ -131,7 +131,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Avisos | `notifications` | Sí |
 | Eventos de uso | `interaction_events`, `app_journey_events`, `record_app_usage` | Sí, los dos primeros |
 | Vistas y contactos de negocios | `dir_place_activity_record`, `dir_place_contact_record`, `dir_listing_activity_record` | Contadores aparte, `contadores-do.md` |
-| Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos` |
+| Guardar y quitar de favoritos | `saved_items`, `saved_professionals` | Sí, `favoritos`. Primero en D1 con `FAVORITES_D1_WRITE`, apagada |
 | Contactos por confirmar | `whatsapp_contact_followups` | Sí, `seguimientos` |
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
@@ -153,7 +153,7 @@ Son 2 de las 6 consultas del armazón que se hacen en cada página con sesión, 
 
 Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase.md`: S = una sesión de trabajo, M = varias, L = semanas con revisión.
 
-**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir no ha empezado, y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
+**En una línea:** la parte de leer está casi escrita y sin estrenar; la de escribir tiene hecha un área de prueba, los favoritos, y es la grande. Con todo lo de esta lista encendido, Supabase seguiría recibiendo cada escritura.
 
 | # | Qué falta | Tamaño | Estado |
 |---|---|---|---|
@@ -169,4 +169,4 @@ Estimado el 2026-12-25, leyendo el código. Tamaños como en `salida-de-supabase
 - **Lo que cambia pronto:** solo el punto 1. Quita lecturas y tráfico de salida; no quita Supabase.
 - **Lo que no se sabe:** cuánto baja el uso real, si el plan gratis alcanza mientras tanto, y si D1 aguanta las escrituras de mensajes y eventos. Se mide en el punto 1.
 - **Lo que no conviene:** seguir sumando copias pequeñas. La pregunta única de cada minuto admite 30 áreas y ya hay 29 (`area_sync_pending`, 813); y lo que queda del punto 2 pesa poco, salvo el comparador.
-- **Lo siguiente:** el punto 1. Después, un área completa con sus escrituras, pequeña y sin permisos cruzados (los favoritos), para medir el punto 3 con un caso real antes de ponerle fecha.
+- **Lo siguiente:** el punto 1. Después, encender en test las escrituras de favoritos (`escrituras-d1.md`), que ya están listas, y con lo medido ahí decidir la siguiente área.

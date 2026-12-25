@@ -1,7 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { readArea } from "@/lib/data-d1";
-import { liveSession } from "@/lib/session/gateway";
-import { ownFail, ownJson } from "@/lib/session/own-rows";
+import { liveSession, liveSessionOf } from "@/lib/session/gateway";
+import { ownDbFail, ownFail, ownJson } from "@/lib/session/own-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,4 +35,13 @@ export async function cuentaCerrada(userId: string, req: Request): Promise<Respo
   const { data, error } = await createAdminClient().from("profiles").select("is_disabled").eq("id", userId).maybeSingle();
   if (error) return ownFail(503, undefined, req);
   return data?.is_disabled ? ownFail(401, "Inicie sesión.", req) : null;
+}
+
+/** Before a write that D1 saves first (docs/infra/escrituras-d1.md): nobody else looks at the session after this. The answer that refuses
+ * a closed or deleted account, or a second factor that is missing (as the database does, 247 and 253), or null to go on. */
+export async function cuentaNoPuedeEscribir(client: SupabaseClient, person: User, req: Request): Promise<Response | null> {
+  const session = await liveSessionOf(client, person).catch(() => null);
+  if (!session) return ownFail(503, undefined, req);
+  if (session.disabled || session.missing) return ownFail(401, "Inicie sesión.", req);
+  return (session.role === "admin" || session.enrolled) && session.level !== "aal2" ? ownDbFail({ message: "MFA_REQUIRED" }, req) : null;
 }

@@ -7,7 +7,7 @@ import {AREAS,TABLES,decodeRow,type Area,type ColumnKind} from './tables';
 // Whose rows these are is decided by the caller, exactly as with the service key: the copy has no permissions of its own.
 
 export type Call=readonly [name:string,args:readonly unknown[]];
-export type AreaOptions={now?:number;/** Host of the database this copy must come from. */source:string;maxAgeMs:number};
+export type AreaOptions={now?:number;/** Host of the database this copy must come from. */source:string;maxAgeMs:number;/** Whoever asks wrote something that the copy may not have (writeArea). */apart?:boolean};
 export type AreaAnswer={data:unknown;error:null;count:number|null;status:200;statusText:'OK'};
 export class NotInCopy extends Error{}
 const no=(what:string):never=>{throw new NotInCopy(what);};
@@ -99,12 +99,13 @@ export function translate(table:string,calls:readonly Call[]){
 }
 
 /** The rows of each query, all of one moment, or null: the copy (or that of an area it needs) is not complete, recent and of this
- * database. One round trip. */
+ * database. One round trip. While D1 is the one that knows (`leads`, first.ts) its age does not matter: the database is the one behind. */
 export async function rowsFromCopy(db:D1Database,area:Area,queries:readonly {sql:string;args:readonly unknown[]}[],o:AreaOptions):Promise<Record<string,unknown>[][]|null>{
  const areas=[area,...AREAS[area].needs??[]];
- const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select area,k,v from copy_state where area in(select value from json_each(?1)) and k in('schema','source','complete','fresh_at','hold')").bind(JSON.stringify(areas)),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
+ const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select area,k,v from copy_state where area in(select value from json_each(?1)) and k in('schema','source','complete','fresh_at','hold','leads')").bind(JSON.stringify(areas)),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
  const st=new Map(state!.results.map(r=>[`${r.area} ${r.k}`,String(r.v)]));
- for(const a of areas)if(st.get(`${a} schema`)!==COPY_SCHEMA||st.get(`${a} complete`)!=='1'||st.get(`${a} source`)!==o.source||st.get(`${a} hold`)!=='0'||!(Number(st.get(`${a} fresh_at`))>=(o.now??Date.now())-o.maxAgeMs))return null;
+ for(const a of areas)if(st.get(`${a} schema`)!==COPY_SCHEMA||st.get(`${a} source`)!==o.source)return null;
+  else if(st.get(`${a} leads`)!=='1'&&(o.apart||st.get(`${a} complete`)!=='1'||st.get(`${a} hold`)!=='0'||!(Number(st.get(`${a} fresh_at`))>=(o.now??Date.now())-o.maxAgeMs)))return null;
  return rows.map(r=>r.results);
 }
 /** The answer to one query, or null as above. */

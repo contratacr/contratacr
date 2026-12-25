@@ -2,8 +2,9 @@
 export type Area='catalogo'|'eventos'|'correo'|'auditoria'|'resenas'|'guardados'|'ficha'|'negocio'|'preguntas'|'colas'|'contactos'|'reclamos'|'anuncios'|'tableros'|'actividad'|'envios'|'costos'|'avisos'|'chat'|'solicitudes'|'empleos'|'precios'|'favoritos'|'seguimientos'|'votos'|'estadisticas'|'cotizaciones'|'soporte'|'enlaces';
 /** `sync` copies, `read` lets the pages use the copy; both must be 1 to read. `compareDays`: how often every row is compared.
  * `own`: visitors write it, so its reads look at the mark of `writeArea` (index.ts); only for pages that are never prerendered.
+ * `write`: with it (and the other two) on, D1 saves first and Supabase receives it after (first.ts, docs/infra/escrituras-d1.md).
  * `needs`: areas whose tables its reads join. They must be copied too, and their copy must be as good as its own. */
-export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;needs?:Area[]}>={
+export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareDays:number;own?:true;write?:string;needs?:Area[]}>={
  catalogo:{sync:'CATALOG_D1_SYNC',read:'CATALOG_D1_READ',compareDays:1,tables:['provincias','cantones','categories','category_groups','category_suggestions','service_suggestion_requests','insurers']},
  eventos:{sync:'EVENTS_D1_SYNC',read:'EVENTS_D1_READ',compareDays:1,tables:['client_errors']},
  correo:{sync:'EMAIL_D1_SYNC',read:'EMAIL_D1_READ',compareDays:1,tables:['email_bajas']},
@@ -47,7 +48,7 @@ export const AREAS:Record<Area,{sync:string;read:string;tables:string[];compareD
  // Prices of a place, the national ones and the price reports for the team (docs/infra/precios-d1.md). The places are in `resenas`, the sources in `negocio`.
  precios:{sync:'PRICES_D1_SYNC',read:'PRICES_D1_READ',compareDays:1,own:true,needs:['resenas','negocio'],tables:['price_items','price_published','price_report_queue']},
  // What each person saved: professionals, promotions, jobs and requests (docs/infra/favoritos-d1.md). The lists of businesses are `guardados`.
- favoritos:{sync:'FAVORITES_D1_SYNC',read:'FAVORITES_D1_READ',compareDays:1,own:true,tables:['saved_item_rows','saved_professional_rows']},
+ favoritos:{sync:'FAVORITES_D1_SYNC',read:'FAVORITES_D1_READ',write:'FAVORITES_D1_WRITE',compareDays:1,own:true,tables:['saved_item_rows','saved_professional_rows']},
  // Whom each person contacted and what is still asked about it (docs/infra/seguimientos-d1.md). Who does not reply is decided in the database.
  seguimientos:{sync:'FOLLOWUPS_D1_SYNC',read:'FOLLOWUPS_D1_READ',compareDays:1,own:true,tables:['contact_followup_rows']},
  // Votes on the reviews of professionals (docs/infra/votos-d1.md). Their reactions are in `resenas`; their text, in the copy of professionals.

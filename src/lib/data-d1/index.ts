@@ -1,5 +1,6 @@
 import type {Call} from './read';
 import {AREAS,AREA_NAMES,type Area} from './areas';
+import type {LedChange} from './first';
 
 // The copies of the catalogue, events, e-mail, audit and directory in Cloudflare D1 for the server (docs/infra/areas-d1.md). Each
 // area has its own switch, off by default. Off, `readArea` hands back the same client it was given. On, whatever the copy does not
@@ -10,6 +11,8 @@ const on=(area:Area)=>process.env[AREAS[area].sync]==='1';
 
 /** Whether the pages may ask the copy of this area at all. */
 export const areaRead=(area:Area)=>on(area)&&process.env[AREAS[area].read]==='1'&&(AREAS[area].needs??[]).every(on);
+/** Whether D1 should save first in this area. It does once the cron has seen that the copy is complete (first.ts). */
+export const areaWrite=(area:Area)=>areaRead(area)&&!!AREAS[area].write&&process.env[AREAS[area].write!]==='1';
 /** The rows of several queries of an area, all of one moment, or null: ask the database. The caller has authorised them.
  * `shared`: for an answer that is kept for everybody; the mark of whoever asks (writeArea) is not looked at. */
 export const queryArea=async(area:Area,what:string,queries:readonly {sql:string;args:readonly unknown[]}[],shared=false)=>areaRead(area)?import('./copy').then(m=>m.rowsOfArea(area,what,queries,shared)).catch(()=>null):null;
@@ -38,6 +41,17 @@ export function readArea<T extends Client>(area:Area,db:T):Pick<T,'from'>{
 export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLike<T>):Promise<T>{
  const areas=([area].flat() as Area[]).filter(on),copy=areas.length?await import('./copy').catch(()=>null):null;
  return copy?copy.writeBoth(areas,write):write();
+}
+
+/** For an area that D1 may save first (docs/infra/escrituras-d1.md). `change`: what to leave saved in D1 (null: this write is only for the database); `write`: the write to the
+ * database, as always, that is made instead while D1 is not the one that knows. Off: only `write`, as in writeArea. After D1 was
+ * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, nothing is written. */
+export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>):Promise<T|{error:{code?:string;message:string}|null}>{
+ if(!on(area))return write();
+ const copy=await import('./copy').catch(()=>null),pending={error:{message:'write pending'}};
+ if(!copy)return areaWrite(area)?pending:write();
+ if(change&&areaWrite(area)){const saved=await copy.saveFirst(area,owner,change);if(saved!=='database')return saved==='saved'?{error:null}:pending;}
+ return await copy.settleFirst(area,owner)?copy.writeBoth([area],write):pending;
 }
 
 /** After an edit saved by the server: copied now, without waiting for the next minute. If that fails, the pages go back to the

@@ -66,6 +66,8 @@ export type LiveSession = {
   user: User;
   role: string | null;
   disabled: boolean;
+  /** The account has no profile: it was just deleted. */
+  missing: boolean;
   /** Has a verified authenticator. */
   enrolled: boolean;
   /** "aal2" only when this very session passed the second factor and the account still has one. */
@@ -75,7 +77,11 @@ export type LiveSession = {
 /** Person, role and level, live. Throws if the role cannot be read: "could not check" is not "has no role". */
 export async function liveSession(supabase: SupabaseClient): Promise<LiveSession | null> {
   const user = await livePerson(supabase);
-  if (!user) return null;
+  return user ? liveSessionOf(supabase, user) : null;
+}
+
+/** The same, for a person that livePerson has just confirmed with this client. `role` null: also an account without a profile. */
+export async function liveSessionOf(supabase: SupabaseClient, user: User): Promise<LiveSession> {
   const { data: profile, error } = await createAdminClient().from("profiles").select("role,is_disabled").eq("id", user.id).maybeSingle();
   if (error) throw error;
   const enrolled = Boolean(user.factors?.some((factor) => factor.factor_type === "totp" && factor.status === "verified"));
@@ -84,5 +90,5 @@ export async function liveSession(supabase: SupabaseClient): Promise<LiveSession
     const { data, error: claimsError } = await supabase.auth.getClaims();
     if (!claimsError && data?.claims.sub === user.id && data.claims.aal === "aal2") level = "aal2";
   }
-  return { user, role: profile?.role ?? null, disabled: Boolean(profile?.is_disabled), enrolled, level };
+  return { user, role: profile?.role ?? null, disabled: Boolean(profile?.is_disabled), missing: !profile, enrolled, level };
 }

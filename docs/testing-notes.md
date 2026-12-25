@@ -4825,3 +4825,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Cada cuenta ve solo lo suyo. Al salir y entrar con la otra no queda nada de la primera.
 - [ ] Cerrar o eliminar una cuenta: no ve guardados, y lo que publicó sale de los favoritos de los demás.
 - [ ] Poner `FAVORITES_D1_READ=0`: todo sigue igual.
+
+## Favoritos guardados primero en D1 (2026-12-25, apagado; `FAVORITES_D1_WRITE`, `docs/infra/escrituras-d1.md`)
+
+- [ ] Guardar y quitar promoción, empleo, solicitud y profesional, y con el asistente: queda igual al recargar, en otra pestaña y en el teléfono.
+- [ ] Tocar guardar varias veces rápido: queda como el último toque, y en Favoritos aparece una sola vez.
+- [ ] A los dos minutos, `compare.mjs --areas=favoritos` da `0 differences` y la cola está vacía.
+- [ ] Apagar la variable con favoritos recién guardados: siguen ahí, y se pueden quitar.
+- [ ] Eliminar una cuenta de prueba: lo que publicó sale de los favoritos de los demás y no vuelve.

@@ -2,6 +2,7 @@ import { fileBucket } from "@/lib/files";
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { refreshAreas } from "@/lib/data-d1";
+import { olvidarGuardados } from "@/lib/saved/escritura";
 import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
@@ -105,12 +106,16 @@ export async function processAccountDeletion(requestId: string) {
       })
       : { name: "Una persona", parties: [] };
 
+    // Nothing that D1 saved first and has not sent yet may come back after the deletion (docs/infra/escrituras-d1.md).
+    const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
+
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
     // A part of the directory that could not be erased with the account (819) is tried again here, and after the next deletion.
     const { data: left } = await db.rpc("dir_account_erase_leftovers", {});
     if (typeof left === "number" && left > 0) console.error("[account-deletion] parts of the directory still to erase", left);
     await invalidateProfessionalCache().catch(() => undefined);
+    await olvidarOtraVez();
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties);
     return { status: "completed" as const };

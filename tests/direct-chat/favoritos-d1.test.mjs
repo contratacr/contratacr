@@ -291,6 +291,6 @@ test("the switches travel in the deploy, every write also copies, and the layout
   for (const k of SWITCHES) assert.ok(workflow.includes(`${k}: \${{ vars.${k} }}`));
   assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"FAVORITES"/);
   assert.match(layout, /!favoritosEnCopia\(\) \? guardadosDeLaBase\(\) : cerrada \? \[\]/);
-  assert.match(assistant, /writeArea\('favoritos',async\(\)=>cosa==='perfil'/);
-  assert.equal((read("src/app/api/saved/route.ts").match(/writeArea\("favoritos"/g) ?? []).length, 3);
+  assert.match(assistant, /writeLed\('favoritos',uid,null,async\(\)=>cosa==='perfil'/);
+  assert.equal((read("src/lib/saved/escritura.ts").match(/writeLed</g) ?? []).length, 1); assert.ok(!/\.(upsert|delete)\(/.test(read("src/app/api/saved/route.ts")));
 });

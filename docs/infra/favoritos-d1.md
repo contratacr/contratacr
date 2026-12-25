@@ -11,7 +11,7 @@ Fecha: 2026-12-25. Es el primero de `lo-que-queda-en-supabase.md`. **Apagado por
 | SQL | `supabase/migrations/831_favorite_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0019_favorites.sql` |
 | Lee de la copia | el armazón de **cada página con sesión** (2 consultas menos a Supabase) y `/api/saved` GET: botones, Favoritos y Mi panel (`src/lib/saved/copia.ts`) |
-| Escribe | en Supabase primero, como antes; `/api/saved` y el asistente copian antes de contestar |
+| Escribe | en Supabase primero, como antes; `/api/saved` y el asistente copian antes de contestar. Con `FAVORITES_D1_WRITE`, apagada, D1 guarda primero: `escrituras-d1.md` |
 
 **Sigue en Supabase:** el nombre y los datos de hoy de los profesionales guardados (`professionals`, al abrir esa lista) y la pregunta del asistente "¿ya lo tiene guardado?", porque decide lo que ofrece hacer.
 

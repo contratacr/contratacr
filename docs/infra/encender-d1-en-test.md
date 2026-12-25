@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply contratacr-directorio-test --remote -c cloudfla
 npx wrangler d1 migrations apply contratacr-datos-test --remote -c cloudflare/d1/datos/wrangler.jsonc
 ```
 
-La primera aplica `0001` a `0003`; la segunda, `0001` a `0023`.
+La primera aplica `0001` a `0003`; la segunda, `0001` a `0024`. La `0024` solo con el código que la conoce ya desplegado (`escrituras-d1.md`).
 
 ## 3. SQL de Supabase
 
@@ -54,6 +54,7 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 833 | votos de las reseñas de profesionales (`votos-d1.md`). En `supabase/migrations`; va después de la 814 |
 | 834 | estadísticas, cotizaciones y soporte de cada cuenta (`cuenta-d1.md`). En `docs/infra/por-aplicar`; va después de la 814, la 822, la 826 y la 828 |
 | 835 | direcciones antiguas y fichas que pasaron a negocio (`enlaces-d1.md`). En `docs/infra/por-aplicar`; va después de la 814 |
+| 836 | repetir en Supabase los favoritos que D1 guardó primero (`escrituras-d1.md`). En `docs/infra/por-aplicar`; va después de la 831 y no enciende nada |
 
 La 802 de `supabase/migrations` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
@@ -135,6 +136,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 31 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 31 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 836 (con su cola vacía), 835, 834, 833, 832, 831, 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

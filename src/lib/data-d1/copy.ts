@@ -5,6 +5,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {NotInCopy,answerFromCopy,rowsFromCopy,type AreaOptions,type Call} from './read';
 import {quietAreas,readState,takeAreaChanges,withoutPending} from './sync';
 import {AREAS,type Area} from './areas';
+import {deliver,forget,saveInD1,settle,withoutPendingTable,type Forgotten,type LedChange} from './first';
 
 // The work of index.ts with the copies in Cloudflare D1. Loaded only when an area is on: see the note there.
 const MAX_AGE_MS=10*60_000,READ_TIMEOUT_MS=2_500,REST_MS=30_000,REFRESH_MS=4_000;
@@ -31,8 +32,9 @@ async function wroteApart(area:Area,set=false):Promise<boolean>{
 
 async function guarded<T>(area:Area,what:string,read:(db:D1Database,o:AreaOptions)=>Promise<T|null>,shared=false):Promise<T|null>{
  if(Date.now()<(restUntil.get(area)??0))return null;
- const db=await database();if(!db||(!shared&&await wroteApart(area)))return null;
- try{return await withPromiseTimeout(read(db,{source:sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),maxAgeMs:MAX_AGE_MS}),READ_TIMEOUT_MS,'area copy: read timeout');}
+ const db=await database();if(!db)return null;
+ const apart=!shared&&await wroteApart(area);if(apart&&!AREAS[area].write)return null;
+ try{return await withPromiseTimeout(read(db,{apart,source:sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),maxAgeMs:MAX_AGE_MS}),READ_TIMEOUT_MS,'area copy: read timeout');}
  catch(e){
   if(e instanceof NotInCopy)return null;
   restUntil.set(area,Date.now()+REST_MS);
@@ -47,6 +49,8 @@ export const rowsOfArea=(area:Area,what:string,queries:readonly {sql:string;args
 /** From now until a run that began later has copied everything, the database answers. False: it could not be written. */
 const holdArea=(db:D1Database,area:Area,since=Date.now())=>withPromiseTimeout(db.prepare("update copy_state set v=?1 where area=?2 and k='hold'").bind(String(since),area).run(),READ_TIMEOUT_MS).then(()=>true,()=>false);
 
+const sourceRpc=():SourceRpc=>{const client=createAdminClient({timeoutMs:REFRESH_MS});return async(name,args)=>{const a=await client.rpc(name,args);if(a.error)throw new Error(`${name} ${a.error.code??''} ${a.error.message}`);return a.data;};};
+
 /** See writeArea (index.ts). */
 export async function writeBoth<T>(areas:readonly Area[],write:()=>PromiseLike<T>):Promise<T>{
  const db=await database();if(!db)return write();
@@ -60,8 +64,7 @@ export async function writeBoth<T>(areas:readonly Area[],write:()=>PromiseLike<T
 /** See refreshAreas (index.ts). `also`: areas that probably did not change; one question for all of them says which did. */
 export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=[]):Promise<boolean>{
  const db=await database();if(!db)return true;
- const client=createAdminClient({timeoutMs:REFRESH_MS}),source=sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
- const rpc:SourceRpc=async(name,args)=>{const a=await client.rpc(name,args);if(a.error)throw new Error(`${name} ${a.error.code??''} ${a.error.message}`);return a.data;};
+ const rpc=sourceRpc(),source=sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL);
  const failed=(area:Area,e:unknown)=>{
   console.error('[areas-d1] refresh left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');
   return holdArea(db,area);
@@ -72,7 +75,7 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
    await withPromiseTimeout((async()=>{
     const st=await readState(db,area);
     if(st.get('source')!==source)return;// not loaded yet, or of another database: never read
-    const r=await takeAreaChanges(db,rpc,area,Number(st.get('walk_run')??0),()=>Date.now()-begun>REFRESH_MS,Date.now,false);
+    const r=await takeAreaChanges(db,rpc,area,Number(st.get('walk_run')??0),()=>Date.now()-begun>REFRESH_MS,Date.now,false,st.has('leads'));
     if(!r.caughtUp)throw new Error('more changes than time');
    })(),REFRESH_MS,'area copy: refresh timeout');
    return true;
@@ -86,4 +89,30 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
   return Promise.all(maybe.filter(a=>!quiet.includes(a)).map(refresh));
  };
  return (await Promise.all([...wanted.map(refresh),others()])).flat().every(Boolean);
+}
+
+/** See writeLed (index.ts). 'saved': it is in D1 and will reach the database. 'database': D1 is not the one that knows. 'failed': D1
+ * did not confirm it, and nothing is written elsewhere: the database would be left ahead of the one that knows. */
+export async function saveFirst(area:Area,owner:string,change:LedChange):Promise<'saved'|'database'|'failed'>{
+ const db=await database();if(!db)return 'database';
+ try{if(!await withPromiseTimeout(saveInD1(db,area,sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),owner,change),REFRESH_MS,'area copy: write timeout'))return 'database';}
+ catch(e){
+  if(withoutPendingTable(e))return 'database';
+  console.error('[areas-d1] not saved',area,e instanceof Error?e.message.slice(0,160):'failed');return 'failed';
+ }
+ // Now, without making the person wait; what is not sent now, the cron sends.
+ const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
+ try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
+ return 'saved';
+}
+/** Before a write to the database: what this person saved first in D1 is there already. True too when D1 does not answer: as always. */
+export async function settleFirst(area:Area,owner:string):Promise<boolean>{
+ const db=await database();if(!db)return true;
+ return settle(db,sourceRpc,area,owner).catch(e=>{if(!withoutPendingTable(e))console.warn('[areas-d1] pending writes not read',area,e instanceof Error?e.message.slice(0,160):'failed');return true;});
+}
+/** Takes out of D1, also of what is still to be sent, the rows that have these values (an account that is deleted). `ids` is only asked
+ * when D1 knows or something is pending. False: nothing to do. Throws if it could not be done. */
+export async function forgetFirst(area:Area,ids:()=>Promise<Forgotten>):Promise<boolean>{
+ const db=await database();if(!db)return false;
+ return forget(db,area,ids).catch(e=>{if(withoutPendingTable(e))return false;throw e;});
 }

@@ -7,6 +7,7 @@
 //  date: a day, filtered and ordered as it is written · id: identifier or time, ordered as it is written · text: ordered by the language rules of the database · num · bool · json
 
 export type ColumnKind='id'|'date'|'text'|'num'|'bool'|'json';
+import type {Area} from './areas';
 export {AREAS,AREA_NAMES,type Area} from './areas';
 type Columns=Record<string,ColumnKind>;
 const columns=(spec:string):Columns=>Object.fromEntries(spec.trim().split(/\s+/).map(x=>x.split(':') as [string,ColumnKind]));
@@ -146,6 +147,11 @@ export const TABLES:Record<string,Columns>={
  // Public addresses only: views of the source (835). The earlier profile kept with a link, never.
  profile_address_rows:columns('slug:text professional_id:id address:text tail:text'),
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
+};
+/** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
+ * for the person who owns it (the first column). D1 has the same unique index (migration 0024). */
+export const LED:Partial<Record<Area,{apply:string;tables:Record<string,readonly string[]>}>>={
+ favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{
