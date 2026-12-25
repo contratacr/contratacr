@@ -326,7 +326,7 @@ test("no code goes around the layer", async () => {
   const { execFileSync } = await import("node:child_process");
   const left = execFileSync("git", ["grep", "-lE", "\\.storage\\.from\\(", "--", "src"], { encoding: "utf8" }).trim().split("\n").filter((f) => !f.startsWith("src/lib/files/"));
   // Place photos have their own store in R2 (photo_store).
-  assert.deepEqual(left.sort(), ["src/app/api/fotos-lugar/[id]/route.ts", "src/app/api/lugar/[slug]/fotos/route.ts", "src/lib/directory/place-photo-add.ts", "src/lib/directory/place-photo-store.ts"]);
+  assert.deepEqual(left.sort(), ["src/app/api/fotos-lugar/[id]/route.ts", "src/app/api/lugar/[slug]/fotos/route.ts", "src/lib/directory/foto-de-tarjeta.ts", "src/lib/directory/place-photo-add.ts", "src/lib/directory/place-photo-store.ts"]);
   assert.doesNotMatch(readFileSync("src/lib/support/adjuntos.ts", "utf8"), /@\/lib\/files/, "read by the browser: no server code");
 });
 

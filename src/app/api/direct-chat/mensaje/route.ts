@@ -123,8 +123,9 @@ export async function PATCH(req: Request) {
   if (moderacion.message === mensaje.body.trim()) return NextResponse.json({ ok: true, unchanged: true });
 
   const editadoEn = new Date().toISOString();
-  // In the database first, then in the copy, before answering: the previous text does not stay readable there.
-  const error = await writeArea("chat", async () => {
+  // In the database first, then in the copies, before answering: the previous text does not stay readable there. The unread
+  // notice of the other person carries the same text (corregirVistaPrevia), so its copy goes too.
+  const error = await writeArea(["chat", "avisos"], async () => {
     const { error: fallo } = await db.from("direct_messages")
       .update({ body: moderacion.message, edited_at: editadoEn })
       .eq("id", mensaje.id);
@@ -172,11 +173,13 @@ export async function DELETE(req: Request) {
   const esVoz = mensaje.message_type === "voz";
   if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
-  const error = await writeArea("chat", async () => {
+  const error = await writeArea(["chat", "avisos"], async () => {
     const { error: fallo } = await db.from("direct_messages")
       .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
       .eq("id", mensaje.id);
     if (fallo) return fallo;
+    // Before the count: at zero the database marks the notice as read (806), and only an unread one is corrected.
+    await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
     // Si la otra persona todavía no lo leía, deja de contar como pendiente.
     if (!mensaje.read_at) {
       const campo = mensaje.sender_id === conversacion.client_id ? "professional_unread_count" : "client_unread_count";
@@ -184,7 +187,6 @@ export async function DELETE(req: Request) {
       const pendientes = Number((actual as Record<string, unknown> | null)?.[campo] ?? 0);
       if (pendientes > 0) await db.from("direct_conversations").update({ [campo]: pendientes - 1 }).eq("id", conversacion.id);
     }
-    await corregirVistaPrevia(db, conversacion, mensaje, TEXTO_ELIMINADO);
     return null;
   });
   if (error) return respuestaDeFallo(req, "direct-chat/mensaje", error);

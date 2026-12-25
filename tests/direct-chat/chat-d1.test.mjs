@@ -88,6 +88,7 @@ const base = await (async () => {
   for (const area of ["catalogo", "eventos", "correo", "auditoria"]) for (const t of AREAS[area].tables) await pg.exec(`create table ${t}(${Object.keys(TABLES[t]).map((c) => `${c} text`)})`);
   await pg.exec(migration("808_area_copies"));
   await pg.exec(m824);
+  await pg.exec(read("docs/infra/por-aplicar/823_notice_copies.sql"));
   const dir = await pg.dumpDataDir("none"); await pg.close(); return dir;
 })();
 
@@ -97,7 +98,7 @@ function client(who) {
   const from = (table) => {
     const where = [], args = [], order = []; let cols = "*", o = {}, max = null, single = false, change = null, added = null, upsert = false, removal = false;
     const bind = (v) => { args.push(v !== null && typeof v === "object" && !Array.isArray(v) ? JSON.stringify(v) : v); return `$${args.length}`; };
-    const condition = (c, op, v) => (op === "is" && v === "null" ? `t.${c} is null` : op === "not.is" ? `t.${c} is not null` : op === "cs" ? `t.${c} @> ${bind(v.replace(/[{}]/g, "").split(","))}` : `t.${c} ${{ eq: "=", neq: "<>" }[op]} ${bind(v)}`);
+    const condition = (name, op, v, c = name.replace(/->>(\w+)$/, "->>'$1'")) => (op === "is" && v === "null" ? `t.${c} is null` : op === "not.is" ? `t.${c} is not null` : op === "cs" ? `t.${c} @> ${bind(v.replace(/[{}]/g, "").split(","))}` : `t.${c} ${{ eq: "=", neq: "<>" }[op]} ${bind(v)}`);
     // The `or` of PostgREST as the routes write it: and(a.eq.x,b.is.null),c.eq.y
     const either = (text) => text.split(/,(?![^(]*\))/).map((piece) => { const all = /^and\((.*)\)$/.exec(piece); return "(" + (all ? all[1].split(",") : [piece]).map((x) => { const [c, op, ...v] = x.split("."); return op === "not" ? condition(c, "not.is") : condition(c, op, v.join(".")); }).join(" and ") + ")"; }).join(" or ");
     const add = (c, op, v) => { where.push(condition(c, op, v)); return q; };
@@ -153,7 +154,7 @@ const session = () => {
 };
 function d1() {
   const sql = new DatabaseSync(":memory:");
-  for (const f of ["0001_areas", "0015_chat"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
+  for (const f of ["0001_areas", "0014_notices", "0015_chat"]) sql.exec(read(`cloudflare/d1/datos/migrations/${f}.sql`));
   const prepare = (text, values = []) => ({
     bind: (...v) => prepare(text, v), now: () => (/^\s*select/i.test(text) ? { results: sql.prepare(text).all(...values) } : { results: [], meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
     all: async () => ({ results: sql.prepare(text).all(...values) }), run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...values).changes) } }),
@@ -178,9 +179,9 @@ select send_direct_message_atomic('${C1}','${ANA}','Hola «Beto» ñ');
 select send_direct_message_atomic('${C1}','${BETO}','Buenas');
 select send_direct_message_atomic('${C1}','${ANA}','','[{"path":"${PATH}","name":"foto.png","type":"image/png","size":10}]');
 select send_direct_message_atomic('${C2}','${CARLA}','Cotización');`;
-const SWITCHES = ["CHAT_D1_SYNC", "CHAT_D1_READ"];
+const SWITCHES = ["CHAT_D1_SYNC", "CHAT_D1_READ"], NOTICES = ["NOTICES_D1_SYNC", "NOTICES_D1_READ"];
 beforeEach(async () => {
-  SWITCHES.forEach((k) => delete process.env[k]);
+  [...SWITCHES, ...NOTICES].forEach((k) => delete process.env[k]);
   await pg?.close(); pg = new PGlite({ loadDataDir: base }); await pg.exec("set timezone='UTC'");
   for (const statement of SEED.split(";\n").filter((s) => s.trim())) await pg.exec(statement);
   await pg.exec("set role service_role");
@@ -188,9 +189,9 @@ beforeEach(async () => {
   app = await bundle(SOURCE);
 });
 after(() => pg?.close());
-async function fill() {
-  for (let i = 0; i < 6; i++) { const t = Date.now() + i * 60_000, r = await app.syncArea(globalThis.__d1, rpc, "chat", HOST, () => t); assert.equal(r.reason, undefined); if (r.complete) break; }
-  globalThis.__d1.sql.prepare("update copy_state set v=? where area='chat' and k='fresh_at'").run(String(Date.now()));
+async function fill(area = "chat") {
+  for (let i = 0; i < 6; i++) { const t = Date.now() + i * 60_000, r = await app.syncArea(globalThis.__d1, rpc, area, HOST, () => t); assert.equal(r.reason, undefined); if (r.complete) break; }
+  globalThis.__d1.sql.prepare("update copy_state set v=? where area=? and k='fresh_at'").run(String(Date.now()), area);
   asked.length = 0;
 }
 const on = async () => { SWITCHES.forEach((k) => { process.env[k] = "1"; }); await fill(); };
@@ -323,6 +324,38 @@ test("editing, deleting and hiding are in the copy when the answer leaves", asyn
   assert.ok((await thread(ANA)).messages.some((m) => m.id === mine[0]), "Ana keeps it");
   assert.ok(!askedMessages(), "from the copy");
   await same();
+});
+
+test("the notice of an edited or deleted message does not keep the previous text, nor does its copy", async () => {
+  await readAll(); await on();
+  NOTICES.forEach((k) => { process.env[k] = "1"; });
+  await send(ANA, { conversationId: C1, message: "texto anterior" });
+  await fill("avisos");
+  const notice = () => copy("notifications").find((n) => n.user_id === BETO && n.type === "direct_message" && n.data.conversation_id === C1).message;
+  assert.equal(notice(), "texto anterior");
+  const [{ id: messageId }] = await many("select id from direct_messages where body='texto anterior'");
+  assert.equal((await call(ANA, "message", "PATCH", { body: { messageId, body: "texto nuevo" } })).status, 200);
+  assert.equal(notice(), "texto nuevo");
+  assert.equal((await call(ANA, "message", "DELETE", { body: { messageId, scope: "everyone" } })).status, 200);
+  assert.equal(notice(), (await many("select message m from notifications where type='direct_message' and user_id=$1 and data->>'conversation_id'=$2", [BETO, C1]))[0].m);
+  assert.doesNotMatch(notice(), /texto/);
+});
+
+test("a closed account with an open session gets 401 from every handler and changes nothing, off and on", async () => {
+  await readAll();
+  const [{ id: messageId }] = await many(`select id from direct_messages where conversation_id='${C1}' and sender_id='${ANA}' limit 1`);
+  await pg.exec(`reset role;update profiles set is_disabled=true where id='${ANA}';set role service_role`);
+  const all = async () => sorted([...await source("direct_messages"), ...await source("direct_conversations"), ...await source("user_blocks")]);
+  const before = await all();
+  for (const mode of ["off", "on"]) {
+    if (mode === "on") await on();
+    for (const [route, method, o] of [
+      ["chat", "GET", {}], ["chat", "GET", { query: `?id=${C1}&copia=1` }], ["chat", "POST", { body: { conversationId: C1, message: "x" } }], ["chat", "PATCH", { body: { conversationId: C1, status: "archived" } }], ["chat", "DELETE", { body: { conversationId: C1 } }],
+      ["message", "PATCH", { body: { messageId, body: "x" } }], ["message", "DELETE", { body: { messageId, scope: "me" } }],
+      ["block", "GET", {}], ["block", "POST", { body: { profileId: BETO } }], ["block", "DELETE", { query: `?profileId=${BETO}` }],
+    ]) assert.equal((await call(ANA, route, method, o)).status, 401, `${mode} ${method} ${route}`);
+  }
+  assert.deepEqual(await all(), before);
 });
 
 test("another account cannot read, write in, change nor delete a conversation of others, off and on", async () => {

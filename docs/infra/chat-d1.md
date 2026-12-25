@@ -11,7 +11,7 @@ Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 | SQL | `docs/infra/por-aplicar/824_chat_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0015_chat.sql` |
 | Lee de la copia | en `/api/direct-chat` GET: la bandeja (abiertas y archivadas) y el historial que no tiene nada pendiente (`src/lib/direct-chat/copia.ts`) |
-| Escribe | igual que antes, en Supabase. Editar, eliminar, archivar, bloquear y desbloquear copian antes de responder; un envío, justo después; lo demás, en la corrida del minuto |
+| Escribe | igual que antes, en Supabase. Editar, eliminar, archivar, bloquear y desbloquear copian antes de responder (editar y eliminar para todos copian también el aviso de ese mensaje, si el área `avisos` está encendida); un envío, justo después; lo demás, en la corrida del minuto |
 
 **No entran los archivos.** De un adjunto o una nota de voz solo va la ruta que ya estaba en la fila.
 
