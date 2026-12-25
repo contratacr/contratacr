@@ -1,32 +1,78 @@
-# Chat en Cloudflare: plan (sin código)
+# Chat en Cloudflare D1
 
-Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. Nada de esto está hecho.
+Fecha: 2026-12-24. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por defecto** y sin nada aplicado: sin las variables, el chat hace las mismas consultas de antes. Mismo diseño que `areas-d1.md`: Supabase sigue mandando y D1 es una copia para leer.
 
-## 1. Lo que pone hoy la base
+## 1. Qué entra
 
-| Pieza | Qué hace |
+| | |
 |---|---|
-| `direct_conversations`, `direct_messages`, `user_blocks` | datos |
-| `send_direct_message_atomic`, `send_direct_voice_message_atomic` | insertan el mensaje y los contadores de la conversación en una sola transacción |
-| Trigger `direct_message_recipient_notification` | crea o actualiza el aviso (uno por conversación), y de ahí nace el push |
-| Trigger `trg_sync_direct_message_notice` | marca leído o quita el aviso al leer o borrar la conversación |
-| Trigger `moderation_messages` | revisa el texto antes de guardar |
-| RLS | cada quien, sus conversaciones |
+| Área | `chat`: `direct_conversations`, `direct_messages`, `user_blocks`, en la base privada `contratacr-datos(-test)` |
+| Variables | `CHAT_D1_SYNC` copia, `CHAT_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
+| SQL | `docs/infra/por-aplicar/824_chat_copies.sql` (después de la 808); reversa en `docs/infra/rollback` |
+| D1 | `cloudflare/d1/datos/migrations/0015_chat.sql` |
+| Lee de la copia | en `/api/direct-chat` GET: la bandeja (abiertas y archivadas) y el historial que no tiene nada pendiente (`src/lib/direct-chat/copia.ts`) |
+| Escribe | igual que antes, en Supabase. Editar, eliminar, archivar, bloquear y desbloquear copian antes de responder; un envío, justo después; lo demás, en la corrida del minuto |
 
-## 2. Orden
+**No entran los archivos.** De un adjunto o una nota de voz solo va la ruta que ya estaba en la fila.
 
-1. **Copia de lectura**, como `avisos-d1.md`: área `chat` con las tres tablas, SQL de notas y D1 privada. Leen de ella la bandeja y el historial; enviar, editar, eliminar, marcar y bloquear siguen en Supabase. Regla de `fresco` obligatoria después de cada señal. Permiso en una sola función: participa en la conversación, no la borró, cuenta activa y doble factor.
-2. **Escritura en Cloudflare**, solo cuando los avisos, el push y las cuentas ya puedan escribirse allí. Un Durable Object por conversación ordena los envíos (reemplaza la transacción), guarda primero en su almacenamiento y luego en D1.
-3. **La noche del cambio:** última copia, comparar, escribir en Cloudflare con escritura de respaldo a Supabase 14 días.
+## 2. Qué sigue en Supabase, y por qué
 
-No pasar a escribir en D1 con escritura doble desde la ruta: si una de las dos falla, se pierde o repite un mensaje, y los triggers de Supabase mandarían un segundo push.
+| | Motivo |
+|---|---|
+| Enviar (texto, adjunto, voz) | la transacción única pone mensaje y contadores, y sus triggers crean el aviso y el push. Escribir dos veces desde la ruta podría perder o repetir |
+| Marcar recibido y leído, y el contador de no leídos (`conteo=1`) | un número atrasado haría reaparecer o perder pendientes |
+| Abrir un hilo con algo por marcar | se escribiría sobre mensajes que la copia quizá no mostró |
+| Permiso de cada conversación, y las decisiones antes de escribir | la fila se lee en vivo |
+| Bandeja de bloqueados, notas de voz, adjuntos (`files/access.ts`) | permisos sobre archivos |
+| `GET /api/block`, avisos, push, cola de correo | no son parte de esta copia |
 
-## 3. Lo que no puede fallar
+`user_blocks` se copia para la mudanza; hoy ninguna pantalla la lee de D1.
 
-- Cada envío lleva una llave del cliente: repetirlo no duplica mensaje, aviso ni push.
-- Contadores de no leídos iguales antes y después (comparar por conversación).
-- "Otra cuenta no puede" leer, escribir, adjuntar ni borrar; bloqueados y cuentas cerradas tampoco.
-- Al eliminar una cuenta: lo mismo que hoy (migración 166 y `direct-chat/voz-r2.ts`), también en el objeto y en D1.
-- Adjuntos y voz: pasan por `archivos-r2.md` antes.
+## 3. Cuándo contesta la copia
 
-**Pendiente de decidir:** cuánto historial guarda el objeto y si la búsqueda en mensajes se hace en D1.
+La copia va hasta un minuto atrás (si la corrida falla, se acepta con hasta 10 minutos). El navegador la permite con `copia=1` (`src/lib/direct-chat/copia-cliente.ts`) solo si en los últimos dos minutos no abrió ni volvió a mirar la página, no llegó ninguna señal y la persona no hizo nada. Toda recarga silenciosa (señal, repaso, reanudar) pregunta a Supabase. Una página abierta con la versión anterior nunca pide la copia.
+
+El historial, además, sale de la copia solo si el mensaje más nuevo que tiene es el que nombra la conversación en vivo, no hay nada sin leer ni sin marcar y son 1000 mensajes o menos.
+
+**Límite conocido:** si una señal se pierde, la bandeja puede ir un minuto atrás (10 si la corrida falla); y una tarjeta o una cita que se agrega justo después del mensaje puede tardar lo mismo.
+
+## 4. Permisos
+
+La copia no tiene RLS: cada consulta lleva a la persona. Con `CHAT_D1_READ` encendida, antes de contestar cualquier lectura se comprueba en vivo la cuenta.
+
+| Regla | Prueba (`tests/direct-chat/chat-d1.test.mjs`) |
+|---|---|
+| Solo participantes leen, escriben, cambian o borran; sin sesión, nada | "another account cannot…" (apagado y encendido) |
+| Cuenta cerrada o sin segundo factor no lee | "with the copy on, a closed account…" |
+| Quien queda bloqueado pierde la conversación al instante | "a block is in the copy at once…" |
+| Lo eliminado "para mí" y la conversación eliminada no vuelven | "editing, deleting and hiding…", "archiving, deleting…" |
+| Un archivo retirado por moderación no tiene dirección | "a file removed by moderation…" |
+
+**Sigue como antes:** escribir no revisa si la cuenta está cerrada (con la copia encendida o apagada); una sesión todavía abierta de una cuenta cerrada puede enviar y marcar. Las lecturas, con todo apagado, tampoco lo revisan.
+
+## 5. Cuenta eliminada
+
+Sus conversaciones, mensajes y bloqueos se borran en Supabase (cascada y migración 166), los triggers lo anotan y `process.ts` copia antes de terminar (`refreshAreas()`). **Con el área apagada no se copia nada:** si se apaga y no se va a volver a usar, vaciar las tres tablas en `contratacr-datos`.
+
+## 6. Encender, en test
+
+1. Los pasos 1 a 4 de `encender-d1-en-test.md`; la base `datos` debe tener la 0015 y Supabase la 824.
+2. `CHAT_D1_SYNC=1` en el ambiente de GitHub, desplegar. Esperar `complete = 1` del área `chat`.
+3. `node scripts/data-d1/compare.mjs --project=<ref> --areas=chat` debe dar `0 differences`. Los no leídos por conversación son columnas comparadas una a una.
+4. `CHAT_D1_READ=1`, desplegar, revisar (`docs/testing-notes.md`).
+
+## 7. Regresar
+
+- Con despliegue: `CHAT_D1_READ=0`.
+- De inmediato: `update copy_state set v='apagada' where area='chat' and k='schema'` en D1; vuelve con `v='1'`.
+- Quitar el SQL: las dos variables en `0` y desplegado, la reversa de la 824 **antes** que la de la 808.
+
+No se mueve ningún dato: Supabase siempre está completo.
+
+## 8. Lo que falta (no empezado)
+
+**Escritura en Cloudflare**, solo cuando avisos, push y cuentas puedan escribirse allí: un Durable Object por conversación ordena los envíos, guarda primero en su almacenamiento y luego en D1; cada envío con una llave del cliente. La noche del cambio: última copia, comparar, escribir en Cloudflare con respaldo a Supabase 14 días. Adjuntos y voz pasan antes por `archivos-r2.md`. Falta decidir cuánto historial guarda el objeto y si la búsqueda en mensajes se hace en D1.
+
+## 9. Sin comprobar
+
+La 824 en el Postgres alojado, la D1 real, el tamaño y tiempo de la primera copia, navegadores y teléfonos.

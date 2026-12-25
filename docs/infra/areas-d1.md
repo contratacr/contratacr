@@ -15,7 +15,7 @@ Las reseñas del directorio usan esta misma base y sincronización, con sus vari
 
 **Siguen leyéndose de Supabase, a propósito:** lo que decide una escritura (¿ya existe?, ¿está pendiente?), la revisión de "solicitud ya convertida en empleo", los nombres que otras consultas traen unidos (`categories(name)`, `provincias(name)`) y las funciones SQL.
 
-Los avisos de cada persona tienen la suya, con `NOTICES_D1_*`: `avisos-d1.md`.
+Los avisos de cada persona tienen la suya, con `NOTICES_D1_*`: `avisos-d1.md`. Los mensajes directos, con `CHAT_D1_*`: `chat-d1.md`.
 
 La actividad, los envíos de correo y los costos tienen sus propias áreas, con `ACTIVITY_D1_*`, `SENDS_D1_*` y `COSTS_D1_*`: `actividad-d1.md`. Ahí se explica por qué la cola de envío no se escribe dos veces.
 

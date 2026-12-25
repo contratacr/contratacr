@@ -4,6 +4,19 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Mensajes desde la copia (2026-12-24, apagado; `CHAT_D1_*`, `docs/infra/chat-d1.md`)
+
+Dos cuentas, teléfono y computadora. Con todo apagado nada debe cambiar.
+
+- [ ] Bandeja, archivados e historial iguales antes y después de encender, con fotos, PDF y notas de voz.
+- [ ] Enviar texto, foto y voz: aparece una sola vez en los dos lados, con un solo aviso y un solo push; nunca desaparece de la pantalla.
+- [ ] Contadores de no leídos iguales: recibir, abrir, marcar como no leído, abrir en el otro aparato.
+- [ ] Editar, eliminar para todos y para mí: no reaparece el texto anterior al volver a entrar ni unos minutos después.
+- [ ] Archivar, eliminar conversación, bloquear y desbloquear: la bandeja cambia de una vez en los dos lados.
+- [ ] Dejar Mensajes abierto y quieto más de dos minutos, cambiar de conversación: se ve lo último.
+- [ ] Cerrar o eliminar una cuenta: no lee nada; sus conversaciones salen de la otra bandeja.
+- [ ] Poner `CHAT_D1_READ=0`: todo sigue igual.
+
 ## Actividad, envíos y costos desde la copia (2026-12-24, apagado; `ACTIVITY_D1_*`, `SENDS_D1_*`, `COSTS_D1_*`, `docs/infra/actividad-d1.md`)
 
 - [ ] Panel: Contactos, ficha de una cuenta, resumen, informes y medición: mismas cifras antes y después.
