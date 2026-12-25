@@ -34,6 +34,7 @@ import { FirmaDibujada } from "./cv-firma";
 import { Manija, moverEnLista, useArrastrar } from "./cv-arrastrar";
 import { PanelDiseno } from "./cv-diseno";
 import { AdaptarConIa, CartaConIa, MejorarConIa } from "./cv-ia";
+import { HACERLO_CON_EL_ASISTENTE } from "@/lib/asistente/en-herramientas";
 import { volvioALaEleccion, EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
 import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import { disenoDe, PLANTILLAS, type Diseno } from "@/lib/cv/diseno";
@@ -1669,7 +1670,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     ),
     contenido: (
       <>
-      <CartaConIa cv={cv} carta={carta} en={en} ofertaInicial={ofertaInicial} alEscribir={(p) => setCarta(p)} />
+      {HACERLO_CON_EL_ASISTENTE && <CartaConIa cv={cv} carta={carta} en={en} ofertaInicial={ofertaInicial} alEscribir={(p) => setCarta(p)} />}
       <button type="button" onClick={() => setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa }))} className="inline-flex min-h-10 items-center gap-1.5 justify-self-start rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
         <RotateCcw className="h-4 w-4" />{en ? "Rewrite with this position" : "Rehacer con este puesto"}
       </button>

@@ -109,7 +109,7 @@ export const cuenta={
 const TIPO:Record<Exclude<Cosa,'perfil'|'negocio'>,string>={promocion:'offer',empleo:'job',solicitud:'project'};
 
 /** «Quiero…», «¿cómo…?»: what may come before the verb of a request. */
-export const PIDE='^(?:por favor |please )?(?:(?:quiero|quisiera|necesito|deseo|ayudeme a|como (?:puedo )?|me gustaria|i want to|i need to|i would like to|help me|how (?:do|can) i|can you) ?)?';
+export const PIDE='^(?:(?:mae|diay) )?(?:por favor |please )?(?:(?:quiero|quisiera|necesito|deseo|ayudeme a|como (?:(?:puedo|hago para|le hago para|hago|se puede) )?|me gustaria|i want to|i need to|i would like to|help me|how (?:do|can) i|can you) ?)?';
 /** Only articles between the verb and what it changes: «cambiar llantas a buen precio» is not about the own price. */
 export const LO=' ?(?:(?:el|los|la|las|un|una|otro|otra|nuevo|nueva|mi|mis|my|the|a|an|another|new) )*';
 /** These change the professional's own profile: they need the account from the first question. */

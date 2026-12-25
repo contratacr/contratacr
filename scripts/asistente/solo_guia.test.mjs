@@ -53,7 +53,7 @@ test('not understood: it says so and offers three places, never a guess',()=>{
 test('inside the tools there is no «with the assistant» choice',async()=>{
  const lee=f=>readFileSync(new URL(`../../src/${f}`,import.meta.url),'utf8');
  assert.match(lee('lib/asistente/en-herramientas.ts'),/HACERLO_CON_EL_ASISTENTE: boolean = false/);
- for(const f of ['components/dashboard/cv-empezar.tsx','components/quotes/quotes-section.tsx','app/[locale]/cotizar/page.tsx'])assert.match(lee(f),/HACERLO_CON_EL_ASISTENTE &&/,f);
+ for(const f of ['components/dashboard/cv-empezar.tsx','components/quotes/quotes-section.tsx','app/[locale]/cotizar/page.tsx','components/dashboard/cv-builder.tsx'])assert.match(lee(f),/HACERLO_CON_EL_ASISTENTE &&/,f);
 });
 const tras=async(mensajes,locale='es')=>{const history=[];let j;
  for(const text of mensajes){j=await dice(text,{locale,history:[...history]});history.push({role:'user',content:text},...j.replies.map(r=>({role:'assistant',content:r.text??''})));}
@@ -77,4 +77,22 @@ test('«me cobraron tanto por…» asks about the price, with the published ones
 test('an adverb is not the thing whose price is asked',async()=>{
  const r=(await dice('how much does a house cleaning usually cost in Costa Rica?',{locale:'en'})).replies.at(-1);
  assert.doesNotMatch(r.text,/usually/);
+});
+test('a need said right after the button is a need, not more of the document',async()=>{
+ for(const [locale,abre,textos] of [
+  ['es','Hacer mi currículum',['tengo una fuga en el baño','tengo 50 mil para pintar la casa','se me daño la refri']],
+  ['es','Hacer una cotización',['tengo 50 mil para pintar la casa','tengo una fuga en el baño']],
+  ['en','write a cover letter',['I have a leaking pipe','I have 50000 to paint my house']],
+  ['en','make a quote',['I have 50000 to paint my house','my fridge broke']],
+ ])for(const t of textos){const r=await tras([abre,t],locale);assert.doesNotMatch(r.href??'',/cotizar|tab=(cv|carta)/,`${abre} -> ${t}`);}
+});
+test('details with «como 65 mil» and the details of a job post stay with their tool',async()=>{
+ assert.equal((await tras(['necesito hacerle una cotización a una doña','son 2 cuartos, mano de obra 180 mil y la pintura como 65 mil, ella se llama Marta'])).href,'/cotizar');
+ assert.equal((await tras(['I want to post a job opening, I need a part time gardener','weekends only, in Atenas, paying 2500 colones an hour'],'en')).href,'/en/empleos/publicar');
+});
+test('«cómo hago para cambiar mi horario» is the same request',async()=>{
+ assert.match((await dice('mae como hago para cambiar el horario de mi negocio?')).replies.at(-1).href??'',/focus=hours/);
+});
+test('the new hours said after the button stay with the button',async()=>{
+ assert.match((await tras(['como hago para cambiar el horario de mi negocio?','ahora los sábados abrimos de 8 a 12 nada más'])).href??'',/focus=hours/);
 });

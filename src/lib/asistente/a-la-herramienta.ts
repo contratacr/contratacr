@@ -54,10 +54,17 @@ export function laHerramienta(id:string,ctx:Pick<ToolContext,'locale'|'user'>,da
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase();
 /** A question, or looking for somebody or something: a new need, not more of the document. */
-const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como|hay|publi\w*|looking|find|need|who|where|how|any)\b/;
-const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|he sido|he trabajado|estudie|tengo|se |hablo|maneje|cuide|vivo|my name|i am|im|i worked|i have|i took|i studied|i speak|i live|i can)\b/;
-const CON_DOCUMENTO=['hacer_cotizacion','hacer_cv','hacer_carta'] as const;
-const sigueAviso=(l:'es'|'en')=>l==='en'?'That goes in the tool: I do not build documents here.':'Eso se escribe en la herramienta: aquí no armo documentos.';
+const OTRA_NECESIDAD=/\?|\b(?:busco|buscando|ocupo|necesito|quien|donde|cuanto|como(?! \d)|hay|publi\w*|looking|find|need|who|where|how|any)\b/;
+/** Work, studies, who they are. Not «tengo» alone: «tengo una fuga» is a need. */
+const DE_SU_HISTORIA=/\b(?:soy|me llamo|trabaje|trabajo en|he sido|he trabajado|estudie|maneje|cuide|hablo|experiencia|licencia|noveno ano|bachiller\w*|tengo \d+ anos|my name|i am|im|i worked|i took care|i studied|i speak|experience|license|i have \d+ years)\b/;
+/** Their own need or money, not a line of what they charge: «tengo 50 mil para pintar la casa». */
+const ES_SUYO=/\b(?:tengo|tenemos|presupuesto|se me|i have|i ve got|budget)\b/;
+const CON_DOCUMENTO=['hacer_cotizacion','hacer_cv','hacer_carta','publicar_empleo','cambiar_horario'] as const;
+/** «Ahora los sábados de 8 a 12» after the button to the hours. */
+const DE_HORARIO=/\b(?:abrimos|abro|atiendo|atendemos|cerrado|cerramos|lunes|sabados?|domingos?|open|closed|mondays?|saturdays?|sundays?)\b/;
+/** «Weekends only, paying 2500 an hour» after the job form: a detail of the post, not somebody who does that work. */
+const DEL_PUESTO=/\b(?:paying|i pay|salary|weekends?|part time|full time|per hour|an hour|pago|pagando|pagamos|salario|horario|fines de semana|medio tiempo|tiempo completo|por hora)\b/;
+const sigueAviso=(l:'es'|'en')=>l==='en'?'You write that directly in the tool; I do not fill it in here.':'Eso se escribe directamente en la herramienta; aquí no lo lleno.';
 /**
  * «Le hago 10 % de descuento», «soy Alexander, fui peón dos años», right after the button: they are still telling the document.
  * It is not a search. The same button again; nothing of it is kept or filled.
@@ -66,7 +73,7 @@ export function sigueElDocumento(texto:string,anterior:string,ctx:Pick<ToolConte
  const id=CON_DOCUMENTO.find(x=>anterior.startsWith(laHerramienta(x,ctx).text))??(anterior.startsWith(sigueAviso(ctx.locale))?CON_DOCUMENTO.find(x=>anterior.endsWith(laHerramienta(x,ctx).ctaLabel!+'.')):undefined);
  if(!id)return null;
  const t=fold(texto);if(OTRA_NECESIDAD.test(t))return null;
- const sigue=id==='hacer_cotizacion'?sigueCotizando(texto)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000):DE_SU_HISTORIA.test(t);
+ const sigue=id==='hacer_cotizacion'?!ES_SUYO.test(t)&&(sigueCotizando(texto)||numerosDichos(texto).some(n=>n.monto&&n.valores[0]!>=1000)):id==='publicar_empleo'?DEL_PUESTO.test(t):id==='cambiar_horario'?DE_HORARIO.test(t):DE_SU_HISTORIA.test(t);
  if(!sigue)return null;
  const h=laHerramienta(id,ctx);
  return {...h,text:`${sigueAviso(ctx.locale)} ${h.ctaLabel}.`};
