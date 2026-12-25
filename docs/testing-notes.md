@@ -4,6 +4,10 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Soporte: un envío repetido queda una vez (2026-12-25, con la 844; `docs/infra/envio-una-vez.md`)
+
+- [ ] Abrir un caso y contestarlo (persona, sin cuenta por el enlace del correo, y equipo) con dos toques rápidos y también cortando la señal y reintentando: un solo caso, un solo mensaje, un solo aviso y un solo correo; con una foto, también.
+
 ## Direcciones antiguas y fichas que pasaron a negocio (2026-12-25, apagado; `LINKS_D1_*`, `docs/infra/enlaces-d1.md`)
 
 - [ ] Una dirección anterior y una corta ("nombre-apellido") abren la misma ficha antes y después de encender; la de dos personas con el mismo nombre no abre ninguna.

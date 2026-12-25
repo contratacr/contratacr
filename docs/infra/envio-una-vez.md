@@ -21,8 +21,8 @@ Fecha: 2026-12-25. Paso 1 del orden de `escrituras-d1.md`, sección 11. Todo en 
 | Postularse a un empleo | No hace falta: una postulación por persona y empleo, y la tarjeta va después de guardarla |
 | Asistente | No envía mensajes: abre WhatsApp o la pantalla |
 | Mensajes con negocios (`dir_place_threads`): mensaje, cotización, respuesta, privado a quien reseñó | Ya la tenían (`actionId`). Faltaba el caso de dos a la vez, que podía abrir dos cotizaciones; la 840 lo cierra |
-| Soporte | No entra aquí: usa otras tablas |
-| Pro | No usa esta función |
+| Soporte: abrir un caso, contestar, reabrir; la respuesta del equipo; un caso de Pro | Sí, con otras tablas (844): sección 7 |
+| Lo demás de Pro | No usa esta función |
 | Página abierta desde antes, app con una versión anterior | Sin llave: igual que hoy |
 
 ## 3. Si se cortó la respuesta
@@ -53,3 +53,28 @@ El orden no importa:
 | Lo mismo con la 840 | 10 |
 
 **Sin comprobar:** la 840 en el Postgres alojado; navegadores y teléfonos.
+
+## 7. Soporte (844)
+
+**Sin aplicar:** `docs/infra/por-aplicar/844_support_sent_once.sql`. No depende de la 843.
+
+- **Abrir un caso** (`support_open_once`) deja el caso y sus dos primeros mensajes juntos. Repetido, devuelve el mismo caso.
+- **Contestar o reabrir** (`support_reply_once`) deja el mensaje y el estado del caso juntos. Un reintento que llega tarde no vuelve a abrir un caso ya cerrado. La respuesta del equipo deja además el aviso a la persona en la misma transacción, y el push sale de ese aviso.
+- **Correos:** cada uno lleva el número del caso o del mensaje. El reintento lo pide otra vez, por si la primera llamada no llegó a mandarlo, y la cola no lo repite. También el que lleva los archivos al buzón.
+- **Si la base no contestó,** el servidor pregunta una vez más con la misma llave antes de seguir.
+- La llave vive en la página, no en el teléfono: soporte no guarda borradores, y al recargar se ve si el mensaje llegó. Otro texto u otro archivo es otra llave.
+- **Asistente:** abre casos sin llave, como antes; ya tiene su propia revisión de "Confirmar" repetido. Cerrar un caso desde el panel no lleva llave.
+
+**Permisos.** Primero se revisa de quién es el caso y después la llave. La llave cuenta por lado (cuenta, sin cuenta, equipo), por quien envía y por caso: la de otra persona no devuelve nada, es un envío nuevo o "no encontrado". Sin cuenta, la llave de abrir solo vale junto con el mismo correo y el mismo contenido, así que por sí sola no dice nada. Un caso que pasó a una cuenta ya no se contesta con el enlace privado. Los archivos siguen con su permiso de siempre, y solo se aceptan rutas de ese caso. `support_sends` guarda huellas, no textos; se borra con el caso, con la cuenta y a los dos días.
+
+**Aplicar y regresar.** El orden con el código no importa: sin la SQL, sin llave o con una página vieja se escribe como antes. Regresar es `docs/infra/rollback/844_support_sent_once.sql`; no toca ningún caso.
+
+| Probado con 16 conexiones de verdad | Queda |
+|---|---|
+| 10 casos, 8 llamadas cada uno | 10 casos, 20 mensajes |
+| 10 respuestas de la persona, 8 llamadas cada una | 10 mensajes |
+| 10 respuestas del equipo, 8 llamadas cada una | 10 mensajes, 10 avisos, 10 push |
+| La persona y el equipo con las mismas 10 llaves | 20 mensajes, 10 avisos |
+| 1 caso y 1 respuesta, 8 llamadas, con una cuenta de administración | 1 aviso del panel cada uno |
+
+Las rutas completas, con y sin la SQL: `cuenta-d1.test.mjs`. **Sin comprobar:** la 844 en el Postgres alojado, navegadores y teléfonos, y la entrega real de los correos.

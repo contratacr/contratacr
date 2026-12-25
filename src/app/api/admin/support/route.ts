@@ -10,6 +10,8 @@ import { sendNotificationPush } from "@/lib/push/notify";
 import { buildSupportCloseMessage, supportCloseReason } from "@/lib/support/close-reasons";
 import { adjuntosValidos } from "@/lib/support/adjuntos";
 import { firmarAdjuntos } from "@/lib/support/firmar-adjuntos";
+import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { replyOnce } from "@/lib/support/envio";
 
 const STATUSES = ["open", "in_progress", "resolved"];
 
@@ -145,7 +147,7 @@ export async function POST(req: Request) {
   const admin = await getApiAdmin();
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
-  const { id, body, attachments } = await req.json();
+  const { id, body, attachments, sendKey: sentKey } = await req.json();
   if (exceedsTrimmedLength(body, SUPPORT_MESSAGE_MAX_LENGTH)) {
     return NextResponse.json({ error: `La respuesta supera ${SUPPORT_MESSAGE_MAX_LENGTH} caracteres. Acórtela o divídala en dos mensajes.` }, { status: 400 });
   }
@@ -158,22 +160,6 @@ export async function POST(req: Request) {
   const { data: ticket } = await db.from("support_tickets").select("*").eq("id", id).single();
   if (!ticket) return NextResponse.json({ error: "Ticket no encontrado" }, { status: 404 });
 
-  const now = new Date().toISOString();
-  const { data: replyMessage, error: msgErr } = await db.from("support_ticket_messages").insert({
-    ticket_id: id, sender_role: "admin", sender_id: admin.id, sender_name: admin.fullName, body: safeBody,
-    ...(adjuntos.length ? { attachments: adjuntos } : {}),
-  }).select("id").single();
-  if (msgErr) return NextResponse.json({ error: msgErr.message }, { status: 500 });
-
-  // An admin reply always (re)opens the ticket into "in_progress" — picking up a
-  // pending one OR reopening a resolved one — in the SAME thread, never a new
-  // ticket. Clears any user confirmation.
-  await writeArea("soporte", () => db.from("support_tickets").update({
-    status: "in_progress", user_confirmed: false,
-    last_reply_at: now, last_reply_role: "admin",
-    handled_by: admin.id, handled_by_name: admin.fullName, handled_at: now,
-  }).eq("id", id));
-
   // Reply email + bell deep-link both open THIS exact ticket in the requester's
   // panel. Resolve their role so a professional lands on the pro panel, not cliente.
   let panel: "cliente" | "profesional" = "cliente";
@@ -181,28 +167,54 @@ export async function POST(req: Request) {
     const { data: prof } = await db.from("profiles").select("role").eq("id", ticket.user_id).maybeSingle();
     if (prof?.role === "professional") panel = "profesional";
   }
+  const notice = {
+    title: "Respuesta de soporte",
+    message: `Soporte respondió a su ticket "${ticket.subject}".`,
+    data: {
+      link: `/dashboard/${panel}?tab=soporte&ticket=${id}`,
+      ticketId: id,
+      ticket_subject: ticket.subject,
+    },
+  };
+
+  // An admin reply always (re)opens the ticket into "in_progress" — picking up a
+  // pending one OR reopening a resolved one — in the SAME thread, never a new
+  // ticket. Clears any user confirmation. With the key of the send, message, state
+  // and bell are saved together and once (docs/infra/envio-una-vez.md).
+  const key = sendKey(sentKey);
+  const saved = key ? await writeArea("soporte", () => replyOnce(db, { side: "team", sender: admin.id, key, ticketId: id, name: admin.fullName, body: safeBody, attachments: adjuntos, notice })) : null;
+  if (saved?.error) {
+    if (keyOfAnotherMessage(saved.error)) return NextResponse.json({ error: "No se envió la respuesta. Inténtelo de nuevo.", code: "send-key-reused" }, { status: 409 });
+    return NextResponse.json({ error: saved.error.code === "P0002" ? "Ticket no encontrado" : saved.error.message }, { status: saved.error.code === "P0002" ? 404 : 500 });
+  }
+  let messageId = saved?.data?.message.id;
+  if (!messageId) {
+    const now = new Date().toISOString();
+    const { data: replyMessage, error: msgErr } = await db.from("support_ticket_messages").insert({
+      ticket_id: id, sender_role: "admin", sender_id: admin.id, sender_name: admin.fullName, body: safeBody,
+      ...(adjuntos.length ? { attachments: adjuntos } : {}),
+    }).select("id").single();
+    if (msgErr) return NextResponse.json({ error: msgErr.message }, { status: 500 });
+    messageId = replyMessage!.id as string;
+    await writeArea("soporte", () => db.from("support_tickets").update({
+      status: "in_progress", user_confirmed: false,
+      last_reply_at: now, last_reply_role: "admin",
+      handled_by: admin.id, handled_by_name: admin.fullName, handled_at: now,
+    }).eq("id", id));
+  }
 
   // Email the user (best-effort) AND drop a tagged notification in their bell so
   // the reply also shows in their general Notifications and links to the ticket.
   if (ticket.email) {
     // `user_id` set → the requester has an account → deep-link to the exact ticket in
     // their panel; null → a guest (no panel) → "create account / sign in" path instead.
-    await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: safeBody || "Le enviamos un archivo adjunto.", eventKey: `support-reply:${replyMessage!.id}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
+    // The e-mail carries the id of the message: a retry asks for it again and the queue does not repeat it.
+    await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: safeBody || "Le enviamos un archivo adjunto.", eventKey: `support-reply:${messageId}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
   }
   if (ticket.user_id) {
-    const notification = {
-      user_id: ticket.user_id,
-      type: "support_reply",
-      title: "Respuesta de soporte",
-      message: `Soporte respondió a su ticket "${ticket.subject}".`,
-      data: {
-        link: `/dashboard/${panel}?tab=soporte&ticket=${id}`,
-        ticketId: id,
-        ticket_subject: ticket.subject,
-      },
-    };
-    await db.from("notifications").insert(notification);
-    await sendNotificationPush({ userId: notification.user_id, ...notification });
+    const notification = { user_id: ticket.user_id, type: "support_reply", ...notice };
+    if (!saved) await db.from("notifications").insert(notification);
+    if (!saved?.data?.replayed) await sendNotificationPush({ userId: notification.user_id, ...notification });
   }
 
   return NextResponse.json({ ok: true });

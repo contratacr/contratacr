@@ -10,6 +10,7 @@ import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib
 import { EnlaceDeAdjunto } from "@/components/support/enlace-de-adjunto";
 import { MAX_ADJUNTOS_SOPORTE, type AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { SUPPORT_MESSAGE_MAX_LENGTH } from "@/lib/text-limits";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 
 const MAX_BYTES = 4 * 1024 * 1024;
 
@@ -38,8 +39,11 @@ export function CompositorDeSoporte({
   ticketId: string;
   placeholder: string;
   className?: string;
-  /** Devuelve false si el envío falló: el texto y los archivos vuelven al campo. */
-  onEnviar: (texto: string, adjuntos: AdjuntoDeSoporte[]) => Promise<boolean>;
+  /**
+   * Devuelve false si el envío falló: el texto y los archivos vuelven al campo. `llave` es la de este mensaje: dos toques o un
+   * reintento usan la misma y queda uno solo (docs/infra/envio-una-vez.md). "otra-llave": el siguiente intento lleva otra.
+   */
+  onEnviar: (texto: string, adjuntos: AdjuntoDeSoporte[], llave: string) => Promise<boolean | "otra-llave">;
 }) {
   const en = useLocale() === "en";
   const [texto, setTexto] = useState("");
@@ -47,6 +51,8 @@ export function CompositorDeSoporte({
   const [enviando, setEnviando] = useState(false);
   const [preparando, setPreparando] = useState(false);
   const [error, setError] = useState("");
+  const [llaves] = useState(() => sendKeys("soporte", null));
+  const enCurso = useRef(false);
   const contadorId = useId();
   const archivoRef = useRef<HTMLInputElement | null>(null);
   const campoRef = useRef<HTMLTextAreaElement | null>(null);
@@ -99,7 +105,12 @@ export function CompositorDeSoporte({
 
   async function enviar() {
     const limpio = texto.trim();
-    if (enviando || preparando || (!limpio && !elegidos.length)) return;
+    if (enCurso.current || enviando || preparando || (!limpio && !elegidos.length)) return;
+    enCurso.current = true;
+    try { await mandar(limpio); } finally { enCurso.current = false; }
+  }
+
+  async function mandar(limpio: string) {
     setEnviando(true);
     setError("");
     const subidos: AdjuntoDeSoporte[] = [];
@@ -117,12 +128,14 @@ export function CompositorDeSoporte({
       subidos.push(json.attachment);
     }
     const guardados = elegidos;
+    const llave = llaves.take(ticketId, [limpio, guardados.map((e) => e.id)]);
     setTexto("");
     setElegidos([]);
     requestAnimationFrame(() => ajustarAlto(campoRef.current));
-    const ok = await onEnviar(limpio, subidos);
+    const ok = await onEnviar(limpio, subidos, llave);
     setEnviando(false);
-    if (ok) guardados.forEach((e) => e.vista && URL.revokeObjectURL(e.vista));
+    if (ok) llaves.forget(ticketId);
+    if (ok === true) guardados.forEach((e) => e.vista && URL.revokeObjectURL(e.vista));
     else { setTexto(limpio); setElegidos(guardados); }
   }
 
@@ -174,7 +187,7 @@ export function CompositorDeSoporte({
           value={texto}
           maxLength={SUPPORT_MESSAGE_MAX_LENGTH}
           aria-describedby={cercaDelLimite ? contadorId : undefined}
-          onChange={(e) => { setTexto(e.target.value); ajustarAlto(e.currentTarget); }}
+          onChange={(e) => { setTexto(e.target.value); if (!e.target.value && !elegidos.length) llaves.forget(ticketId); ajustarAlto(e.currentTarget); }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); }
           }}

@@ -15,6 +15,8 @@ import { supportTicketRef } from "@/lib/support-ticket";
 import { LONG_TEXT_MAX_LENGTH, NAME_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { auditUserAction } from "@/lib/audit/user-action";
 import { writeSourceColumns } from "@/lib/security/write-guard";
+import { keyOfAnotherMessage, sendKey } from "@/lib/direct-chat/envio";
+import { caseDigest, openCaseOnce } from "@/lib/support/envio";
 
 // ALL of the app's automated email goes through BREVO (the contratacr.com domain is
 // verified there → SPF/DKIM pass → good deliverability), via the shared
@@ -44,7 +46,7 @@ function localeFromRequest(req: NextRequest, submittedLocale?: string | null): S
 /* ─── Parse FormData from request ─── */
 async function parseRequest(req: NextRequest) {
   const contentType = req.headers.get("content-type") ?? "";
-  let name = "", email = "", subject = "", message = "", topic = "", locale = "";
+  let name = "", email = "", subject = "", message = "", topic = "", locale = "", key: unknown = null;
   const fileAttachments: { filename: string; content: Buffer; contentType: string }[] = [];
 
   if (contentType.includes("multipart/form-data")) {
@@ -55,6 +57,7 @@ async function parseRequest(req: NextRequest) {
     message = (fd.get("message") as string) ?? "";
     topic   = (fd.get("topic")   as string) ?? "";
     locale  = (fd.get("locale")  as string) ?? "";
+    key     = fd.get("sendKey");
     for (const file of fd.getAll("attachments") as File[]) {
       if (file && file.size > 0) {
         fileAttachments.push({
@@ -67,6 +70,7 @@ async function parseRequest(req: NextRequest) {
   } else {
     const body = await req.json();
     ({ name = "", email = "", subject = "", message = "", topic = "", locale = "" } = body);
+    key = body.sendKey;
   }
 
   return {
@@ -76,6 +80,7 @@ async function parseRequest(req: NextRequest) {
     message: limitTrimmedText(message, LONG_TEXT_MAX_LENGTH),
     topic: limitTrimmedText(topic, SHORT_TEXT_MAX_LENGTH),
     locale: limitTrimmedText(locale, SHORT_TEXT_MAX_LENGTH),
+    key: sendKey(key),
     fileAttachments,
   };
 }
@@ -111,10 +116,11 @@ function buildHtml(name: string, email: string, subject: string, message: string
 /* ─── Send the new-ticket notification to the support inbox via Brevo ─── */
 async function sendInboxEmail(
   name: string, email: string, subject: string, message: string,
-  fileAttachments: { filename: string; content: Buffer; contentType: string }[]
+  fileAttachments: { filename: string; content: Buffer; contentType: string }[],
+  eventKey?: string,
 ): Promise<boolean> {
   const r = await sendBrevoEmail({
-    to: SUPPORT_TO, purpose: "support",
+    to: SUPPORT_TO, purpose: "support", eventKey,
     replyTo: correoValido(email) || undefined, // so a human reply from the inbox goes to the requester
     subject: `[Soporte] ${subject}`,
     html: buildHtml(name, email, subject, message, fileAttachments.map((f) => f.filename)),
@@ -129,8 +135,11 @@ type SavedSupportTicket = {
   created_at?: string | null;
   case_number?: number | string | null;
 };
+/** `reused`: the key came with another case. `replayed`: this case was already open. */
+type TicketResult = { ticket: SavedSupportTicket | null; reused?: boolean };
+const NOT_SAVED: TicketResult = { ticket: null };
 
-async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale): Promise<SavedSupportTicket | null> {
+async function saveTicket(req: NextRequest, name: string, email: string, subject: string, message: string, topic: string | undefined, locale: SupportLocale, send: { key: string; content: string } | null): Promise<TicketResult> {
   try {
     let userId: string | null = null;
     try {
@@ -139,6 +148,28 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
       userId = data.user?.id ?? null;
     } catch { /* guest — no session */ }
     const admin = createAdminClient();
+    const audit = (id: string) => auditUserAction(admin, req, {
+      actorUserId: userId,
+      actorRole: userId ? "user" : "guest",
+      action: "support.ticket_create",
+      entityTable: "support_tickets",
+      entityId: id,
+      entityOwnerUserId: userId,
+      afterData: { subject, topic: topic || null, email, has_account: !!userId },
+      metadata: { message_length: message.length, locale },
+    });
+    if (send) {
+      const opened = await writeArea("soporte", () => openCaseOnce(admin, {
+        ...send, userId, reply: supportTicketCreatedAutoMessage(locale),
+        case: { name: name || null, email, subject, message, topic: topic || null, ...writeSourceColumns(req) },
+      }));
+      if (opened) {
+        if (keyOfAnotherMessage(opened.error)) return { ticket: null, reused: true };
+        if (opened.error || !opened.data) { console.error("[contact] ticket once:", opened.error?.message); return NOT_SAVED; }
+        if (!opened.data.replayed) await audit(opened.data.case.id);
+        return { ticket: opened.data.case };
+      }
+    }
     const now = new Date().toISOString();
     let { data: ticket, error } = await admin
       .from("support_tickets")
@@ -152,7 +183,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
         .select("id, created_at, case_number")
         .single());
     }
-    if (error) { console.error("[contact] ticket insert:", error.message); return null; }
+    if (error) { console.error("[contact] ticket insert:", error.message); return NOT_SAVED; }
     // Seed the conversation thread with the user's first message plus the one-time
     // support acknowledgement. Keep last_reply_role as "user" so admin queues still
     // treat the new ticket as needing attention.
@@ -173,21 +204,12 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
         },
       ]));
       if (msgErr) console.error("[contact] ticket messages insert:", msgErr.message);
-      await auditUserAction(admin, req, {
-        actorUserId: userId,
-        actorRole: userId ? "user" : "guest",
-        action: "support.ticket_create",
-        entityTable: "support_tickets",
-        entityId: ticket.id,
-        entityOwnerUserId: userId,
-        afterData: { subject, topic: topic || null, email, has_account: !!userId },
-        metadata: { message_length: message.length, locale },
-      });
+      await audit(ticket.id);
     }
-    return ticket;
+    return { ticket };
   } catch (e) {
     console.error("[contact] ticket insert:", e);
-    return null;
+    return NOT_SAVED;
   }
 }
 
@@ -233,6 +255,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: mensajeDeError(req, { es: "Los archivos juntos son muy pesados. Use menos archivos o archivos más livianos.", en: "The files are too large together. Use fewer or lighter files." }) }, { status: 400 });
     }
 
+    // What the person sent, before the files are cleaned: a retry sends the same.
+    const send = parsed.key ? { key: parsed.key, content: caseDigest({ subject, message, topic, files: fileAttachments }) } : null;
+
     // Validate EVERY attachment by magic bytes — safe images OR PDF only (no SVG /
     // scripts / executables), 4 MB each — before saving or emailing anything.
     for (const f of fileAttachments) {
@@ -255,13 +280,18 @@ export async function POST(req: NextRequest) {
     // Record the ticket in the admin panel (primary record), then notify the support
     // inbox by email — via Brevo. Even if the email can't be sent, the ticket is
     // already saved and shows in the admin panel.
-    const ticketSaved = await saveTicket(req, name, email, subject, message, topic, locale);
+    const { ticket: ticketSaved, reused } = await saveTicket(req, name, email, subject, message, topic, locale, send);
+    if (reused) {
+      return NextResponse.json({ ok: false, code: "send-key-reused", error: mensajeDeError(req, { es: "No pudimos registrar su mensaje. Intente de nuevo.", en: "We could not save your message. Try again." }) }, { status: 409 });
+    }
     // El ticket ES el registro y el contador de Soporte en el panel es el aviso.
     // El correo al buzón queda para dos casos: cuando el caso trae ADJUNTOS
     // —el ticket no los guarda, solo viajan en el correo— y cuando el guardado
     // falló, porque entonces el caso no aparecería en ninguna pantalla.
     const sent = (fileAttachments.length > 0 || !ticketSaved)
-      ? await sendInboxEmail(name, email, subject, message, fileAttachments)
+      ? await sendInboxEmail(name, email, subject, message, fileAttachments,
+        // The same case is one e-mail, also when a retry asks for it again.
+        ticketSaved ? `support-inbox:${ticketSaved.id}` : send ? `support-inbox:${send.key}:${send.content.slice(0, 32)}` : undefined)
       : false;
     if (ticketSaved) {
       await notifyUserTicketCreated({

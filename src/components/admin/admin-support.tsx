@@ -134,16 +134,16 @@ export function AdminSupport() {
     }
   }, [initialTicketId, openTicket]);
 
-  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[]): Promise<boolean> {
+  async function sendReply(texto: string, adjuntos: AdjuntoDeSoporte[], llave: string): Promise<boolean | "otra-llave"> {
     if ((!texto && !adjuntos.length) || !openId) return false;
     const res = await fetch("/api/admin/support", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: openId, body: texto, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
+      body: JSON.stringify({ id: openId, body: texto, sendKey: llave, attachments: adjuntos.map((a) => ({ path: a.path, name: a.name, type: a.type, size: a.size })) }),
     }).catch(() => null);
     if (res?.ok) { openTicket(openId); return true; }
     void showMessage({ title: "No se pudo enviar la respuesta", description: "Inténtelo de nuevo en unos segundos.", tone: "danger" });
-    return false;
+    return res?.status === 409 ? "otra-llave" : false;
   }
 
   const [cerrando, setCerrando] = useState(false);

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { sendKeys } from "@/lib/direct-chat/llave-de-envio";
 import { AdjuntosDelMensaje } from "@/components/support/compositor-de-soporte";
 import type { AdjuntoDeSoporte } from "@/lib/support/adjuntos";
 import { SUPPORT_MESSAGE_MAX_LENGTH } from "@/lib/text-limits";
@@ -22,6 +23,9 @@ export function GuestSupportCase({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const initialToken = useRef<string | null>(null);
+  // One key per answer: a second tap or a retry is the same message.
+  const [keys] = useState(() => sendKeys("soporte", null));
+  const busy = useRef(false);
   const endpoint = `/api/support/guest/${encodeURIComponent(id)}`;
   const login = `/login?redirect=${encodeURIComponent(`/dashboard/profesional?tab=soporte&ticket=${id}`)}`;
 
@@ -53,16 +57,18 @@ export function GuestSupportCase({ id }: { id: string }) {
 
   async function reply(event: React.FormEvent) {
     event.preventDefault();
-    if (!body.trim() || sending) return;
+    if (!body.trim() || sending || busy.current) return;
+    busy.current = true;
     setSending(true); setError(""); setSent(false);
     try {
-      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reply", body }) });
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reply", body, sendKey: keys.take(id, [body.trim()]) }) });
+      if (response.ok || response.status === 409) keys.forget(id);
       if (!response.ok) throw new Error(response.status === 403 ? "invalid" : "failed");
       setBody(""); setSent(true);
       const refreshed = await fetch(endpoint, { cache: "no-store" });
       if (refreshed.ok) setThread(await refreshed.json());
     } catch (e) { setError(e instanceof Error && e.message === "invalid" ? "invalid" : "failed"); }
-    finally { setSending(false); }
+    finally { busy.current = false; setSending(false); }
   }
 
   return <main className="min-h-screen bg-white px-4 py-8 text-[#162543]">
