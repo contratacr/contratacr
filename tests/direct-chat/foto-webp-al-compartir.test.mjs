@@ -12,11 +12,14 @@ import { build } from "esbuild";
 process.env.NEXT_PUBLIC_APP_URL = "https://site.test";
 const STUBS = {
   "server-only": "",
-  "@/app/api/anuncios/foto/[id]/route": "export const GET=(req)=>globalThis.__ruta(req.url);",
-  "@/app/api/fotos-lugar/[id]/route": "export const GET=(req)=>globalThis.__ruta(req.url);",
+  "@/lib/edge-cache/public-rpc": "export const publicRpc=async(n,a)=>({data:await globalThis.__objeto(a.p_id)});",
+  "@/lib/directory/place-photo-store": "export const placePhotoStoreOf=async()=>({get:async p=>globalThis.__archivo(p)});",
+  "@/lib/directory/d1/listings": "export const readListings=()=>({rpc:async()=>({data:{}})});export const listingPhotoFromCopy=async()=>({path_1600:'a/1600.webp',path_800:'a/800.webp',path_320:'a/320.webp'});",
+  "@/lib/directory/photo-pipeline": "export const PHOTO_BUCKET='x';",
+  "@/lib/files": "export const fileBucket=()=>({download:async p=>{const r=await globalThis.__archivo(p);return{data:r?{arrayBuffer:async()=>r.bytes.buffer.slice(r.bytes.byteOffset,r.bytes.byteOffset+r.bytes.byteLength)}:null};}});",
   "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:globalThis.__env,ctx:{waitUntil(){}}});",
   "next-intl/server": "export const getTranslations=async()=>(k,v)=>'Foto: '+v.autor;",
-  "@/lib/supabase/admin": "export const createAdminClient=()=>({rpc:async()=>({data:{}})});",
+  "@/lib/supabase/admin": "export const createAdminClient=()=>({rpc:async()=>({data:{}}),storage:{from:()=>({})}});",
   "@/lib/directory/listing-public": "export const codeFromSegment=s=>s;export const formatMoney=()=>'1';export const mapPublicPhotos=()=>[];export const mapPublicListing=()=>globalThis.__anuncio;",
   "@/lib/directory/feature-flags": "export const DIR_ENABLED=true,DIRECTORY_LISTINGS_ENABLED=true;",
   "@/lib/seo/tarjeta": "export const dibujarTarjeta=async t=>t;",
@@ -43,11 +46,19 @@ const binding = (salida = async () => jpeg(1200, 800)) => ({ input: () => ({ tra
   const bytes = await salida();
   return { image: () => new Blob([bytes]).stream(), contentType: () => o.format };
 } }) });
-// The photo route, called directly. The network cannot reach our own site from the Worker that draws the card.
-globalThis.__ruta = async (url) => {
-  pedidas.push(String(url).replace("https://site.test", ""));
-  if (String(url).includes("meta=1")) return meta();
-  return fotos(String(url));
+// The photo is read from the store, never over the network: the Worker that draws the card cannot reach its own site.
+// `pedidas` keeps what was read, written as the address it stands for.
+globalThis.__objeto = async () => {
+  const m = await meta();
+  if (!m.ok) return null;
+  const type = (await fotos("800")).headers.get("Content-Type"), ext = type === "image/jpeg" ? "jpg" : type === "image/avif" ? "avif" : "webp";
+  return { path1600: `1600.${ext}`, path800: `800.${ext}`, path320: `320.${ext}`, store: "r2", attribution: (await m.json()).attribution };
+};
+globalThis.__archivo = async (path) => {
+  const size = String(path).match(/(1600|800|320)/)[1];
+  pedidas.push(`/api/fotos-lugar/${ID}?s=${size}`);
+  const r = await fotos(size);
+  return r.ok ? { bytes: new Uint8Array(await r.arrayBuffer()) } : null;
 };
 globalThis.fetch = async (url) => { throw new Error(`no network to ${url}`); };
 const conFoto = (bytes, type) => () => new Response(bytes, { headers: { "Content-Type": type } });
@@ -103,7 +114,7 @@ test("a JPEG spends no conversion, and AVIF is not sent", async () => {
 
 test("vehicle and property listings use the same conversion", async () => {
   for (const vertical of ["vehiculos", "inmuebles"]) {
-    globalThis.__anuncio = { vertical, title: "x", photos: [{ url: "/api/anuncios/foto/1?s=1600", url800: "/api/anuncios/foto/1?s=800" }] };
+    globalThis.__anuncio = { vertical, title: "x", photos: [{ url: `/api/anuncios/foto/${ID}?s=1600`, url800: `/api/anuncios/foto/${ID}?s=800` }] };
     globalThis.__env = {};
     assert.equal((await tarjetaDeAnuncio("es", vertical, "a")).foto, null);
     globalThis.__env = { IMAGES: binding() };
