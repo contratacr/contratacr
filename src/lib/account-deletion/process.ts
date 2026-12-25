@@ -9,6 +9,7 @@ import { deleteR2Object } from "@/lib/r2-storage";
 import { removePlacePhotosFromR2 } from "@/lib/directory/place-photo-store";
 import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
+import { olvidarMensajes } from "@/lib/direct-chat/objeto";
 import { olvidarPush } from "@/lib/push/cola-enlace";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
@@ -113,6 +114,7 @@ export async function processAccountDeletion(requestId: string) {
     const olvidarOtraVez = request.user_id ? await olvidarGuardados(db, request.user_id) : async () => {};
     const otraVez = request.user_id ? [await olvidarContactos(db, request.user_id), await olvidarVotos(request.user_id), await olvidarListas(request.user_id)] : [];
     if (request.user_id) await forgetWaitingEvents(request.user_id);
+    if (request.user_id) await olvidarMensajes(request.user_id);
 
     const { error: finalizeError } = await db.rpc("finalize_account_deletion", { p_request_id: requestId });
     if (finalizeError) throw new Error(finalizeError.message);
@@ -124,6 +126,8 @@ export async function processAccountDeletion(requestId: string) {
     for (const olvidar of otraVez) await olvidar();
     if (request.user_id) await forgetWaitingEvents(request.user_id);
     if (request.user_id) await olvidarPush(request.user_id);
+    // The other person may have written while the account was being deleted.
+    if (request.user_id) await olvidarMensajes(request.user_id).catch((error) => console.error("[account-deletion] conversations", error instanceof Error ? error.message : error));
     await refreshAreas(); // the D1 copies forget the account now, not in the next minute
     if (counterparties.parties.length) await notifyCounterparties(db, counterparties.name, counterparties.parties, requestId);
     return { status: "completed" as const };

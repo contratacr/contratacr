@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { bloquearEnObjeto } from "@/lib/direct-chat/objeto";
 import { avisarBandeja } from "@/lib/realtime/emitir";
 import { writeArea } from "@/lib/data-d1";
 import { formatPersonDisplayName } from "@/lib/display-name";
@@ -79,6 +80,7 @@ export async function POST(req: Request) {
     return null;
   });
   if (error) return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo bloquear.", en: "The user could not be blocked." }) }, { status: 500 });
+  bloquearEnObjeto(admin, user.id, { otra: profileId }, true);
   avisarBandeja([user.id, profileId]);
 
   // Aviso al equipo: un bloqueo es una señal de abuso y se revisa en 24 h.
@@ -115,6 +117,7 @@ export async function DELETE(req: Request) {
       .or(`and(client_id.eq.${user.id},professional_profile_id.eq.${id}),and(client_id.eq.${id},professional_profile_id.eq.${user.id})`)
       .eq("status", "blocked").eq("blocked_by", user.id);
   });
+  bloquearEnObjeto(admin, user.id, { otra: id }, false);
   avisarBandeja([user.id, id]);
   return NextResponse.json({ ok: true });
 }

@@ -4964,3 +4964,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Pedir dos veces seguidas el enlace para la contraseña: llegan los dos en menos de un minuto, y sirve el último.
 - [ ] Panel, Campañas: "Enviarme una prueba" dos veces con el mismo texto. Llegan las dos.
 - [ ] Una reserva confirmada y un código de reclamo: llega un correo de cada uno.
+
+## Mensajes directos en sombra (2026-12-25, apagado; `MENSAJES_DO`, `docs/infra/mensajes-do.md`)
+
+- [ ] Apagado: escribir, contestar, editar, eliminar y bloquear en Mensajes, y postularse a un empleo. Todo igual que antes.
+- [ ] Encendido en una conversación: lo mismo desde dos cuentas, también las dos a la vez, con una foto y una nota de voz. No se nota ninguna diferencia ni demora.
+- [ ] Encendido: abrir la conversación un par de minutos después con cada cuenta y mirar `message_shadow` en D1. Sin filas `dif_`.
+- [ ] Apagar desde D1 mientras se escribe: ningún mensaje se pierde ni se repite.
+- [ ] Eliminar una cuenta con conversaciones: no quedan filas suyas en `message_objects`.

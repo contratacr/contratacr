@@ -251,6 +251,8 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 ### Mensajes: el orden entre dos personas
 
+**Primera etapa escrita y apagada** (`mensajes-do.md`): el objeto numera y compara, y Supabase sigue mandando. El modo que manda no conviene todavía: no quita pedidos mientras cuentas y avisos sigan en Supabase. Lo de abajo es el diseño completo.
+
 - **Un objeto por conversación.** Atiende un pedido a la vez, así que pone un **número seguido** (`n`) a cada mensaje. Ese número es el orden; la hora solo se muestra. Dos mensajes en el mismo instante quedan igual para los dos.
 - **Llave del envío**, creada en el teléfono o navegador antes de mandar y guardada con el mensaje: si se corta la red y reintenta, recibe el mismo mensaje. **Escrita en Supabase, sin aplicar** (840, `envio-una-vez.md`): sirve sin mudar nada, y es la misma que usará el objeto.
 - **Leído y recibido son "hasta el número n"**, por persona, y solo suben. Así un "leído" viejo que llega tarde no borra uno nuevo, y no hay que tocar cada mensaje. Los no leídos se cuentan: mensajes de la otra persona después de mi número. No hay contador que se descuadre.
@@ -285,7 +287,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
 | 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: se queda en Supabase hasta que salgan las cuentas (`correo-do.md`) | M | — |
-| 6 | Mensajes, y soporte con ellos | L | — |
+| 6 | Mensajes, y soporte con ellos. Mensajes en sombra: escrito y apagado (`mensajes-do.md`) | L | sí: encuentra envíos que no pasan por la puerta única |
 
 Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: cada una tiene un solo dueño a la vez, anotado en D1 como `leads`. Regresar es dejar de aceptar en el objeto, vaciar sus pendientes y devolver el dueño a Supabase.
 

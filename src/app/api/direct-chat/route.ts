@@ -20,6 +20,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recordServerInteraction } from "@/lib/analytics/server-interactions";
 import { limitTrimmedText } from "@/lib/text-limits";
 import { keyOfAnotherMessage, sendDirectMessage, sendKey, surelyNotSaved } from "@/lib/direct-chat/envio";
+import { bloquearEnObjeto, compararConObjeto } from "@/lib/direct-chat/objeto";
 import { conversacionesSinLeer, sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
 import { bandejaDeLaCopia, copiaPedida, cuentaQueNoLee, hiloDeLaCopia } from "@/lib/direct-chat/copia";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
@@ -332,6 +333,7 @@ export async function GET(req: Request) {
     const visto = veoVistos && nuevos.some((m) => !m.read_at);
     if (visto || nuevos.some((m) => !m.delivered_at)) avisar(otraParte, { tema: "chat", que: visto ? "visto" : "recibido", c: id, a: Date.parse(readAt) });
     if (Number(conversation.client_id === user.id ? conversation.client_unread_count : conversation.professional_unread_count) > 0) avisarBandeja(user.id, id);
+    compararConObjeto(conversation, user.id, (messages ?? []) as unknown as Record<string, unknown>[]);
     const [enriched] = await enrichConversations(db, [conversation]);
     const visibles = ((messages ?? []) as unknown as DirectMessageRow[]).map((m) => (
       !veoVistos && m.sender_id === user.id ? { ...m, read_at: null } : m
@@ -749,6 +751,7 @@ export async function PATCH(req: Request) {
       .update({ status: "open", blocked_by: null, updated_at: new Date().toISOString() })
       .eq("id", conversationId));
     if (error) return respuestaDeFallo(req, "direct-chat", error);
+    bloquearEnObjeto(db, user.id, { id: conversationId }, false);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     return NextResponse.json({ ok: true, unblocked: true });
   }
@@ -802,6 +805,7 @@ export async function PATCH(req: Request) {
       return error;
     });
     if (blockError) return respuestaDeFallo(req, "direct-chat", blockError);
+    bloquearEnObjeto(db, user.id, { id: conversationId }, true);
     avisarBandeja([conversation.client_id, conversation.professional_profile_id], conversationId);
     // El bloqueo desde el chat es el MISMO bloqueo que desde la ficha (6-oct-2026):
     // la otra persona deja de verse también en búsqueda y tableros.

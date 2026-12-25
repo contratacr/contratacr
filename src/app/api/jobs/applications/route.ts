@@ -17,6 +17,7 @@ import { CV_BUCKET, CV_FILE_MAX, cvFileType } from "@/lib/cv/file-validation";
 import { drainPushOutbox } from "@/lib/push/worker";
 import { avisarPorCorreoSinApp } from "@/lib/notifications/aviso-por-correo";
 import { despuesDeResponder } from "@/lib/after-response";
+import { seguirEnvio } from "@/lib/direct-chat/objeto";
 import { avisar, avisarMensaje } from "@/lib/realtime/emitir";
 import { isObject, isUuid, ownDbFail, ownWriter } from "@/lib/session/own-rows";
 import { isSameOriginRequest } from "@/lib/security/write-guard";
@@ -295,13 +296,15 @@ async function enviarTarjeta(db: Admin, { userId, professionalId, professionalPr
       client_deleted_at: null, professional_deleted_at: null, updated_at: new Date().toISOString(),
     }).eq("id", conversationId);
   }
-  const { error } = await db.rpc("send_direct_message_atomic", {
+  const texto = `Postulación a "${card.jobTitle}"`.slice(0, 2000), seguir = seguirEnvio(db, { conversationId, senderId: userId, body: texto });
+  const { data: enviado, error } = await db.rpc("send_direct_message_atomic", {
     p_conversation_id: conversationId,
     p_sender_id: userId,
-    p_body: `Postulación a "${card.jobTitle}"`.slice(0, 2000),
+    p_body: texto,
     p_attachment_urls: [],
     p_card: card,
   });
+  seguir?.({ message: Array.isArray(enviado) ? enviado[0] : enviado, error });
   if (error) throw error;
   avisarMensaje({ id: conversationId, client_id: userId, professional_profile_id: professionalProfileId }, userId);
   return conversationId;
