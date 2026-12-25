@@ -15,7 +15,7 @@ const g = globalThis;
 
 // ── Tables in memory, with the part of the query builder these files use ──
 function table(name) {
-  const filters = []; let change = null, one = false, max = Infinity, upsert = null, order = null;
+  const filters = []; let added = null, change = null, one = false, max = Infinity, upsert = null, order = null;
   const run = () => {
     g.__reads.push(name);
     if (g.__missing.has(name)) return { data: null, error: { code: "PGRST205", message: "missing" } };
@@ -26,6 +26,7 @@ function table(name) {
       if (!found) rows.push({ active_at: null, notified_at: null, ...row }); else if (!options.ignoreDuplicates) Object.assign(found, row);
       return { data: null, error: null };
     }
+    if (added) { rows.push({ id: `n${rows.length + 1}`, status: "open", ...added }); return { data: { ...rows.at(-1) }, error: null }; }
     let hit = rows.filter((r) => filters.every((f) => f(r)));
     if (order) hit = [...hit].sort((a, b) => (a[order] < b[order] ? -1 : 1));
     if (change) hit.forEach((r) => Object.assign(r, change));
@@ -37,6 +38,7 @@ function table(name) {
     eq: (c, v) => (filters.push((r) => r[c] === v), q), in: (c, v) => (filters.push((r) => v.includes(r[c])), q),
     gte: (c, v) => (filters.push((r) => r[c] >= v), q), gt: (c, v) => (filters.push((r) => r[c] > v), q),
     or: (text) => { const limit = text.split("notified_at.lt.")[1]; filters.push((r) => r.notified_at == null || r.notified_at < limit); return q; },
+    insert: (v) => ((added = v), q), single: () => q,
     update: (v) => ((change = v), q), upsert: (v, o) => ((upsert = [v, o]), q), maybeSingle: () => ((one = true), q),
     then: (ok, bad) => Promise.resolve().then(run).then(ok, bad),
   };
@@ -49,6 +51,21 @@ const STUBS = {
   "@/lib/supabase/server": "export const createClient=async()=>({});",
   "@/lib/supabase/get-user": "export const safeGetUser=async()=>globalThis.__user;",
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;",
+  "server-only": "",
+  "@/lib/direct-chat/cuenta-cerrada": "export const cuentaCerrada=async()=>false;",
+  "@/lib/direct-chat/copia": "export const bandejaDeLaCopia=async()=>null,copiaPedida=()=>false,cuentaQueNoLee=async()=>null,hiloDeLaCopia=async()=>null;",
+  "@/lib/direct-chat/voz-r2": "export const borrarNotasDeVoz=async()=>{},hostDelProyecto=()=>'x';",
+  "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({}),requestArrivesInMessages=async()=>false;",
+  "@/lib/direct-chat/outside-app-notify": "export const usersWithFreshPush=async()=>new Set(),notifyRecipientOutsideApp=async()=>{};",
+  "@/lib/files": "export const fileBucket=()=>({});", "@/lib/files/access": "export const CHAT_BUCKET='x',attachmentUrl=()=>'';",
+  "@/lib/moderation/files": "export const quarantinedPaths=async()=>new Set();",
+  "@/lib/data-d1": "export const refreshAreas=async()=>{},writeArea=async(_a,w)=>w();",
+  "@/lib/projects/project-access-server": "export const projectForProfessional=async()=>({allowed:true});",
+  "@/lib/push/notify": "export const sendNotificationPush=async()=>{};", "@/lib/push/worker": "export const drainPushOutbox=async()=>{};",
+  "@/lib/realtime/areas-server": "export const areaEncendida=()=>false;",
+  "@/lib/realtime/emitir": "export const avisar=()=>{},avisarBandeja=()=>{},avisarMensaje=()=>{};",
+  "@/lib/notifications/invitar-ahora": "export const invitarAResenaAhora=async()=>{};",
+  "@/lib/analytics/server-interactions": "export const recordServerInteraction=async()=>{};",
   "@/lib/after-response": "export const despuesDeResponder=(p)=>{globalThis.__after=p;};",
   "@/lib/growth-conversions": "export const recordGrowthConversion=async()=>null;",
   "@/lib/cache/professional-revision": "export const professionalRevision=async()=>String(globalThis.__revision);export const invalidateProfessionalCache=async()=>{globalThis.__revision++;};",
@@ -56,7 +73,7 @@ const STUBS = {
   "@/lib/notifications/aviso-por-correo": "export const avisarPorCorreo=async(m)=>{globalThis.__mails.push(m);};",
 };
 const plugin = { name: "stubs", setup(b) {
-  b.onResolve({ filter: /^@\// }, (a) => {
+  b.onResolve({ filter: /^(@\/|server-only)/ }, (a) => {
     if (Object.hasOwn(STUBS, a.path)) return { path: a.path, namespace: "stub" };
     if (/growth|analytics/.test(a.path)) return { path: "@/lib/growth-conversions", namespace: "stub" };
   });
@@ -64,7 +81,7 @@ const plugin = { name: "stubs", setup(b) {
 } };
 const out = await build({
   stdin: { contents: `export * from './src/lib/contact/no-response';export * from './src/lib/contact/no-response-server';export {sectionList} from './src/lib/directory/section-list';
-   export {redactContactEnListado} from './src/lib/contact/redact';export * as active from './src/app/api/contact/active/route';export * as followup from './src/app/api/contact/follow-up/route';`, resolveDir: process.cwd(), loader: "ts" },
+   export {redactContactEnListado} from './src/lib/contact/redact';export * as chat from './src/app/api/direct-chat/route';export * as active from './src/app/api/contact/active/route';export * as followup from './src/app/api/contact/follow-up/route';`, resolveDir: process.cwd(), loader: "ts" },
   bundle: true, write: false, format: "esm", platform: "node", tsconfig: "tsconfig.json", plugins: [plugin], external: ["next/*"],
 });
 const file = join(mkdtempSync(join(tmpdir(), "sin-respuesta-")), "app.mjs");
@@ -77,7 +94,7 @@ const contact = (person, status = "no_response", days = 5, more = {}) => ({
   id: `f${String(++n).padStart(4, "0")}`, professional_id: PRO, client_id: person.startsWith("d:") ? null : person, anonymous_token_hash: person.startsWith("d:") ? person.slice(2) : null,
   status, follow_up_at: ago(days + 1), responded_at: ["contacted"].includes(status) ? null : ago(days), contacted_at: ago(days + 4), ...more,
 });
-const count = (followups, more = {}) => app.countReporters({ followups, reviews: [], ownerId: OWNER, ...more }, NOW);
+const reporters = (followups, more = {}) => app.countReporters({ followups, reviews: [], ownerId: OWNER, ...more }, NOW), count = (...args) => reporters(...args).people;
 const put = (...rows) => g.__tables.whatsapp_contact_followups.push(...rows);
 
 beforeEach(() => {
@@ -85,8 +102,9 @@ beforeEach(() => {
   Object.assign(g, { __reads: [], __missing: new Set(), __fail: false, __user: null, __mails: [], __after: null, __revision: (g.__revision ?? 0) + 1 });
   g.__tables = {
     whatsapp_contact_followups: [], reviews: [], professional_response_state: [],
+    profiles: ["ana", "luis", "eva", "rosa", "julia", OWNER, OWNER2].map((id) => ({ id, is_disabled: false })),
     professionals: [
-      { id: PRO, profile_id: OWNER, is_banned: false, profiles: { email: "pro@correo.cr", role: "client", is_disabled: false } },
+      { id: PRO, profile_id: OWNER, is_banned: false, category_id: "electricidad", professions: ["electricidad"], services: [{ category: "electricidad" }], profiles: { email: "pro@correo.cr", role: "client", is_disabled: false } },
       { id: OTHER, profile_id: OWNER2, is_banned: false, profiles: { email: "otra@correo.cr", role: "client", is_disabled: false } },
     ],
   };
@@ -120,8 +138,16 @@ test("a confirmed hire or a review of the same client cancels their report, and 
 test("«Sigo activo» clears what came before it, not what comes after", () => {
   assert.equal(count([contact("ana", "no_response", 5), contact("luis", "no_response", 3), contact("eva", "no_response", 1)], { activeAt: ago(2) }), 1);
 });
-test("one is nothing in public, two go last, three rest", () => {
-  assert.deepEqual([0, 1, 2, 3, 9].map(app.responseLevel), ["none", "reported", "lowered", "paused", "paused"]);
+test("one is nothing in public; two go last if one has an account; only three accounts rest", () => {
+  const level = (...people) => app.responseLevel(reporters(people.map((p) => contact(p))));
+  assert.deepEqual([level(), level("ana"), level("d:x")], ["none", "reported", "reported"]);
+  assert.deepEqual([level("ana", "luis"), level("ana", "d:x"), level("d:x", "d:y")], ["lowered", "lowered", "reported"]);
+  assert.equal(level("ana", "luis", "eva"), "paused");
+  assert.equal(level("d:x", "d:y", "d:z"), "reported", "three devices without an account neither pause nor lower");
+  assert.equal(level("ana", "luis", "d:x", "d:y", "d:z"), "lowered", "two accounts and any number of devices do not pause");
+});
+test("a device that signed in counts as an account, and still once", () => {
+  assert.deepEqual(reporters([contact("d:x"), contact("ana", "contacted", 5, { anonymous_token_hash: "x" })]), { people: 1, accounts: 1 });
 });
 
 const pro = (id, more = {}) => ({ id, reviewCount: 9, ratingAvg: 5, whatsapp: "88887777", callPhone: "88887777", allowPhoneCall: true, ...more });
@@ -153,7 +179,10 @@ test("on: two lower, three pause; without 825 or with the database down, as alwa
   put(contact("ana"), contact("luis"));
   assert.deepEqual([...await app.responseStanding()], [[PRO, "lowered"]]);
   assert.equal(await app.contactPaused(PRO), false);
-  put(contact("d:x")); g.__revision++;
+  put(contact("d:x"), contact("d:y")); g.__revision++;
+  assert.deepEqual([...await app.responseStanding()], [[PRO, "lowered"]]);
+  assert.equal(await app.contactPaused(PRO), false);
+  put(contact("eva")); g.__revision++;
   assert.deepEqual([...await app.responseStanding()], [[PRO, "paused"]]);
   assert.equal(await app.contactPaused(PRO), true);
   assert.equal(await app.contactPaused(OTHER), false);
@@ -161,6 +190,70 @@ test("on: two lower, three pause; without 825 or with the database down, as alwa
   assert.deepEqual([(await app.responseStanding()).size, await app.contactPaused(PRO)], [0, false]);
   g.__missing.clear(); g.__fail = true; g.__revision++;
   assert.deepEqual([(await app.responseStanding()).size, await app.contactPaused(PRO)], [0, false]);
+});
+
+test("three devices without an account do not pause, lower nor list anybody, but the e-mail goes out", async () => {
+  put(contact("d:x"), contact("d:y"), contact("d:z"));
+  await app.afterFollowupAnswer(PRO, "no_response");
+  assert.deepEqual([await app.contactPaused(PRO), (await app.responseStanding()).size, (await app.affectedNow(g.__db)).size, g.__mails.length], [false, 0, 0, 1]);
+});
+test("a closed, deleted or suspended account does not count", async () => {
+  put(contact("ana"), contact("luis"), contact("eva"));
+  const eva = g.__tables.profiles.find((p) => p.id === "eva");
+  assert.equal(await app.contactPaused(PRO), true);
+  assert.deepEqual([...await app.affectedNow(g.__db)], [[PRO, { level: "paused", clients: 3 }]]);
+  eva.is_disabled = true;
+  assert.equal(await app.contactPaused(PRO), false);
+  assert.deepEqual([...await app.affectedNow(g.__db)], [[PRO, { level: "lowered", clients: 2 }]]);
+  eva.is_disabled = false;
+  g.__tables.professionals.push({ id: "pro-eva", profile_id: "eva", is_banned: true, category_id: "danza", professions: [], services: [] });
+  assert.equal(await app.contactPaused(PRO), false);
+  g.__tables.professionals.pop();
+  g.__tables.profiles = g.__tables.profiles.filter((p) => p.id !== "eva");
+  assert.equal(await app.contactPaused(PRO), false);
+});
+test("nor does another professional who offers the same service; one with another service does", async () => {
+  put(contact("ana"), contact("luis"), contact("eva"));
+  const rival = { id: "pro-eva", profile_id: "eva", is_banned: false, category_id: null, professions: null, services: [{ category: "velas" }] };
+  g.__tables.professionals.push(rival);
+  assert.equal(await app.contactPaused(PRO), true);
+  rival.services = [{ category: "velas" }, { category: "electricidad" }];
+  assert.equal(await app.contactPaused(PRO), false);
+  rival.services = [{ category: "velas" }, { category: "electricidad", active: false }];
+  assert.equal(await app.contactPaused(PRO), true, "a service that is off is not offered");
+  Object.assign(rival, { services: [], professions: ["electricidad"] });
+  assert.equal(await app.contactPaused(PRO), false, "an old profile, by its professions");
+  Object.assign(rival, { professions: ["velas_artesanales"] });
+  g.__tables.professionals[0].services = [{ category: "velas" }];
+  assert.equal(await app.contactPaused(PRO), false, "the same service under its old id");
+});
+
+const chat = (who, body) => { g.__user = { id: who }; return app.chat.POST(new Request("https://site.test/api/direct-chat", { method: "POST", body: JSON.stringify({ professionalId: PRO, openConversation: true, ...body }) })); };
+test("paused: no new chat, also with a request; open chats and the professional go on", async () => {
+  put(contact("ana"), contact("luis"), contact("eva"));
+  g.__tables.projects = [{ id: "proj", client_id: "rosa", title: "Pintura" }];
+  for (const body of [{}, { projectId: "proj" }, { openConversation: false, message: "Hola, buenas" }]) {
+    const answer = await chat("rosa", body);
+    assert.equal(answer.status, 409);
+    const said = await answer.json();
+    assert.deepEqual([said.error, said.paused], ["No disponible por ahora", true]);
+  }
+  assert.deepEqual(g.__tables.direct_conversations ?? [], []);
+  const fromThePro = await chat(OWNER, { projectId: "proj" });
+  assert.deepEqual([fromThePro.status, (await fromThePro.json()).created], [200, true]);
+  const open = await chat("rosa");
+  assert.deepEqual([open.status, (await open.json()).created], [200, false]);
+  assert.equal(g.__tables.direct_conversations.length, 1);
+});
+test("not paused, or off: a new chat opens as always", async () => {
+  put(contact("ana"), contact("luis"), contact("d:x"));
+  assert.equal((await chat("rosa")).status, 200);
+  put(contact("eva"));
+  assert.equal((await chat("julia")).status, 409);
+  process.env.NO_RESPONSE_RULES = "";
+  g.__reads.length = 0;
+  assert.equal((await chat("julia")).status, 200);
+  assert.ok(!g.__reads.includes("whatsapp_contact_followups"));
 });
 
 const ask = (method, body) => app.active[method](new Request("https://site.test/api/contact/active", { method, ...(body ? { body: JSON.stringify(body) } : {}) }));

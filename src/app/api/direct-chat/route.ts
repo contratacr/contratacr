@@ -1,6 +1,8 @@
 import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { fileBucket } from "@/lib/files";
 import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/access";
+import { CONTACT_PAUSED_TEXT } from "@/lib/contact/no-response";
+import { contactPaused } from "@/lib/contact/no-response-server";
 import { contactAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
 import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
@@ -524,6 +526,12 @@ export async function POST(req: Request) {
       if (bloqueada) {
         return NextResponse.json({ ok: true, conversationId: bloqueada.id, blocked: true });
       }
+    }
+
+    // The contact rests (no-response.ts): no NEW chat from a client, also from a page left open. The ones already open go on,
+    // and the professional can always write.
+    if (!conversation && user.id === clientId && await contactPaused(resolvedProfessionalId)) {
+      return NextResponse.json({ error: mensajeDeError(req, CONTACT_PAUSED_TEXT), paused: true }, { status: 409 });
     }
 
     if (!conversation) {

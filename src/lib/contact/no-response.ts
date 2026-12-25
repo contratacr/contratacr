@@ -3,19 +3,23 @@
  * reading and writing live in no-response-server.ts.
  *
  * Counted: DIFFERENT people (an account, or the device when there is none) in the last 60 days. Not answering our question
- * never counts. One person counts once, their own hire or review cancels it, and nobody reports themselves.
+ * never counts. One person counts once, their own hire or review cancels it, and nobody reports themselves. Nor do closed or
+ * suspended accounts count, nor somebody who offers the same service. A device is easy to repeat (clearing cookies), so
+ * devices alone never lower nor pause anybody.
  * Off unless NO_RESPONSE_RULES=1.
  */
 export const noResponseRulesOn = () => process.env.NO_RESPONSE_RULES === "1";
 
 export const NO_RESPONSE_WINDOW_MS = 60 * 86_400_000;
-/** Two different clients: lower in the results. Three: the contact button rests. */
+/** Two different clients, one of them with an account: lower in the results. Three with an account: the contact button rests. */
 export const LOWERED_AT = 2;
 export const PAUSED_AT = 3;
 
 export type ResponseLevel = "none" | "reported" | "lowered" | "paused";
-export const responseLevel = (reporters: number): ResponseLevel =>
-  reporters >= PAUSED_AT ? "paused" : reporters >= LOWERED_AT ? "lowered" : reporters > 0 ? "reported" : "none";
+/** Different people, and how many of them have an account. */
+export type Reporters = { people: number; accounts: number };
+export const responseLevel = ({ people, accounts }: Reporters): ResponseLevel =>
+  accounts >= PAUSED_AT ? "paused" : people >= LOWERED_AT && accounts > 0 ? "lowered" : people > 0 ? "reported" : "none";
 
 export type FollowupFact = {
   id: string; client_id: string | null; anonymous_token_hash: string | null;
@@ -27,9 +31,13 @@ const time = (value: string | null | undefined) => (value ? Date.parse(value) : 
 
 /** How many different people said this professional did not reply, after everything that cancels a report. */
 export function countReporters(
-  facts: { followups: readonly FollowupFact[]; reviews: readonly ReviewFact[]; ownerId: string | null; activeAt?: string | null },
+  facts: {
+    followups: readonly FollowupFact[]; reviews: readonly ReviewFact[]; ownerId: string | null; activeAt?: string | null;
+    /** Accounts whose word does not count: closed, suspended, or offering the same service. */
+    excluded?: ReadonlySet<string>;
+  },
   now = Date.now(),
-): number {
+): Reporters {
   // The same person can appear as a device and, once signed in, as an account: a row with both joins them.
   const parent = new Map<string, string>();
   const root = (key: string): string => {
@@ -45,11 +53,13 @@ export function countReporters(
 
   const cancelled = new Set<string>();
   if (facts.ownerId) cancelled.add(root(`c:${facts.ownerId}`));
-  const personOf = new Map<string, string>();
+  for (const id of facts.excluded ?? []) cancelled.add(root(`c:${id}`));
+  const personOf = new Map<string, string>(), withAccount = new Set<string>();
   for (const row of facts.followups) {
     const key = keysOf(row)[0];
     if (!key) continue;
     personOf.set(row.id, root(key));
+    if (row.client_id) withAccount.add(root(key));
     // «hire_intent» with an answer: they said yes and left the review for later.
     if (row.status === "hired" || row.status === "reviewed" || (row.status === "hire_intent" && row.responded_at)) cancelled.add(root(key));
   }
@@ -71,7 +81,7 @@ export function countReporters(
     if (Number.isFinite(activeAt) && at <= activeAt) continue;
     reporters.add(person);
   }
-  return reporters.size;
+  return { people: reporters.size, accounts: [...reporters].filter((person) => withAccount.has(person)).length };
 }
 
 // ── Order of the lists ──
