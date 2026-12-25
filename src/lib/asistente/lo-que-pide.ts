@@ -70,6 +70,9 @@ const DONDE_LA_VEO=/\b(?:donde|como|where|how|can i|do i|puedo|quiero|want to)\b
 const SALIDA=/\b(?:hoy|manana|noche|tonight|today|tomorrow|vista|view|cen\w*|almuerz\w*|almorz\w*|dinner|lunch|brunch|terraza|afuera|outside|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las \d+|at \d+|cumple\w*|aniversario|birthday|anniversary)\b/,MUEBLE=/\b(?:compr\w*|vend\w*|alquil\w*|rent\w*|madera|comedor|sillas|chairs|manteles?|fabric\w*|repar\w*|arregl\w*|haga|hagan|hacer|buy|sell\w*|wood\w*|dining|toldos?|billar|pool|ping|masajes?|massage|dibujo)\b/;
 const CUARTO=new RegExp(`\\b${RESERVAR}\\b(?: [a-z]+){0,2} (?:habitacion(?:es)?|habitasion|cuartos?|cabinas?|(?<!meeting |conference )rooms?|suites?)(?![a-z])`),ES_HOTEL=/\b(?:hotel\w*|hostal\w*|hostel\w*|cabinas?|habitacion\w*|cuartos?|rooms?|airbnb|hospedaje)\b/;
 
+/** «Soy cajera», and nothing else: a position, not the bank nor the shop. */
+const SOY_SOLO=new RegExp(`^(?:(?:hola|buenas|hi|hello|yo) )*(?:soy|trabajo como|im|i am|i work as) (?:un |una |a |an )?(${PUESTO})(?: (?:con|with) (?:mucha |a lot of )?(?:experiencia|experience))?$`);
+export const puestoSolo=(text:string):string|null=>SOY_SOLO.exec(plano(text).replace(/ ?[.,]$/,''))?.[1]??null;
 const existe=(que:string)=>{const o=objetivoDe(que,'es');return o?.etiqueta.es??null;};
 export function loQuePide(text:string,locale:L='es'):Pide|null{
  if(text.length>220||PLATA.test(text))return null;

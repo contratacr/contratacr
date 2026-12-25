@@ -667,7 +667,31 @@ La medida honesta es la de las 24: 15. Después se usaron para corregir (hoy pas
 - Tiempo: 430 turnos, algunos de 1.190 caracteres, en tres corridas con la Mac ocupada: mediana 3 ms; el más lento, 55, 59 y 61 ms, siempre un primer mensaje suelto en frío. La versión anterior, medida igual, 48 ms.
 - Pruebas: `scripts/asistente/ronda_43.test.mjs`. La de la ronda 34 esperaba "ese dato no lo tengo" para las reseñas al borrar la cuenta; ahora espera la respuesta.
 
+## Ronda 44 (2026-12-25): el modelo elige un tema, no redacta
+
+Preparación, sin gastar el modelo (0 neuronas). Las reglas aciertan las frases con las que se corrigieron y cerca de la mitad de las nuevas sobre lo suyo. En vez de más reglas por frase, cuando no están seguras el modelo elige un tema de una lista cerrada y el código pone la respuesta verificada.
+
+- Catálogo: `src/lib/asistente/temas.ts`, 43 temas como datos (id, cuándo aplica, qué no es, respuesta en español e inglés, destino con y sin sesión). Las respuestas de `lo-suyo.ts` se mudaron ahí sin cambiar el texto; las reglas y el modelo usan las mismas. Ningún tema lee datos de una cuenta: solo cambia a dónde lleva el botón.
+- La pregunta: es la misma lectura de `interpretar.ts`, con una acción más (`de_lo_suyo`) y un campo (`fijo`, el id). Van los temas cercanos por palabras y sus vecinos, unos 21 de los 43: 1.724 letras en la mitad de los casos y 1.776 como máximo, cerca de 500 tokens (calculado por letras, no medido). Van al final, para no perder el prefijo en caché. La lista entera serían 3.210 letras.
+- Validación: solo vale un id exacto de los que se preguntaron. Un id inventado, texto libre, un enlace, una demora o un error siguen el camino de hoy, sin volver a leer. Si la lectura dice un servicio, gana el servicio.
+- Se enciende con `ASISTENTE_TEMAS=on`; está apagada, y así la pregunta al modelo es letra por letra la de antes. Con `ASISTENTE_DECIDE=on` los temas no se preguntan: manda la lectura de `ahora.ts` y nunca hay dos.
+- Para medir: `node scripts/asistente/medir-temas.mjs` solo dice cuánto costaría; con `--correr` pregunta a test las 160 frases de `preguntas/ronda44-temas.json` (110 en español, 50 en inglés; 50 son trampas que sí son un servicio). Entre 1.700 y 4.500 neuronas, unos 7 minutos; `--n 40`, entre 430 y 1.100. Es un cálculo por tamaño de la pregunta. No se ha corrido.
+- Con un modelo simulado que siempre elige bien, 100 de las 110 frases de temas llegan a su respuesta; con la variable apagada, 5. Es el tope de lo que se puede ganar, no un resultado. En las otras 10 contesta antes una regla, o la respuesta es otra. Dos arreglos generales sí salieron de verlas ("lo que publiqué" y "ya no ocupo X", que se leía como "ocupo X"), y las palabras que acercan cada tema las escribió quien escribió las frases: que el tema esperado vaya en la lista en 110 de 110 no es una medida independiente.
+
+Reglas que contestaban con seguridad algo equivocado, corregidas siempre, con o sin la variable:
+- "Publiqué una solicitud de pintura": dónde está, no publicar otra. "Lo que publiqué" y "ya publiqué" tampoco abren el formulario.
+- "Quiero cancelar la mesa que reservé": Mis reservas, no "lo dejamos así".
+- "Soy cajera": pregunta si busca empleo de eso; "en Limón" después busca ese empleo ahí, no bancos.
+- "Ya no quiero recibir correos": cómo dejar de recibirlos, no la oficina de correos.
+- "El mecánico me dejó el carro peor": la regla duda; sin modelo pregunta si busca mecánica en vez de dar la lista.
+- "Ya no ocupo plomero" daba plomeros; ahora se deja así.
+
+De 2.590 casos anteriores (7.590 turnos) cambian 4 turnos, en 2 casos, leídos: ninguno peor.
+- Tiempo de las 160 frases sin contar el modelo, en segunda pasada y con la Mac muy ocupada: mediana 7 ms y 95 % en 61 a 64 ms, igual que la versión anterior (7,5 y 64). Las más lentas pasan de 60 ms, 87 a 166, antes 144. Escoger los temas toma 0,06 ms.
+- Pruebas: `scripts/asistente/ronda_44.test.mjs`, con el modelo simulado (elige bien, id falso, id no ofrecido, texto libre, enlace, demora, error, apagada, con `ASISTENTE_DECIDE`, y cinco cuentas distintas).
+
 ## Abierto
+- De la ronda 44, sin comprobar con el modelo real: cuántas acierta, cuántas trampas toma por un tema y cuánto tarda. Contesta antes una regla en: "el señor que me pintó dejó todo manchado y no responde" (dice que no lo espere más), cotización en dólares, imprimir el currículum ya hecho, "aparté mesa y ya no vamos", cambiar una reseña en inglés ("i want to change the review i wrote") y "put up a job opening and got no applicants".
 - De la ronda 43: "me robaron el carro" da mecánicos; "puse un anuncio en facebook y nadie contesta" se toma como una solicitud de aquí; "quién pone los materiales" busca ferreterías; "cuánto tarda en llegar algo", después de cómo publicar, no se entiende; "i posted a job and no one applied" tampoco. Sin medir con el modelo encendido.
 - De la ronda 42: "quiero aplicar a mantenimiento en una fábrica" pregunta por telas; "ocupo alguien que haga la comida" pregunta entre restaurantes y eventos, no ofrece catering; "trabajo de cocinero" se lee como quien ofrece, y "y de mesero" después junta los dos puestos; "cuánto duran en entregar" pregunta por mensajería. No hay categoría de clases de surf: lo dice y ofrece publicar.
 - De la ronda 41: "es para una moto" después de "nada que ver", y "no, not that" y luego "a private chef" (pregunta si es eso, con la zona). Otras fallan porque la lista inventada es corta ("el tercero" cuando hay uno).

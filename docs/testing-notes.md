@@ -8,6 +8,12 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 
 - [ ] Publicar una solicitud, una vacante y una promoción; dejar una reseña; cerrar un empleo con postulantes; cerrar un caso de soporte: cada persona recibe un solo aviso en la campana y un solo push, con el texto y el destino de siempre.
 - [ ] Cerrar una solicitud, volver a publicarla y cerrarla otra vez: avisa las dos veces.
+## Asistente: temas de lo suyo (2026-12-25, ronda 44; `ASISTENTE_TEMAS` apagada, `docs/asistente/rondas.md`)
+
+- Sin la variable: "publiqué una solicitud de pintura" lleva a Mis solicitudes; "quiero cancelar la mesa que reservé", a Mis reservas; "ya no quiero recibir correos" explica cómo dejar de recibirlos; "soy cajera" pregunta si busca empleo y "en Limón" después busca ese empleo; "el mecánico me dejó el carro peor" pregunta, no da una lista; "ya no ocupo plomero" se deja así.
+- Siguen igual: "publique una solicitud de pintura" abre el formulario; "cajeros en Limón", "oficina de correos en Heredia" y "ocupo un mecánico, el otro me dejó el carro peor" buscan.
+- Con `ASISTENTE_TEMAS=on` y `ASISTENTE_DECIDE` apagada: `node scripts/asistente/medir-temas.mjs --correr` (gasta el modelo; sin `--correr` solo calcula). Con las dos encendidas, los temas no se preguntan.
+
 ## Asistente: quien busca con palabras de dueño (2026-12-25, ronda 38, `docs/asistente/rondas.md`)
 
 - [ ] "Fotos de restaurantes en Heredia" y "hotel prices in Heredia" muestran restaurantes y hoteles; "fotógrafo para mi restaurante", fotografía.

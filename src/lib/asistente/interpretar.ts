@@ -7,6 +7,7 @@ import {lugarDe,lugarEnFrase,nucleo} from '@/lib/asistente/tools/buscar/entender
 import {TEMAS,temaDeFicha,type TemaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
 import {rawToolCalls} from '@/lib/asistente/registry';
 import {chooseModel,type AiRunner} from '@/lib/asistente/router';
+import {DE_LO_SUYO,preguntaDeTemas,temaValido,type Tema} from '@/lib/asistente/temas';
 import type {Memoria} from '@/lib/asistente/memoria';
 import type {Turno} from '@/lib/asistente/respuesta';
 
@@ -37,6 +38,8 @@ export type Accion=
  |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** Read whole (ahora.ts): no second need is added from loose words. */sola?:true;/** Anywhere: the area of before no longer counts. */pais?:true;/** A document asked for in the same message. */documento?:Documento}
  /** One of these, and only the person knows which: one question with a button for each. */
  |{a:'entre';cuales:string[];lugar:string;/** A guess the model is not sure of: it is said, and posting a request is also offered. */incierto?:true}
+ /** One of the closed list of temas.ts, chosen by the model; its answer is there. Only with ASISTENTE_TEMAS=on. */
+ |{a:'tema';id:string}
  /** Something of this site (sobre-el-sitio.ts). */
  |{a:'sitio';tema:Exclude<TemaDelSitio,'negocio'>}
  /** A question about ContrataCR, a procedure, or a goodbye: a fixed answer (limites.ts). 'guiada' = the guided answers have it, or nobody does. */
@@ -301,17 +304,17 @@ Hay un formulario abierto en el chat. Además:
 Use buscar solo si claramente pide otra cosa distinta al formulario.`;
 const cadena=(description:string,opciones?:readonly string[])=>({type:'string',description,...(opciones?{enum:opciones}:{})});
 
-export type Pedido={text:string;turnos:readonly Turno[];memoria:Memoria|null;flujo:FlujoAbierto|null};
+export type Pedido={text:string;turnos:readonly Turno[];memoria:Memoria|null;flujo:FlujoAbierto|null;/** The topics it may choose, in the same question (temas.ts). None = the question of always. */temas?:readonly Tema[]};
 export function mensajesPara(p:Pedido){
  const m=p.memoria,contexto=[
   ...(p.turnos.length?[`Conversación anterior:\n${p.turnos.slice(-6).map(t=>`${t.role==='user'?'Persona':'Asistente'}: ${t.content.replace(/\s+/g,' ').slice(0,200)}`).join('\n')}`]:[]),
   ...(m?[`Última búsqueda: ${m.input.que??m.input.puesto??m.input.servicio??m.input.tema??''}${m.input.lugar?` en ${m.input.lugar}`:''}.${m.items.length?` Lista mostrada:\n${m.items.map((x,i)=>`${i+1}. ${x.title}`).join('\n')}`:' Sin resultados.'}`]:[]),
   ...(p.flujo?[`Formulario abierto: ${p.flujo.titulo}.\nDatos anotados: ${p.flujo.llenos.map(d=>`${d.nombre} = ${d.valor.replace(/\s+/g,' ').slice(0,80)}`).join('; ')||'ninguno'}.\n${p.flujo.otros.length?`Campos vacíos: ${p.flujo.otros.join('; ')}.\n`:''}${p.flujo.campo?`Pregunta pendiente (${p.flujo.campo}): ${p.flujo.pregunta.slice(0,200)}${p.flujo.opciones.length?`\nOpciones: ${p.flujo.opciones.join(' | ')}`:''}`:'El resumen está listo para confirmar.'}`]:[]),
  ];
- return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
+ return [{role:'system',content:SISTEMA+(p.flujo?SISTEMA_FLUJO:'')+(p.temas?.length?preguntaDeTemas(p.temas):'')},{role:'user',content:`${contexto.length?`${contexto.join('\n\n')}\n\n`:''}Último mensaje de la persona: ${p.text.slice(0,600)}`}];
 }
-const herramienta=(conFlujo:boolean)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
- accion:cadena('Una de la lista.',conFlujo?[...ACCIONES,...DE_FLUJO]:ACCIONES),
+const herramienta=(conFlujo:boolean,conTemas=false)=>({type:'function',function:{name:'interpretar',description:'Qué quiere la persona con su último mensaje.',parameters:{type:'object',properties:{
+ accion:cadena('Una de la lista.',conFlujo?[...ACCIONES,...DE_FLUJO]:conTemas?[...ACCIONES,DE_LO_SUYO]:ACCIONES),
  servicio:cadena('Solo con buscar: oficio o tipo de lugar que resuelve la necesidad. Vacío si es el mismo de antes.'),
  zona:cadena('Solo con buscar: lugar de Costa Rica que la persona escribió. Vacío si no lo dijo.'),
  tambien:cadena('Una segunda necesidad distinta del mismo mensaje. Vacío si no hay.'),
@@ -319,6 +322,7 @@ const herramienta=(conFlujo:boolean)=>({type:'function',function:{name:'interpre
  numero:cadena('Posición en la lista, si habla de uno. Vacío si no se sabe.'),
  tema:cadena('Qué quiere saber de ese.',['general',...TEMAS,'otro']),
  sobre:cadena('Solo con pregunta_contratacr.',[...Object.keys(SOBRE),...Object.keys(DEL_SITIO)]),
+ ...(conTemas?{fijo:cadena(`Solo con ${DE_LO_SUYO}: el id exacto del tema, o "ninguno".`)}:{}),
  ...(conFlujo?{campo:cadena('Nombre del dato que cambia.'),valor:cadena('El dato, con las palabras de la persona.')}:{}),
 },required:['accion','servicio','zona']}}});
 
@@ -340,6 +344,8 @@ export function validar(args:unknown,p:Pedido):Accion|null{
  const m=p.memoria,escrito=fold([p.text,...p.turnos.filter(t=>t.role==='user').map(t=>t.content)].join(' ')),conLista=!!m&&m.tool==='buscar_opciones'&&m.items.length>0;
  const n=Math.trunc(Number(s('numero')))||0,uno=conLista?n>=1&&n<=m.items.length?n:cualDeLaLista(p.text,m):0;
  const suyas=(v:string)=>fold(v).split(' ').filter(w=>w.length>2).every(w=>escrito.includes(w.slice(0,5)));
+ // Only a topic that was asked, chosen as such. A service wins over a topic said along with it; anything else goes on as before.
+ if(p.temas?.length&&[DE_LO_SUYO,'pregunta_contratacr','otra_cosa','no_claro'].includes(s('accion'))){const id=temaValido(o.fijo,p.temas);if(id)return {a:'tema',id};}
  switch(s('accion')){
   case 'buscar':{
    const lugar=lugarDe(s('zona')),dicho=/(?:\bnot\b|[,.;] ?(?:y )?no\b)/i.test(p.text)?lugarEnFrase(p.text)?.lugar.etiqueta:null,donde=dicho||(lugar&&fold(s('zona')).split(' ').some(w=>w.length>2&&escrito.includes(w.slice(0,5)))?lugar.etiqueta:''),servicio=s('servicio');
@@ -386,7 +392,7 @@ export type Interpretacion={accion:Accion|null;ms:number;in:number;out:number};
 export async function interpretar(p:Pedido,run:AiRunner,env:Record<string,string|undefined>={}):Promise<Interpretacion>{
  const {model,extra}=chooseModel('crear',env),t0=Date.now();let reloj:ReturnType<typeof setTimeout>|undefined;
  try{
-  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo)],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
+  const r=await Promise.race([run(model,{...extra,messages:mensajesPara(p),tools:[herramienta(!!p.flujo,!!p.temas?.length)],temperature:0,max_tokens:MAX_TOKENS}),new Promise<null>(ok=>{reloj=setTimeout(()=>ok(null),ESPERA_MS);})]);
   const crudo=r?rawToolCalls(r)[0]?.args:null,args=typeof crudo==='string'?JSON.parse(crudo) as unknown:crudo,u=((r??{}) as {usage?:{prompt_tokens?:number;completion_tokens?:number}}).usage;
   return {accion:validar(args,p),ms:Date.now()-t0,in:u?.prompt_tokens??0,out:u?.completion_tokens??0};
  }catch{return {accion:null,ms:Date.now()-t0,in:0,out:0};}finally{clearTimeout(reloj);}

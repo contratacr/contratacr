@@ -19,13 +19,14 @@ import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOfrece,sinZona,sobreSuReserva} from '@/lib/asistente/correccion';
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
-import {loSuyo,mobiliarioDelEvento,siSinPregunta} from '@/lib/asistente/lo-suyo';
+import {dudaDeLoSuyo,loSuyo,mobiliarioDelEvento,pideAOtro,siSinPregunta,sinLoPublicado,yaNoBusca} from '@/lib/asistente/lo-suyo';
+import {conTemas,respuestaDelTema,temasCercanos,temasQueCaben} from '@/lib/asistente/temas';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
 import {conLugar,filtrosDeEmpleo,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
-import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
+import {completar,completarTodos,lugarPorPreguntar,lugarSolo} from '@/lib/asistente/completar';
 import {dejaYPide} from '@/lib/asistente/volver';
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
 import {flujoDe,getFlujo,documentoNombrado,esDocumento,pideDocumento} from '@/lib/asistente/flujos/registro';
@@ -40,7 +41,7 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {conSalida,opciones} from '@/lib/asistente/salida';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
-import {aviso as avisoDePide,loQuePide,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
+import {aviso as avisoDePide,loQuePide,puestoSolo,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
 import {esUnServicioPara,sinElNegocio} from '@/lib/asistente/para-un-negocio';
 import {opcionesPro,respuestaPro,temaPro} from '@/lib/asistente/mi-negocio-pro';
 import {dosPedidos} from '@/lib/asistente/dos-pedidos';
@@ -184,6 +185,8 @@ async function guiada(req:Request,body:Record<string,unknown>,locale:'es'|'en'):
 const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&r.flujo?{...r,flujo:{...r.flujo,estado:{...r.flujo.estado,idioma}}}:r.kind==='confirm'&&r.card.flujo?{...r,card:{...r.card,flujo:{...r.card.flujo,idioma}}}:r;
 /** A request, an account or an appointment they already have: that is not a form of this chat. */
 const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
+/** «Cancelar la mesa que reservé»: one thing by its name, not this conversation. */
+const CANCELA_ALGO=/\b(?:cancel(?:ar|o|e)?|anul(?:ar|o|e))\s+(?:la|el|las|los|mi|una?|the|my|our)\s+(?!(?:whole|solicitud|curr[ií]cul\w*|cv|carta|cotizaci[oó]n|publicaci[oó]n|pedido|formulario|request|resume|letter|cover|quote|post)\b)\p{L}{3,}/iu;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
 const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:(?:yo )?(?:(?:la|lo|voy a|vamos a|quiero|prefiero) )?(?:publi(?:co|car|carl[oa]|quel[oa]|quemosl[oa]|quemos|que(?: eso)?))(?: (?:mejor|la solicitud|una solicitud))?|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:(?:lets|let us|let me|ill|i will|id rather|i would rather|can i|i want to|i can) )?(?:just )?(?:post|publish)(?: (?:it|that|one|what i need))?(?: instead)?|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
 type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean};
@@ -317,12 +320,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const sigue=contexto==='publico'?dejaYPide(String(raw.text??''),locale):null,entero=sigue&&!enFlujo?sigue:String(raw.text??''),resto=contexto==='publico'&&sigue?sigue:contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
   // «¿Y cómo la cancelo?», after booking a table: the reservation, not this conversation.
   if(contexto==='publico'&&!enFlujo&&sobreSuReserva(entero,anteriores))return Response.json({replies:[respuestaDeLoQuePide({tipo:'mi_reserva'},locale,{label:'',text:''})!],group:'general'},{headers});
-  if(contexto==='publico'&&!enFlujo&&loDeja(entero)&&!SOBRE_LO_SUYO.test(entero))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
+  if(contexto==='publico'&&!enFlujo&&(loDeja(entero)&&!SOBRE_LO_SUYO.test(entero)&&!CANCELA_ALGO.test(entero)||yaNoBusca(entero,locale)))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
   if(resto&&enFlujo&&!enFlujo.respuesta){
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text:leido,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history)),tal=contexto==='publico'&&!enFlujo?mobiliarioDelEvento(leido,anteriores,locale,memoriaDe(raw.lista)?.input.que):leido;
+  const {text:leido,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history)),deEmpleo=contexto==='publico'&&!enFlujo&&previo?puestoSolo(previo):null,donde=deEmpleo?lugarSolo(leido,locale):null,tal=deEmpleo&&donde?copia('empleoDeEn',{puesto:deEmpleo,lugar:donde.etiqueta}):contexto==='publico'&&!enFlujo?mobiliarioDelEvento(leido,anteriores,locale,memoriaDe(raw.lista)?.input.que):leido;
   // «No, digo plomero»: the plumber, in the place already said (correccion.ts).
   const escrito=contexto==='publico'&&!enFlujo&&anteriores.length?enVezDe(loQueQuiereDecir(tal,locale,memoriaDe(raw.lista)),previo,locale,memoriaDe(raw.lista)):tal;
   // A short message read with the ones before it (completar.ts): «Poás», «y también el correo».
@@ -451,6 +454,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   // The public assistant decides with rules first (decidir.ts, 0 neurons): fixed limits, screens, one search by category.
   const riesgo=riesgoDe(text,anteriores),mascota=riesgo==='animal'||riesgo==='animal_hoy',forzado=!riesgo||riesgo==='gas'||enFlujo||temaFijo(text)||flujoDe(text)?null:mascota?/veterinari/i.test(String(memoria?.input.que??''))?null:'veterinaria':riesgo==='bebe'?memoria||certezaDe(text,locale)==='segura'?null:'pediatría':!memoria&&certezaDe(text,locale)!=='segura'?'electricista':null;
   let decision=contexto==='publico'?decidir(forzado?forzado+(lugarEnFrase(text)?` en ${lugarEnFrase(text)!.frase}`:''):text,{pagina:locale,user,anterior,anteriores:completos,empleo:memoria?.tool==='buscar_empleos'&&memoria.input.puesto==='empleo'?memoria.input.lugar??'':null,slug:apertura.slug,path:apertura.path}):null;
+  // «Me arrepentí de lo que publiqué»: posted already, never the form to post another. What else it asks for is read alone.
+  const publicado=decision?.via==='flujo'&&decision.flujo==='crear_solicitud'&&!enFlujo&&!forzado?sinLoPublicado(text):null;
+  if(publicado!==null){
+   const solo=pideAOtro(publicado,locale)?decidir(publicado,{pagina:locale,user,slug:apertura.slug,path:apertura.path}):null;
+   decision=solo?.via==='herramienta'?solo:{idioma:decision!.idioma,via:'pregunta',lugar:null};
+  }
   const conResena=contexto==='publico'&&!enFlujo&&!temaFijo(text)&&vaALaHerramienta('redactar_resena')?sigueLaResena(text,history.findLast(h=>h.role==='assistant')?.content??'',ctx,apertura.path):null;
   if(conResena){
    console.log('[asistente] propose',JSON.stringify({path:'sigue_resena',surface:apertura.surface}));
@@ -470,6 +479,19 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const run=await modeloDeFlujo(req)(),l=run&&!alli?await leerAhora({text:escrito,turnos:history,memoria},run,modelEnv):null,paso:Paso|null=alli?{accion:alli}:l?accionDe(l,{text:escrito,memoria,dichos:[...anteriores,escrito],locale}):null;
    console.log('[asistente] ahora',JSON.stringify(l?{pide:l.pide,calza:l.calza,n:l.categorias.length}:null));
    const r=paso?await delPaso(paso):null;if(r)return r;
+  }
+  // Something of theirs that the rules do not know for certain (temas.ts): the same reading as always, that may also choose one topic of a closed
+  // list. It is not read again below: with no topic, late or an answer that cannot be used, the way of before goes on with what it said.
+  // Never together with ahora.ts, which has its own reading.
+  let temprana=false;
+  if(conTemas()&&!decideAhora()&&decision&&decision.via!=='fija'&&!enFlujo&&!forzado&&!ficha&&!dicta&&!otraCosa&&!temaFijo(text)&&!cortesia(text)&&!pideAOtro(escrito,locale)&&!esCotizacionPropia(text)&&!cotizaASuCliente(text,anteriores)&&!BOTONES.some(k=>copia(k)===escrito)&&!sobreContratacr(text)&&!temaDeCuenta(text)&&!delSitio(text,anterior??'').temas.length&&!(memoria&&accionPorReglas(text,memoria))){
+   const cerca=temasCercanos(escrito,history.filter(h=>h.role==='assistant').map(h=>h.content)),llenar=!memoria&&!objetivoDe(text,locale)&&necesitaLeerse(text,decision,memoria);
+   if(cerca.length||llenar){
+    const a=await leer({flujo:null,temas:temasQueCaben(cerca)}),r=a?.a==='tema'?respuestaDelTema(a.id,locale,{sesion:!!user,profesional:!!user?.isProfessional}):null;
+    console.log('[asistente] propose',JSON.stringify({path:'tema',tema:a?.a==='tema'?a.id:null,surface:apertura.surface}));
+    if(r)return Response.json({replies:[r],group:'general'},{headers});
+    temprana=true;fallo=false;yaLeida=a;
+   }
   }
   // «Un electricista en Alajuela y hacer una cotización»: each one is answered (dos-pedidos.ts).
   const dos=contexto==='publico'&&!enFlujo&&!forzado&&!temaFijo(text)?dosPedidos(text,locale):null;
@@ -540,6 +562,9 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    console.log('[asistente] propose',JSON.stringify({path:'se_ofrece',tipo:ofrece.tipo,surface:apertura.surface}));
    return Response.json({replies:[que&&r.kind==='answer'?{...r,followUps:[{label:copia('solicitudesDe',{que}),text:copia('solicitudesDe',{que})},{label:copia('buscarOtra',{que}),text:copia('buscoQue',{que})}]}:r],group:'general'},{headers});
   }
+  // «Soy cajera»: to find work, or something else. Asked, never a list of banks.
+  const puesto=decision&&!otra&&!forzado&&!ficha&&!ofrece&&decision.via!=='flujo'&&!temaFijo(text)&&memoria?.tool!=='buscar_empleos'&&!history.some(h=>/curr[ií]cul|\bcv\b|\bresume\b|hoja de vida/i.test(h.content))?puestoSolo(text):null;
+  if(puesto)return Response.json({replies:[{kind:'question',text:copia('buscaEmpleoDe',{puesto}),chips:[{label:copia('siEmpleo'),text:copia('empleoDe',{puesto})},{label:copia('ofrecerServicios'),text:copia('textoOfrecerServicios')},{label:copia('otraCosa'),text:copia('otraCosa')}]}],group:'buscar'},{headers});
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
    let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
@@ -547,14 +572,14 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    // «Ocupo un técnico»: of what is the only question.
    if(!accion&&!loPide&&!vuelta&&!memoria&&TECNICO_SOLO.test(fold(text)))accion={a:'entre',cuales:['Reparación de electrodomésticos','Reparación de computadoras','Reparación de celulares','Aire acondicionado'],lugar:lugarEnFrase(text)?.lugar.etiqueta??''};
    // Read already inside the flow: not twice.
-   const suelta=!accion&&!loPide&&!vuelta,confirmar=suelta&&faltaConfirmar(text,decision,memoria);
-   if(suelta&&necesitaLeerse(text,decision,memoria)||confirmar){
-    const leerla=necesitaLeerse(text,decision,memoria),entera=loDiceTodo(text)&&certezaDe(text,locale)==='segura',varias=text.trim().split(/\s+/).length>=3;
+   const suelta=!accion&&!loPide&&!vuelta,confirmar=suelta&&faltaConfirmar(text,decision,memoria),/* «El mecánico me dejó el carro peor»: a trade is named and nobody is asked for. */duda=suelta&&dudaDeLoSuyo(text,locale);
+   if(suelta&&necesitaLeerse(text,decision,memoria)||confirmar||duda){
+    const leerla=duda||necesitaLeerse(text,decision,memoria),entera=loDiceTodo(text)&&certezaDe(text,locale)==='segura',varias=text.trim().split(/\s+/).length>=3;
     // The first message goes to both readers at once: most of the time the category is what is missing.
-    const eleccion=!yaLeida&&varias&&!entera&&(!memoria||confirmar)?elegir():null;
+    const eleccion=(!yaLeida||temprana)&&varias&&!entera&&(!memoria||confirmar)?elegir():null;
     // «Also who can service the AC»: what that message asks for by itself, read at the same time.
     if(leerla&&!yaLeida&&memoria?.tool==='buscar_opciones'&&pareceOtra(text))otraSola=elegirSola();
-    accion=yaLeida??(leerla?await leer({flujo:null}):null);
+    accion=yaLeida??(!leerla?null:temprana?(fallo=true,null):await leer({flujo:null}));
     const deBusqueda=accion?.a==='buscar'&&!!accion.servicio;
     if(eleccion||deBusqueda&&!entera){
      const o=objetivoDe(text,locale);
@@ -571,6 +596,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
      accion={a:'duda',que:memoria!.input.que!};
     }
     if(leerla)accion??=deReserva(text,decision,memoria);
+    // Not read and not known: whether that is what they look for is asked.
+    if(!accion&&duda){const o=objetivoDe(text,locale);if(o)accion={a:'duda',que:o.etiqueta[locale]};}
     // The model did not answer: a question with buttons, never a guess nor «that cannot be done».
     if(!accion&&fallo&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'){
      const o=objetivoDe(text,locale);

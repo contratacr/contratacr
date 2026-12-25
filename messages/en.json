@@ -4379,6 +4379,12 @@
     "closeRequestCta": "View my requests"
   },
   "asistenteApi": {
+    "buscaEmpleoDe": "Are you looking for a job as a {puesto}?",
+    "siEmpleo": "Yes, see jobs",
+    "empleoDe": "looking for a job as a {puesto}",
+    "empleoDeEn": "looking for a job as a {puesto} in {lugar}",
+    "ofrecerServicios": "Offer my services",
+    "textoOfrecerServicios": "I want to offer my services",
     "negocioSinCategoria": "I did not find a category for that on ContrataCR. You can post a free request so whoever does it can answer you, or see all the categories.",
     "negocioVerCategorias": "See categories",
     "deQuienCotizacion": "Is the quote for a client of yours, or do you want someone to quote a job for you?",

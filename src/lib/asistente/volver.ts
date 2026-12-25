@@ -75,7 +75,7 @@ export function vuelveA(text:string,antes:readonly string[],m:Memoria|null,l:'es
 }
 
 /** «Actually forget it, I need a vet», «olvídelo, mejor un veterinario»: leaves one thing and asks for another. null = only leaves. */
-const DEJA=/^\s*(?:(?:no|ya|ok|okay|bueno|mejor|sabe que|actually|you know what|sorry|perd[oó]n|nah|ay)[\s,]+)*(?:olv[ií]d(?:elo|ese|emoslo)|d[eé]j(?:elo|emoslo)(?: as[ií]| ah[ií]| no m[aá]s)?|ya no|cancel(?:e|ar|elo)?|forget (?:it|that|about (?:it|that))|never ?mind(?: that)?|scrap that|drop it)(?: (?:eso|that|the \w+|(?:lo del?|el|la) \w+))?[\s,.;:!-]+(?:(?:y|and|mejor|ahora|now|instead|better|entonces|then|lo que|what)\s+)*(.{4,})$/iu;
+const DEJA=/^\s*(?:(?:no|ya|ok|okay|bueno|mejor|sabe que|actually|you know what|sorry|perd[oó]n|nah|ay)[\s,]+)*(?:olv[ií]d(?:elo|ese|emoslo)|d[eé]j(?:elo|emoslo)(?: as[ií]| ah[ií]| no m[aá]s)?|ya no(?!\s+(?:l[ao]s? |me )?(?:ocup|necesit|quier|busc))|cancel(?:e|ar|elo)?|forget (?:it|that|about (?:it|that))|never ?mind(?: that)?|scrap that|drop it)(?: (?:eso|that|the \w+|(?:lo del?|el|la) \w+))?[\s,.;:!-]+(?:(?:y|and|mejor|ahora|now|instead|better|entonces|then|lo que|what)\s+)*(.{4,})$/iu;
 export function dejaYPide(text:string,l:'es'|'en'):string|null{
  const todo=DEJA.exec(text)?.[1]?.trim();if(!todo)return null;
  const frases=[todo,...todo.split(/[.;,]\s+/)].map(x=>x.replace(/^(?:(?:y|and|pero|but|mejor|ahora|now|entonces|then)\s+)+/i,'').trim()).filter(x=>x.length>3);

@@ -1,11 +1,11 @@
 import {certezaDe} from '@/lib/asistente/objetivo';
 import {temaDeContratacr,temaFijo} from '@/lib/asistente/limites';
 import {asiente} from '@/lib/asistente/que-se-conserva';
-import {respuestaDelSitio,type TemaDelSitio} from '@/lib/asistente/sobre-el-sitio';
-import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
+import {delSitio,respuestaDelSitio,type TemaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import type {Memoria} from '@/lib/asistente/memoria';
 import type {AsistenteReply} from '@/lib/asistente/respuesta';
+import {delDocumento,lo,type Clave,type DelDocumento,type Documento,type Quien,type Respuesta} from '@/lib/asistente/temas';
 
 /**
  * WHAT THEY ALREADY HAVE HERE (25-Dec-2026, round 43): their request, their password, their account, the document they are making, somebody who
@@ -18,9 +18,7 @@ import type {AsistenteReply} from '@/lib/asistente/respuesta';
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’´`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const palabras=(x:string)=>new Set(x.split(/\s+/));
 const CORTO=160;
-type Respuesta=Extract<AsistenteReply,{kind:'answer'}>;
 type Hilo='solicitud'|'clave'|'eliminar'|'reclamo'|'cotizacion'|'cv'|'carta';
-export type Quien={sesion:boolean;profesional:boolean};
 
 const HILOS:[RegExp,Hilo][]=[
  [/eliminar cuenta"|la cuenta no se puede recuperar|delete account"|account cannot be recovered|despu[eé]s de eliminar la cuenta|after you delete the account/i,'eliminar'],
@@ -92,38 +90,6 @@ const SEGURO=/\b(?:tienen?|traen?|hay|incluye\w*|cuentan? con|have|has|is there|
 const CONTRATO=/\b(?:(?:hacen|hay|firm\w*|dan|hago|se hace|hacer|sign|is there|need|do we|do they|give) (?:\w+ ){0,3}(?:contrato|contract))\b/;
 const DE_ESO=/seguros|abogad|legal|notari|contab/i;
 
-const CUENTA='/dashboard/profesional?tab=cuenta',MIAS='/dashboard/profesional?tab=sent_projects';
-type Clave='sin_avance'|'escribales'|'ver_solicitud'|'ya_consegui'|'clave'|'no_llega'|'a_soporte'|'con_google'|'no_recuerda'|'que_se_borra'|'resenas_al_borrar'|'resenas_mias'|'sin_vuelta'|'sin_entrar'|'reclamo_quien'|'adelantado'|'garantia'|'seguro'|'contrato'|'de_cual';
-export function lo(clave:Clave,l:'es'|'en',q:Quien):Respuesta{
- const en=l==='en',p=prefijoDeIdioma(l),da=(es:string,ingles:string,href?:string,ctaEs?:string,ctaEn?:string):Respuesta=>({kind:'answer',text:en?ingles:es,...(href?{href:`${p}${href}`,ctaLabel:(en?ctaEn:ctaEs)!}:{})});
- const mias=(es:string,ingles:string)=>da(es,ingles,MIAS,'Ver mis solicitudes','See my requests'),soporte=(es:string,ingles:string)=>da(es,ingles,'/soporte','Ir a soporte','Go to support');
- switch(clave){
-  case 'sin_avance':return mias('En Mis solicitudes, revise si le llegó alguna propuesta. Si no, toque "Editar" para dar más detalles o poner toda la provincia en vez de un cantón. También puede escribirles usted: dígame el servicio y la zona y le muestro opciones. Si ya no la necesita, la cierra en los tres puntos, con "Cerrar solicitud".','In My requests, check whether a proposal arrived. If not, tap "Edit" to add details or choose the whole province instead of one canton. You can also write to them yourself: tell me the service and the area and I will show you options. If you no longer need it, close it from the three dots, with "Close request".');
-  case 'escribales':return mias('Lo más rápido es que usted les escriba. Dígame qué servicio necesita y en qué zona, y le muestro a quién contactar. Su solicitud sigue en Mis solicitudes mientras tanto.','The fastest way is to write to them yourself. Tell me the service you need and the area, and I will show you who to contact. Your request stays in My requests meanwhile.');
-  case 'ver_solicitud':return mias('Está en Mis solicitudes: ahí ve las propuestas que le lleguen y puede editarla o cerrarla.','It is in My requests: there you see the proposals you get, and you can edit it or close it.');
-  case 'ya_consegui':return mias('Qué bueno. En Mis solicitudes, abra la suya: si fue con una de las propuestas, toque "Elegir a este profesional"; si fue por otro lado, toque los tres puntos y elija "Cerrar solicitud".','Good to hear. In My requests, open yours: if it was one of the proposals, tap "Choose this professional"; if it was somewhere else, tap the three dots and choose "Close request".');
-  case 'clave':return q.sesion?da('Su contraseña se cambia en Cuenta y seguridad, en "Cambiar contraseña". Si no recuerda la actual, ahí mismo pide un enlace por correo. No la escriba aquí.','You change your password in Account & security, under "Change password". If you do not remember the current one, you can ask for a link by email right there. Do not write it here.',CUENTA,'Ir a mi cuenta','Open my account')
-   :da('Escriba su correo en esta página y le enviamos un enlace para poner una contraseña nueva. Si entró con Google o con Apple, use ese mismo botón: no necesita contraseña. No la escriba aquí.','Enter your email on this page and we send you a link to set a new password. If you signed in with Google or Apple, use that same button: you do not need a password. Do not write it here.','/olvide-contrasena','Recuperar contraseña','Reset password');
-  case 'no_llega':return soporte('Revise la carpeta de correo no deseado y que haya escrito el mismo correo con el que se registró. Si creó la cuenta con Google o con Apple, entre con ese botón: no usa contraseña. Si sigue sin llegarle, escriba a soporte.','Check your spam folder and that you entered the same email you signed up with. If you created the account with Google or Apple, sign in with that button: it uses no password. If it still does not arrive, write to support.');
-  case 'a_soporte':return soporte('Si tampoco está en el correo no deseado, escriba a soporte con el correo que usa para entrar: ahí revisan su cuenta. No escriba su contraseña.','If it is not in your spam folder either, write to support with the email you use to sign in: they look into your account there. Do not write your password.');
-  case 'con_google':return q.sesion?da('Si entra con Google o con Apple, no usa contraseña en ContrataCR: se administra en su cuenta de Google o de Apple.','If you sign in with Google or Apple, you use no password on ContrataCR: it is managed in your Google or Apple account.',CUENTA,'Ir a mi cuenta','Open my account'):da('Entonces entre con el botón de Google o de Apple, el mismo que usó la primera vez: así no necesita contraseña.','Then sign in with the Google or Apple button, the same one you used the first time: that way you need no password.','/login','Iniciar sesión','Sign in');
-  case 'no_recuerda':return q.sesion?da('En "Cambiar contraseña", toque "No recuerdo mi contraseña actual" y le enviamos un enlace a su correo para poner una nueva.','Under "Change password", tap "I don\'t remember my current password" and we send a link to your email to set a new one.',CUENTA,'Ir a mi cuenta','Open my account'):lo('clave',l,q);
-  case 'que_se_borra':return da('Sí: se borran su perfil, sus solicitudes, sus mensajes y sus fotos, y la cuenta no se puede recuperar. Las reseñas que dejó en páginas de negocios pueden seguir publicadas; si quiere que las quitemos, pídalo en soporte.','Yes: your profile, your requests, your messages and your photos are removed, and the account cannot be recovered. Reviews you left on business pages may stay published; if you want them taken down, ask support.',CUENTA,'Ir a mi cuenta','Open my account');
-  case 'resenas_al_borrar':return soporte('Las reseñas que dejó en páginas de negocios pueden seguir publicadas, con el nombre que mostraban, después de eliminar la cuenta. Si quiere que las quitemos, pídalo en soporte.','Reviews you left on business pages may stay published, with the name they showed, after you delete the account. If you want them taken down, ask support.');
-  case 'resenas_mias':return da('Sí: las reseñas de su perfil profesional se borran con él, y la cuenta no se puede recuperar. Si solo quiere una pausa, "Deshabilitar cuenta" oculta el perfil y lo conserva.','Yes: the reviews on your professional profile are deleted with it, and the account cannot be recovered. If you only want a break, "Disable account" hides the profile and keeps it.',CUENTA,'Ir a mi cuenta','Open my account');
-  case 'sin_vuelta':return da('Una vez eliminada, la cuenta no se puede recuperar. Si tiene dudas, elija "Deshabilitar cuenta": su perfil queda oculto y se reactiva cuando vuelva a iniciar sesión.','Once deleted, the account cannot be recovered. If you are not sure, choose "Disable account": your profile is hidden and comes back when you sign in again.',CUENTA,'Ir a mi cuenta','Open my account');
-  case 'sin_entrar':return soporte('Si no puede entrar, primero recupere la contraseña con "¿Olvidó su contraseña?" al iniciar sesión. Si tampoco puede, escriba a soporte y le ayudan con la cuenta.','If you cannot sign in, first reset it with "Forgot your password?" when signing in. If that does not work either, write to support and they help you with the account.');
-  case 'reclamo_quien':return soporte('Abra el perfil de esa persona, toque los tres puntos y elija "Reportar": es confidencial y el equipo lo revisa. Si no encuentra el perfil, cuente en soporte quién fue, cuándo y qué pasó. Guarde los mensajes y el comprobante; si fue una estafa, puede denunciarla ante el OIJ.','Open that person\'s profile, tap the three dots and choose "Report": it is confidential and the team reviews it. If you cannot find the profile, tell support who it was, when and what happened. Keep the messages and the proof of payment; if it was a scam, you can file a complaint with the OIJ (the judicial police).');
-  case 'adelantado':return da('Eso lo acuerda directamente con quien hace el trabajo. No pague todo por adelantado, y deje por escrito cuánto da, para qué y cuándo paga el resto. ContrataCR no recibe ni guarda el dinero.','You agree that directly with whoever does the work. Do not pay everything up front, and put in writing how much you give, what for and when you pay the rest. ContrataCR does not take or hold the money.');
-  case 'garantia':return da('La garantía la da quien hace el trabajo y se acuerda directamente: pídala por escrito, con el plazo y lo que cubre. ContrataCR no garantiza el resultado.','The warranty comes from whoever does the work and you agree it directly: ask for it in writing, with how long it lasts and what it covers. ContrataCR does not guarantee the result.');
-  case 'seguro':return da('ContrataCR no incluye un seguro ni comprueba si cada quien tiene. Antes de contratar, pregúntele si tiene seguro, pídale el comprobante y acuerden por escrito quién responde si pasa algo.','ContrataCR does not include insurance or check whether each one has it. Before hiring, ask if they are insured, ask to see the proof, and agree in writing who is responsible if something happens.');
-  case 'contrato':return da('El acuerdo es directamente entre usted y quien hace el trabajo; ContrataCR no hace el contrato. Déjelo por escrito: qué incluye, el precio, los plazos y cómo se paga.','The agreement is directly between you and whoever does the work; ContrataCR does not make the contract. Put it in writing: what it includes, the price, the dates and how it is paid.');
-  case 'de_cual':return da('¿De cuál quiere saber más? Toque un nombre de la lista o dígame "el primero".','Which one would you like to know more about? Tap a name on the list or tell me "the first one".');
- }
-}
-
-type Documento='cotizacion'|'cv'|'carta';
-type DelDocumento='mandar'|'descargar'|'guardada'|'cambiar'|'gratis'|'cuenta'|'abrir';
 /** What is asked of the document, by its words: the first that fits. */
 const DEL_DOCUMENTO:[RegExp,DelDocumento][]=[
  [/\b(?:gratis|gratuit[oa]|free|cuesta|costo|vale|cobran|(?:hay que|tengo que) pagar|cost|pay)\b/,'gratis'],
@@ -138,42 +104,24 @@ const DEL_DOCUMENTO:[RegExp,DelDocumento][]=[
 const DEL_HILO=/^(?:(?:y|e|and|pero|but|ok|bueno|entonces|then|so|despues|luego|ah|oh|gracias|thanks|tambien|also) )*(?:como|donde|cuando|cuanto|que|cual|es gratis|hay que|tengo que|necesito cuenta|(?:la |lo |me la |me lo |se la |se lo |le )?(?:puedo|puede|podria)|(?:le|les|se|me) (?:llega|manda|envia|guarda|queda|borra|cobran)|queda|how|where|when|what|which|can|could|do|does|is|are|will|should|it (?:is|gets|goes))\b/;
 const DICTADO=/\d|\b(?:descuento|discount|iva|vat|adelanto|deposit)\b/;
 const NOMBRA:Record<Documento,RegExp>={cotizacion:/\b(?:cotiz\w*|proforma|presupuesto|quotes?|estimates?)\b/,cv:/\b(?:cv|curric\w*|hoja de vida|resumes?)\b/,carta:/\b(?:cartas?|letters?)\b/};
-function delDocumento(d:Documento,que:DelDocumento,l:'es'|'en',q:Quien):Respuesta{
- const en=l==='en',p=prefijoDeIdioma(l),nuevo=que==='gratis'||que==='cuenta'||que==='descargar'||que==='mandar'||que==='abrir';
- const ruta=d==='cotizacion'?que==='guardada'&&q.profesional?'/dashboard/profesional?tab=quotes':'/cotizar':d==='cv'?nuevo?'/dashboard/profesional?tab=cv&nuevo=1':'/dashboard/profesional?tab=cv':nuevo?'/dashboard/profesional?tab=carta&nuevo=1':'/dashboard/profesional?tab=carta';
- const cta=d==='cotizacion'?en?'Open Quotes':'Ir a Cotizaciones':d==='cv'?en?'Open my resume':'Ir a mi currículum':en?'Open my letter':'Ir a mi carta';
- const perfil=q.profesional?'':en?' Saving it needs a professional profile, which is free.':' Para guardarla necesita un perfil profesional, que es gratis.',cuenta=q.sesion?'':en?' You need an account; it is free.':' Necesita una cuenta; es gratis.';
- const t:Record<Documento,Record<DelDocumento,[string,string]>>={
-  cotizacion:{
-   mandar:[`La envía usted: al terminarla en Cotizaciones, descárguela en PDF y mándela por WhatsApp o por correo; en el teléfono también sale "Compartir". Al cliente no le llega sola.${perfil}`,`You send it: when you finish it in Quotes, download the PDF and send it by WhatsApp or email; on a phone there is also a "Share" button. It does not reach the client by itself.${perfil}`],
-   descargar:[`Sí: al terminarla en Cotizaciones, toque "Descargar PDF".${perfil}`,`Yes: when you finish it in Quotes, tap "Download PDF".${perfil}`],
-   guardada:[`Queda en Cotizaciones, en su panel.${perfil}`,`It stays in Quotes, in your panel.${perfil}`],
-   cambiar:['Antes de crearla en Cotizaciones puede corregir lo que quiera. Si ya la creó, ábrala y use "Duplicar y editar".','Before you create it in Quotes you can correct anything. If you already created it, open it and use "Duplicate and edit".'],
-   gratis:[`Sí, hacer cotizaciones en Cotizaciones es gratis.${perfil}`,`Yes, making quotes in Quotes is free.${perfil}`],
-   cuenta:['Puede llenarla sin cuenta en Cotizaciones. Para guardarla y enviarla necesita un perfil profesional, que es gratis.','You can fill it in without an account in Quotes. To save it and send it you need a professional profile, which is free.'],
-   abrir:['En Cotizaciones escribe el cliente, los trabajos y los precios, y la revisa antes de crearla.','In Quotes you enter the client, the work and the prices, and review it before creating it.'],
-  },
-  cv:{
-   mandar:[`Al terminarlo en Currículum, descárguelo en PDF y adjúntelo al correo o al WhatsApp. Si el empleo está en ContrataCR, lo elige al tocar "Postularme".${cuenta}`,`When you finish it in Resume, download the PDF and attach it to an email or a WhatsApp message. If the job is on ContrataCR, you choose it when you tap "Apply".${cuenta}`],
-   descargar:[`Al terminarlo en Currículum, toque "Descargar PDF".${cuenta}`,`When you finish it in Resume, tap "Download PDF".${cuenta}`],
-   guardada:[`Queda en su cuenta, en Currículum.${cuenta}`,`It stays in your account, in Resume.${cuenta}`],
-   cambiar:[`Sí. Queda en su cuenta, en Currículum: ábralo y cámbielo cuando quiera.${cuenta}`,`Yes. It stays in your account, in Resume: open it and change it whenever you want.${cuenta}`],
-   gratis:[`Sí, hacer su Currículum aquí es gratis.${cuenta}`,`Yes, making your resume here is free.${cuenta}`],
-   cuenta:['Sí, para guardar su Currículum necesita una cuenta. Es gratis.','Yes, to save your resume you need an account. It is free.'],
-   abrir:[`En Currículum lo llena paso a paso o sube uno que ya tenga.${cuenta}`,`In Resume you fill it in step by step or upload one you have.${cuenta}`],
-  },
-  carta:{
-   mandar:[`Al terminar su carta, descárguela en PDF y adjúntela al correo o al WhatsApp. Si el empleo está en ContrataCR, la agrega al tocar "Postularme".${cuenta}`,`When you finish your letter, download the PDF and attach it to an email or a WhatsApp message. If the job is on ContrataCR, you add it when you tap "Apply".${cuenta}`],
-   descargar:[`Al terminar su carta, toque "Descargar PDF".${cuenta}`,`When you finish your letter, tap "Download PDF".${cuenta}`],
-   guardada:[`Queda en su cuenta, en Carta de presentación.${cuenta}`,`It stays in your account, in Cover letter.${cuenta}`],
-   cambiar:[`Sí. Su carta queda en su cuenta: ábrala y cámbiela cuando quiera.${cuenta}`,`Yes. Your letter stays in your account: open it and change it whenever you want.${cuenta}`],
-   gratis:[`Sí, hacer su carta aquí es gratis.${cuenta}`,`Yes, making your letter here is free.${cuenta}`],
-   cuenta:['Sí, para guardar su carta necesita una cuenta. Es gratis.','Yes, to save your letter you need an account. It is free.'],
-   abrir:[`En Carta de presentación la llena paso a paso.${cuenta}`,`In Cover letter you fill it in step by step.${cuenta}`],
-  },
- };
- return {kind:'answer',text:t[d][que][en?1:0],href:`${p}${ruta}`,ctaLabel:cta};
+/** They ask for somebody, and who does it is known: a search, whatever else they tell. */
+export const pideAOtro=(text:string,l:'es'|'en')=>BUSCA.test(fold(text).replace(YA_NO,' '))&&!!certezaDe(text,l);
+const PERSONA=/\b(?:el|la|un|una|los|las|the|a|my|mi|ese|esa|that) (?:(?:senora?|don|tipo) )?(\w*(?:or|ora|er[oa]|ista|ic[oa]?|er|ian|man|person|guy))s?\b(?= (?:que|who|me|nos|lo|la|le|dejo|hizo|no|never|left|did|made|just|ya|se|i|my)\b)/;
+const MAL_HECHO=/\b(?:dej(?:o|aron)|hizo|hicieron|arregl(?:o|aron)|pint(?:o|aron)|instal(?:o|aron)|repar(?:o|aron))\b(?: \w+){0,5} (?:peor|mal|mal[oa]|horrible|fe[oa]|desastre|a medi[ao]s?|botad[oa]|tirad[oa]|sin terminar|\w+(?:chad|cid)[oa]s?)\b|\b(?:left|did|made)\b(?: \w+){0,6} (?:worse|badly|unfinished|halfway|mess|terrible|awful|bad job)\b|\bno (?:volvio|volvieron|regreso|termino|terminaron)\b|\bnever (?:came back|finished|showed up|returned)\b/;
+/** «El mecánico me dejó el carro peor»: the trade is who did it, not who they look for. The rules do not know, so they do not answer. */
+export function dudaDeLoSuyo(text:string,l:'es'|'en'):boolean{
+ const t=fold(text);return text.length<=CORTO&&!BUSCA.test(t.replace(YA_NO,' '))&&PERSONA.test(t)&&MAL_HECHO.test(t)&&!!certezaDe(text,l);
 }
+/** «Ya no ocupo plomero», and nothing else: the opposite of looking for one. */
+const YA_NO_BUSCA=/^(?:(?:hola|buenas|gracias|thanks|hi|hello|yo) )*(?:ya no (?:ocup\w+|necesit\w+|quier\w+|busc\w+)|(?:i|we) (?:no longer need|(?:dont|do not) need|am no longer looking for)) (?!que\b|mi\b|mis\b|my\b)(?:\w+ ?){1,5}(?: anymore| any more)?$/;
+export const yaNoBusca=(text:string,l:'es'|'en')=>!/[,;?]|\.\s*\S/.test(text)&&YA_NO_BUSCA.test(fold(text))&&(!!certezaDe(text,l)||/\b(?:trabajo|empleo|job|work)$/.test(fold(text)));
+/** «Publiqué una solicitud de pintura»: it is done. Said with nothing asked, where it is. «Publique una solicitud», without the accent and with no time, may be an order: that stays the form. */
+const YA_PUBLICO=/^(?:(?:hola|buenas|hi|hello|yo|i|ya|already|ayer|hoy|yesterday|today|just|have|ive) )*(?:publique|puse|hice|subi|cree|posted|published|submitted|put up|made) (?:una |la |mi |a |an |my |the )?(?:\w+ ){0,2}(?:solicitud|request)\b/;
+/** «Lo que publiqué», «ya publiqué», «publiqué en…»: done already, so it is not the form to post. The words without that part; null = nothing of the kind. */
+const YA_LO_PUBLICO=/(?:^|\s)(?:publiqué(?!\p{L})|(?:(?:lo|la|el|las|los) que|ya|ayer|hoy|q) (?:yo |lo |la )?public(?:o|ó|que|qué)(?!\p{L})|publique (?:en|por) (?:\p{L}+))(?: (?:en|por) (?:facebook|face|whatsapp|instagram|aqu[ií]|ah[ií]))?/iu;
+export const sinLoPublicado=(text:string):string|null=>YA_LO_PUBLICO.test(text)?text.replace(YA_LO_PUBLICO,' ').replace(/\s+/g,' ').trim():null;
+/** «Ya no quiero recibir correos», «stop sending me emails». */
+const CORREOS=/\b(?:correos?|correitos?|e ?mails?|mails|newsletters?)\b/,BASTA=/\b(?:(?:no|dont|do not) (?:quiero|deseo|want|me (?:manden|envien|sigan)|longer want)|dej\w* de|(?:como )?(?:paro|parar|detener|evit\w*)|stop|unsubscribe|desuscrib\w*)\b.*\b(?:recib\w*|mand\w*|envi\w*|lleg\w*|get\w*|receiv\w*|send\w*|more|any|these|mas|esos|estos|correos)\b/,DE_OTRO=/\b(?:banco|bank|gmail|hotmail|outlook|yahoo|spam|clientes?|clients?|customers?|facebook|codigo|code|empresa|company)\b/;
 
 export function loSuyo(text:string,o:{/** What the assistant said, oldest first. */dichos:readonly string[];memoria:Memoria|null;quien:Quien;l:'es'|'en'}):Respuesta|null{
  const {l,quien,memoria}=o;if(text.length>CORTO)return null;
@@ -221,6 +169,8 @@ export function loSuyo(text:string,o:{/** What the assistant said, oldest first.
  if(BORRAR_PERFIL.test(t)&&!/\b(?:facebook|instagram|tiktok|banco|bank|google|linkedin|foto|photo)\b/.test(t)&&n<=10)return sitio('eliminar_cuenta');
  if(LO_CONSEGUI.test(t)&&SU_SOLICITUD.test(t)&&!EN_OTRO_LADO.test(t))return da('ya_consegui');
  if(busca)return null;
+ if(YA_PUBLICO.test(t)&&(!/publique(?!\p{L})/iu.test(text)||CUANDO.test(t)||/\bya\b/.test(t))&&n<=12&&!EN_OTRO_LADO.test(t)&&!SIN_RESPUESTA.test(t)&&!/\?/.test(text)&&!EDITAR.test(t)&&!delSitio(text).temas.length)return da('ver_solicitud');
+ if(CORREOS.test(t)&&BASTA.test(t)&&!DE_OTRO.test(t)&&n<=14)return sitio('menos_correos');
  // A first message, or one that leaves what came before.
  if(CLAVE.test(t)&&FALLA.test(t)&&!OTRA_CLAVE.test(t)&&n<=16)return da(/\b(?:correo|e ?mail|enlace|link)\b/.test(t)&&NO_LLEGA.test(t)?'no_llega':'clave');
  if(PUSO_CORREO.test(t)&&NO_LLEGA.test(t))return CODIGO.test(t)?sitio('codigo'):da('no_llega');
