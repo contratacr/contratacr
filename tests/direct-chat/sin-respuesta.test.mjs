@@ -341,16 +341,16 @@ test("answering again does not renew the date of a report, and nobody answers fo
 });
 
 test("825: only the service role, ends with the professional, applies twice and its rollback leaves nothing", async () => {
-  const pg = new PGlite(), sql = (dir) => readFileSync(`docs/infra/${dir}/825_professional_response_state.sql`, "utf8");
+  const pg = new PGlite(), sql = (dir) => readFileSync(`${dir}/825_professional_response_state.sql`, "utf8");
   await pg.exec("create role anon;create role authenticated;create role service_role;create table professionals(id uuid primary key);create table whatsapp_contact_followups(id uuid,status text,responded_at timestamptz);");
-  await pg.exec(sql("por-aplicar")); await pg.exec(sql("por-aplicar"));
+  await pg.exec(sql("supabase/migrations")); await pg.exec(sql("supabase/migrations"));
   const can = async (role, what) => (await pg.query(`select has_table_privilege('${role}','public.professional_response_state','${what}') as ok`)).rows[0].ok;
   for (const role of ["anon", "authenticated"]) for (const what of ["select", "insert", "update", "delete"]) assert.equal(await can(role, what), false, `${role} ${what}`);
   assert.equal(await can("service_role", "update"), true);
   assert.equal((await pg.query("select relrowsecurity as on from pg_class where relname='professional_response_state'")).rows[0].on, true);
   await pg.exec("insert into professionals values('00000000-0000-4000-8000-000000000001');insert into professional_response_state(professional_id) values('00000000-0000-4000-8000-000000000001');delete from professionals;");
   assert.equal((await pg.query("select 1 from professional_response_state")).rows.length, 0);
-  await pg.exec(sql("rollback")); await pg.exec(sql("rollback"));
+  await pg.exec(sql("docs/infra/rollback")); await pg.exec(sql("docs/infra/rollback"));
   assert.equal((await pg.query("select to_regclass('public.professional_response_state') as t,to_regclass('public.whatsapp_contact_followups_no_response_idx') as i")).rows[0].t, null);
   await pg.close();
 });
