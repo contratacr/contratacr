@@ -4596,3 +4596,13 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] Con un cambio sin aplicar ("la sala mejor a 85"), cambiar el IVA o quitar un trabajo: lo pendiente se sigue mostrando y no deja crear la cotización. Se cierra diciendo "la sala a 85 mil" o "dejarlo como está".
 - [ ] "Los viáticos 8mil" o "la novia va gratis" después del cliente: queda pendiente, no en la nota.
 - [ ] En inglés, un monto sin moneda como "1200": pregunta si son dólares o colones.
+
+## Asistente, ronda 26: documentos con el modelo (2026-12-24)
+
+- [ ] Cotización: responder "no" a "¿agrega otro?" la deja igual; nunca la cancela ni la borra.
+- [ ] "Ochenta y cinco metros a tres mil quinientos el metro": sale el renglón completo (85 × ₡3.500).
+- [ ] "6 sillas a 12 mil y la última se la regalo", "3 window screens at $40, waive one": una en cero y las demás cobradas, sin rebaja aparte.
+- [ ] "Que aparte la fecha con 50 dólares" no es un renglón. "Vale un mes" o "good for 2 weeks" cambian la vigencia.
+- [ ] "14 pages at 18 dollars a page" cobra por página. En inglés, "1200" sin moneda pregunta.
+- [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
+- [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.

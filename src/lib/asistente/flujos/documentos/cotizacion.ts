@@ -663,7 +663,7 @@ const paraEse = (t: string): string => personaSola(t) || (/^\p{Lu}\p{L}+ (?:y|an
 export async function reglasDeCotizacion(texto: string, d: Datos, ctx: ToolContext, donde: { clave: string | null; otra: boolean; inicio: boolean }): Promise<Reglas | null> {
   const { clave, otra, inicio } = donde, cond = condicionesDe(texto, ctx.today.date);
   if ((clave?.startsWith("lineas") || clave === "cliente") && NO_SE_EL_NOMBRE.test(plano(texto).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim()))
-    return clave === "cliente" ? { avanza: true, datos: { ...d, cliente: armarCliente(di(ctx, "Cliente por confirmar", "Client to be confirmed"), "", "") } } : { datos: d, sigue: "igual" };
+    return clave === "cliente" ? { datos: { ...d, cliente: armarCliente(di(ctx, "Cliente por confirmar", "Client to be confirmed"), "", "") } } : { datos: d, sigue: "igual" };
   if (cond) {
     const con = conCondiciones(cond, d), sinModelo = { ...ctx, ia: undefined };
     if (!cond.resto) return { datos: con, sigue: lineasDe(d).length && clave?.startsWith("lineas") ? { otra: "lineas" } : "igual" };
