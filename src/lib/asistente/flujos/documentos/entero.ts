@@ -193,7 +193,7 @@ Devuelva SOLO este JSON: {"accion":"","lineas":[{"trabajo":"","cantidad":1,"prec
 - "descuento": solo si pide rebajar. "solo_en": el trabajo que se rebaja, si no es todo. "solo_nota" true si depende de algo ("si paga de contado") o pide solo anotarlo; entonces va también en "notas".`;
 /** «40 platos a 7500». */
 const N_A_PRECIO = /\b\d+ (?:[a-z]{3,} ){1,4}(?:a|at) (?:₡|\$)?\s?\d/;
-const POR_UNIDAD = /\d(?: mil| colones| crc)? (?:por|per|x|al|el|la|an?) (?!tod|total|los|las)[a-z]{2,}|\b(?:por|al?|la|el|cada|per|an?) (?:visita|dia|hora|semana|mes|metro|m2|kilo|unidad|pieza|noche|visit|day|hour|week|month|meter|metre|unit|piece|night|room|cuarto)\b|\b(?:weekly|semanal\w*|mensual\w*|diari\w*|a week|a day)\b|\ba (?:₡|\$)?\s?\d/;
+const POR_UNIDAD = /\d(?: mil| colones| crc| us dollars| dollars| bucks| usd| dolares)? (?:por|per|x|al|el|la|an?) (?!tod|total|los|las)[a-z]{2,}|\b(?:por|al?|la|el|cada|per|an?) (?:visita|dia|hora|semana|mes|metro|m2|kilo|unidad|pieza|noche|visit|day|hour|week|month|meter|metre|unit|piece|night|room|cuarto|page|pagina|hoja)\b|\b(?:weekly|semanal\w*|mensual\w*|diari\w*|a week|a day)\b|\ba (?:₡|\$)?\s?\d/;
 const EN_TOTAL = /\b(?:en total|por tod[oa]s?|tod[oa]s junt[oa]s|junt[oa]s|all together|in total|for all)\b/;
 /** «Mano de obra» and «materiales» are parts of a work: alone, a line without a price above them is the title. */
 const PARTE = /^(?:(?:la|los|las|el) )?(?:mano de obra|materiales?|instalacion|labor|materials?|installation|transporte)\b/;

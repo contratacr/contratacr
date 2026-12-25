@@ -80,3 +80,12 @@ test('how long at a place is not «six years ago», and the place stays',async()
  let flujo=null;for(const text of ['hacer un currículum','trabajé como seis años en una panadería amasando y horneando, soy panadera']){const j=await(await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
  cv=null;const [t]=flujo.datos.trabajos;assert.equal(t.lugar,'Una panadería');assert.doesNotMatch(t.fechas,/^hace/);
 });
+
+test('«eighteen US dollars a page» is of each page, and «finished» closes',async()=>{
+ const r={accion:'seguir',lineas:[linea('Translation pages',14,18)]};
+ const d=await cotiza('en',[['translation job, fourteen pages at eighteen US dollars a page',r]]);
+ assert.deepEqual(filas(d),[[14,18]]);
+ cv={accion:'seguir',puesto:'Dive instructor',trabajos:[{puesto:'Dive instructor',lugar:'Coco',fechas:'7 years'}],nombre:'Ben Carver'};
+ let flujo=null,ultimo;for(const text of ['build me a CV','my name is Ben Carver, dive instructor in Coco for 7 years','finished']){const j=await(await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'en',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();ultimo=j;for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
+ cv=null;assert.doesNotMatch(JSON.stringify(ultimo),/Noted[^"]*Finished/);
+});
