@@ -4977,6 +4977,15 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
 
+## Asistente: lo que la persona ya tiene aquí (2026-12-25, ronda 43, `docs/asistente/rondas.md`)
+
+- [ ] "Pedí ayuda y nadie contesta", "fue ayer", "la quiero cerrar": abre Mis solicitudes, dice qué hacer y cómo cerrarla.
+- [ ] "La clave no me sirve": sin sesión abre recuperar contraseña; con sesión, Cuenta y seguridad. "Ya puse el correo y no llega nada" habla del correo no deseado y ofrece soporte.
+- [ ] Después de Cotizaciones, currículum o carta: "¿y cómo la mando?", "¿y cómo lo descargo?", "¿dónde queda?". Contesta de ese documento.
+- [ ] "Un pintor se llevó el adelanto": reclamo, reportar y soporte, sin ofrecer pintores. "Se llevó el depósito, ocupo otro pintor en Heredia" sí muestra pintores.
+- [ ] Con una lista a la vista, "sí" pregunta de cuál; "how do I pay him?" dice que se paga directamente.
+- [ ] "Catering en Cartago" y "también ocupo sillas": alquiler de mobiliario. "Sillas para tapizar": tapicería.
+
 ## Asistente: qué se conserva del turno anterior (2026-12-25, ronda 42, `docs/asistente/rondas.md`)
 
 - [ ] "Ocupo un electricista en Limón", "y un plomero", "volviendo al electricista, en Siquirres": plomeros en Limón y luego electricistas en Siquirres.

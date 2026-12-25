@@ -642,8 +642,34 @@ La reserva de la 41 ya no vale como examen: sus fallos se leyeron para agrupar l
 - Tiempo: 684 casos de 60 a 1.190 caracteres, con y sin historial largo; el más lento, 31 ms con el servidor ya caliente.
 - Pruebas: `scripts/asistente/ronda_42.test.mjs`.
 
+## Ronda 43 (2026-12-25): lo que la persona ya tiene aquí
+
+Por reglas, sin modelo (0 neuronas). La persona ya usó ContrataCR y habla de su solicitud, su clave, su cuenta, el documento que está haciendo o alguien que se quedó con su dinero, o sigue el hilo de la última respuesta. 60 conversaciones de 2 a 4 turnos (40 en español, 20 en inglés; 15 son trampas donde las mismas palabras sí son un servicio), con lo esperado escrito antes de ver las respuestas.
+
+| | Antes | Después |
+|---|---|---|
+| 60 para corregir, con la clave original: conversaciones enteras | 14 | 58 |
+| Las mismas, turnos | 73 de 142 | 140 de 142 |
+| 60 para corregir, con la clave ajustada | 15 | 60 |
+| 24 escritas después de corregir, contestadas una vez: conversaciones enteras | 7 | 15 |
+| Las mismas 24, turnos | 27 de 52 | 41 de 52 |
+
+La medida honesta es la de las 24: 15. Después se usaron para corregir (hoy pasan todas, con dos claves ajustadas) y ya no miden nada. En las 60 se ajustaron dos claves: el tratamiento de nervio tiene cuatro precios publicados, y con menos de cinco la guía no dice monto; "upholster 4 chairs" pregunta si busca tapicería, y se aceptó.
+
+- Un archivo nuevo, `lo-suyo.ts`: primero mira de qué hablaba la última respuesta (solicitud, clave, eliminar la cuenta, reclamo, cotización, currículum o carta) y lee el mensaje dentro de eso; si no hay hilo, reconoce el primer mensaje que solo puede ser de lo suyo. Quien dice que busca a alguien sigue buscando.
+- Solicitud sin respuesta: revisar propuestas, "Editar", escribirles, o "Cerrar solicitud". Los avisos salen por servicio, provincia y cantón.
+- Clave: sin sesión, `/olvide-contrasena`; con sesión, Cuenta y seguridad. Al eliminar la cuenta se dice qué se borra; las reseñas que otros dejaron en su perfil profesional se van con él, y las que dejó en páginas de negocios pueden quedar.
+- Cotización, currículum y carta: cómo se manda, se descarga, se cambia y dónde queda. Nada se envía solo.
+- Pago, adelanto, garantía, seguro y contrato: se acuerdan directamente; ContrataCR no recibe ni guarda dinero (términos, sección 5).
+- "Sí" con una lista y sin pregunta abierta: de cuál. "How much" después de "for a root canal": ese tratamiento. Sillas, mesas y toldos para una fiesta: alquiler de mobiliario.
+- De la 42 queda arreglado "y el 50% por adelantado" en una cotización dictada: el cliente, un nombre solo y el adelanto son de la cotización, no una soda.
+- De 2.817 casos anteriores (8.033 turnos) cambian 114 turnos, leídos todos: ninguno quedó peor. En dictados de cotización largos, varios siguen sin entenderse, igual que antes.
+- Tiempo: 430 turnos, algunos de 1.190 caracteres, en tres corridas con la Mac ocupada: mediana 3 ms; el más lento, 55, 59 y 61 ms, siempre un primer mensaje suelto en frío. La versión anterior, medida igual, 48 ms.
+- Pruebas: `scripts/asistente/ronda_43.test.mjs`. La de la ronda 34 esperaba "ese dato no lo tengo" para las reseñas al borrar la cuenta; ahora espera la respuesta.
+
 ## Abierto
-- De la ronda 42: "climas del norte" y "y el 50% por adelantado" en una cotización dictada en el chat ahora ofrecen el teléfono de una soda nombrada antes; "quiero aplicar a mantenimiento en una fábrica" pregunta por telas; "ocupo alguien que haga la comida" pregunta entre restaurantes y eventos, no ofrece catering; "trabajo de cocinero" se lee como quien ofrece, y "y de mesero" después junta los dos puestos; "cuánto duran en entregar" pregunta por mensajería. No hay categoría de clases de surf: lo dice y ofrece publicar.
+- De la ronda 43: "me robaron el carro" da mecánicos; "puse un anuncio en facebook y nadie contesta" se toma como una solicitud de aquí; "quién pone los materiales" busca ferreterías; "cuánto tarda en llegar algo", después de cómo publicar, no se entiende; "i posted a job and no one applied" tampoco. Sin medir con el modelo encendido.
+- De la ronda 42: "quiero aplicar a mantenimiento en una fábrica" pregunta por telas; "ocupo alguien que haga la comida" pregunta entre restaurantes y eventos, no ofrece catering; "trabajo de cocinero" se lee como quien ofrece, y "y de mesero" después junta los dos puestos; "cuánto duran en entregar" pregunta por mensajería. No hay categoría de clases de surf: lo dice y ofrece publicar.
 - De la ronda 41: "es para una moto" después de "nada que ver", y "no, not that" y luego "a private chef" (pregunta si es eso, con la zona). Otras fallan porque la lista inventada es corta ("el tercero" cuando hay uno).
 - De la ronda 40: "Fish market near me" pregunta la zona, y está bien.
 - De la ronda 39: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales. "Tortillas al por mayor para mi soda" ya no pregunta por ferreterías: dice que no hay categoría.

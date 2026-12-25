@@ -19,6 +19,7 @@ import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOfrece,sinZona,sobreSuReserva} from '@/lib/asistente/correccion';
 import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
+import {loSuyo,mobiliarioDelEvento,siSinPregunta} from '@/lib/asistente/lo-suyo';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
@@ -306,6 +307,12 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const limited=await primero(enFlujo?enforceRateLimit(req,'asistente-flujo',FLUJO_POR_MINUTO,60000):enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000),
    user?enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000).then(delDia):null);
   if(limited)return limited;
+  // Their request, their password, their complaint, the document of the last answer (lo-suyo.ts): before «ya no la ocupo» is read as leaving.
+  if(contexto==='publico'&&!enFlujo&&!riesgoDe(String(raw.text??''))){
+   const dichos=limpiarHistorial(raw.history).filter(h=>h.role==='assistant').map(h=>h.content),m=memoriaDe(raw.lista);
+   const suyo=loSuyo(String(raw.text??''),{dichos,memoria:m,quien:{sesion:!!user,profesional:!!user?.isProfessional},l:locale})??siSinPregunta(String(raw.text??''),dichos,m,locale);
+   if(suyo)return Response.json({replies:[suyo],group:'general'},{headers});
+  }
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
   const sigue=contexto==='publico'?dejaYPide(String(raw.text??''),locale):null,entero=sigue&&!enFlujo?sigue:String(raw.text??''),resto=contexto==='publico'&&sigue?sigue:contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
   // «¿Y cómo la cancelo?», after booking a table: the reservation, not this conversation.
@@ -315,7 +322,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text:tal,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
+  const {text:leido,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history)),tal=contexto==='publico'&&!enFlujo?mobiliarioDelEvento(leido,anteriores,locale,memoriaDe(raw.lista)?.input.que):leido;
   // «No, digo plomero»: the plumber, in the place already said (correccion.ts).
   const escrito=contexto==='publico'&&!enFlujo&&anteriores.length?enVezDe(loQueQuiereDecir(tal,locale,memoriaDe(raw.lista)),previo,locale,memoriaDe(raw.lista)):tal;
   // A short message read with the ones before it (completar.ts): «Poás», «y también el correo».
@@ -616,6 +623,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>{
      if(await limiteDeTableros(req,[name]))return {kind:'answer',text:copia('error')};
      return proposeCall({tool:getTool(name)!,input},ctx);}};
+    // «For a root canal», «how much»: the price of the job said just before.
+    if(accion.a==='precio'&&!accion.trabajo&&!accion.servicio&&memoria)accion={...accion,trabajo:(anteriores.at(-1)??'').slice(0,200)};
     const replies=(await continuar(accion,memoria,text,e))?.map(r=>conCondiciones(r,text,locale))??null;
     console.log('[asistente] propose',JSON.stringify({path:'hilo',accion:accion.a,ok:!!replies,surface:apertura.surface}));
     if(replies)return Response.json({replies:replies.map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r),group:'buscar'},{headers});

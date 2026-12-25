@@ -201,7 +201,7 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // A kind inside a wider service («tatuajes» in beauty salons): the prices of the others are not its price.
    if(objetivo?.servicio&&objetivo.pagina?.query&&fold(getCategoryLabel(objetivo.servicio,'es'))!==fold(objetivo.etiqueta.es))return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
    if(!objetivo?.servicio||!pide)return [{kind:'answer',text:copia('precioLugar'),followUps:[]}];
-   const r=await e.usar('ver_precios',{servicio:objetivo.servicio,lugar:m!.input.lugar??'',trabajo:''});
+   const r=await e.usar('ver_precios',{servicio:objetivo.servicio,lugar:m!.input.lugar??'',trabajo:accion.trabajo??''});
    return [(r.kind==='answer'?{...r,hecho:[...(r.hecho??[]),`precio:${objetivo.servicio}`]}:r) as AsistenteReply];
   }
   case 'detalle':{

@@ -48,7 +48,7 @@ const PRODUCTO=[
  /\b(diferencia|difference)\b.{0,30}\b(solicitud|vacante|oferta de empleo|publicar|request|job post(ing)?|vacancy|listing)\b/,
  // «Who can leave reviews, anyone?»
  /\b(quien|quienes|cualquiera|who|anyone|anybody)\b.{0,20}\b(dej\w*|escrib\w*|pon\w*|leave|write|post)\b.{0,12}\b(resenas?|reviews?)\b(?! de (libros?|peliculas?))/,
- /\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
+ /^(?!.*\b(?:busco|ocupo|necesito|i need|looking for) (?:a |an |un |una )?(?!reportar|report|ayuda|help|denunciar)\w{4,}.*\b(?:me estaf\w*|estafa|scam\w*)).*\b(me estafo|me estafaron|estafa|scam|reportar|report a)\b/,
  /\b(profesional|professional|pro|persona|someone|they|perfil|profile)s? .{0,12}\b(legit|legitimate|trustworthy|de confianza|confiables?)\b/,
  /\b(como|how|quiero|puedo) .{0,14}\b(verific\w*|verify|verified)\b/,/\b(mis|my) (mensajes|chats|messages|conversaciones|conversations)\b/,
  // What happens with what the person writes, and what it costs to be here.
