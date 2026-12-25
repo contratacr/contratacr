@@ -1,0 +1,47 @@
+# Solicitudes, propuestas, empleos, postulaciones y promociones: ¿primero en D1?
+
+Fecha: 2026-12-25. Orden 6 de `escrituras-d1.md`, sección 8. **Decisión: todavía no, ninguna parte.** Primero las cuentas (`cuentas-d1.md`). Aquí está el inventario, para no repetirlo.
+
+## 1. Lo que costaría y lo que ahorraría
+
+Llamadas a Supabase por acción, contadas al correr las rutas reales con las copias encendidas (`solicitudes-d1.test.mjs` y `empleos-d1.test.mjs`; promociones, leídas en el código). Aparte, cada una pregunta por la sesión y por el segundo factor: 2 más, que no cambian. No incluye la auditoría ni la medición.
+
+| Acción | Hoy | Quién escribe |
+|---|---|---|
+| Publicar o editar un empleo o una promoción (profesional) | 3 | el dueño |
+| Publicar un empleo (cliente) | 5 | el dueño; siempre espera aprobación |
+| Pausar, cerrar, volver a publicar o eliminar un empleo o una promoción | 3; 4 al cerrar un empleo | el dueño |
+| Publicar una solicitud | 4 | el cliente |
+| Editar / archivar / reabrir / eliminar una solicitud | 4 / 3 / 5 / 5 | el cliente |
+| Cerrar una solicitud | 7 | el cliente; avisa a quien envió propuesta |
+| Enviar o cambiar una propuesta | 6 | el profesional, sobre la solicitud de otro |
+| Elegir una propuesta | 9 | el cliente, sobre lo de varios profesionales |
+| Postularse | 11 | quien se postula, sobre el empleo de otro; abre un chat |
+| Cambiar o retirar una postulación | 3 | las dos partes, cada una con sus estados |
+
+**La mejor candidata** era pausar o cerrar lo propio. Con D1 primero quedarían la sesión, el segundo factor, la sanción vigente y el envío a Supabase: **de 5 a 4 llamadas**, o a 3 si se copiaran también las sanciones. Se hace una a tres veces en la vida de una publicación. Una página con sesión gasta unas 9 cada vez que se abre, y los avisos entre 35 y 175 por persona y día. Archivar una solicitud ahorra lo mismo y se usa menos.
+
+## 2. Qué reglas pone la base
+
+| Regla | Dónde | Al mudar la escritura |
+|---|---|---|
+| Cuenta con sanción vigente no publica ni cambia; contenido retenido no se cambia | `enforce_moderation_write` (261), en solicitudes, empleos y promociones | habría que copiar las sanciones y retenciones, o preguntar en vivo cada vez |
+| Empleo de cliente: nunca se publica solo; editarlo borra la aprobación | `enforce_client_job_review` (775) | solo puede ir a D1 lo que quita del tablero |
+| Solo el dueño cambia lo suyo | políticas de la 150, 151 y 775 | la ruta y la base lo revisan las dos; pasaría a revisarlo solo la primera |
+| Largos, precios, cupos (100 vacantes), fechas y opciones | `check` de cada tabla | la ruta los revisa casi todos |
+| Una propuesta por profesional y solicitud; una postulación por persona y empleo | índices únicos | índice en D1 |
+| Aviso de postulación recibida, retirada o con otro estado | disparadores de la 660 y 775 | nacen con la escritura: habría que mudarlos antes |
+| Lo que ve el tablero y la ficha profesional | vistas de la 820; `prof_sync_note` (793) | una publicación cambia tres copias, y la del tablero la calcula Supabase |
+
+Topes por hora y por día: en las rutas, ya fuera de la base (`docs/pro/rate-limits.md`).
+
+## 3. Por qué no ahora
+
+1. **No quita carga.** Uno o dos pedidos menos en acciones raras; la escritura llega igual a Supabase.
+2. **Abre un riesgo de permisos.** Con una copia atrasada, alguien sancionado podría volver a mostrar algo durante un momento. Preguntar en vivo lo evita y gasta el ahorro.
+3. **Lo que más pesa** (postularse, elegir, cerrar) toca a dos o más personas, avisos y chat: va con ellos.
+4. **La sesión** es la parte que se repite en cada página y en cada acción, y no cambia hasta mudar las cuentas.
+
+## 4. Cuándo sí
+
+Con las cuentas y los avisos en Cloudflare. Orden: cerrar, pausar y archivar lo propio; publicar y editar lo propio, con las sanciones ya en D1; propuestas y postulaciones al final, con los mensajes. Los estados que solo avanzan, con `Act` y `first_actions`, nunca "gana el último".

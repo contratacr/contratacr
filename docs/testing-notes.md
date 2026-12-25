@@ -4,6 +4,12 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Cuentas en Cloudflare (2026-12-25, sin conectar; `docs/infra/cuentas-d1.md`)
+
+Nada que probar en pantalla todavía: ninguna ruta lo usa. La lista de formas de entrar, antes, después y al regresar, está en la sección 8 de ese documento.
+
+- [ ] Publicar, editar, pausar, cerrar y eliminar un empleo, una promoción y una solicitud: sin cambios (se decidió no mudarlos todavía, `docs/infra/publicaciones-primero-d1.md`).
+
 ## Avisos primero en Cloudflare (2026-12-25, apagado; `NOTICES_D1_WRITE`, `docs/infra/avisos-primero-d1.md`)
 
 - [ ] Apagado: campana, número, abrir un aviso, marcar todos y borrar. Todo igual que antes.

@@ -116,10 +116,10 @@ S = una sesión de trabajo, M = varias, L = semanas con revisión. Leído en el 
 | 4 | Cotizaciones | M | dos partes escriben, con numeración, y comparte tablas con Pro |
 | — | Soporte | con el 8 | revisado: no es seguro con este patrón. `cuenta-d1.md`, sección 8 |
 | 5 | Avisos y sus colas de correo y teléfono | L | los crean funciones y triggers de casi todas las áreas; van junto con ellas |
-| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger |
+| 6 | Solicitudes, propuestas, empleos, postulaciones, promociones | L | permisos entre dos personas, cupos, moderación y avisos por trigger. **Revisado: después de las cuentas.** La mejor porción ahorra 1 o 2 llamadas en acciones raras: `publicaciones-primero-d1.md` |
 | 7 | Reseñas y directorio (dueños, reclamos, reservas, colas del panel) | L | la mayor parte de las reglas está en funciones SQL |
 | 8 | Mensajes directos | L | envío que ocurre una sola vez, bloqueos, archivos, tiempo real |
-| 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee |
+| 9 | Perfiles, con las cuentas | L | rol, cierre de cuenta y datos privados en la misma fila; Pro la lee. **Es lo siguiente.** Cuentas: plan y ensayo local hechos, sin conectar (`cuentas-d1.md`); empieza por confirmar la sesión en D1 |
 
 **En claro:** favoritos prueba el mecanismo, no adelanta el total. Las áreas 1 a 4 son la parte parecida (soporte salió de ahí); de la 5 a la 9 está casi todo el trabajo y casi todo el riesgo. No hay base para una fecha antes de ver esta funcionando en test unas semanas y de terminar una del grupo 6.
 
