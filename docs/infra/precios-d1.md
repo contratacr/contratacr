@@ -10,7 +10,7 @@ Fecha: 2026-12-25. Grupo 11 de `resenas-d1.md`, sección 7. **Apagado por defect
 |---|---|
 | Área | `precios`, en la base privada `contratacr-datos(-test)`: `price_items` (los productos), `price_published` (solo los precios publicados) y `price_report_queue` (los reportes de personas que esperan o están publicados, para el equipo). Las dos últimas son vistas de `price_observations` |
 | Variables | `PRICES_D1_SYNC` copia, `PRICES_D1_READ` lee (hacen falta las dos; solo `1` enciende). Para leer, también `REVIEWS_D1_SYNC` (lugares) y `BUSINESS_D1_SYNC` (fuentes) |
-| SQL | `docs/infra/por-aplicar/829_price_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/829_price_copies.sql` (después de la 814); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0018_prices.sql` |
 | Código | `src/lib/directory/d1/prices.ts` (la puerta) y `prices-copy.ts` (las consultas) |
 
