@@ -4933,3 +4933,13 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] Cerrar y volver a publicar la misma solicitud seis veces: siempre se puede, y los demás reciben como mucho cuatro avisos ese día.
 - [ ] Otra solicitud de la misma persona, cerrada por primera vez: sí avisa.
 - [ ] Elegir, cerrar, volver a publicar y elegir, cinco veces: la última explica que lo intente mañana y la solicitud sigue abierta.
+
+## El push en Durable Objects (2026-12-25, apagado; `PUSH_COLA_DO`, `docs/infra/push-do.md`)
+
+- [ ] Antes de encender: un mensaje a un teléfono Android y a un iPhone con la app cerrada. Suena una vez, con quién escribió, su foto y en el idioma de la app.
+- [ ] Encendido: lo mismo, y también una postulación, una respuesta de soporte y un mensaje a un negocio. Cada uno suena una vez.
+- [ ] Cinco mensajes seguidos: ninguno suena repetido.
+- [ ] Leer el chat en la computadora justo después de recibir: el teléfono no suena si todavía no había sonado.
+- [ ] La misma cuenta en dos teléfonos: suenan los dos, una vez. Cerrar sesión en uno y entrar con otra cuenta: solo le llega lo de la nueva.
+- [ ] Encender y apagar mientras se escriben mensajes: ninguno se repite ni se pierde.
+- [ ] Eliminar una cuenta que tenía la app: no le vuelve a sonar nada.

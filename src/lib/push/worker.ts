@@ -36,7 +36,7 @@ type PushToken = {
 export type PushNotice = { type: string; read: boolean; photo: string | null };
 
 /** Read in the chat before the queue sent it: the phone no longer has to ring. */
-const CHAT_TYPES = new Set(["direct_message", "dir_message_received", "dir_quote_received"]);
+export const CHAT_TYPES = new Set(["direct_message", "dir_message_received", "dir_quote_received"]);
 
 type PushDelivery = {
   token_id: string;
@@ -101,7 +101,7 @@ export function assertPushOutboxFinished(value: unknown): asserts value is true 
   if (value !== true) throw new PushWorkerError("push_outbox_lease_lost");
 }
 
-function defaultRepository(): PushOutboxRepository {
+export function defaultRepository(): PushOutboxRepository {
   const db = createAdminClient();
 
   return {
@@ -185,7 +185,7 @@ function defaultRepository(): PushOutboxRepository {
   };
 }
 
-const defaultSender: PushMulticastSender = async ({
+export const defaultSender: PushMulticastSender = async ({
   tokens,
   title,
   body,
@@ -356,6 +356,11 @@ export async function drainPushOutbox(options: {
     failed: 0,
   };
   if (!isPushDeliveryEnabled()) return { ...summary, disabled: true };
+  // The queue in Durable Objects (docs/infra/push-do.md), off unless 1. Without its binding this Worker goes on as always.
+  if (process.env.PUSH_COLA_DO === "1" && !options.repository) {
+    const entregado = await (await import("./cola")).entregarALosObjetos(normalizePushDrainLimit(options.limit));
+    if (entregado) return { ...summary, ...entregado };
+  }
 
   const workerId = `push-${randomUUID()}`;
   const repository = options.repository ?? defaultRepository();

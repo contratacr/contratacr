@@ -109,6 +109,7 @@ const PUERTA = "src/lib/notifications/avisar.ts";
 /** Who may touch the sender of the phone besides the door, and why. */
 const TELEFONO = {
   "src/lib/push/notify.ts": "what the door calls", "src/lib/push/send.ts": "the sender without the queue", "src/lib/push/worker.ts": "empties the queue", "src/lib/push/firebase-admin.ts": "the provider",
+  "src/lib/push/cola.ts": "takes the queue to the objects and sends what they ask (docs/infra/push-do.md)",
 };
 /** Who may name the queue: only to read it. */
 const COLA = { ...TELEFONO, "src/app/api/admin/salud/route.ts": "counts for the panel" };
