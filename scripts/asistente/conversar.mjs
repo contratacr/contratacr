@@ -12,7 +12,7 @@ const {memoriaDelChat}=local?{}:await cargar(new URL('../../',import.meta.url))(
 const ruta=local?await (await import('./_ruta-local.mjs')).rutaLocal({ia:opcion('ia'),guiada:true}):null;
 const memoria=memoriaDelChat??(await import('../../src/lib/asistente/memoria-del-chat.ts')).memoriaDelChat;
 const charlas=JSON.parse(readFileSync(new URL(args[0],import.meta.url),'utf8')),espera=ms=>new Promise(r=>setTimeout(r,ms));
-if(local)console.log=(p=>(...a)=>String(a[0]).startsWith('[asistente] interpret')?process.env.VER&&p('   ·',...a):String(a[0]).startsWith('[asistente]')?undefined:p(...a))(console.log);
+if(local)console.log=(p=>(...a)=>String(a[0]).startsWith('[asistente] interpret')?process.env.VER&&p('   ·',...a):String(a[0]).startsWith('[asistente]')?process.env.VER==='todo'?p('   ·',...a):undefined:p(...a))(console.log);
 let turnos=0;
 for(const [i,c] of charlas.entries()){
  if(solo&&!solo.split(',').includes(String(i+1)))continue;

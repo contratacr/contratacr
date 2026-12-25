@@ -34,7 +34,7 @@ export type Accion=
  |{a:'duda';que:string}
  /** n: position in the last list, from 1; 0 = they did not say which one. */
  |{a:'detalle';n:number;tema:TemaDeFicha|'general'|'otro'}
- |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** A document asked for in the same message. */documento?:Documento}
+ |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** Read whole (ahora.ts): no second need is added from loose words. */sola?:true;/** A document asked for in the same message. */documento?:Documento}
  /** One of these, and only the person knows which: one question with a button for each. */
  |{a:'entre';cuales:string[];lugar:string;/** A guess the model is not sure of: it is said, and posting a request is also offered. */incierto?:true}
  /** Something of this site (sobre-el-sitio.ts). */
