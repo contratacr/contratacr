@@ -21,7 +21,7 @@ Ordenados por en cuántas páginas se piden y con qué frecuencia. Este orden ma
 | 7 | Negocios por su nombre, y si la sección tiene precios | `dir_places`, `dir_place_brands`, `dir_brands`, `price_places_count` | buscador | Sí, `negocio` y `precios` |
 | 8 | Votos y reacciones de las reseñas; teléfonos para quien tiene sesión | `review_helpful_state`, `review_reaction_counts`, `professionals` | ficha profesional | Votos y reacciones: listas y apagadas, `votos-d1.md`. Teléfonos: a propósito no |
 | 9 | Ficha y perfil propios | `get_my_professional`, `get_my_profile` | Mi panel, al abrir y al volver a la pestaña | No. Va con cuentas |
-| 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | No |
+| 10 | Actividad de la cuenta, cotizaciones y soporte | `get_account_activity`, `quotes`, `support_tickets`, `support_ticket_messages` | Mi panel | Lista y apagada: `cuenta-d1.md`. No la cédula, los archivos ni las revisiones de identidad |
 
 ## Lecturas por pantalla
 
@@ -81,7 +81,7 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Qué | Tabla o función | Copia |
 |---|---|---|
 | Ficha y perfil propios, estado del registro | `get_my_professional`, `get_my_profile` | No |
-| Actividad de la cuenta | `get_account_activity` | No |
+| Actividad de la cuenta | `get_account_activity` | Lista y apagada, `estadisticas` |
 | Favoritos | `saved_items`, `saved_professionals` | Lista y apagada, `favoritos` |
 | Datos de hoy de los profesionales guardados | `professionals` | No |
 | Listas de negocios | `dir_saved_lists_mine` | Sí, `guardados` |
@@ -89,8 +89,8 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Mis empleos y postulaciones | `job_posts`, `job_applications` | Sí, `empleos` |
 | Mis promociones | `professional_offers` | No; solo las públicas |
 | Mis contactos | `whatsapp_contact_followups`, `interaction_events`, `professionals` | Parte |
-| Cotizaciones | `quotes` | No |
-| Soporte | `support_tickets`, `support_ticket_messages` | No |
+| Cotizaciones | `quotes` | Lista y apagada, `cotizaciones` |
+| Soporte | `support_tickets`, `support_ticket_messages` | Lista y apagada, `soporte` |
 | Mis reseñas | `reviews` | No |
 | Horario de atención | `pro_appointment_schedules` | No |
 | Currículum y borrador de postulación | `cv_documents`, `job_application_drafts` | A propósito no |
@@ -136,7 +136,8 @@ Página, fotos, menú, eventos, ofertas, reseñas, preguntas, horarios y precios
 | Perfil y ficha profesional | `profiles`, `professionals` | Solo lo público |
 | Solicitudes, propuestas, empleos, postulaciones | sus tablas | Sí |
 | Reseñas de profesionales y votos | `reviews`, `review_helpful_vote`, `review_react` | Sí; los votos, `votos` |
-| Soporte, reportes, cotizaciones, currículums | sus tablas | No |
+| Soporte y cotizaciones | sus tablas | Sí, `soporte` y `cotizaciones` |
+| Reportes y currículums | sus tablas | No |
 
 Mudar las escrituras es la noche del cambio (`salida-de-supabase.md`, sección 4), no un paso de esta lista.
 

@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyUserOfReply } from "@/lib/support-notify";
 import { sendNotificationPush } from "@/lib/push/notify";
@@ -63,12 +64,12 @@ export async function cerrarCasosSinRespuesta(dias = DIAS_DE_SILENCIO): Promise<
         .in("status", ["open", "in_progress"]);
       if (errorCierre) throw new Error(errorCierre.message);
 
-      await db.from("support_ticket_messages").insert({
+      await writeArea("soporte", () => db.from("support_ticket_messages").insert({
         ticket_id: caso.id,
         sender_role: "admin",
         sender_name: "Soporte ContrataCR",
         body: cuerpo,
-      });
+      }));
 
       let panel: "cliente" | "profesional" = "cliente";
       if (caso.user_id) {

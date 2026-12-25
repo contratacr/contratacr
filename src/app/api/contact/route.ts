@@ -1,5 +1,6 @@
 export const runtime = "nodejs";
 
+import { writeArea } from "@/lib/data-d1";
 import { NextRequest, NextResponse } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { correoValido, escaparHtml } from "@/lib/email/escape";
@@ -156,7 +157,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
     // support acknowledgement. Keep last_reply_role as "user" so admin queues still
     // treat the new ticket as needing attention.
     if (ticket?.id) {
-      const { error: msgErr } = await admin.from("support_ticket_messages").insert([
+      const { error: msgErr } = await writeArea("soporte", () => admin.from("support_ticket_messages").insert([
         {
           ticket_id: ticket.id,
           sender_role: "user",
@@ -170,7 +171,7 @@ async function saveTicket(req: NextRequest, name: string, email: string, subject
           sender_name: "Soporte ContrataCR",
           body: supportTicketCreatedAutoMessage(locale),
         },
-      ]);
+      ]));
       if (msgErr) console.error("[contact] ticket messages insert:", msgErr.message);
       await auditUserAction(admin, req, {
         actorUserId: userId,

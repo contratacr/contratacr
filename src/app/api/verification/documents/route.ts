@@ -1,3 +1,4 @@
+import { writeArea } from "@/lib/data-d1";
 import { fileBucket } from "@/lib/files";
 import { identityReviewBoundary } from "@/lib/verification/review-scope";
 import { canRequestIdentityReview } from "@/lib/verification/review-eligibility";
@@ -112,10 +113,10 @@ export async function POST(req: Request) {
       if (error && String((error as { statusCode?: string }).statusCode) !== "409") return unavailable(req);
       attachments.push({ path, name: `${item.key === "identity" ? "Identificación" : "Personería o autorización"} · ${item.file.name.replace(/[^\p{L}\p{N}_. -]/gu, "").slice(0, 100) || "documento"}`, type: item.mime, size: item.file.size });
     }
-    const { error: messageError } = await db.from("support_ticket_messages").upsert({
+    const { error: messageError } = await writeArea("soporte", () => db.from("support_ticket_messages").upsert({
       id: ticketId, ticket_id: ticketId, sender_id: user.id, sender_role: "user", sender_name: profile.full_name,
       body: message || "Documentos para revisión de identidad.", attachments,
-    }, { onConflict: "id", ignoreDuplicates: true });
+    }, { onConflict: "id", ignoreDuplicates: true }));
     if (messageError) return unavailable(req);
     await enterReview();
     return NextResponse.json({ ok: true, ticketId });

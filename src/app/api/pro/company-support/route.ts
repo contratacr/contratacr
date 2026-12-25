@@ -1,3 +1,4 @@
+import {writeArea} from '@/lib/data-d1';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
@@ -25,7 +26,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'company-support-'+a.user.id,10,3600000);if(limited)return limited;
  let input;try{input=create.parse(await proBoundedJson(req,8192));}catch{return proFail(400,'Revise los datos.');}
  try{
-  const r=await a.db.rpc('pro_support_create',{p_actor:a.user.id,p_input:input});
+  const r=await writeArea('soporte',()=>a.db.rpc('pro_support_create',{p_actor:a.user.id,p_input:input}));
   if(r.error){if(r.error.code==='54000')return proFail(429,'Ya tiene 5 consultas abiertas. Espere la respuesta o ciérrelas.');return proDbError(r.error,'Los datos cambiaron.');}
   return Response.json(r.data,{headers});
  }catch{return proFail(503,'No se pudo enviar la consulta. Reintente.');}

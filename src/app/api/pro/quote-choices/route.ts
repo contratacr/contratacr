@@ -1,3 +1,4 @@
+import {writeArea} from '@/lib/data-d1';
 import {proCustomerReader} from '@/lib/pro/route-common';
 import {z} from 'zod';
 import {safeGetUser} from '@/lib/pro/workspace-user';
@@ -25,6 +26,6 @@ export async function POST(req:Request){
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail(400,'Datos inválidos.');
  const reader=req.body?.getReader();if(!reader)return fail(400,'Datos inválidos.');const chunks:Uint8Array[]=[];let size=0;try{while(true){const n=await reader.read();if(n.done)break;size+=n.value.length;if(size>12000){await reader.cancel();return fail(413,'Demasiados datos.');}chunks.push(n.value);}}finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let at=0;for(const chunk of chunks){bytes.set(chunk,at);at+=chunk.length;}const parsed=quoteChoiceMutationSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));if(!parsed.success)return fail(400,'Revise los complementos y sus importes.');
- const r=await access.db.rpc('pro_quote_choice_mutate',{p_actor:access.user.id,p_input:parsed.data});return r.error?dbError(r.error):Response.json(r.data,{headers});
+ const r=await writeArea('cotizaciones',()=>access.db.rpc('pro_quote_choice_mutate',{p_actor:access.user.id,p_input:parsed.data}));return r.error?dbError(r.error):Response.json(r.data,{headers});
  }catch{return fail(503,'No se pudo guardar. Reintente la misma acción sin duplicarla.');}
 }
