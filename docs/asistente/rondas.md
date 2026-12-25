@@ -511,9 +511,25 @@ Detalle, fuentes descartadas y sitios que no se leyeron: `docs/directory/guias-d
 - El asistente ya no usa el modelo cuando todas las palabras de la pregunta están en la guía y una nombra el servicio ("cuánto cuesta una consulta veterinaria"). Antes lo llamaba para confirmar la categoría. "Una consulta general", sin más, se sigue confirmando.
 - Pruebas: `scripts/asistente/ronda_35.test.mjs`, donde cualquier llamada al modelo hace fallar la prueba.
 
+## Ronda 36: cada botón lleva a donde dice (2026-12-25)
+
+Sin el modelo, 0 neuronas. `scripts/asistente/destinos.test.mjs` recorre lo que el asistente ofrece (enlaces, tarjetas y opciones), en los dos idiomas, sin sesión, como cliente y como profesional, con y sin resultados, con y sin lugar. Las reglas de cada dirección se leen del código de la página (`_destinos.mjs`). Un destino nuevo sin comprobación hace fallar la prueba.
+
+- "Abrir en inglés" se quedaba en el mismo idioma: el chat le quitaba el idioma a la dirección.
+- Publicar una solicitud se abría a veces con categoría y lugar puestos, y el botón decía "con esto". Ahora abre vacía, siempre en `/publicar-solicitud`, y el botón dice "Publicar una solicitud".
+- "Buscar por videoconsulta" llevaba un filtro que la página no lee.
+- Un cliente que pedía cambiar precios, horario o zonas, o ver cotizaciones, terminaba en "Mis solicitudes". Ahora se le dice que necesita un perfil profesional, con su botón.
+- "Es otra cosa" se buscaba como un servicio o repetía la pregunta. Ahora pide decirlo con otras palabras, con las opciones, y suelta la búsqueda rechazada.
+- "Abiertos ahora" a veces preguntaba "¿Cuál?" o llamaba al modelo. Ahora muestra los abiertos.
+- Tocar un nombre de la lista de cinco palabras o más no lo reconocía, y un nombre en español cambiaba a español una charla en inglés.
+- La provincia o el cantón que se toca ya no pasa por el modelo.
+- "¿Hay algo gratis?" y "cotización con IVA y mi logo" se contestan con reglas. "Lo que sea" ya buscaba todos los empleos.
+
 ## Abierto
 
-- De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; "¿hay algo gratis?" contesta lo de más barato; si al borrar la cuenta se pierden las reseñas explica quién las escribe; empleos de "lo que sea" busca "sea"; IVA y logo en la cotización ofrece diseño gráfico; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo.
+- De la ronda 36: no hay categoría de radiografías; sin modelo dice que no encontró. El asistente de Mi negocio no entra en el inventario. Con el modelo no se midió.
+
+- De la ronda 33, visto en las reservas: "una cámara de una soda" agrega cámaras de seguridad; si al borrar la cuenta se pierden las reseñas explica quién las escribe; "en la misma provincia, Alajuela" con gente de Heredia al pedir videollamada; una radiografía da laboratorio; el metro cuadrado de construcción se contesta con arquitectura; sacar murciélagos sin matarlos da el precio de fumigar insectos; tabla de surf ofrece entrenamiento deportivo.
 - De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
 - De la ronda 31: el puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
 - De la ronda 29: el pulgar arriba solo muestra las opciones.

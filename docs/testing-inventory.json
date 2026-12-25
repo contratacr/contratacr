@@ -37728,7 +37728,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 275,
+          "line": 277,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(result.profileHref)}",
@@ -37736,7 +37736,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 286,
+          "line": 288,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(result.actionHref)}",
@@ -37744,7 +37744,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 333,
+          "line": 335,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => avisarWhatsappAbierto(message.action!.href)}",
@@ -37752,7 +37752,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 336,
+          "line": 338,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onNavigate(message.action!.href)}",
@@ -37760,7 +37760,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 342,
+          "line": 344,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onSuggest(index, message.suggestedService!)}",
@@ -37768,7 +37768,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 871,
+          "line": 873,
           "tag": "button",
           "label": "{copy.closedLabel}",
           "handler": "{() => setOpen(true)}",
@@ -37776,7 +37776,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 934,
+          "line": 936,
           "tag": "button",
           "label": "{lang === \"en\" ? \"Open menu\" : \"Abrir menú\"}",
           "handler": "{() => window.dispatchEvent(new Event(\"ccr:open-mobile-menu\"))}",
@@ -37784,7 +37784,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 943,
+          "line": 945,
           "tag": "Link",
           "label": "\"ContrataCR\"",
           "handler": "{(event) => {\n                  // El logo SIEMPRE deja al usuario en la portada: cierra esta\n                  // ventana y, si la ruta de abajo no era la portada, navega.\n                  // Sin esto, abierto desde la portada era un no-viaje mudo.\n                  event.preventDefault();\n                  dismissAssistant();\n                  const enPortada = /^\\/(?:es|en)?\\/?$/.test(window.location.pathname);\n                  if (!enPortada) router.push(\"/\");\n                }}",
@@ -37792,7 +37792,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 963,
+          "line": 965,
           "tag": "button",
           "label": "{lang === \"en\" ? \"Back\" : \"Atrás\"}",
           "handler": "{onBack}",
@@ -37800,7 +37800,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 979,
+          "line": 981,
           "tag": "button",
           "label": "{copy.reset}",
           "handler": "{resetConversation}",
@@ -37808,7 +37808,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 992,
+          "line": 994,
           "tag": "button",
           "label": "{copy.minimize}",
           "handler": "{cerrarDesdeLaVentana}",
@@ -37816,7 +37816,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 996,
+          "line": 998,
           "tag": "button",
           "label": "{copy.close}",
           "handler": "{cerrarDesdeLaVentana}",
@@ -37824,7 +37824,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1036,
+          "line": 1038,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitDraft}",
@@ -37832,7 +37832,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1037,
+          "line": 1039,
           "tag": "CajaDeTexto",
           "label": "{copy.placeholder}",
           "handler": "{setDraft}",
@@ -37840,7 +37840,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1041,
+          "line": 1043,
           "tag": "button",
           "label": "{copy.send}",
           "handler": "",
@@ -96304,67 +96304,67 @@
           "title": "\"covers every assistant navigation intent and validation boundary\""
         },
         {
-          "line": 459,
+          "line": 455,
           "title": "\"product manual contains every current business area the AI must explain\""
         },
         {
-          "line": 480,
+          "line": 476,
           "title": "\"resolves every canonical service in the complete catalog\""
         },
         {
-          "line": 504,
+          "line": 500,
           "title": "\"answers high-risk product questions without turning them into service searches\""
         },
         {
-          "line": 530,
+          "line": 526,
           "title": "\"keeps the contact flow inside the app in Spanish and English\""
         },
         {
-          "line": 547,
+          "line": 543,
           "title": "\"uses internal messaging copy and actions for the native app\""
         },
         {
-          "line": 564,
+          "line": 560,
           "title": "\"searches real professionals through a trustworthy filtered-results link\""
         },
         {
-          "line": 581,
+          "line": 577,
           "title": "\"keeps search intent, service and location across natural follow-ups\""
         },
         {
-          "line": 633,
+          "line": 629,
           "title": "\"uses deterministic safety guidance and does not expose internal instructions\""
         },
         {
-          "line": 645,
+          "line": 641,
           "title": "\"responds in English with localized navigation\""
         },
         {
-          "line": 660,
+          "line": 656,
           "title": "\"web: the robot opens the assistant, keeps the conversation and is on every page\""
         },
         {
-          "line": 726,
+          "line": 722,
           "title": "\"the keyboard opening does not move the assistant's content\""
         },
         {
-          "line": 727,
+          "line": 723,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 741,
+          "line": 737,
           "title": "\"phone browser: the message box sits at the bottom, without the app bar's empty strip\""
         },
         {
-          "line": 742,
+          "line": 738,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 750,
+          "line": 746,
           "title": "\"keyboard open: the message box sits right above it, in the browser and in the app\""
         },
         {
-          "line": 751,
+          "line": 747,
           "title": "!isMobileProject(testInfo)"
         }
       ]

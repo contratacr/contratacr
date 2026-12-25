@@ -38,7 +38,7 @@ test('nothing in the canton: the same province, and it says so; nothing at all: 
  const cerca=await pedir('ferretería','Barva');
  assert.match(cerca.text,/No encontré .* en Barva.*misma provincia/);assert.equal(cerca.items.length,1);
  pon(()=>[],()=>[]);
- const servicio=await pedir('plomero','Atenas');assert.equal(servicio.href,null);assert.equal(servicio.followUps[0].text,'Publicar una solicitud con esto');
+ const servicio=await pedir('plomero','Atenas');assert.equal(servicio.href,null);assert.equal(servicio.followUps[0].text,'Publicar una solicitud');
  const sitio=await pedir('ferretería','Atenas');assert.match(sitio.href,/^\/ferreterias/);
  for(const r of [servicio,sitio])assert.equal(r.items.length,0);
 });
