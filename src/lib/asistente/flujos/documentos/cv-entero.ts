@@ -118,6 +118,8 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
   // «Kwame Mensah, 8888 3615, Liberia» is who they are, not a job.
   const suNombre = plano(cadena(r.nombre, 80) || txt(d.nombre)), esNombre = (v?: string) => !!v && suNombre.includes(" ") && plano(v) === suNombre;
   for (let i = filas.length - 1; i >= 0; i--) { const f = filas[i]; if (esNombre(f.lugar)) delete f.lugar; if (esNombre(f.puesto)) delete f.puesto; if (!f.puesto && !f.lugar && !f.funciones) filas.splice(i, 1); }
+  // «Editora de video», answered where the place was asked, is the position again; no place is called like that.
+  for (const f of filas) if (f.lugar && f.puesto && significa(f.lugar).length > 0 && significa(f.lugar).every((w) => significa(f.puesto!).includes(w))) delete f.lugar;
   const quita = QUITA.test(plano(d.sin_leer ? mensajes.slice(-2).join(" ") : texto).replace(/['’]/g, " ")), deAntes = ((Array.isArray(d.trabajos) ? d.trabajos : []) as Fila[]).map((f) => Object.fromEntries(Object.entries(f).filter(([, v]) => v && v !== "-")) as Fila);
   // «Quite la vagoneta»: only what the message names goes; if it names nothing noted («borre eso»), the reading decides.
   const nombradas = new Set(significa(texto)), nombra = (x: string) => significa(x).some((w) => nombradas.has(w)), textoDe = (x: string | Fila) => (typeof x === "string" ? x : Object.entries(x).filter(([p, v]) => v !== "-" && ["puesto", "lugar", "funciones", "estudio"].includes(p)).map(([, v]) => v).join(" "));
@@ -140,7 +142,9 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
   if (puesto && enSusPalabras(puesto, dichos, 0.5)) nuevo.puesto = mayuscula(puesto);
   else if (r.da_igual_el_puesto === true && /\b(?:cualquier\w*|igual|sea|salga|haya|any\w*|whatever)\b/.test(p0)) nuevo.puesto = en ? "Open to different positions" : "Disponible para distintos puestos";
   // Never said what they are looking for: the trade of the most recent job, not of an old one.
-  if (filas[0]?.puesto && filas[0].puesto !== "-" && (!nuevo.puesto || !BUSCA.test(p0) && filas.some((f) => plano(f.puesto ?? "") === plano(txt(nuevo.puesto))))) nuevo.puesto = filas[0].puesto;
+  // «Asistente dental», on its own, answers what they look for: the weekend job does not take its place.
+  const soloDicho = mensajes.some((m) => plano(sinPunto(m)) === plano(txt(nuevo.puesto)));
+  if (filas[0]?.puesto && filas[0].puesto !== "-" && (!nuevo.puesto || !BUSCA.test(p0) && !soloDicho && filas.some((f) => plano(f.puesto ?? "") === plano(txt(nuevo.puesto))))) nuevo.puesto = filas[0].puesto;
   // «Es B2, no B1».
   const negadas = [...plano(texto).matchAll(/\b(?:no|not) (?:es |era |a |an |the |la |el )?([a-z0-9]{2,})/g)].map((m) => m[1]);
   const anotados = (k: string) => (!Array.isArray(d[k]) ? [] : (d[k] as (string | Fila)[]).map((x) => (typeof x === "string" ? x : x.estudio ?? "")).filter((x) => x && x !== "-" && !puedeIrse(x) && !negadas.some((w) => plano(x).split(/[^a-z0-9]+/).includes(w))));
@@ -157,10 +161,12 @@ export async function cvEntero(texto: string, donde: { datos: Datos; pregunta: s
     if (g.fechas && haceAnios(p0, hoy).some((n) => cifrasDe(g.fechas).has(n)) && !trozos.some((t, i) => haceAnios(mensajes[i] ?? "", hoy).some((n) => cifrasDe(g.fechas).has(n)) && (/^\[a la pregunta "[^\]]*(?:estudi|stud)/i.test(t) || /\b(?:estudi\w*|curs\w*|saqu\w*|gradu\w*|termin\w*|stud\w*|finished|graduat\w*)\b/.test(plano(mensajes[i] ?? "")))) && !cifrasDe(mensajes.join("\n")).has([...cifrasDe(g.fechas)][0])) delete g.fechas;
     // «Third year»: how far they are, when the reading left it out.
     if (g.estudio) { const van = mensajes.flatMap((m) => m.split(/[.;\n]+/)).filter((c) => enSusPalabras(g.estudio, c, 0.6)).map((c) => GRADO.exec(c)?.[0]).find(Boolean); if (van && !plano(g.estudio).includes(plano(van))) g.estudio = `${g.estudio}, ${van.toLowerCase()}`; }
+    // Their own name, given while the institution was asked, is nobody's school.
+    if (g.lugar && suNombre.includes(" ") && plano(g.lugar) === suNombre) delete g.lugar;
     return g.estudio || g.lugar || g.cuales ? [g] : [];
   });
   const ultimo = `${texto}\n${institucionesDe(texto)}`, notados = ((Array.isArray(d.estudios) ? d.estudios : []) as Fila[]).filter((f) => !negadas.some((w) => plano(f.lugar ?? "").split(/[^a-z0-9]+/).includes(w)) || !quita);
-  const dice = (v: string, parte: string) => (parte === "fechas" ? periodoDicho(texto, hoy, true).fechas === v || /\d{4}/.test(v) && [...cifrasDe(v)].every((n) => cifrasDe(texto).has(n) || cifrasDe(texto).has(n % 100)) : enSusPalabras(v, ultimo, 0.6));
+  const dice = (v: string, parte: string) => (parte === "lugar" && plano(v) === suNombre ? false : parte === "fechas" ? periodoDicho(texto, hoy, true).fechas === v || /\d{4}/.test(v) && [...cifrasDe(v)].every((n) => cifrasDe(texto).has(n) || cifrasDe(texto).has(n % 100)) : enSusPalabras(v, ultimo, 0.6));
   poner("estudios", mezclarEstudios(notados, leidas, dice, quita && leidas.length > 0 && (!algoNombrado || notados.some((x) => nombra(textoDe(x))))));
   cerrarOlvidadas(filas, (Array.isArray(nuevo.estudios) ? nuevo.estudios : []) as Fila[], trozos);
   poner("habilidades", conLoDeAntes(anotados("habilidades").filter((x) => !esDatoPersonal(x)), [...new Set(cadenas(r.habilidades, 14, 80).map(sinPunto).filter((x) => limpio(x) && !esDatoPersonal(x) && !IDIOMA_DICHO.test(plano(x)) && enSusPalabras(x, dichos, 0.6) && !soloNegado(x, dichos) && !(/\bremot|\bhibrid|\bhybrid|a distancia/.test(plano(x)) && !mensajes.some((m) => /\b(?:busco|quiero|quisiera|disponib\w*|puedo|prefiero|looking|want|available|can|prefer)\b/.test(plano(m)) && /\bremot|\bhibrid|\bhybrid|distancia/.test(plano(m)))) && !sinRespaldo(x.replace(/^(?:manejo|uso|disponibilidad|miembro|member) (?:del?|para|of(?: the)?) /i, ""), dichos).length).map(cualidad))]).filter((x) => plano(x) !== plano(txt(nuevo.puesto)) && !((nuevo.estudios ?? []) as Fila[]).some((e) => plano(e.estudio ?? "") === plano(x))).slice(0, 10));

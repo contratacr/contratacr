@@ -48,9 +48,13 @@ const ADELANTOS: [Adelanto["tipo"], RegExp][] = [
   ["monto", re(String.raw`${QUIEN}(?:me|nos)\s+(?:(?:tiene[n]?|debe[n]?)\s+(?:que\s+)?)?adelanta(?:r|n)?\s+${VALOR}${DE_UNA_PARTE}?${PARA}?`)],
 ];
 
+// «Que aparte la fecha con 50 dólares».
+ADELANTOS.push(["monto", re(String.raw`(?:que\s+)?(?:(?:me|se)\s+)?(?:aparten?|reserven?|separen?)\s+(?:la\s+)?(?:fecha|cita)\s+con\s+${VALOR}`)]);
+
 const UNIDAD = String.raw`(?<u>d[ií]as?|days?|semanas?|weeks?|mes(?:es)?|months?)`;
 const VIGE = String.raw`(?:(?:she|he|they)\s+wants{0,1}\s+(?:it\s+)?)?(?:(?:le\s+)?(?:doy|tiene|damos|deme|denme|pon|ponga|p[oó]ngale|put|make\s+it|give\s+it)\s+)?(?:(?:(?:la\s+)?(?:cotizaci[oó]n|proforma|oferta)|(?:the\s+)?(?:quote|offer)(?:\s+is)?)\s+)?(?:(?:es|esta|it['’]{0,1}s|it\s+is)\s+)?(?:vigencia|validez|v[aá]lid[ao]|vigente|vale|valga|valid|good)`;
 const VIGENCIAS = [
+  re(String.raw`(?:(?:la|the)\s+)?(?:cotizaci[oó]n|proforma|oferta|quote)\s+(?:dura|lasts)\s+(?<n>${N})\s+${UNIDAD}`),
   re(String.raw`${VIGE}(?:\s+(?:de|por|es|es\s+de|for))?\s*:?\s*(?<n>${N})\s+${UNIDAD}(?:\s+(?:de\s+)?(?:vigencia|validez))?`),
   re(String.raw`(?:(?:le\s+)?(?:doy|damos|deme|denme|pon|ponga|p[oó]ngale)\s+)?(?<n>${N})\s+${UNIDAD}\s+(?:de\s+)?(?:vigencia|validez)`),
 ];

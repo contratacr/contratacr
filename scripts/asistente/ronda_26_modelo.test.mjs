@@ -1,0 +1,41 @@
+// node --test scripts/asistente/ronda_26_modelo.test.mjs — what the real model got wrong in round 26, with its readings repeated by hand.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+process.env.NEXT_PUBLIC_DIR_ENABLED='true';
+const {rutaLocal}=await import('./_ruta-local.mjs');
+let leido={};
+const ruta=await rutaLocal({ia:async(_m,x)=>({response:JSON.stringify(x.messages?.[0]?.content.includes('cotización')?leido:{accion:'seguir'})})});
+const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
+const charla=async(l,pasos)=>{let flujo=null,ultimo;for(const [text,r] of pasos){if(r)leido=r;const res=await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:l,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]}),j=await res.json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;if(j.finDeFlujo)flujo=null;ultimo={j,flujo};}return ultimo;};
+const linea=(trabajo,cantidad,precio)=>({trabajo,cantidad,precio,es_por_unidad:true});
+
+test('«no» to «anything else?» never calls the quote off, whatever the model says',async()=>{
+ const una={accion:'seguir',lineas:[linea('Build a wooden deck',1,2400)]};
+ const {j,flujo}=await charla('en',[['I want to make a quote',{accion:'seguir',lineas:[]}],['build a wooden deck 2400 dollars',una],['no',{...una,accion:'cancelar'}]]);
+ assert.ok(flujo,JSON.stringify(j.replies));assert.equal(flujo.datos.lineas.length,1);
+});
+
+test('the units left after a free one are theirs, and «good for 2 weeks» is 14 days',async()=>{
+ const r={accion:'seguir',lineas:[linea('Private Spanish lessons',9,12000),linea('First private Spanish lesson',1,0)]};
+ const {flujo}=await charla('en',[['can you make me a quote',{accion:'seguir',lineas:[]}],['10 private spanish lessons at 12000 each first one is free',r],['good for 2 weeks',r]]);
+ assert.equal(String(flujo.datos.lineas[0].cantidad),'9');assert.equal(JSON.parse(flujo.datos.extras).dias,14);
+});
+
+const cotiza=async(l,pasos)=>(await charla(l,[[l==='es'?'hacer una cotización':'make a quote',{accion:'seguir',lineas:[]}],...pasos])).flujo.datos;
+const filas=d=>d.lineas.map(x=>[Number(x.cantidad),Number(x.precio)]);
+
+test('a gift the model only noted comes off the units, and another thing given free does not',async()=>{
+ assert.deepEqual(filas(await cotiza('es',[['6 sillas a 12 mil y la última se la regalo',{accion:'seguir',lineas:[linea('Sillas',6,12000)]}]])),[[5,12000],[1,0]]);
+ assert.deepEqual(filas(await cotiza('es',[['mantenimiento de 3 aires a 25 mil cada uno, la revisión del cuarto aire va gratis',{accion:'seguir',lineas:[linea('Mantenimiento de aires',3,25000)]}]])),[[3,25000]]);
+ assert.deepEqual(filas(await cotiza('en',[['garden maintenance 4 visits at 18000 each, give her the first visit free',{accion:'seguir',lineas:[linea('Garden maintenance',4,18000)]}]])),[[3,18000],[1,0]]);
+});
+
+test('money to hold the date is not a work, and «a ocho mil» is of each one',async()=>{
+ assert.deepEqual(filas(await cotiza('es',[['decoración de cumpleaños $200',{accion:'seguir',lineas:[linea('Decoración de cumpleaños',1,200)]}],['que aparte la fecha con 50 dolares',{accion:'seguir',lineas:[linea('Decoración de cumpleaños',1,200),linea('Fecha',1,50)]}]])),[[1,200]]);
+ assert.deepEqual(filas(await cotiza('es',[['son 4 cuadros a ocho mil',{accion:'seguir',lineas:[linea('Cuadros',4,8000)]}]])),[[4,8000]]);
+});
+
+test('«agrego otro» is nobody, and 1200 in English with no currency is asked',async()=>{
+ const d=await cotiza('en',[['rewire the guest house 1200',{accion:'seguir',cliente:'another',lineas:[linea('Rewire the guest house',1,1200)]}]]);
+ assert.equal(d.cliente,undefined);assert.match(d.por_aclarar??d.sin_aclarar??'',/dollars or colones/);
+});
