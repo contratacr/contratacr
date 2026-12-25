@@ -33,9 +33,9 @@ const professionalTabs = [
 ] as const;
 
 const clientTabs = [
-  { tab: "home&mode=use", marker: /Mis solicitudes|My requests/i },
+  { tab: "home&mode=use", marker: /Solicitudes|Requests/i },
   { tab: "profile&mode=use", marker: /Perfil|Profile/i },
-  { tab: "sent_projects", marker: /Mis solicitudes|My requests/i },
+  { tab: "sent_projects", marker: /Mis solicitudes|My requests|Yo pedí ayuda|Help I asked for/i },
   { tab: "applications", marker: /Mis postulaciones|My applications/i },
   { tab: "connections", marker: /Volver a contratar|Hire again/i },
   { tab: "saved", marker: /Favoritos|Favorites/i },

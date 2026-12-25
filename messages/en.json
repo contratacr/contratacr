@@ -4378,6 +4378,11 @@
     "closeRequestCta": "View my requests"
   },
   "asistenteApi": {
+    "deQuienCotizacion": "Is the quote for a client of yours, or do you want someone to quote a job for you?",
+    "esParaCliente": "It is for my client",
+    "quieroQueCoticen": "I want to get quotes",
+    "textoEsParaCliente": "Make a quote for my client",
+    "textoQueCoticen": "I want to request a quote for my job",
     "enQueZona": "{que}: in which province or canton?",
     "cualLugar": "Which {lugar}? There are several places with that name. Choose one or type the canton.",
     "queBuscaEn": "What are you looking for in {lugar}? For example: a service, a restaurant or a store.",

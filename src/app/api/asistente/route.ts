@@ -26,6 +26,7 @@ import {fold,zonaDe} from '@/lib/asistente/flujos/leer';
 import {dejaYPregunta,esquemaDeEstado,iniciar,loDeja,mejorBusca,turno,type Turno} from '@/lib/asistente/flujos/motor';
 import {extraerConModelo,iaDeFlujo} from '@/lib/asistente/flujos/modelo';
 import {conCondiciones} from '@/lib/asistente/condiciones';
+import {cotizacionSinDueno,respondeQueEsSuya,sigueCotizando} from '@/lib/asistente/de-quien-la-cotizacion';
 import {accionPorReglas,cotizaASuCliente,esCotizacionPropia,interpretar,laDeAntes,laOfrecida,precioDeOtra,sobreContratacr,sobreSuNegocio,type Accion,type Pedido} from '@/lib/asistente/interpretar';
 import {conSegunda,continuar,deReserva,detallesDelChat,mismaBusqueda,necesitaLeerse,preguntaPrecio,segundaNecesidad,type Entorno} from '@/lib/asistente/continuar';
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
@@ -311,6 +312,21 @@ async function atender(req:Request,dicho:{texto:string;locale:'es'|'en';antes:st
   const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
   // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
   const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
+  // Whose quote is it (de-quien-la-cotizacion.ts): asked once, never guessed.
+  if(decision&&!otra&&!forzado&&!temaFijo(text)&&cotizacionesEnChat()&&!memoria&&!apertura.slug){
+   const preguntada=history.findLast(h=>h.role==='assistant')?.content===copia('deQuienCotizacion');
+   // What they had already dictated goes with the answer, also when it goes on about the quote without answering.
+   const dictado=preguntada&&previo&&cotizacionSinDueno(previo)==='dictada'?previo:'';
+   if(preguntada&&(respondeQueEsSuya(text)||dictado&&sigueCotizando(text))){
+    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:'hacer_cotizacion',via:'suya',signedIn:!!user,surface:apertura.surface}));
+    return Response.json({replies:[enIdioma(await iniciar(getFlujo('hacer_cotizacion')!,[dictado||'Cotización',text===copia('textoEsParaCliente')?'':text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
+   }
+   const duda=!history.length&&!cotizaASuCliente(text)?cotizacionSinDueno(text):null;
+   if(duda&&(duda==='sola'||decision.via!=='flujo'&&decision.via!=='fija'&&decision.via!=='guiada')){
+    console.log('[asistente] propose',JSON.stringify({path:'de_quien',duda,surface:apertura.surface}));
+    return Response.json({replies:[{kind:'question',text:copia('deQuienCotizacion'),chips:[{label:copia('esParaCliente'),text:copia('textoEsParaCliente')},{label:copia('quieroQueCoticen'),text:copia('textoQueCoticen')}]}],group:'crear'},{headers});
+   }
+  }
   // «Una cotización para un cliente»: they make it. What was told just before goes with it.
   if(decision&&!otra&&!forzado&&!temaFijo(text)&&cotizaASuCliente(text,anteriores)){
    if(!cotizacionesEnChat())return Response.json({replies:[aCotizaciones()],group:'crear'},{headers});

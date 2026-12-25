@@ -75,6 +75,8 @@ const CENTENA_DICHA = ["", "ciento", "doscientos", "trescientos", "cuatrocientos
 const lista = (x: string[]) => x.filter(Boolean).join("|"), DOS_CIFRAS = String.raw`(?:(${lista(DECENA_DICHA)})(?:\s+y\s+(${lista(UNIDAD_DICHA)}))?|(${lista(UNIDAD_DICHA)}))`;
 const Y_UNIDAD = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_DICHA.slice(3))})\s+y\s+(${lista(UNIDAD_DICHA)})([oa])?(?!\p{L})`, "giu"), CON_CENTENA = new RegExp(String.raw`(?<!\p{L})(${lista(CENTENA_DICHA)})(?:\s+(?:(\d{1,2})|${DOS_CIFRAS}))?\s+(?=mil(?!\p{L}))`, "giu"), DECENA_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_DICHA)})\s+(?=mil(?!\p{L}))`, "giu"), DECENA_INGLES = new RegExp(String.raw`(?<!\p{L})(${lista(DECENA_EN)})[\s-]+(${lista(UNIDAD_EN)})(?!\p{L})`, "giu");
 const UNIDAD_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(UNIDAD_DICHA.slice(2))})\s+(?=mil(?!\p{L}))`, "giu"), DE_ONCE = ["once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve"], TRECE_MIL = new RegExp(String.raw`(?<!\p{L})(${lista(DE_ONCE)})\s+(?=mil(?!\p{L}))`, "giu");
+/** «Doscientos cincuenta colones el metro», with no thousand after it: left in words, only the «cincuenta» was read. */
+const CENTENA_SOLA = new RegExp(String.raw`(?<!\p{L})(?<!(?:por|mil)\s)(${lista(CENTENA_DICHA)})(?:\s+(?:(\d{1,2})|${DOS_CIFRAS}))?(?!\p{L})(?!\s+(?:mil|mill[oó]n)(?!\p{L}))`, "giu");
 const lugar = (l: string[], x?: string) => (x ? Math.max(0, l.indexOf(x.toLowerCase())) : 0);
 /** «Treinta y cuatro mil quinientos», «veintidós mil», «ciento cincuenta mil», «forty-five»: the whole number in digits, before anything reads a piece of it. */
 export const numerosEnteros = (t: string): string => t.replace(/diecis[eé]is/gi, "dieciseis")
@@ -84,7 +86,8 @@ export const numerosEnteros = (t: string): string => t.replace(/diecis[eé]is/gi
   .replace(DECENA_MIL, (_, d: string) => `${lugar(DECENA_DICHA, d) * 10} `).replace(UNIDAD_MIL, (_, u: string) => `${lugar(UNIDAD_DICHA, u)} `).replace(TRECE_MIL, (_, u: string) => `${11 + lugar(DE_ONCE, u)} `)
   .replace(DECENA_INGLES, (_, d: string, u: string) => String(lugar(DECENA_EN, d) * 10 + lugar(UNIDAD_EN, u)))
   // «A mil quinientos el metro»: the thousand that is said without its one.
-  .replace(/(^|[,;:]\s*|(?<!\p{L})(?:a|en|por|son|es|vale|valen|cuesta|cuestan|cobro|cobra|cobran)\s+)mil(?=\s+(?:cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos|colones|cada|el|la|por|c\/u)(?!\p{L}))/giu, (_, a: string) => `${a}1 mil`);
+  .replace(/(^|[,;:]\s*|(?<!\p{L})(?:a|en|por|son|es|vale|valen|cuesta|cuestan|cobro|cobra|cobran)\s+)mil(?=\s+(?:cien|(?:dos|tres|cuatro|seis|sete|ocho|nove)cientos|quinientos|colones|cada|el|la|por|c\/u)(?!\p{L}))/giu, (_, a: string) => `${a}1 mil`)
+  .replace(CENTENA_SOLA, (x, c: string, n?: string, d?: string, u?: string, u2?: string) => { const v = lugar(CENTENA_DICHA, c) * 100 + Number(n ?? 0) + lugar(DECENA_DICHA, d) * 10 + lugar(UNIDAD_DICHA, u ?? u2); return v === 100 ? x : String(v); });
 
 export function paraElMotor(detalle: string): string {
   return juntarMonto(numerosEnteros(detalle).replace(TELEFONO, " ").replace(DOLARES, " "))

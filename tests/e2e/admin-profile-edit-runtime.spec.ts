@@ -62,7 +62,7 @@ function fixture(options: { authorized?: boolean; authFail?: boolean; writeFail?
     "@/lib/admin/read-all-rows": load("src/lib/admin/read-all-rows.ts", {}),
     "@/lib/auth/admin": { getApiAdmin: async () => options.authorized === false ? null : { id: "admin" } },
     "@/lib/supabase/admin": { createAdminClient: () => db },
-    "@/lib/data-d1": {readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{}},
+    "@/lib/data-d1": {readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{},writeArea:async(_areas:unknown,write:()=>unknown)=>write()},
     "@/lib/audit/user-action": { auditUserAction: async (_db: unknown, _req: unknown, entry: unknown) => { audits.push(entry); } },
     "@/lib/quotes": { whatsappDigits: (v: unknown) => String(v ?? "").replace(/\D/g, "") },
     "@/lib/auth/enlace-de-contrasena": {},

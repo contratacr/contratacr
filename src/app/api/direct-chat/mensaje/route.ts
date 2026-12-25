@@ -1,3 +1,4 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { fileBucket } from "@/lib/files";
 import { respuestaDeFallo } from "@/lib/api-failure";
 import { TEXTO_MENSAJE_ELIMINADO as TEXTO_ELIMINADO } from "@/lib/direct-chat/deleted-message";
@@ -50,7 +51,7 @@ type Mensaje = {
 async function cargar(req: Request, messageId: string) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
+  if (!user || (await cuentaCerrada(user.id))) return { respuesta: NextResponse.json({ error: mensajeDeError(req, { es: "No autorizado", en: "Unauthorized" }) }, { status: 401 }) };
   const noEncontrado = NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
   if (!messageId) return { respuesta: noEncontrado };
   const db = createAdminClient();

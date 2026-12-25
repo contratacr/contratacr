@@ -10,7 +10,7 @@ type Handler=(r:Request)=>Promise<Response>;
 function load(file:string,mocks:Record<string,unknown>,globals:Record<string,unknown>={}){
  const box={exports:{} as Record<string,Handler>};
  runInNewContext(ts.transpileModule(readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
- {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/supabase/get-user"?sessionDoor:name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:name==="@/lib/data-d1"?{readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{}}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
+ {module:box,exports:box.exports,require:(name:string)=>mocks[name]??(name==="@/lib/supabase/get-user"?sessionDoor:name==="@/lib/cache/professional-revision"?{invalidateProfessionalCache:async()=>{}}:name==="@/lib/data-d1"?{readArea:(_area:string,db:unknown)=>db,refreshAreas:async()=>{},writeArea:async(_areas:unknown,write:()=>unknown)=>write()}:name==="@/lib/directory/d1/claims"?{claimsToReviewFromCopy:async()=>null}:nativeRequire(name)),Request,Response,URL,AbortSignal,Uint8Array,process:{env:{}},...globals});
  return box.exports;
 }
 const headers={"Cache-Control":"private, no-store"};

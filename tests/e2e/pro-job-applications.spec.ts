@@ -295,6 +295,14 @@ test('candidate without a CV goes to the builder for the CV and the letter and c
   // A reload paints the same filled form in one pass.
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
   await expect(page.getByTestId('postular-nota')).toHaveValue('Puedo empezar el lunes.');
+  // A letter with [brackets] left to fill in is not sent; the person is told why.
+  await page.getByTestId('postular-enviar').click();
+  await expect(page.getByRole('alert').filter({hasText:'[corchetes]'})).toBeVisible({timeout:30000});
+  expect(await appOf(f)).toBeFalsy();
+  const {data:letter,error:letterError}=await db.from('cv_documents').select('id,datos').eq('user_id',f.candidate.id).eq('tipo','carta').single();
+  expect(letterError).toBeNull();
+  const filled=JSON.parse(JSON.stringify(letter!.datos),(_k,v)=>typeof v==='string'?v.replace(/\[[^\]]+\]/g,'completado'):v);
+  expect((await db.from('cv_documents').update({datos:filled}).eq('id',letter!.id)).error).toBeNull();
   await page.getByTestId('postular-enviar').click();
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
   const app=await appOf(f);

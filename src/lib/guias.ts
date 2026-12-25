@@ -50,7 +50,7 @@ export const imagenDeGuia = (id: string, paso: number, idioma: "es" | "en") => `
 
 const plano = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase();
 // "¿Cómo hago para que me lleguen más clientes?" busca "lleguen" y "clientes".
-const SIN_PESO = new Set("a al como con cual de del donde el en es hacer hago la las le lo los me mi mis no o para por que quiero se si su sus un una y ya puedo poner how do i to the an my is can in of for on want and or it with".split(" "));
+const SIN_PESO = new Set("a al como con cual de del donde el en es hacer hago pongo la las le lo los me mi mis no o para por que quiero se si su sus un una y ya puedo poner how do i to the an my is can in of for on want and or it with".split(" "));
 const raiz = (palabra: string) => (palabra.length > 4 ? palabra.replace(/(es|s)$/u, "") : palabra);
 
 /** Las palabras que sí buscan algo, sin tildes ni plurales. */

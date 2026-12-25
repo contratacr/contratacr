@@ -1,3 +1,4 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { fileBucket } from "@/lib/files";
 import { attachmentUrl, CHAT_BUCKET as BUCKET } from "@/lib/files/access";
 import { respuestaDeFallo } from "@/lib/api-failure";
@@ -43,7 +44,7 @@ export async function POST(req: Request) {
 
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
+  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para adjuntar archivos.", en: "Sign in to attach files." }) }, { status: 401 });
 
   const formData = await req.formData().catch(() => null);
   const file = formData?.get("file") as File | null;

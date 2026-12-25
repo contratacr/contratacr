@@ -17,6 +17,19 @@ Dos cuentas, teléfono y computadora. Con todo apagado nada debe cambiar.
 - [ ] Cerrar o eliminar una cuenta: no lee nada; sus conversaciones salen de la otra bandeja.
 - [ ] Poner `CHAT_D1_READ=0`: todo sigue igual.
 
+## Regresión antes de publicar (2026-12-24)
+
+- Mi panel › Guías: "cómo pongo mi teléfono" encuentra "Cambiar su correo o contraseña" (antes no salía nada).
+
+## Asistente, ronda 27: cotizaciones dictadas (2026-12-24)
+
+- [ ] "necesito una cotización" (chat nuevo): pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones; cada uno abre lo suyo.
+- [ ] Cotización, "les rebajo 20 mil" sin decir de cuál trabajo: pregunta antes de bajar un precio, con las cifras; "sí" lo aplica.
+- [ ] "Pido la mitad de adelanto": la nota trae el monto. "El diagnóstico no se cobra si acepta": no suma en el total y sale en la nota.
+- [ ] "Mil cien dólares" sale en dólares; "one hundred and fifty" sale 150.
+- [ ] A media cotización, "necesito un plomero en Heredia": lo busca y no queda como cliente.
+- [ ] Una cotización o solicitud que estaba abierta antes del cambio se sigue pudiendo terminar.
+
 ## Actividad, envíos y costos desde la copia (2026-12-24, apagado; `ACTIVITY_D1_*`, `SENDS_D1_*`, `COSTS_D1_*`, `docs/infra/actividad-d1.md`)
 
 - [ ] Panel: Contactos, ficha de una cuenta, resumen, informes y medición: mismas cifras antes y después.
@@ -4637,3 +4650,21 @@ Todo apagado: nada debe verse distinto. Con `NOTICES_D1_READ=1` en test (`docs/i
 - [ ] Administrador: ve los avisos del panel; una cuenta que dejó de administrar, no.
 - [ ] Dejar la pestaña quieta más de dos minutos: el sondeo no hace volver avisos ya leídos ni borrados.
 
+
+## Cuenta cerrada y chat (2026-12-24)
+
+- Con una cuenta cerrada que quedó con la sesión abierta, Mensajes no lee ni envía nada. Una cuenta normal chatea, envía fotos y notas de voz, edita, borra y bloquea como antes.
+
+## Asistente, ronda 26: documentos con el modelo (2026-12-24)
+
+- [ ] Cotización: responder "no" a "¿agrega otro?" la deja igual; nunca la cancela ni la borra.
+- [ ] "Ochenta y cinco metros a tres mil quinientos el metro": sale el renglón completo (85 × ₡3.500).
+- [ ] "6 sillas a 12 mil y la última se la regalo", "3 window screens at $40, waive one": una en cero y las demás cobradas, sin rebaja aparte.
+- [ ] "Que aparte la fecha con 50 dólares" no es un renglón. "Vale un mes" o "good for 2 weeks" cambian la vigencia.
+- [ ] "14 pages at 18 dollars a page" cobra por página. En inglés, "1200" sin moneda pregunta.
+- [ ] "El cliente no sé cómo se llama, póngalo sin nombre": queda "Cliente por confirmar".
+- [ ] Currículum: "eso no lo ponga" no sale en ninguna parte; "seis años en una panadería" no dice "hace 6 años"; "finished" lo cierra.
+
+## Foto del negocio al compartir su enlace (2026-12-25)
+
+- Al compartir un negocio con fotos, la tarjeta lleva su primera foto y el crédito; sin fotos, el símbolo de la marca.
