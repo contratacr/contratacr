@@ -121,7 +121,7 @@ export default async function PriceGuidePage({ params }: Params) {
             <ul className="space-y-3">
               {guide.official.map((o) => (
                 <li key={o.es} className="text-[15px] leading-6">
-                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>, {c.validFrom} {dateLabel(o.validFrom, en)}.
+                  <span className="font-semibold">{o[en ? "en" : "es"]}:</span> <span className="font-bold tabular-nums">{money(o.low, "CRC", en)}</span> {o[en ? "unitEn" : "unitEs"]}. <a href={o.url} target="_blank" rel="noopener nofollow" className="font-semibold text-[#007aa0] underline underline-offset-2">{o[en ? "sourceEn" : "sourceEs"]}</a>{o.validFrom ? `, ${c.validFrom} ${dateLabel(o.validFrom, en)}` : ""}.
                 </li>
               ))}
             </ul>
