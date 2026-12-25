@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { afterFollowupAnswer } from "@/lib/contact/no-response-server";
 import { personaDelSeguimiento, seguimientoPendiente, seguimientosEnCopia } from "@/lib/contact/seguimientos-copia";
+import { contactosAlDia } from "@/lib/contact/seguimientos-escritura";
 import { refreshAreas, writeArea } from "@/lib/data-d1";
 import { cuentaCerrada } from "@/lib/notifications/copia";
 import { despuesDeResponder } from "@/lib/after-response";
@@ -50,7 +51,8 @@ export async function GET(request: NextRequest) {
   let copiado = await deLaCopia();
 
   // Lo que este navegador contactó antes de entrar pasa a la cuenta. Si la copia dice que no hay nada, no se escribe.
-  if (userId && conHuella && copiado?.porReclamar !== false) {
+  // Uno que D1 guardó primero llega antes a la base; si no puede, pasa a la cuenta en la próxima pregunta.
+  if (userId && conHuella && copiado?.porReclamar !== false && await contactosAlDia(null, tokenHash)) {
     const { data: reclamados } = await db
       .from("whatsapp_contact_followups")
       .update({ client_id: userId, updated_at: ahora })
@@ -100,6 +102,8 @@ export async function PATCH(request: NextRequest) {
   const userId = await currentUserId();
   const cerrada = userId && seguimientosEnCopia() ? await cuentaCerrada(userId, request) : null;
   if (cerrada) return cerrada;
+  // The answer is written in Supabase, where its effects are: what D1 saved first gets there before it.
+  if (!(await contactosAlDia(userId, tokenHash))) return respuestaDeFallo(request, "contact/follow-up", { message: "write pending" }, { status: 503 });
   const db = createAdminClient();
   const { data: followUp } = await db
     .from("whatsapp_contact_followups")

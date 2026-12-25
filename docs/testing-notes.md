@@ -4833,3 +4833,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] A los dos minutos, `compare.mjs --areas=favoritos` da `0 differences` y la cola está vacía.
 - [ ] Apagar la variable con favoritos recién guardados: siguen ahí, y se pueden quitar.
 - [ ] Eliminar una cuenta de prueba: lo que publicó sale de los favoritos de los demás y no vuelve.
+
+## Contactos guardados primero en D1 (2026-12-25, apagado; `FOLLOWUPS_D1_WRITE`, `docs/infra/seguimientos-d1.md`, sección 6)
+
+- [ ] Contactar a un profesional con cuenta y sin ella, por WhatsApp y por teléfono: abre igual, y aparece una vez en Mis contactos aunque se toque varias veces.
+- [ ] A los tres días sale la pregunta una sola vez. Contestar "Sí", "Aún no" y "No me respondió": no vuelve a salir, y la reseña se publica.
+- [ ] Contactar sin sesión y después entrar: el contacto pasa a la cuenta.
+- [ ] Cuenta cerrada o sin el segundo paso: el enlace de WhatsApp abre, y no queda contacto.
+- [ ] Apagar la variable con contactos recién hechos: siguen ahí.

@@ -11,7 +11,7 @@ const name = target === "production" ? "contratacr-datos" : "contratacr-datos-te
 // Each one is on only when its variable is 1.
 const switches = ["CATALOG", "EVENTS", "EMAIL", "AUDIT", "REVIEWS", "SAVED", "PLACE", "BUSINESS", "QUESTIONS", "QUEUES", "CONTACTS", "CLAIMS", "LISTINGS", "BOARDS", "ACTIVITY", "SENDS", "COSTS", "NOTICES", "CHAT", "REQUESTS", "JOBS", "PRICES", "FAVORITES", "FOLLOWUPS", "REVIEW_VOTES", "STATS", "QUOTES", "SUPPORT", "LINKS"].flatMap((area) => [`${area}_D1_SYNC`, `${area}_D1_READ`])
   // D1 saves first (docs/infra/escrituras-d1.md).
-  .concat("FAVORITES_D1_WRITE").map((key) => [key, process.env[key] === "1" ? "1" : "0"]);
+  .concat("FAVORITES_D1_WRITE", "FOLLOWUPS_D1_WRITE").map((key) => [key, process.env[key] === "1" ? "1" : "0"]);
 const text = readFileSync(file, "utf8");
 if (text.includes('"DATOS_D1"')) { console.error(`data D1 copy: already bound in ${file}`); process.exit(1); }
 const next = text.replace(/"d1_databases":\s*\[/, (m) => `${m}\n    ${JSON.stringify({ binding: "DATOS_D1", database_name: name, database_id: id })},`)

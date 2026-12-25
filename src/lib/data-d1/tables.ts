@@ -149,9 +149,13 @@ export const TABLES:Record<string,Columns>={
  moved_profile_rows:columns('professional_id:id place_id:id legacy_slug:text'),
 };
 /** The areas that D1 may save first (first.ts): the function that repeats it in Supabase, and what makes a row of each table unique
- * for the person who owns it (the first column). D1 has the same unique index (migration 0024). */
-export const LED:Partial<Record<Area,{apply:string;tables:Record<string,readonly string[]>}>>={
+ * for the person who owns it (the first column). D1 has the same unique index (migration 0024).
+ * `shared`: Supabase also writes rows that the area reads, so D1 decides, and answers, only while its copy is complete and recent. */
+export type Led={apply:string;tables:Record<string,readonly string[]>;shared?:true};
+export const LED:Partial<Record<Area,Led>>={
  favoritos:{apply:'favorites_apply',tables:{saved_item_rows:['user_id','item_type','item_id'],saved_professional_rows:['client_id','professional_id']}},
+ // Only a new contact, or the same one again. An answer, a review and the change to an account are decided in Supabase.
+ seguimientos:{apply:'area_apply',shared:true,tables:{contact_followup_rows:['id']}},
 };
 /** A row of the copy as the API of the source answers it. */
 export function decodeRow(table:string,row:Record<string,unknown>,only?:readonly string[]):Record<string,unknown>{

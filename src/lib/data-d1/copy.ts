@@ -91,11 +91,14 @@ export async function refreshCopies(wanted:readonly Area[],also:readonly Area[]=
  return (await Promise.all([...wanted.map(refresh),others()])).flat().every(Boolean);
 }
 
-/** See writeLed (index.ts). 'saved': it is in D1 and will reach the database. 'database': D1 is not the one that knows. 'failed': D1
+/** See writeLed (index.ts). An object: it is in D1 and will reach the database. 'database': D1 is not the one that knows. 'failed': D1
  * did not confirm it, and nothing is written elsewhere: the database would be left ahead of the one that knows. */
-export async function saveFirst(area:Area,owner:string,change:LedChange):Promise<'saved'|'database'|'failed'>{
+export async function saveFirst(area:Area,owner:string,change:LedChange):Promise<{id?:string}|'database'|'failed'>{
  const db=await database();if(!db)return 'database';
- try{if(!await withPromiseTimeout(saveInD1(db,area,sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),owner,change),REFRESH_MS,'area copy: write timeout'))return 'database';}
+ // A zero character or half of a pair: Supabase refuses it (22P05, 22P02) and D1 would not. It answers its own error.
+ if(!('del' in change)&&/(?:^|[^\\])(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/i.test(JSON.stringify(change)))return 'database';
+ let saved:boolean|string;
+ try{saved=await withPromiseTimeout(saveInD1(db,area,sourceHost(process.env.NEXT_PUBLIC_SUPABASE_URL),owner,change),REFRESH_MS,'area copy: write timeout');if(!saved)return 'database';}
  catch(e){
   if(withoutPendingTable(e))return 'database';
   console.error('[areas-d1] not saved',area,e instanceof Error?e.message.slice(0,160):'failed');return 'failed';
@@ -103,7 +106,7 @@ export async function saveFirst(area:Area,owner:string,change:LedChange):Promise
  // Now, without making the person wait; what is not sent now, the cron sends.
  const sending=deliver(db,sourceRpc,area,{owner}).then(()=>{},e=>{console.error('[areas-d1] left to the next run',area,e instanceof Error?e.message.slice(0,160):'failed');});
  try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');getCloudflareContext().ctx.waitUntil(sending);}catch{await sending;}
- return 'saved';
+ return typeof saved==='string'?{id:saved}:{};
 }
 /** Before a write to the database: what this person saved first in D1 is there already. True too when D1 does not answer: as always. */
 export async function settleFirst(area:Area,owner:string):Promise<boolean>{
