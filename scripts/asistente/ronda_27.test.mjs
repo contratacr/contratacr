@@ -48,6 +48,8 @@ test('English hundreds: «one hundred and fifty»',async()=>{
 test('a name stops where the name stops, and the rest is still read',async()=>{
  const d=await cotiza('en',[['client is Trevor Nakamura in Escazu um rewiring the outdoor lights 110000 colones',lectura([linea('Rewiring the outdoor lights',1,110000)])]]);
  assert.equal(d.cliente,'Trevor Nakamura');assert.equal(d.lineas.length,1);
+ const u=await cotiza('en',[['his name is uh Santiago Ferrell',lectura([])]]);
+ assert.equal(u.cliente,'Santiago Ferrell');
  const e=await cotiza('es',[['ah el nombre es doña Flor Umaña se me olvidaba',lectura([])]]);
  assert.equal(e.cliente,'Doña Flor Umaña');
 });
@@ -87,4 +89,16 @@ test('a dictation goes on even when the question about whose quote it is goes un
 test('«waived if they buy the package» is not added, and their condition is kept',async()=>{
  const d=await cotiza('en',[['8 sessions at 30 dollars a session and one home evaluation 45 dollars, waived if they buy the package',lectura([linea('Sessions',8,30),linea('Home evaluation',1,45)])]]);
  assert.deepEqual(filas(d),[['Sessions',8,30]]);assert.match(extras(d).notas,/buy/);
+});
+
+test('the discount said again while it is being asked is not «without a discount», and it stays asked',async()=>{
+ const r=lectura([linea('Pintar la fachada',1,180000),linea('Portón',1,45000)],{descuento:{monto:20000}});
+ const {flujo}=await charla('es',[ABRE,['pintar la fachada 180 mil y el portón 45 mil y les rebajo 20 mil',r],['les hago veinte mil de descuento',r],['listo'],['listo']]);
+ // The engine leaves it for the end; it is never dropped nor taken for a «no».
+ assert.equal(flujo.datos.rebaja,undefined);assert.equal(flujo.datos.rebaja_de,'20000');assert.ok(!flujo.omitidos.includes('rebaja'));assert.ok(flujo.campo);
+});
+
+test('a surname in small letters stays with the name',async()=>{
+ const d=await cotiza('es',[['el cliente es Juan perez, pintar 90 mil',lectura([linea('Pintar',1,90000)])]]);
+ assert.equal(d.cliente,'Juan Perez');
 });

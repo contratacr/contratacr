@@ -175,18 +175,18 @@ export const trabajoDictado = (t: string) => contado(t).replace(/\bsomas\b/gi, "
 /** Who charges talking about themselves: nothing there is the client's. */
 const DE_SI = /(?<!\p{L})(?:soy|somos|me llamo|de parte de|mi (?:negocio|empresa|taller|nombre|tel[eé]fono|n[uú]mero|celular|cel|whats?app|correo)|my (?:business|company|shop|name|phone|number|cell|whats?app|e-?mail)|i am|i['’]m|we are)(?!\p{L})/iu;
 const INICIO = String.raw`(?:^|[,;.]\s*|\s+(?:y|and)\s+|\s+)`, FIN = String.raw`(?=\s*(?:[,;.\n]|$|\s(?:y|and|con|with|whats{0,1}app|tel|cel|correo|su|her|his|the|phone|e-{0,1}mail)(?!\p{L})))`;
-const SE_LLAMA = new RegExp(String.raw`${INICIO}(?:(?:el|su|the|his|her|their)\s+(?:nombre|name)(?:\s+(?:del?|of)\s+(?:la\s+|the\s+)?(?:cliente|clienta|client|customer))?(?:\s+completo)?\s+(?:es|is)|(?:(?:el|la|the)\s+)?(?:cliente|clienta|client|customer)\s+(?:es|is|se\s+llama)|(?:cliente|clienta|client|customer)\s*:|(?<!(?:negocio|empresa|taller|local)\s)se\s+llama)\s+((?:(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)\s+)?\p{L}[\p{L}'’&-]*(?:\s+(?!(?:y|and|con|with|whats{0,1}app|tel\p{L}*|cel\p{L}*|correo|phone|e-{0,1}mail|su|n[uú]mero)(?!\p{L}))\p{L}[\p{L}'’.&-]*){0,5})${FIN}`, "iu");
+const SE_LLAMA = new RegExp(String.raw`${INICIO}(?:(?:el|su|the|his|her|their)\s+(?:nombre|name)(?:\s+(?:del?|of)\s+(?:la\s+|the\s+)?(?:cliente|clienta|client|customer))?(?:\s+completo)?\s+(?:es|is)|(?:(?:el|la|the)\s+)?(?:cliente|clienta|client|customer)\s+(?:es|is|se\s+llama)|(?:cliente|clienta|client|customer)\s*:|(?<!(?:negocio|empresa|taller|local)\s)se\s+llama)\s+(?:(?:uh|um|eh|ah)[\s,]+)*((?:(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)\s+)?\p{L}[\p{L}'’&-]*(?:\s+(?!(?:y|and|con|with|whats{0,1}app|tel\p{L}*|cel\p{L}*|correo|phone|e-{0,1}mail|su|n[uú]mero)(?!\p{L}))\p{L}[\p{L}'’.&-]*){0,5})${FIN}`, "iu");
 const TELEFONO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:el|su|la|the|his|her|their)\s+)?(?:(?:n[uú]mero|number)(?:\s+de)?\s+)?(?:whats{0,1}app|tel[eé]fono|tel\.?|cel(?:ular)?\.?|n[uú]mero|phone(?:\s+number)?|cell(?:\s?phone)?|number)(?:\s+(?:es|is|del?\s+(?:cliente|clienta|[eé]l|ella)|number|n[uú]mero|el))*\s*:?\s*(?:\+?506[\s-]?)?([2-8]\d{3})[\s-]?(\d{4})(?!\d)`, "iu");
 const CORREO_DICHO = new RegExp(String.raw`${INICIO}(?:(?:(?:el|su|the|his|her|their)\s+)?(?:correo(?:\s+electr[oó]nico)?|e-?mail)(?:\s+(?:es|is|address|del?\s+(?:cliente|clienta|[eé]l|ella)))*\s*:?\s*)?(${CORREO.source})`, "iu");
 const NO_ES_PERSONA = /^(?:una?|unos|de|del|el|la|los|las|muy|mi|mis|nuev[oa]|a|an|the|from|my|new|que|quien|para|for)\s|^(?:para|nuev[oa]|new|muy)$/i;
 /** Where a name stops in a dictation with no commas: «doña Flor Umaña se me olvidaba», «Trevor Nakamura in Escazu um rewiring…». */
-const NO_SIGUE = /^(?:se|me|que|no|ya|porque|pero|es|son|para|le|les|lo|vive|in|at|and|um|uh|eh|ah|so|y|en|que|the|for|who|is|se[- ]?me|queria|quiere|ocupa|necesita|wants|needs)$/i;
+const NO_SIGUE = /^(?:se|me|que|no|ya|porque|pero|es|son|para|le|les|lo|vive|in|at|and|um|uh|eh|ah|so|y|en|the|for|who|is|queria|quiere|ocupa|necesita|wants|needs|pintar|cambiar|instalar|hacer|arreglar|reparar|limpiar|poner|rewiring|painting|installing|un|una|con|a)$/i;
 function soloElNombre(m: RegExpExecArray | null): RegExpExecArray | null {
   if (!m) return null;
-  const w = m[1]!.split(/\s+/), trato = /^(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)$/i.test(w[0]!) ? 1 : 0, conMayuscula = /^\p{Lu}/u.test(w[trato] ?? "");
+  const w = m[1]!.split(/\s+/), trato = /^(?:don|do[ñn]a|sra?\.?|mrs?\.?|ms\.?)$/i.test(w[0]!) ? 1 : 0;
+  // Voice typing often capitalizes only the first word: the name goes on until a word that is not part of one.
   let k = trato + 1;
-  // With capitals, the name goes on while they do; all in small letters, until a word that is not part of one.
-  while (k < w.length && (conMayuscula ? /^\p{Lu}/u.test(w[k]!) || /^(?:de|del|la|las|los|y|van|von|da)$/i.test(w[k]!) && /^\p{Lu}/u.test(w.slice(k + 1).find((x) => !/^(?:de|del|la|las|los)$/i.test(x)) ?? "") : !NO_SIGUE.test(w[k]!))) k++;
+  while (k < w.length && !NO_SIGUE.test(w[k]!)) k++;
   if (k >= w.length) return m;
   const nombre = w.slice(0, k).join(" "), corta = m[0].indexOf(m[1]!) + nombre.length;
   return Object.assign([m[0].slice(0, corta), nombre] as unknown as RegExpExecArray, { index: m.index, input: m.input });
@@ -341,6 +341,8 @@ const pendiente: Campo = {
 const campoRebajaDe: Campo = { clave: "rebaja_de", tipo: "texto", generado: true, extraer: false, max: 12, etiqueta: dicho("", ""), pregunta: dicho("", ""), validar: (v) => (/^\d{1,9}(?:\.\d+)?%?(?:#\d{1,2})?(?:en)?$/.test(txt(v)) ? null : dicho("Descuento no válido.", "Invalid discount.")), mostrar: () => "" };
 const rebaja: Campo = {
   clave: "rebaja", tipo: "opcion", extraer: false, etiqueta: dicho("Descuento", "Discount"),
+  // Only a clear yes or no: «les hago 15 mil de descuento», said again, is not «without a discount».
+  leer: (t) => { const x = plano(sinPunto(t)); return /^(?:si|yes|dele|ok|okay|claro|correcto|sure|please|hagalo|asi esta bien|rebaj[ae]l[oa]|take it off)(?: (?:por favor|please|rebaj\w*|hagalo|gracias|take it off))*$/.test(x.replace(/,/g, "")) ? "si" : /^(?:no(?: (?:sin descuento|gracias|thanks|without a discount))?|sin descuento|dejel[oa](?: igual)?|without a discount)$/.test(x.replace(/,/g, "")) ? "no" : null; },
   aplica: (d) => { const l = sinRebajar(d); return !!d.rebaja_de && !!rebajadas(l, txt(d.rebaja_de), esUsd(d)); },
   pregunta: (d) => {
     const l = sinRebajar(d), r = rebajadas(l, txt(d.rebaja_de), esUsd(d)) ?? l, de = dineroDe(d, sumaDe(l)), a = dineroDe(d, sumaDe(r));

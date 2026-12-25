@@ -4,6 +4,15 @@ Lista viva de QA manual de todo lo que NO está en producción todavía. Solo se
 
 Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última revisión de esta lista: 2026-11-27, hasta el commit `9b770fcea`.
 
+## Asistente, ronda 27: cotizaciones dictadas (2026-12-24)
+
+- [ ] "necesito una cotización" (chat nuevo): pregunta si es para un cliente suyo o si quiere que le coticen, con dos botones; cada uno abre lo suyo.
+- [ ] Cotización, "les rebajo 20 mil" sin decir de cuál trabajo: pregunta antes de bajar un precio, con las cifras; "sí" lo aplica.
+- [ ] "Pido la mitad de adelanto": la nota trae el monto. "El diagnóstico no se cobra si acepta": no suma en el total y sale en la nota.
+- [ ] "Mil cien dólares" sale en dólares; "one hundred and fifty" sale 150.
+- [ ] A media cotización, "necesito un plomero en Heredia": lo busca y no queda como cliente.
+- [ ] Una cotización o solicitud que estaba abierta antes del cambio se sigue pudiendo terminar.
+
 ## Actividad, envíos y costos desde la copia (2026-12-24, apagado; `ACTIVITY_D1_*`, `SENDS_D1_*`, `COSTS_D1_*`, `docs/infra/actividad-d1.md`)
 
 - [ ] Panel: Contactos, ficha de una cuenta, resumen, informes y medición: mismas cifras antes y después.
