@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { cuentaQueNoLeeSolicitudes } from "@/lib/projects/copia";
 import { inAppActivity, proposalsByRequest } from "@/lib/dashboard/in-app-activity";
 
 export async function GET(req: NextRequest) {
@@ -9,6 +10,8 @@ export async function GET(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  const negada = await cuentaQueNoLeeSolicitudes(req);
+  if (negada) return negada;
 
   // The RPC is authenticated as this user. It derives ownership from auth.uid(),
   // and never accepts a profile or publication id from the browser.

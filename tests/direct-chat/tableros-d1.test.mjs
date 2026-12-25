@@ -22,7 +22,7 @@ const STUBS = {
   "@/lib/contact/no-response-server": "export const responseStanding=async()=>new Map();export const contactPaused=async()=>false;export const afterFollowupAnswer=async()=>{};export const reporterCounts=async()=>new Map();",
   "server-only": "", "@opennextjs/cloudflare": "export const getCloudflareContext=()=>({env:{DATOS_D1:globalThis.__d1}});",
   "@/lib/supabase/admin": "export const createAdminClient=()=>globalThis.__db;", "@/lib/supabase/server": "export const createClient=async()=>globalThis.__session;export const hasSupabaseServerConfig=()=>true;",
-  "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};`, "@/lib/moderation/admin": `export const privateHeaders={};export const moderationAccess=async()=>globalThis.__admin?{admin:globalThis.__admin,db:globalThis.__db}:null;`,
+  "@/lib/supabase/get-user": `export const safeGetUser=async()=>${USER};`, "@/lib/session/gateway": `export const readingPerson=async()=>${USER};export const liveSession=async()=>null;`, "@/lib/moderation/admin": `export const privateHeaders={};export const moderationAccess=async()=>globalThis.__admin?{admin:globalThis.__admin,db:globalThis.__db}:null;`,
   "@/lib/rate-limit": "export const enforceRateLimit=async()=>null;export const enforceRateLimitKey=async()=>null;",
   "@/lib/edge-cache/live-or-kept": "export const liveOrKept=(_k,read)=>read();", "@/lib/direct-chat/availability": "export const contactAvailability=async()=>({});export const initialContactAvailability=async()=>({values:{}});",
   "next-intl/server": "export const getTranslations=async()=>(k)=>k;export const getLocale=async()=>globalThis.__locale??'es';", "@/lib/seo/tarjeta": "export const dibujarTarjeta=(x)=>x;",
@@ -284,6 +284,6 @@ test("only these files read the copy, and every write of the site passes through
   assert.deepEqual(files.filter(([f, t]) => (/(readArea|queryArea)\(\s*["']tableros["']/.test(t) || TABLES.some((x) => t.includes(x))) && !f.startsWith("lib/data-d1/")).map(([f]) => f), ["lib/marketplace/d1/boards-copy.ts"]);
   // Not noted at once, on purpose: a new profile of who hires, the note of a rejected job, and the state of the identity of a client (next minute).
   const later = /upsert\(newProfileRow|insert\(\{ profile_id: user\.id|review_note:|client_identity_status:/, loose = [];
-  for (const [f, t] of files) for (const m of t.matchAll(/(.{0,60})\.from\((?:"(?:job_posts|professional_offers|projects|employer_profiles)"|table)\)\s*\.(?:insert|update|delete|upsert)\(.{0,60}/gs)) if (!/writeArea\("tableros"|\(fila: Record|\? supabase|: supabase/.test(m[0]) && !later.test(m[0]) && /job_posts|professional_offers|projects|employer_profiles|publication/.test(m[0] + f)) loose.push(`${f}: ${m[0].slice(0, 120)}`);
+  for (const [f, t] of files) for (const m of t.matchAll(/(.{0,60})\.from\((?:"(?:job_posts|professional_offers|projects|employer_profiles)"|table)\)\s*\.(?:insert|update|delete|upsert)\(.{0,60}/gs)) if (!/writeArea\((?:\["tableros", "solicitudes"\]|"tableros")|\(fila: Record|\? supabase|: supabase/.test(m[0]) && !later.test(m[0]) && /job_posts|professional_offers|projects|employer_profiles|publication/.test(m[0] + f)) loose.push(`${f}: ${m[0].slice(0, 120)}`);
   assert.deepEqual(loose, []);
 });

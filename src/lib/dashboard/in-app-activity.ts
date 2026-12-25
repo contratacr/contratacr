@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { lectorDeSolicitudes } from "@/lib/projects/copia";
 
 /**
  * What happened inside ContrataCR for one professional (owner 2026-12-24): requests, messages and proposals are in the app now,
@@ -17,12 +18,12 @@ export async function inAppActivity(userId: string, days: number): Promise<InApp
     const from = since(days);
     const { data: pro, error } = await db.from("professionals").select("id, review_count").eq("profile_id", userId).maybeSingle();
     if (error || !pro) return null;
-    const id = String(pro.id);
+    const id = String(pro.id), copia = lectorDeSolicitudes();
     const [requests, conversations, proposals] = await Promise.all([
       // «Solicitar cotización» from the profile: sent to this professional alone.
-      db.from("projects").select("id", { count: "exact", head: true }).eq("target_professional_id", id).gte("created_at", from),
+      copia.from("projects").select("id", { count: "exact", head: true }).eq("target_professional_id", id).gte("created_at", from),
       db.from("direct_conversations").select("id", { count: "exact", head: true }).eq("professional_id", id).gte("created_at", from),
-      db.from("proposals").select("status").eq("professional_id", id).is("withdrawn_at", null).gte("created_at", from).limit(1000),
+      copia.from("proposals").select("status").eq("professional_id", id).is("withdrawn_at", null).gte("created_at", from).limit(1000),
     ]);
     if (requests.error || conversations.error || proposals.error) return null;
     const sent = (proposals.data ?? []) as { status: string }[];
@@ -43,7 +44,7 @@ export async function inAppActivity(userId: string, days: number): Promise<InApp
 export async function proposalsByRequest(projectIds: string[], days: number): Promise<Record<string, number> | null> {
   if (projectIds.length === 0) return {};
   try {
-    const { data, error } = await createAdminClient().from("proposals").select("project_id")
+    const { data, error } = await lectorDeSolicitudes().from("proposals").select("project_id")
       .in("project_id", projectIds.slice(0, 100)).is("withdrawn_at", null).gte("created_at", since(days)).limit(1000);
     if (error) return null;
     const counts: Record<string, number> = {};

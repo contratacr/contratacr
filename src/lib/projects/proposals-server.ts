@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { lectorDeSolicitudes, unaSolicitud } from "@/lib/projects/copia";
 import { r2Thumb } from "@/lib/r2-image-url";
 import { describeGuidedAnswers, type Locale } from "@/lib/projects/guided-questions";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
@@ -31,12 +32,16 @@ export type ProjectExtras = {
 
 type Row = Record<string, unknown>;
 
-/** Lo que la ficha necesita además del recorte público. Sin la migración 650, el modo de siempre. */
-export async function loadProjectExtras(projectId: string): Promise<ProjectExtras | null> {
-  const db = createAdminClient();
+/** Lo que la ficha necesita además del recorte público. Sin la migración 650, el modo de siempre.
+ *  `mostrar`: solo para enseñarla, puede salir de la copia (docs/infra/solicitudes-d1.md). Para decidir una escritura, nunca. */
+export async function loadProjectExtras(projectId: string, mostrar = false): Promise<ProjectExtras | null> {
+  const leer = (columnas: string) => {
+    const consulta = (db: ReturnType<typeof lectorDeSolicitudes>) => db.from("projects").select(columnas).eq("id", projectId).maybeSingle();
+    return mostrar ? unaSolicitud<unknown>(consulta) : consulta(createAdminClient());
+  };
   const base = "id, client_id, status, category_id, photo_urls, accepted_professional_id";
-  let { data, error } = await db.from("projects").select(`${base}, contact_mode, guided_answers, target_professional_id`).eq("id", projectId).maybeSingle();
-  if (error?.code === "42703") ({ data, error } = await db.from("projects").select(base).eq("id", projectId).maybeSingle());
+  let { data, error } = await leer(`${base}, contact_mode, guided_answers, target_professional_id`);
+  if (error?.code === "42703") ({ data, error } = await leer(base));
   if (error || !data) return null;
   const row = data as Row;
   return {
@@ -96,10 +101,9 @@ async function toViews(rows: Row[]): Promise<ProposalView[]> {
 
 /** Todas las propuestas de la solicitud, solo para su dueño. Más nuevas primero. */
 export async function loadProposalsForOwner(projectId: string, ownerId: string): Promise<ProposalView[]> {
-  const extras = await loadProjectExtras(projectId);
+  const extras = await loadProjectExtras(projectId, true);
   if (!extras || extras.clientId !== ownerId) return [];
-  const db = createAdminClient();
-  const { data, error } = await db.from("proposals").select(PROPOSAL_COLUMNS)
+  const { data, error } = await lectorDeSolicitudes().from("proposals").select(PROPOSAL_COLUMNS)
     .eq("project_id", projectId)
     .is("withdrawn_at", null)
     .order("created_at", { ascending: false })
@@ -118,7 +122,7 @@ export async function loadOwnProposal(projectId: string, profileId: string): Pro
   const professionalId = (pro as { id?: string } | null)?.id ?? null;
   if (!professionalId) return { professionalId: null, proposal: null };
   const suspended = (pro as { is_banned?: boolean | null } | null)?.is_banned === true;
-  const { data, error } = await db.from("proposals").select(PROPOSAL_COLUMNS).eq("project_id", projectId).eq("professional_id", professionalId).maybeSingle();
+  const { data, error } = await unaSolicitud<unknown>((copia) => copia.from("proposals").select(PROPOSAL_COLUMNS).eq("project_id", projectId).eq("professional_id", professionalId).maybeSingle());
   if (error || !data) return { professionalId, suspended, proposal: null };
   return { professionalId, suspended, proposal: (await toViews([data as Row]))[0] ?? null };
 }

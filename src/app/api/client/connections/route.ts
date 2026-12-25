@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { cuentaQueNoLeeSolicitudes, lectorDeSolicitudes } from "@/lib/projects/copia";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
@@ -30,12 +31,14 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  const negada = await cuentaQueNoLeeSolicitudes(req);
+  if (negada) return negada;
 
   const admin = createAdminClient();
   // Sin la tabla de citas (borradas el 8-oct-2026): si su consulta fallaba,
   // toda la lista devolvía 500.
   const [projectsResult, chatsResult, whatsappResult, contactResult] = await Promise.all([
-    admin
+    lectorDeSolicitudes()
       .from("projects")
       .select("id, accepted_professional_id, status, title, category_id, created_at, updated_at, completed_at, work_done_at")
       .eq("client_id", user.id)

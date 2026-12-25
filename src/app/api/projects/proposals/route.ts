@@ -90,17 +90,17 @@ export async function POST(req: NextRequest) {
   const fields = { price, price_max: priceMax, needs_visit: mode === "visit", start_when: startWhen, message, updated_at: new Date().toISOString() };
   let proposalId = previous?.id ?? "";
   if (previous) {
-    const { error } = await admin.from("proposals").update(fields).eq("id", previous.id);
+    const { error } = await writeArea("solicitudes", () => admin.from("proposals").update(fields).eq("id", previous.id));
     if (error) return respuestaDeFallo(req, "projects/proposals", error);
   } else {
-    const { data, error } = await admin.from("proposals").insert({
+    const { data, error } = await writeArea("solicitudes", () => admin.from("proposals").insert({
       ...fields,
       project_id: projectId,
       professional_id: pro.id,
       status: "pending",
       professional_user_id_snapshot: user.id,
       professional_name_snapshot: proName,
-    }).select("id").single();
+    }).select("id").single());
     if (error || !data) {
       // Dos toques seguidos: la otra ya entró y queda la suya.
       if (error?.code === "23505") return NextResponse.json({ error: mensajeDeError(req, { es: "Ya envió una propuesta a esta solicitud.", en: "You already sent a proposal to this request." }) }, { status: 409 });
@@ -179,19 +179,21 @@ export async function PATCH(req: NextRequest) {
 
   // Cerrar primero, y solo si sigue abierta: dos toques (o dos pestañas) no eligen a dos profesionales.
   const now = new Date().toISOString();
-  let { data: closed, error: closeError } = await writeArea("tableros", () => admin.from("projects")
+  let { data: closed, error: closeError } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects")
     .update({ status: "in_progress", accepted_professional_id: proposal.professional_id, chosen_at: now, updated_at: now })
     .eq("id", project.id).eq("status", "open").select("id, title"));
-  if (closeError?.code === "42703") ({ data: closed, error: closeError } = await writeArea("tableros", () => admin.from("projects")
+  if (closeError?.code === "42703") ({ data: closed, error: closeError } = await writeArea(["tableros", "solicitudes"], () => admin.from("projects")
     .update({ status: "in_progress", accepted_professional_id: proposal.professional_id, updated_at: now })
     .eq("id", project.id).eq("status", "open").select("id, title")));
   if (closeError) return respuestaDeFallo(req, "projects/proposals", closeError);
   if (!closed || closed.length === 0) return NextResponse.json({ error: mensajeDeError(req, { es: "Esta solicitud ya se cerró.", en: "This request is already closed." }), code: "cerrada" }, { status: 409 });
   const title = String((closed[0] as { title?: string }).title ?? "");
 
-  await admin.from("proposals").update({ status: "accepted", updated_at: now }).eq("id", proposal.id);
-  const { data: others } = await admin.from("proposals").update({ status: "declined", updated_at: now })
-    .eq("project_id", project.id).eq("status", "pending").neq("id", proposal.id).select("professional_id");
+  const { data: others } = await writeArea("solicitudes", async () => {
+    await admin.from("proposals").update({ status: "accepted", updated_at: now }).eq("id", proposal.id);
+    return admin.from("proposals").update({ status: "declined", updated_at: now })
+      .eq("project_id", project.id).eq("status", "pending").neq("id", proposal.id).select("professional_id");
+  });
 
   const proIds = [...new Set([proposal.professional_id, ...((others ?? []) as Array<{ professional_id: string }>).map((o) => o.professional_id)])];
   const { data: pros } = await admin.from("professionals").select("id, profile_id, whatsapp, business_name, profiles(full_name)").in("id", proIds);
