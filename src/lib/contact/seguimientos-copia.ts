@@ -13,16 +13,17 @@ import { createClient } from "@/lib/supabase/server";
 const MAX = 1000;
 const OPEN = "status in('contacted','hire_intent')";
 /** A moment as the copy keeps it. */
-const moment = (iso: string) => iso.replace(/\.?0*Z$/, "+00:00");
+export const momentoDeLaCopia = (iso: string) => iso.replace(/\.?0*Z$/, "+00:00");
 
 export const seguimientosEnCopia = () => areaRead("seguimientos");
 
-/** Who is asking while the copy is read: the account, or null for a visitor. A closed account and a missing second factor get nothing. */
-export async function personaDelSeguimiento(req: Request): Promise<{ userId: string | null } | Response> {
+/** Who is asking while the copy is read: the account, or null for a visitor. A closed account and a missing second factor get nothing.
+ * `escribe`: before a contact that D1 saves first; neither does an account that no longer exists. */
+export async function personaDelSeguimiento(req: Request, { escribe = false } = {}): Promise<{ userId: string | null } | Response> {
   const session = await liveSession(await createClient()).catch(() => undefined);
   if (session === undefined) return ownFail(503, undefined, req);
   if (!session) return { userId: null };
-  if (session.disabled) return ownFail(401, "Inicie sesión.", req);
+  if (session.disabled || (escribe && session.missing)) return ownFail(401, "Inicie sesión.", req);
   if ((session.role === "admin" || session.enrolled) && session.level !== "aal2") return ownJson({ error: "Complete la verificación en dos pasos.", code: "MFA_REQUIRED" }, 403);
   return { userId: session.user.id };
 }
@@ -33,7 +34,7 @@ export async function seguimientoPendiente(who: { userId: string | null; hash: s
   if (!who.userId && !who.hash) return null;
   const mine = who.userId ? "client_id=?1" : "client_id is null and visitor_hash=?1";
   const rows = await queryArea("seguimientos", "pendiente", [
-    { sql: `select id,professional_id,professional_name,service_name,contact_method,status,contacted_at,count(*) over() n from contact_followup_rows where ${mine} and ${OPEN} and follow_up_at<=?2 and contacted_at>=?3 order by contacted_at desc limit 1`, args: [who.userId ?? who.hash, moment(now), moment(since)] },
+    { sql: `select id,professional_id,professional_name,service_name,contact_method,status,contacted_at,count(*) over() n from contact_followup_rows where ${mine} and ${OPEN} and follow_up_at<=?2 and contacted_at>=?3 order by contacted_at desc limit 1`, args: [who.userId ?? who.hash, momentoDeLaCopia(now), momentoDeLaCopia(since)] },
     { sql: "select 1 from contact_followup_rows where client_id is null and visitor_hash=?1 limit 1", args: [who.userId ? who.hash : null] },
   ]);
   if (!rows) return null;

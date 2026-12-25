@@ -45,13 +45,21 @@ export async function writeArea<T>(area:Area|readonly Area[],write:()=>PromiseLi
 
 /** For an area that D1 may save first (docs/infra/escrituras-d1.md). `change`: what to leave saved in D1 (null: this write is only for the database); `write`: the write to the
  * database, as always, that is made instead while D1 is not the one that knows. Off: only `write`, as in writeArea. After D1 was
- * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, nothing is written. */
-export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>):Promise<T|{error:{code?:string;message:string}|null}>{
- if(!on(area))return write();
+ * first and no longer is, what this person still had pending reaches the database before `write`; if it cannot, nothing is written.
+ * `copies`: the areas that `write` changes. */
+export async function writeLed<T>(area:Area,owner:string,change:LedChange|null,write:()=>PromiseLike<T>,copies:readonly Area[]=[area]):Promise<T|{error:{code?:string;message:string}|null;/** The row that `one` left. */id?:string}>{
+ if(!on(area))return writeArea(copies,write);
  const copy=await import('./copy').catch(()=>null),pending={error:{message:'write pending'}};
  if(!copy)return areaWrite(area)?pending:write();
- if(change&&areaWrite(area)){const saved=await copy.saveFirst(area,owner,change);if(saved!=='database')return saved==='saved'?{error:null}:pending;}
- return await copy.settleFirst(area,owner)?copy.writeBoth([area],write):pending;
+ if(change&&areaWrite(area)){const saved=await copy.saveFirst(area,owner,change);if(saved!=='database')return saved==='failed'?pending:{error:null,...saved};}
+ return await copy.settleFirst(area,owner)?copy.writeBoth(copies.filter(on),write):pending;
+}
+
+/** Before reading or writing in the database what these owners may have saved first in D1: it is there already. False: it could not be sent. */
+export async function settleArea(area:Area,...owners:(string|null|undefined)[]):Promise<boolean>{
+ if(!on(area))return true;
+ const copy=await import('./copy').catch(()=>null);if(!copy)return !areaWrite(area);
+ return (await Promise.all(owners.filter(o=>!!o).map(o=>copy.settleFirst(area,o!)))).every(Boolean);
 }
 
 /** After an edit saved by the server: copied now, without waiting for the next minute. If that fails, the pages go back to the

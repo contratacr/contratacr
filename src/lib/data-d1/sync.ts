@@ -1,6 +1,6 @@
 import type {D1Database,D1Statement} from '../directory/d1/read';
 import {sourceHost,supabaseRpc,type SourceRpc} from '../directory/d1/sync';
-import {AREAS,AREA_NAMES,LED,TABLES,type Area} from './tables';
+import {AREAS,AREA_NAMES,LED,TABLES,areaOf,ledBy,type Area} from './tables';
 import {drainFirst} from './first';
 
 // Keeps the copies of the catalogue, events, e-mail and audit in Cloudflare D1 up to date (docs/infra/areas-d1.md). Same design
@@ -20,12 +20,10 @@ const ROWS=100,LIST=500,RUN_MS=20_000,LEASE_MS=60_000,DAY_MS=86_400_000;
 const suspicious=(gone:number,total:number)=>gone>Math.max(20,total*0.2);
 const IDS='(select value from json_each(?1))';
 
-const areaOf=(table:string)=>AREA_NAMES.find(a=>AREAS[a].tables.includes(table))!;
-
 /** `guard`: D1 may be the one that knows (first.ts): what it has not sent yet is neither replaced nor removed by the copy. */
-const uniqueOf=(table:string,guard:boolean)=>guard?LED[areaOf(table)]?.tables[table]:undefined;
-/** Not a row (`from`: how to read its column) that waits in pending_writes. `area`: the parameter that names it. */
-export const notPending=(table:string,columns:readonly string[],from:(c:string)=>string,area:string)=>`not exists(select 1 from pending_writes p where p.area=${area} and p.k=json_array('${table}',${columns.map(from).join(',')}))`;
+const uniqueOf=(table:string,guard:boolean)=>guard?LED[ledBy(table)!]?.tables[table]:undefined;
+/** Not a row (`from`: how to read its column) that waits in pending_writes. */
+export const notPending=(table:string,columns:readonly string[],from:(c:string)=>string)=>`not exists(select 1 from pending_writes p where p.area='${ledBy(table)}' and p.k=json_array('${table}',${columns.map(from).join(',')}))`;
 
 export function storeStatements(db:D1Database,table:string,rows:readonly SourceRow[],at:number,run:number,guard=false):D1Statement[]{
  if(!rows.length)return [];
@@ -39,17 +37,17 @@ export function storeStatements(db:D1Database,table:string,rows:readonly SourceR
  const all=['_h','_at','_seen',...names],unique=uniqueOf(table,guard);
  // Neither removed nor written by a newer answer.
  const current=(tbl:string)=>`not exists(select 1 from copy_gone g where g.tbl=${tbl} and g.k=json_extract(j.value,'$.k') and g.at>=?2)`;
- const mine=unique&&notPending(table,unique,c=>`json_extract(j.value,'$.r.${c}')`,'?4'),other=unique&&`${unique.map(c=>`t.${c}=json_extract(j.value,'$.r.${c}')`).join(' and ')} and t._k<>json_extract(j.value,'$.k')`;
+ const mine=unique&&notPending(table,unique,c=>`json_extract(j.value,'$.r.${c}')`),other=unique&&`${unique.map(c=>`t.${c}=json_extract(j.value,'$.r.${c}')`).join(' and ')} and t._k<>json_extract(j.value,'$.k')`;
  const insert=db.prepare(`insert into ${table}(_k,${all.join(',')}) select json_extract(j.value,'$.k'),json_extract(j.value,'$.h'),?2,(select max(?3,cast(v as integer)) from copy_state where area=?4 and k='walk_run'),${names.map(c=>spec[c]==='json'?`nullif(j.value->'$.r.${c}','null')`:`json_extract(j.value,'$.r.${c}')`).join(',')}`
   +` from json_each(?1) j where ${current('?5')}${unique?` and ${mine} and not exists(select 1 from ${table} t where ${other})`:''}`
   +` on conflict(_k) do update set ${all.map(c=>`${c}=excluded.${c}`).join(',')} where excluded._at>=${table}._at`).bind(text,at,run,areaOf(table),table);
  // The same favourite with another identifier: the one of the source stays.
- return unique?[db.prepare(`delete from ${table} where _k in(select t._k from json_each(?1) j cross join ${table} t on ${other} where t._at<=?2 and ${current('?3')} and ${mine})`).bind(text,at,table,areaOf(table)),insert]:[insert];
+ return unique?[db.prepare(`delete from ${table} where _k in(select t._k from json_each(?1) j cross join ${table} t on ${other} where t._at<=?2 and ${current('?3')} and ${mine})`).bind(text,at,table),insert]:[insert];
 }
 export function removeStatements(db:D1Database,table:string,keys:readonly string[],at:number,guard=false):D1Statement[]{
  if(!keys.length)return [];
  const s=JSON.stringify(keys),unique=uniqueOf(table,guard);
- return [unique?db.prepare(`delete from ${table} where _k in ${IDS} and _at<=?2 and ${notPending(table,unique,c=>`${table}.${c}`,'?3')}`).bind(s,at,areaOf(table)):db.prepare(`delete from ${table} where _k in ${IDS} and _at<=?2`).bind(s,at),
+ return [unique?db.prepare(`delete from ${table} where _k in ${IDS} and _at<=?2 and ${notPending(table,unique,c=>`${table}.${c}`)}`).bind(s,at):db.prepare(`delete from ${table} where _k in ${IDS} and _at<=?2`).bind(s,at),
   db.prepare('insert into copy_gone(tbl,k,at) select ?3,value,?2 from json_each(?1) where true on conflict(tbl,k) do update set at=max(at,excluded.at)').bind(s,at,table)];
 }
 async function store(db:D1Database,table:string,rows:readonly SourceRow[],at:number,run:number,guard:boolean):Promise<void>{
@@ -124,7 +122,7 @@ export async function syncArea(db:D1Database,rpc:SourceRpc,area:Area,source:stri
  report.ran=true;
  const late=()=>clock()-begun>RUN_MS;
  try{
-  const guard=st.has('leads');// migration 0024 of D1
+  const guard=st.has('leads');// migration 0024 of D1; in `resenas`, 0026
   if(!st.get('source'))await db.batch(setState(db,area,{source}));
   const c=await takeAreaChanges(db,rpc,area,n('walk_run'),late,clock,true,guard);report.written=c.written;report.removed=c.removed;
   st=await readState(db,area);const now=clock();
@@ -143,7 +141,7 @@ export async function syncArea(db:D1Database,rpc:SourceRpc,area:Area,source:stri
    }
    const listed=n('walk_n')+r.rows.length;
    if(r.next){await db.batch(setState(db,area,{walk_cursor:r.next,walk_n:listed}));st.set('walk_cursor',r.next).set('walk_n',String(listed));continue;}
-   const unique=uniqueOf(table,guard),[left,total]=await db.batch<{k:string;n:number}>([unique?db.prepare(`select _k k from ${table} where _seen<?1 and ${notPending(table,unique,c=>`${table}.${c}`,'?2')}`).bind(run,area):db.prepare(`select _k k from ${table} where _seen<?1`).bind(run),db.prepare(`select count(*) n from ${table}`)]);
+   const unique=uniqueOf(table,guard),[left,total]=await db.batch<{k:string;n:number}>([unique?db.prepare(`select _k k from ${table} where _seen<?1 and ${notPending(table,unique,c=>`${table}.${c}`)}`).bind(run):db.prepare(`select _k k from ${table} where _seen<?1`).bind(run),db.prepare(`select count(*) n from ${table}`)]);
    const lost=left!.results.map(x=>x.k),had=total!.results[0]?.n??0;
    if(suspicious(lost.length,had)){
     console.error('[areas-d1] comparison would remove too many rows; copy switched off',area,table);

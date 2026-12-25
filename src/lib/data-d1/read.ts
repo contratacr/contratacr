@@ -1,6 +1,6 @@
 import type {D1Database} from '../directory/d1/read';
 import {COPY_SCHEMA} from './sync';
-import {AREAS,TABLES,decodeRow,type Area,type ColumnKind} from './tables';
+import {AREAS,LED,TABLES,decodeRow,type Area,type ColumnKind} from './tables';
 
 // Answers a supabase-js query (its calls, in order) from the copies in Cloudflare D1 (docs/infra/areas-d1.md). Only plain
 // reads of one table with the filters below; anything else throws NotInCopy and the source answers, as before.
@@ -99,13 +99,14 @@ export function translate(table:string,calls:readonly Call[]){
 }
 
 /** The rows of each query, all of one moment, or null: the copy (or that of an area it needs) is not complete, recent and of this
- * database. One round trip. While D1 is the one that knows (`leads`, first.ts) its age does not matter: the database is the one behind. */
+ * database. One round trip. While D1 is the one that knows (`leads`, first.ts) its age does not matter: the database is the one behind;
+ * it does where the database writes too (`shared`). */
 export async function rowsFromCopy(db:D1Database,area:Area,queries:readonly {sql:string;args:readonly unknown[]}[],o:AreaOptions):Promise<Record<string,unknown>[][]|null>{
  const areas=[area,...AREAS[area].needs??[]];
  const [state,...rows]=await db.batch<Record<string,unknown>>([db.prepare("select area,k,v from copy_state where area in(select value from json_each(?1)) and k in('schema','source','complete','fresh_at','hold','leads')").bind(JSON.stringify(areas)),...queries.map(q=>q.args.length?db.prepare(q.sql).bind(...q.args):db.prepare(q.sql))]);
  const st=new Map(state!.results.map(r=>[`${r.area} ${r.k}`,String(r.v)]));
  for(const a of areas)if(st.get(`${a} schema`)!==COPY_SCHEMA||st.get(`${a} source`)!==o.source)return null;
-  else if(st.get(`${a} leads`)!=='1'&&(o.apart||st.get(`${a} complete`)!=='1'||st.get(`${a} hold`)!=='0'||!(Number(st.get(`${a} fresh_at`))>=(o.now??Date.now())-o.maxAgeMs)))return null;
+  else if((st.get(`${a} leads`)!=='1'||LED[a]?.shared)&&(o.apart||st.get(`${a} complete`)!=='1'||st.get(`${a} hold`)!=='0'||!(Number(st.get(`${a} fresh_at`))>=(o.now??Date.now())-o.maxAgeMs)))return null;
  return rows.map(r=>r.results);
 }
 /** The answer to one query, or null as above. */

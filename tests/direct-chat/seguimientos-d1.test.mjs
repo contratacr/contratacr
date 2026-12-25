@@ -277,6 +277,8 @@ test("the switches travel in the deploy, every write of a route also copies, and
   const workflow = read(".github/workflows/cloudflare-compatibility.yml");
   for (const k of SWITCHES) assert.ok(workflow.includes(`${k}: \${{ vars.${k} }}`));
   assert.match(read("scripts/cloudflare/data-d1-binding.mjs"), /"FOLLOWUPS"/);
-  for (const [f, n] of [["contact/follow-up", 7], ["contact/follow-up/record", 1], ["contact/whatsapp-link", 1], ["reviews", 2]]) assert.equal((read(`src/app/api/${f}/route.ts`).match(/(writeArea|refreshAreas)\("seguimientos"/g) ?? []).length, n, f);
+  for (const [f, n] of [["contact/follow-up", 7], ["reviews", 2]]) assert.equal((read(`src/app/api/${f}/route.ts`).match(/(writeArea|refreshAreas)\("seguimientos"/g) ?? []).length, n, f);
+  for (const f of ["contact/follow-up/record", "contact/whatsapp-link"]) assert.match(read(`src/app/api/${f}/route.ts`), /await registrarContacto\(/, f);
+  assert.match(read("src/lib/contact/seguimientos-escritura.ts"), /refreshAreas\("seguimientos"\)/);
   for (const f of ["src/lib/contact/no-response-server.ts", "src/app/api/reviews/route.ts"]) assert.ok(!read(f).includes("seguimientos-copia"), f);
 });
