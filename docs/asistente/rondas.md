@@ -420,10 +420,33 @@ Lectores a ciegas, versiones revueltas, nota de 1 a 5 (ronda 10 / ronda 11).
 - Pruebas: `scripts/asistente/ronda_31.test.mjs`; compara todas las guías y todos los trabajos con `data.json`, en los dos idiomas.
 - neuronas: 289 contadas en dos corridas; las llamadas que pasaron de 3,5 s no informan su gasto, así que serían unas 400 (día UTC 2026-12-25: unas 40 800 de 60 000).
 
+## Ronda 32: el segundo y el tercer mensaje (2026-12-25)
+
+- Salud urgente (`urgencia.ts`): fiebre, vómito, heridas, picaduras, caídas. Nunca ofrece publicar una solicitud, ni en texto ni en botones: hospitales, clínicas y farmacias del lugar, o el 9-1-1. Dificultad para tragar o respirar y "se cayó y no se puede levantar" dan el 9-1-1 directo. Después del 9-1-1, pedir un hospital, una farmacia u otra cosa ya se contesta.
+- "My sink is leaking, how much could it cost?" y lo mismo en español dan los precios de la guía y el botón a quien lo hace, con y sin modelo.
+- Volver atrás (`volver.ts`): "volvamos al portón", "y el pintor?", "the washing machine first", "both". Vuelve a la necesidad con el último lugar que tuvo. "Olvídelo, ocupo un veterinario" deja una cosa y busca la otra.
+- Otra necesidad dicha después ("also who can service the AC", "y de paso quién...") se lee sola, aparte de la anterior; antes quedaba como detalle. Un lugar dicho dentro de un detalle ("bota humo, vivo en San Pablo de Heredia") busca ahí en vez de preguntar la provincia. "Near Multiplaza" pregunta el cantón.
+- Lo guardado que no aparece en otro aparato: está en la cuenta, con el botón a favoritos, currículum, cartas, solicitudes o cotizaciones según lo que era. Si ya entró con la misma cuenta, soporte.
+- "Ahora un cerrajero" ya no filtra por quien atiende ahora. "Con número atrás" ya no se lee como teléfono. El nombre de un lugar no cambia el idioma.
+- Si el modelo no contesta a tiempo: con una categoría segura busca y agrega "Es otra cosa"; con una dudosa pregunta con botones; sin ninguna, muestra las opciones. "My cousin needs work" da empleos.
+- Cuántas veces tarda: en la versión del inicio, 19 de 252 llamadas (7,5 %) pasaron de 3,5 s; la más lenta, 37 s. Medido desde una Mac, no desde el sitio. Con el modelo apagado del todo, en las 66 conversaciones (197 mensajes), las respuestas de "no se puede" o "no encontré" bajaron de 11 a 0; a cambio, "no le entendí" con las opciones subió de 15 a 39 y las preguntas con dos botones de 15 a 28.
+- Conversaciones: `ronda32` (20) y `ronda32a` (20), para corregir; `ronda32b` (30) y `ronda32c` (16), apartadas y escritas por otro agente antes de tocar el código.
+- Nota a ciegas (un lector aparte por reserva, versiones al azar), de 1 a 5, y conversaciones con categoría, lugar, herramienta o tema equivocado:
+
+| Reserva | Inicio | Después | Equivocadas |
+|---|---|---|---|
+| 32b (30) | 3,57 | 3,80 | 13 y 12 |
+| 32c (16), código final | 3,56 | 4,00 | 6 y 7 |
+
+- Después de la 32b se corrigió lo que falló; después de la 32c solo se cambió lo que se contesta cuando el modelo no responde (se repitió la 32c y las respuestas medidas salieron idénticas). En la 32c: mejor 4, igual 10, peor 2. La nota sube, pero las equivocadas no bajan. Datos inventados: 0. Son 16 conversaciones: la diferencia es orientativa.
+- Pruebas: `scripts/asistente/ronda_32.test.mjs`.
+- neuronas: 7 751 contadas; con las llamadas tardías, que no siempre informan su gasto, unas 8 200 (día UTC 2026-12-25: unas 49 000 de 60 000).
+
 ## Abierto
 
-- De la ronda 31: cuando el modelo tarda más de 3,5 s (cinco lecturas en local), "my cousin needs work, he has waited tables for years" contesta que eso no se puede buscar, y "un buen corte de carne" pregunta por carnicerías. El puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
-- De la ronda 30: lo guardado que no aparece (estaba en otro celular) no se entiende; con dos necesidades distintas a veces pregunta por una en vez de atender las dos y pierde el lugar.
+- De la ronda 32, visto en la reserva final: "le di corazón a un restaurante y ahora no lo hallo", sin decir que era en otro aparato, no lleva a favoritos, y "era en el cel viejo" da reparación de celulares; "parqueo del hospital de Ciudad Neily" se toma como el distrito Hospital; "Nuevo Arenal" va a San Carlos y es de Tilarán; "San Isidro de El General" pregunta cuál San Isidro y no ofrece Pérez Zeledón; "sillas no, ya tengo" ofrece buscar sillas; "where do I find boxes" ofrece gimnasios o pintura; un dron da electrodomésticos.
+- De la ronda 32: "ya le mostré lo que hay en Atenas" cuando en Atenas no había nadie; cuidar un puesto de feria no lleva a publicar un empleo; "quien me haga unas cortinas" abre con costura y deja cortinas como botón.
+- De la ronda 31: el puesto en inglés solo cubre los de la lista `PUESTOS`. Sin modelo, un detalle después de "¿Busca ...?" se toma como un sí.
 - De la ronda 29: el pulgar arriba solo muestra las opciones.
 
 - De la ronda 27: el cliente puede salir como la ocasión ("Quinceaños" en vez de la familia Quesada); en el currículum, "Casa de la señora" queda como lugar de trabajo. El descuento en porcentaje sigue rebajando el precio de cada renglón (se ve un precio por unidad que nadie dijo, con la nota); un dictado de un solo trabajo con precio, sin decir "cotización" ni cliente ("este es de tapicería…"), todavía busca profesionales; la pregunta de quién es la cotización solo sale al inicio del chat.

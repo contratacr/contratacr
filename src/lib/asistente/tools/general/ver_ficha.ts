@@ -16,7 +16,7 @@ const LEE:[TemaDeFicha,RegExp][]=[
  ['zonas',/\b(que zonas?|cuales zonas|donde (trabaja|atiende)|atienden? en|what areas?|which areas?|where do they work|serve)\b/],
  ['precio',/\b(cuanto cobra\w*|cuanto (cuesta|sale|vale)|precios?|how much|prices?|charge)\b/],
  ['horario',/\b(abiert[oa]s?|abren?|cierran?|horarios?|a que hora|open|opens|close|closes|hours)\b/],
- ['telefono',/\b(telefono|whatsapp|numero|llamar(les?)?|contacto|contactar\w*|phone|number|call|contact)\b/],
+ ['telefono',/\b(telefono|whatsapp|(?<!con )(?<!con el )(?<!talla y )numero(?! (?:atras|\d))|llamar(les?)?|contacto|contactar\w*|phone|(?<!with )(?<!with a )number(?! (?:on|\d))|call|contact)\b/],
  ['direccion',/\b(como llego|como llegar|direccion|donde (queda|quedan|esta|estan)|ubicacion|address|directions|where is (it|this)|where are they|get there)\b/],
  ['resenas',/\b(resenas?|opiniones|opinan|que dicen|calificacion|reviews?|rating|people say)\b/],
  ['servicios',/\b(que (servicios )?(ofrecen?|hacen?|venden?)|servicios|what (services )?do (they|you) (offer|do|sell)|services)\b/],

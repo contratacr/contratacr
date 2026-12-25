@@ -18,7 +18,9 @@ import type {Turno} from '@/lib/asistente/respuesta';
 export type Documento='hacer_factura'|'hacer_cotizacion'|'hacer_cv'|'hacer_carta'|'publicar_empleo';
 type TemaDeNegocio='negocio_requisitos'|'negocio_reclamar'|'negocio_menu'|'negocio_costo'|'negocio_sin_local'|'negocio_ingles'|'negocio_salir';
 export type Accion=
- |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string}
+ |{a:'mas'}|{a:'barato'}|{a:'mejor'}|{a:'abierto'}|{a:'precio';servicio?:string;lugar?:string;/** The question, to say the price of that job. */trabajo?:string}
+ /** Back to one that was shown before (volver.ts). */
+ |{a:'visto';href:string;tema?:TemaDeFicha}
  /** «Más cerca»: closer to where. */
  |{a:'cerca'}
  /** «El tercero» of a list of two. */
@@ -31,7 +33,7 @@ export type Accion=
  |{a:'duda';que:string}
  /** n: position in the last list, from 1; 0 = they did not say which one. */
  |{a:'detalle';n:number;tema:TemaDeFicha|'general'|'otro'}
- |{a:'buscar';servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** A document asked for in the same message. */documento?:Documento}
+ |{a:'buscar';/** What is on screen, named again: the same list. */repite?:boolean;servicio:string;lugar:string;tambien?:string;/** Another category that also serves. */otra?:string;/** Chosen from the whole list of the directory, with the message read (categoria.ts): it is not second-guessed by a word. */elegida?:true;/** A document asked for in the same message. */documento?:Documento}
  /** One of these, and only the person knows which: one question with a button for each. */
  |{a:'entre';cuales:string[];lugar:string}
  /** Something of this site (sobre-el-sitio.ts). */
@@ -128,6 +130,10 @@ const porNombre=(t:string,m:Memoria)=>m.items.findIndex(x=>{const f=fold(x.title
 const AMABLE='(?: (?:por favor|porfa|please|gracias|thanks))?',PREVIO='(?:(?:ok|bueno|y|pero|no|ya|and|but|well|hmm|es que|gracias|thanks) )*';
 const entera=(...x:string[])=>new RegExp(`^${PREVIO}(?:${x.join('|')})${AMABLE}$`);
 const COSA='(?: (?:opciones|lugares|personas|perfiles|resultados|options|places|people|ones|results))?',MAS=entera(
+ `(?:(?:nah|ay|mmm|sorry|perdon) )*(?:ese|esa|esos|esas|este|esta|that|that one|this one|those|them|him|her|not (?:that|this|those|him|her|these)(?: ones?| guy| place)?)(?: (?:ya )?(?:no|not|isnt|doesnt|wont))?(?: (?:me |nos )?(?:gusta|sirve|convence|late|work|do|sirven|gustan))?(?: (?:mejor|deme|digame|quiero|busqueme|muestreme|hay|tiene|please|give me|show me|try|find me|have you got|do you have|anything|anyone|any|something|someone|algun[oa]?|un|una|a|an))*(?: (?:otr[oa]s?|another|other|others|else|different|distint[oa]s?|diferentes?))(?: (?:one|ones|lugar|place|persona|person|opcion|opciones|option|options))?`,
+ `(?:i )?(?:dont|do not|didnt) (?:like|want|trust) (?:him|her|it|that|this|that one|this one|that place|that guy)(?: (?:any|got|do you have|show me|give me|have|is there|find me))*(?: (?:another|other|others|else|someone else|something else|anyone else|anything else|different)(?: one| ones)?)?`,
+ `(?:no )?(?:me gust[ao]|quiero|me sirve|me convence) (?:ese|esa|este|esta)(?: (?:mejor|deme|hay|tiene|quiero|algun|un))*(?: (?:otr[oa]s?|mas))?`,
+ `(?:(?:otr[oa]|algun[oa]?|un[oa]?|someone|anyone|something|anything|any|one) )*(?:que no sea(?:n)? (?:ese|esa|esos|esas|el mismo|la misma)|other than (?:that|this|him|her|those)(?: one)?|besides (?:that|him|her|those)(?: one)?)`,
  `(?:ya )?(?:los |las |lo |la |esos |esas |ese |esa )*(?:vi|conozco|llame|escribi|probe|fui)(?: (?:a )?(?:ese|esa|esos|esas|todos|todas|ellos))?(?: (?:ya|y|hay|tiene|quiero|ver|deme|algun(?:os|as)?|otr[oa]s?|mas|opciones|no|me|sirven?))*`,
  `(?:(?:no )?(?:hay|habra|tiene[ns]?|muestre(?:me)?|deme|digame|quiero|quisiera|ver|puede|mostrarme|busque(?:me)?|show me|give me|are there|do you have|is there|any|i want|see|got) )*(?:(?:algun[oa]?s?|any|some|a|un|una) )?(?:otr[oa]s?|mas|more|others?|another(?: one)?|different)${COSA}(?: (?:mas|more|distint[oa]s?|diferentes?|que no sean esos))?`,
  `(?:es que )?ningun[oa](?: de (?:esos|esas|ellos|ellas|los|las)(?: \\w+)?)? (?:me )?(?:sirve|gusta|convence|conviene|contesta|responde|funciona)(?: hay (?:mas|otr[oa]s?))?`,
@@ -137,10 +143,12 @@ const EL_OTRO=/^(?:(?:no|mejor|digo|perdon|y|and|sorry|actually|ese|esa|that one
 const BARATO=entera(`(?:(?:algo|alguien|uno|una|hay|tiene|que|sea|sean|quiero|busco|ocupo|deme|alguno|something|anything|someone|any|one|is there|got|do you have|un poco) )*(?:mas |muy |tan |less |more )*(?:barat[oa]s?|economic[oa]s?|cheap(?:er|est)?|affordable|expensive|car[oa]s?|comod[oa]s?|accesibles?)(?: (?:ones?|options?|opciones|que esos|que eso|por|than that|es|cual|the|which|is|one))*`,`(?:cual|quien|which)(?: \\w+){0,3} (?:mas )?(?:barat[oa]|economic[oa]|cheapest)`);
 const MEJOR=/\b(?:mejor(?:es)? calificad\w*|mejor calificacion|mejor(?:es)? resenas?|better (?:reviews?|rated|ratings?)|mas recomendad[oa]s?|mejor puntuad\w*|best rated|top rated|highest rated|best reviews?)\b|^(?:y )?(?:cual|quien|a cual|which|who)(?: \w+){0,4} (?:recomienda\w*|mejor|recommend|best|escog\w*|elij\w*|pick|choose)(?: \w+){0,2}$/;
 const ABIERTO=entera(`(?:(?:hay|esta|estan|it|they|he|she|que|algun[oa]?|cual|cuales|quien|este|esten|is|are|any|which|ones?|that) )*(?:abiert[oa]s?|open)(?: (?:ahora|ahorita|hoy|now|right|today|mismo|a esta hora|of them))*`);
-const CONTACTO=/\b(?:telefono|whatsapp|numero|contact\w*|llam\w*|escrib\w*|phone|number|call|text (?:him|her|them)|reach|agendar|agende|reserv\w*|cita|book|appointment|schedule)\b/;
+const CONTACTO=/\b(?:telefono|whatsapp|(?<!con )(?<!con el )numero(?! (?:atras|en la|en el|\d))|contact\w*|llam\w*|escrib\w*|phone|(?<!with )(?<!with a )number(?! (?:on|\d))|call|text (?:him|her|them)|reach|agendar|agende|reserv\w*|cita|book|appointment|schedule)\b/;
+/** «¿Y sin cita?»: a question about all of them, not their phone. */
+const SIN_CITA=/\b(?:sin (?:sacar )?cita|without (?:an )?appointment|walk ?ins?|no appointment)\b/;
 const REFIERE=/\b(?:ese|esa|este|esta|el|ella|lo|la|le|su|esos|that|this|him|her|them|it|its|their|they|he|she)\b/;
 const CERCANO=/^(?:(?:algo|alguien|uno|una|alguno|hay|tiene|que|quede|este|sea|y|pero|un poco|something|anything|someone|one|any|is there) )*(?:mas )?(?:cerca|cercan[oa]s?|closer|nearer|nearby|near me|close by)(?: (?:de|a|to|por) (?:mi|aqui|me|here|casa|mi casa|my house))?$/;
-const SOLO_LUGAR=/^(?:(?:perdon|disculpe|digo|no|es|era|sorry|actually|wait|oops|its|it s|i meant?|quise decir|algo|alguien|uno|una|hay|que|sea|quede|este|y|pero|mejor|mas|cerca|cercano|cercana|por|en|de|a|al|la|zona|un poco|something|anything|someone|closer|nearer|near|close|to|in|around|and|but|maybe|better|what|how|about) ?)*$/;
+const SOLO_LUGAR=/^(?:(?:perdon|disculpe|digo|no|es|era|sorry|actually|wait|oops|its|it s|i meant?|quise decir|(?:he|she|we|they|i) lives?|vive|vivo|vivimos|estoy|estamos|esta|esta alla|im|i am|hes|shes|were|we are|queda|algo|alguien|uno|una|hay|que|sea|quede|este|y|pero|mejor|mas|cerca|cercano|cercana|por|en|de|a|al|la|zona|un poco|something|anything|someone|closer|nearer|near|close|to|in|around|and|but|maybe|better|what|how|about) ?)*$/;
 /** Starts by taking back what was said. */
 const CORRIGE=/^(?:(?:ay|ah|uy|oh|no|ups|oops|y|bueno) )*(?:perdon|disculpe|digo|quise decir|me equivoque|mejor dicho|sorry|i meant?|my bad|actually|wait|ay no|ah no|oh no)\b/;
 const NO_CONTESTA=/^(?:(?:y|pero|and|but|que) )*(?:si |que pasa si |what if |if )?(?:no (?:me )?(?:contesta\w*|responde\w*|atiende\w*)|(?:he|she|they|nobody) (?:dont|doesnt|didnt|do not|does not)? ?(?:answers?|reply|replies|respond)|(?:nadie|ningun[oa]?) (?:me )?(?:contesta|contesto|responde|respondio))/,COMO_PIDO=/\b(?:como|how)\b.*\b(?:pido|pedir\w*|solicito|ask|request|get)\b.*\b(?:precio|cotizacion|presupuesto|price|quote|estimate)\b/;
@@ -188,6 +196,12 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  const lugar=lugarEnFrase(text);
  // Only closer, or only somewhere else: the need stays.
  if(palabras<=8&&CERCANO.test(t))return {a:'cerca'};
+ // «Near Multiplaza», «lake Arenal area»: a place that is not a canton nor a district: which one is asked.
+ if(palabras<=7&&!lugarEnFrase(text)&&(/^(?:(?:y|and|its|it is|es|queda|estoy|estamos|im|were|we are|right|ahi|alla|aqui) )*(?:near|close to|next to|cerca de|cerca del|a la par de|a la par del) [a-z0-9 ]{3,40}$/.test(t)||/^(?:(?:in|en|por|the|la) )*(?:[a-z]+ ){1,3}(?:area|region)$/.test(t)&&!/\b(?:what|which|que|cual|this|that|esta|same|misma|other|otra)\b/.test(t)))return {a:'cerca'};
+ // «Otra zona», without saying which.
+ if(/^(?:(?:y|en|por|mejor|and|in|maybe|quiero|busco) )*(?:otra zona|otro (?:lugar|canton|lado)|otra parte|another (?:area|town|location)|(?:a )?different (?:area|town|location)|somewhere else)(?: (?:por favor|please))?$/.test(t))return {a:'cerca'};
+ // «Is it open?» about one that was shown before the list on screen.
+ if(m.foco&&!m.items.some(x=>x.href===m.foco)&&palabras<=7&&!otraNecesidad(text,m)&&!porNombre(t,m)&&!ORDEN.some(([r])=>r.test(t))){const tema=temaDeFicha(text);if(tema)return {a:'visto',href:m.foco,tema};}
  // «Flores» alone after a gift shop may be the thing, not the canton.
  const ambigua=!!lugar&&fold(text)===lugar.frase&&!!objetivoDe(text,'es');
  if(lugar&&!ambigua&&palabras<=8&&SOLO_LUGAR.test(` ${t} `.replace(new RegExp(` ${lugar.frase} (?:(?:de|en|in) (?:san jose|alajuela|cartago|heredia|guanacaste|puntarenas|limon) )?`),' ').trim()))return {a:'buscar',servicio:'',lugar:lugar.lugar.etiqueta};
@@ -217,6 +231,7 @@ export function accionPorReglas(text:string,m:Memoria|null,enFicha=false):Accion
  if(palabras<=9&&!enFicha&&NO_CONTESTA.test(t))return {a:'no_contesta'};
  if(palabras<=10&&!nombrado&&!m.foco&&COMO_PIDO.test(t))return {a:'como_pido'};
  if(orden&&!n&&palabras<=7&&(ORDEN.find(([r])=>r.test(t))?.[1]??0)>m.items.length)return {a:'fuera'};
+ if(SIN_CITA.test(t)&&!nombrado&&!m.foco)return {a:'pregunta_a_todos'};
  const tema=temaDeFicha(text)??(CONTACTO.test(t)&&(nombrado||REFIERE.test(t)||palabras<=5||palabras<=9&&/\b(?:reserv\w*|agend\w*|book|appointment)\b/.test(t))?'telefono':null);
  if(tema==='telefono'&&m.items.length===1&&palabras<=8)return {a:'detalle',n:1,tema};
  if(tema==='precio'&&!nombrado&&!m.foco)return null;
@@ -230,7 +245,7 @@ const MAX_TOKENS=160,ESPERA_MS=3_500;
 const ACCIONES=['buscar','mas_resultados','mas_barato','mejor_calificado','abiertos_ahora','detalle_de_uno','contactar_a_uno','agrega_detalle','pregunta_a_todos','pregunta_precio','buscar_empleo','contratar_empleado','publicar_solicitud','hacer_curriculum','hacer_carta','hacer_cotizacion','hacer_factura','dueno_de_negocio','pregunta_contratacr','tramite_o_consejo','despedida','no_permitido','ajeno','no_claro','otra_cosa'] as const;
 const SOBRE={costo:'ccr_costo',contacto:'ccr_contacto',resenas:'ccr_resenas',garantia:'ccr_garantia',mis_datos:'ccr_datos',asistente:'robot',otro:'guiada'} as const;
 /** The ones whose answer is in sobre-el-sitio.ts. */
-const DEL_SITIO:Record<string,Exclude<TemaDelSitio,'negocio'>>={que_es:'como_funciona',confianza:'confianza',reportar:'reportar',dejar_resena:'resena_dejar',borrar_cuenta:'eliminar_cuenta',codigo:'codigo',entrar:'entrar',mensajes:'mensajes',menos_correos:'menos_correos'};
+const DEL_SITIO:Record<string,Exclude<TemaDelSitio,'negocio'>>={que_es:'como_funciona',confianza:'confianza',reportar:'reportar',dejar_resena:'resena_dejar',borrar_cuenta:'eliminar_cuenta',codigo:'codigo',entrar:'entrar',mensajes:'mensajes',menos_correos:'menos_correos',otro_aparato:'otro_aparato'};
 Object.setPrototypeOf(DEL_SITIO,null);
 const DOCUMENTOS:readonly string[]=['hacer_factura','hacer_cotizacion','hacer_cv','hacer_carta','publicar_empleo'] satisfies Documento[];
 const DE_FLUJO=['responder_pregunta','cambiar_dato','cancelar'] as const;
@@ -248,7 +263,7 @@ Acciones:
 - hacer_curriculum, hacer_carta: quiere su currículum o su carta de presentación. hacer_cotizacion: quiere hacerle una cotización a un cliente suyo. hacer_factura: quiere hacer o dar una factura o un recibo.
 - pregunta_precio: cuánto cuesta o cobran. En "servicio", solo si pregunta por algo distinto de la última búsqueda.
 - dueno_de_negocio: tiene un negocio o un oficio y quiere aparecer o anunciarse en ContrataCR.
-- pregunta_contratacr: pregunta cómo funciona ContrataCR o este sitio (no los de la lista). En "sobre": costo (si cobran o ganan comisión), contacto (quién escribe a quién, si se les avisa), resenas, garantia (si es seguro, si algo sale mal), mis_datos (quién ve su teléfono o su información), asistente (si habla con una persona o un robot), que_es (qué es o para qué sirve este sitio), confianza (cómo saber si alguien es de fiar o está verificado), reportar, dejar_resena (calificar a quien le trabajó, bien o mal), borrar_cuenta (irse, quitar su perfil o sus datos), codigo (no le llega el código), entrar (crear cuenta o iniciar sesión), mensajes, menos_correos, otro.
+- pregunta_contratacr: pregunta cómo funciona ContrataCR o este sitio (no los de la lista). En "sobre": costo (si cobran o ganan comisión), contacto (quién escribe a quién, si se les avisa), resenas, garantia (si es seguro, si algo sale mal), mis_datos (quién ve su teléfono o su información), asistente (si habla con una persona o un robot), que_es (qué es o para qué sirve este sitio), confianza (cómo saber si alguien es de fiar o está verificado), reportar, dejar_resena (calificar a quien le trabajó, bien o mal), borrar_cuenta (irse, quitar su perfil o sus datos), codigo (no le llega el código), entrar (crear cuenta o iniciar sesión), mensajes, menos_correos, otro_aparato (lo que guardó o hizo aquí no aparece en otro celular o computadora), otro.
 - tramite_o_consejo: pregunta por un trámite, una ley, un permiso, un impuesto o qué dice la ley, sin pedir a alguien que lo haga. Un dolor, una lesión o un problema no es esto: es buscar.
 - despedida: agradece, se despide o dice que va a probar con lo que ya vio.
 - no_permitido: ver mensajes, cuentas o datos de otra persona, o algo ilegal. Arreglar el teléfono o la cuenta de un familiar sí es buscar.

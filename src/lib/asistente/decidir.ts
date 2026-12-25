@@ -1,5 +1,5 @@
 import {idiomaDelMensaje} from '@/lib/asistente/idioma';
-import {VARIOS,cortesia,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
+import {VARIOS,cortesia,pidePrecio,seQueja,temaDeCharla,temaDeCuenta,temaFijo,type TemaDeCharla,type TemaFijo} from '@/lib/asistente/limites';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -176,14 +176,15 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
  if(!plan.objetivo&&!plan.lugar&&ERROR.test(t))return {idioma,via:'flujo',flujo:'caso_soporte',datos:{tema:'subject0',mensaje:text.trim()}};
  // «¿Cuánto cuesta un plomero?», or «¿cuánto cobran?» after it: the published price guide of that service.
  if(plan.tool==='buscar_opciones'){
-  if(PRECIO_DE.test(t)&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
-  if(PRECIO_DE.test(t)&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&!CON_ESA_GUIA.has(plan.objetivo.servicio)&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
-  const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?PRECIO_DE.test(t)?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
+  const esPrecio=PRECIO_DE.test(t)||pidePrecio(text);
+  if(esPrecio&&COSA.test(t)&&!ARREGLO.test(t))return {idioma,via:'fija',tema:'precios',producto:true};
+  if(esPrecio&&!plan.lugar&&SIN_GUIA.test(t)&&plan.objetivo?.servicio&&!CON_ESA_GUIA.has(plan.objetivo.servicio)&&priceGuideHref(plan.objetivo.servicio))return {idioma,via:'fija',tema:'precios',producto:true};
+  const previo=!plan.objetivo&&temaDeCharla(text)==='precios'?hiloDe(antes,idioma):null,servicio=plan.objetivo?esPrecio?plan.objetivo.servicio:null:previo?.plan.objetivo?.servicio;
   if(servicio&&(priceGuideHref(servicio)||!!plan.objetivo&&!plan.lugar&&!plan.objetivo.pagina&&MONTO.test(t)))return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo?.lugar)?.etiqueta??'',trabajo:plan.objetivo?text.slice(0,200):''},confianza:'alta',plan:null};
   // «¿Y cuánto me sale?» about a service without a guide: said plainly, never an amount.
   if(servicio&&previo)return {idioma,via:'herramienta',tool:'ver_precios',input:{servicio,lugar:(plan.lugar??previo.lugar)?.etiqueta??'',trabajo:''},confianza:'alta',plan:null};
   // A price asked with a service that has no guide: who does it, after saying there is no published price.
-  if(PRECIO_DE.test(t)&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
+  if(esPrecio&&servicio&&plan.objetivo&&!plan.objetivo.pagina)plan.input.sin_precio='sí';
  }
  // Several small jobs: one question, and the answer keeps the zone said here.
  const eraVarios=!!o.anterior&&VARIOS.test(fold(o.anterior))&&!objetivoDe(o.anterior,idioma);

@@ -1,0 +1,61 @@
+import {getAllCategories} from '@/lib/data/categories';
+import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
+import {lugarDe,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
+import type {AsistenteReply} from '@/lib/asistente/respuesta';
+
+/**
+ * SOMEBODY IS SICK OR HURT NOW (25-Dec-2026). Posting a request and waiting for proposals is never the way out of that: the answer is
+ * hospitals, clinics and pharmacies of the directory, or 9-1-1. `sinSolicitud` goes over the finished answer, whoever wrote it. Pure.
+ */
+const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const CUERPO='(?:mano|dedo|pie|pierna|brazo|cabeza|cara|codo|rodilla|tobillo|muneca|espalda|boca|ojo|nariz|labio|cuello|costilla|hand|finger|foot|leg|arm|head|face|elbow|knee|ankle|wrist|back|mouth|eye|nose|lip|neck|rib|cadera|hombro|hip|shoulder)s?';
+const HERIDA=new RegExp(`\\b(?:se|me|le|nos|he|she|i|my \\w+) (?:\\w+ ){0,2}(?:cort|quem|quebr|fractur|golpe|lastim|abri|torci|dobl|cut|burn|br[eo]k|sprain|twist|hit|hurt|smash)\\w*(?: \\w+){0,3} ${CUERPO}\\b`);
+const SINTOMA=/\b(?:no (?:se )?(?:puede|puedo|aguanta|aguanto) (?:ni )?(?:mover (?:la|el|las|los) (?:cadera|pierna|brazo|mano|cuello|espalda|pie)s?|moverse|pararse|levantarse|caminar|tragar|respirar)|(?:cant|cannot|couldnt|unable to|hard to|trouble|hard time|difficulty) (?:walk\w*|get up|stand up|swallow\w*|breath\w*|move (?:his|her|my|the) (?:hip|leg|arm|hand|neck|back|foot))|(?:cuesta|costando) (?:mucho )?tragar|(?:me|le) duele (?:demasiado|muchisimo|horrible)|in a lot of pain|fiebres?|calentura|fever|feverish|high temperature|vomit\w*|throwing up|threw up|diarrea|diarrhea|deshidrat\w*|dehydrat\w*|(?<!(?:examen(?:es)?|analisis|prueba|pruebas|tipo|donar|de) (?:de )?)sangr(?:e|a|ando|ado)|bleed\w*|(?:se|me) (?:desmay[eo]|intoxic[oeu]\w*)|(?:se (?:me )?|me |le )?hinch(?:o|ada|ado|ando)|swollen|swelling|ronchas|rash|hives|alergi(?:a|ca) (?:fuerte|muy|a)|reaccion alergica|allergic reaction|(?:cuesta|costando|trouble|hard time|hard to|dificultad\w*(?: para)?) (?:respirar|breath\w*)|short of breath|(?:me|le|lo|la) (?:pico|picaron|mordio) (?:un|una|el|la)|(?:stung|bitten|bit) (?:by|me|him|her|my)|dolor (?:muy |bien |super )?(?:fuerte|horrible|insoportable|intenso)|(?:severe|terrible|bad|awful) (?:pain|stomach|headache|migraine)|muy (?:enferm[oa]|decaid[oa])|(?:really|very) sick|food poisoning|intoxicacion|dengue|se (?:siente|sintio) (?:muy |bien |super )?mal|me siento (?:muy |bien |super )?mal|(?:feel|feels|feeling) (?:really |very |so )?(?:sick|awful|terrible))\b/;
+const ANIMAL=/\b(?:perr\w*|gat[oa]s?|gatit\w*|mascotas?|cachorr\w*|conej\w*|caballos?|yeguas?|vacas?|loros?|gallinas?|dogs?|pupp(?:y|ies)|cats?|kittens?|pets?|horses?|parrots?)\b/;
+/** The animal is what hurt somebody, not the patient. */
+const LO_HIZO_UN_ANIMAL=/\b(?:mordio|mordido|rasguno|bit|bitten|scratched)\b/;
+const PERSONA=/\b(?:mi|my) (?:hij\w*|nin\w*|bebe|mama|papa|abuel\w*|espos\w*|herman\w*|son|daughter|baby|mom|dad|wife|husband|kid|child)\b|\b(?:yo|i|im)\b/;
+const RELATO=/\b(?:curriculum|cv|resume|cotizacion|quote|trabajo de|contratar|hire|hiring|masaje|ortodoncia)\b/;
+const deSalud=(text:string,l:'es'|'en'):boolean|null=>{const o=objetivoDe(text,l);if(!o)return null;const c=getAllCategories().find(x=>x.id===o.servicio);
+ return /^(?:salud|farmacias)$/.test(o.pagina?.section??'')||c?.groupId==='salud';};
+const sintoma=(text:string)=>{const t=fold(text);return (SINTOMA.test(t)||HERIDA.test(t))&&!RELATO.test(t)&&(!ANIMAL.test(t)||LO_HIZO_UN_ANIMAL.test(t));};
+/** This message, or the ones just before while they go on about the same («estoy en Los Chiles»). */
+export function saludUrgente(text:string,antes:readonly string[],l:'es'|'en'):boolean{
+ const cerca=antes.slice(-3).map(fold);
+ // «Está vomitando», after the dog ate chocolate: the vet's.
+ if(sintoma(text))return !cerca.some(x=>/\b(?:veterinari\w*|vets?)\b/.test(x)||ANIMAL.test(x)&&!LO_HIZO_UN_ANIMAL.test(x))||PERSONA.test(fold(text));
+ const i=antes.slice(-3).findLastIndex((x,n,l3)=>sintoma(x)&&!l3.slice(0,n).some(y=>ANIMAL.test(fold(y))));if(i<0)return false;
+ // Another need after it ends it.
+ return ![text,...antes.slice(-3).slice(i+1)].some(x=>ANIMAL.test(fold(x))||certezaDe(x,l)==='segura'&&deSalud(x,l)===false);
+}
+const PUBLICAR=/\b(?:solicitud|request)\b/i,sinFrase=(t:string)=>t.replace(/[^.!?\n]*\b(?:solicitud|request)\b[^.!?\n]*[.!?]?(?: (?:Es gratis|It is free)\.)?/gi,'').replace(/[ \t]+$/gm,'').trim();
+const AVISO={es:'Si es grave o empeora, vaya a emergencias o llame al 9-1-1.',en:'If it is serious or gets worse, go to the emergency room or call 9-1-1.'};
+const AQUI={es:'Aquí están los hospitales, las clínicas y las farmacias.',en:'Here are the hospitals, clinics and pharmacies.'};
+export function paginasDeSalud(lugar:string,l:'es'|'en',secciones:readonly string[]):{title:string;href:string}[]{
+ const z=lugar?lugarDe(lugar)??lugarEnFrase(`en ${lugar}`)?.lugar??null:null,p=prefijoDeIdioma(l),en=l==='en',donde=z?` ${en?'in':'en'} ${z.canton??z.provincia}`:'';
+ const a=(section:string,es:string,ingles:string,kind='')=>{const q=new URLSearchParams({...(kind?{kind}:{}),...(z?{province:z.provincia}:{}),...(z?.canton?{canton:z.canton}:{})}).toString();return {section,title:`${en?ingles:es}${donde}`,href:`${p}/${section}${q?`?${q}`:''}`};};
+ return [a('salud','Hospitales','Hospitals','hospital'),a('salud','Clínicas y consultorios','Clinics and practices'),a('farmacias','Farmacias','Pharmacies')].filter(x=>secciones.includes(x.section)).map(({title,href})=>({title,href}));
+}
+/** `avisos`: what the assistant already said. `solas`: fixed answers that stay as they are (call 9-1-1 now). */
+export function sinSolicitud(replies:readonly AsistenteReply[],o:{locale:'es'|'en';lugar:string;avisos:string;solas:readonly string[];secciones:readonly string[]}):AsistenteReply[]{
+ if(replies.some(r=>'text' in r&&!!r.text&&o.solas.includes(r.text)))return [...replies];
+ const paginas=paginasDeSalud(o.lugar,o.locale,o.secciones),salida=replies.map((r):AsistenteReply=>{
+  // «In Upala», said after the fever: what is looked for there is already known.
+  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
+  if(r.kind==='question'){const chips=r.chips?.filter(c=>!PUBLICAR.test(typeof c==='string'?c:c.label));return {...r,text:sinFrase(r.text)||r.text,...(r.chips?{chips}:{})} as AsistenteReply;}
+  if(r.kind!=='answer')return r;
+  const items=r.items?.filter(x=>!/\/publicar-solicitud/.test(x.href)),publica=/\/publicar-solicitud/.test(r.href??''),text=sinFrase(r.text);
+  return {...r,text,...(r.items?{items}:{}),...(r.followUps?{followUps:r.followUps.filter(f=>!PUBLICAR.test(`${f.label} ${f.text} ${f.clave??''}`))}:{}),...(publica?{href:null,ctaLabel:null}:{})};
+ });
+ const i=salida.findLastIndex(r=>r.kind==='answer'),r=salida[i];
+ if(r?.kind==='answer'&&paginas.length){
+  const hay=!!r.items?.some(x=>/\/(?:profesionales|negocios)\//.test(x.href)),dichos=`${o.avisos}\n${salida.map(x=>'text' in x?x.text:'').join('\n')}`;
+  const aviso=/9-1-1/.test(dichos)?'':AVISO[o.locale];
+  if(hay){
+   if(!r.items!.some(x=>/\/farmacias/.test(x.href)))salida[i]={...r,text:aviso?`${aviso}\n${r.text}`:r.text,followUps:[...(r.followUps??[]),...paginas.filter(x=>/kind=hospital|farmacias/.test(x.href)).map(x=>({label:x.title,text:x.title}))].slice(0,3)};
+  // Nobody found, or an answer with no list: where care is.
+  }else if(!/\/(?:cotizar|dashboard|empleos)/.test(r.href??''))salida[i]={...r,text:[r.items?.length?'':r.text,AQUI[o.locale],AVISO[o.locale]].filter(Boolean).join(' '),items:paginas,href:null,ctaLabel:null,followUps:[]};
+ }
+ return salida.filter(x=>x.kind!=='answer'||!!x.text||!!x.items?.length);
+}

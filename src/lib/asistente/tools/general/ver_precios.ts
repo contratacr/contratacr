@@ -29,7 +29,7 @@ const NO_DICE=/^(?:un|una|unos|unas|el|la|los|las|de|del|que|me|se|lo|a|an|the|m
 /** Who does the work. */
 const QUIEN=/(?:istas?|er[oa]s?|ador(?:es|as?)?|ari[oa]s?|log[oa]s?|ian|ists?|ers|er|ors?|men|man|lawyer|vets?)$/;
 /** People's words for a job of the guide. */
-const COMO_DICEN:[RegExp,string][]=[[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental']];
+const COMO_DICEN:[RegExp,string][]=[[/\b(?:sink|faucet|pipes?|toilet|shower|tap)\b.*\bleak\w*|\bleak\w*\b.*\b(?:sink|faucet|pipes?|toilet|shower|tap)\b|\b(?:fregadero|pila|grifo|tubo|tuberia|inodoro|lavatorio|cano)\b.*\b(?:gote\w*|sal\w* (?:el )?agua|bota\w* agua|se sale)\b/,'fuga de agua'],[/\b(?:sacar(?:se|me|le)?|quitar(?:se|me)?|extraer|pull(?:ing|ed)?|remove) (?:un|una|la|a|the|my)? ?(?:muela|diente|pieza|tooth|teeth)\b|\btooth (?:pulled|out|removal)\b/,'extraccion dental'],[/\bcalzas?\b|\bempastes?\b|\brellenos? dental(?:es)?\b|\bfillings?\b/,'resina dental']];
 /** What they asked by its name, when the guide has no price with that name: another job is never said as if it were that one. */
 export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string}[],servicio:string,locale='es'):string{
  const t=normalizeText(pregunta).replace(/[^a-z0-9]+/g,' ').trim(),todo=PREGUNTADO.exec(t)?.[1]?.trim().split(' ')??[],por=todo.findIndex((w,x)=>x>0&&(w==='por'||w==='for')&&todo.length>x+1);
@@ -41,7 +41,7 @@ export function sinPrecio(pregunta:string,trabajos:readonly {es:string;en:string
  // What the thing is comes first in Spanish («corona dental») and last in English («piano lessons»).
  const cabeza=frase.at(({en:-1} as Record<string,number>)[locale]??0)??'';
  // A verb or a word of the service itself («un dentista», «una limpieza») says the whole service.
- if(cabeza.length<4||VACIAS.has(cabeza)||cola.slice(0,i).some(w=>/^(?:hacer|arregl|repar|instal|cambi|revis|limpi|manten|repair|fix|install|clean|replace|change)/.test(w)))return '';
+ if(cabeza.length<4||VACIAS.has(cabeza)||/^(?:arregl|repar|cambi|instal|limpi|pint|revis|hac|pon|quit|lav|mont|mov)\w*[aei]r(?:me|se)?(?:l[aoe]s?)$/.test(cabeza)||cola.slice(0,i).some(w=>/^(?:hacer|arregl|repar|instal|cambi|revis|limpi|manten|repair|fix|install|clean|replace|change)/.test(w)))return '';
  const suyo=new Set(normalizeText(`${getCategoryLabel(servicio,'es')} ${getCategoryLabel(servicio,'en')} ${trabajos.map(j=>`${j.es} ${j.en}`).join(' ')}`).replace(/[^a-z0-9]+/g,' ').split(' ').map(w=>w.slice(0,4)));
  // «Un dentista», «a plumber»: who does it, so the whole service.
  if(suyo.has(cabeza.slice(0,4))||cola.slice(i).some(w=>QUIEN.test(w)&&categoriaDe(w)?.id===servicio))return '';

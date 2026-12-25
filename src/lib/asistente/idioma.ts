@@ -17,7 +17,8 @@ export function idiomaDelMensaje(text:string,pagina:'es'|'en'='es',anterior?:str
   for(const w of fold(t).split(/[^a-z]+/)){if(AMBAS.has(w))continue;if(EN.has(w))n++;if(ES.has(w))n--;}
   return n;
  };
- const ahora=puntos(text.trim().replace(NOMBRE_CON_ARTICULO,' ').replace(NOMBRE_CON_DE,' ').trim()?text:'');
+ // «Actually it's Playas del Coco»: only the words around the name count.
+ const limpio=text.trim().replace(NOMBRE_CON_ARTICULO,' ').replace(NOMBRE_CON_DE,' ').trim(),ahora=puntos(limpio);
  if(Math.abs(ahora)>=1)return ahora>0?'en':'es';
  const antes=(typeof anterior==='string'?[anterior]:anterior??[]).reduce((n,m)=>n+puntos(m),0);
  if(Math.abs(antes)>=2)return antes>0?'en':'es';
