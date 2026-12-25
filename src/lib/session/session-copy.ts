@@ -81,5 +81,5 @@ export async function askSupabaseAbout(userId: string): Promise<boolean> {
 }
 
 /** Pages and routes that always ask the accounts server, whatever the copy says: the team, the account and its keys, identity, claims, payments and Pro. */
-const ALWAYS_LIVE = /^\/(?:api\/(?:admin|pro|account|auth|register|internal|webhooks|integrations|quotes|privacy|add-cedula|cedula|cedula-available|verify-identity|verification|reclamos|appeals|negocio\/crear)|admin|dashboard\/pro|dashboard\/subcontratista|eliminar-cuenta|reset-password|olvide-contrasena|verificacion-de-identidad|pagar|login|registro|onboarding|continuar-perfil|completar-perfil)(?:\/|$)|^\/api\/(?:lugar|marca)\/[^/]+\/reclamo(?:\/|$)/;
+const ALWAYS_LIVE = /^\/(?:api\/(?:admin|pro|account|auth|register|internal|webhooks|integrations|quotes|privacy|add-cedula|cedula|cedula-available|verify-identity|verification|reclamos|appeals|negocio\/crear|projects\/proposals)|admin|dashboard\/pro|dashboard\/subcontratista|eliminar-cuenta|reset-password|olvide-contrasena|verificacion-de-identidad|pagar|login|registro|onboarding|continuar-perfil|completar-perfil)(?:\/|$)|^\/api\/(?:lugar|marca)\/[^/]+\/reclamo(?:\/|$)/;
 export const isAlwaysLivePath = (pathWithoutLocale: string) => ALWAYS_LIVE.test(pathWithoutLocale);

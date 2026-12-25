@@ -18,7 +18,7 @@ console.error = console.warn = () => {};
 const file = (path) => [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`].find((p) => existsSync(p) && statSync(p).isFile());
 const FAKE = {
   react: `export const cache = (fn) => (...a) => { const r = globalThis.render; if (!r) return fn(...a); if (!r.has(fn)) r.set(fn, fn(...a)); return r.get(fn); };`,
-  "next/headers": `export const cookies = async () => globalThis.jar; export const headers = async () => new Headers();`,
+  "next/headers": `export const cookies = async () => globalThis.jar; export const headers = async () => new Headers(globalThis.address ? { "x-ccr-app-path": globalThis.address } : {});`,
   "next-intl/middleware": `import { NextResponse } from "next/server"; export default () => () => NextResponse.next();`,
   "server-only": "", "@/lib/realtime/emitir": "export const cerrarCanales = () => {};", "@/lib/cache/professional-revision": "export const invalidateProfessionalCache = async () => {};",
   "@/lib/rate-limit": "export const enforceRateLimit = async () => null;",
@@ -129,7 +129,7 @@ async function alone(name, id = ANA) { calls.length = 0; const p = await known()
 async function askedFor(name, id) { calls.length = 0; const p = await known(); assert.equal(p?.id ?? null, id, name); assert.equal(p?.open, undefined, name); assert.ok(asked().includes("auth:user"), name); }
 
 test("the calls of each page and route, off and on", async () => {
-  const view = async (path, person) => { await app.middleware(request(path)); globalThis.render = new Map(); if (await app.pageUser(await app.createClient(), globalThis.jar.getAll())) { await app.getSessionMfa(); } await person(); globalThis.render = null; };
+  const view = async (path, person) => { await app.middleware(request(path)); globalThis.address = path; globalThis.render = new Map(); if (await app.pageUser(await app.createClient(), globalThis.jar.getAll())) { await app.getSessionMfa(); } await person(); globalThis.render = globalThis.address = null; };
   const api = async (path, person, closed) => { assert.equal(await app.enforceApiMfa(request(path)), null); const p = await person(); if (closed) await app.cuentaCerrada(p); }, count = {};
   for (const mode of ["off", "on"]) {
     if (mode === "on") await on();
@@ -210,9 +210,12 @@ test("before signing out or changing the password: only about oneself, and only 
   assert.equal((await post({ origin: "https://otro.test", "sec-fetch-site": "cross-site" })).status, 403); assert.deepEqual(marks(), []);
   assert.equal((await post({ origin: SITE })).status, 200); assert.deepEqual(marks(), [ANA]); await askedFor("marked", ANA); signIn(await token({ sub: BETO, session_id: S.beto })); await alone("nobody else", BETO);
   signIn(null); assert.equal((await post({ origin: SITE })).status, 401); assert.deepEqual(marks(), [ANA]);
-  for (const [f, change] of [["src/lib/auth/sign-out.ts", "auth.signOut("], ["src/components/account/account-security.tsx", "updateUser({ password"], ["src/app/[locale]/reset-password/page.tsx", "auth.updateUser({"], ["src/components/account/two-factor-security.tsx", "mfa.unenroll("], ["src/components/admin/admin-mfa.tsx", "challengeAndVerify("]]) {
+  for (const [f, change] of [["src/lib/auth/sign-out.ts", "auth.signOut("], ["src/components/account/account-security.tsx", "updateUser({ password"], ["src/app/[locale]/reset-password/page.tsx", "auth.updateUser({"], ["src/components/account/two-factor-security.tsx", "mfa.unenroll("], ["src/components/admin/admin-mfa.tsx", "challengeAndVerify("], ["src/components/admin/admin-login.tsx", "auth.signOut("], ["src/lib/auth/native-social-login.ts", "auth.signOut("]]) {
     const text = read(f), at = text.indexOf("recheckMySessions()"); assert.ok(at > 0 && at < text.lastIndexOf(change), f);
   }
+  const back = read("src/app/auth/callback/route.ts"); assert.match(back, /await askSupabaseAbout\(u\.id\);[^\n]*\n\s*await supabase\.auth\.signOut\(\)/);
+  // A recovery link opens its session after the page was painted without anybody: the page must say it all the same.
+  assert.match(read("src/app/[locale]/layout.tsx"), /\{sessionCopyOn\(\) && <meta name="ccr-sesion-d1"/);
 });
 test("the team is always asked about, so whoever stops being of it stops at once", async () => {
   await on(); signIn(await token({ sub: TEAM, session_id: S.team, aal: "aal2" })); await askedFor("the team", TEAM); assert.equal((await app.getSessionMfa()).isAdmin, true);
@@ -225,6 +228,22 @@ test("a second factor that is missing asks Supabase, which demands it", async ()
   assert.equal((await app.getSessionMfa()).required, true); assert.equal((await app.enforceApiMfa(request("/api/listas"))).status, 403);
   signIn(await token({ aal: "aal2" })); await alone("passed"); assert.deepEqual(await app.getSessionMfa(), { userId: ANA, authenticated: true, isAdmin: false, enrolled: true, required: false }); assert.equal(await app.enforceApiMfa(request("/api/listas")), null); assert.deepEqual(asked(), []);
   await run("delete from auth.mfa_factors where id=$1", [uid(500)]); await minute(); signIn(await token()); await alone("removed");
+});
+test("with the renewal of the cookie due, what counts is the session that comes out of it", async () => {
+  await on(); await run("insert into auth.mfa_factors values($1,$2,'totp','verified','x')", [uid(500), BETO]); await minute();
+  const past = Math.floor(Date.now() / 1000) - 10; net.refresh = session(await token({ sub: BETO, session_id: S.beto }));
+  for (const [name, all] of Object.entries({ due: cookiesFor(await token(), past), "almost due": cookiesFor(await token(), Math.floor(Date.now() / 1000) + 95) })) {
+    globalThis.jar = { getAll: () => all, get: (n) => all.find((c) => c.name === n), set() {} }; calls.length = 0;
+    const answer = await app.enforceApiMfa(request("/api/listas", all)); assert.ok(asked().length > 0, name); if (name === "due") assert.equal(answer?.status, 403);
+    calls.length = 0; await app.middleware(request("/promociones", all)); assert.ok(asked().length > 0, `${name}, a page`);
+  }
+});
+test("the second factor of a sensitive page is asked live, whatever the copy says", async () => {
+  await on(); await run("insert into auth.mfa_factors values($1,$2,'totp','verified','x')", [uid(500), ANA]);
+  try {
+    for (const path of ["/dashboard/pro/agenda?x=1", "/en/dashboard/pro", "/pagar/x"]) { globalThis.address = path; assert.equal((await app.getSessionMfa()).required, true, path); }
+    globalThis.address = "/promociones"; assert.equal((await app.getSessionMfa()).required, false, "the copy, until its next minute");
+  } finally { globalThis.address = null; }
 });
 test("a copy that is old, incomplete, of another database or on hold is not believed", async () => {
   await on(); for (const [k, bad, fine] of [["fresh_at", Date.now() - app.MAX_AGE_MS - 1000, null], ["complete", 0, 1], ["source", "otra.supabase.co", HOST], ["hold", Date.now(), 0], ["schema", 2, 1], ["scope", "off", "all"]]) {
@@ -258,7 +277,7 @@ test("what the page paints is of the same person, and the e-mail never decides",
 });
 test("the sensitive paths always ask, with everything on", async () => {
   await on();
-  for (const path of ["/api/admin/x", "/api/pro/x", "/api/account/delete", "/api/auth/session-recheck", "/api/verify-identity", "/api/quotes", "/api/lugar/soda/reclamo", "/admin", "/admin/usuarios", "/dashboard/pro/agenda", "/eliminar-cuenta", "/reset-password", "/pagar/x", "/login", "/registro/profesional"]) assert.ok(app.isAlwaysLivePath(path), path);
+  for (const path of ["/api/admin/x", "/api/pro/x", "/api/account/delete", "/api/auth/session-recheck", "/api/verify-identity", "/api/quotes", "/api/projects/proposals", "/api/lugar/soda/reclamo", "/admin", "/admin/usuarios", "/dashboard/pro/agenda", "/eliminar-cuenta", "/reset-password", "/pagar/x", "/login", "/registro/profesional"]) assert.ok(app.isAlwaysLivePath(path), path);
   for (const path of ["/", "/promociones", "/dashboard/cliente", "/api/listas", "/api/direct-chat/conversations", "/administracion", "/api/profesionales"]) assert.ok(!app.isAlwaysLivePath(path), path);
   calls.length = 0; assert.equal(await app.enforceApiMfa(request("/api/account/delete")), null); assert.deepEqual(asked(), ["rest:rpc/session_mfa_satisfied"]);
   calls.length = 0; await app.middleware(request("/dashboard/pro/agenda")); assert.ok(asked().includes("auth:user"));
@@ -266,7 +285,7 @@ test("the sensitive paths always ask, with everything on", async () => {
   calls.length = 0; await app.liveSessionMfa(); assert.ok(asked().includes("auth:user"));
   // And their code never uses the fast door.
   const files = (dir) => existsSync(dir) ? readdirSync(dir, { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(dir, f)) : [];
-  const own = ["admin", "pro", "account", "auth", "register", "internal", "webhooks", "integrations", "quotes", "privacy", "add-cedula", "cedula", "cedula-available", "verify-identity", "verification", "reclamos", "appeals", "negocio/crear", "lugar/[slug]/reclamo"].flatMap((d) => files(`src/app/api/${d}`));
+  const own = ["admin", "pro", "account", "auth", "register", "internal", "webhooks", "integrations", "quotes", "privacy", "add-cedula", "cedula", "cedula-available", "verify-identity", "verification", "reclamos", "appeals", "negocio/crear", "projects/proposals", "lugar/[slug]/reclamo"].flatMap((d) => files(`src/app/api/${d}`));
   assert.ok(own.length > 40);
   for (const f of [...own, ...["admin", "dashboard/pro", "eliminar-cuenta", "pagar"].flatMap((d) => files(`src/app/[locale]/${d}`)), "src/lib/auth/admin.ts", "src/lib/moderation/admin.ts", "src/lib/pro/workspace-user.ts", "src/lib/pro/server-access.ts"]) assert.doesNotMatch(readFileSync(f, "utf8"), /\b(?:knownPerson|knownSession|readingPerson|pageUser)\b/, f);
 });
@@ -282,6 +301,18 @@ test("a renewal of the token or a new name writes nothing; a new session is know
   await on(); const notes = async () => Number((await one("select count(*) n from area_sync_log where area='sesiones'")).n), was = await notes();
   await run("update auth.sessions set refreshed_at=now()"); await run("update profiles set full_name='Otra'"); await run("update auth.users set encrypted_password='x',updated_at=now()"); assert.equal(await notes(), was);
   signIn(await token({ session_id: uid(700) })); await run("insert into auth.sessions(id,user_id) values($1,$2)", [uid(700), ANA]); await askedFor("just signed in", ANA); await minute(); await alone("a minute later");
+});
+test("a note that fails never stops who signs in or registers, and never hides what closes", async () => {
+  await on(); await pg.exec("alter table area_sync_log add constraint broken check(area<>'sesiones') not valid"); const NEW = uid(9);
+  await run("insert into auth.users(id) values($1)", [NEW]); await run("insert into profiles(id) values($1)", [NEW]); await run("insert into auth.sessions(id,user_id) values($1,$2)", [uid(900), NEW]);
+  await minute(); signIn(await token({ sub: NEW, session_id: uid(900) })); await askedFor("not copied: asked about", NEW);
+  for (const sql of [`delete from auth.sessions where id='${S.ana}'`, `update auth.users set banned_until=now() where id='${ANA}'`, `update profiles set is_disabled=true where id='${ANA}'`]) await assert.rejects(run(sql), /broken/, sql);
+});
+test("846 and its undo wait for nobody: the tables of the accounts are only taken inside the attempt that lets go of them", () => {
+  for (const [f, what] of [["supabase/migrations/846_sessions_in_d1.sql", /create trigger/g], ["docs/infra/rollback/846_sessions_in_d1.sql", /drop (?:trigger|function)/g]]) {
+    const sql = read(f), from = sql.indexOf("set_config('lock_timeout','300ms',true)"), to = sql.indexOf("exception when lock_not_available"), at = [...sql.matchAll(what)].map((m) => m.index);
+    assert.ok(from > 0 && at.length && at.every((i) => i > from && i < to), f);
+  }
 });
 test("846 goes back whole, twice, and does not go in without the right to watch", async () => {
   const undo = read("docs/infra/rollback/846_sessions_in_d1.sql"), left = async (p) => (await p.query("select (select count(*) from pg_trigger where tgname like 'area_sync_session_%')::int t,(select count(*) from pg_class where relname in('session_accounts','session_rows'))::int v,(select count(*) from area_sync_tables where area='sesiones')::int a")).rows[0];

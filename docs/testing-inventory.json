@@ -21159,7 +21159,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 92,
+          "line": 94,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit}",
@@ -21167,7 +21167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 95,
+          "line": 97,
           "tag": "input",
           "label": "\"Correo de administrador\"",
           "handler": "{(e) => setEmail(e.target.value)}",
@@ -21175,7 +21175,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 99,
+          "line": 101,
           "tag": "input",
           "label": "\"Contraseña\"",
           "handler": "{(e) => setPassword(e.target.value)}",
@@ -21183,7 +21183,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 101,
+          "line": 103,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",

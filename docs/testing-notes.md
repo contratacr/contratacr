@@ -10,6 +10,7 @@ Fuente: `git log --since=2026-11-19` en `~/dl/pro-run` (556 commits). Última re
 - [ ] Encender con una sesión abierta en computadora y teléfono: nadie tiene que volver a entrar. Regresar (`scope` en `off`): tampoco.
 - [ ] Encendido: cerrar la cuenta en un aparato. En el otro, al cambiar de página, ya aparece cerrada. Entrar de nuevo la reactiva.
 - [ ] Encendido: cambiar la clave en un aparato. El otro queda afuera al cambiar de página.
+- [ ] Encendido: recuperar la clave con el enlace del correo, con otro aparato adentro. El otro queda afuera al cambiar de página.
 - [ ] Encendido: activar la verificación en dos pasos. El otro aparato pide el código. Desactivarla: deja de pedirlo.
 - [ ] Encendido: quitar el rol de administración a una cuenta de prueba. El panel deja de abrir al momento.
 - [ ] Encendido: dos pestañas abiertas más de una hora. Las dos siguen adentro.

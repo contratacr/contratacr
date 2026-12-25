@@ -1,5 +1,5 @@
 import { boundedSupabaseFetch, createSupabaseBreaker } from "@/lib/supabase/bounded-fetch";
-import { accessTokenFromCookies, sessionCookieName } from "./cookie";
+import { accessTokenFromCookies, sessionCookieName, settledTokenFromCookies } from "./cookie";
 import { localVerifyOn, verifySessionLocally, type SessionClaims } from "./local-verify";
 import { isAlwaysLivePath, knownState, sessionCopyOn, type KnownState } from "./session-copy";
 
@@ -34,11 +34,11 @@ export async function sessionInCopy(readToken: () => PromiseLike<string | null |
   const claims = await localClaims(readToken, minValidityMs), state = await knownState(claims);
   return claims && state && { id: claims.sub, claims, state };
 }
-/** The same for the middleware, from the cookies. Never for the paths that always ask. */
-export async function sessionOfRequest(pathWithoutLocale: string, cookies: readonly { name: string; value: string }[], minValidityMs = 0): Promise<KnownSession | null> {
+/** The same for the middleware, from the cookies, when what comes after will use that same token. Never for the paths that always ask. */
+export async function sessionOfRequest(pathWithoutLocale: string, cookies: readonly { name: string; value: string }[]): Promise<KnownSession | null> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!supabaseUrl || isAlwaysLivePath(pathWithoutLocale)) return null;
-  return sessionInCopy(async () => accessTokenFromCookies(cookies, sessionCookieName(supabaseUrl)), minValidityMs);
+  return sessionInCopy(async () => settledTokenFromCookies(cookies, sessionCookieName(supabaseUrl), MIN_VALIDITY_MS), MIN_VALIDITY_MS);
 }
 
 /** Public reading sections. Anything not listed (panel, account, registration, sign-in, admin…) is always asked live. */
@@ -54,7 +54,7 @@ export function isReadingPath(pathWithoutLocale: string): boolean {
  * those that always ask; `complete`: this page also needs a finished registration, which only a "yes" of both sources proves. */
 export async function pageSessionIsValid(pathWithoutLocale: string, cookies: readonly { name: string; value: string }[], complete: boolean): Promise<boolean> {
   if (!sessionCopyOn()) return !complete && readingSessionIsValid(pathWithoutLocale, cookies);
-  const known = await sessionOfRequest(pathWithoutLocale, cookies, MIN_VALIDITY_MS);
+  const known = await sessionOfRequest(pathWithoutLocale, cookies);
   return !!known && (!complete || (known.state.onboarded && known.claims.metadata?.onboarding_completed === true));
 }
 async function readingSessionIsValid(pathWithoutLocale: string, cookies: readonly { name: string; value: string }[]): Promise<boolean> {

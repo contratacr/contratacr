@@ -16,10 +16,10 @@ Llamadas a Supabase por visita con sesión (`SESSION_COUNT=1 node --test tests/d
 | Mi panel, abierto | 3 | 0 |
 | API corriente | 2 | 0 |
 | API de mensajes | 3 | 0 |
-| Pro, abierto | 3 | 2 |
+| Pro, pagos y cuenta, abiertos | 3 | 3 |
 | Cuenta y seguridad | 2 | 2 |
 
-Siguen preguntando: el primer minuto después de entrar (la sesión todavía no está en la copia), la renovación del token cada hora, y las rutas que necesitan el correo. Cada instancia descarga las llaves públicas cada 10 minutos.
+Siguen preguntando: el primer minuto después de entrar (la sesión todavía no está en la copia), la renovación del token cada hora, los últimos dos minutos de cada token y las rutas que necesitan el correo. Cada instancia descarga las llaves públicas cada 10 minutos.
 
 ## 2. Cuánto puede tardar en verse un cambio
 
@@ -39,13 +39,17 @@ El nombre y la foto de la barra salen de la cookie de la propia persona. Un camb
 
 Antes de cerrar o eliminar una cuenta, el servidor anota en D1 a esa persona (`session_stops`, 10 minutos). Desde ahí se pregunta por ella a Supabase en todos sus aparatos, hasta que la copia tenga el cambio. Si D1 no confirma la nota, la cuenta **no se cierra** y se pide intentar de nuevo: no queda a medias.
 
-La salida, la clave y el segundo factor los cambia el navegador directamente con Supabase. Antes de hacerlo avisa a `POST /api/auth/session-recheck`, que hace la misma nota y solo para quien la pide. Si ese aviso falla, el cambio se hace igual y se ve con la copia (1 minuto).
+La salida, la clave (también con el enlace de recuperación) y el segundo factor los cambia el navegador directamente con Supabase. Antes de hacerlo avisa a `POST /api/auth/session-recheck`, que hace la misma nota y solo para quien la pide. El navegador sabe que debe avisar por una marca que lleva toda página, haya o no una persona al pintarla. Si ese aviso falla, el cambio se hace igual y se ve con la copia (1 minuto).
 
-**Siempre con Supabase, encendido o no** (`isAlwaysLivePath`, y una prueba revisa que su código no use la puerta rápida): administración, Pro, cuenta y claves, registro y entrada, eliminación, identidad, reclamos, cotizaciones, privacidad, pagos e integraciones.
+**Siempre con Supabase, encendido o no** (`isAlwaysLivePath`, y una prueba revisa que su código no use la puerta rápida): administración, Pro, cuenta y claves, registro y entrada, eliminación, identidad, reclamos, cotizaciones y propuestas con precio, privacidad, pagos e integraciones. En sus páginas también se pregunta el segundo factor. Las excepciones, que no deciden nada: el nombre y la foto de la barra, y si una visita se cuenta en las estadísticas.
+
+El middleware solo acepta el "sí" de D1 si la cookie no está por renovarse. Si lo está, lo que cuenta es la sesión que sale de renovarla, y decide Supabase.
 
 ## 4. Qué se copia
 
 Área `sesiones`, con las reglas de `areas-d1.md`. Dos tablas: `session_accounts` (id, rol y cuatro "sí o no": cerrada, bloqueada, con segundo factor, registro terminado) y `session_rows` (id de la sesión y de la persona). Sin correo, teléfono, claves, llaves de sesión, dirección ni aparato. La renovación de un token no escribe nada. Una sesión con fin fijo no se copia: se pregunta siempre.
+
+**Si falla una nota de la 846:** entrar y crear la cuenta siguen igual, y por esa sesión se pregunta a Supabase. Lo que cierra algo (salir, bloquear, eliminar) se deshace con su nota, para que nunca quede sin verse. Cada nota espera 2 segundos como máximo.
 
 Es el área número 30, el máximo que admite `area_sync_pending`. La siguiente necesita subir ese límite.
 
@@ -53,8 +57,10 @@ Es el área número 30, el máximo que admite `area_sync_pending`. La siguiente 
 
 Encender, en test:
 
+El orden completo, con el resto de la rama: `union-2026-12-26.md`.
+
 1. Desplegar este código. Sin variables no cambia nada.
-2. Aplicar la 846 en Supabase (necesita 813, 814 y 843) y la 0031 en la base `datos`. Si el proyecto no deja vigilar las tablas de cuentas, la 846 se detiene sola y no cambia nada: entonces este paso no se puede hacer.
+2. Aplicar la 846 en Supabase (necesita 813, 814 y 843) y la 0031 en la base `datos`. Si el proyecto no deja vigilar las tablas de cuentas, la 846 se detiene sola y no cambia nada: entonces este paso no se puede hacer. Si termina en "lock timeout" no aplicó nada: repetirla.
 3. Comprobar que la llave **actual** de "JWT Keys" es ES256. Con la heredada (HS256) nada falla y nada se ahorra: habría que rotarla.
 4. `SESSIONS_D1_SYNC=1` en los tres Workers. Esperar `complete=1` y comparar: `node scripts/data-d1/compare.mjs --project=<ref> --areas=sesiones` debe dar 0 diferencias.
 5. `SESSIONS_D1_READ=1` en los tres Workers, y al final:
@@ -97,9 +103,11 @@ La base `datos` no debe tener réplicas de lectura para esta pregunta: una répl
 | D1 caída, lenta o ausente; Supabase caída; las dos | tres pruebas |
 | La nota va antes del cambio, y sin ella no se cierra | "the mark comes before…" |
 
-Son 27 pruebas. Quitando una por una 49 condiciones del código, del SQL y de la tabla, 47 hacen fallar una prueba; las otras dos son una segunda barrera de algo que ya impide otra (el interruptor se revisa en tres lugares, y una llave con otro algoritmo no sirve para verificar).
+Son 31 pruebas. Antes de la revisión del mismo día, quitando una por una 49 condiciones del código, del SQL y de la tabla, 47 hacen fallar una prueba; las otras dos son una segunda barrera de algo que ya impide otra (el interruptor se revisa en tres lugares, y una llave con otro algoritmo no sirve para verificar).
 
 Además, con el Postgres de Supabase y su servidor de cuentas de verdad (GoTrue 2.199) en esta computadora: la 846 entra con el rol `postgres`, sin ser superusuario; entrar, cambiar la clave (cierra las demás sesiones), poner un segundo factor y bloquear dejan su nota, renovar el token no deja ninguna, y la reversa la quita entera.
+
+Con seis conexiones registrando cuentas sin parar (Postgres 17 de Supabase, local), aplicar y regresar cinco veces: 0 registros fallidos, y el más lento tardó 0,34 s. Una vez se rindió sin aplicar nada. La primera versión de la 846 se trababa con los registros y perdía algunos; por eso ahora suelta las tablas a los 0,3 s y vuelve a intentar.
 
 ## 7. Sin comprobar
 

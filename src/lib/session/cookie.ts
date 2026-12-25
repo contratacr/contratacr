@@ -43,13 +43,13 @@ export function base64UrlText(value: string): string {
 }
 
 /** Session kept in the cookie `name`, UNVERIFIED. Same reading order as @supabase/ssr: whole cookie, else its pieces. */
-function sessionFromCookies(cookies: readonly CookieLike[], name: string): { access_token?: unknown; user?: unknown } | null {
+function sessionFromCookies(cookies: readonly CookieLike[], name: string): { access_token?: unknown; expires_at?: unknown; user?: unknown } | null {
   const value = (key: string) => cookies.find((c) => c.name === key)?.value;
   let raw = value(name) ?? "";
   if (!raw) for (let i = 0, piece = value(`${name}.0`); piece; piece = value(`${name}.${++i}`)) raw += piece;
   if (!raw) return null;
   try {
-    return JSON.parse(raw.startsWith("base64-") ? base64UrlText(raw.slice(7)) : raw) as { access_token?: unknown; user?: unknown };
+    return JSON.parse(raw.startsWith("base64-") ? base64UrlText(raw.slice(7)) : raw) as { access_token?: unknown; expires_at?: unknown; user?: unknown };
   } catch {
     return null;
   }
@@ -58,6 +58,12 @@ function sessionFromCookies(cookies: readonly CookieLike[], name: string): { acc
 export function accessTokenFromCookies(cookies: readonly CookieLike[], name: string): string | null {
   const token = sessionFromCookies(cookies, name)?.access_token;
   return typeof token === "string" ? token : null;
+}
+/** The same, only when supabase-js would send that very token for `ms` more. With its renewal due, the route or page would exchange it first, and
+ * the person of the new one is only known then: what was checked of this one says nothing about it. */
+export function settledTokenFromCookies(cookies: readonly CookieLike[], name: string, ms: number): string | null {
+  const session = sessionFromCookies(cookies, name), token = session?.access_token, until = session?.expires_at;
+  return typeof token === "string" && typeof until === "number" && until * 1000 > Date.now() + ms ? token : null;
 }
 /** What the browser keeps of the person beside the token, UNVERIFIED: only to paint it back to them. */
 export function userFromCookies(cookies: readonly CookieLike[], name: string): User | null {

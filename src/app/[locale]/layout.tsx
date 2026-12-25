@@ -248,8 +248,9 @@ export default async function LocaleLayout({
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices, ...(noResponseRulesOn() ? { noResponseRules: true } : {}) }}>
       {enTiempoReal.length > 0 && <meta name="ccr-tiempo-real" content={enTiempoReal.join(" ")} />}
-      {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Off: nothing is written in the page. */}
-      {initialUser && sessionCopyOn() && <meta name="ccr-sesion-d1" content="1" />}
+      {/* Sessions in D1 (docs/infra/sesion-en-d1.md): closing a session tells the server first. Also without a person:
+          a recovery link or a sign-in without a reload opens the session after this. Off: nothing is written in the page. */}
+      {sessionCopyOn() && <meta name="ccr-sesion-d1" content="1" />}
       <GlobalActionLoading />
       <TapFeedback />
       <TransicionDePagina />
