@@ -49,7 +49,16 @@ Las reglas de siempre: ella y las de los lugares y las fuentes, completas, de la
 
 ## 6. Cuenta eliminada
 
-En la copia no hay cuentas. En Supabase, igual que hoy, el reporte conserva el identificador interno de quien lo hizo: la tabla no admite cambiarlo.
+En la copia no hay cuentas. En Supabase, con la 830 (`supabase/migrations` cuando se aplique; hoy en `docs/infra/por-aplicar`), al eliminar una cuenta sus reportes y los recibos de esos reportes cambian el identificador por una marca que no es de nadie. El precio, su estado, sus fechas y lo que decidió el equipo no cambian, y no se borra ninguna fila. La marca es una por producto y lugar: dos reportes de la misma persona siguen contando como una sola. La tabla sigue sin aceptar otro cambio (`price_observation_guard`, `price_actions_guard`).
+
+Es una parte más de la 819: si falla, la cuenta se elimina igual y queda en `dir_account_leftovers` para otro intento. Va después de la 819 y la 829; no enciende nada. Reversa: `docs/infra/rollback/830_price_reports_end_with_the_account.sql`, antes que la de la 829.
+
+No toca cuentas eliminadas antes. Cuántas quedan (sin mostrar a nadie), y cómo incluirlas:
+
+```
+select count(distinct reporter_id)::int from price_observations o where substr(reporter_id::text,15,1)<>'8' and not exists(select 1 from profiles p where p.id=o.reporter_id);
+select count(dir_account_erase_prices(r)) from(select distinct reporter_id r from price_observations o where substr(reporter_id::text,15,1)<>'8' and not exists(select 1 from profiles p where p.id=o.reporter_id)) x;
+```
 
 ## 7. Encender, en test
 

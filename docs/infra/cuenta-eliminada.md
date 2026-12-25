@@ -13,6 +13,7 @@ Fecha: 2026-12-24. Completa la 811 (listas), la 815 (`contactos-d1.md`, sección
 | Fotos que subió a un negocio como visitante | dejan de verse; se borran el archivo y el texto | la fila, retirada |
 | Fotos que subió como encargado | nada | la foto, que no muestra quién la subió |
 | Negocio que creó, nunca publicado y sin otra persona encargada ni reclamando | queda retirado, sin nombre, dirección, contacto, horario ni descripción, también en historial y recibos | la sección, la provincia y el cantón |
+| Precios que reportó (830) | quién los reportó | el precio y su estado |
 | Motivos que escribió el equipo | nada: ninguna columna aparte lleva el nombre o el correo de la persona | el motivo |
 
 **Un anuncio de un negocio con otra persona encargada también se cierra.** El modelo tiene un solo vendedor por anuncio, solo esa persona lo administra y ve sus datos privados, y no hay forma de pasarlo. El negocio sigue con quien queda, que puede publicar el suyo.

@@ -48,8 +48,9 @@ Se aplican con el flujo de siempre. La 808 a la 814 están en `supabase/migratio
 | 826 | solicitudes y propuestas (`solicitudes-d1.md`). En `supabase/migrations`; va después de la 809. La 825 y la 827 son de otro tema |
 | 828 | empleos y postulaciones de cada persona (`empleos-d1.md`). En `supabase/migrations`; va después de la 809 |
 | 829 | precios de la ficha y cola de precios (`precios-d1.md`). En `supabase/migrations`; va después de la 814 |
+| 830 | reportes de precios de una cuenta eliminada (`precios-d1.md`, sección 6). En `docs/infra/por-aplicar`; no enciende nada y va después de la 819 y la 829 |
 
-La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817 y la 819), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
+La 802 de `docs/infra/por-aplicar` es de otro tema: no moverla. Si falta alguna (menos la 815, la 817, la 819 y la 830), el código no copia las áreas a las que les falte una columna, y contesta Supabase.
 
 ## 4. Conectar, sin copiar
 
@@ -122,6 +123,6 @@ Supabase siempre está completo: volver no pierde nada.
 | Profesionales, de inmediato | en `contratacr-directorio-test`: `update pro_state set v='apagada' where k='schema'`. Vuelve con `v='1'` |
 | Directorio, de inmediato | en `contratacr-directorio-test`: `update state set v='0' where k='complete'`, y desplegar `DIRECTORY_D1_READ=0` antes de las 2 a. m. (`directorio-d1.md`, sección 8) |
 | Dejar de copiar | `_SYNC` en `0`. Apagar `REVIEWS_D1_SYNC` devuelve también las filas 5 a 11 y la 24; apagar `PLACE_D1_SYNC`, la 7, la 9, la 10 y la 11; apagar `BUSINESS_D1_SYNC`, la 9 y la 24; apagar `QUESTIONS_D1_SYNC`, la 9 |
-| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 24 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
+| Quitar el SQL | con todas las `_SYNC` de las filas 3 a 24 en `0` y desplegado, los archivos de `docs/infra/rollback` en este orden: 829, 828, 826, 824, 823, 822, 820, 818, 816, 814, 813, 812, 810, 809, 808. La 830 va antes que todas. La 819, la 817 y la 815 no son de la copia: solo si hace falta, y en ese orden |
 
 Si un área no se va a volver a usar, vaciar sus tablas en D1: llevan datos de cuentas.

@@ -4749,3 +4749,5 @@ Apagado. Se enciende con la variable `NO_RESPONSE_RULES=1` después de aplicar l
 - **Solicitudes y registro desde Turrubares, Río Cuarto, Parrita, Monteverde y Puerto Jiménez (827, 25-dic):** publicar una solicitud y guardar un perfil profesional con cada uno de esos cantones. Antes no se guardaba.
 
 - **Empleo de un cliente en revisión (25-dic):** al aprobarlo, el dueño y los profesionales del servicio reciben su aviso; al rechazarlo, el dueño ve el motivo. Antes no salía ningún aviso.
+
+- **Reportes de precios de una cuenta eliminada (830, 25-dic):** al eliminar una cuenta que reportó precios, los precios publicados siguen en la ficha y los que esperan siguen en la cola del equipo, con el mismo número de reportes parecidos.
