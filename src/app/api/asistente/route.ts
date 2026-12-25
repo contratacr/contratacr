@@ -20,7 +20,7 @@ import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-e
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
-import {conLugar,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
+import {conLugar,filtrosDeEmpleo,loDiceTodo,lugarDe,lugarDudoso,lugarEnFrase} from '@/lib/asistente/tools/buscar/entender';
 import {directoryAssistantAnswer} from '@/lib/directory/assistant-tools-server';
 import {completar,completarTodos,lugarPorPreguntar} from '@/lib/asistente/completar';
 import {dejaYPide} from '@/lib/asistente/volver';
@@ -37,6 +37,8 @@ import {conSegunda,continuar,deReserva,detallesDelChat,faltaConfirmar,mismaBusqu
 import {busquedaDe,conBusqueda,esBusqueda,memoriaDe,memoriaDelFlujo} from '@/lib/asistente/memoria';
 import {conSalida,opciones} from '@/lib/asistente/salida';
 import {respuestaDeDueno,temaDeDueno,temaSuelto,type Suyos} from '@/lib/asistente/mi-negocio';
+import {aviso as avisoDePide,loQuePide,respuestaDeLoQuePide} from '@/lib/asistente/lo-que-pide';
+import {esUnServicioPara,sinElNegocio} from '@/lib/asistente/para-un-negocio';
 import {opcionesPro,respuestaPro,temaPro} from '@/lib/asistente/mi-negocio-pro';
 import {dosPedidos} from '@/lib/asistente/dos-pedidos';
 import {fichaAbierta} from '@/lib/asistente/pagina';
@@ -264,7 +266,10 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   const delDia=(r:Response|null)=>r?.status===429?Response.json({error:copia('limiteDelDia')},{status:429,headers:{...headers,'Retry-After':r.headers.get('Retry-After')??'3600'}}):r;
   const aCotizaciones=():AsistenteReply=>vaALaHerramienta('hacer_cotizacion')?laHerramienta('hacer_cotizacion',ctx):{kind:'answer',text:copia('cotizacionesEnHerramienta'),href:`${prefijoDeIdioma(locale)}/cotizar`,ctaLabel:copia('irACotizaciones')};
   /** Not understood: it says so and offers where to go, never a guess. */
-  const noEntendido=(clave='noEntendiOpciones'):AsistenteReply=>({kind:'answer',text:copia(clave),items:opciones(locale,copia,PRO_ENABLED)});
+  const noEntendido=(clave='noEntendiOpciones'):AsistenteReply=>clave==='noEntendiOpciones'&&contexto==='publico'&&!anteriores.length&&sinElNegocio(String(raw.text??''))!==String(raw.text??'')
+   // Something for a business, and no category is called like that: it was understood, there is nobody under that name.
+   ?{kind:'answer',text:copia('negocioSinCategoria'),followUps:[{label:copia('opcionSolicitud'),text:copia('opcionSolicitud')}],href:`${prefijoDeIdioma(locale)}/servicios`,ctaLabel:copia('negocioVerCategorias')}
+   :{kind:'answer',text:copia(clave),items:opciones(locale,copia,PRO_ENABLED)};
   /** A flow starts here; one the assistant no longer runs is its manual tool, empty (a-la-herramienta.ts). */
   const abrir:typeof iniciar=async(f,texto,c,o)=>vaALaHerramienta(f.id)?laHerramienta(f.id,c,{...f.contexto?.({path:contextoDeApertura(raw.context).path,slug:contextoDeApertura(raw.context).slug}),...o?.datos},contextoDeApertura(raw.context).path):iniciar(f,texto,c,o);
 
@@ -380,6 +385,23 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const replies=await continuar(accion,memoria,text,{ctx,copia:copia as Entorno['copia'],dichos:history.filter(h=>h.role==='assistant').map(h=>h.content),usar:async(name,input)=>await limiteDeTableros(req,[name])?{kind:'answer',text:copia('error')}:proposeCall({tool:getTool(name)!,input},ctx)});
    return replies?da(replies.map(r=>conCondiciones(r,text,locale)).map(r=>r.kind==='question'?{...r,chips:r.chips??chipsParaPregunta(r.text,locale)}:r)):null;
   }
+  /** What ContrataCR has for it: the nearest list with its warning, a screen or the board of jobs. */
+  async function deOtraCosa(p:NonNullable<ReturnType<typeof loQuePide>>):Promise<AsistenteReply[]|null>{
+   const lugar=lugarEnFrase(text)?.lugar.etiqueta??memoria?.input.lugar??'',busca=async(name:'buscar_opciones'|'buscar_empleos',input:Record<string,string>):Promise<AsistenteReply|null>=>{
+    const limite=await limiteDeTableros(req,[name]);return limite?{kind:'answer',text:copia('error')}:conBusqueda(await proposeCall({tool:getTool(name)!,input},ctx),busquedaDe(name,input)) as AsistenteReply;};
+   if(p.tipo==='vacante')return [laHerramienta('publicar_empleo',ctx)];
+   if(p.tipo==='empleo'){const f=filtrosDeEmpleo(text),r=await busca('buscar_empleos',{puesto:p.puesto,lugar,modalidad:f.workplace,tipo:f.employment,experiencia:f.experience});return r&&[r];}
+   if(p.tipo==='mesa_o_mueble'){
+    const e:Entorno={ctx,copia:copia as Entorno['copia'],dichos:[],usar:async(name,input)=>proposeCall({tool:getTool(name)!,input},ctx)};
+    return continuar({a:'entre',cuales:['Restaurantes',objetivoDe('muebles','es')?.etiqueta.es??'Carpintería'],lugar},null,text,e);
+   }
+   const a=avisoDePide(p,locale);
+   if(!a){const publicar=copia('opcionSolicitud');return [respuestaDeLoQuePide(p,locale,{label:publicar,text:publicar})!];}
+   // «Mesa en un restaurante italiano», «cabina para el sábado»: that kind of place.
+   const suyo=objetivoDe(text,locale),de=p.tipo==='mesa'?['restaurantes','cafes']:p.tipo==='cuarto'?['hospedaje']:[],que=suyo?.pagina&&de.includes(suyo.pagina.section)?suyo.etiqueta[locale]:objetivoDe(a.que,'es')?.etiqueta[locale]??a.que;
+   const r=await busca('buscar_opciones',{que,lugar});
+   return r?[r.kind==='answer'?{...r,text:`${a.texto}\n\n${r.text}`}:r]:null;
+  }
   async function responder():Promise<Response>{
   if(text.length<2)return Response.json({replies:[noEntendido('vacio')]},{headers});
   // Their button for «none of these»: it is never searched, and the same question is not asked again.
@@ -419,6 +441,13 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    console.log('[asistente] propose',JSON.stringify({path:'sigue_resena',surface:apertura.surface}));
    return Response.json({replies:[conResena],group:'general'},{headers});
   }
+  // A business is named and it is not what they look for: a job, premises, equipment, a table (lo-que-pide.ts).
+  const ficha=!!apertura.slug||!!fichaAbierta(apertura.path),dicta=vaALaHerramienta('hacer_cotizacion')&&!!sigueElDocumento(text,history.findLast(h=>h.role==='assistant')?.content??'',ctx);
+  const otraCosa=decision&&!enFlujo&&!forzado&&!riesgo&&!ficha&&!dicta&&!temaFijo(text)&&!esCotizacionPropia(text)&&!cotizaASuCliente(text,anteriores)&&!dosPedidos(text,locale)?loQuePide(text,locale):null,suFlujo=otraCosa?flujoDe(text):null;
+  if(otraCosa&&(!suFlujo||otraCosa.tipo==='empleo'&&otraCosa.deja&&esDocumento(suFlujo.id)&&!pideDocumento(text))&&!(otraCosa.tipo==='empleo'&&decision?.via==='herramienta'&&decision.tool==='buscar_empleos')&&!(memoria&&['equipo','mesa_o_mueble','abrir','en_venta'].includes(otraCosa.tipo))){
+   const r=await deOtraCosa(otraCosa);
+   if(r){console.log('[asistente] propose',JSON.stringify({path:'lo_que_pide',tipo:otraCosa.tipo,surface:apertura.surface}));return Response.json({replies:r,group:'buscar'},{headers});}
+  }
   // One reading of the whole conversation decides (ahora.ts). A button, or a message that its rules explain whole, needs no model.
   if(decideAhora()&&decision&&!enFlujo&&!forzado&&!apertura.slug&&!fichaAbierta(apertura.path)&&!temaFijo(text)&&!cortesia(text)&&!BOTONES.some(k=>copia(k)===escrito)&&!(loDiceTodo(escrito)&&certezaDe(escrito,locale)==='segura')){
    // Only a place, and only one is called so: the same need there.
@@ -436,7 +465,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    if(replies.length===2)return Response.json({replies,group:'buscar'},{headers});
   }
   // About the site itself (sobre-el-sitio.ts): before a search or a form takes one of its words. One that already had its answer keeps it.
-  const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)?(x=>x.temas[0]!=='otro_aparato'&&(pideDocumento(text)||decision.via==='flujo'&&esDocumento(decision.flujo))?null:x)(delSitio(text,anterior??'')):null,suyos=sitio?.temas.filter(x=>x!=='no_contesta'||!memoria?.items.length)??[];
+  const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)?(x=>x.temas[0]!=='otro_aparato'&&(pideDocumento(text)||decision.via==='flujo'&&esDocumento(decision.flujo))?null:x)(delSitio(text,anterior??'')):null,suyos=sitio?.temas.filter(x=>(x!=='no_contesta'||!memoria?.items.length)&&(x!=='negocio'||!esUnServicioPara(text)))??[];
   if(sitio&&suyos.length&&(suyos.length>1||!sobreContratacr(text)&&!temaDeCuenta(text)&&!pideCerrarSolicitud(text)||sitio.resto&&suyos[0]==='costo')){
    const fichas:AsistenteReply[]=await Promise.all(suyos.map(async x=>x==='negocio'?await proposeCall({tool:getTool('ayuda_registro')!,input:{tema:'registrar_negocio',negocio:''}},ctx) as AsistenteReply:((r):AsistenteReply=>x==='otro_aparato'&&history.findLast(h=>h.role==='assistant')?.content.slice(0,120)===r.text.slice(0,120)?/* «La hice desde el cel» says where, not that it was tried. */DESDE_DONDE.test(fold(text))?{...r,text:copia('mismaCuentaAlla')}:{kind:'answer',text:copia('yaLoHizo'),href:`${prefijoDeIdioma(locale)}/soporte`,ctaLabel:copia('irASoporte')}:r)(respuestaDelSitio(x,locale,x==='otro_aparato'?`${text}. ${anterior??''}`:text))));
    // «Necesito un jardinero en Escazú, ¿y cobran comisión?»: the search, and the answer below it.

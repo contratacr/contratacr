@@ -4379,6 +4379,8 @@
     "closeRequestCta": "Ver mis solicitudes"
   },
   "asistenteApi": {
+    "negocioSinCategoria": "No encontré una categoría para eso en ContrataCR. Puede publicar una solicitud gratis para que le responda quien lo haga, o ver todas las categorías.",
+    "negocioVerCategorias": "Ver categorías",
     "deQuienCotizacion": "¿La cotización es para un cliente suyo, o quiere que le coticen un trabajo a usted?",
     "esParaCliente": "Es para un cliente mío",
     "quieroQueCoticen": "Quiero que me coticen",

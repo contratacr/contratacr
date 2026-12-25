@@ -4949,3 +4949,6 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] La misma cuenta en dos teléfonos: suenan los dos, una vez. Cerrar sesión en uno y entrar con otra cuenta: solo le llega lo de la nueva.
 - [ ] Encender y apagar mientras se escriben mensajes: ninguno se repite ni se pierde.
 - [ ] Eliminar una cuenta que tenía la app: no le vuelve a sonar nada.
+## Asistente: nombra un negocio y quiere otra cosa (2026-12-25, ronda 39, `docs/asistente/rondas.md`)
+
+- [ ] En español y en inglés: "rótulo para mi soda", "el instagram de mi pastelería", "hotel con piscina", "local para poner una barbería", "sillas para la barbería", "quiero trabajar en un hotel", "busco muchacha que atienda la pulpería", "apartar una mesa", "cancelar mi reserva". Cada una da lo que pide, no una lista del negocio que nombra. Lo que ContrataCR no tiene se dice, y el formulario de empleo abre vacío.

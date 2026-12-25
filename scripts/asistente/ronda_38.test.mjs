@@ -40,8 +40,10 @@ test('fotos, menú, horario o precios DE un tipo de negocio es ese tipo de negoc
   ['photos of restaurants in Heredia','en','restaurantes'],['restaurant menus in Heredia','en','restaurantes'],['pharmacy hours in Heredia','en','farmacias'],['hotel prices in Heredia','en','hospedaje'],['pictures of gyms in Heredia','en','gimnasios']];
  for(const [t,l,s] of LUGAR){const r=await dice('visita',t,l);assert.equal(r.modelo,0,t);assert.match(N.destinosDe(r)[0]??'',new RegExp(`/${s}`),t);}
  for(const [t,l] of [['fotógrafo para mi restaurante','es'],['fotógrafo de restaurantes','es'],['photographer for my restaurant','en']])assert.match(N.destinosDe(await dice('visita',t,l))[0]??'',/fotografia/,t);
+ // Theirs, since round 39: the photos are what is looked for, and the business is set aside.
+ for(const [t,l] of [['fotos de mi restaurante','es'],['photos of our hotel','en']])assert.match(N.destinosDe(await dice('visita',t,l))[0]??'',/fotografia/,t);
  const {sinCondiciones}=await cargar(new URL('../../',import.meta.url),{})('lib/asistente/condiciones.ts');
- for(const t of ['tomar fotos de un restaurante','fotos de mi restaurante','fotos de boda','diseño de menús de restaurante','take pictures of a hotel','photos of our hotel'])assert.equal(sinCondiciones(t),t);
+ for(const t of ['tomar fotos de un restaurante','fotos de boda','diseño de menús de restaurante','take pictures of a hotel'])assert.equal(sinCondiciones(t),t);
 });
 const raiz=new URL('../../',import.meta.url);
 test('el reclamo a medias: solo quien lo abrió vuelve al código; ni otra cuenta, ni uno en revisión, ni uno cerrado',async()=>{

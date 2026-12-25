@@ -4379,6 +4379,8 @@
     "closeRequestCta": "View my requests"
   },
   "asistenteApi": {
+    "negocioSinCategoria": "I did not find a category for that on ContrataCR. You can post a free request so whoever does it can answer you, or see all the categories.",
+    "negocioVerCategorias": "See categories",
     "deQuienCotizacion": "Is the quote for a client of yours, or do you want someone to quote a job for you?",
     "esParaCliente": "It is for my client",
     "quieroQueCoticen": "I want to get quotes",

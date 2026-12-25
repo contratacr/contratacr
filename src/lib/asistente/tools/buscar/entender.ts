@@ -1,5 +1,6 @@
 import {getCategoryLabel,normalizeText} from '@/lib/data/categories';
 import {loQueQueda,objetivoDe,type Objetivo} from '@/lib/asistente/objetivo';
+import {pideDetalle} from '@/lib/asistente/para-un-negocio';
 import {allLocationSuggestions,searchLocations,type LocationSuggestion} from '@/lib/data/location-search';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import type {ToolResult} from '@/lib/asistente/types';
@@ -246,7 +247,7 @@ function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
    // «para» is also a district (Pará): only with its accent.
    if(frase==='para'&&!/par[áÁ]/i.test(text))continue;
    // «Quiero flores»: the flowers, not the canton.
-   if(frase==='flores'&&/^(?:(?:hola|buenas|quiero|quisiera|busco|ocupo|necesito|comprar|mandar|enviar|regalar|unas|las|ramos?|arreglos?|de) )*flores\b/.test(f))continue;
+   if(frase==='flores'&&/^(?:(?:hola|buenas|quiero|quisiera|busco|ocupo|necesito|comprar|mandar|enviar|regalar|unas|las|ramos?|arreglos?|de|donde|quien(?:es)?|hay|vend\w*|compr\w*|consigo) )*flores\b/.test(f))continue;
    const s=porApodo(frase)??exacto(frase,admin)??(fuzzy&&i===from&&n<=3?parecido(frase):null);
    if(s)return {lugar:HABITUAL[frase]&&!APODOS[frase]?llamados(frase).find(l=>l.canton===HABITUAL[frase])??aLugar(s):aLugar(s),frase};
   }
@@ -334,7 +335,7 @@ export function planBusqueda(text:string,locale:'es'|'en'='es',o:{soloServicio?:
  const precio=/\b(precio|precios|cuanto cuesta|cuanto vale|mas barato|mas barata|price of|how much is|cheapest)\b/.test(p);
  const seccion=objetivo?.pagina?.section;
  const producto=precio&&seccion&&['farmacias','supermercados','pulperias'].includes(seccion)?nucleo(sinLugar,['precio','precios','cuanto','cuesta','vale','barato','barata','price','how','much','cheapest',...fold(`${objetivo!.etiqueta.es} ${objetivo!.etiqueta.en}`).split(' '),'farmacia','supermercado','pharmacy','supermarket','super']):'';
- return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)?'sí':'',modalidad:/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
+ return {tool:'buscar_opciones',input:{que:objetivo?objetivo.etiqueta[locale]:nucleo(sinLugar)||fold(text),lugar:lugarTxt,cuando,abierto_ahora:has(p,ABIERTO)?'sí':'',modalidad:/\b(videoconsulta|en linea|virtual|online|por video|video call)\b/.test(p)?'video':'',producto,...(objetivo?.pagina&&pideDetalle(text)?{detalle:'sí'}:{})},confianza:objetivo?'alta':'baja',objetivo,categoria,lugar};
 }
 
 /** Una respuesta corta («Heredia») junto con lo último que pidió la persona. aporta=false: el texto no dice nada que se entienda
