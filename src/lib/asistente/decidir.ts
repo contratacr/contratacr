@@ -4,7 +4,7 @@ import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {pantallaDe} from '@/lib/asistente/tools/general/abrir_herramienta';
 import {fichaAbierta} from '@/lib/asistente/pagina';
 import {preguntaSinDueno,temaDeFicha} from '@/lib/asistente/tools/general/ver_ficha';
-import {conBuenaLetra,flujoDe,esDocumento,flujoDePantalla} from '@/lib/asistente/flujos/registro';
+import {conBuenaLetra,flujoDe,flujoDePantalla} from '@/lib/asistente/flujos/registro';
 import {certezaDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {CONDICION,DETALLE,PARA,conLimites,detalleDelHilo,hiloDe,type Hilo} from '@/lib/asistente/hilo';
 import {zonaDe} from '@/lib/asistente/flujos/leer';
@@ -228,7 +228,7 @@ export function decidir(text:string,o:{/** The last list was of jobs in general.
   if(tablero&&tablero.tool!=='buscar_opciones'){const input={...tablero.input,lugar:plan.lugar.etiqueta};return {idioma,via:'herramienta',tool:tablero.tool,input,confianza:'alta',plan:{...tablero,input,lugar:plan.lugar}};}
  }
  // A short answer («Heredia», «para hoy») goes with what the person asked before.
- if(o.anterior&&text.length<60&&!temaFijo(o.anterior)&&!esDocumento(flujoDe(o.anterior)?.id??'')){
+ if(o.anterior&&text.length<60&&!temaFijo(o.anterior)&&!flujoDe(o.anterior)){
   const junto=planConAnterior(text,o.anterior,idioma);
   if(junto.aporta&&junto.plan.confianza==='alta')return {idioma,via:'herramienta',tool:junto.plan.tool,input:junto.plan.input,confianza:'alta',plan:junto.plan};
  }

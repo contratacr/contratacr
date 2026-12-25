@@ -41,8 +41,8 @@ export function paginasDeSalud(lugar:string,l:'es'|'en',secciones:readonly strin
 export function sinSolicitud(replies:readonly AsistenteReply[],o:{locale:'es'|'en';lugar:string;avisos:string;solas:readonly string[];secciones:readonly string[]}):AsistenteReply[]{
  if(replies.some(r=>'text' in r&&!!r.text&&o.solas.includes(r.text)))return [...replies];
  const paginas=paginasDeSalud(o.lugar,o.locale,o.secciones),salida=replies.map((r):AsistenteReply=>{
-  // «In Upala», said after the fever: what is looked for there is already known.
-  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
+  // «In Upala», said after the fever: what is looked for there is already known. Nor is a guess offered to somebody who is sick.
+  if(r.kind==='question'&&paginas.length&&/^(?:¿Qué busca\b|What are you looking for\b|No encontré una categoría\b|I did not find a category\b)/.test(r.text))return {kind:'answer',text:'',items:[],href:null,ctaLabel:null,followUps:[]};
   if(r.kind==='question'){const chips=r.chips?.filter(c=>!PUBLICAR.test(typeof c==='string'?c:c.label));return {...r,text:sinFrase(r.text)||r.text,...(r.chips?{chips}:{})} as AsistenteReply;}
   if(r.kind!=='answer')return r;
   const items=r.items?.filter(x=>!/\/publicar-solicitud/.test(x.href)),publica=/\/publicar-solicitud/.test(r.href??''),text=sinFrase(r.text);

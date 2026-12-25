@@ -16,6 +16,8 @@ const CON_VERBO=new RegExp(`^${ANTES}${VUELVE}\\b ?(?:a |al |a la |con |en |to |
 const PRIMERO=/^(?:(?:a |al |to )?(?:lo|la|el|las|los|the|my|mi) )?(?:primer[oa]?s?|first|original|de(?:l)? (?:principio|inicio)|initial)\b/,PREVIO=/^(?:(?:a |al |to )?(?:lo|la|el|las|los|the) )?(?:de antes|anterior(?:es)?|previous|earlier|last|que (?:le )?(?:dije|pedi|busque) antes|one before|before)\b/;
 const QUE_DIJE=/\b(?:que (?:le |les )?(?:dije|pedi|busque|pregunte|mencione)|i (?:said|asked|mentioned|told you|wanted))\b/;
 const PIDE_OTRA=/\b(?:ocupo|necesito|busco|need|looking for|want|quiero|is there an?|hay (?:un|una|algun|alguna)|donde|where|quien|who)\b/;
+/** «No, lo primero, lo de fumigar». */
+const SOLO_PRIMERO=new RegExp(`^${ANTES}lo primero(?: lo de(?:l)? (.{3,30}))?$`);
 type Necesidad={etiqueta:string;lugar:string;palabras:string[]};
 /** Each need with the place it ended up with: «mejor en Alajuela» moves the one before it, and a need with no place has the last one said. */
 function etapas(antes:readonly string[],l:'es'|'en'):Necesidad[]{
@@ -45,10 +47,13 @@ export function vuelveA(text:string,antes:readonly string[],m:Memoria|null,l:'es
  const otraMas=/^(?:.{2,40}? )?(?:tambien|ademas|aparte|de paso|also|as well|and i)\b(?: (?:ocupo|necesito|busco|quiero|need|want|looking for|i need|i want))? (.{4,50})$/.exec(t)?.[1];
  // «Se me olvidaba, también ocupo un payaso»: a second need, not a detail of the first.
  if(otraMas&&(!/\?\s*$/.test(text)||PIDE_OTRA.test(t))){const c=certezaDe(otraMas,l),o=c?objetivoDe(otraMas,l):null,clara=c==='segura'||!!c&&/^(?:is there an?|hay (?:un|una|algun|alguna)) \w+/.test(otraMas);
-  if(o&&actual&&o.etiqueta.es!==actual&&PIDE_OTRA.test(t))return clara?{a:'buscar',servicio:o.etiqueta.es,lugar:lugarEnFrase(text)?.lugar.etiqueta??m.input.lugar??'',elegida:true}:{a:'entre',cuales:[o.etiqueta.es,actual],lugar:m.input.lugar??''};}
+  // With a loose word only, the category of that message is read apart (enOtroTurno).
+  if(clara&&o&&actual&&o.etiqueta.es!==actual&&PIDE_OTRA.test(t))return {a:'buscar',servicio:o.etiqueta.es,lugar:lugarEnFrase(text)?.lugar.etiqueta??m.input.lugar??'',elegida:true};}
  // «Both», «los dos»: the one on screen is there already; the other, with a button back.
  if(/^(?:(?:no|si|yes|well|mejor) )*(?:both|los dos|las dos|amb[oa]s)(?: (?:actually|por favor|please|cosas|of them|things))*$/.test(t)&&!m.items.some(x=>x.title.length<3)){const p=lista.findLast(n=>n.etiqueta!==actual);if(p&&actual)return {a:'buscar',servicio:p.etiqueta,lugar:p.lugar,elegida:true,tambien:actual};}
- const v=CON_VERBO.exec(t),resto=v?v[1]!.trim():QUE_DIJE.test(t)?t.replace(new RegExp(`^${ANTES}`),''):null;
+ const dicho=SOLO_PRIMERO.exec(t)?.[1],suyo=dicho?objetivoDe(dicho,l):null;
+ if(suyo&&suyo.etiqueta.es!==actual)return {a:'buscar',servicio:suyo.etiqueta.es,lugar:lista.find(n=>n.etiqueta===suyo.etiqueta.es)?.lugar||m.input.lugar||'',elegida:true};
+ const v=CON_VERBO.exec(t),resto=v?v[1]!.trim():QUE_DIJE.test(t)||SOLO_PRIMERO.test(t)?t.replace(new RegExp(`^${ANTES}`),''):null;
  if(resto!==null){
   // A new place with the same need is read by the other rules («volvamos a Heredia»).
   if(lugarEnFrase(text)&&!nombrada(resto,lista,l))return lista.length?{a:'buscar',servicio:'',lugar:lugarEnFrase(text)!.lugar.etiqueta}:null;
@@ -96,7 +101,7 @@ export async function enOtroTurno(accion:Accion,text:string,m:Memoria,l:'es'|'en
  const repetida=accion.a==='buscar'&&(objetivoDe(accion.servicio,'es')??objetivoDe(accion.servicio,l))?.etiqueta.es===actual.etiqueta.es;
  if((accion.a==='dato'||accion.a==='no_claro'||repetida)&&pareceOtra(text)){
   const e=await elegir(),leidas=(e?.categorias??[]).filter(x=>{const o=objetivoDe(x,'es');return !!o&&o.etiqueta.es!==actual.etiqueta.es;}),lugar=z||m.input.lugar||'';
-  if(leidas[0])return e!.segura?{a:'buscar',servicio:leidas[0],lugar,elegida:true}:{a:'entre',cuales:[leidas[0],actual.etiqueta.es],lugar};
+  if(leidas[0])return e!.segura?{a:'buscar',servicio:leidas[0],lugar,elegida:true}:{a:'entre',cuales:leidas,lugar,incierto:true};
   if(e&&/\b(?:forget|olvid\w+)\b/.test(t))return {a:'sin_categoria'};
   const o=e?null:certezaDe(text,l)?objetivoDe(text,l):null;if(o&&o.etiqueta.es!==actual.etiqueta.es)return {a:'entre',cuales:[o.etiqueta.es,actual.etiqueta.es],lugar};
  }

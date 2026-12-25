@@ -18,9 +18,19 @@ const OTRA_COSA=/\b(?:cuid\w*|enfermer\w*|terap\w*|care|caring|caregiver|nurse|t
 const ES_LA_RAMPA=(t:string)=>/\b(?:rampas?|ramps?)\b/iu.test(t)&&!/\b(?:con|with|teng\p{L}*|tien\p{L}*|hay|has|have|having)\s+(?:\p{L}+\s+){0,3}(?:rampas?|ramps?)\b/iu.test(t);
 const deApoyo=(t:string)=>new RegExp(LLEVA.source,'iu').test(t)&&!ES_LA_COSA.test(t)&&!ES_LA_RAMPA(t);
 const quitar=(t:string,r:RegExp)=>{const x=t.replace(r,' ').replace(/\s+([,.;?!])/g,'$1').replace(/\s+/g,' ').trim();return /\p{L}{3}/u.test(x)?x:t;};
-/** The need without the condition; the same text when there is none. */
-export function sinCondiciones(text:string):string{
- const t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return t.search(FACTURA)>=0?quitar(t,FACTURA):t;
+/**
+ * «Y sillas no, ya tengo, pero sí alguien que haga chicharrones», «I already have a plumber, need tiles»: what is denied or already
+ * solved is not a need. Only whole pieces of the message go, and never all of them.
+ */
+const NEGADO=/^\s*(?:(?:y|and|pero|but|es que|bueno|ok)\s+)*(?:(?:[\p{L}\d]+\s+){1,4}no|(?:ya\s+(?:lo |la |los |las )?(?:tengo|tenemos|compr[eé]|compramos|consegu[ií]|conseguimos)|(?:i|we)\s+already\s+(?:have|got)|(?:i\s+|we\s+)?(?:don['’]?t|do not)\s+(?:need|want)|(?:yo\s+)?no\s+(?:necesito|ocupo|quiero|busco|necesitamos|ocupamos|queremos))(?:\s+(?!(?:que|quien|who|someone|alguien)\b)[\p{L}\d]+){0,5})\s*[.!]*\s*$/iu;
+export function sinNegado(text:string):string{
+ const partes=text.split(/(?<=[,;.])\s+|\s+(?=(?:pero|but|mejor|instead)\b)/iu);if(partes.length<2)return text;
+ const quedan=partes.filter(p=>!NEGADO.test(p.replace(/[,;.]+\s*$/,'')));
+ return quedan.length&&quedan.length<partes.length&&/\p{L}{3}/u.test(quedan.join(' '))?quedan.join(' ').replace(/^(?:(?:pero|but|y|and)\s+)+(?:s[ií]\s+)?/iu,'').trim():text;
+}
+/** The need without the condition nor what is denied; the same text when there is none. */
+export function sinCondiciones(dice:string):string{
+ const text=sinNegado(dice),t=deApoyo(text)?quitar(quitar(text,LLEVA),COMPANIA):text;return t.search(FACTURA)>=0?quitar(t,FACTURA):t;
 }
 const avisoDe=(text:string,locale:'es'|'en',lugares:boolean):string=>{const t=(es:string,en:string)=>({es,en})[locale];return [
  deApoyo(text)&&!OTRA_COSA.test(text)?t('No puedo filtrar la lista por acceso para silla de ruedas o movilidad reducida: confírmelo antes con ellos. Si un lugar lo tiene anotado, sale en su página.','I cannot filter the list by wheelchair or limited mobility access: please check with them first. If a place has it noted, its page shows it.'):'',

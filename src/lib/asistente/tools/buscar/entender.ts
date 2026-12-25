@@ -60,17 +60,35 @@ const APODOS:Record<string,string>={chepe:'San José',sabana:'San José','la sab
 /** Of those, the ones that are places people live in or visit: the answer says the place they wrote, with its canton. */
 const SITIOS:Record<string,string>={sabana:'La Sabana','la sabana':'La Sabana','sabana norte':'Sabana Norte','sabana sur':'Sabana Sur','san isidro del general':'San Isidro de El General','ciudad quesada':'Ciudad Quesada',quesada:'Ciudad Quesada','la fortuna':'La Fortuna',fortuna:'La Fortuna',arenal:'Arenal',
  'el coco':'El Coco','playas del coco':'Playas del Coco','playa del coco':'Playas del Coco','coco beach':'Playas del Coco',tama:'Tamarindo','manuel antonio':'Manuel Antonio','puerto viejo':'Puerto Viejo'};
+/**
+ * Towns, beaches and neighbourhoods everybody names and the official list of districts does not have, or has with that name somewhere
+ * else («Santa Elena» is also in La Cruz, «La Garita» too): canton → names. Without them the search went to another canton or to the whole country.
+ */
+const POBLADOS:Record<string,{etiqueta:string;canton:string}>=Object.fromEntries(Object.entries({
+ 'Corredores':['Ciudad Neily','Ciudad Neilly','Neily','Neilly'],'Golfito':['Río Claro','Playa Pavones','Playa Zancudo','Zancudo'],'Osa':['Ojochal','Drake','Dominicalito'],
+ 'Tilarán':['Nuevo Arenal','Lago Arenal','Lake Arenal','Laguna de Arenal'],'Pérez Zeledón':['San Isidro de El General','San Isidro General'],'Monteverde':['Santa Elena'],
+ 'Alajuela':['Aeropuerto Juan Santamaría','Juan Santamaria Airport','San Jose Airport','SJO Airport','La Garita','El Coyol','Coyol','Desamparados de Alajuela'],'Parrita':['Esterillos','Esterillos Oeste','Esterillos Este','Playa Bejuco'],'Garabito':['Los Sueños','Punta Leona'],
+ 'Santa Cruz':['Huacas','Playa Conchal','Conchal','Las Catalinas','Playa Grande','Avellanas','Playa Avellanas','Junquillal','Ostional','Playa Langosta'],'Nandayure':['Punta Islita'],
+ 'Nicoya':['Playa Guiones','Guiones'],'Hojancha':['Playa Carrillo','Puerto Carrillo'],'Carrillo':['Ocotal','Playa Ocotal'],'Puntarenas':['Mal País','Malpaís','Playa Tambor','Cabuya'],
+ 'Talamanca':['Bribri','Cocles','Playa Cocles','Punta Uva','Playa Chiquita'],'Pococí':['Tortuguero'],'Limón':['Moín','Cieneguita'],'Matina':['Bataan','Bataán'],'Guatuso':['Río Celeste'],
+ 'Santa Ana':['Lindora'],'Escazú':['Guachipelín','Trejos Montealegre','Bello Horizonte'],'Montes de Oca':['Los Yoses'],'San José':['Paseo Colón','Barrio Amón','San Francisco de Dos Ríos','La Carpio','Barrio La California','Plaza Víquez'],
+ 'Heredia':['Mercedes Norte','Mercedes Sur','Barreal','Lagunilla','La Aurora'],'Santa Bárbara':['Birrí'],'Paraíso':['Ujarrás'],
+}).flatMap(([canton,nombres])=>nombres.map(n=>[fold(n),{etiqueta:n,canton}])));
+/** Districts whose name is a common word: «en el parqueo del hospital», «el zacate en el jardín» name no place. With «barrio» or its canton they do. */
+const COMUNES=new Set(['hospital','catedral','mercado','jardin','volcan','granja','la granja','oriental','occidental','central']);
+/** The same name in two places far apart, and the official list only has one of them. */
+const TAMBIEN:Record<string,string>={'playa hermosa':'Garabito'};
 /** Apodos que nombran el CANTÓN central (no la provincia). */
 const CENTRO=/^(.+) centro$|^centro de (.+)$/;
 
 /** Words people write are looked up here: «constructor» must not find what every object inherits. */
-for(const d of [APODOS,SITIOS])Object.setPrototypeOf(d,null);
+for(const d of [APODOS,SITIOS,POBLADOS,TAMBIEN])Object.setPrototypeOf(d,null);
 function aLugar(s:LocationSuggestion):Lugar{
  if(s.type==='province')return {provinciaId:s.id,provincia:s.label,cantonId:null,canton:null,etiqueta:s.label};
  return {provinciaId:s.provinceId,provincia:nombreProvincia(s.provinceId),cantonId:s.id,canton:nombreCanton(s.id),etiqueta:s.label};
 }
 function exacto(frase:string,soloAdministrativo:boolean):LocationSuggestion|null{
- const f=fold(frase);if(f.length<3)return null;
+ const f=fold(frase);if(f.length<3||!soloAdministrativo&&COMUNES.has(f))return null;
  const todos=searchLocations(frase),hits=todos.filter(s=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f));
  const pool=soloAdministrativo?hits.filter(s=>s.kind==='province'||s.kind==='canton'):hits;
  // «Escalante», «Flamingo»: the short name of a neighbourhood or a beach.
@@ -82,15 +100,18 @@ Object.setPrototypeOf(HABITUAL,null);
 /** Every canton with a place of that name. A canton wins over the few districts called like it, unless the name is everywhere (San Rafael, San Isidro). */
 const seLlama=(s:LocationSuggestion,f:string)=>[s.label,...(s.searchAliases??[])].some(n=>fold(n)===f||fold(n).startsWith(`${f} de `));
 function llamados(nombre:string):Lugar[]{
- const f=fold(nombre);if(f.length<3||APODOS[f])return [];
+ const f=fold(nombre);if(f.length<3||APODOS[f]||POBLADOS[f])return [];
  const hits=searchLocations(nombre).filter(s=>seLlama(s,f));if(!hits.some(s=>fold(s.label)===f||s.searchAliases?.some(n=>fold(n)===f)))return [];
  if(hits.some(s=>s.type==='province'))return [];
- const l=[...new Map(hits.map(s=>[s.id,s])).values()];
+ const otro=TAMBIEN[f]?CANTONES.find(c=>c.label===TAMBIEN[f]):null;
+ // Only eight fit as buttons, and Pérez Zeledón's is the San Isidro most people mean after the canton.
+ const puesto=(s:LocationSuggestion)=>s.kind==='canton'&&fold(s.label)===f?0:f==='san isidro'&&nombreCanton(s.id)==='Pérez Zeledón'?1:2;
+ const l=[...new Map([...hits,...(otro?[{...otro,kind:'place' as const,label:hits[0]!.label,searchAliases:[]}]:[])].map(s=>[s.id,s])).values()].sort((a,b)=>puesto(a)-puesto(b));
  return l.some(s=>s.kind==='canton')&&l.length<5?[]:l.map(s=>conSuCanton({...aLugar(s),etiqueta:fold(s.label).startsWith(`${f} de `)?s.label.slice(0,nombre.length):s.label}));
 }
 const conSuCanton=(l:Lugar):Lugar=>({...l,etiqueta:`${l.etiqueta}, ${l.canton===l.etiqueta?l.provincia:l.canton}`});
 /** The exact name of a place, not a word that looks like one («gracias» is not Grecia). */
-export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!exacto(t,false);
+export const esNombreDeLugar=(t:string)=>!!APODOS[fold(t)]||!!POBLADOS[fold(t)]||!!exacto(t,false);
 export type LugarDudoso={/** As it is called: «San Rafael». */nombre:string;/** As it is in the folded text, with its province if it was said. */frase:string;sitios:Lugar[];/** The one it nearly always is. */habitual:Lugar|null};
 /** «San Rafael» is in twelve cantons: which ones it can be. null = no place, or only one with that name. */
 export function lugarDudoso(text:string):LugarDudoso|null{
@@ -98,6 +119,8 @@ export function lugarDudoso(text:string):LugarDudoso|null{
  const enP=PROVINCIAS.find(p=>hit.frase.endsWith(` ${fold(p.label)}`)),nombre=enP?hit.frase.slice(0,-fold(enP.label).length).replace(/(?: de| en)? *$/,''):hit.frase;
  let sitios=llamados(nombre);
  if(enP){sitios=sitios.filter(l=>l.provinciaId===enP.id);if(sitios.some(l=>l.canton===enP.label||l.etiqueta===`${l.canton}, ${enP.label}`))return null;}
+ // «Playa Hermosa, on the Guanacaste side»: the province is somewhere else in the message.
+ else{const dicha=PROVINCIAS.find(p=>` ${fold(text)} `.includes(` ${fold(p.label)} `)&&sitios.some(l=>l.provinciaId===p.id)&&!fold(nombre).includes(fold(p.label)));if(dicha)sitios=sitios.filter(l=>l.provinciaId===dicha.id);}
  if(sitios.length<2)return null;
  return {nombre:sitios[0]!.etiqueta.split(',')[0]!,frase:hit.frase,sitios,habitual:enP?null:sitios.find(l=>l.canton===HABITUAL[fold(nombre)])??null};
 }
@@ -124,11 +147,14 @@ function parecido(frase:string):LocationSuggestion|null{
  return best?.s??null;
 }
 function porApodo(frase:string):LocationSuggestion|null{
- const f=fold(frase);
+ const f=fold(frase),poblado=POBLADOS[f];
+ if(poblado){const c=CANTONES.find(x=>x.label===poblado.canton);if(c)return {...c,label:`${poblado.etiqueta}, ${c.label}`};}
  const oficial=APODOS[f];if(oficial){const s=exacto(oficial,true);if(!s)return null;const suyo=SITIOS[f]&&s.type==='province'?exacto('La Sabana',false):s;return SITIOS[f]&&suyo?.type==='canton'?{...suyo,label:`${SITIOS[f]}, ${nombreCanton(suyo.id)}`}:s;}
  const m=CENTRO.exec(f);const centro=m?.[1]??m?.[2];
  if(centro){const c=CANTONES.find(x=>fold(x.label)===fold(centro));if(c)return c;}
- return null;
+ // «Jacó Beach», «playa Sámara»: the town of that beach.
+ const playa=/^(?:playas? (?:de )?(.{4,})|(.{4,}) beach)$/.exec(f),suya=playa?exacto(playa[1]??playa[2]!,false):null;
+ return suya&&suya.type!=='province'&&!exacto(frase,false)?suya:null;
 }
 
 /** «Escazú, San José», «Barva de Heredia»: the canton said right before its province is the place, not the whole province. */
@@ -146,6 +172,7 @@ export function lugarDe(text:string):Lugar|null{
  // «El Coco, Carrillo», as the answer says it.
  const [sitio,...resto]=text.split(','),apodo=porApodo(sitio!),canton=fold(resto.join(' '));
  if(apodo&&canton&&[nombreCanton(apodo.id),nombreProvincia(apodo.type==='canton'?apodo.provinceId:apodo.id)].some(n=>fold(n??'')===canton))return aLugar(apodo);
+ const otra=TAMBIEN[fold(sitio!)],suya=otra&&canton===fold(otra)?CANTONES.find(c=>c.label===otra):null;if(suya)return {...aLugar(suya),etiqueta:`${sitio!.trim()}, ${suya.label}`};
  // «La Unión», «La Cruz», «El Guarco»: the article is part of the name.
  const tal=exacto(text,false);if(tal)return aLugar(tal);
  const suyo=enProvincia(text)??enCanton(text);if(suyo)return suyo.lugar;
@@ -202,7 +229,7 @@ function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
  const f=fold(text);
  const words=f.split(' ');
  const tryNgrams=(from:number,to:number,admin:boolean,fuzzy:boolean)=>{
-  for(let n=4;n>=1;n--)for(let i=from;i+n<=to;i++){
+  for(let n=5;n>=1;n--)for(let i=from;i+n<=to;i++){
    const frase=words.slice(i,i+n).join(' ');
    // «para» is also a district (Pará): only with its accent.
    if(frase==='para'&&!/par[áÁ]/i.test(text))continue;
@@ -217,11 +244,11 @@ function buscarLugar(text:string):{lugar:Lugar;frase:string}|null{
  for(let i=words.length-1;i>=0;i--){
   if(!['en','por','cerca','zona','sector','alrededores','in','near','around','at','close'].includes(words[i]!))continue;
   const start=['de','del','to'].includes(words[i+1]??'')?i+2:i+1;
-  const hit=tryNgrams(start,Math.min(words.length,start+4),false,true);if(hit)return hit;
+  const hit=tryNgrams(start,Math.min(words.length,start+5),false,true);if(hit)return hit;
  }
  const admin=tryNgrams(0,words.length,true,false);if(admin)return admin;
  // «We just moved to Playas del Coco»: a town of two words or more after these; one alone is also a common word.
- for(let i=0;i<words.length-2;i++)if(['to','from','de','desde','hasta','hacia','a'].includes(words[i]!))for(let n=Math.min(4,words.length-i-1);n>=2;n--){
+ for(let i=0;i<words.length-2;i++)if(['to','from','de','desde','hasta','hacia','a'].includes(words[i]!))for(let n=Math.min(5,words.length-i-1);n>=2;n--){
   const frase=words.slice(i+1,i+1+n).join(' '),s=porApodo(frase)??exacto(frase,false);if(s)return {lugar:aLugar(s),frase};
  }
  return null;

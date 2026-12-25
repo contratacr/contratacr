@@ -32,7 +32,8 @@ function parteDe(t:string,locale:'es'|'en',antes:Parte|null):Parte|null{
  if(id)return null;
  const pide=PIDE.test(f)||FALLO.test(f)||!!antes&&/^(?:a )?(?:quien|alguien|someone|somebody) /.test(f);
  // «Y un restaurante»: goes on with the search before it, never with a document.
- if(!pide&&!(antes?.clase.startsWith('busca:')&&corta))return null;
+ // «Se me perdió la llave y la copia tampoco aparece»: still the same story.
+ if(!pide&&(!(antes?.clase.startsWith('busca:')&&corta)||/\b(?:tampoco|ni|no|neither|nor|not|esta|estan|aparece\w*|quedo|tiene|is|are|was|has|doesnt|didnt|cant)\b/.test(f)))return null;
  const texto=pide?t:`${COMPLETA[locale].busca} ${t}`,plan=planBusqueda(texto,locale);
  if((plan.tool==='buscar_empleos'||plan.tool==='buscar_promociones')&&plan.confianza==='alta')return {clase:plan.tool,texto};
  if(plan.tool!=='buscar_opciones'||!plan.objetivo||certezaDe(t,locale)!=='segura')return null;

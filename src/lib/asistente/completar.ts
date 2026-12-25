@@ -11,7 +11,7 @@ const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().r
 const ALREDEDOR=/^(?:(?:no|si|es|era|seria|perdon|disculpe|digo|mejor|el|la|lo|que|esta|queda|de|del|en|por|canton|provincia|distrito|barrio|yes|its|it|is|sorry|i|mean|meant|the|one|in|at|from|near|canton|province|y|and|pero|but|a|al|to)(?: |$))*$/;
 const soloAlrededor=(t:string,frase:string)=>ALREDEDOR.test(` ${fold(t)} `.replace(` ${frase} `,' ').replace(/\s+/g,' ').trim());
 /** Names of a district that alone say nothing about a place. */
-const NO_DICE_LUGAR=/^(?:oriental|occidental|central|mercado|catedral|hospital|carmen|colon)$/;
+const NO_DICE_LUGAR=/^(?:oriental|occidental|central|mercado|catedral|hospital|carmen|colon|jardin|volcan|granja)$/;
 /** «Pavas», «mejor en Escalante»: a place and nothing else. */
 export function lugarSolo(text:string,idioma:'es'|'en'):{etiqueta:string;/** As it was written. */frase:string}|null{
  const t=fold(text);if(!t||t.split(' ').length>8||/\?\s*$/.test(text)&&!/^(?:y|and|en|in)\b/.test(t))return null;

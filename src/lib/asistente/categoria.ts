@@ -45,6 +45,7 @@ export async function elegirCategoria(p:{text:string;turnos:readonly Turno[]},ru
  }catch{return null;}finally{clearTimeout(reloj);}
 }
 
+const COSA_NO_CLASE=/\b(?:cuerdas?|strings?|repar\w*|repair\w*|arregl\w*|fix\w*|quebr\w*|broke\w*|alquil\w*|rent\w*|compr\w*|buy\w*|vend\w*|sell\w*|usad[oa]s?|used|afinar|tuned?|restring)\b/i,SON_CLASES=/\b(?:clases?|lecci\w*|lessons?|class(?:es)?|aprend\w*|learn\w*|ense[nñ]\w*|teach\w*|profe\w*|cursos?|courses?|coach|entrena\w*|train\w*|instructor\w*)\b/i;
 /** The category the rules found. `segura`: a known name, not a loose keyword. */
 export type Regla={que:string;segura:boolean;/** It is one kind of place of that same section: «Mariscos» and «Restaurantes». */dentroDe?:(nombre:string)=>boolean}|null;
 /**
@@ -52,8 +53,10 @@ export type Regla={que:string;segura:boolean;/** It is one kind of place of that
  * list. The list wins, because it was chosen reading the whole message; a rule only stands against it when the reader says the same, and then
  * the person is asked with both. `mismo`: the name of the category behind a name. `accion` undefined = the reader was not asked. Pure.
  */
-export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;eleccion:Pick<Eleccion,'categorias'|'segura'>|null;lugar:string;pregunta:boolean;mismo:(nombre:string)=>string|null;/** The first is one kind of place of the second. */dentro?:(uno:string,otro:string)=>boolean}):Accion|null{
- const {regla,eleccion,lugar}=p,accion=p.accion??null;
+export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;eleccion:Pick<Eleccion,'categorias'|'segura'>|null;lugar:string;pregunta:boolean;mismo:(nombre:string)=>string|null;/** The first is one kind of place of the second. */dentro?:(uno:string,otro:string)=>boolean;/** As it was written. */texto?:string}):Accion|null{
+ const {regla,eleccion,lugar}=p,ajeno=p.accion?.a==='fija'&&p.accion.tema==='fuera'&&!!p.eleccion?.segura&&!!p.eleccion.categorias.length;
+ // Off topic for one reader and a clear category for the other («mandar un paquete»): asked, not refused.
+ const accion:Accion|null=ajeno?{a:'otra_cosa'}:p.accion??null;
  if(!eleccion)return accion;
  const [a,b]=eleccion.categorias,leida=accion?.a==='buscar'&&accion.servicio?p.mismo(accion.servicio):null,firme=regla?.segura&&leida===regla.que?regla.que:null;
  // Told, not asked («necesito a alguien que me ayude con los permisos»): who does it, not «ask the institution».
@@ -68,10 +71,18 @@ export function resolverCategoria(p:{regla:Regla;accion:Accion|null|undefined;el
  // The same when it is the reader who named the kind («carnes y parrilla»).
  if(leida&&p.dentro?.(leida,a))return {...accion,a:'buscar',servicio:leida,lugar,elegida:true};
  const na=p.mismo(a)??a,nb=b?p.mismo(b)??b:null,distintas=!!nb&&nb!==na;
+ // Nobody else names that category and the model itself is not sure (a drone, a kayak, moving boxes): it is asked as a guess, with a way out.
+ const apoya=(x:string|null)=>!!x&&(x===na||x===nb||!!p.dentro?.(a,x)||!!b&&!!p.dentro?.(b,x)),sola=!eleccion.segura&&!apoya(leida)&&!apoya(regla?.que??null);
+ // «My violin needs a string», «where can I rent a surfboard»: the thing, not lessons.
+ const cosa=/^(?:Clases de |Entrenamiento)/.test(a)&&COSA_NO_CLASE.test(p.texto??'')&&!SON_CLASES.test(p.texto??'');
+ if(cosa&&distintas&&!/^(?:Clases de |Entrenamiento)/.test(b!))return {a:'entre',cuales:[b!],lugar,incierto:true};
+ if(sola||cosa)return {a:'entre',cuales:distintas?[a,b!]:[a],lugar,incierto:true};
  if(accion?.a==='otra_cosa')return {a:'entre',cuales:distintas?[a,b!]:[a],lugar};
  // With a second thing asked for, a question would leave it out: the first is searched and the other category stays as a button.
  const doble=accion?.a==='buscar'&&!!(accion.tambien||accion.documento);
  if(!eleccion.segura&&distintas&&!doble)return {a:'entre',cuales:[a,b!],lugar};
+ // The word and the reader say the same and the list says another thing: neither is thrown away.
+ if(regla&&!regla.segura&&leida===regla.que&&leida!==na&&leida!==nb&&!doble&&!p.dentro?.(a,leida))return {a:'entre',cuales:[regla.que,a],lugar};
  if(firme&&firme!==na&&firme!==nb&&!doble)return {a:'entre',cuales:[a,firme],lugar};
  return {...(accion?.a==='buscar'?accion:{}),a:'buscar',servicio:a,lugar,elegida:true,...(distintas?{otra:b!}:{})};
 }
