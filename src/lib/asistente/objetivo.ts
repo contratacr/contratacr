@@ -251,16 +251,25 @@ function mismaFamilia(text:string):Entrada|null{
 }
 /** Well-written words that are one letter away from another trade: «printing» is not «painting». */
 const BIEN_ESCRITAS=/^(?:printing|printer|printers|prints|mostrador|mostradores|tortillas?|registradora|registradoras|platos)$/;
+/** The trade closest to each word, read once per list of terms. Bounded: it only saves time. */
+let cercanas:{de:object;por:Map<string,{e:Entrada;d:number}|null>}|null=null;
 /** One misspelled word («electrisista», «ferreteía»): same first letter, one letter off, or two from nine letters on. */
 function conError(text:string):Entrada|null{
  let mejor:{e:Entrada;d:number}|null=null;
  for(const palabra of fold(text).split(' ')){
   if(palabra.length<6||BIEN_ESCRITAS.test(palabra))continue;
-  const max=palabra.length>=9?2:1;
-  for(const e of terminos().entradas.values()){
-   if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
-   const d=distancia(palabra,e.texto,max);if(d<=max&&(!mejor||d<mejor.d||(d===mejor.d&&e.prioridad>mejor.e.prioridad)))mejor={e,d};
+  const max=palabra.length>=9?2:1,entradas=terminos().entradas,supera=(x:{e:Entrada;d:number},y:{e:Entrada;d:number}|null)=>!y||x.d<y.d||x.d===y.d&&x.e.prioridad>y.e.prioridad;
+  if(cercanas?.de!==entradas||cercanas.por.size>=2000)cercanas={de:entradas,por:new Map()};
+  let suya=cercanas.por.get(palabra);
+  if(suya===undefined){
+   suya=null;
+   for(const e of entradas.values()){
+    if(e.palabras!==1||e.texto[0]!==palabra[0]||e.texto.length<6)continue;
+    const d=distancia(palabra,e.texto,max);if(d<=max&&supera({e,d},suya))suya={e,d};
+   }
+   cercanas.por.set(palabra,suya);
   }
+  if(suya&&supera(suya,mejor))mejor=suya;
  }
  return mejor?.e??null;
 }
@@ -290,7 +299,7 @@ function deFila(f:NonNullable<Destino['fila']>):Objetivo{
 }
 
 /** A verb and a thing said in any order and form, which a list of phrases cannot hold. Only when no longer name was said. */
-const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|clogged|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
+const TAPADO='(?:tap(?:o|a|ada|ado|aron|onead[oa])|atasc\\w*|atorad\\w*|rebals\\w*|gotea\\w*|(?:un)?clog\\w*|destap\\w*|blocked|backed up|overflow\\w*|leaking)',DESAGUE='(?:pilas?|fregadero|lavatorio|lavamanos|ducha|desague|drenaje|inodoro|servicio sanitario|sink|drain|shower|bathtub|toilet)';
 const LAVAR='(?:lav\\w+|limpi\\w+|desinfect\\w*|vaci\\w+|clean\\w*|wash\\w*|empty\\w*)',TANQUE='(?:tanques?(?! de agua caliente| de gas| de gasolina)|(?:water|storage) tanks?)';
 const MATERIAL='(?:tubos?(?: de)?(?: pvc)?|pvc|clavos|tornillos|cemento|varillas?|brochas?|cables? electricos?|laminas? de zinc|zinc|perling|blocks?|pipes?|nails|screws|lumber|plywood|pintura|paint|barniz|(?:wood )?stain)';
 const MEDICINA='(?:pastillas?|medicinas?|medicamentos?|remedios?|jarabes?|antibioticos?|pills?|prescriptions?|meds|medications?|medicines?|antibiotics?)',CONSEGUIR='(?:consig\\w*|consegu\\w*|compr\\w*|venden?|encuentro|surt\\w+|despach\\w+|fill(?:ed)?|buy|get|find|sells?)';
@@ -307,6 +316,10 @@ const HECHOS:[RegExp,string][]=[
  [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda|vivos?|pets?|aquarium|pecera|acuario)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:pescados?|mariscos|fish|seafood)\b(?! (?:tanks?|frit\w*|tacos?|and chips|food|para (?:pecera|acuario)))/,'@mercados-y-carnicerias?kind=seafood'],
  [/^(?!.*\b(?:com(?:er|o)|almorzar|cenar|eat|dinner|lunch|restaurant\w*|soda)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:carne|meat|beef|steaks?)\b(?! (?:tacos?|asada))/,'@mercados-y-carnicerias?kind=butcher'],
  [/^(?!.*\b(?:com(?:er|o)|eat|restaurant\w*)\b).*\b(?:donde|where|vend\w*|compr\w*|buy|sells?|consig\w*)\b.{0,18}\b(?:verduras?|frutas?|vegetables|veggies|fruits?|produce)\b/,'@mercados-y-carnicerias?kind=greengrocer'],
+ // The phone that is broken, not the company of the line.
+ [/\b(?:arregl\w*|repar\w*|fix\w*|repairs?)\b.{0,12}\b(?:(?:mi|el|un|my|the|a) )?(?:telefono|celular|cel|phone|cell ?phone|iphone)\b(?! (?:fijo|line|publico))/,'reparacion_celulares'],
+ // «Quien le lleva las cuentas»: the books, not a bank account.
+ [/\b(?:llev[ae]\w*|haga\w*|hacen?|hacer|do|does|keeps?) (?:me |le |les |nos )?(?:la |las |los |el |the |our |my )(?:contabilidad|conta|cuentas|libros contables|planillas?|bookkeeping|books|payroll)\b/,'contabilidad'],
  // Who runs the social networks is not who installs a network.
  [/\b(?:manej\w*|llev[ae]\w*|administr\w*|public\w*|run|manage|handle)\b.{0,16}\b(?:redes|instagram|facebook|tiktok|social media)\b(?! (?:electric|de (?:internet|datos|agua)))/,'marketing_digital'],
  [/\b(?:repar\w*|arregl\w*|fix\w*|repairs?|mantenimiento)\b.{0,16}\b(?:maquinas? de (?:cafe|espresso|hielo)|(?:coffee|espresso|ice) machines?)\b/,'reparacion_electrodomesticos'],

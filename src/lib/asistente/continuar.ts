@@ -31,11 +31,13 @@ export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
 const SOBRE_ELLOS=/^(?:(?:y|and|pero|but) )?(?:cual(?:es)?|algun[oa]s?|which|do they|does (?:it|he|she|any)|do any|tienen?|is (?:it|he|she)|are they|ell[oa]s|ese|esa|esos|esas|sera)\b/;
 /** The message itself says it is another need: «mejor un pintor», «ocupo una floristería», «electricista». */
 const NUEVA=/^(?:(?:no|y|e|o|ahora|tambien|ademas|mejor|bueno|ok|entonces|perdon|disculpe|digo|es[oae]s?|actually|now|and|or|also|instead|sorry|wait|i mean|not|that|those) )*(?:(?:ocupo|ocupamos|busco|necesito|quiero|hay|deme|i need|i want|looking for|find me|need) (?:a |al )?(?:un |una |unos |unas |algun |alguna |an? |some )?|(?:un|una|algun|alguna|an?) )(?!que |q |[a-z]+(?:en|an) )[a-z]/;
+/** «What about yoga?»: another one, unless it is something the places of the list may have. */
+const QUE_TAL=/^(?:(?:y|and|ok|pero|but) )*(?:what about|how about|que tal) (?!(?:parking|parqueo|wifi|breakfast|desayuno|piscina|pool)\b)/;
 const cambiaDeTema=(d:Decision|null,m:Memoria|null)=>!!m&&m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&fold(d.input.que??'')!==fold(m.input.que??'');
 function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
  const t=fold(text),n=t.split(' ').length,certeza=certezaDe(text,d.idioma);
  if(certeza!=='segura')return false;
- return NUEVA.test(t)&&n<=8||n<=3&&!/^(?:en|de|con|para|por|la|el|los|las|sin|a|al|the|in|on|for|with) /.test(t.replace(/^(?:(?:mejor|ahora|y|no|and|now|instead) )+/,''))&&!lugarEnFrase(text);
+ return (NUEVA.test(t)||QUE_TAL.test(t))&&n<=8||n<=3&&!/^(?:en|de|con|para|por|la|el|los|las|sin|a|al|the|in|on|for|with) /.test(t.replace(/^(?:(?:mejor|ahora|y|no|and|now|instead) )+/,''))&&!lugarEnFrase(text);
 }
 /** Whether the rules are not enough: a loose match, or words that only make sense with what came before. */
 const HORARIO_DE=/\b(?:a que hora (?:abren?|cierran?)|hasta que hora|(?:que )?horarios? (?:de|del|tiene)|esta abiert[oa]|what time (?:does|do|is)|(?:opening )?hours (?:of|for)|is .{2,30} open)\b/;
@@ -235,14 +237,14 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
   case 'empleo':return [await buscar('buscar_empleos',{puesto:/^(?:emplead[oa]s?|trabajador(?:a|es)?|trabajos?|employees?|workers?|jobs?|work)?$/i.test(accion.puesto)?'empleo':accion.puesto,lugar:accion.lugar||(m?.tool==='buscar_empleos'?m.input.lugar??'':''),modalidad:'',tipo:'',experiencia:''})];
   case 'buscar':{
    if(accion.repite&&m)return [await buscar(m.tool,m.input)];
-   const lugar=accion.lugar||m?.input.lugar||'';
+   const lugar=accion.pais?'':accion.lugar||m?.input.lugar||'',video=!!accion.sola&&VIRTUAL.test(fold(text));
    // «Ay no, perdón, por Grecia, es que ya no vive allá», after steaks in San Carlos: the kind of place stays, unless they name another.
    if(m?.tool==='buscar_opciones'&&accion.lugar&&accion.servicio&&!accion.tambien&&!accion.sola&&soloAmplia(accion.servicio,text,objetivo,ctx.locale))return continuar({a:'buscar',servicio:'',lugar:accion.lugar,...(accion.documento?{documento:accion.documento}:{})},m,text,e);
    // «Mejor de bodeguero» after looking for a job: another job, unless they need someone.
    if(m?.tool==='buscar_empleos'&&accion.servicio&&!/\b(?:ocupo|necesito|contratar|need|hire)\b/.test(fold(text)))return [await buscar(m.tool,{...m.input,puesto:accion.servicio,lugar})];
    // Another area with the very same ones: say so, without the list again.
    const deQue=(x:Memoria)=>{const q=x.input.que||x.input.puesto;return q?`${/^\p{Lu}{2}/u.test(q)?q:q.charAt(0).toLowerCase()+q.slice(1)} ${en?'in':'en'} ${lugar}`:lugar;};
-   const mismos=(r:AsistenteReply,antes:Memoria):AsistenteReply=>antes.input.lugar&&r.kind==='answer'&&r.items?.length&&r.items.every(x=>antes.items.some(y=>y.href===x.href))?{...r,text:copia(r.items.length===1?'sigueSiendoUno':'siguenSiendo',{lugar:deQue(antes)}),items:undefined,href:null,ctaLabel:null,followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(r.followUps??[])].slice(0,3)}:r;
+   const mismos=(r:AsistenteReply,antes:Memoria):AsistenteReply=>antes.input.lugar&&r.kind==='answer'&&r.items?.length&&r.items.every(x=>antes.items.some(y=>y.href===x.href))?{...r,text:copia(r.items.length===1?'sigueSiendoUno':'siguenSiendo',{lugar:deQue(antes)}),items:undefined,/* The page of that area stays one tap away. */followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(r.followUps??[])].slice(0,3)}:r;
    const mismo=():AsistenteReply[]=>[{kind:'answer',text:copia('mismoLugar',{lugar}),followUps:[{label:copia('masOpciones'),text:copia('masOpciones')},...(pide?[PUBLICAR]:[])]}];
    if(!accion.servicio&&m){const input={...m.input,lugar};
     // «Closer to Manuel Antonio» with a list of Quepos, its canton: there is nothing closer to search.
@@ -252,9 +254,9 @@ export async function continuar(accion:Accion,m:Memoria|null,text:string,e:Entor
    // The model named the need they already had, and the message names another: «and someone for the flowers too».
    const repite=!accion.elegida&&!!leido&&!!objetivo&&fold(leido.etiqueta.es).split(' ').some(w=>w.length>5&&fold(objetivo.etiqueta.es).includes(w));
    const o=(repite&&dicho&&dicho.etiqueta.es!==objetivo?.etiqueta.es?dicho:null)??leido??dicho,input={que:o?.etiqueta[ctx.locale]??accion.servicio,lugar};
-   if(m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
+   if(!video&&m&&m.tool==='buscar_opciones'&&fold(m.input.que??'')===fold(input.que)&&fold(m.input.lugar??'')===fold(lugar))return accion.lugar&&lugarEnFrase(text)&&m.items.length?mismo():continuar({a:'dato'},m,text,e);
    const plan=planBusqueda(text,ctx.locale),o2=accion.sola?null:segundaNecesidad(text,ctx.locale),dos=[accion.tambien?(x=>en&&x&&!x.servicio&&x.etiqueta.en===x.etiqueta.es?null:x)(conSuNombre(accion.tambien,ctx.locale)):null,o2?objetivoDe(o2.que,ctx.locale):null,accion.sola?null:laOtraMitad(text,o,ctx.locale)].find(x=>x&&x.etiqueta.es!==o?.etiqueta.es)??null;
-   /* «Mejor virtual, vivimos en Upala»: the place stops counting. */ const video=!!accion.sola&&VIRTUAL.test(fold(text));
+   // «Mejor virtual, vivimos en Upala»: the place stops counting.
    const r=await buscar('buscar_opciones',{...input,...(video?{modalidad:'video',lugar:''}:{}),...(plan.input.cuando?{cuando:plan.input.cuando}:{}),...(plan.input.abierto_ahora?{abierto_ahora:'sí'}:{})});
    // The same people again under another name of the service: nothing new was asked.
    const suyos=r.kind==='answer'?r.items??[]:[];

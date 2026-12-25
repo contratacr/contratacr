@@ -17,6 +17,7 @@ import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto
 import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/limites';
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
+import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOfrece,sinZona,sobreSuReserva} from '@/lib/asistente/correccion';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
@@ -182,7 +183,7 @@ const enIdioma=(r:ToolResult,idioma:'es'|'en'):ToolResult=>r.kind==='question'&&
 /** A request, an account or an appointment they already have: that is not a form of this chat. */
 const SOBRE_LO_SUYO=/\b(?:cancel|cerr|cierr|elimin|borr|clos|delet)\w*\b.{0,30}\b(?:solicitud|cuenta|cita|reserva\w*|request|account|appointment|booking|suscrip\w*|subscription)\b/i;
 /** «Entonces publíquelo», «ok let's do the request»: post what is being talked about. */
-const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:publi(?:quel[oa]|carl[oa]|quemosl[oa]|que(?: eso)?)|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:post|publish) (?:it|that)|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
+const PUBLIQUELO=/^(?:(?:ok|okay|si|bueno|entonces|mejor|dele|and|then|well|yes|please|por favor) )*(?:(?:yo )?(?:(?:la|lo|voy a|vamos a|quiero|prefiero) )?(?:publi(?:co|car|carl[oa]|quel[oa]|quemosl[oa]|quemos|que(?: eso)?))(?: (?:mejor|la solicitud|una solicitud))?|(?:hagamos|hagame|prepare|preparemos|mande|quiero|hacer|publicar|publique) (?:la|una|esa) solicitud|(?:(?:lets|let us|let me|ill|i will|id rather|i would rather|can i|i want to|i can) )?(?:just )?(?:post|publish)(?: (?:it|that|one|what i need))?(?: instead)?|(?:(?:lets|let us|we can|can we|i want to|id like to) )?(?:do|make|post|send|prepare|start|create) (?:the|a|my) request)(?: (?:entonces|then|please|por favor|gracias|thanks))*$/;
 type Dicho={/** A message to the public assistant that passed the first checks. */publico?:boolean;texto:string;locale:'es'|'en';antes:string[];avisos:string;/** Where the last search was. */lugar?:string;/** A form of before was open and is over. */cerro?:boolean;/** Signed in, without a professional profile. */cliente?:boolean};
 /** The chat of the browser forgets the old form, unless this answer opens a search of its own. */
 async function conFinDeFlujo(r:Response):Promise<Response>{
@@ -212,7 +213,7 @@ const DESDE_DONDE=/^(?:(?:y|es que|no|pero|well|but|it was|lo|la|los|las|i) )*(?
 /** Labels of the buttons that already mean one thing. */
 const BOTONES=['masOpciones','comoContacto','cuantoCuesta','publicarConEsto','opcionSolicitud','siEso','otraCosa','verSodas','hacerCv','textoEsParaCliente','textoQueCoticen'] as const;
 const OTRA_COSA=/^(?:no,? )?(?:es otra cosa|ninguna(?: de (?:esas|estas))?|it is something else|its something else|none of (?:them|these|those))$/;
-const esOtraCosa=(t:string|undefined)=>!!t&&OTRA_COSA.test(fold(t));
+const esOtraCosa=(t:string|undefined)=>!!t&&(OTRA_COSA.test(fold(t))||noEraEso(t));
 /** The button «Abiertos ahora» of a list (buscar_opciones.ts): the kind of place by its own name, and where. */
 function botonAbierto(text:string,l:'es'|'en'){
  const m=/^(.+?) (?:con horario abierto|abiertos ahora|open now)(?: (?:en|in) (.+))?$/i.exec(text),o=m?objetivoDe(m[1]!,l):null;
@@ -306,18 +307,24 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(limited)return limited;
   // Leaving comes first on every message, with a form open or not. «Luego lo hago, ¿hay trabajos desde la casa?» leaves and asks.
   const sigue=contexto==='publico'?dejaYPide(String(raw.text??''),locale):null,entero=sigue&&!enFlujo?sigue:String(raw.text??''),resto=contexto==='publico'&&sigue?sigue:contexto==='publico'&&!loDeja(entero)?dejaYPregunta(entero)??(enFlujo?.flujo.id==='publicar_empleo'?mejorBusca(entero,locale):null):null;
+  // «¿Y cómo la cancelo?», after booking a table: the reservation, not this conversation.
+  if(contexto==='publico'&&!enFlujo&&sobreSuReserva(entero,anteriores))return Response.json({replies:[respuestaDeLoQuePide({tipo:'mi_reserva'},locale,{label:'',text:''})!],group:'general'},{headers});
   if(contexto==='publico'&&!enFlujo&&loDeja(entero)&&!SOBRE_LO_SUYO.test(entero))return Response.json({replies:[respuestaFija('cierre',locale)],group:'general'},{headers});
   if(resto&&enFlujo&&!enFlujo.respuesta){
    enFlujo=null;const r=await atender(new Request(req.url,{method:'POST',headers:req.headers,body:JSON.stringify({...raw,text:resto,flujo:undefined})}),{...dicho}),otro=await r.json().catch(()=>({})) as {replies?:AsistenteReply[]};
    return Response.json({...otro,replies:[{kind:'answer',text:copia('formularioCerrado')},...(r.ok?otro.replies??[]:[])],...(otro.replies?.some(x=>'flujo' in x&&x.flujo)?{}:{finDeFlujo:true})},{headers});
   }
-  const {text:escrito,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
+  const {text:tal,history}=presupuestoDeTexto(sinPreambulo(entero),limpiarHistorial(raw.history));
+  // «No, digo plomero»: the plumber, in the place already said (correccion.ts).
+  const escrito=contexto==='publico'&&!enFlujo&&anteriores.length?enVezDe(loQueQuiereDecir(tal,locale,memoriaDe(raw.lista)),previo,locale,memoriaDe(raw.lista)):tal;
   // A short message read with the ones before it (completar.ts): «Poás», «y también el correo».
   const completos=contexto==='publico'?completarTodos(anteriores,locale):anteriores,anterior=completos.at(-1)??null;
   let text=contexto==='publico'?completar(escrito,completos,locale):escrito;
   let otra:ToolResult|null=null,yaLeida:Accion|null=null,/** The model was needed and did not answer in time, or not at all. */fallo=false;
   // What the last list said (memoria.ts): follow-ups are read against it, first with rules and then with one small model call.
   const memoria=contexto==='publico'?(/* «Es otra cosa»: that search is over. */esOtraCosa(anteriores.at(-1))?null:memoriaDe(raw.lista))??memoriaDelFlujo(enFlujo?.estado,locale):null;
+  /** The place outlives a search that was not it. */
+  const zonaDicha=memoria?.input.lugar??(contexto==='publico'&&esOtraCosa(anteriores.at(-1))?memoriaDe(raw.lista)?.input.lugar:undefined);
   const leer=async(pedido:Omit<Pedido,'text'|'turnos'|'memoria'>&{text?:string})=>{
    const run=await modeloDeFlujo(req)(),r=run?await interpretar({turnos:history,memoria,text,...pedido},run,modelEnv):null;
    console.log('[asistente] interpret',JSON.stringify({accion:r?.accion?.a??null,ms:r?.ms??0,tokensIn:r?.in??0,tokensOut:r?.out??0}));
@@ -410,7 +417,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    const limite=await limiteDeTableros(req,['buscar_opciones']);if(limite)return limite;
    return Response.json({replies:[conBusqueda(await proposeCall({tool:getTool('buscar_opciones')!,input:abiertos},ctx),busquedaDe('buscar_opciones',abiertos))],group:'buscar'},{headers});
   }
-  if(contexto==='publico'&&!enFlujo&&esOtraCosa(escrito))return Response.json({replies:[noEntendido('otraCosaDigame')],group:'buscar'},{headers});
+  if(contexto==='publico'&&!enFlujo&&esOtraCosa(escrito)&&(anteriores.length||!noEraEso(escrito)))return Response.json({replies:[noEntendido('otraCosaDigame')],group:'buscar'},{headers});
   // Their own business: its screen, empty, and of the right one (mi-negocio.ts).
   const enPro=contexto==='negocio'&&!!user?.isAdminPro,dueno=DIR_ENABLED&&!enFlujo&&!riesgoDe(escrito,anteriores)&&temaFijo(escrito)!=='emergencia'?temaDeDueno(escrito)??(enPro?temaSuelto(escrito):null):null;
   if(dueno){
@@ -464,6 +471,8 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    console.log('[asistente] propose',JSON.stringify({path:'dos_pedidos',n:replies.length,surface:apertura.surface}));
    if(replies.length===2)return Response.json({replies,group:'buscar'},{headers});
   }
+  // «¿Son de confianza?», after a list: how to tell, and what the badge means.
+  if(decision&&memoria?.tool==='buscar_opciones'&&memoria.items.length&&!forzado&&!temaFijo(text)&&!sobreContratacr(text)&&preguntaConfianza(text))return Response.json({replies:[respuestaDelSitio('confianza',locale)],group:'general'},{headers});
   // About the site itself (sobre-el-sitio.ts): before a search or a form takes one of its words. One that already had its answer keeps it.
   const sitio=decision&&!forzado&&!temaFijo(text)&&!cortesia(text)?(x=>x.temas[0]!=='otro_aparato'&&(pideDocumento(text)||decision.via==='flujo'&&esDocumento(decision.flujo))?null:x)(delSitio(text,anterior??'')):null,suyos=sitio?.temas.filter(x=>(x!=='no_contesta'||!memoria?.items.length)&&(x!=='negocio'||!esUnServicioPara(text)))??[];
   if(sitio&&suyos.length&&(suyos.length>1||!sobreContratacr(text)&&!temaDeCuenta(text)&&!pideCerrarSolicitud(text)||sitio.resto&&suyos[0]==='costo')){
@@ -516,9 +525,16 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
    console.log('[asistente] propose',JSON.stringify({path:'flujo',flujo:'hacer_cotizacion',via:'inicio',signedIn:!!user,surface:apertura.surface}));
    return Response.json({replies:[enIdioma(await abrir(getFlujo('hacer_cotizacion')!,[antes,text].filter(Boolean).join('. ').slice(0,FLUJO_TEXTO_MAX),ctx,{extraer:extraerConModelo(modeloDeFlujo(req),ctx.today,modelEnv)}),locale)],group:'crear'},{headers});
   }
+  // «Soy pintor», «quiero más clientes», and nothing else: how to be found here, and a button for whoever was looking for one.
+  const ofrece=decision&&!otra&&!forzado&&!temaFijo(text)&&!ficha&&memoria?.tool!=='buscar_empleos'&&!history.some(h=>h.role==='user'&&(pideDocumento(h.content)||/\b(?:trabajo|empleo|job|curricul\w*|cv|resume)\b/i.test(h.content)))?seOfrece(text,locale):null;
+  if(ofrece){
+   const r=await proposeCall({tool:getTool('ayuda_registro')!,input:{tema:ofrece.tipo==='negocio'?'registrar_negocio':'registrarse_profesional',negocio:''}},ctx) as AsistenteReply,que=ofrece.tipo==='oficio'?(objetivoDe(ofrece.servicio,'es')?.etiqueta[locale]??'').toLowerCase():'';
+   console.log('[asistente] propose',JSON.stringify({path:'se_ofrece',tipo:ofrece.tipo,surface:apertura.surface}));
+   return Response.json({replies:[que&&r.kind==='answer'?{...r,followUps:[{label:copia('solicitudesDe',{que}),text:copia('solicitudesDe',{que})},{label:copia('buscarOtra',{que}),text:copia('buscoQue',{que})}]}:r],group:'general'},{headers});
+  }
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??vuelveA(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // «Ocupo un técnico»: of what is the only question.
    if(!accion&&!loPide&&!vuelta&&!memoria&&TECNICO_SOLO.test(fold(text)))accion={a:'entre',cuales:['Reparación de electrodomésticos','Reparación de computadoras','Reparación de celulares','Aire acondicionado'],lugar:lugarEnFrase(text)?.lugar.etiqueta??''};
@@ -614,7 +630,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     }
    }
    // The zone already said goes on, unless the message names another.
-   if(memoria?.input.lugar&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:memoria.input.lugar}};
+   if(zonaDicha&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'&&!decision.input.lugar&&!/\b(?:todo (?:el )?pais|all of costa rica|anywhere)\b/i.test(text))decision={...decision,input:{...decision.input,lugar:zonaDicha}};
    // «Publicar una solicitud con esto» is about the service and the zone of the list.
    if(memoria?.tool==='buscar_opciones'&&decision.via==='flujo'&&decision.flujo==='crear_solicitud'&&(CON_ESTO.test(text)||!decision.datos?.servicio||!certezaDe(text,locale))){
     const otraVez=laDeAntes(text,history,true),que=otraVez?.a==='buscar'?otraVez.servicio:memoria.input.que??'';

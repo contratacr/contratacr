@@ -4976,3 +4976,11 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "No puedo llegar a la reserva" abre Mis reservas; "la reserva Monteverde", no.
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
+
+## Asistente: conversaciones de varios turnos (2026-12-25, ronda 41, `docs/asistente/rondas.md`)
+
+- [ ] "Ocupo un plomero en Heredia" y después "no, digo un pintor", "perdón, no era Heredia, era Alajuela" o "eso no era": cambia el servicio, cambia el lugar, o pide que lo diga con otras palabras.
+- [ ] "Soy pintor" abre el registro con los botones "Ver solicitudes de pintura" y "Buscar pintura", y los dos funcionan. "Soy pintor y ocupo un electricista" muestra electricistas.
+- [ ] "Tengo una soda en Cartago" ofrece registrar el negocio; "quiero un currículum" y luego "no, una carta" abre la carta vacía.
+- [ ] "No me carga la página" ofrece soporte; "ocupo que me hagan una página web", no.
+- [ ] El buscador de lugares y el de servicios sugieren lo mismo que antes (ahora leen el catálogo una sola vez).

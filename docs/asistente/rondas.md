@@ -595,8 +595,34 @@ La reserva se escribió antes de cambiar las reglas, pero sobre los mismos temas
 - Mensajes repetitivos: "tienda de a tienda de a..." con 220 caracteres no terminaba en 40 segundos. No era una expresión regular: cada negocio nombrado volvía a leer el resto, y cada resto lo repetía. Ahora hay un máximo de lecturas por mensaje. En 4.000 mensajes repetitivos o al azar de 220 a 400 caracteres, casi todos tardan menos de 3 ms y el más lento cerca de 20 ms.
 - Pruebas: `scripts/asistente/ronda_40.test.mjs`. En las de la 19 y la 22 cambió lo esperado en cuatro preguntas, porque ahora hay precio.
 
+## Ronda 41 (2026-12-25): conversaciones de varios turnos
+
+Por reglas, sin modelo (0 neuronas). 60 conversaciones nuevas de 2 a 5 turnos (40 en español, 20 en inglés), con lo esperado escrito antes de ver las respuestas: 40 para corregir y 20 de reserva.
+
+| | Antes | Después |
+|---|---|---|
+| 40 para corregir: conversaciones enteras | 24 | 40 |
+| 40 para corregir: turnos | 81 de 103 | 103 de 103 |
+| Reserva de 20, medida una vez al final: conversaciones enteras | 6 | 10 |
+| Reserva de 20: turnos | 35 de 53 | 40 de 53 |
+| Reserva de 40 de la ronda 40 | 37 | 39 |
+
+La cifra que vale para una conversación nueva es la de la reserva: la mitad. Las 40 se corrigieron hasta que pasaran, y en tres se ajustó la clave después de ver la respuesta (con la clave original, antes eran 20 y 77). La reserva la escribió quien hizo las reglas, y no se corrigió nada con ella. La gente y los negocios de estas pruebas son inventados.
+
+De 9.761 mensajes sueltos de rondas anteriores cambian 13, y de 1.045 conversaciones (5.598 turnos), 34. Leídas una por una, por el primer turno que cambia: ninguna peor. No se corrieron ni la reserva de la 34b ni `ronda38-modelo.json`.
+
+- Retractarse (`correccion.ts`): "no, digo un pintor", "eso no era", "no era Heredia, era Alajuela", "virtual", "en todo el país". Cambia solo lo que se corrige. "No sé inglés" habla de la persona y no quita nada.
+- Lo que solo dice la parte que cambia: "no, una carta" después del currículum, "como negocio" después de "quiero registrarme", "¿y un plomero?" después de un precio.
+- Quien resulta ofrecer: "soy pintor", "tengo una soda", "quiero más clientes" abren el registro. Con un oficio van también dos botones: ver solicitudes de ese oficio y buscar a alguien.
+- "¿Son de confianza?", "do they speak English?": se contesta sobre toda la lista. Si los perfiles no lo dicen, lo dice.
+- "No me carga la página" y "se me cae la app" van a soporte. "Para publicar, ¿cuánto cobran?" dice que es gratis.
+- Los dos huecos de la 40: "quien le lleva la contabilidad a una soda" da contabilidad; "hacer una reserva para el sábado en un restaurante", restaurantes.
+- Tiempo: un mensaje largo o repetitivo tardaba hasta 1,3 segundos, porque cada consulta de lugar normalizaba todos los lugares del país y cada consulta de categoría, todo el catálogo. Ahora se hace una vez (`location-search.ts`, `categories.ts`, `repair-visible-text.ts`; mismo resultado, y sirve también al buscador). En 684 casos de 60 a 1.190 caracteres, sin historial y con historial corto o largo, el más lento tarda 33 ms. Es la mejor de hasta cuatro medidas por caso, con el servidor ya caliente: la primera respuesta después de arrancar tarda unos 300 ms.
+- Pruebas: `scripts/asistente/ronda_41.test.mjs`.
+
 ## Abierto
-- De la ronda 40, visto en la reserva y sin corregir: "quien le lleva la contabilidad a una soda" muestra sodas; "quiero hacer una reserva para el sábado en un restaurante" pregunta por parques nacionales. "Fish market near me" pregunta la zona, y está bien.
+- De la ronda 41, visto en la reserva y sin corregir: "bueno, y en todo Alajuela"; "no me convence ninguno"; "la mía no sale, tengo una ferretería ahí" (pide el teléfono de una de la lista); "no, es para contratarlo en mi empresa"; "es para una moto" después de un taller; "no, not that" y luego "a private chef"; "dog food" pregunta entre tiendas de mascotas y lo que se buscaba antes; "catering en Heredia para 40 personas" pregunta en vez de mostrar, y "volviendo al catering, en Cartago" no se entiende. Otras dos fallan porque la lista inventada es corta ("el tercero" cuando hay uno).
+- De la ronda 40: "Fish market near me" pregunta la zona, y está bien.
 - De la ronda 39: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales. "Tortillas al por mayor para mi soda" ya no pregunta por ferreterías: dice que no hay categoría.
 - De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.
 - El asistente anterior de `/dashboard/pro/asistente` todavía prepara cambios con tarjeta de confirmar.

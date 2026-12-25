@@ -4411,6 +4411,8 @@
     "otraCosa": "Es otra cosa",
     "otraCosaDigame": "Está bien, no es eso. Dígame con otras palabras qué necesita, o elija una de estas opciones.",
     "tambienBusco": "También me habló de {que}: se lo busco cuando quiera.",
+    "buscoQue": "Busco {que}",
+    "solicitudesDe": "Ver solicitudes de {que}",
     "buscarOtra": "Buscar {que}",
     "verPagina": "Ver su página",
     "comoContacto": "¿Cómo lo contacto?",

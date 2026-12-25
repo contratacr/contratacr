@@ -14,10 +14,10 @@ const soloAlrededor=(t:string,frase:string)=>ALREDEDOR.test(` ${fold(t)} `.repla
 const NO_DICE_LUGAR=/^(?:oriental|occidental|central|mercado|catedral|hospital|carmen|colon|jardin|volcan|granja)$/;
 /** «Pavas», «mejor en Escalante»: a place and nothing else. */
 export function lugarSolo(text:string,idioma:'es'|'en'):{etiqueta:string;/** As it was written. */frase:string}|null{
- const t=fold(text);if(!t||t.split(' ').length>8||/\?\s*$/.test(text)&&!/^(?:y|and|en|in)\b/.test(t))return null;
+ const t=fold(text);if(!t||t.split(' ').length>8||/\?\s*$/.test(text)&&!/^(?:y|and|en|in|what about|how about|que tal)\b/.test(t))return null;
  const hit=lugarEnFrase(text);if(hit)return soloAlrededor(text,hit.frase)?{etiqueta:hit.lugar.etiqueta,frase:hit.frase}:null;
  // A neighbourhood or a district without «en» before it; «hospital» or «flores» are also things.
- const suelto=t.replace(/^(?:(?:no|si|mejor|perdon|digo|sorry|yes|y|and) )+/,''),l=suelto.split(' ').length<=4&&!NO_DICE_LUGAR.test(suelto)&&esNombreDeLugar(suelto)&&!objetivoDe(suelto,idioma)?lugarEnFrase(`en ${suelto}`):null;
+ const suelto=t.replace(/^(?:(?:no|si|mejor|perdon|digo|sorry|yes|y|and|ok|pero|but|then|what about|how about|que tal) )+/,''),l=suelto.split(' ').length<=4&&!NO_DICE_LUGAR.test(suelto)&&esNombreDeLugar(suelto)&&!objetivoDe(suelto,idioma)?lugarEnFrase(`en ${suelto}`):null;
  return l&&l.frase===suelto?{etiqueta:l.lugar.etiqueta,frase:suelto}:null;
 }
 /** Of the places with one name, the ones that match what was answered. */

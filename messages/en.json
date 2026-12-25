@@ -4411,6 +4411,8 @@
     "otraCosa": "It is something else",
     "otraCosaDigame": "All right, not that. Tell me in other words what you need, or choose one of these options.",
     "tambienBusco": "You also mentioned {que}: I can look for it whenever you want.",
+    "buscoQue": "Looking for {que}",
+    "solicitudesDe": "See {que} requests",
     "buscarOtra": "Find {que}",
     "verPagina": "See their page",
     "comoContacto": "How do I contact them?",
