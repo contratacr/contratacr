@@ -8,7 +8,7 @@ Fecha: 2026-12-25. Parte del paso 7 de `salida-de-supabase.md`. **Apagado por de
 |---|---|
 | Área | `empleos`: `job_posts` en cualquier estado y `job_applications`, en la base privada `contratacr-datos(-test)` |
 | Variables | `JOBS_D1_SYNC` copia, `JOBS_D1_READ` lee (hacen falta las dos; solo `1` enciende) |
-| SQL | `docs/infra/por-aplicar/828_job_copies.sql` (después de la 809; usa columnas de la 660 y la 775); reversa en `docs/infra/rollback` |
+| SQL | `supabase/migrations/828_job_copies.sql` (después de la 809; usa columnas de la 660 y la 775); reversa en `docs/infra/rollback` |
 | D1 | `cloudflare/d1/datos/migrations/0017_jobs.sql` |
 | Código | `src/lib/jobs/copia.ts` |
 
