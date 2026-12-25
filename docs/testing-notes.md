@@ -4976,3 +4976,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "No puedo llegar a la reserva" abre Mis reservas; "la reserva Monteverde", no.
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
+
+### Fotos junto a los avisos (2026-12-25)
+
+- [ ] Con un aviso de alguien sin foto, abrir cualquier página con sesión y dejarla un minuto: en la red sale un solo pedido a "/api/me/actor-photos".
+- [ ] Con un aviso de alguien con foto, la foto sale en la campana y en Notificaciones.
