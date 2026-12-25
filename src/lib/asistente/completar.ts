@@ -1,4 +1,5 @@
 import {pideFactura,temaDeCuenta} from '@/lib/asistente/limites';
+import {noEraEso} from '@/lib/asistente/correccion';
 import {objetivoDe} from '@/lib/asistente/objetivo';
 import {conLugar,esNombreDeLugar,lugarDe,lugarDudoso,lugarEnFrase,planBusqueda,type LugarDudoso} from '@/lib/asistente/tools/buscar/entender';
 
@@ -48,6 +49,11 @@ export function completar(text:string,antes:readonly string[],idioma:'es'|'en'):
  // «Bueno, una cotización entonces», after being told that invoices are not made here.
  if(pideFactura(previo)&&(/^(?:\w+ ){0,5}(?:cotizacion|proforma|quote|estimate)\b/.test(t)&&t.split(' ').length<=6||/^(?:(?:ok|bueno|si|yes) ?)*(?:dele|dale|si|yes|sure|hagamosla|lets do it|esta bien)?$/.test(t)))return idioma==='en'?'make a quote':'hacer una cotización';
  if(!lugarEnFrase(text)){const l=lugarSolo(text,idioma);if(l)return `${idioma==='en'?'in':'en'} ${l.frase}`;}
+ // «Not that», and then «a surf instructor»: something else, where they were looking.
+ if(noEraEso(previo)&&/^(?:un|una|unos|unas|a|an|some) /.test(t)&&t.split(' ').length<=8&&!/\?\s*$/.test(text)&&!lugarEnFrase(text)){
+  const donde=antes.slice(-4,-1).map(x=>lugarEnFrase(x)).findLast(Boolean);
+  if(donde)return `${text.trim().replace(/[.!]+$/,'')} ${idioma==='en'?'in':'en'} ${donde.lugar.etiqueta}`;
+ }
  // «Montes de Oca», and then «un dentista».
  if(previo&&t.split(' ').length<=8&&!/\?\s*$/.test(text)&&antes.every(x=>lugarSolo(x,idioma))&&!lugarEnFrase(text)){
   const l=lugarSolo(previo,idioma),plan=l?planBusqueda(text,idioma):null;

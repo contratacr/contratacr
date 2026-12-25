@@ -17,7 +17,7 @@ const ANTES='(?:(?:no|nono|ay|ah|uy|mmm|hmm|mae|diay|pero|but|well|wait|espere|o
 const PEDI='(?:lo )?(?:que )?(?:yo )?(?:le )?(?:pedi|queria|quiero|dije|busco|buscaba|busque|ocupo|ocupaba|necesito|necesitaba|pregunte|preguntaba)',ASKED='(?:what )?(?:i )?(?:was |am |im )?(?:asked|asking|meant|mean|wanted|want|need|needed|said|looking|searched)(?: for)?';
 /** That is not it, and nothing else. «Esa no» is one of the list: that one is «show me others». */
 const NO_ES=`(?:eso no(?: (?:es|era|fue))?(?: ${PEDI}| eso| asi)?|no (?:es|era|fue) (?:eso(?: ${PEDI})?|${PEDI}|asi|por ahi)|(?:yo )?no (?:le )?(?:pedi|dije|queria|pregunte|buscaba) (?:eso|esto)|nada que ver(?: con (?:eso|lo que (?:pedi|dije|busco)))?|(?:me )?(?:entendio|entendiste|entendieron) mal|no me (?:entendio|entendiste|esta entendiendo)(?: (?:bien|nada))?|(?:eso )?esta (?:mal|equivocad[oa]|incorrecto)|(?:se )?equivoco|(?:esto |eso )?no (?:me )?sirve(?: (?:esto|eso|de nada|para nada))`
- +`|(?:thats|that is|that was|this is|this isnt|that isnt|that wasnt|its|it is) (?:not )?(?:it|right|that|wrong|incorrect|${ASKED})|(?:not|isnt|wasnt) (?:it|right|${ASKED})|(?:you )?(?:got (?:it|me|that) wrong|misunderstood(?: me)?)|i didnt (?:ask|say|mean|want)(?: for)? (?:that|this)|wrong(?: (?:one|answer|thing))?|not (?:even )?close)`;
+ +`|(?:thats|that is|that was|this is|this isnt|that isnt|that wasnt|its|it is) (?:not )?(?:it|right|that|wrong|incorrect|${ASKED})|(?:not|isnt|wasnt) (?:it|right|${ASKED})|(?:you )?(?:got (?:it|me|that) wrong|misunderstood(?: me)?)|i didnt (?:ask|say|mean|want)(?: for)? (?:that|this)|wrong(?: (?:one|answer|thing))?|not (?:that|this|those|these)|not (?:even )?close)`;
 /** «That's it», «eso es»: the other way round. */
 const SI_ES=/^(?:thats|that is|that was|this is|its|it is) (?:it|right|that|what|i|asked|meant|wanted)\b/;
 const QUEJA=new RegExp(`^${ANTES}(${NO_ES})(?: (?:gracias|thanks|por favor|please|para nada|at all))?$`);
@@ -42,10 +42,10 @@ export function loQueQuiereDecir(text:string,l:'es'|'en',m:Memoria|null):string{
   const t=fold(p);if(!t)continue;
   if(noEraEso(p)||/^(?:me )?equivoque$/.test(t)){retira=true;continue;}
   // «No plomero no», «not a plumber»: what is ruled out is what was looked for.
-  const u=t.replace(/^(?:(?:ay|sorry|perdone?|disculpe|oops|ups|wait|mae|es que|but|pero) )+/,''),niega=NEGADO.exec(u)?.[0],de=niega&&actual?u.slice(niega.length).replace(/ no$/,''):'';
+  const u=t.replace(/^(?:(?:ay|sorry|perdone?|disculpe|oops|ups|wait|mae|es que|but|pero) )+/,''),niega=NEGADO.exec(u)?.[0],de=niega&&actual?u.slice(niega.length).replace(/ no$/,''):'',suyo=de?p.trim().split(/\s+/).slice(-u.slice(niega!.length).split(' ').length).join(' ').replace(/ no$/i,''):'';
   // «No es refri de casa, es una cámara de una soda»: the same need, told better.
   if(de&&/ (?:de|from|of) /.test(de))return text;
-  if(de&&certezaDe(de,l)&&objetivoDe(de,l)?.etiqueta.es===actual){retira=true;continue;}
+  if(de&&certezaDe(suyo,l)&&objetivoDe(suyo,l)?.etiqueta.es===actual){retira=true;continue;}
   // «Not Heredia, Alajuela», «no era Heredia, era Alajuela»: the place is what changes.
   const fuera=de&&m?.input.lugar?lugarDe(de.replace(/^(?:en|in|at) /,'')):null;if(fuera&&fuera.etiqueta===lugarDe(m!.input.lugar!)?.etiqueta){retira=otroLugar=true;continue;}
   // The words at the start are taken off the text as it is written: the accents and the capitals of the rest stay.
@@ -56,6 +56,8 @@ export function loQueQuiereDecir(text:string,l:'es'|'en',m:Memoria|null):string{
    if(DIGO.test(y))retira=explicito=true;
    x=x.split(/\s+/).slice(k[0].trim().split(' ').length).join(' ');
   }
+  // «No de uñas, de cejas».
+  if(retira)x=x.replace(/^de\s+(?=\p{L}{3})/iu,'');
   if(!x)continue;
   if(!retira)return text;
   const sitio=otroLugar?lugarDe(fold(x).replace(/^(?:en|in|at) /,'')):null;if(sitio)return `${l==='en'?'in':'en'} ${x.replace(/^(?:en|in|at) /i,'')}`;
@@ -98,7 +100,9 @@ const RESERVABA=/\b(?:reserv(?!a (?:natural|biologica|forestal|absoluta))\w*|boo
 const LA='(?:la|lo|las|el|it|them|that|mi|my|the|esa)(?: (?:reserva(?:cion)?|booking|reservation))?';
 const DE_ELLA=new RegExp(`^(?:(?:y|and|si|if|ok|pero|but|despues|luego|como|how|do i|can i|i|puedo|se puede|se|quiero|want to|need to|what|donde|where|que pasa) )*(?:(?:cancel|cambi|mov|muev|modific|revis|encuentr|ve[or]|see|check|find|change|move|edit|view|reschedul|anul)\\w* ${LA}|(?:la|lo) (?:cancel|anul|cambi|mov|muev|modific|revis|encuentr|ve|quiero (?:cancel|cambi|mov|anul))\\w*)(?: (?:despues|luego|later|after|afterwards|then|if i need to|por favor|please|yo|a ver|i need to|despues de hacerla))*$`);
 /** «¿Y cómo la cancelo?», after booking a table: that reservation. */
-export const sobreSuReserva=(text:string,antes:readonly string[])=>text.length<=CORTO&&antes.slice(-3).some(x=>RESERVABA.test(fold(x)))&&DE_ELLA.test(fold(text));
+/** «¿Dónde la cancelo si pasa algo?»: to undo it is always about it, with anything else said around. */
+const DESHACE=/\b(?:(?:la|lo) (?:quiero |puedo |tengo que )?(?:cancel|anul)\w*|(?:cancel|anul)(?:ar|e|o)(?:la|lo)|(?:cancel|undo) (?:it|that))\b/;
+export const sobreSuReserva=(text:string,antes:readonly string[])=>{const t=fold(text);return text.length<=CORTO&&antes.slice(-3).some(x=>RESERVABA.test(fold(x)))&&(DE_ELLA.test(t)||/* «Es de un restaurante», after «tengo una reserva y no puedo llegar». */ /^(?:es|era|fue|its|it is|it was) (?:de|en|para|at|in|for) /.test(t)&&/\b(?:tengo|hice|have|made)\b.*\breserv|\b(?:have|made)\b.*\bbooking/.test(fold(antes.at(-1)??''))||DESHACE.test(t)&&t.split(' ').length<=12&&!certezaDe(text));};
 
 const DOC:[RegExp,string,string][]=[[/^carta|letter$/,'hacer una carta de presentación','make a cover letter'],[/^curric|^cv$|^resume$|^hoja/,'hacer un currículum','make a resume'],[/^cotiz|^quote$/,'hacer una cotización','make a quote']];
 const UN_DOC=/^(?:(?:no|mejor|digo|perdon|ahora|y|and|now|also|tambien|sorry|i meant?|quise decir|ok|bueno|what about|how about|instead) )*(?:(?:una?|la|el|a|the|my|mi) )?(carta(?: de presentacion)?|cover letter|curriculum|hoja de vida|cv|resume|cotizacion|quote)(?: (?:mejor|instead|tambien|too|entonces|then|por favor|please))?$/;

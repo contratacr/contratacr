@@ -7,6 +7,7 @@ import {loDiceTodo,lugarEnFrase,nucleo,planBusqueda} from '@/lib/asistente/tools
 import {pidePrecio,respuestaFija,temaDeCharla} from '@/lib/asistente/limites';
 import {lugarSolo} from '@/lib/asistente/completar';
 import {DETALLE} from '@/lib/asistente/hilo';
+import {certezaSinLugar,esDeLaMisma,pideOtra} from '@/lib/asistente/que-se-conserva';
 import {busquedaDe,conBusqueda,fichaDeEnlace,type Busqueda,type Memoria} from '@/lib/asistente/memoria';
 import {accionPorReglas,type Accion} from '@/lib/asistente/interpretar';
 import {respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
@@ -29,16 +30,8 @@ export function mismaBusqueda(d:Decision|null,m:Memoria|null):boolean{
  return ['que','puesto','servicio','tema','lugar','abierto_ahora','modalidad','tipo','experiencia'].every(k=>fold(d.input[k]??'')===fold(m.input[k]??''));
 }
 const SOBRE_ELLOS=/^(?:(?:y|and|pero|but) )?(?:cual(?:es)?|algun[oa]s?|which|do they|does (?:it|he|she|any)|do any|tienen?|is (?:it|he|she)|are they|ell[oa]s|ese|esa|esos|esas|sera)\b/;
-/** The message itself says it is another need: «mejor un pintor», «ocupo una floristería», «electricista». */
-const NUEVA=/^(?:(?:no|y|e|o|ahora|tambien|ademas|mejor|bueno|ok|entonces|perdon|disculpe|digo|es[oae]s?|actually|now|and|or|also|instead|sorry|wait|i mean|not|that|those) )*(?:(?:ocupo|ocupamos|busco|necesito|quiero|hay|deme|i need|i want|looking for|find me|need) (?:a |al )?(?:un |una |unos |unas |algun |alguna |an? |some )?|(?:un|una|algun|alguna|an?) )(?!que |q |[a-z]+(?:en|an) )[a-z]/;
-/** «What about yoga?»: another one, unless it is something the places of the list may have. */
-const QUE_TAL=/^(?:(?:y|and|ok|pero|but) )*(?:what about|how about|que tal) (?!(?:parking|parqueo|wifi|breakfast|desayuno|piscina|pool)\b)/;
 const cambiaDeTema=(d:Decision|null,m:Memoria|null)=>!!m&&m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&fold(d.input.que??'')!==fold(m.input.que??'');
-function esNueva(text:string,d:Pick<Decision,'idioma'>):boolean{
- const t=fold(text),n=t.split(' ').length,certeza=certezaDe(text,d.idioma);
- if(certeza!=='segura')return false;
- return (NUEVA.test(t)||QUE_TAL.test(t))&&n<=8||n<=3&&!/^(?:en|de|con|para|por|la|el|los|las|sin|a|al|the|in|on|for|with) /.test(t.replace(/^(?:(?:mejor|ahora|y|no|and|now|instead) )+/,''))&&!lugarEnFrase(text);
-}
+const esNueva=(text:string,d:Pick<Decision,'idioma'>,m:Memoria|null,duda=false):boolean=>pideOtra(text,d.idioma,m,duda);
 /** Whether the rules are not enough: a loose match, or words that only make sense with what came before. */
 const HORARIO_DE=/\b(?:a que hora (?:abren?|cierran?)|hasta que hora|(?:que )?horarios? (?:de|del|tiene)|esta abiert[oa]|what time (?:does|do|is)|(?:opening )?hours (?:of|for)|is .{2,30} open)\b/;
 export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boolean{
@@ -56,7 +49,7 @@ export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boole
  // «Trabajo de guarda, tengo portación de armas»: the position is only part of it.
  if(!m&&d.tool==='buscar_empleos'&&(d.input.puesto??'').split(' ').length>2)return true;
  if(d.tool!=='buscar_opciones')return false;
- if(cambiaDeTema(d,m)&&!esNueva(text,d))return true;
+ if(cambiaDeTema(d,m)&&!esNueva(text,d,m))return true;
  // «A qué hora abre el banco»: the places, with their hours.
  if(!m&&d.confianza==='alta'&&HORARIO_DE.test(fold(text))&&objetivoDe(text,d.idioma)?.pagina)return false;
  const lugar=lugarEnFrase(text);
@@ -72,17 +65,19 @@ export function necesitaLeerse(text:string,d:Decision|null,m:Memoria|null):boole
 const PREGUNTA_CUANTO=/\b(?:cuanto|a como|how much|que precio)\b/;
 /** A new search decided by one word of the message, with more said around it: the category is confirmed against the whole list. */
 export const faltaConfirmar=(text:string,d:Decision|null,m:Memoria|null):boolean=>d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.confianza==='alta'&&!!objetivoDe(text,d.idioma)&&(!m||cambiaDeTema(d,m))&&!HORARIO_DE.test(fold(text))&&!(certezaDe(text,d.idioma)==='segura'&&PREGUNTA_CUANTO.test(fold(text)))&&!loDiceTodo(text);
-const DATO_SUELTO=/^(?:(?:es |son |seria |it is |its |y |and )?(?:para|por|en|el|los|de|for|in|on|next|this|every|a)? ?(?:la |las |el |los |un |una )?)?(?:\d+\b.*|(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|manana|tarde|noche|semana|mes|week|month|weekend|morning|afternoon|evening|night)\b.*)$/;
+const DATO_SUELTO=/^(?:(?:es |son |somos |seremos |seriamos |vamos |we are |were |there are |seria |it is |its |y |and )?(?:para|por|en|el|los|de|for|in|on|next|this|every|a)? ?(?:la |las |el |los |un |una )?)?(?:\d+\b.*|(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|se(?:p)?tiembre|octubre|noviembre|diciembre|january|february|march|april|may|june|july|august|september|october|november|december|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|manana|tarde|noche|semana|mes|week|month|weekend|morning|afternoon|evening|night)\b.*)$/;
 /** Without the model: what keeps the context. null = the decision of the rules stands. */
 export function deReserva(text:string,d:Decision|null,m:Memoria|null):Accion|null{
- if(!m)return d?.via==='herramienta'&&d.tool==='buscar_opciones'&&certezaDe(text,d.idioma)==='dudosa'&&fold(text).split(' ').length>3?{a:'duda',que:objetivoDe(text,d.idioma)!.etiqueta[d.idioma]}:null;
+ if(!m)return d?.via==='herramienta'&&d.tool==='buscar_opciones'&&certezaSinLugar(text,d.idioma)==='dudosa'&&fold(text).split(' ').length>3?{a:'duda',que:objetivoDe(text,d.idioma)!.etiqueta[d.idioma]}:null;
  // «Cocinera en Liberia», after jobs in general: that position.
  if(m.tool==='buscar_empleos'&&m.input.puesto==='empleo'&&d?.via==='herramienta'&&d.tool==='buscar_empleos'&&d.input.puesto!=='empleo'&&!/^(?:tengo|no|con|sin|se|i have|with|without)\b/.test(fold(text))&&objetivoDe(d.input.puesto??'',d.idioma))return null;
  // «En Escazú, que lo cuiden en mi casa»: the same need in the place they just said.
  if(m.tool==='buscar_opciones'&&d?.via==='herramienta'&&d.tool==='buscar_opciones'&&d.input.lugar&&fold(d.input.lugar)!==fold(m.input.lugar??'')&&fold(d.input.que??'')===fold(m.input.que??''))return null;
+ // «Ok y el jardinero»: asked for, though its name is not the usual one.
+ if(cambiaDeTema(d,m)&&d?.via==='herramienta'&&esNueva(text,d,m,true))return {a:'buscar',servicio:d.input.que!,lugar:d.input.lugar||m.input.lugar||'',elegida:true};
  // Another trade in words that may only be passing by: which of the two is asked, instead of noting it down as a detail.
- if(cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text))&&!DETALLE.test(fold(text))&&!DATO_SUELTO.test(fold(text))&&d?.via==='herramienta'&&objetivoDe(d.input.que??'',d.idioma)&&!!objetivoDe(m.input.que??'',d.idioma)&&!/\d ?(?:mil|colones|dolares|dollars)\b/.test(fold(text)))return {a:'entre',cuales:[objetivoDe(d.input.que!,d.idioma)!.etiqueta.es,objetivoDe(m.input.que!,d.idioma)!.etiqueta.es],lugar:d.input.lugar||m.input.lugar||''};
- if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!)&&!NUEVA.test(fold(text)))return {a:'dato'};
+ if(cambiaDeTema(d,m)&&!esNueva(text,d!,m,true)&&!esDeLaMisma(text)&&!DETALLE.test(fold(text))&&!DATO_SUELTO.test(fold(text))&&d?.via==='herramienta'&&objetivoDe(d.input.que??'',d.idioma)&&!!objetivoDe(m.input.que??'',d.idioma)&&!/\d ?(?:mil|colones|dolares|dollars)\b/.test(fold(text)))return {a:'entre',cuales:[objetivoDe(d.input.que!,d.idioma)!.etiqueta.es,objetivoDe(m.input.que!,d.idioma)!.etiqueta.es],lugar:d.input.lugar||m.input.lugar||''};
+ if(mismaBusqueda(d,m)||cambiaDeTema(d,m)&&!esNueva(text,d!,m,true))return {a:'dato'};
  // «In March», «para 6 personas»: a date or an amount is about the same need.
  if((d?.via==='pregunta'||d?.via==='fija')&&DATO_SUELTO.test(fold(text)))return {a:'dato'};
  // «Mujer de preferencia»: something more about it, when it asks nothing.
@@ -102,7 +97,7 @@ export function detallesDelChat(anteriores:readonly string[],m:Memoria):string{
  return (desde<0?anteriores.slice(-4):anteriores.slice(desde)).filter((t,i)=>{
   if(i===0&&desde>=0)return true;
   const a=accionPorReglas(t,m);
-  return !/\?\s*$/.test(t)&&!/^(?:y |and )?(?:cuant|cual|quien|donde|como|que |how|what|which|who|where|gracias|thanks|ok$|hola|publicar|post )/.test(fold(t))&&(!a||a.a==='dato')&&!esNueva(t,{idioma:'es'});
+  return !/\?\s*$/.test(t)&&!/^(?:y |and )?(?:cuant|cual|quien|donde|como|que |how|what|which|who|where|gracias|thanks|ok$|hola|publicar|post )/.test(fold(t))&&(!a||a.a==='dato')&&!esNueva(t,{idioma:'es'},m);
  }).join('. ');
 }
 

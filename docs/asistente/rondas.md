@@ -620,8 +620,31 @@ De 9.761 mensajes sueltos de rondas anteriores cambian 13, y de 1.045 conversaci
 - Tiempo: un mensaje largo o repetitivo tardaba hasta 1,3 segundos, porque cada consulta de lugar normalizaba todos los lugares del país y cada consulta de categoría, todo el catálogo. Ahora se hace una vez (`location-search.ts`, `categories.ts`, `repair-visible-text.ts`; mismo resultado, y sirve también al buscador). En 684 casos de 60 a 1.190 caracteres, sin historial y con historial corto o largo, el más lento tarda 33 ms. Es la mejor de hasta cuatro medidas por caso, con el servidor ya caliente: la primera respuesta después de arrancar tarda unos 300 ms.
 - Pruebas: `scripts/asistente/ronda_41.test.mjs`.
 
+## Ronda 42 (2026-12-25): qué se conserva del turno anterior
+
+Por reglas, sin modelo (0 neuronas). 80 conversaciones nuevas de 2 a 5 turnos (55 en español, 25 en inglés), con lo esperado escrito antes de ver las respuestas. Se usaron para corregir, así que no sirven como nota.
+
+| | Antes | Después |
+|---|---|---|
+| 80 para corregir, con la clave original: conversaciones enteras | 41 | 73 |
+| 80 para corregir, con la clave ajustada | 46 | 80 |
+| Las mismas, turnos (clave ajustada) | 160 de 204 | 204 de 204 |
+| Reserva de 20 de la ronda 41: conversaciones enteras | 10 | 15 |
+| Reserva de 20 de la ronda 41: turnos | 40 de 53 | 48 de 53 |
+
+La reserva de la 41 ya no vale como examen: sus fallos se leyeron para agrupar las causas. La clave se ajustó en siete conversaciones después de ver la respuesta: tildes en el nombre del lugar, una respuesta correcta dicha con otras palabras ("escríbale a otras personas"), una lista de hoteles donde también salen perfiles, y tres que aceptan una respuesta menos directa ("toda la provincia" cuando ya era la provincia, "es el horno" anotado como detalle, "la segunda" de la lista). Los portones aceptan además herrería, según el catálogo con que corra la prueba.
+
+- El fallo era que cada regla reconocía frases. Ahora un solo archivo, `que-se-conserva.ts`, separa el mensaje en lo que une, el lugar y la necesidad, y decide: solo un lugar, la misma necesidad ahí; una necesidad pedida, esa, en la zona ya dicha; una de antes nombrada, esa otra vez con el lugar nuevo; una clase de lo mismo ("que sea de comida china"), esa; "para contratarlo en mi empresa", el formulario de empleo vacío; "la mía no sale", registrar el negocio.
+- Se pregunta entre dos solo cuando el nombre no es seguro y se dice algo más. "Más IVA", "mi cel es…", "uno que tenga piscina", "mejor por video" o el nombre de un cliente no cambian lo que se busca.
+- Salieron dos reglas sueltas de `continuar.ts` y una de `route.ts`. La de "solo un lugar" de `interpretar.ts` se probó quitar y sigue: hace falta cuando lo pedido no tiene categoría.
+- También: después de "eso no" se conserva la zona; "eso es todo" y "muy amable" se despiden; una queja de un negocio lleva a reportarlo y ya no a registrar uno.
+- De 9.761 mensajes sueltos cambian 22, ninguno peor. De 1.045 conversaciones (5.598 turnos) cambian 150 turnos en 80, leídos todos los que cambian: casi todos mejoran o preguntan lo mismo con otra opción. Quedan peor unos pocos, en dictados de cotización o currículum escritos fuera de su herramienta (ver Abierto).
+- Tiempo: 684 casos de 60 a 1.190 caracteres, con y sin historial largo; el más lento, 31 ms con el servidor ya caliente.
+- Pruebas: `scripts/asistente/ronda_42.test.mjs`.
+
 ## Abierto
-- De la ronda 41, visto en la reserva y sin corregir: "bueno, y en todo Alajuela"; "no me convence ninguno"; "la mía no sale, tengo una ferretería ahí" (pide el teléfono de una de la lista); "no, es para contratarlo en mi empresa"; "es para una moto" después de un taller; "no, not that" y luego "a private chef"; "dog food" pregunta entre tiendas de mascotas y lo que se buscaba antes; "catering en Heredia para 40 personas" pregunta en vez de mostrar, y "volviendo al catering, en Cartago" no se entiende. Otras dos fallan porque la lista inventada es corta ("el tercero" cuando hay uno).
+- De la ronda 42: "climas del norte" y "y el 50% por adelantado" en una cotización dictada en el chat ahora ofrecen el teléfono de una soda nombrada antes; "quiero aplicar a mantenimiento en una fábrica" pregunta por telas; "ocupo alguien que haga la comida" pregunta entre restaurantes y eventos, no ofrece catering; "trabajo de cocinero" se lee como quien ofrece, y "y de mesero" después junta los dos puestos; "cuánto duran en entregar" pregunta por mensajería. No hay categoría de clases de surf: lo dice y ofrece publicar.
+- De la ronda 41: "es para una moto" después de "nada que ver", y "no, not that" y luego "a private chef" (pregunta si es eso, con la zona). Otras fallan porque la lista inventada es corta ("el tercero" cuando hay uno).
 - De la ronda 40: "Fish market near me" pregunta la zona, y está bien.
 - De la ronda 39: "restaurante para trabajar con la compu" da reparación de computadoras y "reservar vuelo", parques nacionales. "Tortillas al por mayor para mi soda" ya no pregunta por ferreterías: dice que no hay categoría.
 - De la ronda 37, para medir con el modelo: "la gente no llega entre semana, qué hago", "the thing from yesterday, fix it" y "lo de siempre para don Carlos". Un mensaje que sigue al botón ("¿y las fotos?") se lee solo, sin recordar el negocio.

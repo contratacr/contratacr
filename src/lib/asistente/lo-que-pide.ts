@@ -63,6 +63,8 @@ const COMO=new RegExp(`^(?:(?:hola|buenas|mae|hello|hi|disculpe) )*(?:y )?(?:com
 const MESA=new RegExp(`\\b${RESERVAR}\\b(?: [a-z]+){0,2} (?:mesa|table|mesita)(?![a-z])|\\b(?:reservas?|reservacion|reservation|booking) (?:de|for|para) (?:una |a )?(?:mesa|table)\\b`),MESA_PARA=/\b(?:mesa|table) (?:para|pa|for|de) (?:\d+|dos|tres|cuatro|cinco|seis|ocho|diez|two|three|four|five|six|eight|ten)\b/;
 /** «Hacer una reserva para el sábado», «make a reservation»: to book, not a nature reserve. */
 const HACER_UNA=/\b(?:hac(?:er|erme|eme)|haga(?:me)?|pedir|quiero|quisiera|ocupo|necesito|busco|make|making|get|need|want) (?:to make |hacer )?(?:una |a |an |la )?(?:reserva(?:cion)?|reservation|booking)\b(?! (?:natural|biologica|forestal|absoluta|de (?:vida|agua|la biosfera|aves|animales)))/,DE_PLATO=/\b(?:cen\w*|almuerz\w*|almorz\w*|desayun\w*|brunch|dinner|lunch|breakfast|comer|personas?|people|sodas?|restaurant\w*|cafeterias?|pizzerias?|marisquerias?)\b/,DE_OTRO=/\b(?:tours?|vuelos?|flights?|canchas?|salon|carro|car|avion|bus|ferry|cita|spa|parque|park|volcan|cancha|sala|clase|class|excursion\w*|camping|natural|aves|biologica)\b/;
+/** «Tengo una reserva y no puedo llegar»: one already made, unless they look for something. */
+const YA_RESERVE=/\b(?:tengo|tenemos|hice|hicimos|i have|we have|i made|we made) (?:una |un |a )?(?:reserva(?:cion)?|reservation|booking)\b(?! (?:natural|biologica|forestal))/,BUSCA_ALGO=/\b(?:ocup\w*|necesit\w*|busc\w*|quien|donde (?:hay|venden|como)|need|looking|find|who)\b/;
 /** «¿Dónde veo la reserva?», «where do I see my booking». */
 const DONDE_LA_VEO=/\b(?:donde|como|where|how|can i|do i|puedo|quiero|want to)\b(?: [a-z]+){0,3} (?:ve[or]|revis\w*|encuentr\w*|busc\w*|consult\w*|mir\w*|see|check|find|view) (?:mis?|la|las|el estado de (?:la|mi)|my|the) (?:reservas?|reservacion(?:es)?|reservations?|bookings?)(?= ?(?:$|[?,.]| (?:que|despues|luego|later|after|i made|hoy|de (?:la mesa|mesa|hoy|manana)|para|for|now|ahora)))/;
 const SALIDA=/\b(?:hoy|manana|noche|tonight|today|tomorrow|vista|view|cen\w*|almuerz\w*|almorz\w*|dinner|lunch|brunch|terraza|afuera|outside|lunes|martes|miercoles|jueves|viernes|sabado|domingo|a las \d+|at \d+|cumple\w*|aniversario|birthday|anniversary)\b/,MUEBLE=/\b(?:compr\w*|vend\w*|alquil\w*|rent\w*|madera|comedor|sillas|chairs|manteles?|fabric\w*|repar\w*|arregl\w*|haga|hagan|hacer|buy|sell\w*|wood\w*|dining|toldos?|billar|pool|ping|masajes?|massage|dibujo)\b/;
@@ -73,7 +75,7 @@ export function loQuePide(text:string,locale:L='es'):Pide|null{
  if(text.length>220||PLATA.test(text))return null;
  const t=plano(text),neg=hayNegocio(text)||new RegExp(NEG).test(t),soy=SOY.test(t);
  // A reservation already made, or how they are made.
- if(MIA.test(t)||NO_LLEGO.test(t)||DONDE_LA_VEO.test(t))return {tipo:'mi_reserva'};
+ if(MIA.test(t)||NO_LLEGO.test(t)||DONDE_LA_VEO.test(t)||YA_RESERVE.test(t)&&!BUSCA_ALGO.test(t))return {tipo:'mi_reserva'};
  if(COMO.test(t)&&(neg||POR_AQUI.test(t)||/\b(?:mesa|table)\b/.test(t))&&!ALGUIEN.test(t)&&(POR_AQUI.test(t)||/^(?:\w+ ){0,2}(?:como|how|se puede|es posible|is it)\b/.test(t)))return {tipo:'como_reservar',hotel:ES_HOTEL.test(t)};
  if(MESA.test(t)&&!MUEBLE.test(t))return {tipo:'mesa'};
  if(MESA_PARA.test(t)&&!MUEBLE.test(t))return {tipo:locale==='en'||SALIDA.test(t)||neg?'mesa':'mesa_o_mueble'};

@@ -18,6 +18,7 @@ import {decidir} from '@/lib/asistente/decidir';
 import {cortesia,respuestaFija,sinPreambulo,temaDeCuenta} from '@/lib/asistente/limites';
 import {delSitio,juntarDelSitio,respuestaDelSitio} from '@/lib/asistente/sobre-el-sitio';
 import {enVezDe,loQueQuiereDecir,noEraEso,preguntaConfianza,preguntaDeTodos,seOfrece,sinZona,sobreSuReserva} from '@/lib/asistente/correccion';
+import {asiente,certezaSinLugar,queSeConserva} from '@/lib/asistente/que-se-conserva';
 import {pideCerrarSolicitud} from '@/lib/asistente/cerrar-solicitud';
 import {certezaDe,esUnaClaseDe,objetivoDe} from '@/lib/asistente/objetivo';
 import {todoEnLaGuia} from '@/lib/asistente/tools/general/ver_precios';
@@ -493,7 +494,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   if(cual&&!cual.habitual&&decision?.via==='flujo'&&decision.datos?.zona){const {zona:_,...sin}=decision.datos;void _;decision={...decision,datos:sin};}
   // «Dele», after offering to post it: that is the request.
   const ultima=history.findLast(h=>h.role==='assistant')?.content??'';
-  const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&/^\W*(?:(?:ok|si|sí|bueno|claro)[\s,]+)*(?:dele|dale|h[aá]gale|h[aá]gamoslo|s[ií]|yes|sure|go ahead|do it)\W*$/i.test(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
+  const loPide=!!decision&&memoria?.tool==='buscar_opciones'&&PUBLIQUELO.test(text.normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').toLowerCase().replace(/[^a-z ]+/g,' ').replace(/\s+/g,' ').trim())||!!decision&&memoria?.tool==='buscar_opciones'&&asiente(text)&&/publica una solicitud|¿Preparamos la solicitud|precio final lo pone|ponerlo en una solicitud|put it in a request|post a (?:free )?request|final price|shall we prepare the request/i.test(ultima);
   // «Volvamos a lo de mi abuela, publíquelo»: an earlier need, to be posted.
   const vuelta=!!decision&&!!memoria&&/\b(?:publi[a-zíqu]*|post it)\b/i.test(text)&&!!laDeAntes(text,history,true);
   // Still telling the document after its button: the button again, not a search with those words.
@@ -534,7 +535,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
   }
   if(loPide||vuelta)decision={via:'flujo',flujo:'crear_solicitud',texto:'',datos:{}} as typeof decision;
   if(decision&&!forzado&&!temaFijo(text)&&(!cortesia(text)||decision.via==='flujo')){
-   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
+   let accion:Accion|null=loPide||vuelta?null:sobreContratacr(text)??sinZona(text,memoria)??preguntaDeTodos(text,memoria)??vuelveA(text,anteriores,memoria,locale)??queSeConserva(text,anteriores,memoria,locale)??sobreSuNegocio(text,history)??(memoria?laOfrecida(text,history)??precioDeOtra(text,history)??laDeAntes(text,history):null)??accionPorReglas(text,memoria,!!fichaAbierta(apertura.path));
    if(!accion&&!loPide&&!vuelta&&preguntaPrecio(text,memoria,decision))accion={a:'precio'};
    // «Ocupo un técnico»: of what is the only question.
    if(!accion&&!loPide&&!vuelta&&!memoria&&TECNICO_SOLO.test(fold(text)))accion={a:'entre',cuales:['Reparación de electrodomésticos','Reparación de computadoras','Reparación de celulares','Aire acondicionado'],lugar:lugarEnFrase(text)?.lugar.etiqueta??''};
@@ -550,7 +551,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     const deBusqueda=accion?.a==='buscar'&&!!accion.servicio;
     if(eleccion||deBusqueda&&!entera){
      const o=objetivoDe(text,locale);
-     const r=resolverCategoria({texto:text,regla:o?{que:o.etiqueta[locale],segura:certezaDe(text,locale)==='segura',dentroDe:x=>esUnaClaseDe(o,objetivoDe(x,'es'))}:null,accion:accion??undefined,eleccion:await (eleccion??elegir()),lugar:accion?.a==='buscar'&&accion.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',
+     const r=resolverCategoria({texto:text,regla:o?{que:o.etiqueta[locale],segura:certezaSinLugar(text,locale)==='segura',dentroDe:x=>esUnaClaseDe(o,objetivoDe(x,'es'))}:null,accion:accion??undefined,eleccion:await (eleccion??elegir()),lugar:accion?.a==='buscar'&&accion.lugar||lugarEnFrase(text)?.lugar.etiqueta||'',
       pregunta:/\?\s*$|^\W*(?:que|qué|cu[aá]\w+|c[oó]mo|how|what|when|which|do i|can i|puedo|debo|tengo que)\b/i.test(text),mismo:x=>(objetivoDe(x,'es')??objetivoDe(x,locale))?.etiqueta[locale]??null,dentro:(uno,otro)=>{const g=objetivoDe(otro,'es');return !Object.keys(g?.vistas[0]?.filtro??{}).length&&esUnaClaseDe(objetivoDe(uno,locale),g);}});
      accion=r;
      // Read by both and it is nothing that is searched: said so, with the options, never a search with a loose word of it.
@@ -567,7 +568,7 @@ async function atender(req:Request,dicho:Dicho):Promise<Response>{
     if(!accion&&fallo&&!memoria&&decision.via==='herramienta'&&decision.tool==='buscar_opciones'){
      const o=objetivoDe(text,locale);
      // A category named for certain is searched, with a button to say it is something else.
-     if(o&&!entera&&certezaDe(text,locale)!=='segura')accion={a:'duda',que:o.etiqueta[locale]};
+     if(o&&!entera&&certezaSinLugar(text,locale)!=='segura')accion={a:'duda',que:o.etiqueta[locale]};
      // What came before already gives the need («and in Escazú?» after a leak): it is known.
      else if(!o&&!(decision.confianza==='alta'&&decision.plan?.objetivo&&(sabida(decision.plan.objetivo.etiqueta.es)||/* Its prices were just answered. *//(?:precios? publicados?|published prices?)/.test(history.findLast(h=>h.role==='assistant')?.content??'')))&&(/* «A surf shop in Jaco» names what it wants. */anteriores.length>0&&!/^(?:an?|un|una|unos|unas|busco|ocupo|necesito|quiero|i need|i want|looking for|find) /.test(fold(text))||(decision.input.que??'').split(' ').length>2))return Response.json({replies:[noEntendido()],group:'buscar'},{headers});
     }

@@ -4977,6 +4977,15 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 - [ ] "Medicina para gato", "contrato de alquiler de un local", "parpadean las luces de la casa", "donde compro pescado fresco": veterinarias, abogados, electricista y pescaderías.
 - [ ] Pegar un texto largo que repite lo mismo: contesta de inmediato.
 
+## Asistente: qué se conserva del turno anterior (2026-12-25, ronda 42, `docs/asistente/rondas.md`)
+
+- [ ] "Ocupo un electricista en Limón", "y un plomero", "volviendo al electricista, en Siquirres": plomeros en Limón y luego electricistas en Siquirres.
+- [ ] "Restaurantes en Jacó" y "que sea de comida china": comida china en Jacó. "Plumber in Jaco" y "what about the whole province": Puntarenas.
+- [ ] "Ocupo un pintor en Heredia" y "quiero contratarlo fijo para mi empresa": abre el formulario de empleo vacío. "La mía no sale, tengo una ferretería ahí": ofrece registrar el negocio.
+- [ ] Después de una búsqueda, "más IVA", "mi cel es…" o "uno que tenga piscina" no muestran contadores, celulares ni limpieza de piscinas.
+- [ ] "Quiero poner una queja de un negocio" explica cómo reportarlo; "no, eso es todo" se despide.
+- [ ] "Yoga classes in Dominical", "not that", "a surf instructor": dice que no encontró en Dominical y ofrece publicar una solicitud.
+
 ## Asistente: conversaciones de varios turnos (2026-12-25, ronda 41, `docs/asistente/rondas.md`)
 
 - [ ] "Ocupo un plomero en Heredia" y después "no, digo un pintor", "perdón, no era Heredia, era Alajuela" o "eso no era": cambia el servicio, cambia el lugar, o pide que lo diga con otras palabras.
