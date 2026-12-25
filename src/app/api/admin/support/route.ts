@@ -118,18 +118,20 @@ export async function PATCH(req: Request) {
       ticket_id: id, sender_role: "admin", sender_id: admin.id, sender_name: admin.fullName, body: cuerpoCierre,
     }));
 
+    // Closed once per state of the case: the last answer it had when it was closed. Two taps at once read the same one, so the
+    // queue of e-mails and the bell keep one. The automatic close uses the same keys.
+    const cierre = `${id}:${ticket.last_reply_at ?? ticket.created_at}`;
     let panel: "cliente" | "profesional" = "cliente";
     if (ticket.user_id) {
       const { data: prof } = await db.from("profiles").select("role").eq("id", ticket.user_id).maybeSingle();
       if (prof?.role === "professional") panel = "profesional";
     }
     if (ticket.email) {
-      await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: cuerpoCierre, eventKey: `support-close:${id}:${now}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
+      await notifyUserOfReply({ toEmail: ticket.email, toName: ticket.name, subject: ticket.subject, body: cuerpoCierre, eventKey: `support-close:${cierre}`, hasAccount: !!ticket.user_id, panel, ticketId: id, topic: ticket.topic });
     }
     if (ticket.user_id) {
       await avisar(db, {
-        // Closed once per state of the case: the last answer it had. The automatic close uses the same key.
-        llave: `soporte-cierre:${id}:${ticket.last_reply_at ?? ticket.created_at}`,
+        llave: `soporte-cierre:${cierre}`,
         user_id: ticket.user_id,
         type: "support_reply",
         title: "Caso de soporte cerrado",

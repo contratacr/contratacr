@@ -416,6 +416,19 @@ test("the team answers once: one message, one notice, one e-mail; its key and th
   assert.equal((await team({ sendKey: K(9), body: "Otra" })).status, 409); assert.equal((await team({ body: "Igual" })).status, 200);
 });
 
+test("closing by hand with two taps at once asks for one e-mail; closed again after an answer, for another; the automatic close shares the key", async () => {
+  await with844(); const close = () => call(ADMIN, "team", "PATCH", "admin/support", { id: uid(301), status: "resolved", reason: "no_reply" });
+  await team({ body: "Respuesta" }); globalThis.__mail = [];
+  // Both read the case before either writes: what two taps do.
+  const plain = globalThis.__db; let waiting = [];
+  globalThis.__db = { ...plain, from: (t) => { const q = plain.from(t); if (t !== "support_tickets") return q; const update = q.update.bind(q); q.update = (row) => { const u = update(row), then = u.then.bind(u); u.then = (...a) => new Promise((go) => { waiting.push(go); if (waiting.length >= 2) for (const g of waiting) g(); }).then(() => then(...a)); return u; }; return q; } };
+  assert.deepEqual((await Promise.all([close(), close()])).map((r) => r.status), [200, 200]); globalThis.__db = plain;
+  const mail = () => globalThis.__mail.filter((k) => k !== "push"); assert.equal(waiting.length, 2); assert.equal(mail().length, 2); assert.equal(new Set(mail()).size, 1);
+  assert.equal((await close()).status, 200); assert.equal(mail().length, 2);
+  await answer(ANA, { body: "Sigue igual" }); assert.equal((await close()).status, 200); assert.equal(new Set(mail().filter((k) => k.startsWith("support-close:"))).size, 2);
+  assert.match(read("src/lib/support/cierre-por-silencio.ts"), /eventKey: `support-close:\$\{caso\.id\}:\$\{caso\.last_reply_at\}`/);
+});
+
 test("the permission comes before the key: a case of someone else answers as if it did not exist, also with the key of its owner", async () => {
   await with844(); process.env.SUPPORT_GUEST_SECRET = "x";
   await answer(ANA, { sendKey: K(10) }); const saved = await total("support_ticket_messages");

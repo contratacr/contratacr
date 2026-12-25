@@ -63,7 +63,7 @@ El orden no importa:
 - **Correos:** cada uno lleva el número del caso o del mensaje. El reintento lo pide otra vez, por si la primera llamada no llegó a mandarlo, y la cola no lo repite. También el que lleva los archivos al buzón.
 - **Si la base no contestó,** el servidor pregunta una vez más con la misma llave antes de seguir.
 - La llave vive en la página, no en el teléfono: soporte no guarda borradores, y al recargar se ve si el mensaje llegó. Otro texto u otro archivo es otra llave.
-- **Asistente:** abre casos sin llave, como antes; ya tiene su propia revisión de "Confirmar" repetido. Cerrar un caso desde el panel no lleva llave.
+- **Asistente:** abre casos sin llave, como antes; ya tiene su propia revisión de "Confirmar" repetido. Cerrar un caso desde el panel no lleva llave de envío, pero el correo y el aviso salen con la del caso y su última respuesta: dos toques a la vez dejan un correo y un aviso, y el cierre automático usa la misma. El mensaje del hilo sí puede quedar dos veces.
 
 **Permisos.** Primero se revisa de quién es el caso y después la llave. La llave cuenta por lado (cuenta, sin cuenta, equipo), por quien envía y por caso: la de otra persona no devuelve nada, es un envío nuevo o "no encontrado". Sin cuenta, la llave de abrir solo vale junto con el mismo correo y el mismo contenido, así que por sí sola no dice nada. Un caso que pasó a una cuenta ya no se contesta con el enlace privado. Los archivos siguen con su permiso de siempre, y solo se aceptan rutas de ese caso. `support_sends` guarda huellas, no textos; se borra con el caso, con la cuenta y a los dos días.
 
