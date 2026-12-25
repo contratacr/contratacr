@@ -1,0 +1,58 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * THE ONE DOOR OF THE NOTICES (docs/infra/puerta-de-avisos.md). Every notice the server gives goes through here: the row in
+ * `notifications` and its push. Today both live in Supabase, and the push leaves from the queue the row fills (167). What
+ * is behind this file can change once, for all of them. A notice given anywhere else fails tests/direct-chat/puerta-de-avisos.test.mjs.
+ *
+ * It decides nothing about people: who is told, and with what words, is the business of whoever calls, after its own checks.
+ */
+export type Aviso = { user_id: string; type: string; title: string; message: string; data?: Record<string, unknown>; read?: boolean };
+
+export type AvisoConLlave = Aviso & {
+  /** What happened, never when it was told: `solicitud:<id>:nueva`. If it can happen again, it carries what tells one time from
+   * the other and is saved with it. The person is added here, so the notice of one never takes the place of another's. */
+  llave: string;
+  /** Only for the notices that already had an identifier of their own before this door. */
+  id?: string;
+};
+
+type Db = Pick<SupabaseClient, "from">;
+export type ErrorDeAviso = { message: string; code?: string };
+
+/** The identifier of a notice comes from its key, so the primary key of the table already refuses the second one. */
+export async function idDeAviso(texto: string): Promise<string> {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto))).slice(0, 16);
+  h[6] = (h[6] & 0x0f) | 0x50; h[8] = (h[8] & 0x3f) | 0x80;
+  const x = Array.from(h, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+/** Saves the notices and sends their push. The ones already given are left alone and send nothing. All in one write: all or none. */
+export async function avisar(db: Db, avisos: AvisoConLlave | AvisoConLlave[]): Promise<{ nuevos: Aviso[]; error: ErrorDeAviso | null }> {
+  const filas = await Promise.all([avisos].flat().map(async ({ llave, id, ...aviso }) => ({ id: id ?? await idDeAviso(`${llave}:${aviso.user_id}`), ...aviso })));
+  if (!filas.length) return { nuevos: [], error: null };
+  const { data, error } = await db.from("notifications")
+    .upsert(filas.length === 1 ? filas[0] : filas, { onConflict: "id", ignoreDuplicates: true }).select("id");
+  if (error) return { nuevos: [], error };
+  const entraron = new Set((data ?? []).map((fila) => fila.id as string));
+  const nuevos = filas.filter((fila) => entraron.has(fila.id));
+  await empujar(nuevos);
+  return { nuevos, error: null };
+}
+
+/** The push of a notice that the database saved by itself, in the same transaction as what happened (a message, an answer of support). */
+export async function empujarGuardado(aviso: Pick<Aviso, "user_id" | "title" | "message" | "data">): Promise<void> {
+  await empujar([aviso]);
+}
+
+/** Loaded only when there is something to push: more than twenty routes carry this file. Never throws: the notice is already saved. */
+async function empujar(avisos: Pick<Aviso, "user_id" | "title" | "message" | "data">[]) {
+  if (!avisos.length) return;
+  try {
+    const { sendNotificationPush } = await import("@/lib/push/notify");
+    await Promise.all(avisos.map((a) => sendNotificationPush({ userId: a.user_id, title: a.title, message: a.message, data: a.data })));
+  } catch (error) {
+    console.error("[avisar] push", error);
+  }
+}

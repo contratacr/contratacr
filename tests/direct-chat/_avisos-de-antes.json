@@ -1,0 +1,1430 @@
+{
+ "verificacion verified": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "verification_approved",
+    "title": "¡Su identidad fue verificada!",
+    "message": "Verificamos su identidad. El check azul ya aparece junto a su nombre.",
+    "data": {
+     "link": "/dashboard/profesional?tab=verificacion",
+     "verification_decision": "verified"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "verification_approved",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "cuenta",
+    "beto@correo.test",
+    "¡Su identidad fue verificada! — ContrataCR",
+    "verification-decision:00000002-0000-4000-8000-000000000000:verified:2026-10-01T10:00:00.123456+00:00"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "¡Su identidad fue verificada!",
+    "body": "Verificamos su identidad. El check azul ya aparece junto a su nombre.",
+    "url": "/dashboard/profesional?tab=verificacion"
+   }
+  ]
+ },
+ "verificacion pending": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "verification_pending",
+    "title": "Su verificación está en revisión",
+    "message": "No pudimos verificar su identificación. Puede solicitar revisión manual desde su panel; su cuenta sigue activa.",
+    "data": {
+     "link": "/dashboard/profesional?tab=verificacion",
+     "review_reason": "La foto no se lee",
+     "verification_decision": "pending"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "verification_pending",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Su verificación está en revisión",
+    "body": "No pudimos verificar su identificación. Puede solicitar revisión manual desde su panel; su cuenta sigue activa.",
+    "url": "/dashboard/profesional?tab=verificacion"
+   }
+  ]
+ },
+ "verificacion rejected": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "verification_rejected",
+    "title": "Su verificación no fue aprobada",
+    "message": "Su verificación de identidad no fue aprobada. Motivo: La foto no se lee. Puede apelar desde su panel.",
+    "data": {
+     "link": "/dashboard/profesional?tab=verificacion",
+     "review_reason": "La foto no se lee",
+     "verification_decision": "rejected"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "verification_rejected",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "cuenta",
+    "beto@correo.test",
+    "Su verificación no fue aprobada — ContrataCR",
+    "verification-decision:00000002-0000-4000-8000-000000000000:rejected:2026-10-01T10:00:00.123456+00:00"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Su verificación no fue aprobada",
+    "body": "Su verificación de identidad no fue aprobada. Motivo: La foto no se lee. Puede apelar desde su panel.",
+    "url": "/dashboard/profesional?tab=verificacion"
+   }
+  ]
+ },
+ "verificacion reverted": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "verification_reverted",
+    "title": "Su verificación fue actualizada",
+    "message": "Su verificación fue quitada. Motivo: La foto no se lee. Revise su panel para ver el detalle.",
+    "data": {
+     "link": "/dashboard/profesional?tab=verificacion",
+     "review_reason": "La foto no se lee",
+     "verification_decision": "reverted"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "verification_reverted",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "cuenta",
+    "beto@correo.test",
+    "Su verificación fue actualizada — ContrataCR",
+    "verification-decision:00000002-0000-4000-8000-000000000000:reverted:2026-10-01T10:00:00.123456+00:00"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Su verificación fue actualizada",
+    "body": "Su verificación fue quitada. Motivo: La foto no se lee. Revise su panel para ver el detalle.",
+    "url": "/dashboard/profesional?tab=verificacion"
+   }
+  ]
+ },
+ "apelacion": {
+  "avisos": [
+   {
+    "user_id": "00000004-0000-4000-8000-000000000000",
+    "type": "verification_appeal_received",
+    "title": "Nueva apelación de verificación",
+    "message": "Beto apeló su revisión: \"Reviso de nuevo\"",
+    "data": {
+     "link": "/admin/proveedores/00000050-0000-4000-8000-000000000000",
+     "provider_name": "Beto",
+     "appeal_message": "Reviso de nuevo"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000005-0000-4000-8000-000000000000",
+    "type": "verification_appeal_received",
+    "title": "Nueva apelación de verificación",
+    "message": "Beto apeló su revisión: \"Reviso de nuevo\"",
+    "data": {
+     "link": "/admin/proveedores/00000050-0000-4000-8000-000000000000",
+     "provider_name": "Beto",
+     "appeal_message": "Reviso de nuevo"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000004-0000-4000-8000-000000000000",
+    "verification_appeal_received",
+    "pending"
+   ],
+   [
+    "00000005-0000-4000-8000-000000000000",
+    "verification_appeal_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000004-0000-4000-8000-000000000000",
+    "title": "Nueva apelación de verificación",
+    "body": "Beto apeló su revisión: \"Reviso de nuevo\"",
+    "url": "/admin/proveedores/00000050-0000-4000-8000-000000000000"
+   },
+   {
+    "userId": "00000005-0000-4000-8000-000000000000",
+    "title": "Nueva apelación de verificación",
+    "body": "Beto apeló su revisión: \"Reviso de nuevo\"",
+    "url": "/admin/proveedores/00000050-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "cuenta eliminada": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "counterparty_account_deleted",
+    "title": "Cuenta eliminada",
+    "message": "Ana Mora eliminó su cuenta de ContrataCR. Tenían una conversación abierta; ya no aparece en su panel y no hace falta que haga nada. Si necesita ayuda, escríbanos a soporte.",
+    "data": {
+     "link": "/dashboard/profesional?tab=soporte"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "counterparty_account_deleted",
+    "title": "Cuenta eliminada",
+    "message": "Ana Mora eliminó su cuenta de ContrataCR. Tenían una conversación abierta; ya no aparece en su panel y no hace falta que haga nada. Si necesita ayuda, escríbanos a soporte.",
+    "data": {
+     "link": "/dashboard/profesional?tab=soporte"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "counterparty_account_deleted",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "counterparty_account_deleted",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Cuenta eliminada",
+    "body": "Ana Mora eliminó su cuenta de ContrataCR. Tenían una conversación abierta; ya no aparece en su panel y no hace falta que haga nada. Si necesita ayuda, escríbanos a soporte.",
+    "url": "/dashboard/profesional?tab=soporte"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "Cuenta eliminada",
+    "body": "Ana Mora eliminó su cuenta de ContrataCR. Tenían una conversación abierta; ya no aparece en su panel y no hace falta que haga nada. Si necesita ayuda, escríbanos a soporte.",
+    "url": "/dashboard/profesional?tab=soporte"
+   }
+  ]
+ },
+ "resena de un negocio": {
+  "avisos": [
+   {
+    "id": "37ad717e-e909-56f5-b3cd-bcb03f8651b9",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "dir_review_received",
+    "title": "Nueva reseña de su negocio",
+    "message": "\"Soda Ana\" recibió una reseña nueva.",
+    "data": {
+     "link": "/dashboard/negocio/resenas?lugar=soda-ana",
+     "rating": 5,
+     "review_id": "00000100-0000-4000-8000-000000000000",
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana"
+    },
+    "read": false
+   },
+   {
+    "id": "92b4af5c-e331-56db-9bd5-ff4e50d7695b",
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "dir_review_received",
+    "title": "Nueva reseña de su negocio",
+    "message": "\"Soda Ana\" recibió una reseña nueva.",
+    "data": {
+     "link": "/dashboard/negocio/resenas?lugar=soda-ana",
+     "rating": 5,
+     "review_id": "00000100-0000-4000-8000-000000000000",
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "dir_review_received",
+    "pending"
+   ],
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "dir_review_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "respuesta a una resena": {
+  "avisos": [
+   {
+    "id": "14f1bbf3-0bf8-5b89-871a-c028d35fa602",
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "dir_review_replied",
+    "title": "El negocio respondió su reseña",
+    "message": "\"Soda Ana\" respondió su reseña.",
+    "data": {
+     "link": "/negocios/soda-ana#resenas",
+     "review_id": "00000100-0000-4000-8000-000000000000",
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "dir_review_replied",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "reserva": {
+  "avisos": [
+   {
+    "id": "63eeb311-c362-5eac-8e4e-4b9f9ccd225a",
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "dir_reservation_received",
+    "title": "Nueva reserva de mesa",
+    "message": "\"Soda Ana\": reserva para 4 personas el 2026-12-30 19:00.",
+    "data": {
+     "day": "2026-12-30",
+     "link": "/dashboard/negocio/reservas",
+     "time": "19:00",
+     "waitlist": false,
+     "party_size": 4,
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana",
+     "reservation_id": "00000100-0000-4000-8000-000000000000"
+    },
+    "read": false
+   },
+   {
+    "id": "c41cf531-d98e-5f42-aaf4-3445a813a78f",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "dir_reservation_received",
+    "title": "Nueva reserva de mesa",
+    "message": "\"Soda Ana\": reserva para 4 personas el 2026-12-30 19:00.",
+    "data": {
+     "day": "2026-12-30",
+     "link": "/dashboard/negocio/reservas",
+     "time": "19:00",
+     "waitlist": false,
+     "party_size": 4,
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana",
+     "reservation_id": "00000100-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "dir_reservation_received",
+    "pending"
+   ],
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "dir_reservation_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "lista de espera": {
+  "avisos": [
+   {
+    "id": "c41cf531-d98e-5f42-aaf4-3445a813a78f",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "dir_reservation_received",
+    "title": "Nueva persona en la lista de espera",
+    "message": "\"Soda Ana\": 2 personas en la lista de espera.",
+    "data": {
+     "day": null,
+     "link": "/dashboard/negocio/reservas",
+     "time": null,
+     "waitlist": true,
+     "party_size": 2,
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana",
+     "reservation_id": "00000100-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "dir_reservation_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "solicitud en un anuncio": {
+  "avisos": [
+   {
+    "id": "3f424eb8-e0ab-5ab9-ba03-708cacada11f",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "dir_listing_request_received",
+    "title": "Solicitud de visita",
+    "message": "\"Casa en Escazú\" recibió una solicitud.",
+    "data": {
+     "link": "/dashboard/pro/inventario/inmuebles",
+     "vertical": "inmuebles",
+     "listing_code": "A1",
+     "request_kind": "visit",
+     "listing_title": "Casa en Escazú"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "dir_listing_request_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "lugar publish": {
+  "avisos": [
+   {
+    "id": "f97edcfc-f771-58f8-a835-57fa8051dfd9",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "place_request_published",
+    "title": "Su negocio ya está en ContrataCR",
+    "message": "\"Soda Ana\" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.",
+    "data": {
+     "link": "/negocios/soda-ana/reclamar",
+     "place_id": "00000050-0000-4000-8000-000000000000",
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "place_request_published",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "lugar",
+    "place_request_published",
+    "00000050-0000-4000-8000-000000000000:publish",
+    "ana@correo.test"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Su negocio ya está en ContrataCR",
+    "body": "\"Soda Ana\" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.",
+    "url": "/negocios/soda-ana/reclamar"
+   }
+  ]
+ },
+ "lugar reject": {
+  "avisos": [
+   {
+    "id": "ee439e95-c000-5703-a6c0-16cde65bdf08",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "place_request_rejected",
+    "title": "Solicitud de negocio no aprobada",
+    "message": "Su solicitud para agregar \"Soda Ana\" no fue aprobada. Si cree que es un error, escriba a soporte.",
+    "data": {
+     "place_id": "00000050-0000-4000-8000-000000000000",
+     "place_name": "Soda Ana",
+     "place_slug": "soda-ana"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "place_request_rejected",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "lugar",
+    "place_request_rejected",
+    "00000050-0000-4000-8000-000000000000:reject",
+    "ana@correo.test"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Solicitud de negocio no aprobada",
+    "body": "Su solicitud para agregar \"Soda Ana\" no fue aprobada. Si cree que es un error, escriba a soporte.",
+    "url": "/notificaciones"
+   }
+  ]
+ },
+ "caso cerrado por silencio": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "support_reply",
+    "title": "Caso de soporte cerrado",
+    "message": "Soporte cerró su caso \"No puedo entrar\". Puede responder si el problema continúa.",
+    "data": {
+     "link": "/dashboard/profesional?tab=soporte&ticket=00000100-0000-4000-8000-000000000000",
+     "ticketId": "00000100-0000-4000-8000-000000000000",
+     "ticket_subject": "No puedo entrar"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "support_reply",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "soporte",
+    "ana@correo.test",
+    "No puedo entrar",
+    "Cerramos el caso porque no recibimos respuesta. No perdió nada: si todavía necesita ayuda, responda a este mensaje y el caso se reabre donde quedó."
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Caso de soporte cerrado",
+    "body": "Soporte cerró su caso \"No puedo entrar\". Puede responder si el problema continúa.",
+    "url": "/dashboard/profesional?tab=soporte&ticket=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "caso cerrado por el equipo": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "support_reply",
+    "title": "Caso de soporte cerrado",
+    "message": "Soporte cerró su caso \"No puedo entrar\". Puede responder si el problema continúa.",
+    "data": {
+     "link": "/dashboard/cliente?tab=soporte&ticket=00000100-0000-4000-8000-000000000000",
+     "ticketId": "00000100-0000-4000-8000-000000000000",
+     "ticket_subject": "No puedo entrar"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "support_reply",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "soporte",
+    "ana@correo.test",
+    "No puedo entrar",
+    "Cerramos el caso porque no recibimos respuesta. No perdió nada: si todavía necesita ayuda, responda a este mensaje y el caso se reabre donde quedó."
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Caso de soporte cerrado",
+    "body": "Soporte cerró su caso \"No puedo entrar\". Puede responder si el problema continúa.",
+    "url": "/dashboard/profesional?tab=soporte&ticket=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "respuesta de soporte": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "support_reply",
+    "title": "Respuesta de soporte",
+    "message": "Soporte respondió a su ticket \"No puedo entrar\".",
+    "data": {
+     "link": "/dashboard/cliente?tab=soporte&ticket=00000100-0000-4000-8000-000000000000",
+     "ticketId": "00000100-0000-4000-8000-000000000000",
+     "ticket_subject": "No puedo entrar"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "support_reply",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "soporte",
+    "ana@correo.test",
+    "No puedo entrar",
+    "Ya puede entrar"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Respuesta de soporte",
+    "body": "Soporte respondió a su ticket \"No puedo entrar\".",
+    "url": "/dashboard/profesional?tab=soporte&ticket=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "empleo cerrado": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "job_application_status",
+    "title": "El empleo ya se cerró",
+    "message": "\"Ayudante\" ya no recibe postulaciones. La suya sigue guardada.",
+    "data": {
+     "link": "/empleos/00000100-0000-4000-8000-000000000000/postular",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Ayudante",
+     "application_id": "00000401-0000-4000-8000-000000000000"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "job_application_status",
+    "title": "El empleo ya se cerró",
+    "message": "\"Ayudante\" ya no recibe postulaciones. La suya sigue guardada.",
+    "data": {
+     "link": "/empleos/00000100-0000-4000-8000-000000000000/postular",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Ayudante",
+     "application_id": "00000402-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "job_application_status",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "job_application_status",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "El empleo ya se cerró",
+    "body": "\"Ayudante\" ya no recibe postulaciones. La suya sigue guardada.",
+    "url": "/empleos/00000100-0000-4000-8000-000000000000/postular"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "El empleo ya se cerró",
+    "body": "\"Ayudante\" ya no recibe postulaciones. La suya sigue guardada.",
+    "url": "/empleos/00000100-0000-4000-8000-000000000000/postular"
+   }
+  ]
+ },
+ "empleo aprobado": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "job_application_status",
+    "title": "Su empleo ya está publicado",
+    "message": "\"Ayudante\" ya se puede ver en Empleos.",
+    "data": {
+     "link": "/empleos/mis-empleos?job=00000100-0000-4000-8000-000000000000",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Ayudante"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "job_application_status",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Su empleo ya está publicado",
+    "body": "\"Ayudante\" ya se puede ver en Empleos.",
+    "url": "/empleos/mis-empleos?job=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "empleo devuelto": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "job_application_status",
+    "title": "Su empleo no se publicó",
+    "message": "\"Ayudante\" necesita un cambio. Motivo: Falta el lugar",
+    "data": {
+     "link": "/empleos/mis-empleos?job=00000100-0000-4000-8000-000000000000",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Ayudante"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "job_application_status",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Su empleo no se publicó",
+    "body": "\"Ayudante\" necesita un cambio. Motivo: Falta el lugar",
+    "url": "/empleos/mis-empleos?job=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "vacante": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "new_job",
+    "title": "Nueva vacante",
+    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "data": {
+     "link": "/empleos?job=00000100-0000-4000-8000-000000000000",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Pintor",
+     "category_id": "pintura"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "new_job",
+    "title": "Nueva vacante",
+    "message": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "data": {
+     "link": "/empleos?job=00000100-0000-4000-8000-000000000000",
+     "job_id": "00000100-0000-4000-8000-000000000000",
+     "job_title": "Pintor",
+     "category_id": "pintura"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "new_job",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "new_job",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "correo",
+    "aviso-empleo",
+    "00000100-0000-4000-8000-000000000000",
+    [
+     "00000002-0000-4000-8000-000000000000",
+     "00000003-0000-4000-8000-000000000000"
+    ],
+    "Nueva vacante de Pintura: Pintor"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Nueva vacante",
+    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "url": "/empleos?job=00000100-0000-4000-8000-000000000000"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "Nueva vacante",
+    "body": "Publicaron \"Pintor\" en Pintura. Abra el empleo y escríbale por WhatsApp a quien lo publicó.",
+    "url": "/empleos?job=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "promocion": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "followed_professional_activity",
+    "title": "Nueva promoción cerca de usted",
+    "message": "Beto Pinta publicó una nueva promoción: Dos por uno.",
+    "data": {
+     "link": "/promociones/00000100-0000-4000-8000-000000000000",
+     "offer_id": "00000100-0000-4000-8000-000000000000",
+     "actor_name": "Beto Pinta",
+     "content_id": "00000100-0000-4000-8000-000000000000",
+     "category_id": "pintura",
+     "activity_type": "offer",
+     "professional_id": "00000050-0000-4000-8000-000000000000"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "followed_professional_activity",
+    "title": "Nueva promoción cerca de usted",
+    "message": "Beto Pinta publicó una nueva promoción: Dos por uno.",
+    "data": {
+     "link": "/promociones/00000100-0000-4000-8000-000000000000",
+     "offer_id": "00000100-0000-4000-8000-000000000000",
+     "actor_name": "Beto Pinta",
+     "content_id": "00000100-0000-4000-8000-000000000000",
+     "category_id": "pintura",
+     "activity_type": "offer",
+     "professional_id": "00000050-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "followed_professional_activity",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "followed_professional_activity",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Nueva promoción cerca de usted",
+    "body": "Beto Pinta publicó una nueva promoción: Dos por uno.",
+    "url": "/promociones/00000100-0000-4000-8000-000000000000"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "Nueva promoción cerca de usted",
+    "body": "Beto Pinta publicó una nueva promoción: Dos por uno.",
+    "url": "/promociones/00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "invitacion de una vez": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "invita_proyecto",
+    "title": "Titulo",
+    "message": "Texto",
+    "data": {
+     "link": "/solicitudes"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "invita_proyecto",
+    "title": "Titulo",
+    "message": "Texto",
+    "data": {
+     "link": "/solicitudes"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "invita_proyecto",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "invita_proyecto",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": []
+ },
+ "solicitud nueva": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "new_project",
+    "title": "Nueva solicitud",
+    "message": "Un cliente publicó \"Dos paredes de la sala\" en Pintura. Escríbale por WhatsApp si le interesa.",
+    "data": {
+     "link": "/solicitudes",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "category_id": "pintura",
+     "project_title": "Dos paredes de la sala",
+     "project_created_at": "2026-10-01T10:00:00.123456+00:00"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "new_project",
+    "title": "Nueva solicitud",
+    "message": "Un cliente publicó \"Dos paredes de la sala\" en Pintura. Escríbale por WhatsApp si le interesa.",
+    "data": {
+     "link": "/solicitudes",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "category_id": "pintura",
+     "project_title": "Dos paredes de la sala",
+     "project_created_at": "2026-10-01T10:00:00.123456+00:00"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "new_project",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "new_project",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "correo",
+    "aviso-proyecto",
+    "00000100-0000-4000-8000-000000000000",
+    [
+     "00000002-0000-4000-8000-000000000000",
+     "00000003-0000-4000-8000-000000000000"
+    ],
+    "Nueva solicitud de Pintura"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Nueva solicitud",
+    "body": "Un cliente publicó \"Dos paredes de la sala\" en Pintura. Escríbale por WhatsApp si le interesa.",
+    "url": "/solicitudes?project=00000100-0000-4000-8000-000000000000"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "Nueva solicitud",
+    "body": "Un cliente publicó \"Dos paredes de la sala\" en Pintura. Escríbale por WhatsApp si le interesa.",
+    "url": "/solicitudes?project=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "solicitud sin movimiento": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "project_cancelled",
+    "title": "Cerramos su solicitud por inactividad",
+    "message": "\"Pintar la sala\" llevaba 30 días sin movimiento. Si todavía la necesita, puede volver a publicarla con un toque.",
+    "data": {
+     "link": "/dashboard/profesional?tab=sent_projects",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala",
+     "project_action": "auto_closed"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "project_cancelled",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Cerramos su solicitud por inactividad",
+    "body": "\"Pintar la sala\" llevaba 30 días sin movimiento. Si todavía la necesita, puede volver a publicarla con un toque.",
+    "url": "/dashboard/profesional?tab=sent_projects&project=00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "solicitud cerrada": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "project_cancelled",
+    "title": "El cliente cerró la solicitud",
+    "message": "El cliente canceló la solicitud \"Pintar la sala\". Ya no está activa.",
+    "data": {
+     "link": "/solicitudes/00000100-0000-4000-8000-000000000000",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "project_cancelled",
+    "title": "El cliente cerró la solicitud",
+    "message": "El cliente canceló la solicitud \"Pintar la sala\". Ya no está activa.",
+    "data": {
+     "link": "/solicitudes/00000100-0000-4000-8000-000000000000",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "project_cancelled",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "project_cancelled",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "El cliente cerró la solicitud",
+    "body": "El cliente canceló la solicitud \"Pintar la sala\". Ya no está activa.",
+    "url": "/solicitudes/00000100-0000-4000-8000-000000000000"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "El cliente cerró la solicitud",
+    "body": "El cliente canceló la solicitud \"Pintar la sala\". Ya no está activa.",
+    "url": "/solicitudes/00000100-0000-4000-8000-000000000000"
+   }
+  ]
+ },
+ "propuesta nueva": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "proposal_received",
+    "title": "Nueva propuesta",
+    "message": "Beto Pinta le envió una propuesta para \"Pintar la sala\": ₡50.000 · Puede empezar: Esta semana.",
+    "data": {
+     "link": "/solicitudes/pintar-la-sala-00000100",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "proposal_id": "00000501-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala",
+     "professional_name": "Beto Pinta"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "proposal_received",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "sin app",
+    "aviso-propuesta",
+    "00000501-0000-4000-8000-000000000000",
+    [
+     "00000001-0000-4000-8000-000000000000"
+    ],
+    "Beto Pinta le envió una propuesta"
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Nueva propuesta",
+    "body": "Beto Pinta le envió una propuesta para \"Pintar la sala\": ₡50.000 · Puede empezar: Esta semana.",
+    "url": "/solicitudes/pintar-la-sala-00000100"
+   }
+  ]
+ },
+ "propuesta cambiada": {
+  "avisos": [
+   {
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "proposal_updated",
+    "title": "Propuesta actualizada",
+    "message": "Beto Pinta actualizó su propuesta para \"Pintar la sala\".",
+    "data": {
+     "link": "/solicitudes/pintar-la-sala-00000100",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "proposal_id": "00000501-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala",
+     "professional_name": "Beto Pinta"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "proposal_updated",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Propuesta actualizada",
+    "body": "Beto Pinta actualizó su propuesta para \"Pintar la sala\".",
+    "url": "/solicitudes/pintar-la-sala-00000100"
+   }
+  ]
+ },
+ "propuesta elegida": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "project_proposal_accepted",
+    "title": "Le eligieron",
+    "message": "El cliente le eligió para \"Pintar la sala\". En la solicitud ya puede ver su WhatsApp, o escríbale por Mensajes.",
+    "data": {
+     "link": "/solicitudes/pintar-la-sala-00000100",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "proposal_id": "00000501-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala"
+    },
+    "read": false
+   },
+   {
+    "user_id": "00000003-0000-4000-8000-000000000000",
+    "type": "project_proposal_declined",
+    "title": "Solicitud cerrada",
+    "message": "El cliente eligió a otro profesional para \"Pintar la sala\". Gracias por enviar su propuesta.",
+    "data": {
+     "link": "/solicitudes/pintar-la-sala-00000100",
+     "project_id": "00000100-0000-4000-8000-000000000000",
+     "project_title": "Pintar la sala",
+     "proposal_outcome": "another_selected"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "project_proposal_accepted",
+    "pending"
+   ],
+   [
+    "00000003-0000-4000-8000-000000000000",
+    "project_proposal_declined",
+    "pending"
+   ]
+  ],
+  "correos": [
+   [
+    "sin app",
+    "aviso-elegido",
+    "00000501-0000-4000-8000-000000000000",
+    [
+     "00000002-0000-4000-8000-000000000000"
+    ],
+    "Le eligieron para \"Pintar la sala\""
+   ]
+  ],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Le eligieron",
+    "body": "El cliente le eligió para \"Pintar la sala\". En la solicitud ya puede ver su WhatsApp, o escríbale por Mensajes.",
+    "url": "/solicitudes/pintar-la-sala-00000100"
+   },
+   {
+    "userId": "00000003-0000-4000-8000-000000000000",
+    "title": "Solicitud cerrada",
+    "body": "El cliente eligió a otro profesional para \"Pintar la sala\". Gracias por enviar su propuesta.",
+    "url": "/solicitudes/pintar-la-sala-00000100"
+   }
+  ]
+ },
+ "resena": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "review_received",
+    "title": "Nueva reseña recibida",
+    "message": "Ana le dejó una reseña de 4,5 estrellas.",
+    "data": {
+     "link": "/profesionales/beto-pinta?tab=resenas#resenas",
+     "rating": 4.5,
+     "review_id": "00000601-0000-4000-8000-000000000000",
+     "actor_name": "Ana",
+     "client_name": "Ana",
+     "professional_id": "00000050-0000-4000-8000-000000000000",
+     "actor_profile_id": "00000001-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "review_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Nueva reseña recibida",
+    "body": "Ana le dejó una reseña de 4,5 estrellas.",
+    "url": "/profesionales/beto-pinta?tab=resenas#resenas"
+   }
+  ]
+ },
+ "resena sin cuenta": {
+  "avisos": [
+   {
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "review_received",
+    "title": "Nueva reseña recibida",
+    "message": "Luis le dejó una reseña de 5 estrellas.",
+    "data": {
+     "link": "/profesionales/beto-pinta?tab=resenas#resenas",
+     "rating": 5,
+     "review_id": "00000601-0000-4000-8000-000000000000",
+     "actor_name": "Luis",
+     "client_name": "Luis",
+     "professional_id": "00000050-0000-4000-8000-000000000000"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "review_received",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Nueva reseña recibida",
+    "body": "Luis le dejó una reseña de 5 estrellas.",
+    "url": "/profesionales/beto-pinta?tab=resenas#resenas"
+   }
+  ]
+ },
+ "servicio aprobado": {
+  "avisos": [
+   {
+    "id": "ad54676e-ea2e-444a-a1ab-d40afe3c33f0",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "suggestion_approved",
+    "title": "El servicio que sugirió ya está disponible",
+    "message": "\"Techos verdes\" ya está en ContrataCR. Puede completar sus datos y agregarlo a su perfil.",
+    "data": {
+     "link": "/dashboard/profesional?mode=offer&tab=services&serviceRequest=techos-verdes",
+     "category_id": "techos-verdes",
+     "service_name": "Techos verdes",
+     "suggestion_id": "techos-verdes",
+     "suggestion_decision": "approved"
+    },
+    "read": false
+   },
+   {
+    "id": "e8aab841-b946-4907-abd6-b8d2637f9a0d",
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "suggestion_approved",
+    "title": "El servicio que sugirió ya está disponible",
+    "message": "\"Techos verdes\" ya está en ContrataCR. Puede completar sus datos y agregarlo a su perfil.",
+    "data": {
+     "link": "/dashboard/profesional?mode=offer&tab=services&serviceRequest=techos-verdes",
+     "category_id": "techos-verdes",
+     "service_name": "Techos verdes",
+     "suggestion_id": "techos-verdes",
+     "suggestion_decision": "approved"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "suggestion_approved",
+    "pending"
+   ],
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "suggestion_approved",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "El servicio que sugirió ya está disponible",
+    "body": "\"Techos verdes\" ya está en ContrataCR. Puede completar sus datos y agregarlo a su perfil.",
+    "url": "/dashboard/profesional?mode=offer&tab=services&serviceRequest=techos-verdes"
+   },
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "El servicio que sugirió ya está disponible",
+    "body": "\"Techos verdes\" ya está en ContrataCR. Puede completar sus datos y agregarlo a su perfil.",
+    "url": "/dashboard/profesional?mode=offer&tab=services&serviceRequest=techos-verdes"
+   }
+  ]
+ },
+ "servicio rechazado": {
+  "avisos": [
+   {
+    "id": "1d008481-36e6-4e90-a662-6717b1faf641",
+    "user_id": "00000002-0000-4000-8000-000000000000",
+    "type": "suggestion_rejected",
+    "title": "Sugerencia rechazada",
+    "message": "Su sugerencia \"Techos verdes\" no fue aprobada. Motivo: Ya existe",
+    "data": {
+     "link": "/dashboard/profesional?tab=notifications",
+     "category_id": "techos-verdes",
+     "service_name": "Techos verdes",
+     "review_reason": "Ya existe",
+     "suggestion_id": "techos-verdes",
+     "suggestion_decision": "rejected"
+    },
+    "read": false
+   },
+   {
+    "id": "a4bb7411-bcdb-4b46-a5de-125305f7f425",
+    "user_id": "00000001-0000-4000-8000-000000000000",
+    "type": "suggestion_rejected",
+    "title": "Sugerencia rechazada",
+    "message": "Su sugerencia \"Techos verdes\" no fue aprobada. Motivo: Ya existe",
+    "data": {
+     "link": "/dashboard/profesional?tab=notifications",
+     "category_id": "techos-verdes",
+     "service_name": "Techos verdes",
+     "review_reason": "Ya existe",
+     "suggestion_id": "techos-verdes",
+     "suggestion_decision": "rejected"
+    },
+    "read": false
+   }
+  ],
+  "cola": [
+   [
+    "00000001-0000-4000-8000-000000000000",
+    "suggestion_rejected",
+    "pending"
+   ],
+   [
+    "00000002-0000-4000-8000-000000000000",
+    "suggestion_rejected",
+    "pending"
+   ]
+  ],
+  "correos": [],
+  "directos": [
+   {
+    "userId": "00000001-0000-4000-8000-000000000000",
+    "title": "Sugerencia rechazada",
+    "body": "Su sugerencia \"Techos verdes\" no fue aprobada. Motivo: Ya existe",
+    "url": "/notificaciones"
+   },
+   {
+    "userId": "00000002-0000-4000-8000-000000000000",
+    "title": "Sugerencia rechazada",
+    "body": "Su sugerencia \"Techos verdes\" no fue aprobada. Motivo: Ya existe",
+    "url": "/notificaciones"
+   }
+  ]
+ }
+}

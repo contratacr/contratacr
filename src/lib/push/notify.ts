@@ -17,9 +17,15 @@ export type StoredNotificationPush = {
 };
 
 let durableOutboxDetected = false;
+let detecting: Promise<boolean> | null = null;
 
-export async function hasDurablePushOutbox() {
-  if (durableOutboxDetected) return true;
+/** Many notices at once ask only one time. */
+export function hasDurablePushOutbox(): Promise<boolean> {
+  if (durableOutboxDetected) return Promise.resolve(true);
+  return detecting ??= detect().finally(() => { detecting = null; });
+}
+
+async function detect() {
   const { error } = await createAdminClient()
     .from("notification_push_outbox")
     .select("id")

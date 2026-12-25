@@ -8,7 +8,7 @@ import { APPROVED_SUGGESTION_LINK } from "@/lib/notification-link";
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendNotificationPush } from "@/lib/push/notify";
+import { avisar } from "@/lib/notifications/avisar";
 import {
   ALL_CATEGORIES,
   CATEGORY_GROUP_ICON_KEYS,
@@ -690,6 +690,7 @@ async function notifySuggestionDecision(
   const { title, message } = suggestionNotificationMessage(serviceName, decision, reviewReason);
   const notificationType = decision === "approved" ? "suggestion_approved" : "suggestion_rejected";
   const payload = {
+    llave: `service-request:${suggestionRow.id}:${decision}:${categoryId}`,
     id: suggestionDecisionNotificationId(suggestionRow.id, recipientId, decision, categoryId),
     user_id: recipientId,
     title,
@@ -697,15 +698,8 @@ async function notifySuggestionDecision(
     data: { ...notificationData(decision, serviceName, reviewReason), category_id: categoryId, suggestion_id: suggestionRow.id, ...(decision === "approved" ? { link: serviceSuggestionEditorLink(categoryId) } : {}) },
   };
 
-  const primary = await db.from("notifications").upsert({
-    ...payload,
-    type: notificationType,
-  }, { onConflict: "id", ignoreDuplicates: true }).select("id");
-
-  if (!primary.error) {
-    if (primary.data?.length) await sendNotificationPush({ userId: payload.user_id, ...payload });
-    return;
-  }
+  const primary = await avisar(db, { ...payload, type: notificationType });
+  if (!primary.error) return;
 
   console.warn("[admin/categories] suggestion decision notification insert failed, trying fallback", {
     suggestionId: suggestionRow.id,
@@ -722,18 +716,13 @@ async function notifySuggestionDecision(
     });
   }
 
-  const fallback = await db.from("notifications").upsert({
-    ...payload,
-    type: "support_reply",
-  }, { onConflict: "id", ignoreDuplicates: true }).select("id");
+  const fallback = await avisar(db, { ...payload, type: "support_reply" });
   if (fallback.error) {
     console.error("[admin/categories] failed to insert suggestion decision fallback notification:", {
       decision,
       notificationType,
       error: fallback.error,
     });
-  } else if (fallback.data?.length) {
-    await sendNotificationPush({ userId: payload.user_id, ...payload });
   }
 }
 
