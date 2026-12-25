@@ -4952,3 +4952,8 @@ Dos cuentas con profesionales, promociones, empleos y solicitudes guardados. Con
 ## Asistente: nombra un negocio y quiere otra cosa (2026-12-25, ronda 39, `docs/asistente/rondas.md`)
 
 - [ ] En español y en inglés: "rótulo para mi soda", "el instagram de mi pastelería", "hotel con piscina", "local para poner una barbería", "sillas para la barbería", "quiero trabajar en un hotel", "busco muchacha que atienda la pulpería", "apartar una mesa", "cancelar mi reserva". Cada una da lo que pide, no una lista del negocio que nombra. Lo que ContrataCR no tiene se dice, y el formulario de empleo abre vacío.
+
+## Cerrar un caso de soporte a mano (2026-12-25, sin variables; `docs/infra/correo-do.md`, sección 5)
+
+- [ ] Panel, Soporte: cerrar un caso con dos toques rápidos. A la persona le llega un solo correo y un solo aviso.
+- [ ] La persona contesta y el caso se cierra otra vez: le llega otro correo.

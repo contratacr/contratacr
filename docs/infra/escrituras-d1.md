@@ -174,7 +174,7 @@ Diseño, 2026-12-25. Escrito, sin aplicar: el candado por área y la llave del e
 | Eventos de uso | D1, en su propia base, en grupos | solo se agregan, cada uno con su identificador; ninguna persona los espera |
 | Mensajes | Durable Object, uno por conversación | dos personas escriben y el orden importa |
 | Avisos y push | Durable Object, uno por persona | un solo dueño del contador, de "leído" y de lo que se envía a su teléfono |
-| Correos | Durable Object, uno solo, con el cupo del día | un cupo y una cola: tiene que haber un único lugar que reserve |
+| Correos | **Supabase, por ahora** (`correo-do.md`); un solo Durable Object cuando salgan las cuentas | un cupo y una cola: tiene que haber un único lugar que reserve, y hoy ya lo hay |
 | Listas, votos, contactos, favoritos | D1, como hoy | una persona escribe lo suyo |
 
 D1 queda como índice para leer (bandeja, búsqueda, panel) de lo que guardan los objetos.
@@ -235,7 +235,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 
 **Orden de la mudanza.** Las colas no pueden ir después que los mensajes ni antes que todo lo que las llena. **La puerta única está hecha** (`puerta-de-avisos.md`): los avisos del servidor pasan por `avisar()`, con llave, y todavía escriben en Supabase. Quedan 11 funciones de SQL que avisan solas; llegan al objeto por la copia de cada minuto.
 
-**El push ya está escrito y apagado, sin migración** (`push-do.md`): en vez de un dueño por persona, cambia de dueño cada fila. Resuelve los puntos 1 a 6, 8 y 9 para el push; los teléfonos se quedan en Supabase. Faltan los correos (7).
+**El push ya está escrito y apagado, sin migración** (`push-do.md`): en vez de un dueño por persona, cambia de dueño cada fila. Resuelve los puntos 1 a 6, 8 y 9 para el push; los teléfonos se quedan en Supabase. Los correos (7) se quedan en Supabase por decisión: `correo-do.md`.
 
 **Lo que faltaba para el paso 5:**
 
@@ -245,7 +245,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 4. **Mudar con la persona** sus teléfonos registrados y lo pendiente, y conservar lo que hoy hace la cola: idioma de cada teléfono, no enviar un chat ya leído, descartar lo de más de 6 horas, 5 intentos, dar de baja el teléfono que ya no existe y revisar que un administrador lo siga siendo.
 5. **Estado `dudoso`.** Hoy, si el proveedor no contesta, se reintenta y puede sonar dos veces.
 6. **Revisar la cuenta al enviar.** La cola de hoy solo lo hace con administradores.
-7. **Correos:** ya entran con llave a `email_deliveries`. Una todavía sale de la hora, la del caso cerrado a mano: cambiarla antes. El cupo del día se muda con la cola, la misma noche (`actividad-d1.md`).
+7. **Correos:** ya entran con llave a `email_deliveries`. La que salía de la hora, la del caso cerrado a mano, ya sale del caso y su última respuesta. **No se mudan solos:** son como mucho 300 al día y la reserva depende de 8 tablas que siguen en Supabase (`correo-do.md`). La cola y el cupo se mudan juntos, la noche del cambio (`actividad-d1.md`).
 8. **Cuenta eliminada:** borrar el objeto de la persona, con su lista en D1.
 9. **Regresar por persona:** vaciar lo pendiente del objeto y devolverle la cola a Supabase, con prueba de que nada sale dos veces.
 
@@ -284,7 +284,7 @@ Un correo o un push no se puede deshacer, y ningún sistema garantiza "exactamen
 | 2 | Candado por área: hecho, por aplicar (843) | S | sí: las copias dejan de esperarse |
 | 3 | Eventos, en su base y en grupos | M | sí: es lo que más filas agrega |
 | 4 | Puerta única de avisos en el servidor: hecha, por publicar (`puerta-de-avisos.md`). Los de SQL, inventariados | L | sí: un aviso repetido entra una vez |
-| 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: falta | M | — |
+| 5 | Colas en objetos. Push: escrito y apagado (`push-do.md`). Correo: se queda en Supabase hasta que salgan las cuentas (`correo-do.md`) | M | — |
 | 6 | Mensajes, y soporte con ellos | L | — |
 
 Los pasos 5 y 6 se encienden **por conversación o por persona**, no de golpe: cada una tiene un solo dueño a la vez, anotado en D1 como `leads`. Regresar es dejar de aceptar en el objeto, vaciar sus pendientes y devolver el dueño a Supabase.
