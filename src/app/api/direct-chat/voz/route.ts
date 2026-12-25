@@ -1,3 +1,4 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { mensajeDeError } from "@/lib/api-errors";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   if (rl) return rl;
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para enviar notas de voz.", en: "Sign in to send voice notes." }) }, { status: 401 });
+  if (!user || (await cuentaCerrada(user.id))) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para enviar notas de voz.", en: "Sign in to send voice notes." }) }, { status: 401 });
   const largo = Number(req.headers.get("content-length") ?? 0);
   if (largo > VOZ_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: mensajeDeError(req, { es: "La nota de voz debe pesar 5 MB o menos.", en: "The voice note must be 5 MB or less." }) }, { status: 413 });
 

@@ -1,3 +1,4 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { fileBucket } from "@/lib/files";
 import { attachmentUrl, CHAT_BUCKET as ATTACHMENT_BUCKET } from "@/lib/files/access";
 import { contactAvailability, requestArrivesInMessages } from "@/lib/direct-chat/availability";
@@ -78,7 +79,7 @@ const NO_SE_ENVIO = { es: "No se pudo enviar el mensaje. Inténtelo de nuevo.", 
 async function currentUser() {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  return user;
+  return user && !(await cuentaCerrada(user.id)) ? user : null;
 }
 
 function participant(row: ConversationRow, userId: string) {

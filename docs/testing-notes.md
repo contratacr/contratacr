@@ -4596,3 +4596,7 @@ Los tres Workers se suben minificados y el PDF del CV propio lo sirve el Worker 
 - [ ] Con un cambio sin aplicar ("la sala mejor a 85"), cambiar el IVA o quitar un trabajo: lo pendiente se sigue mostrando y no deja crear la cotización. Se cierra diciendo "la sala a 85 mil" o "dejarlo como está".
 - [ ] "Los viáticos 8mil" o "la novia va gratis" después del cliente: queda pendiente, no en la nota.
 - [ ] En inglés, un monto sin moneda como "1200": pregunta si son dólares o colones.
+
+## Cuenta cerrada y chat (2026-12-24)
+
+- Con una cuenta cerrada que quedó con la sesión abierta, Mensajes no lee ni envía nada. Una cuenta normal chatea, envía fotos y notas de voz, edita, borra y bloquea como antes.

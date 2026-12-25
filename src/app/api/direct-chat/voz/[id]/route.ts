@@ -1,3 +1,4 @@
+import { cuentaCerrada } from "@/lib/direct-chat/cuenta-cerrada";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -16,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!/^[0-9a-f-]{36}$/i.test(id)) return vacio(404);
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  if (!user) return vacio(401);
+  if (!user || (await cuentaCerrada(user.id))) return vacio(401);
   const db = createAdminClient();
   const { data: m } = await db.from("direct_messages")
     .select("conversation_id, message_type, voice_key, deleted_at, hidden_for").eq("id", id).maybeSingle();
