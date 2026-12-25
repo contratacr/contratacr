@@ -1,0 +1,226 @@
+[
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "ayúdeme a sacar un presupuesto de fontanería",
+   "es para don Rigoberto Salas hay que cambiar tubería son dieciocho metros a cuatro mil quinientos cada metro y dos llaves de paso a ocho mil quinientos",
+   "no, espérese, son tres llaves de paso",
+   "la mano de obra sesenta mil y la revisión de fugas se la regalo, que salga como gratis",
+   "pido el cuarenta por ciento para empezar y el precio vale ocho días",
+   "ya, eso es todo"
+  ],
+  "e": "Cliente Rigoberto Salas. Tubería 18 m x ₡4.500 = ₡81.000; 3 llaves de paso x ₡8.500 = ₡25.500 (corregido de 2); mano de obra ₡60.000; revisión de fugas gratis (₡0). Total ₡166.500. Adelanto 40% ₡66.600, saldo ₡99.900. Validez 8 días."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "quiero hacer una proforma de tapicería",
+   "la clienta es la señora Grettel Pacheco teléfono ocho cero cero cero doce cero cero",
+   "retapizar un sillón de tres plazas noventa y cinco mil y seis sillas de comedor a doce mil quinientos cada una",
+   "la tela va aparte son doce metros a seis mil quinientos",
+   "como es clienta vieja le rebajo el diez por ciento a todo",
+   "recoger y entregar no se lo cobro y le entrego en tres semanas",
+   "listo así"
+  ],
+  "e": "Cliente Grettel Pacheco, tel 8000-1200. Sillón 3 plazas ₡95.000; 6 sillas x ₡12.500 = ₡75.000; tela 12 m x ₡6.500 = ₡78.000; subtotal ₡248.000; descuento 10% ₡24.800; total ₡223.200. Recoger y entregar gratis. Entrega en 3 semanas. Sin adelanto."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "ocupo cotizarle una fumigación a una soda",
+   "se llama Soda La Esquinita, fumigar todo el local cuarenta y cinco mil y ponerle seis trampas para ratones a siete mil quinientos cada una",
+   "la visita de seguimiento a los quince días va sin costo",
+   "súmele el IVA del trece",
+   "iba a poner garantía de tres meses pero mejor no la ponga, todavía no estoy seguro",
+   "la cotización dura un mes",
+   "listo"
+  ],
+  "e": "Cliente Soda La Esquinita. Fumigación ₡45.000; 6 trampas x ₡7.500 = ₡45.000; visita de seguimiento a los 15 días sin costo; subtotal ₡90.000; IVA 13% ₡11.700; total ₡101.700. Validez 1 mes. Sin garantía."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "hágame la cotización de unas camisetas",
+   "para el equipo de Marlon Jiménez son cuarenta y cinco camisetas estampadas a cuatro mil ochocientos y diez gorras bordadas a tres mil quinientos",
+   "el diseño del logo vale quince mil",
+   "ay no, me confirmó que son cuarenta y ocho camisetas",
+   "y el diseño mejor no se lo cobre, póngalo gratis",
+   "ya me depositó ciento cincuenta mil",
+   "listo gracias"
+  ],
+  "e": "Cliente Marlon Jiménez. 48 camisetas x ₡4.800 = ₡230.400 (corregido de 45); 10 gorras x ₡3.500 = ₡35.000; diseño de logo gratis. Total ₡265.400. Adelanto ₡150.000, saldo ₡115.400."
+ },
+ {
+  "a": "cotizacion",
+  "l": "es",
+  "t": [
+   "una cotización para amenizar un quinceaños",
+   "es la familia Quesada, el catorce de febrero, cinco horas de DJ a treinta mil la hora, luces treinta y cinco mil, máquina de humo veinte mil y transporte quince mil",
+   "quite la máquina de humo que el salón no deja",
+   "les hago quince mil de descuento",
+   "para apartar la fecha me dan cincuenta mil",
+   "listo"
+  ],
+  "e": "Familia Quesada, quinceaños 14 de febrero. DJ 5 h x ₡30.000 = ₡150.000; luces ₡35.000; transporte ₡15.000; subtotal ₡200.000; descuento ₡15.000; total ₡185.000. Reserva ₡50.000, saldo ₡135.000. Sin máquina de humo."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "can you put together a price for dog boarding",
+   "it's for Karen Whitfield, her dog stays nine nights at twelve thousand colones a night, a bath at the end is ten thousand and I pick him up for six thousand",
+   "she changed her dates, it's eleven nights",
+   "the daily walks are free, list them anyway",
+   "she sent thirty thousand to hold the spot",
+   "that's it, done"
+  ],
+  "e": "Client Karen Whitfield. Boarding 11 nights x ₡12,000 = ₡132,000 (corrected from 9); bath ₡10,000; pickup ₡6,000; daily walks free. Total ₡148,000. Deposit ₡30,000, balance ₡118,000."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "I have to send a client a price for a translation job",
+   "client is Paul Grant, fourteen pages at eighteen US dollars a page plus a notary certification forty dollars",
+   "there was a rush fee of thirty five but leave that off",
+   "give him ten percent off the pages only, not the notary",
+   "I'll deliver in five business days",
+   "done"
+  ],
+  "e": "Client Paul Grant, USD. Translation 14 pages x $18 = $252.00; 10% discount on pages only = -$25.20; notary certification $40.00. Total $266.80. Delivery 5 business days. No rush fee."
+ },
+ {
+  "a": "cotizacion",
+  "l": "en",
+  "t": [
+   "need a quote for a wifi install",
+   "it's for Ortega Dental office, three access points at sixty five thousand each and eighty meters of cable at nine hundred a meter, those are colones",
+   "installation labor is ninety thousand, the site visit was free so show that",
+   "plus thirteen percent tax",
+   "sixty percent up front and the quote is good for fifteen days",
+   "ok done"
+  ],
+  "e": "Client Ortega Dental. 3 access points x ₡65,000 = ₡195,000; cable 80 m x ₡900 = ₡72,000; labor ₡90,000; site visit free; subtotal ₡357,000; tax 13% ₡46,410; total ₡403,410. Deposit 60% ₡242,046, balance ₡161,364. Valid 15 days."
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "quiero un currículum de barbero",
+   "me llamo Jordan Chacón Murillo, soy de Alajuelita y el número es ocho mil, veintitrés catorce, o sea 8000 2314",
+   "empecé cortando en la casa en el dos mil diecinueve y desde el dos mil veintidós estoy en una barbería, ahí sigo",
+   "hago degradados, barba con navaja y diseños",
+   "saqué el curso de barbería en una academia, duró seis meses",
+   "no ponga que terminé el cole porque me quedé en décimo",
+   "ponga décimo nada más",
+   "listo"
+  ],
+  "e": "CV de Jordan Chacón Murillo, Alajuelita, 8000-2314. Barbero en casa desde 2019 (sin inventar fecha de fin más allá de lo dicho); en una barbería desde 2022 a la actualidad. Degradados, barba con navaja, diseños. Curso de barbería de 6 meses en academia (sin nombre). Educación: hasta décimo año; no decir bachiller. Sin correo."
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "necesito la hoja de vida para aplicar a una bodega",
+   "Maikol Ureña Segura, treinta y cuatro años, vivo en El Coyol de Alajuela",
+   "estuve de bodeguero cuatro años en una ferretería y antes de eso dos años de peón de carga",
+   "tengo certificado de montacargas y sé hacer inventarios con lector de código de barras",
+   "correo maikol.ejemplo arroba correo punto com, cel 8000 4550",
+   "la ferretería cerró pero eso no lo ponga",
+   "puedo empezar de inmediato",
+   "ya estuvo"
+  ],
+  "e": "CV de Maikol Ureña Segura, 34 años, El Coyol de Alajuela, maikol.ejemplo@correo.com, 8000-4550. Bodeguero en ferretería 4 años; peón de carga 2 años. Certificado de montacargas; inventarios con lector de código de barras. Disponibilidad inmediata. No mencionar el cierre de la ferretería."
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "me ayuda con mi curri, soy asistente dental",
+   "Daniela Fonseca Arce, saqué el técnico de asistente dental en el dos mil veintitrés",
+   "hice la práctica tres meses en una clínica en Cartago y de ahí trabajé año y medio en otra clínica",
+   "perdón, fue un año nada más",
+   "esterilizo instrumental, agendo citas y tomo radiografías no, las radiografías no, solo ayudo a preparar al paciente",
+   "vivo en La Unión y el correo es daniela.ejemplo arroba correo punto com",
+   "listo"
+  ],
+  "e": "CV de Daniela Fonseca Arce, La Unión, daniela.ejemplo@correo.com. Técnico en asistencia dental 2023. Práctica de 3 meses en clínica en Cartago; 1 año en otra clínica (corregido de año y medio). Esterilización de instrumental, agenda de citas, preparación del paciente. NO radiografías. Sin teléfono."
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "ocupo currículum para un kínder",
+   "soy Adriana Solís Campos, bachiller en educación preescolar, me gradué en el dos mil veintiuno",
+   "di clases en un kínder privado tres años y ahora cuido grupos en un centro infantil desde enero de este año",
+   "tengo el curso de primeros auxilios pediátricos y sé algo de lesco, lo básico",
+   "teléfono 8000 6778, vivo en Santo Domingo de Heredia",
+   "de referencias diga que se dan a solicitud",
+   "eso sería"
+  ],
+  "e": "CV de Adriana Solís Campos, Santo Domingo de Heredia, 8000-6778. Bachiller en Educación Preescolar 2021. Docente en kínder privado 3 años; centro infantil desde enero 2026 a la actualidad. Primeros auxilios pediátricos; LESCO básico. Referencias a solicitud."
+ },
+ {
+  "a": "cv",
+  "l": "es",
+  "t": [
+   "hacer currículum de mecánico",
+   "Gerardo Ledezma Prado, cincuenta años casi, no, ponga cuarenta y siete que es lo que tengo",
+   "veintidós años de mecánico, los últimos diez con taller propio en San Carlos y antes en una agencia de carros",
+   "frenos, suspensión, motor y diagnóstico con escáner",
+   "aire acondicionado no, eso no lo hago",
+   "técnico en mecánica automotriz del INA",
+   "me llaman al 8000 9031",
+   "listo"
+  ],
+  "e": "CV de Gerardo Ledezma Prado, 47 años, San Carlos (taller), 8000-9031. Mecánico 22 años: taller propio los últimos 10; antes en una agencia de carros (12 años por diferencia, opcional). Frenos, suspensión, motor, diagnóstico con escáner. Sin aire acondicionado. Técnico en mecánica automotriz, INA."
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "I want a resume for a chef job",
+   "I'm Sofia Marchetti, I live in Santa Teresa, I cooked in Italy for six years and then ran the kitchen at a beach lodge here for two and a half",
+   "specialties are fresh pasta and seafood, and I can manage a team of five, well it was actually seven",
+   "culinary school diploma, skip the year",
+   "email sofia.sample at mail dot com, no phone please",
+   "Italian, English and some Spanish",
+   "done"
+  ],
+  "e": "Resume for Sofia Marchetti, Santa Teresa, sofia.sample@mail.com, no phone. Cook in Italy 6 years; head of kitchen at a beach lodge 2.5 years. Fresh pasta, seafood; managed a team of 7 (corrected from 5). Culinary school diploma, no year. Italian, English, some Spanish."
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "build me a CV, I'm a dive instructor",
+   "name's Ben Carver, based in Playas del Coco, phone eight triple zero, five five one two",
+   "I've been instructing for seven years, three in Thailand and four here",
+   "I've logged over fifteen hundred dives",
+   "I had a boat captain license but it lapsed so don't mention it",
+   "I'm certified as an open water instructor and emergency oxygen provider",
+   "available from March",
+   "finished"
+  ],
+  "e": "CV for Ben Carver, Playas del Coco, 8000-5512. Dive instructor 7 years (3 Thailand, 4 Costa Rica). 1,500+ logged dives. Open water instructor, emergency oxygen provider. Available from March. No boat captain license."
+ },
+ {
+  "a": "cv",
+  "l": "en",
+  "t": [
+   "could you make my resume, graphic design",
+   "Hannah Voss, I did four years in house at a clothing brand in Berlin and since twenty twenty four I freelance from Puerto Viejo",
+   "branding, packaging and a bit of motion, actually take motion out I'm not good enough yet",
+   "Illustrator, Photoshop and Figma",
+   "bachelor's in visual communication",
+   "hannah.sample at mail dot com and 8000 3090",
+   "German native, English fluent",
+   "that's all"
+  ],
+  "e": "Resume for Hannah Voss, Puerto Viejo, hannah.sample@mail.com, 8000-3090. In-house designer at a clothing brand in Berlin 4 years; freelance since 2024. Branding, packaging (no motion). Illustrator, Photoshop, Figma. Bachelor's in visual communication. German native, English fluent."
+ }
+]

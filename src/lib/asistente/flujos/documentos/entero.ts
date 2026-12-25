@@ -234,6 +234,7 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
   if (sin.length === 1 && con.length && con.every((x) => PARTE.test(plano(x.descripcion)))) return con.map((x, i) => (i ? x : { ...x, descripcion: una(`${x.descripcion}: ${sin[0].descripcion.charAt(0).toLowerCase()}${sin[0].descripcion.slice(1)}`, QUOTE_MAX_DESCRIPTION) }));
   return l;
 }
+function daAlgo(t: string): boolean { return esRegalo(t) || /\b(?:waive[sd]?|(?:va|corre) por (?:cuenta mia|mi cuenta))\b/.test(plano(t)); }
 /**
  * «6 sillas a 12 mil y la última se la regalo»: the model leaves the units whole and puts the gift in a note. Only where no line is free
  * yet, the quantity is still the one they said and the gift names nothing but that work («la revisión del cuarto aire» is another thing).
@@ -241,10 +242,10 @@ export function lineasLeidas(v: unknown, mensajes: string[], previas: readonly n
 export function regaloAparte(lineas: LineaLeida[], mensajes: string[]): LineaLeida[] {
   if (lineas.some((l) => l.precio === 0)) return lineas;
   for (const frase of mensajes.flatMap((m) => m.split(/[.;,]|\s(?:y|and|pero|but|plus)\s/i))) {
-    if (!esRegalo(frase) || numerosDichos(frase).some((n) => n.monto)) continue;
+    if (!daAlgo(frase) || numerosDichos(frase).some((n) => n.monto)) continue;
     const t = plano(frase), ordinal = /\b(?:primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|ultim[oa]|first|second|third|fourth|fifth|last)\b/.test(t), u = unidadesRegaladas(ordinal ? "uno gratis" : frase, lineas, ordinal ? -1 : lineaNombrada(frase, lineas));
     if (!u || !mensajes.some((m) => cifrasDe(m).has(lineas[u.i]!.cantidad))) continue;
-    const suya = plano(lineas[u.i]!.descripcion), ajena = (t.match(/[a-z]{4,}/g) ?? []).some((w) => !suya.includes(w.slice(0, 5)) && !/^(?:regal\w*|gratis|cortesia|free|charge|costo|cobr\w*|primer\w*|segund\w*|tercer\w*|cuart\w*|quint\w*|ultim\w*|first|second|third|fourth|fifth|last|one|give|throw|visit\w*|lesson\w*|clase\w*|sesion\w*|unidad\w*|them|that|this|with|them|ella|esta|este|hago|doy|dejo|pongo|cuenta)$/.test(w));
+    const suya = plano(lineas[u.i]!.descripcion), ajena = (t.match(/[a-z]{4,}/g) ?? []).some((w) => !suya.includes(w.slice(0, 5)) && !/^(?:waive\w*|regal\w*|gratis|cortesia|free|charge|costo|cobr\w*|primer\w*|segund\w*|tercer\w*|cuart\w*|quint\w*|ultim\w*|first|second|third|fourth|fifth|last|one|give|throw|visit\w*|lesson\w*|clase\w*|sesion\w*|unidad\w*|them|that|this|with|them|ella|esta|este|hago|doy|dejo|pongo|cuenta)$/.test(w));
     if (ajena) continue;
     return lineas.flatMap((l, k) => (k === u.i ? [{ ...l, cantidad: l.cantidad - u.n }, { ...l, cantidad: u.n, precio: 0 }] : [l]));
   }
@@ -346,7 +347,9 @@ export async function cotizacionEntera(texto: string, donde: { datos: Datos; pre
   const deRebaja = mensajes.filter((m) => HABLA_DE_REBAJA.test(plano(m))).map(plano), sinCondicion = deRebaja.length > 0 && !deRebaja.some((m) => CON_CONDICION.test(m));
   const enNota = sinCondicion && deRebaja.length === 1 ? Number(/(?:^|\s)(\d{1,2}) ?% (?:de (?:descuento|rebaja)|off|discount)\b/.exec(deRebaja[0])?.[1]) || 0 : 0, por = Number(x.porcentaje) || (monto ? 0 : enNota);
   for (const k of ["rebaja", "rebaja_de", "sin_aplicar", "pendiente", "por_aclarar", "aclaracion"]) delete nuevo[k];
-  if ((x.solo_nota !== true || sinCondicion) && !SOLO_NOTA.test(plano(dichos)) && (por > 0 && por < 100 && cifras.has(por) || monto > 0 && cifras.has(monto))) {
+  // «Throw in one of the carpets» read as one paid and a discount of its price: the gift would come off twice.
+  const esElRegalo = monto > 0 && !deRebaja.length && mensajes.some(daAlgo) && lineas.some((l) => l.precio === monto);
+  if (!esElRegalo && (x.solo_nota !== true || sinCondicion) && !SOLO_NOTA.test(plano(dichos)) && (por > 0 && por < 100 && cifras.has(por) || monto > 0 && cifras.has(monto))) {
     const en = plano(cadena(x.solo_en, 120)).split(" ").filter((w) => w.length > 3), cual = lineaDeRebaja(en, lineas.map((l) => l.descripcion), deRebaja.at(-1) ?? "");
     nuevo.rebaja_de = `${por > 0 ? `${por}%` : monto}${cual >= 0 ? `#${cual}` : ""}${di(ctx, "", "en")}`; // Asked for by the person: it is taken off, and the summary shows it.
     nuevo.rebaja = d.rebaja === "no" ? "no" : "si";

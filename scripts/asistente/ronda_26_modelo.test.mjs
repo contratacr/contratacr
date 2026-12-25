@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 process.env.NEXT_PUBLIC_DIR_ENABLED='true';
 const {rutaLocal}=await import('./_ruta-local.mjs');
-let leido={};
-const ruta=await rutaLocal({ia:async(_m,x)=>({response:JSON.stringify(x.messages?.[0]?.content.includes('cotización')?leido:{accion:'seguir'})})});
+let leido={},cv=null;
+const ruta=await rutaLocal({ia:async(_m,x)=>({response:JSON.stringify(cv??(x.messages?.[0]?.content.includes('cotización')?leido:{accion:'seguir'}))})});
 const log=console.log;console.log=(...a)=>/^\[(?:asistente|ai-assistant)\]/.test(String(a[0]))?undefined:log(...a);
 const charla=async(l,pasos)=>{let flujo=null,ultimo;for(const [text,r] of pasos){if(r)leido=r;const res=await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:l,platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]}),j=await res.json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;if(j.finDeFlujo)flujo=null;ultimo={j,flujo};}return ultimo;};
 const linea=(trabajo,cantidad,precio)=>({trabajo,cantidad,precio,es_por_unidad:true});
@@ -52,8 +52,31 @@ test('«no sé cómo se llama» answers the client question and the quote goes o
 
 test('what they said to leave out is not printed as something they did',async()=>{
  const trabajo={puesto:'Guarda de seguridad',lugar:'Una bodega',funciones:'También tengo carné de portación no mentira ese se me venció no lo ponga'};
- leido={accion:'seguir'};
- const r=await rutaLocal({ia:async()=>({response:JSON.stringify({accion:'seguir',puesto:'Guarda de seguridad',trabajos:[trabajo]})})});
- let flujo=null;for(const text of ['ocupo hacer un currículum','soy guarda de seguridad, trabajé en una bodega y también tengo carné de portación no mentira ese se me venció no lo ponga']){const j=await(await r.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
- assert.doesNotMatch(JSON.stringify(flujo.datos.trabajos),/portaci/);assert.match(JSON.stringify(flujo.datos.trabajos),/bodega/);
+ cv={accion:'seguir',puesto:'Guarda de seguridad',trabajos:[trabajo]};
+ let flujo=null;for(const text of ['ocupo hacer un currículum','soy guarda de seguridad, trabajé en una bodega y también tengo carné de portación no mentira ese se me venció no lo ponga']){const j=await(await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
+ cv=null;assert.doesNotMatch(JSON.stringify(flujo.datos.trabajos),/portaci/);assert.match(JSON.stringify(flujo.datos.trabajos),/bodega/);
+});
+
+test('the free one is not also taken as a discount, and «va por cuenta mía» is a gift',async()=>{
+ const d=await cotiza('en',[['deep cleaning $90 and 2 carpet cleanings at $35 each, throw in one of the carpets for free',{accion:'seguir',lineas:[linea('Deep cleaning',1,90),linea('Carpet cleanings',1,35)],descuento:{monto:35,solo_en:'Carpet cleanings'},notas:['One carpet cleaning is free']}]]);
+ assert.deepEqual(filas(d),[[1,90],[1,35]]);assert.equal(d.rebaja_de,undefined);
+ const e=await cotiza('es',[['3 limpiezas de aire a 25 mil cada una, la tercera va por cuenta mía',{accion:'seguir',lineas:[linea('Limpiezas de aire',3,25000)]}]]);
+ assert.deepEqual(filas(e),[[2,25000],[1,0]]);
+});
+
+test('self-employed since the year another job ended is not «until» that year, and languages are not a task',async()=>{
+ cv={accion:'seguir',puesto:'Soldador',trabajos:[{puesto:'Soldador',lugar:'Por cuenta propia',fechas:'desde 2022',funciones:''},{puesto:'Soldador MIG',lugar:'Industrias Vega',fechas:'hasta 2022',funciones:'English and Spanish'}]};
+ let flujo=null;for(const text of ['hacer un currículum','soy soldador, estuve en Industrias Vega y me despidieron en el 2022, ahora hago trabajos por mi cuenta, hablo English and Spanish']){const j=await(await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
+ cv=null;const [propio,vega]=flujo.datos.trabajos;assert.doesNotMatch(propio.fechas??'',/^hasta/);assert.doesNotMatch(vega.funciones??'',/English/);
+});
+
+test('«waive one» on three units charges two, whatever discount the model adds',async()=>{
+ const d=await cotiza('en',[['3 window screens at $40 each',{accion:'seguir',lineas:[linea('Window screens',3,40)]}],['waive one',{accion:'seguir',lineas:[linea('Window screens',3,40)],descuento:{monto:40,solo_en:'Window screens'}}]]);
+ assert.deepEqual(filas(d),[[2,40],[1,0]]);assert.equal(d.rebaja_de,undefined);
+});
+
+test('how long at a place is not «six years ago», and the place stays',async()=>{
+ cv={accion:'seguir',puesto:'Panadera',trabajos:[{puesto:'Panadera',lugar:'Una panadería',fechas:'hace 6 años',funciones:'amasando y horneando'}]};
+ let flujo=null;for(const text of ['hacer un currículum','trabajé como seis años en una panadería amasando y horneando, soy panadera']){const j=await(await ruta.pedir({action:'propose',text,...(flujo?{flujo}:{}),locale:'es',platform:'web',context:{surface:'asistente',contexto:'publico',path:'/asistente'},history:[]})).json();for(const q of j.replies??[])flujo=q.flujo?.estado??q.card?.flujo??flujo;}
+ cv=null;const [t]=flujo.datos.trabajos;assert.equal(t.lugar,'Una panadería');assert.doesNotMatch(t.fechas,/^hace/);
 });
