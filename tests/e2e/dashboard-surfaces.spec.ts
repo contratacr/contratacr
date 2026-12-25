@@ -591,7 +591,10 @@ test.describe("@seeded dashboard surfaces", () => {
     await page.waitForTimeout(1500);
     await page.evaluate(() => window.scrollTo(0, 500));
     await page.waitForTimeout(400);
-  
+    // Con pocas publicaciones la página no baja los 500: cuenta desde donde quedó.
+    const inicio = await page.evaluate(() => Math.round(window.scrollY));
+    expect(inicio).toBeGreaterThan(100);
+
     await page.evaluate(() => {
       (window as unknown as { __muestras: number[] }).__muestras = [];
       const muestras = (window as unknown as { __muestras: number[] }).__muestras;
@@ -606,8 +609,8 @@ test.describe("@seeded dashboard surfaces", () => {
     const muestras: number[] = await page.evaluate(() => (window as unknown as { __muestras: number[] }).__muestras);
     // Lo que se mide es el CAMINO, no el destino: con `scroll-behavior: smooth`
     // en el CSS, un reseteo con `behavior: "auto"` se animaba y la sección se
-    // veía subir. Entre 500 y 0 no puede haber pasos intermedios.
-    const intermedios = muestras.filter((alto) => alto > 4 && alto < 496);
+    // veía subir. Entre el inicio y 0 no puede haber pasos intermedios.
+    const intermedios = muestras.filter((alto) => alto > 4 && alto < inicio - 4);
     expect(intermedios, `el salto se vio: ${muestras.join(",")}`).toHaveLength(0);
     expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(4);
   });
